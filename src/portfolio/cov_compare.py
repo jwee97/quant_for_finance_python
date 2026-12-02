@@ -182,7 +182,7 @@ def diversification_ratio(weights: np.ndarray, cov: np.ndarray) -> float:
 def cvar(losses: np.ndarray, level: float = 0.95) -> dict:
     """Historical CVaR: the mean of the worst ``1 - level`` share of ``losses`` (positive = loss) and the number of observations in that tail."""
     x = np.sort(np.asarray(losses, float))[::-1]
-    k = max(int(np.ceil((1.0 - level) * len(x))), 1)
+    k = max(int(np.ceil(round((1.0 - level) * len(x), 9))), 1)               # round: 0.05 * 100 is 5.000000000000004 in floating point
     return {"cvar": float(x[:k].mean()), "var": float(x[k - 1]), "n_tail": int(k), "level": level}
 
 
