@@ -16,7 +16,7 @@ State: end of session 1 of the assignment. **No independent verification pass (s
 ## Baseline of the existing suite
 `python -m pytest tests -q -p no:cacheprovider -n 4 -o addopts=""` → `reports/baseline/pytest_baseline_full.log`. It was started before any change to `src/` in this session and was **still running** when this report was
 written (about half of the progress dots, no failure marker so far). Because source files were edited while it ran, treat it as a run on a tree that changed under it; any failure it reports must be re-run alone before being
-attributed to either side. The final result is to be appended here by the next session (`tail reports/baseline/pytest_baseline_full.log`).
+attributed to either side. The log committed with this report is an **in-progress snapshot** (about 56% of the progress dots, no failure marker, run still going at commit time); the final result is to be appended here by the next session by re-running or reading `reports/baseline/pytest_baseline_full.log`.
 
 ## What the evidence supports
 * The sequential methods behave as their guarantees say under their assumptions (peeking: t-test 40.4% false positives, e-process 2.6%, confidence sequence 0%; ES/VaR e-backtests type I 1.7–3.0%, power 96–98% at a 20% volatility understatement) and as documented when assumptions fail (AR(1) 21.7%; clipped skewed series 96%).
