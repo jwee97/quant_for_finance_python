@@ -241,17 +241,19 @@ def test_compare_forecasters_finds_the_better_one_and_is_valid_when_they_are_equ
         sq.compare_forecasters([1.0], [1.0, 2.0])
 
 
-def test_sharpe_bounds_cover_the_ratio_stay_conservative_and_tighten():
+def test_sharpe_bounds_cover_the_sharpe_ratio_itself_and_tighten():
+    """S = mu / sigma = 0.02 / 0.1 = 0.2 (returns are clipped at five sigma: negligible). The interval bounds rho = mu / sqrt(E r^2) and maps it by the increasing function rho / sqrt(1 - rho^2)."""
     rng = np.random.default_rng(32)
     n_sims, miss = 200, 0
     for _ in range(n_sims):
         r = np.clip(rng.normal(0.02, 0.1, 400), -0.5, 0.5)
         out = sq.sequential_sharpe_bounds(r, -0.5, 0.5, alpha=0.1, grid=101, every=50)
-        s_true = 0.02 / np.sqrt(0.02**2 + 0.1**2)                                  # ~ clipping is negligible at five sigma
-        miss += not (np.all(out["lower"] <= s_true + 1e-9) and np.all(out["upper"] >= s_true - 1e-9))
+        miss += not (np.all(out["lower"] <= 0.2 + 1e-9) and np.all(out["upper"] >= 0.2 - 1e-9))
     assert _ok(miss, n_sims, 0.1), miss
     w = out["upper"] - out["lower"]
-    assert w[-1] < w[0] and any("Conservative" in n for n in out["notes"])
+    assert w[-1] < w[0] and any("Exact transformation" in n for n in out["notes"])
+    rho = out["estimate"][-1] / np.sqrt(1 + out["estimate"][-1] ** 2)                  # the monotone map is its own inverse relation: S = rho / sqrt(1 - rho^2)
+    assert abs(out["estimate"][-1] - rho / np.sqrt(1 - rho**2)) < 1e-9
 
 
 def test_var_backtest_is_valid_for_a_correct_forecast_and_detects_an_understated_one():

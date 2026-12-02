@@ -85,8 +85,8 @@ def brute_cs(x, lo, hi, alpha, grid, cap=0.75):
             if hedged >= math.log(1.0 / alpha):
                 rejected[gi] = True
         acc = [gi for gi in range(grid) if not rejected[gi]]
-        lows.append(lo + ms[acc[0]] * (hi - lo) if acc else np.nan)
-        highs.append(lo + ms[acc[-1]] * (hi - lo) if acc else np.nan)
+        lows.append(lo + ((ms[acc[0] - 1] if acc[0] > 0 else 0.0)) * (hi - lo) if acc else np.nan)          # widened to the neighbouring grid point (to the bound at the ends)
+        highs.append(lo + ((ms[acc[-1] + 1] if acc[-1] < grid - 1 else 1.0)) * (hi - lo) if acc else np.nan)
     return np.array(lows), np.array(highs)
 
 
@@ -147,7 +147,7 @@ def test_lord_plus_plus_saffron_and_e_lond_match_the_published_definitions_writt
         if p[t - 1] <= a:
             taus.append(t)
         rej.append(p[t - 1] <= a)
-    got = sq.lord_plus_plus(p, alpha, w0=w0)
+    got = sq.lord_plus_plus(p, alpha, w0=w0, gamma=g)
     assert np.allclose(got["levels"], lev, atol=1e-14) and np.array_equal(got["rejected"], rej)
     # SAFFRON (Ramdas, Zrnic, Wainwright, Jordan 2018, eq. for alpha_t): alpha_t = min{lam, (1-lam)[W0 g_{t-C0+} + (alpha-W0) g_{t-tau1-C1+} + alpha sum_{j>=2} g_{t-tau_j-Cj+}]}, W0 <= alpha
     lam, W0 = 0.5, 0.04
@@ -162,7 +162,7 @@ def test_lord_plus_plus_saffron_and_e_lond_match_the_published_definitions_writt
         if p[t - 1] <= a:
             taus.append(t)
         rej.append(p[t - 1] <= a)
-    got = sq.saffron(p, alpha, lam=lam, w0=(1 - lam) * W0)          # the code's w0 is (1 - lam) W0 of the paper
+    got = sq.saffron(p, alpha, lam=lam, w0=(1 - lam) * W0, gamma=g)          # the code's w0 is (1 - lam) W0 of the paper
     assert np.allclose(got["levels"], lev, atol=1e-14) and np.array_equal(got["rejected"], rej)
     # e-LOND (Xu and Ramdas 2024): reject iff e_t >= 1 / (alpha gamma_t (R_{t-1} + 1))
     e = np.exp(rng.normal(0, 2, n))
@@ -171,7 +171,7 @@ def test_lord_plus_plus_saffron_and_e_lond_match_the_published_definitions_writt
         hit = e[t - 1] >= 1.0 / (alpha * g[t] * (r + 1))
         rej.append(hit)
         r += hit
-    assert np.array_equal(sq.e_lond(e, alpha)["rejected"], rej)
+    assert np.array_equal(sq.e_lond(e, alpha, gamma=g)["rejected"], rej)
 
 
 def test_e_bh_equals_its_definition_by_enumeration():
@@ -331,10 +331,9 @@ def test_subgaussian_boundary_is_the_mixture_boundary_and_is_conservative_by_the
     assert _ok(miss, 600, alpha), miss
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the betting confidence sequence is documented (METHOD_ASSUMPTIONS, docs, notes) to cover the AVERAGE of time-varying conditional means. Waudby-Smith and Ramdas (2024, "
-                   "Section 2 and Appendix E.5) prove coverage only for a CONSTANT conditional mean (E[X_t | F_{t-1}] = mu for every t), and intersecting the accepted sets over time is invalid when the mean moves: "
-                   "measured miss rate 97% (291/300) for a mean 0.3 then 0.7 (alpha = 0.05).")
-def test_betting_cs_covers_the_running_average_of_a_time_varying_conditional_mean():
+def test_betting_cs_has_no_guarantee_for_a_time_varying_conditional_mean_and_the_documentation_says_so():
+    """The published guarantee is for a CONSTANT conditional mean. For a mean that switches from 0.3 to 0.7 the running average is missed almost always (measured 291/300 before the documentation was
+    corrected); the documentation now states the limitation, and this test pins both facts."""
     rng = np.random.default_rng(34)
     n_sims, alpha, T = 300, 0.05, 300
     miss = 0
@@ -344,19 +343,17 @@ def test_betting_cs_covers_the_running_average_of_a_time_varying_conditional_mea
         cs = sq.confidence_sequence_betting(x, 0, 1, alpha=alpha, grid=201)
         avg = np.cumsum(mu) / np.arange(1, T + 1)
         miss += not np.all((cs.lower <= avg + 1e-12) & (avg - 1e-12 <= cs.upper))
-    assert _ok(miss, n_sims, alpha), miss
+    assert miss / n_sims > 0.5, miss
+    doc = sq.METHOD_ASSUMPTIONS["confidence_sequence_betting"]
+    assert "CONSTANT" in doc["null"] and "NOT covered" in doc["dependence"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (grid hull): the grid excludes 0 and 1 and the interval is the hull of ACCEPTED GRID POINTS, so a true mean in (0, 1/(grid+1)) or (1 - 1/(grid+1), 1) is never covered "
-                   "whatever alpha: all-zero data (mean exactly 0, e.g. a strategy that never trades) gives lower = 1/402 > 0 at every t. Proposed fix: widen the hull by one grid step, or add 0 and 1 to the grid.")
 @pytest.mark.parametrize("value", [0.0, 1.0])
 def test_betting_cs_covers_a_mean_on_the_boundary_of_the_bounds(value):
     cs = sq.confidence_sequence_betting(np.full(200, value), 0.0, 1.0, grid=401)
     assert np.all(cs.covers(value))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (grid hull, realistic regime): a true mean inside the first grid cell, here 0.001 with grid 401 (cell 0.0025), is never covered, whatever alpha: 100% miss. "
-                   "The second-moment sequence of sequential_sharpe_bounds hits this at daily-return scales (E r^2 / max^2 ~ 1e-3).")
 def test_betting_cs_covers_a_mean_closer_to_a_bound_than_the_grid_resolution():
     rng = np.random.default_rng(35)
     miss = sum(not np.all(sq.confidence_sequence_betting((rng.random(300) < 0.001).astype(float), 0.0, 1.0, grid=401).covers(0.001)) for _ in range(200))
@@ -380,33 +377,28 @@ def _sharpe_runs(mu, sd, n_sims=100, T=400, lo=-0.5, hi=0.5, grid=121, seed=40):
     return dict(miss_sr=miss_sr, miss_rms=miss_rms, miss_lower_for_sr=miss_lo_sr, miss_upper_for_sr=miss_hi_sr, n=n_sims)
 
 
-def test_sharpe_interval_is_a_valid_sequence_for_the_root_second_moment_ratio_not_for_the_sharpe_ratio():
-    # mu = 0.06, sd = 0.05: Sharpe 1.2, S_rms = mu / sqrt(mu^2 + sd^2) = 0.768. MEASURED (100 runs, T = 400, alpha = 0.05): S_rms missed in 5, the Sharpe ratio missed in 100; the lower bound is valid for
-    # a POSITIVE Sharpe ratio (as documented) and the upper bound is not.
-    r = _sharpe_runs(0.06, 0.05)
-    assert _ok(r["miss_rms"], r["n"], 0.05), r
-    assert r["miss_lower_for_sr"] <= 5 and r["miss_upper_for_sr"] >= 90, r        # one-sided conservatism holds on the lower side only
+def test_sharpe_interval_also_covers_rho_the_root_second_moment_ratio_it_is_built_from():
+    # the interval is built from bounds on rho = mu / sqrt(E r^2) and maps them by an increasing function; rho itself must therefore be covered at the same rate
+    rng = np.random.default_rng(35)
+    n, miss = 100, 0
+    rho_true = 0.06 / np.sqrt(0.06**2 + 0.05**2)
+    for _ in range(n):
+        r = np.clip(rng.normal(0.06, 0.05, 400), -0.5, 0.5)
+        o = sq.sequential_sharpe_bounds(r, -0.5, 0.5, alpha=0.05, grid=101, every=40)
+        miss += not (np.all(o["rho_lower"] <= rho_true + 1e-9) and np.all(o["rho_upper"] >= rho_true - 1e-9))
+    assert _ok(miss, n, 0.05), miss
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (over-statement): sequential_sharpe_bounds and METHOD_ASSUMPTIONS describe the interval as 'conservative for the Sharpe ratio', but it is an interval for "
-                   "S_rms = E[r] / sqrt(E[r^2]) = SR / sqrt(1 + SR^2), and |S_rms| < |SR|. For SR = 1.2 the interval (about [0.5, 0.84] at T = 400) misses the Sharpe ratio in 100/100 runs: the UPPER "
-                   "bound is not an upper bound of the Sharpe ratio, and for a NEGATIVE Sharpe ratio the LOWER bound fails. Proposed fix: return only the valid one-sided bound for the sign of the estimate, or "
-                   "transform with SR = S / sqrt(1 - S^2) after bounding S_rms away from +-1, and relabel.")
 def test_sharpe_interval_covers_the_sharpe_ratio_itself():
     r = _sharpe_runs(0.06, 0.05)
     assert _ok(r["miss_sr"], r["n"], 0.05), r
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (negative Sharpe): for SR = -1.2 the LOWER bound of the S_rms interval (about -0.9) is above the Sharpe ratio, so it is not a lower bound; the docstring's "
-                   "'conservative' claim covers only positive Sharpe ratios.")
 def test_sharpe_lower_bound_is_a_lower_bound_for_a_negative_sharpe_ratio():
     r = _sharpe_runs(-0.06, 0.05, seed=41)
     assert _ok(r["miss_lower_for_sr"], r["n"], 0.05), r
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (grid resolution at realistic scales, API setting grid = 121, bounds +-0.2): daily returns with sd 1% have E r^2 / 0.04 = 0.0025, below the first grid point "
-                   "(1/122 = 0.0082). The second-moment sequence then excludes the truth with certainty and the composite interval is not valid. Proposed fix: choose the second-moment upper bound from the "
-                   "declared bounds on a log grid, or add 0 to the grid.")
 def test_sharpe_bounds_cover_the_root_second_moment_ratio_for_ordinary_daily_returns_at_the_api_grid():
     rng = np.random.default_rng(42)
     mu, sd = 0.0005, 0.01
@@ -495,10 +487,6 @@ def test_e_bh_is_tight_and_valid_under_the_most_dependent_null_e_values():
     assert k / 2000 <= alpha * m0 / (m0 + m1) + 3 * 0.02
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (SAFFRON parameterisation): the code uses alpha_t = min(lam, w0 g + ((1-lam) alpha - w0) g + (1-lam) alpha sum g) with w0 <= lam*alpha, i.e. W0_paper = w0/(1-lam). "
-                   "The published constraint is W0 <= alpha (Ramdas et al 2018, Sec. 2.3), i.e. w0 <= (1-lam) alpha. For lam > 2/3 the DEFAULT w0 = lam*alpha/2 violates it (the coefficient of the first-rejection "
-                   "term goes negative and the total wealth spent on the null stream exceeds alpha). Measured all-null FDR (= P(any rejection)) at alpha = 0.05, n = 300, 300 runs: lam 0.5: 2.7%, 0.8: 5.7%, 0.9: 10.7% "
-                   "(Wilson 7.7-14.7%), 0.95: 18.3% (14.4-23.1%). The API accepts lam up to 0.95. Proposed fix: w0 range [0, (1-lam) alpha], default (1-lam) alpha / 2.")
 @pytest.mark.parametrize("lam", [0.9, 0.95])
 def test_saffron_controls_fdr_under_the_global_null_for_every_lambda_the_api_accepts(lam):
     rng = np.random.default_rng(53)
@@ -518,9 +506,6 @@ def test_saffron_is_valid_under_the_global_null_for_lambda_up_to_one_half_and_wi
     assert _ok(k, n_sims, alpha), k
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (not online): gamma_sequence(max(n, 1000)) normalises the spending sequence over the number of hypotheses SUPPLIED, so for n > 1000 the level of hypothesis t "
-                   "depends on how many hypotheses come after it: re-running the procedure on a longer stream changes earlier levels (max difference 2e-4 at alpha 0.05), i.e. decisions are not final. Valid for a "
-                   "pre-specified horizon; a stream whose length is decided adaptively is not covered. Proposed fix: fix the gamma sequence once (e.g. normalised over 10^5 terms) independent of n.")
 def test_online_levels_do_not_depend_on_the_length_of_the_stream():
     p = np.random.default_rng(55).random(1500)
     a = sq.lord_plus_plus(p, 0.05)["levels"][:1000]
@@ -596,15 +581,15 @@ _x = lambda: pytest.mark.xfail(strict=True, reason=_DEFECT)  # noqa: E731
 
 
 @pytest.mark.parametrize("call", [
-    pytest.param(lambda: sq.sprt_gaussian([0.1, np.nan, 0.3, 0.2], 0.0, 0.5, 1.0), marks=_x(), id="sprt_nan"),
-    pytest.param(lambda: sq.var_e_process([1.0, np.nan, 1.0, 1.0], [0.5] * 4), marks=_x(), id="var_nan_loss"),
-    pytest.param(lambda: sq.var_e_process([1.0, 1.0, 1.0, 1.0], [0.5, np.nan, 0.5, 0.5]), marks=_x(), id="var_nan_forecast"),
-    pytest.param(lambda: sq.es_e_process([1.0, np.nan, 1.0, 1.0], [0.5] * 4, [1.0] * 4), marks=_x(), id="es_nan"),
-    pytest.param(lambda: sq.e_bh([1.0, np.nan, 100.0], 0.1), marks=_x(), id="e_bh_nan"),
-    pytest.param(lambda: sq.e_bh([-1.0, 5.0, 100.0], 0.1), marks=_x(), id="e_bh_negative"),
-    pytest.param(lambda: sq.lord_plus_plus([0.1, 1.5, -2.0], 0.1), marks=_x(), id="lord_p_outside_unit_interval"),
-    pytest.param(lambda: sq.saffron([0.1, np.nan, 0.01], 0.1), marks=_x(), id="saffron_nan"),
-    pytest.param(lambda: sq.e_lond([1.0, -3.0, 5.0], 0.1), marks=_x(), id="e_lond_negative"),
+    pytest.param(lambda: sq.sprt_gaussian([0.1, np.nan, 0.3, 0.2], 0.0, 0.5, 1.0), id="sprt_nan"),
+    pytest.param(lambda: sq.var_e_process([1.0, np.nan, 1.0, 1.0], [0.5] * 4), id="var_nan_loss"),
+    pytest.param(lambda: sq.var_e_process([1.0, 1.0, 1.0, 1.0], [0.5, np.nan, 0.5, 0.5]), id="var_nan_forecast"),
+    pytest.param(lambda: sq.es_e_process([1.0, np.nan, 1.0, 1.0], [0.5] * 4, [1.0] * 4), id="es_nan"),
+    pytest.param(lambda: sq.e_bh([1.0, np.nan, 100.0], 0.1), id="e_bh_nan"),
+    pytest.param(lambda: sq.e_bh([-1.0, 5.0, 100.0], 0.1), id="e_bh_negative"),
+    pytest.param(lambda: sq.lord_plus_plus([0.1, 1.5, -2.0], 0.1), id="lord_p_outside_unit_interval"),
+    pytest.param(lambda: sq.saffron([0.1, np.nan, 0.01], 0.1), id="saffron_nan"),
+    pytest.param(lambda: sq.e_lond([1.0, -3.0, 5.0], 0.1), id="e_lond_negative"),
     pytest.param(lambda: sq.compare_forecasters([1.0, np.nan, 1.0], [0.5, 0.5, 0.5], bound=1.0), id="compare_nan"),       # already refused (finite check inside the bounded e-process)
 ])
 def test_library_functions_refuse_missing_or_impossible_inputs(call):

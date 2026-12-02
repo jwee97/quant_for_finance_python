@@ -159,19 +159,19 @@
     "power": 0.3145281051397616
    },
    "lord_pp": {
-    "fdr": 0.05925910019761161,
-    "fdr_se": 0.002175100759712086,
-    "power": 0.7339785772556878
+    "fdr": 0.03776120023046948,
+    "fdr_se": 0.0018403568773405893,
+    "power": 0.6648214667183894
    },
    "saffron": {
-    "fdr": 0.059332260582898526,
-    "fdr_se": 0.0022043892264436925,
-    "power": 0.7350301274664006
+    "fdr": 0.03808015954538488,
+    "fdr_se": 0.0018479038022875362,
+    "power": 0.6669403302222829
    },
    "e_lond": {
-    "fdr": 0.0003333333333333333,
-    "fdr_se": 0.0003333333333333334,
-    "power": 0.12365748787910338
+    "fdr": 0.0,
+    "fdr_se": 0.0,
+    "power": 0.09520681839216551
    }
   },
   "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled."
@@ -195,19 +195,19 @@
     "power": 0.3108841598578159
    },
    "lord_pp": {
-    "fdr": 0.047475052526700486,
-    "fdr_se": 0.008442357595133726,
-    "power": 0.6482894724300396
+    "fdr": 0.031126522816631832,
+    "fdr_se": 0.006964331708699286,
+    "power": 0.5824754361191138
    },
    "saffron": {
-    "fdr": 0.1093435519398124,
-    "fdr_se": 0.015106095866626573,
-    "power": 0.6322789476508409
+    "fdr": 0.08165576407809086,
+    "fdr_se": 0.013150851958838833,
+    "power": 0.5776287194208932
    },
    "e_lond": {
-    "fdr": 0.0003092230807586613,
-    "fdr_se": 0.00018544655744258065,
-    "power": 0.15557418633692147
+    "fdr": 0.00017485955056179773,
+    "fdr_se": 0.00012829786044713442,
+    "power": 0.1261128315287023
    }
   },
   "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled."
@@ -329,5 +329,5 @@
   "reading": "type I under a correct forecast stays <= alpha; power grows with the understatement. With a correct long-run breach rate but clustered breaches the previous-breach bettor has more power than the default one, and neither has much when breaches are rare (at 97.5% and 750 days there are about 19 of them to learn from)."
  },
  "note": "Synthetic simulations: they show how the methods behave under stated assumptions, not how any market behaves.",
- "elapsed_seconds": 12.4
+ "elapsed_seconds": 12.5
 }

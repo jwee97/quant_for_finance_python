@@ -109,7 +109,7 @@ VERIFIED_S06 = [
     (r"^Sequential mean and risk-adjusted return inference", "mean via betting CS; risk-adjusted via the conservative Sharpe composition"),
     (r"^Sequential Sharpe ratio inference", "no exact anytime-valid Sharpe interval exists without more assumptions; the composed bound is conservative and per period"),
     (r"^Online false discovery rate control", "LORD++/SAFFRON need independent p-values; e-LOND is valid under dependence but conservative"),
-    (r"^LORD and SAFFRON", "independence assumed; SAFFRON FDR 0.109 (s.e. 0.015) at alpha 0.1 under correlation 0.5"),
+    (r"^LORD and SAFFRON", "independence assumed; SAFFRON FDR 0.082 (s.e. 0.013) at alpha 0.1 under correlation 0.5"),
     (r"^E-value-based multiple testing", ""),
     (r"^Sequential forecast comparison", "needs a declared bound on the loss difference"),
     (r"^Sequential VaR and Expected Shortfall backtesting", "ES test is conditional on the VaR forecast being correct; the ES construction is derived here, not claimed equal to the published e-statistics; clustering power is limited when breaches are rare"),
@@ -133,6 +133,8 @@ def main() -> None:
                 n_exist += 1
                 break
         if sec == "S06":
+            if r["status"] in ("Verified", "Failed verification"):                      # an independent verdict is never overwritten by the seed
+                continue
             for rx, lim in VERIFIED_S06:
                 if re.search(rx, text):
                     r.update(status="Implemented — unverified", files=SEQ_FILES, tests=SEQ_TESTS, evidence=SEQ_EVID, limitations=lim, references="see RESEARCH_REGISTRY.md R1-R12", **YES)
@@ -140,7 +142,7 @@ def main() -> None:
                     break
     # the integration bullet: all of White, SPA, PBO, DSR, CPCV, permutation, block bootstrap (inside White/SPA), BH and the prospective ledger now run next to the e-values
     for rid, r in rows.items():
-        if rid.startswith("S06") and r["text"].startswith("Integration with White"):
+        if rid.startswith("S06") and r["text"].startswith("Integration with White") and r["status"] not in ("Verified", "Failed verification"):
             r.update(status="Implemented — unverified", files=SEQ_FILES, tests=SEQ_TESTS, evidence=SEQ_EVID, **YES,
                      limitations="the prospective ledger path was exercised with simulated commitments only; block bootstrap is used inside the Reality Check/SPA, not as a separate procedure")
         if rid.startswith("S22"):

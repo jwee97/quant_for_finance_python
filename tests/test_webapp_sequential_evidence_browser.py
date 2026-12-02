@@ -165,7 +165,7 @@ def test_online_fdr_sprt_decay_sharpe_and_the_prospective_ledger_run_from_their_
     pg.select_option(sel + "select[data-key=source]", "experiment")                    # the series and SPRT views share the choice of source: the SPRT step above left it on typed values
     pg.check(sel + "input[data-key=sharpe]")
     text = _run(pg, "Sharpe ratio bounds")
-    assert "Conservative" in text
+    assert "exact transformation" in text.lower()
     pg.select_option(sel + "select[data-key=mode]", "ledger")
     pg.fill(sel + "input[data-key=strategy]", "browser-ledger")
     pg.fill(sel + "input[data-key=refIc]", "0.1")

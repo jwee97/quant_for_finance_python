@@ -35,7 +35,7 @@ Clipping a negatively skewed series (1 − Exp(1), mean 0 before clipping at −
 ## 4. Confidence sequences
 
 `confidence_sequence_betting`: for each candidate mean m a hedged capital ½K⁺(m) + ½K⁻(m) (bets on "above" and "below") is a test martingale at the true mean, so {m : capital_t(m) < 1/α} contains it at every time with
-probability ≥ 1 − α; intersecting over time keeps validity. The interval is the hull of the accepted grid points. It covers the **average of the conditional means**.
+probability ≥ 1 − α; intersecting over time keeps validity. The interval is the hull of the accepted grid points widened to the neighbouring grid point (to the bound at the ends), so a mean in the first or last cell or at a bound is covered. **It assumes a constant conditional mean** (i.i.d. or stationary conditional mean): that is what the published guarantee covers. For a mean that changes over time it has **no guarantee** — a mean of 0.3 then 0.7 missed the running average in 291 of 300 runs (found by the independent verification pass; an earlier version of this document wrongly claimed coverage of the average of the conditional means). The e-process of §3 does not need a constant mean: its null is a bound on the conditional mean.
 `confidence_sequence_subgaussian`: the mixture supermartingale for σ-sub-Gaussian increments with a N(0, v) mixing law is (1 + vσ²t)^(−1/2) exp(v S_t² / (2(1 + vσ²t))) (identity checked by quadrature), giving
 |S_t| ≤ √((σ²t + 1/v)(log(1 + vσ²t) + 2 log(2/α))). Requires sub-Gaussian tails; heavy-tailed returns violate it.
 
@@ -45,23 +45,27 @@ Wald's test of a simple H₀: μ = μ₀ against H₁: μ = μ₁ for i.i.d. N(�
 
 ## 6. Multiple testing
 * `e_bh` (Wang–Ramdas 2022): reject the k* largest e-values, k* = max{k : e_(k) ≥ m/(αk)}; FDR ≤ α m₀/m under **any** dependence. `e_bonferroni`: e_i ≥ m/α.
-* Online: `lord_plus_plus` and `saffron` (p-values; **independence** assumed); `e_lond` (e-values; arbitrary dependence). Simulation (`online_fdr`, α = 0.1, 400 hypotheses, 20% non-null, 200 runs): on
-  independent streams LORD++ and SAFFRON had FDR 0.059 (s.e. 0.002) and power 0.73; e-LOND on p-values calibrated to e-values was valid but conservative (FDR ≈ 0, power 0.12 independent / 0.16 correlated), as the
-  literature reports. With equicorrelated z-scores (ρ = 0.5), where the independence assumption of LORD++ and SAFFRON fails, FDR was 0.047 (s.e. 0.008) for LORD++ and 0.109 (s.e. 0.015) for SAFFRON: the latter
-  is within about one standard error of 0.1, so this run neither shows nor rules out a violation; it is reported because the proof does not cover it.
+* Online: `lord_plus_plus` and `saffron` (p-values; **independence** assumed); `e_lond` (e-values; arbitrary dependence). The spending sequence γ is normalised over a FIXED horizon of 100,000 hypotheses, so the level
+  of hypothesis t never changes when later hypotheses arrive (the verification pass found that normalising over the stream length broke online consistency beyond 1000 hypotheses). SAFFRON's initial wealth must
+  satisfy w0 ≤ (1 − λ)α (W0 ≤ α in the paper's parameterisation); with the earlier constraint w0 ≤ λα and default λα/2 the all-null probability of any rejection reached 10.7% (λ = 0.9) and 18.3% (λ = 0.95) at
+  α = 0.05; the default is now (1 − λ)α/2. Simulation (`online_fdr`, α = 0.1, 400 hypotheses, 20% non-null, 200 runs): on independent streams LORD++ and SAFFRON had FDR 0.038 (s.e. 0.002) and power 0.67;
+  e-LOND on p-values calibrated to e-values was valid but conservative (FDR ≈ 0, power 0.10 independent / 0.13 correlated), as the literature reports. With equicorrelated z-scores (ρ = 0.5), where the independence
+  assumption of LORD++ and SAFFRON fails, FDR was 0.031 (s.e. 0.007) for LORD++ and 0.082 (s.e. 0.013) for SAFFRON: below 0.1 in this run, but not guaranteed by the proof.
 * Calibrators: `p_to_e(p, κ) = κ p^(κ−1)` (integral 1, tested), `e_to_p = min(1, 1/e)`. Merging: arithmetic mean of e-values for one hypothesis is valid under dependence; the product only under independence
   or sequential conditioning (the test shows the product of two perfectly dependent e-values is not an e-value).
 
 ## 7. Applications
 * **Forecaster comparison** (`compare_forecasters`): D_t = loss_A − loss_B with |D_t| ≤ declared bound; two one-sided e-processes and a confidence sequence for the average difference. An undeclared bound (taken
   from the data) is flagged `anytime_valid: False`.
-* **Sharpe ratio** (`sequential_sharpe_bounds`): no exact anytime-valid interval exists without extra assumptions. The function composes confidence sequences (α/2 each) for the mean and the second moment
-  and bounds S = E[r]/√E[r²]; since σ ≤ √E[r²] it is conservative. Per period, not annualised.
+* **Sharpe ratio** (`sequential_sharpe_bounds`): for a bounded return series with a constant conditional mean and second moment, ρ = E[r]/√E[r²] is bounded by composing confidence sequences for the mean and the
+  second moment (α/2 each, union bound; the second moment uses a fixed log-spaced grid so that daily-return scales are resolved), and S = μ/σ = ρ/√(1 − ρ²) is **strictly increasing in ρ**, so the bounds map exactly
+  onto bounds on the Sharpe ratio (an upper bound of ρ ≥ 1 gives an unbounded upper edge). Per period, not annualised. An earlier version described the interval as conservative for the Sharpe ratio; the
+  independent verification pass showed it bounded ρ, not S (a true Sharpe ratio of 1.2 was missed in 100 of 100 runs). Corrected; the test now checks coverage of S itself.
 * **VaR / ES** (`var_e_process`, `es_e_process`, `joint_var_es_e_process`): VaR — betting on the exceedance indicator against q = 1 − level (conditional null; a wrong rate is detected; clustering is detected
   only with `by_previous_breach=True`, whose power is limited when breaches are rare). ES — by the Rockafellar–Uryasev identity E[(L − VaR)^+] = q (ES − VaR) (checked by quadrature), Z_t = (L_t − VaR_t)^+ /
-  (q (ES_t − VaR_t)) has conditional mean 1 under correct forecasts; capital ∏(1 + λ_t(Z_t − 1)) with λ_t from the past. **Conditional on the VaR forecast being the true quantile**; the joint process averages the
-  two. Simulated (n = 750, level 97.5%, 300 runs): type I for a correct forecast 1.7% (VaR), 3.0% (ES), 2.3% (joint); with volatility understated by 20% they rejected 97.3%, 96.3% and 97.7%; by 35% all 100%. The construction is derived here from the
-  identity; it is **not** claimed to coincide with the e-statistics of Wang, Wang and Ziegel.
+  (q (ES_t − VaR_t)) has conditional mean 1 under correct forecasts and ≤ 1 whenever the VaR forecast is **not below the true quantile and the forecast gap ES − VaR is not below the true gap** (the null of Wang, Wang
+  and Ziegel; the independent verification pass confirmed the statistic equals theirs). It is not a test of ES alone: a correct ES with a conservative VaR can give E[Z] > 1. Capital ∏(1 + λ_t(Z_t − 1)) with λ_t from
+  the past; the joint process averages the two. Simulated (n = 750, level 97.5%, 300 runs): type I for a correct forecast 1.7% (VaR), 3.0% (ES), 2.3% (joint); with volatility understated by 20% they rejected 97.3%, 96.3% and 97.7%; by 35% all 100%. 
 * **Alpha deterioration** (`e_detector`): R_t = (R_{t−1} + 1)(1 + λ(m − x_t)) with λ fixed from the smallest shift δ worth detecting; R_t − t is a supermartingale under no change, so the average run length
   is ≥ 1/α. The API's decay mode estimates the reference level from the first days of the series, so the guarantee is approximate there.
 * **Prospective ledger** (`ledger_evidence`): the rank IC of each settled prospective decision lies in [−1, 1]. Decisions with overlapping outcome windows break the conditional null, so the series is thinned

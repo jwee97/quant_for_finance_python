@@ -101,16 +101,12 @@ def test_inverted_or_non_finite_declared_bounds_are_refused(app):
     refused(app, "series", {"values": X, "lower": -1.0, "upper": float("inf")})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (API type handling): float(body['lower']) / float(body['upper']) sit OUTSIDE the try block, so a non-numeric 'lower' (a string, a list, null) raises a bare ValueError/TypeError "
-                   "instead of ApiError (the server turns it into a generic error message). Proposed fix: route lower/upper through _num like every other number.")
 @pytest.mark.parametrize("bad", ["abc", [1], None, {"x": 1}])
 def test_a_non_numeric_lower_or_upper_is_an_api_error(app, bad):
     with pytest.raises(ApiError):
         app.extra_post[P + "series"]({"values": X, "lower": bad, "upper": 1.0})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (API type handling): bool(body.get('clip')) makes the JSON STRING 'false' (or '0') truthy: clip='false' silently turns clipping ON, so out-of-bounds values that "
-                   "should be refused are clipped (the guarantee then concerns a different series). Proposed fix: accept only JSON booleans for clip/sharpe/by_previous_breach.")
 def test_clip_given_as_the_string_false_does_not_enable_clipping(app):
     refused(app, "series", {"values": [0.1, 0.2, 5.0, 0.1, 0.1, 0.1], "bound": 1.0, "clip": "false"}, "outside")
 
@@ -211,10 +207,11 @@ def test_fdr_input_validation_and_procedure_input_pairing(app):
     assert any("calibrated" in n for n in out["method_notes"])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (consequence of the SAFFRON parameterisation): the API accepts lam up to 0.95, where the default w0 violates the published constraint W0 <= alpha, so the "
-                   "global-null FDR is inflated (measured 18% at alpha 0.05 for lam = 0.95 in tests/test_sequential_evidence_adversarial.py). The endpoint should cap lam at 0.5-0.6 (or the library fixed).")
-def test_the_api_refuses_a_saffron_lambda_that_breaks_the_fdr_guarantee(app):
-    refused(app, "fdr", {"procedure": "saffron", "values": [0.5] * 20, "lam": 0.95})
+def test_saffron_accepts_any_lambda_because_the_default_initial_wealth_now_respects_the_constraint(app):
+    """Fixed after the verification pass: the default w0 is (1 - lambda) alpha / 2, so a large lambda no longer breaks FDR control (the all-null FDR is checked in the library tests)."""
+    for lam in (0.5, 0.9, 0.95):
+        out = post(app, "fdr", {"procedure": "saffron", "values": [0.5] * 40, "lam": lam, "alpha": 0.05})
+        assert out["n_rejected"] == 0 and len(out["levels"]) == 40
 
 
 def test_simulation_limits_and_seed_reproducibility(app):
@@ -275,9 +272,7 @@ def test_sprt_and_decay_endpoints_validate(app, runs):
     assert out["monitored_days"] > 30 and "approximate" in out["reading"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (silent imputation): _experiment_returns calls fillna(0.0), so missing daily returns of a saved experiment become zero returns with no note in the reply, while the typed-values path "
-                   "refuses NaN ('dropping an observation is a choice the test cannot make'). Proposed fix: refuse, or drop with an explicit count in the notes.")
-def test_experiment_missing_values_are_refused_not_silently_filled_with_zero(app, runs, monkeypatch):
+def test_experiment_missing_values_are_dropped_and_reported_not_silently_filled_with_zero(app, runs, monkeypatch):
     a, _ = runs
     real = pd.read_parquet
 
@@ -286,9 +281,11 @@ def test_experiment_missing_values_are_refused_not_silently_filled_with_zero(app
         df.loc[df.index[10:20], "net"] = np.nan
         return df
 
+    full = post(app, "series", {"experiment": a, "segment": "validation"})["n"]
     monkeypatch.setattr(pd, "read_parquet", with_nan)
-    with pytest.raises(ApiError):
-        app.extra_post[P + "series"]({"experiment": a, "segment": "validation"})
+    out = post(app, "series", {"experiment": a, "segment": "validation"})
+    assert out["n"] == full - 10, "ten missing days are dropped, not turned into ten zero returns"
+    assert any("missing return were dropped" in n for n in out["notes"]), out["notes"]
 
 
 def test_ledger_endpoint_validation(app):

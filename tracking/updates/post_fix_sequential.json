@@ -1,0 +1,58 @@
+[
+ {
+  "section": "S06",
+  "match": "^Confidence sequences",
+  "status": "Implemented \u2014 unverified",
+  "limitations": "Failed independent verification at 5dce8fa: the claim covered a time-varying mean. Fixed: documented as constant-conditional-mean only; grid hull widened. Re-verification pending.",
+  "evidence": "independent verification at 5dce8fa (tests/test_sequential_evidence_adversarial*.py); fixes verified by pytest on the library and API test files: 226 passed; browser 12 passed"
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential mean and risk-adjusted return inference",
+  "status": "Implemented \u2014 unverified",
+  "limitations": "Failed independent verification at 5dce8fa (risk-adjusted output was not the Sharpe ratio). Fixed: exact rho-to-Sharpe transformation; re-verification pending.",
+  "evidence": "independent verification at 5dce8fa (tests/test_sequential_evidence_adversarial*.py); fixes verified by pytest on the library and API test files: 226 passed; browser 12 passed"
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential Sharpe ratio inference",
+  "status": "Implemented \u2014 unverified",
+  "limitations": "Failed independent verification at 5dce8fa (interval bounded rho, not S; negative-Sharpe lower bound invalid). Fixed: S = rho/sqrt(1-rho^2) mapping, log grid for the second moment; re-verification pending.",
+  "evidence": "independent verification at 5dce8fa (tests/test_sequential_evidence_adversarial*.py); fixes verified by pytest on the library and API test files: 226 passed; browser 12 passed"
+ },
+ {
+  "section": "S06",
+  "match": "^LORD and SAFFRON",
+  "status": "Implemented \u2014 unverified",
+  "limitations": "Failed independent verification at 5dce8fa (SAFFRON initial wealth constraint broke FDR for lambda > 2/3; gamma normalised by stream length). Fixed: w0 <= (1-lambda) alpha, default (1-lambda) alpha/2; fixed 100000-hypothesis horizon; re-verification pending.",
+  "evidence": "independent verification at 5dce8fa (tests/test_sequential_evidence_adversarial*.py); fixes verified by pytest on the library and API test files: 226 passed; browser 12 passed"
+ },
+ {
+  "section": "S06",
+  "match": "^Document dependence, boundedness",
+  "status": "Implemented \u2014 unverified",
+  "limitations": "Failed independent verification at 5dce8fa (docs over-stated CS and Sharpe coverage). Fixed in docs, METHOD_ASSUMPTIONS and UI text; re-verification pending.",
+  "evidence": "independent verification at 5dce8fa (tests/test_sequential_evidence_adversarial*.py); fixes verified by pytest on the library and API test files: 226 passed; browser 12 passed"
+ },
+ {
+  "section": "S06",
+  "match": "^Online false discovery rate control",
+  "status": "Implemented \u2014 unverified",
+  "limitations": "SAFFRON constraint and gamma normalisation fixed after the independent pass; e-LOND and LORD++ were verified at 5dce8fa; re-verification of the whole row pending.",
+  "evidence": "independent verification at 5dce8fa (tests/test_sequential_evidence_adversarial*.py); fixes verified by pytest on the library and API test files: 226 passed; browser 12 passed"
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential forecast comparison",
+  "status": "Implemented \u2014 unverified",
+  "limitations": "The confidence-sequence part now states its constant-mean requirement; the e-process null is unchanged; re-verification pending.",
+  "evidence": "independent verification at 5dce8fa (tests/test_sequential_evidence_adversarial*.py); fixes verified by pytest on the library and API test files: 226 passed; browser 12 passed"
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential VaR and Expected Shortfall",
+  "status": "Implemented \u2014 unverified",
+  "limitations": "ES null wording corrected to the published null; NaN/invalid inputs now refused in the library; API typing fixed; re-verification pending.",
+  "evidence": "independent verification at 5dce8fa (tests/test_sequential_evidence_adversarial*.py); fixes verified by pytest on the library and API test files: 226 passed; browser 12 passed"
+ }
+]

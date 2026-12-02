@@ -41,8 +41,8 @@ METHOD_ASSUMPTIONS: dict[str, dict] = {
     },
     "confidence_sequence_betting": {
         "label": "Betting confidence sequence for a bounded mean", "guarantee": "P(for all t: the running average of conditional means lies in C_t) >= 1 - alpha",
-        "null": "none (an estimation procedure): it covers the average of the conditional means (X_1..X_t), which is the mean itself when the series is i.i.d. or the mean is constant",
-        "bounded": "yes, as above", "dependence": "arbitrary (martingale-type argument); a time-varying mean is covered on average, not at each date",
+        "null": "none (an estimation procedure): it covers the mean when the CONDITIONAL MEAN IS CONSTANT (i.i.d. or stationary conditional mean). The published guarantee is for a constant conditional mean; for a mean that changes over time the interval has NO guarantee (simulation: mean 0.3 then 0.7, true average missed in 97% of runs)",
+        "bounded": "yes, as above", "dependence": "arbitrary dependence is allowed provided the conditional mean is constant; a time-varying conditional mean is NOT covered",
         "moments": "none", "reference": "Waudby-Smith and Ramdas (2024), JRSSB (discussion paper; arXiv:2010.09686)",
     },
     "confidence_sequence_subgaussian": {
@@ -77,7 +77,7 @@ METHOD_ASSUMPTIONS: dict[str, dict] = {
         "reference": "Ramdas, Zrnic, Wainwright and Jordan (2018), ICML, PMLR 80:4286-4294",
     },
     "compare_forecasters": {
-        "label": "Sequential comparison of two forecasters", "guarantee": "anytime-valid test and confidence sequence for the average conditional mean loss difference",
+        "label": "Sequential comparison of two forecasters", "guarantee": "anytime-valid e-process for 'A is not better' (conditional null); the confidence sequence for the mean loss difference needs a constant conditional mean",
         "null": "A is not better than B: the conditional mean of loss_A - loss_B is >= 0 (and symmetrically)", "bounded": "yes: |loss_A - loss_B| <= bound, fixed in advance",
         "dependence": "arbitrary (conditional null)", "moments": "none", "reference": "Choe and Ramdas (2024), Operations Research 72(4):1368-1387",
     },
@@ -88,8 +88,8 @@ METHOD_ASSUMPTIONS: dict[str, dict] = {
         "dependence": "arbitrary", "moments": "none: only the exceedance indicator is used", "reference": "Ville (1939); Q. Wang, R. Wang and Ziegel, E-backtesting (arXiv:2209.00991; Management Science, doi:10.1287/mnsc.2023.01659)",
     },
     "es_e_process": {
-        "label": "Sequential Expected Shortfall backtest", "guarantee": "e-process under the conditional null that the ES forecast is not understated, *given that the VaR forecast is the true quantile*",
-        "null": "E[(L_t - VaR_t)^+ | F_{t-1}] <= (1 - level)(ES_t - VaR_t): the Rockafellar-Uryasev identity makes Z_t = (L_t - VaR_t)^+ / ((1-level)(ES_t - VaR_t)) an e-value when ES is correct",
+        "label": "Sequential Expected Shortfall backtest", "guarantee": "e-process under the null that the VaR forecast is not too low and the forecast ES-VaR gap is not too small (conditional on the past)",
+        "null": "the VaR forecast is not below the true conditional quantile AND the forecast gap ES_t - VaR_t is not below the true gap (the null of Wang, Wang and Ziegel's e-statistic): then E[Z_t | F_{t-1}] <= 1 for Z_t = (L_t - VaR_t)^+ / ((1-level)(ES_t - VaR_t)). A correct ES paired with a CONSERVATIVE VaR can have E[Z_t] > 1, so the test can reject while the ES is right",
         "bounded": "no (Z_t is non-negative with conditional mean <= 1, which is all an e-value needs); bets are capped below 1 so capital stays positive", "dependence": "arbitrary",
         "moments": "only a finite conditional mean; the test is *less* powerful the heavier the tail (variance of Z_t is large)",
         "reference": "Rockafellar and Uryasev (2002); Q. Wang, R. Wang and Ziegel, E-backtesting (arXiv:2209.00991; Management Science, doi:10.1287/mnsc.2023.01659); Acerbi and Szekely (2014), Risk Magazine",
@@ -100,10 +100,10 @@ METHOD_ASSUMPTIONS: dict[str, dict] = {
         "moments": "none", "reference": "Shin, Ramdas and Rinaldo (2024), New England Journal of Statistics in Data Science 2(2):229-260 (arXiv:2203.03532); Shiryaev (1963); Roberts (1966)",
     },
     "sequential_sharpe_bounds": {
-        "label": "Conservative sequential bound on a Sharpe ratio", "guarantee": "P(for all t: S in [lower_t, upper_t]) >= 1 - alpha, where S = (average conditional mean) / sqrt(average conditional second moment)",
-        "null": "none (estimation); the ratio uses the second moment, so it is **conservative for the Sharpe ratio in magnitude** (sigma <= sqrt(E[r^2]))",
-        "bounded": "yes: returns lie in [lower, upper] fixed in advance", "dependence": "arbitrary for the two component sequences; a union bound (alpha/2 each) combines them",
-        "moments": "none", "reference": "composition of two Waudby-Smith and Ramdas (2024) confidence sequences; no exact anytime-valid Sharpe-ratio interval exists without further assumptions",
+        "label": "Anytime-valid interval for a Sharpe ratio", "guarantee": "P(for all t: S in [lower_t, upper_t]) >= 1 - alpha for S = mu / sigma, via the increasing map S = rho / sqrt(1 - rho^2) of rho = E[r] / sqrt(E[r^2])",
+        "null": "none (estimation)", "bounded": "yes: returns lie in [lower, upper] fixed in advance",
+        "dependence": "constant conditional mean and second moment (i.i.d. or stationary conditional moments); the two confidence sequences are combined by a union bound (alpha/2 each)",
+        "moments": "none (boundedness replaces them); grid resolution applies", "reference": "composition of two Waudby-Smith and Ramdas (2024) confidence sequences; the monotone map is elementary algebra",
     },
 }
 
@@ -163,6 +163,18 @@ class ConfidenceSequence:
 
     def to_dict(self) -> dict:
         return {"method": self.method, "alpha": self.alpha, "times": self.times.tolist(), "lower": _nan_to_none(self.lower), "upper": _nan_to_none(self.upper), "estimate": _nan_to_none(self.estimate), "notes": list(self.notes)}
+
+
+def _array(x, name: str, lo: float | None = None, hi: float | None = None) -> np.ndarray:
+    """A float vector that is finite and (optionally) within [lo, hi]; anything else is refused with the reason, never read as 'no event' or propagated as NaN."""
+    a = np.asarray(x, float).ravel()
+    if not np.all(np.isfinite(a)):
+        raise ValueError(f"{name} contains a missing or infinite value; remove or repair it first (a NaN would otherwise be read as 'no breach'/'no evidence', which understates risk)")
+    if lo is not None and np.any(a < lo):
+        raise ValueError(f"{name} must be at least {lo:g}")
+    if hi is not None and np.any(a > hi):
+        raise ValueError(f"{name} must be at most {hi:g}")
+    return a
 
 
 def _nan_to_none(a: np.ndarray) -> list:
@@ -270,8 +282,9 @@ def _logmeanexp(a: np.ndarray, axis: int) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- confidence sequences
-def confidence_sequence_betting(x, lower: float, upper: float, alpha: float = 0.05, grid: int = 401, every: int = 1, clip: bool = False, cap: float = 0.75, max_cells: float = 4e7) -> ConfidenceSequence:
-    """The hedged-capital confidence sequence for the (average conditional) mean of bounded observations (Waudby-Smith and Ramdas 2024).
+def confidence_sequence_betting(x, lower: float, upper: float, alpha: float = 0.05, grid: int = 401, every: int = 1, clip: bool = False, cap: float = 0.75, max_cells: float = 4e7,
+                                spacing: str = "linear") -> ConfidenceSequence:
+    """The hedged-capital confidence sequence for the mean of bounded observations with a constant conditional mean (Waudby-Smith and Ramdas 2024).
 
     For each candidate mean ``m`` on a grid, a capital process betting that the mean is above ``m`` and one betting that it is below are run and averaged with weights 1/2. The averaged
     process is a test martingale at the true mean, so ``{m : capital_t(m) < 1/alpha}`` contains the truth at every time with probability >= 1 - alpha. Intersecting the sets over time
@@ -286,7 +299,12 @@ def confidence_sequence_betting(x, lower: float, upper: float, alpha: float = 0.
         raise ValueError("no observations")
     if T * grid > max_cells:
         raise ValueError(f"{T} observations x {grid} grid points is {T * grid:,} cells (limit {int(max_cells):,}); use a smaller grid or analyse a subsample (the confidence sequence stays valid at the retained times only if the bets use every observation, so thin the *output* with every=, not the data)")
-    ms = np.linspace(0.0, 1.0, grid + 2)[1:-1]
+    if spacing == "linear":
+        ms = np.linspace(0.0, 1.0, grid + 2)[1:-1]
+    elif spacing == "log":                                                         # a fixed (data-independent) geometric grid: resolution relative to the value, for quantities near 0 such as a second moment of daily returns
+        ms = np.geomspace(1e-7, 1.0 - 1e-7, grid)
+    else:
+        raise ValueError("spacing must be 'linear' or 'log'")
     mu_prev, var_prev = _plugin_moments(xs)
     den = var_prev[:, None] + (mu_prev[:, None] - ms[None, :]) ** 2
     lam_up = np.clip((mu_prev[:, None] - ms[None, :]) / den, 0.0, cap / ms[None, :])
@@ -304,11 +322,12 @@ def confidence_sequence_betting(x, lower: float, upper: float, alpha: float = 0.
     for k, t in enumerate(idx):
         acc = np.nonzero(~rejected_ever[t])[0]
         if len(acc):
-            lo[k], hi[k] = ms[acc[0]], ms[acc[-1]]
+            lo[k] = ms[acc[0] - 1] if acc[0] > 0 else 0.0                                              # widened to the neighbouring grid point (to the bound at the ends): the hull of the accepted grid points
+            hi[k] = ms[acc[-1] + 1] if acc[-1] < len(ms) - 1 else 1.0                                  # alone can miss a mean in the first/last cell or at a bound
     scale = upper - lower
     est = (np.cumsum(x) / np.arange(1, T + 1))[idx]
-    notes = [f"Grid of {grid} candidate means on the scaled interval: resolution {(scale / (grid + 1)):.3g} in the units of the data.",
-             "Covers the average of the conditional means; a time-varying mean is covered on average."]
+    notes = [f"Grid of {grid} candidate means on the scaled interval: resolution {(scale / (grid + 1)):.3g} in the units of the data ({spacing} spacing); the interval is widened to the neighbouring grid point at each end.",
+             "Valid when the conditional mean is CONSTANT over the sample (i.i.d. or stationary conditional mean). It carries no guarantee for a mean that changes over time (shown by simulation)."]
     if n_bad:
         notes.append(f"{n_bad} observation(s) were clipped to the bounds.")
     return ConfidenceSequence(times=idx + 1, lower=lower + lo * scale, upper=lower + hi * scale, estimate=est, alpha=alpha, method="confidence_sequence_betting", notes=notes)
@@ -354,7 +373,7 @@ def sprt_gaussian(x, mu0: float, mu1: float, sigma: float, alpha: float = 0.05, 
         raise ValueError("sigma must be positive and mu1 must differ from mu0")
     if not (0 < alpha < 1 and 0 < beta < 1 and alpha + beta < 1):
         raise ValueError("alpha and beta must lie in (0, 1) with alpha + beta < 1")
-    x = np.asarray(x, float).ravel()
+    x = _array(x, "observations")
     llr = np.cumsum((mu1 - mu0) / sigma**2 * (x - 0.5 * (mu0 + mu1)))
     up, dn = np.log((1 - beta) / alpha), np.log(beta / (1 - alpha))
     hit_up, hit_dn = np.nonzero(llr >= up)[0], np.nonzero(llr <= dn)[0]
@@ -398,7 +417,7 @@ def merge_e_values(e, how: str = "mean"):
 
 def e_bh(e, alpha: float = 0.05) -> dict:
     """The e-BH procedure: reject the hypotheses with the ``k*`` largest e-values where ``k* = max{k : e_(k) >= m / (alpha k)}``. FDR <= alpha m0/m under arbitrary dependence."""
-    e = np.asarray(e, float).ravel()
+    e = _array(e, "e-values", 0.0)
     m = len(e)
     if m == 0 or not 0.0 < alpha < 1.0:
         raise ValueError("need at least one e-value and alpha in (0, 1)")
@@ -413,7 +432,7 @@ def e_bh(e, alpha: float = 0.05) -> dict:
 
 def e_bonferroni(e, alpha: float = 0.05) -> dict:
     """Reject every hypothesis with ``e_i >= m / alpha``: familywise error <= alpha under arbitrary dependence."""
-    e = np.asarray(e, float).ravel()
+    e = _array(e, "e-values", 0.0)
     rej = e >= len(e) / alpha
     return {"rejected": rej, "n_rejected": int(rej.sum()), "threshold_e": len(e) / alpha, "guarantee": "FWER <= alpha under any dependence"}
 
@@ -421,9 +440,13 @@ def e_bonferroni(e, alpha: float = 0.05) -> dict:
 _GAMMA_CACHE: dict = {}
 
 
-def gamma_sequence(n: int = 100_000) -> np.ndarray:
+GAMMA_HORIZON = 100_000
+
+
+def gamma_sequence(n: int = GAMMA_HORIZON) -> np.ndarray:
     """The non-negative sequence ``gamma_j`` summing to 1 over ``j = 1..n`` used to spend the error budget online: ``gamma_j`` proportional to ``log(max(j, 2)) / (j exp(sqrt(log j)))``
-    (Javanmard and Montanari 2018). Index 0 is unused (so ``gamma[j]`` is ``gamma_j``). Tests beyond ``n`` are refused: the budget is finite."""
+    (Javanmard and Montanari 2018). Index 0 is unused (so ``gamma[j]`` is ``gamma_j``). Tests beyond ``n`` are refused: the budget is finite. The procedures below always use the FIXED default horizon, so the
+    level of hypothesis t does not change when more hypotheses arrive later (a requirement of *online* control)."""
     if n not in _GAMMA_CACHE:
         j = np.arange(1, n + 1, dtype=float)
         g = np.log(np.maximum(j, 2.0)) / (j * np.exp(np.sqrt(np.log(j))))
@@ -433,9 +456,9 @@ def gamma_sequence(n: int = 100_000) -> np.ndarray:
 
 def lord_plus_plus(p, alpha: float = 0.05, w0: float | None = None, gamma: np.ndarray | None = None) -> dict:
     """LORD++: ``alpha_t = gamma_t W0 + gamma_(t - tau_1) (alpha - W0) + alpha sum_{j >= 2} gamma_(t - tau_j)`` with ``tau_j`` the time of the j-th rejection; reject when ``p_t <= alpha_t``."""
-    p = np.asarray(p, float).ravel()
+    p = _array(p, "p-values", 0.0, 1.0)
     n = len(p)
-    g = gamma_sequence(max(n, 1000)) if gamma is None else gamma
+    g = gamma_sequence() if gamma is None else gamma
     if n >= len(g):
         raise ValueError("more hypotheses than the gamma sequence covers")
     w0 = alpha / 2.0 if w0 is None else w0
@@ -458,16 +481,17 @@ def lord_plus_plus(p, alpha: float = 0.05, w0: float | None = None, gamma: np.nd
 def saffron(p, alpha: float = 0.05, lam: float = 0.5, w0: float | None = None, gamma: np.ndarray | None = None) -> dict:
     """SAFFRON: ``alpha_t = min(lambda, W0 gamma_(t - C0+) + ((1 - lambda) alpha - W0) gamma_(t - tau_1 - C1+) + (1 - lambda) alpha sum_{j >= 2} gamma_(t - tau_j - Cj+))`` where
     ``C_j+`` counts the candidates (``p <= lambda``) after the j-th rejection; reject when ``p_t <= alpha_t`` (Ramdas et al. 2018)."""
-    p = np.asarray(p, float).ravel()
+    p = _array(p, "p-values", 0.0, 1.0)
     n = len(p)
     if not 0.0 < lam < 1.0:
         raise ValueError("lam must lie in (0, 1)")
-    g = gamma_sequence(max(n, 1000)) if gamma is None else gamma
+    g = gamma_sequence() if gamma is None else gamma
     if n >= len(g):
         raise ValueError("more hypotheses than the gamma sequence covers")
-    w0 = lam * alpha / 2.0 if w0 is None else w0
-    if not 0.0 <= w0 <= lam * alpha:
-        raise ValueError("w0 must lie in [0, lambda * alpha]")
+    cap = (1.0 - lam) * alpha                                                       # W0 <= alpha in the paper's parameterisation (alpha_t = min(lambda, (1 - lambda)[W0 ... ])), i.e. w0 <= (1 - lambda) alpha here
+    w0 = cap / 2.0 if w0 is None else w0
+    if not 0.0 <= w0 <= cap:
+        raise ValueError(f"w0 must lie in [0, (1 - lambda) * alpha] = [0, {cap:.6g}]")
     cand = (p <= lam).astype(int)
     cum = np.concatenate([[0], np.cumsum(cand)])                                  # cum[i] = candidates among the first i hypotheses
     taus: list[int] = []
@@ -489,9 +513,9 @@ def saffron(p, alpha: float = 0.05, lam: float = 0.5, w0: float | None = None, g
 
 def e_lond(e, alpha: float = 0.05, gamma: np.ndarray | None = None) -> dict:
     """e-LOND: reject hypothesis t when ``e_t >= 1 / (alpha gamma_t (R_(t-1) + 1))`` where ``R`` counts earlier rejections; FDR <= alpha under arbitrary dependence (Xu and Ramdas 2024)."""
-    e = np.asarray(e, float).ravel()
+    e = _array(e, "e-values", 0.0)
     n = len(e)
-    g = gamma_sequence(max(n, 1000)) if gamma is None else gamma
+    g = gamma_sequence() if gamma is None else gamma
     if n >= len(g):
         raise ValueError("more hypotheses than the gamma sequence covers")
     rej = np.zeros(n, bool)
@@ -516,24 +540,39 @@ def sequential_mean_test(x, null_mean: float, lower: float, upper: float, alpha:
 
 
 def sequential_sharpe_bounds(r, lower: float, upper: float, alpha: float = 0.05, grid: int = 401, every: int = 1, clip: bool = False) -> dict:
-    """A conservative anytime-valid interval for ``S = E[r] / sqrt(E[r^2])`` (the average conditional mean over the root average conditional second moment).
+    """An anytime-valid interval for the Sharpe ratio ``S = mu / sigma`` of a bounded return series whose conditional mean and second moment are constant (i.i.d. or stationary).
 
-    No exact anytime-valid interval for the Sharpe ratio exists without extra assumptions, so this is *composed*: a confidence sequence for the mean and one for the second moment (alpha/2
-    each), and the ratio of their extreme values. Because ``sigma <= sqrt(E[r^2])`` the lower bound is conservative for a positive Sharpe ratio. Returns are per period (not annualised).
+    Write ``rho = mu / sqrt(m2)`` with ``m2 = E[r^2] = mu^2 + sigma^2``. Then ``S = rho / sqrt(1 - rho^2)`` is **strictly increasing in rho**, so exact bounds on ``rho`` give exact bounds on ``S``.
+    ``rho`` is bounded by composing a confidence sequence for ``mu`` and one for ``m2`` (``alpha/2`` each, union bound) and taking the extreme values of ``mu / sqrt(m2)`` over the resulting box
+    (clipped to [-1, 1]; an upper bound of ``rho >= 1`` gives an unbounded upper Sharpe bound). The interval inherits the confidence sequences' requirement of a constant conditional mean and their grid
+    resolution. Returns are per period (not annualised). The earlier description of this bound as a conservative bound on the Sharpe ratio was wrong: ``mu / sqrt(m2)`` is not the Sharpe ratio.
     """
     r, n_bad = _as_bounded(r, lower, upper, clip)
     cs_mean = confidence_sequence_betting(r, lower, upper, alpha=alpha / 2.0, grid=grid, every=every)
     sq_hi = max(lower**2, upper**2)
-    cs_sq = confidence_sequence_betting(r**2, 0.0, sq_hi, alpha=alpha / 2.0, grid=grid, every=every)
+    cs_sq = confidence_sequence_betting(r**2, 0.0, sq_hi, alpha=alpha / 2.0, grid=grid, every=every, spacing="log")
     m_lo, m_hi, s_lo, s_hi = cs_mean.lower, cs_mean.upper, np.sqrt(np.maximum(cs_sq.lower, 0.0)), np.sqrt(np.maximum(cs_sq.upper, 0.0))
     with np.errstate(divide="ignore", invalid="ignore"):
-        lo = np.where(m_lo >= 0, m_lo / np.where(s_hi > 0, s_hi, np.nan), m_lo / np.where(s_lo > 0, s_lo, np.nan))
-        hi = np.where(m_hi >= 0, m_hi / np.where(s_lo > 0, s_lo, np.nan), m_hi / np.where(s_hi > 0, s_hi, np.nan))
-    est = cs_mean.estimate / np.sqrt(np.maximum(np.cumsum(r**2)[cs_mean.times - 1] / cs_mean.times, 1e-300))
-    notes = ["Conservative: the denominator is the root second moment, which is >= the standard deviation.", "Per-period figures; multiply by sqrt(periods per year) to annualise a Sharpe ratio only if returns are serially uncorrelated."]
+        rho_lo = np.where(m_lo >= 0, m_lo / np.where(s_hi > 0, s_hi, np.nan), m_lo / np.where(s_lo > 0, s_lo, np.nan))
+        rho_hi = np.where(m_hi >= 0, m_hi / np.where(s_lo > 0, s_lo, np.nan), m_hi / np.where(s_hi > 0, s_hi, np.nan))
+    rho_lo, rho_hi = np.clip(np.nan_to_num(rho_lo, nan=-1.0, posinf=1.0, neginf=-1.0), -1.0, 1.0), np.clip(np.nan_to_num(rho_hi, nan=1.0, posinf=1.0, neginf=-1.0), -1.0, 1.0)
+
+    def to_sharpe(rho: np.ndarray) -> np.ndarray:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return np.where(np.abs(rho) >= 1.0, np.sign(rho) * np.inf, rho / np.sqrt(1.0 - rho**2))
+
+    lo, hi = to_sharpe(rho_lo), to_sharpe(rho_hi)
+    mean_hat = cs_mean.estimate
+    m2_hat = np.cumsum(r**2)[cs_mean.times - 1] / cs_mean.times
+    rho_hat = np.clip(mean_hat / np.sqrt(np.maximum(m2_hat, 1e-300)), -0.999999, 0.999999)
+    est = to_sharpe(rho_hat)
+    notes = ["Exact transformation: S = rho / sqrt(1 - rho^2) with rho = E[r] / sqrt(E[r^2]) is increasing, so the bounds on rho are bounds on the Sharpe ratio.",
+             "Requires a constant conditional mean and second moment (i.i.d. or stationary); per period, not annualised: multiply by sqrt(periods per year) only if returns are serially uncorrelated.",
+             "An infinite upper bound means the data cannot yet exclude a Sharpe ratio of any size."]
     if n_bad:
         notes.append(f"{n_bad} return(s) were clipped to the bounds.")
-    return {"alpha": alpha, "times": cs_mean.times, "lower": lo, "upper": hi, "estimate": est, "mean": cs_mean, "second_moment": cs_sq, "notes": notes, "assumptions": METHOD_ASSUMPTIONS["sequential_sharpe_bounds"]}
+    return {"alpha": alpha, "times": cs_mean.times, "lower": lo, "upper": hi, "estimate": est, "rho_lower": rho_lo, "rho_upper": rho_hi, "mean": cs_mean, "second_moment": cs_sq, "notes": notes,
+            "assumptions": METHOD_ASSUMPTIONS["sequential_sharpe_bounds"]}
 
 
 def compare_forecasters(loss_a, loss_b, bound: float | None = None, alpha: float = 0.05, grid: int = 401, every: int = 1) -> dict:
@@ -542,7 +581,7 @@ def compare_forecasters(loss_a, loss_b, bound: float | None = None, alpha: float
     ``D_t = loss_A - loss_B`` must satisfy ``|D_t| <= bound`` with ``bound`` fixed in advance. Two one-sided e-processes (A better, B better) and a confidence sequence for the average loss
     difference are returned. If ``bound`` is not given the largest observed |D| is used and the result is marked ``anytime_valid: False`` (the bound then depends on the data).
     """
-    a, b = np.asarray(loss_a, float).ravel(), np.asarray(loss_b, float).ravel()
+    a, b = _array(loss_a, "loss_a"), _array(loss_b, "loss_b")
     if a.shape != b.shape or len(a) == 0:
         raise ValueError("the two loss series must have the same non-zero length")
     d = a - b
@@ -572,7 +611,7 @@ def var_e_process(losses, var_forecast, level: float = 0.99, side: str = "greate
     """
     if not 0.0 < level < 1.0:
         raise ValueError("level must lie in (0, 1)")
-    L, V = np.asarray(losses, float).ravel(), np.asarray(var_forecast, float).ravel()
+    L, V = _array(losses, "losses"), _array(var_forecast, "var_forecast")
     if L.shape != V.shape or len(L) == 0:
         raise ValueError("losses and var_forecast must have the same non-zero length")
     hit = (L > V).astype(float)
@@ -619,7 +658,7 @@ def es_e_process(losses, var_forecast, es_forecast, level: float = 0.975, lam_ma
     """
     if not 0.0 < level < 1.0 or not 0.0 < lam_max < 1.0:
         raise ValueError("level and lam_max must lie in (0, 1)")
-    L, V, E = (np.asarray(a, float).ravel() for a in (losses, var_forecast, es_forecast))
+    L, V, E = (_array(a, n) for a, n in ((losses, "losses"), (var_forecast, "var_forecast"), (es_forecast, "es_forecast")))
     if not (L.shape == V.shape == E.shape) or len(L) == 0:
         raise ValueError("losses, var_forecast and es_forecast must have the same non-zero length")
     if np.any(E <= V):

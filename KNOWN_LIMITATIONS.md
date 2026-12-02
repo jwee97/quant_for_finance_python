@@ -3,14 +3,14 @@
 ## Scope
 * Of 474 requirement bullets (sections 5–23 of MASTER_SPEC.md) only section 6 (sequential evidence) has been worked end to end in this session. See IMPLEMENTATION_TRACKER.md for the exact counts; nothing else is claimed.
 * The audit is a symbol-level inventory, not a line-by-line review (AUDIT_REPORT.md). 69 rows are "Existing — unverified".
-* **No requirement is marked Verified.** Implementers record *Implemented — unverified*; only an independent adversarial pass (section 25) may promote a row. Section 6 (20 rows) is awaiting that pass.
+* Section 6 was independently verified once (commit 5dce8fa): 9 rows Verified, 5 Failed verification and 6 unverified at that commit. The defects (SAFFRON constraint, confidence-sequence claim, Sharpe label, grid hull, ES wording, γ normalisation, input validation, API typing and silent imputation) were fixed afterwards; the 11 affected rows are *Implemented — unverified* until re-verified.
 
 ## Sequential evidence engine
 * Validity needs the stated assumptions: bounded observations declared in advance and a null about the conditional mean. A series whose conditional mean differs from the null (e.g. AR(1) with φ = 0.5) is *not* protected (21.7% false rejection in simulation).
-* The confidence-sequence interval is a hull over a grid; resolution is reported with each result. Memory is O(T × grid) (guarded).
-* The Sharpe-ratio interval is a conservative composition (per period), not an exact anytime-valid interval; none exists without further assumptions.
-* The ES e-backtest is conditional on the VaR forecast being the true quantile and was derived from the Rockafellar–Uryasev identity; it has **not** been compared with the e-statistics of the published e-backtesting paper.
-* LORD++/SAFFRON assume independent p-values; e-LOND (valid under dependence) is conservative with low power. Online e-BH is not implemented.
+* The betting confidence sequence assumes a CONSTANT conditional mean (no guarantee for a mean that changes over time) and is a hull over a fixed grid widened by one grid point; resolution is reported. Memory is O(T × grid) (guarded).
+* The Sharpe interval is exact under its assumptions (constant conditional mean and second moment, bounded returns) up to the grid resolution and the union bound; per period; its upper edge can be unbounded for short or noisy series.
+* The ES e-backtest's null is that the VaR forecast is not too low and the ES−VaR gap is not too small (as in the published e-backtest, whose statistic it equals): a correct ES with a conservative VaR can make it reject.
+* LORD++/SAFFRON assume independent p-values (SAFFRON FDR 0.082 ± 0.013 at correlation 0.5, not guaranteed); e-LOND (valid under dependence) is conservative with low power (0.10). The spending sequence has a fixed horizon of 100,000 hypotheses. Online e-BH is not implemented.
 * The decay detector's run-length guarantee is approximate when the reference level is estimated from the series itself.
 * `candidate_evidence` now includes CPCV selection and a block sign-flip permutation test (this session); neither has been independently verified.
 * No real prospective ledger exists in this repository: the ledger path was verified with simulated commitments. No claim is made about any strategy's skill.

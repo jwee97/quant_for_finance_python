@@ -170,14 +170,14 @@ def test_the_decay_detector_uses_a_reference_from_the_first_days_and_refuses_too
         app.extra_post[P + "decay"]({"experiment": exp, "segment": "test"})
 
 
-def test_sharpe_bounds_are_returned_on_request_and_are_conservative(app, runs):
-    exp, _ = runs
-    out = post(app, "series", {"experiment": exp, "segment": "validation", "bound": 0.2, "sharpe": True})
+def test_sharpe_bounds_are_returned_on_request_with_the_transformation_stated(app):
+    x = np.clip(np.random.default_rng(9).normal(0.01, 0.01, 1500), -0.2, 0.2).tolist()
+    out = post(app, "series", {"values": x, "bound": 0.2, "sharpe": True})
     sh = out["sharpe_bounds"]
-    assert len(sh["times"]) == len(sh["lower"]) == len(sh["upper"]) and any("Conservative" in n for n in sh["notes"])
-    ok = [(lo, up) for lo, up in zip(sh["lower"], sh["upper"]) if lo is not None and up is not None]
-    assert ok and all(lo <= up for lo, up in ok)
-    assert "sharpe_bounds" not in post(app, "series", {"experiment": exp, "segment": "validation", "bound": 0.2})
+    assert len(sh["times"]) == len(sh["lower"]) == len(sh["upper"]) and any("Exact transformation" in n for n in sh["notes"])
+    lo = [v for v in sh["lower"] if v is not None]
+    assert lo and lo[-1] > 0 and lo[-1] < 1.0 < (sh["upper"][-1] or 1e9), "the interval around the true Sharpe ratio of 1 is finite and excludes 0"
+    assert "sharpe_bounds" not in post(app, "series", {"values": x, "bound": 0.2})
 
 
 def _fill_ledger(app, version, skill, n=40, replays=0, seed=0):

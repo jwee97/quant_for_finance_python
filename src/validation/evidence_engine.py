@@ -11,6 +11,7 @@ Nothing here decides anything: the numbers are what the stated assumptions suppo
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 from scipy import stats
 
 from ..stats import inference as inf
@@ -207,9 +208,15 @@ def ledger_evidence(registry, strategy_version: str, horizon: int = 1, alpha: fl
     dates = sorted(ic)
     vals = np.array([ic[d] for d in dates], float)
     step = max(1, int(horizon))
-    th_dates, th = dates[::step], vals[::step]
+    keep, last = [], None                                                         # thin by BUSINESS DAYS between decisions, not by position: gaps in the dates cannot leave overlapping windows
+    for i, d in enumerate(dates):
+        day = np.datetime64(pd.Timestamp(d).date())
+        if last is None or int(np.busday_count(last, day)) >= step:
+            keep.append(i)
+            last = day
+    th_dates, th = [dates[i] for i in keep], vals[keep] if len(vals) else vals
     out = {"strategy_version": strategy_version, "n_settled": len(vals), "n_used": int(len(th)), "thinning": step, "classification": "prospective", "alpha": alpha,
-           "note": "prospective evidence only: replayed commitments are never used; decisions are thinned to non-overlapping outcome windows."}
+           "note": "prospective evidence only: replayed commitments are never used; decisions are thinned so that consecutive decisions are at least the horizon apart in business days (non-overlapping outcome windows)."}
     if len(th) < 5:
         return {**out, "eligibility": "insufficient", "reason": f"{len(th)} non-overlapping settled decision(s); at least five are needed before an e-process says anything"}
     s = series_evidence(th, -1.0, 1.0, null_mean=0.0, alpha=alpha, side="greater")

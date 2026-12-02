@@ -43,6 +43,16 @@ def _num(body: dict, key: str, default, lo: float, hi: float, label: str | None 
     return v
 
 
+def _bool(body: dict, key: str, default: bool = False) -> bool:
+    """A strict boolean: JSON true/false (or the strings 'true'/'false'); anything else is refused (``bool('false')`` would be True)."""
+    v = body.get(key, default)
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, str) and v.lower() in ("true", "false"):
+        return v.lower() == "true"
+    raise ApiError(f"{key} must be true or false")
+
+
 def _only(body: dict, allowed: set, path: str) -> None:
     extra = set(body) - allowed
     if extra:
@@ -87,10 +97,18 @@ class SequentialApi:
             raise ApiError(f"experiment {exp_id}: its returns could not be read ({error})") from None
         if "segment" not in ret.columns or column not in ret.columns:
             raise ApiError(f"experiment {exp_id} has no {column!r} returns by segment")
-        s = ret.loc[ret["segment"] == segment, column].astype(float).fillna(0.0)
+        s = ret.loc[ret["segment"] == segment, column].astype(float)
+        dropped = int(s.isna().sum())
+        s = s.dropna()                                                                   # a missing day is dropped and reported, never imputed as a zero return
+        s.attrs["dropped_missing"] = dropped
         if len(s) < 30:
             raise ApiError(f"experiment {exp_id} has {len(s)} day(s) in the {segment} segment; at least 30 are needed")
         return s
+
+    @staticmethod
+    def _dropped(*series) -> list[str]:
+        n = sum(int(getattr(x, "attrs", {}).get("dropped_missing", 0)) for x in series)
+        return [f"{n} day(s) with a missing return were dropped (not treated as zero returns)."] if n else []
 
     def _envelope(self, kind: str, data: dict, source: str, notes: list[str]) -> dict:
         data = dict(data)
@@ -114,27 +132,29 @@ class SequentialApi:
         side = str(body.get("side", "greater"))
         if side not in ("greater", "less"):
             raise ApiError("side must be 'greater' (is the mean above the null?) or 'less'")
-        source = "user-supplied series"
+        source, dn = "user-supplied series", []
         if body.get("experiment"):
             col = str(body.get("column", "net"))
             seg = str(body.get("segment", "validation"))
             if col == "excess":
                 exp, seg_s = str(body["experiment"]), seg
                 net, bench = self._experiment_returns(exp, seg_s, "net"), self._experiment_returns(exp, seg_s, "benchmark")
-                x = (net - bench.reindex(net.index).fillna(0.0)).to_numpy()
+                x = (net - bench.reindex(net.index).fillna(0.0)).to_numpy()                  # days with no benchmark return are treated as benchmark = 0 (stated in the notes)
+                dn = self._dropped(net, bench) + (["days without a benchmark return were treated as benchmark return 0."] if bench.reindex(net.index).isna().any() else [])
             elif col in ("net", "gross"):
-                x = self._experiment_returns(str(body["experiment"]), seg, col).to_numpy()
+                sr = self._experiment_returns(str(body["experiment"]), seg, col)
+                x, dn = sr.to_numpy(), self._dropped(sr)
             else:
                 raise ApiError("column must be net, gross or excess")
             source = f"saved experiment {body['experiment']}, {seg} segment, {col} daily returns"
         else:
             x = _values(body)
         bound = _num(body, "bound", 0.2, 1e-9, 1e9) if "lower" not in body else None
-        lower = float(body["lower"]) if "lower" in body else -bound
-        upper = float(body["upper"]) if "upper" in body else bound
+        lower = _num(body, "lower", None, -1e12, 1e12) if "lower" in body else -bound
+        upper = _num(body, "upper", None, -1e12, 1e12) if "upper" in body else bound
         null_mean = _num(body, "null_mean", 0.0, -1e9, 1e9)
         try:
-            out = ee.series_evidence(x, lower, upper, null_mean, alpha, side, clip=bool(body.get("clip", False)), grid=201)
+            out = ee.series_evidence(x, lower, upper, null_mean, alpha, side, clip=_bool(body, "clip"), grid=201)
         except ValueError as error:
             raise ApiError(str(error)) from None
         cs = out.pop("confidence_sequence")
@@ -144,14 +164,14 @@ class SequentialApi:
         out["source_description"] = source
         if body.get("sharpe"):
             try:
-                sh = sq.sequential_sharpe_bounds(x, lower, upper, alpha=alpha, grid=121, every=max(1, len(x) // 100), clip=bool(body.get("clip", False)))
+                sh = sq.sequential_sharpe_bounds(x, lower, upper, alpha=alpha, grid=301, every=max(1, len(x) // 100), clip=_bool(body, "clip"))
             except ValueError as error:
                 raise ApiError(str(error)) from None
             out["sharpe_bounds"] = {"times": sh["times"].tolist(), "lower": sh["lower"].tolist(), "upper": sh["upper"].tolist(), "estimate": sh["estimate"].tolist(), "notes": sh["notes"], "assumptions": sh["assumptions"]}
         for k in ("log_e_mixture", "log_e_agrapa"):
             out[k] = np.asarray(out[k])[::max(1, len(x) // 400)].tolist() if len(x) > 400 else np.asarray(out[k]).tolist()
         out["log_e_index"] = (np.arange(len(x))[::max(1, len(x) // 400)] + 1).tolist() if len(x) > 400 else list(range(1, len(x) + 1))
-        return self._envelope("sequential_series", out, source, ["Anytime-valid: the statements hold at every look, not only the last."])
+        return self._envelope("sequential_series", out, source, ["Anytime-valid: the statements hold at every look, not only the last."] + dn)
 
     def compare(self, body: dict) -> dict:
         _only(body, {"loss_a", "loss_b", "experiment_a", "experiment_b", "segment", "bound", "alpha"}, "/api/evidence/sequential/compare")
@@ -159,12 +179,14 @@ class SequentialApi:
         if body.get("experiment_a"):
             seg = str(body.get("segment", "validation"))
             a, b = self._experiment_returns(str(body["experiment_a"]), seg), self._experiment_returns(str(body["experiment_b"]), seg)
+            dn = self._dropped(a, b)
             idx = a.index.intersection(b.index)
             if len(idx) < 30:
                 raise ApiError("the two experiments share fewer than 30 dates in that segment")
             la, lb = (-a.loc[idx]).to_numpy(), (-b.loc[idx]).to_numpy()                       # loss = minus the net return
             source = f"saved experiments {body['experiment_a']} and {body['experiment_b']}, {seg} segment, loss = minus the daily net return"
         else:
+            dn = []
             la, lb = _values(body, "loss_a"), _values(body, "loss_b")
             if len(la) != len(lb):
                 raise ApiError("loss_a and loss_b must have the same length")
@@ -180,7 +202,7 @@ class SequentialApi:
         out["log_e_a_better"], out["log_e_b_better"] = out["log_e_a_better"][::step].tolist(), out["log_e_b_better"][::step].tolist()
         out["log_e_index"] = (np.arange(len(la))[::step] + 1).tolist()
         out["source_description"] = source
-        return self._envelope("sequential_compare", out, source, ["A is the first series; 'A better' means A's loss is smaller on average."])
+        return self._envelope("sequential_compare", out, source, ["A is the first series; 'A better' means A's loss is smaller on average."] + dn)
 
     def risk(self, body: dict) -> dict:
         _only(body, {"losses", "var", "es", "experiment", "segment", "level", "alpha", "window", "by_previous_breach"}, "/api/evidence/sequential/risk")
@@ -191,6 +213,7 @@ class SequentialApi:
             seg = str(body.get("segment", "validation"))
             window = int(_num(body, "window", 250, 30, 2000))
             r = self._experiment_returns(str(body["experiment"]), seg)
+            notes.extend(self._dropped(r))
             loss = (-r).to_numpy()
             n = len(loss)
             if n <= window + 20:
@@ -212,7 +235,7 @@ class SequentialApi:
                 raise ApiError("losses, var and es must have the same length")
             source = "user-supplied losses and forecasts"
         try:
-            v = sq.var_e_process(L, var_f, level, alpha_levels=(alpha,), by_previous_breach=bool(body.get("by_previous_breach", False)))
+            v = sq.var_e_process(L, var_f, level, alpha_levels=(alpha,), by_previous_breach=_bool(body, "by_previous_breach"))
             out = {"level": level, "alpha": alpha, "n": len(L), "var": v.summary(), "log_e_var": v.log_e}
             if es_f is not None:
                 e = sq.es_e_process(L, var_f, es_f, level, alpha_levels=(alpha,))
@@ -236,6 +259,7 @@ class SequentialApi:
             raise ApiError("experiments must be a list of between 2 and 30 saved experiments")
         seg = str(body.get("segment", "validation"))
         series = {str(i): self._experiment_returns(str(i), seg) for i in ids}
+        dn = self._dropped(*series.values())
         frame = pd.DataFrame(series).dropna()
         if len(frame) < 60:
             raise ApiError(f"the experiments share only {len(frame)} dates in the {seg} segment; at least 60 are needed")
@@ -243,7 +267,7 @@ class SequentialApi:
         trials = body.get("n_effective_trials")
         try:
             out = ee.candidate_evidence(frame.to_numpy(), list(frame.columns), -bound, bound, _num(body, "alpha", 0.05, 0.0001, 0.5), int(_num(body, "n_boot", 500, 100, 3000)),
-                                        clip=bool(body.get("clip", False)), n_effective_trials=None if trials in (None, "") else int(_num(body, "n_effective_trials", trials, 1, 100000)))
+                                        clip=_bool(body, "clip"), n_effective_trials=None if trials in (None, "") else int(_num(body, "n_effective_trials", trials, 1, 100000)))
         except ValueError as error:
             raise ApiError(str(error)) from None
         step = max(1, len(frame) // 300)
@@ -251,7 +275,7 @@ class SequentialApi:
         out["log_e_index"] = (np.arange(len(frame))[::step] + 1).tolist()
         out["dates"] = [str(d)[:10] for d in frame.index[::step]]
         source = f"{len(ids)} saved experiments, {seg} segment, daily net returns on their shared dates"
-        return self._envelope("sequential_candidates", out, source, ["Candidates are the saved experiments themselves: if they were chosen from a larger search, n_effective_trials must say how large."])
+        return self._envelope("sequential_candidates", out, source, ["Candidates are the saved experiments themselves: if they were chosen from a larger search, n_effective_trials must say how large."] + dn)
 
     def ledger(self, body: dict) -> dict:
         _only(body, {"strategy_version", "horizon", "alpha", "reference_ic", "delta"}, "/api/evidence/sequential/ledger")
@@ -327,10 +351,11 @@ class SequentialApi:
             col = str(body.get("column", "net"))
             if col not in ("net", "gross"):
                 raise ApiError("column must be net or gross")
-            x = self._experiment_returns(str(body["experiment"]), str(body.get("segment", "validation")), col).to_numpy()
+            sr = self._experiment_returns(str(body["experiment"]), str(body.get("segment", "validation")), col)
+            x, dn = sr.to_numpy(), self._dropped(sr)
             source = f"saved experiment {body['experiment']}, {body.get('segment', 'validation')} segment, {col} daily returns"
         else:
-            x, source = _values(body), "user-supplied series"
+            x, source, dn = _values(body), "user-supplied series", []
         try:
             r = sq.sprt_gaussian(x, _num(body, "mu0", 0.0, -1e9, 1e9), _num(body, "mu1", 0.001, -1e9, 1e9), _num(body, "sigma", 0.01, 1e-12, 1e9), _num(body, "alpha", 0.05, 1e-6, 0.5), _num(body, "beta", 0.2, 1e-6, 0.5))
         except ValueError as error:
@@ -341,7 +366,7 @@ class SequentialApi:
                "llr": llr[::step].tolist(), "llr_index": (np.arange(len(x))[::step] + 1).tolist(), "final_llr": float(llr[-1]), "assumptions": {"sprt_gaussian": r["assumptions"]},
                "reading": ("The test stopped and accepted H1 (mean mu1)." if r["decision"] == "accept_h1" else "The test stopped and accepted H0 (mean mu0)." if r["decision"] == "accept_h0" else "The test has not reached a boundary: continue observing.")
                           + " It assumes independent Gaussian observations with the declared sigma, which returns do not satisfy exactly."}
-        return self._envelope("sequential_sprt", out, source, [])
+        return self._envelope("sequential_sprt", out, source, dn)
 
     def decay(self, body: dict) -> dict:
         """``POST /api/evidence/sequential/decay``: the first ``reference_days`` of a saved experiment's segment fix a reference mean; the rest is watched by an e-detector for a persistent fall of at least ``delta``."""
@@ -349,7 +374,8 @@ class SequentialApi:
         col = str(body.get("column", "net"))
         if col not in ("net", "gross"):
             raise ApiError("column must be net or gross")
-        r = self._experiment_returns(str(body.get("experiment") or ""), str(body.get("segment", "validation")), col).to_numpy()
+        sr = self._experiment_returns(str(body.get("experiment") or ""), str(body.get("segment", "validation")), col)
+        r, dn = sr.to_numpy(), self._dropped(sr)
         ref_n = int(_num(body, "reference_days", 250, 30, 5000))
         if len(r) < ref_n + 30:
             raise ApiError(f"{len(r)} days is too few for a {ref_n}-day reference and at least 30 days of monitoring")
@@ -367,7 +393,7 @@ class SequentialApi:
                "guarantee": d["guarantee"], "assumptions": {"e_detector": d["assumptions"]},
                "reading": (f"Alarm after {d['alarm_index'] + 1} monitored day(s); the fall most plausibly began about day {d['estimated_change_index'] + 1}." if d["alarm_index"] is not None else "No alarm: no persistent fall of that size has been detected.")
                           + f" The reference ({ref_mean:.5f} per day) is itself estimated from {ref_n} days, so the run-length guarantee is approximate to that extent."}
-        return self._envelope("sequential_decay", out, f"saved experiment {body['experiment']}, {body.get('segment', 'validation')} segment, {col} daily returns", [])
+        return self._envelope("sequential_decay", out, f"saved experiment {body['experiment']}, {body.get('segment', 'validation')} segment, {col} daily returns", dn)
 
     def simulate(self, body: dict) -> dict:
         """``POST /api/evidence/sequential/simulate {study, n_sims, seed}``: Monte Carlo evidence about the methods. Synthetic data; capped so that it answers in seconds."""
