@@ -85,7 +85,7 @@ def test_estimate_on_the_platform_and_user_sources_and_provenance(app):
     ({"method": "bayes_niw", "source": "simulated", "params": {"prior_obs": -3}}, "between"),
     ({"method": "bayes_niw", "source": "simulated", "params": {"nonsense": 1}}, "no parameter"),
     ({"method": "sample", "source": "weird"}, "source must be"),
-    ({"method": "tyler", "source": "simulated", "n_obs": 60, "n_assets": 40}, "more observations"),
+    ({"method": "tyler", "source": "user", "returns": (np.random.default_rng(0).standard_normal((35, 36)) * 0.01).tolist()}, "more observations"),
 ])
 def test_invalid_estimate_requests_are_refused_with_the_reason(app, body, needle):
     with pytest.raises(ApiError, match=needle):
