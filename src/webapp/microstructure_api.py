@@ -100,6 +100,10 @@ class MicrostructureApi:
     # ------------------------------------------------------------------------------------------------------------------------------------ helpers
     def _env(self, kind: str, data: dict, label: str, notes=()) -> dict:
         part = "user_file" if label == "user_file" else "simulated"
+        data = dict(data)
+        for reserved in ("notes", "warnings", "source", "sources", "kind", "as_of"):                    # keys the provenance envelope owns: the method's own text moves to method_<key>
+            if reserved in data:
+                data[f"method_{reserved}"] = data.pop(reserved)
         return clean(common.envelope(kind, {**data, "event_source": label}, {"microstructure": part}, [], None,
                                      ["Hawkes models are fitted to event times; the events are " + ("supplied by the user" if label == "user_file" else "SIMULATED (synthetic): nothing here is calibrated to a market"), *notes]))
 
