@@ -1,0 +1,682 @@
+[
+ {
+  "section": "S06",
+  "match": "^E-values\\.",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). p_to_e/e_to_p/merge/e-BH re-derived: E[kappa p^(kappa-1)] <= 1 for uniform and super-uniform p (400k draws), 1/e super-uniform; e-BH equals enumeration of k*=max{k: k e_(k) >= m/alpha} (200 random cases); e-BH tight under perfectly dependent null e-values (FDR 0.049 at alpha .05, 4000 runs).",
+  "limitations": "empirical n/a: all evidence is synthetic simulation (no real-data claim is made or supported). Library accepts NaN/negative e-values silently (API refuses).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^E-processes\\.",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). aGRAPA and the mixture equal independent loop implementations (max abs diff 3e-16 / 1e-10); first bet is a constant (no look-ahead); affine invariance for scales 1e-8..1e8; 1e6-observation series in <15 s; bets within [0, cap/m] keep capital positive.",
+  "limitations": "empirical n/a: all evidence is synthetic simulation (no real-data claim is made or supported).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Test martingales and supermartingales\\.",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). Ville bound under Bernoulli on the null boundary (3.1% / 3.5% at alpha .05, 1000 runs), Rademacher both sides, predictable variance/skew martingale differences, low-variance trap, 3000 looks (anytime-valid p<=.05: 13/500); a mean strictly inside the composite null is never worse.",
+  "limitations": "empirical n/a: all evidence is synthetic simulation (no real-data claim is made or supported). Validity needs the conditional null and bounded observations (documented).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Anytime-valid hypothesis testing\\.",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). type I under mass at the bounds, mean on the null boundary, predictable variance, 1-5 observations, 3000 looks, worst-case stopping (1/max E); SPRT Wald errors 4.2% (alpha .05) and 8.0% (beta .1) in 1500 runs each.",
+  "limitations": "empirical n/a: all evidence is synthetic simulation (no real-data claim is made or supported). Not valid if the conditional mean differs from the null (disclosed, AR(1) 21.7%). API: clip='false' (string) turns clipping on (strict xfail, low severity).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Confidence sequences\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). DEFECT 1: the betting CS is documented to cover the AVERAGE of time-varying conditional means; Waudby-Smith and Ramdas (2024, Sec. 2 and App. E.5) prove only a constant conditional mean; measured miss 291/300 for mean 0.3 then 0.7 (xfail). DEFECT 2: the grid hull never covers a mean at 0/1 or within one grid cell of a bound (100% miss; xfail). Constant-mean coverage is fine (alpha .01/.05/.2: 2/400, 12/400, 42/400 misses); the sub-Gaussian CS is valid and conservative (alpha/2 split; 2/500, 2/500, 32/500 misses).",
+  "limitations": "Correct the claim to a constant conditional mean (or implement a CS valid for time-varying means); widen the hull by one grid step or add 0 and 1 to the grid. Sub-Gaussian CS needs known sigma.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential probability ratio tests\\.",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). Wald error rates respected for positive and negative shifts (4.2% / 8.0%, 1500 runs each); no look-ahead (prefix rewrite).",
+  "limitations": "empirical n/a: all evidence is synthetic simulation (no real-data claim is made or supported). Library silently accepts NaN (decision 'continue'); API refuses NaN. Gaussian known-sigma, independence assumed (documented).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Mixture betting strategies\\.",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). mixture equals an independent loop (1e-10); an average of e-processes keeps Ville (type I 3.5% on the null boundary); no look-ahead.",
+  "limitations": "empirical n/a: all evidence is synthetic simulation (no real-data claim is made or supported).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential mean and risk-adjusted return inference\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). the mean e-process is verified; the risk-adjusted part (sequential_sharpe_bounds) is an interval for S_rms = E r / sqrt(E r^2), not for the Sharpe ratio (see the Sharpe row), and the mean CS inherits the confidence-sequence defects.",
+  "limitations": "Re-label the risk-adjusted output as S_rms or fix it.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential Sharpe ratio inference where theoretically justified\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). S_rms is covered (miss 5/100) but the Sharpe ratio 1.2 is missed in 100/100 runs: the upper bound is not an upper bound for the Sharpe ratio, and for SR = -1.2 the lower bound fails (xfails); at daily-return scale with grid 121 the second-moment sequence excludes the truth (grid cell 0.0082 > E r^2 / max^2 = 0.0025).",
+  "limitations": "Docs and METHOD_ASSUMPTIONS say 'conservative for the Sharpe ratio'; true only for the lower bound of a positive Sharpe ratio. Fix: a one-sided valid bound, or the transform SR = S/sqrt(1-S^2), and a second-moment grid that resolves small values.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Online false discovery rate control\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). LORD++ and e-LOND verified against independent re-implementations and FDR under early/late/half/all-null/all-signal orderings (n=300, 400 runs, alpha .1; e-LOND with perfectly dependent e-values), all within the guarantee. Not promoted: SAFFRON (same family) is invalid for lam > 2/3 and the gamma sequence depends on the stream length for n > 1000 (xfails).",
+  "limitations": "SAFFRON w0 range and default (see next row); decisions for n > 1000 are not online-consistent (gamma normalised over the supplied n).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^LORD and SAFFRON where applicable\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). LORD++ equals the published definition (independent loop, 1e-14) and controls FDR in every scenario. SAFFRON equals the published formula only with w0 = (1-lam) W0; the code constrains w0 <= lam*alpha (paper: W0 <= alpha), so for lam > 2/3 the default violates the guarantee: all-null P(any rejection) at alpha .05 = 2.7% (lam .5), 5.7% (.8), 10.7% (.9; Wilson 7.7-14.7%), 18.3% (.95); the API accepts lam up to 0.95 (xfails).",
+  "limitations": "Fix: w0 in [0, (1-lam) alpha], default (1-lam) alpha / 2, or cap lam at 0.5 in the API.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^E-value-based multiple testing\\.",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). e-BH equals enumeration, the FDR bound is attained and not exceeded under identical null e-values (4000 runs: 0.049), alpha*m0/m with a non-null block; e-LOND (arbitrary dependence) FDR within alpha in four scenarios with perfectly dependent null e-values.",
+  "limitations": "empirical n/a: all evidence is synthetic simulation (no real-data claim is made or supported). Library accepts NaN/negative e-values (API refuses); online e-BH not implemented (disclosed).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential forecast comparison\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). two one-sided e-processes: no decision under equal forecasters in 400 runs (alpha .05) and detection of a 0.3 shift; undeclared bound flagged. Not promoted: its confidence sequence is documented as covering the average conditional mean loss difference (same defect as the Confidence sequences row).",
+  "limitations": "The CS claim needs correcting.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential VaR and Expected Shortfall backtesting\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). VaR e-process: correct 3/300, conservative 0/300, liberal 295/300 (n=750, 97.5%). The ES statistic equals Wang-Wang-Ziegel's e^ES (checked in the text of arXiv 2209.00991); type I 4/300 under correct forecasts and 0/300 under the paper's null (VaR and gap over-predicted); power 89/300 for a halved gap, joint 296/300 for both 20% low. Defects: the documented null 'ES not understated given a true VaR' is not the paper's null (their Prop. 1 needs VaR over-predicted AND the ES-VaR gap over-predicted; a correct ES with a conservative VaR gives E[Z] > 1, closed-form test); the library treats NaN loss/VaR as 'no breach' (xfail).",
+  "limitations": "Correct the wording of the ES null to the paper's (10); reject NaN in the var/es e-processes.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Alpha deterioration monitoring\\.",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). independent derivation: R_t - t is a supermartingale, so ARL >= 1/alpha; simulated ARL (known reference, alpha .01, +-1 data, 300 runs) above 100; detects a fall to mean -0.6 and locates the change within 25 observations (median); direction='increase' symmetric; no look-ahead; with an estimated reference the run length was unchanged in two regimes (ARL about 1/alpha) because the bet is tiny for +-0.2 bounds.",
+  "limitations": "empirical n/a: all evidence is synthetic simulation (no real-data claim is made or supported). An estimated reference makes the guarantee approximate (disclosed); at daily-return scale with bound 0.2 the detector is insensitive (alarm near 1/alpha unless the shift is large), a power limitation.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Optional stopping robustness\\.",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). worst-case stopping (1/max_t E) rate 2.6% at alpha .05 over 3000 looks; continuous monitoring of the CS and e-processes within alpha throughout.",
+  "limitations": "empirical n/a: all evidence is synthetic simulation (no real-data claim is made or supported).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Prospective model evidence accumulation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). ledger endpoint validation and a traversal-like strategy_version tested; the e-process on the rank IC is the verified mean e-process. Not independently verified: thinning dates[::h] does not guarantee non-overlap when decision dates have gaps; no real ledger exists.",
+  "limitations": "No real prospective ledger; replay handling belongs to the platform ledger (not re-verified here).",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Integration with White",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). e-BH/e-Bonferroni verified; CPCV selection, the block sign-flip permutation test, the Reality Check, SPA, PBO and the deflated Sharpe ratio were not independently re-derived in this pass.",
+  "limitations": "Needs an independent check of the fixed-sample procedures.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Document dependence, boundedness",
+  "status": "Failed verification",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). the documentation contains verified-wrong claims: the betting CS covers an average of time-varying means; the Sharpe interval is 'conservative for the Sharpe ratio'; the ES null 'not understated'; the SAFFRON default w0; and the gamma-sequence length dependence is not documented.",
+  "limitations": "Correct docs/sequential_evidence.md, METHOD_ASSUMPTIONS and the result notes.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S06",
+  "match": "^Simulations of Type I error control",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/sequential_api.py",
+   "src/webapp/static/evidence_sequential.js"
+  ],
+  "tests": [
+   "tests/test_sequential_evidence.py",
+   "tests/test_sequential_evidence_api.py",
+   "tests/test_evidence_engine_cpcv.py",
+   "tests/test_webapp_sequential_evidence_browser.py",
+   "tests/test_sequential_evidence_adversarial.py",
+   "tests/test_sequential_evidence_adversarial_api.py",
+   "tests/test_sequential_evidence_adversarial_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_sequential_evidence_adversarial.py tests/test_sequential_evidence_adversarial_api.py tests/test_sequential_evidence_adversarial_browser.py -q -o addopts='': 151 passed, 26 xfailed (strict xfails pin the defects) in ~60 s; author's suites: 61 passed (~40 s). independent simulations agree in magnitude with the author's reported ones (SPRT, VaR/ES); sequential_sim.py was not audited line by line and peeking/violation studies were not re-run.",
+  "limitations": "Re-run scripts/run_sequential_simulations.py under review.",
+  "references": "RESEARCH_REGISTRY.md R1-R12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
