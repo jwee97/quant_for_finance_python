@@ -1,0 +1,734 @@
+[
+ {
+  "section": "S08",
+  "match": "Linear covariance shrinkage",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_compare.py"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Independent transcription of Ledoit-Wolf (2004a, b) agrees with scikit-learn and with portfolio/covariance.py to 1e-9 for the identity, diagonal and constant-correlation targets; limits (identity population, tiny samples) behave as the closed form says. Finding: the platform's identity-target branch returns the divisor-T matrix while the others use T-1.",
+  "limitations": "The existing implementation is unchanged (backward compatibility, source hashes); the divisor inconsistency is documented, not fixed. Not an independent verification. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC1, RC2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Ledoit-Wolf nonlinear shrinkage",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. analytical_nonlinear_shrinkage and oracle_nonlinear_shrinkage; identity population gives shrunk eigenvalues within 0.024-0.037 of 1 on average; spiked population Frobenius loss 0.123 vs oracle 0.110, linear 0.309, sample 0.448 (10 seeds). The QuEST estimator (numerical inversion) is NOT implemented: the analytical estimator of the 2020 paper is what is provided.",
+  "limitations": "QuEST (Ledoit-Wolf 2012/2015) not implemented; needs p >= 12; only simulations. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC3, RC4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Analytical nonlinear shrinkage",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Formulas (4.3)-(4.8) of Ledoit-Wolf (2020) implemented from the published PDF; Epanechnikov Hilbert transform checked against principal-value quadrature; Marchenko-Pastur limit; scale and rotation equivariance.",
+  "limitations": "p > n (singular) branch follows the authors' code as remembered, flagged verified=False (the appendix was not available); only simulations. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Random matrix theory denoising",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_compare.py"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_compare.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. rmt_clip_covariance with fitted noise variance and q = N/T possibly > 1; density mass, planted factors, trace preservation; the existing pca_denoised wrapped in the catalogue and compared.",
+  "limitations": "Noise variance by the trace rule (not a density fit); the existing pca_denoised_covariance is unchanged (unit noise variance). No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC5",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Eigenvalue cleaning",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Marchenko-Pastur clipping, the analytical nonlinear shrinkage and the rotationally invariant estimator (Bun-Bouchaud-Potters) as eigenvalue-cleaning estimators, each against the oracle on spiked populations.",
+  "limitations": "RIE formula implemented as recalled from the review; needs T > N. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC4, RC5, RC6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Eigenvector regularisation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. regularised_eigenvector_covariance: block-bootstrap consensus subspace or soft-thresholded eigenvectors with a flat noise floor; PSD and trace-preserving by construction; degenerates to eigenvalue clipping when unregularised.",
+  "limitations": "The construction is this module's own, not a published estimator; no demonstration that regularising the eigenvectors improves out-of-sample risk beyond the simulations in the harness. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC5 (signal count only)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Eigenvector overlap analysis",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. eigenvector_overlap, subspace_overlap, eigen_overlap_analysis (population, out-of-sample eigenvalue), rolling_eigenvector_overlap; spiked-model limits (overlap 0.838 vs 0.833, eigenvalue within 2%) and the undetectable regime verified by simulation. No separate UI view of the overlap matrices (the API/UI shows spectra before and after).",
+  "limitations": "Overlap matrices are not drawn in the UI; the rolling overlap is not exposed by the API. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC23",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Factor-informed covariance estimation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. factor_informed_covariance (PCA with Bai-Ng count, equal-weight market, or supplied factors) recovers a single-index model; wired into the Portfolio lab menu.",
+  "limitations": "Diagonal residual covariance; the Frobenius loss on the simulated sparse design was higher than the sample's even where realised GMV variance was lower. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC8, RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "POET",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. poet_covariance: C=0 returns the sample, huge C a diagonal complement, soft-threshold formula, error below the sample's on a sparse-residual factor model (8 seeds), PD; Bai-Ng recovers K.",
+  "limitations": "Threshold constant by this module's cross-validation, not the paper's; not uniformly best (nonlinear shrinkage was better on the same design). No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC7, RC8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Dynamic conditional correlation GARCH",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/dynamic_covariance.py (existing, unchanged)"
+  ],
+  "tests": [
+   "tests/test_dynamic_covariance.py (existing)",
+   "tests/test_cov_compare.py",
+   "tests/test_covariance_api.py"
+  ],
+  "evidence": "The existing DCC-GARCH is wrapped in the catalogue as dcc_garch (single-window forecast) and runs in the estimator tab and the harness; test_dcc_garch_wrapper_gives_a_positive_definite_forecast. python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s.",
+  "limitations": "The existing implementation was NOT re-verified against Engle (2002) here (existing tests only); slow, capped in the API and not in the default comparison; no walk-forward evaluation beyond the existing module.",
+  "references": "RESEARCH_REGISTRY.md RC19",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Realised covariance",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_realised.py"
+  ],
+  "tests": [
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. realised_covariance (dense, sparse, subsampled): finest-grid bias 19.7x the truth under noise matches 1 + 2 n omega^2/IV = 19.7; noise-free unbiased within 3%.",
+  "limitations": "EMPIRICAL VALIDATION BLOCKED: daily OHLCV cannot support realised covariance and the repository holds no intraday data (data/raw is daily); runs on supplied arrays and simulations only; the API refuses daily-length input.",
+  "references": "RESEARCH_REGISTRY.md RC10, RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Realised kernels",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_realised.py"
+  ],
+  "tests": [
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Parzen realised kernel with jittering and the BNHLS bandwidth: 40 simulated days with noise sd 2e-4: variance ratio 1.03 (RMSE 6.7%) vs 5-minute RV 1.06 (15.6%); correlation 0.50; PSD; refresh-time example worked by hand; Epps effect shown.",
+  "limitations": "EMPIRICAL VALIDATION BLOCKED (no intraday data in the repository). Formulas checked against the CREATES working paper 2008-63, not the published version; mean univariate bandwidth; plain realised covariance on refresh-time returns stays attenuated.",
+  "references": "RESEARCH_REGISTRY.md RC9, RC10",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Heavy-tailed covariance estimators",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Tyler, Huber, multivariate-t (EM, nu by profile likelihood) and MCD estimators; Tyler's shape error 0.52 vs 1.51 for the sample covariance at t(3) (25 seeds).",
+  "limitations": "Student-t covariance assumes a common nu; MCD is scikit-learn's heuristic; shape-only for Tyler. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC11-RC14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Tyler's M-estimator",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Fixed-point equation satisfied to 1e-8, trace = N, affine equivariance, invariance to the radial part of each observation, distribution-free error between t(3) and Gaussian data.",
+  "limitations": "Scale is not identified by the estimator: a stated rule is used; needs T > N. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Robust scatter estimation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Huber (consistency constant checked at the Gaussian, contamination resistance), MCD (contamination resistance, seeded), Tyler.",
+  "limitations": "Low breakdown point of the Huber M-estimator in high dimension; MCD heuristic. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC11, RC12, RC14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Sparse precision matrices",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Existing graphical lasso verified: KKT conditions hold, two-variable closed form; stability-selection wrapper with constrained Gaussian MLE (zero pattern and edge equalities verified); seeded.",
+  "limitations": "Random (not block) subsamples; the false-edge bound is informational; the existing implementation is scikit-learn's. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC15, RC16, RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Dynamic factor covariance",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. dynamic_factor_covariance tracks a tripling of factor volatility that a flat window misses; point-in-time (a function of the rows given).",
+  "limitations": "Own construction on Bai-Ng/PCA factors with EWMA factor and residual variances; no comparison with a published dynamic factor model. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Bayesian covariance estimation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Conjugate normal-inverse-Wishart: posterior mean equals the closed-form linear shrinkage (k0 Sigma0 + S_c)/(k0 + T); limits k0 -> 0 and infinity; draws match the mean; the nominal 90% lies inside the Wilson interval of the coverage of the credible interval over 300 draws from the prior (exact calibration under the prior).",
+  "limitations": "The prior strength is a user's choice; empirical Bayes is flagged as not a pure posterior; Gaussian likelihood only. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Riemannian covariance methods",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_spd.py"
+  ],
+  "tests": [
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Affine-invariant and log-Euclidean distances, geodesics, Frechet mean: axioms, invariances, Karcher condition, Riccati equation, equal determinants, Loewner ordering below the arithmetic mean.",
+  "limitations": "No damped iteration for far-apart matrices; the geometry panel compares estimates only (no Riemannian estimator of covariance from data beyond the Frechet mean). No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC17, RC18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "SPD manifold interpolation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_spd.py"
+  ],
+  "tests": [
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. spd_interpolate: piecewise geodesic through the knots, PD along the path, chord has larger log-determinant than the geodesic; UI shows the geodesic between two estimates.",
+  "limitations": "The API/UI interpolate between two estimates only, not a user's covariance path. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC17, RC18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Covariance regime mixtures",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Probability-weighted regime covariances (hard labels reduce to group covariances), arithmetic mixture obeys the law of total covariance (checked against a 400 000-draw mixture), log-Euclidean and affine-invariant means; forecast uses only the rows it is given.",
+  "limitations": "Regime probabilities are an input and must be filtered: the function cannot tell filtered from smoothed; this workstream does not estimate regimes. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC17, RC18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Tail dependence and dynamic copulas",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/probability/dynamic_copula.py"
+  ],
+  "tests": [
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. Point-in-time scores (future rewrite leaves earlier scores and the DCC correlation unchanged), density matches the existing Copula class, rolling tail dependence separates t(3) from Gaussian copulas, DCC copula tracks a sinusoidal correlation (0.92/0.88), DCC Student copula has the best out-of-sample log score on the simulated pair (+0.099 per day, HAC interval [0.077, 0.121]).",
+  "limitations": "Copula (a, b) by Gaussian quasi-likelihood (disclosed approximation); empirical tail dependence is finite-level and noisy; bivariate only; Patton-style parameter dynamics not implemented; no empirical claim.",
+  "references": "RESEARCH_REGISTRY.md RC19, RC20",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Validate positive semidefiniteness",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_compare.py"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_compare.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. check_and_repair on every estimator output: symmetry error, smallest eigenvalue, condition number before and after, repair flag and relative size (never silent); the harness counts repairs; an indefinite matrix is repaired and reported in the tests.",
+  "limitations": "Stability of an estimator is measured only by the bootstrap sensitivity columns of the harness; the repair is the platform's spectrum clipping. No empirical (market-data) claim is made; simulated results are labelled synthetic.",
+  "references": "RESEARCH_REGISTRY.md RC1-RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Compare by estimation loss",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_compare.py"
+  ],
+  "tests": [
+   "tests/test_cov_compare.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_cov_advanced.py tests/test_cov_geometry_realised_copula.py tests/test_cov_compare.py tests/test_covariance_api.py tests/test_webapp_covariance_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 121 passed in 107 s. compare_covariance_estimators: rolling out-of-sample with point-in-time proof (future rewritten), Frobenius/Stein/minimum-variance losses and ratio to the oracle, GMV volatility, calibration with HAC interval, QLIKE, turnover, effective bets, diversification ratio, CVaR, conditioning, repairs, bootstrap sensitivity, paired HAC intervals with Holm p-values; synthetic study endpoint; real-data example in docs (15 platform ETFs, 220 monthly decisions): no demonstrated difference among Tyler, Huber, Student-t, RIE, nonlinear shrinkage and the sample covariance.",
+  "limitations": "The paired quantity is the squared daily portfolio return (a noisy variance proxy); GMV test bench only; no transaction costs; the historical example is one universe and one window and is not stored as a test; no estimator is claimed superior on markets.",
+  "references": "RESEARCH_REGISTRY.md RC21, RC22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]
