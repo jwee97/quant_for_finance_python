@@ -1,0 +1,333 @@
+{
+ "seed": 2026,
+ "peeking_type1": {
+  "alpha": 0.05,
+  "n_sims": 1000,
+  "n_max": 400,
+  "fixed_sample_t_test_read_once": {
+   "rate": 0.047,
+   "ci95": [
+    0.03552692265984565,
+    0.06194024745942417
+   ],
+   "k": 47,
+   "n": 1000
+  },
+  "t_test_with_peeking": {
+   "rate": 0.404,
+   "ci95": [
+    0.37400966629366145,
+    0.4347250982349257
+   ],
+   "k": 404,
+   "n": 1000
+  },
+  "betting_e_process": {
+   "rate": 0.026,
+   "ci95": [
+    0.01780381535792082,
+    0.0378240845019774
+   ],
+   "k": 26,
+   "n": 1000
+  },
+  "normal_mixture_confidence_sequence": {
+   "rate": 0.0,
+   "ci95": [
+    0.0,
+    0.003826898586390522
+   ],
+   "k": 0,
+   "n": 1000
+  },
+  "reading": "peeking inflates the t-test's false-positive rate several-fold; the two anytime-valid procedures stay at or below alpha however often they are read."
+ },
+ "power_and_delay": {
+  "alpha": 0.05,
+  "n_max": 800,
+  "rows": [
+   {
+    "effect": 0.05,
+    "power_e_process": {
+     "rate": 0.5,
+     "ci95": [
+      0.4437784961119509,
+      0.556221503888049
+     ],
+     "k": 150,
+     "n": 300
+    },
+    "median_stopping_time": 308.0,
+    "power_fixed_t_test_at_n_max": 0.7533333333333333
+   },
+   {
+    "effect": 0.1,
+    "power_e_process": {
+     "rate": 0.9933333333333333,
+     "ci95": [
+      0.9760219257685385,
+      0.9981698899670288
+     ],
+     "k": 298,
+     "n": 300
+    },
+    "median_stopping_time": 170.5,
+    "power_fixed_t_test_at_n_max": 0.9966666666666667
+   },
+   {
+    "effect": 0.2,
+    "power_e_process": {
+     "rate": 1.0,
+     "ci95": [
+      0.9873565700022643,
+      0.9999999999999999
+     ],
+     "k": 300,
+     "n": 300
+    },
+    "median_stopping_time": 55.0,
+    "power_fixed_t_test_at_n_max": 1.0
+   }
+  ],
+  "reading": "the e-process pays a modest price in power against a fixed-n test run at the horizon and returns the time it needed."
+ },
+ "assumption_violations": {
+  "iid_bounded": {
+   "rate": 0.033,
+   "ci95": [
+    0.023592783250793958,
+    0.045981540028894805
+   ],
+   "k": 33,
+   "n": 1000
+  },
+  "volatility_clustering": {
+   "rate": 0.031,
+   "ci95": [
+    0.02192386473850233,
+    0.04366576613553198
+   ],
+   "k": 31,
+   "n": 1000
+  },
+  "ar1_positive": {
+   "rate": 0.217,
+   "ci95": [
+    0.19256037369509343,
+    0.24360565090480363
+   ],
+   "k": 217,
+   "n": 1000
+  },
+  "heavy_tails_clipped": {
+   "rate": 0.032,
+   "ci95": [
+    0.02275696612786701,
+    0.04482501094899452
+   ],
+   "k": 32,
+   "n": 1000
+  },
+  "negative_skew_clipped": {
+   "rate": 0.961,
+   "ci95": [
+    0.9471303986994359,
+    0.971341200803912
+   ],
+   "k": 961,
+   "n": 1000
+  },
+  "alpha": 0.05,
+  "reading": "conditional-mean dependence breaks the guarantee (ar1_positive) while volatility clustering does not; clipping a skewed series changes the mean being tested. A method's guarantee is only as good as the assumption it names."
+ },
+ "online_fdr_independent": {
+  "alpha": 0.1,
+  "n_sims": 200,
+  "n_tests": 400,
+  "pi1": 0.2,
+  "effect": 3.0,
+  "rho": 0.0,
+  "procedures": {
+   "uncorrected": {
+    "fdr": 0.29473103422896096,
+    "fdr_se": 0.0031269190982406193,
+    "power": 0.9584639382013919
+   },
+   "bonferroni": {
+    "fdr": 0.002404798804255326,
+    "fdr_se": 0.0006993706994341982,
+    "power": 0.3145281051397616
+   },
+   "lord_pp": {
+    "fdr": 0.05925910019761161,
+    "fdr_se": 0.002175100759712086,
+    "power": 0.7339785772556878
+   },
+   "saffron": {
+    "fdr": 0.059332260582898526,
+    "fdr_se": 0.0022043892264436925,
+    "power": 0.7350301274664006
+   },
+   "e_lond": {
+    "fdr": 0.0003333333333333333,
+    "fdr_se": 0.0003333333333333334,
+    "power": 0.12365748787910338
+   }
+  },
+  "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled."
+ },
+ "online_fdr_correlated": {
+  "alpha": 0.1,
+  "n_sims": 200,
+  "n_tests": 400,
+  "pi1": 0.2,
+  "effect": 3.0,
+  "rho": 0.5,
+  "procedures": {
+   "uncorrected": {
+    "fdr": 0.2033045597613922,
+    "fdr_se": 0.01477625608301243,
+    "power": 0.9570839312161868
+   },
+   "bonferroni": {
+    "fdr": 0.0011333066548469925,
+    "fdr_se": 0.00050790782852853,
+    "power": 0.3108841598578159
+   },
+   "lord_pp": {
+    "fdr": 0.047475052526700486,
+    "fdr_se": 0.008442357595133726,
+    "power": 0.6482894724300396
+   },
+   "saffron": {
+    "fdr": 0.1093435519398124,
+    "fdr_se": 0.015106095866626573,
+    "power": 0.6322789476508409
+   },
+   "e_lond": {
+    "fdr": 0.0003092230807586613,
+    "fdr_se": 0.00018544655744258065,
+    "power": 0.15557418633692147
+   }
+  },
+  "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled."
+ },
+ "var_es_backtests": {
+  "level": 0.975,
+  "alpha": 0.05,
+  "n_sims": 300,
+  "n": 750,
+  "correct": {
+   "var": {
+    "rate": 0.016666666666666666,
+    "ci95": [
+     0.0071393720427721935,
+     0.038415943621705605
+    ],
+    "k": 5,
+    "n": 300
+   },
+   "es": {
+    "rate": 0.03,
+    "ci95": [
+     0.015861673205964575,
+     0.05602315099190695
+    ],
+    "k": 9,
+    "n": 300
+   },
+   "joint": {
+    "rate": 0.023333333333333334,
+    "ci95": [
+     0.01134751559829571,
+     0.04737255433287896
+    ],
+    "k": 7,
+    "n": 300
+   }
+  },
+  "vol_understated_20pct": {
+   "var": {
+    "rate": 0.9733333333333334,
+    "ci95": [
+     0.9482704597024538,
+     0.9864270932330232
+    ],
+    "k": 292,
+    "n": 300
+   },
+   "es": {
+    "rate": 0.9633333333333334,
+    "ci95": [
+     0.9355455130036123,
+     0.9794049085318193
+    ],
+    "k": 289,
+    "n": 300
+   },
+   "joint": {
+    "rate": 0.9766666666666667,
+    "ci95": [
+     0.952627445667121,
+     0.9886524844017043
+    ],
+    "k": 293,
+    "n": 300
+   }
+  },
+  "vol_understated_35pct": {
+   "var": {
+    "rate": 1.0,
+    "ci95": [
+     0.9873565700022643,
+     0.9999999999999999
+    ],
+    "k": 300,
+    "n": 300
+   },
+   "es": {
+    "rate": 1.0,
+    "ci95": [
+     0.9873565700022643,
+     0.9999999999999999
+    ],
+    "k": 300,
+    "n": 300
+   },
+   "joint": {
+    "rate": 1.0,
+    "ci95": [
+     0.9873565700022643,
+     0.9999999999999999
+    ],
+    "k": 300,
+    "n": 300
+   }
+  },
+  "clustered_breaches_correct_rate": {
+   "level": 0.9,
+   "n": 1000,
+   "default_bettor": {
+    "rate": 0.15,
+    "ci95": [
+     0.1140318876347062,
+     0.19481851336370873
+    ],
+    "k": 45,
+    "n": 300
+   },
+   "by_previous_breach": {
+    "rate": 0.44333333333333336,
+    "ci95": [
+     0.388185929862749,
+     0.4999136588703277
+    ],
+    "k": 133,
+    "n": 300
+   }
+  },
+  "reading": "type I under a correct forecast stays <= alpha; power grows with the understatement. With a correct long-run breach rate but clustered breaches the previous-breach bettor has more power than the default one, and neither has much when breaches are rare (at 97.5% and 750 days there are about 19 of them to learn from)."
+ },
+ "note": "Synthetic simulations: they show how the methods behave under stated assumptions, not how any market behaves.",
+ "elapsed_seconds": 12.4
+}

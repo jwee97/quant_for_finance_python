@@ -249,6 +249,7 @@ class App:
         from .research_api import ResearchApi
         from .finml_api import FinmlApi
         from .store_api import StoreApi
+        from .sequential_api import SequentialApi
         from .scenarios_api import ScenariosApi
         from .signals_api import SignalsApi
         from .lab_api import LabApi
@@ -263,7 +264,7 @@ class App:
         self.signals = SignalsApi(self, assets)                      # the Signals tab: kept, so the command line and the daily schedule reach the same book
         ml = MlApi(self)
         self.research = ResearchApi(self, ml)                       # sessions, saved results, the regime lab and the comparison (data/user/research)
-        for part in (assets, ml, self.data, TuneApi(self), ForecastApi(self), ModelsApi(self, assets), self.fundamentals, RatesApi(self), ScenariosApi(self), self.signals, self.research, FinmlApi(self), StoreApi(self), LabApi(self), UniverseApi(self), HealthApi(self)):
+        for part in (assets, ml, self.data, TuneApi(self), ForecastApi(self), ModelsApi(self, assets), self.fundamentals, RatesApi(self), ScenariosApi(self), self.signals, self.research, FinmlApi(self), StoreApi(self), LabApi(self), UniverseApi(self), HealthApi(self), SequentialApi(self, ml)):
             self.extra_get.update(part.get_routes())
             self.extra_post.update(part.post_routes())
 

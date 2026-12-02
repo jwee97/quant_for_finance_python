@@ -16,7 +16,7 @@
     const d = h("div", "head", root), l = h("div", "", d); h("h2", "", l, "Research Evidence");
     h("p", "sub", l, "What a saved experiment's own record supports, line by line, with the rule behind each line. Plus the feature registry: where each input comes from, when it is known and why it was worth testing.");
     try { if (!S.runs) { S.runs = (await api("/api/ml/experiments")).rows; if (!S.id && S.runs.length) S.id = S.runs[0].id; } if (!S.reg) S.reg = await api("/api/ml/features"); } catch (e) { h("div", "banner err", root, e.message); return; }
-    await checklist(); featureSection();
+    await checklist(); featureSection(); if (Q.evidenceSequential) Q.evidenceSequential(root);
   }
 
   async function checklist() {
