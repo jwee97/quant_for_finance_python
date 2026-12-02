@@ -1,6 +1,6 @@
 # VERIFICATION_REPORT
 
-State: end of session 1 of the assignment. **No independent verification pass (specification §25) has been performed yet.** Everything below is the implementer's own evidence.
+State: session 2. **No independent verification pass (specification §25) has completed yet; no requirement is marked Verified.** Everything below is the implementer's own evidence. Section 6's 20 rows are *Implemented — unverified* pending the adversarial pass.
 
 ## Commands executed and results
 | Command | Result |

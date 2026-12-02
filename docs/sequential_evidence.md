@@ -66,13 +66,16 @@ Wald's test of a simple H₀: μ = μ₀ against H₁: μ = μ₁ for i.i.d. N(�
   is ≥ 1/α. The API's decay mode estimates the reference level from the first days of the series, so the guarantee is approximate there.
 * **Prospective ledger** (`ledger_evidence`): the rank IC of each settled prospective decision lies in [−1, 1]. Decisions with overlapping outcome windows break the conditional null, so the series is thinned
   to every h-th decision. Replayed commitments never count.
-* **Candidates** (`candidate_evidence`): per-candidate e-values with e-BH next to White's Reality Check, Hansen's SPA, HAC t-tests with BH, the deflated Sharpe ratio of the best and PBO — each with its own
-  assumptions (`FIXED_SAMPLE_ASSUMPTIONS`).
+* **Candidates** (`candidate_evidence`): per-candidate e-values with e-BH next to White's Reality Check, Hansen's SPA, HAC t-tests with BH, the deflated Sharpe ratio of the best, PBO, the **CPCV distribution of
+  the selection rule** (`cpcv_selection`: choose the in-sample best on purged/embargoed training groups, record its out-of-sample Sharpe over all C(N, k) splits and the C(N−1, k−1) assembled paths) and a **block
+  sign-flip permutation test of the best candidate** (`permutation_max_t`, a randomisation test, exact under the symmetry null; the same flips are applied to every candidate) — each with its own assumptions
+  (`FIXED_SAMPLE_ASSUMPTIONS`). Measured level of the permutation test (3000 runs each, α = 0.05, 5 candidates, n = 300): i.i.d. normal 4.7–5.3%, Student-t(6) 4.9%, t(3) 5.2%, GARCH(0.1, 0.85) with blocks of
+  10 4.5%. On pure noise the selected candidate's CPCV out-of-sample Sharpe is no better than the average candidate's; with a real edge the right candidate is chosen in every split.
 
 ## 8. What this does not do
 It does not turn a backtest into evidence of alpha: every guarantee is about a stated null under stated assumptions on the data supplied. The experiment series come from the train and validation segments only;
 the protected segments are read through evaluation plans. Power is modest against small effects (for a mean of 0.05 on a ±1 series, 50% of runs stopped within 800 observations, median stopping time 308, against 75% power for a fixed-n t-test at 800; for a mean of 0.1: 99%, median 170.5, against 100%). The simulations are synthetic and say nothing about any market.
 
 ## 9. Not yet done (tracked in IMPLEMENTATION_TRACKER.md)
-CPCV and permutation-test integration in `candidate_evidence`; online e-BH (Fischer–Xu–Ramdas); an e-process for a Sharpe-ratio null with dependence-robust variance; sequential tests on real out-of-sample
+Online e-BH (Fischer–Xu–Ramdas); an e-process for a Sharpe-ratio null with dependence-robust variance; sequential tests on real out-of-sample
 ledgers (none exist yet in this repository).

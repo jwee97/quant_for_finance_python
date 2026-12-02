@@ -105,7 +105,7 @@ def test_the_other_analyses_run_from_their_controls(browser, live):  # noqa: F81
     for cb in pg.locator("[data-role=sequential-card] [data-key=picked] input[type=checkbox]").all():
         cb.check()
     text = _run(pg, "e-BH rejects")
-    assert "Reality Check p =" in text and "Evidence of each candidate" in text and "HAC t-tests with BH" in text
+    assert "Reality Check p =" in text and "Evidence of each candidate" in text and "HAC t-tests with BH" in text and "permutation test of the best candidate" in text
     assert not pg.problems, pg.problems
     pg.close()
 

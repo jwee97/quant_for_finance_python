@@ -108,7 +108,8 @@ def test_experiments_as_candidates_get_sequential_and_fixed_sample_evidence_side
     assert out["n_candidates"] == 2 and len(out["rows"]) == 2
     fs = out["fixed_sample"]
     assert fs["white_reality_check"]["p_value"] is not None and fs["hac_t_bh"]["lag"] >= 1 and "e_bh" in out["sequential"]
-    assert {"white_reality_check", "hansen_spa", "e_bh", "pbo_cscv"} <= set(out["assumptions"])
+    assert {"white_reality_check", "hansen_spa", "e_bh", "pbo_cscv", "cpcv_selection", "permutation_max_t"} <= set(out["assumptions"])
+    assert fs["permutation_max_t"]["p_value"] is not None and (fs["cpcv_selection"] is None or "n_paths" in fs["cpcv_selection"] or "unavailable" in fs["cpcv_selection"])
     assert all("log10_e" in r and "hac_p_one_sided" in r for r in out["rows"]) and len(out["dates"]) == len(out["log_e_index"])
     with pytest.raises(ApiError, match="between 2 and 30"):
         app.extra_post[P + "candidates"]({"experiments": [runs[0]]})

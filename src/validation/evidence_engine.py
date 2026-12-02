@@ -14,6 +14,7 @@ import numpy as np
 from scipy import stats
 
 from ..stats import inference as inf
+from . import cpcv as cv
 from . import forecast_tests as ft
 from . import multiple_testing as mt
 from . import sequential as sq
@@ -38,11 +39,82 @@ FIXED_SAMPLE_ASSUMPTIONS: dict[str, dict] = {
         "bounded": "no", "dependence": "returns treated as i.i.d. with skew and kurtosis correction; the effective number of independent trials is an input", "moments": "finite fourth moment",
         "reference": "Bailey and Lopez de Prado (2014), Journal of Portfolio Management 40(5)",
     },
+    "cpcv_selection": {
+        "label": "CPCV distribution of the selected candidate", "guarantee": "none in the sense of a test: the out-of-sample Sharpe distribution of the rule 'pick the in-sample best candidate' over all combinatorial purged splits",
+        "null": "n/a (descriptive)", "bounded": "no", "dependence": "groups are contiguous blocks; observations within a purge/embargo window of a test group are dropped from training (horizon and embargo are inputs)",
+        "moments": "finite variance for the Sharpe ratios", "reference": "Lopez de Prado (2018), Advances in Financial Machine Learning, ch. 12 (combinatorial purged cross-validation); platform implementation validation/cpcv.py",
+    },
+    "permutation_max_t": {
+        "label": "Block sign-flip permutation test of the best candidate (max-t)", "guarantee": "approximately exact p-value for the largest studentised mean among K candidates under a symmetry null; read ONCE",
+        "null": "each candidate's daily returns are symmetric about zero (so flipping the sign of a whole block leaves their joint law unchanged)", "bounded": "no",
+        "dependence": "blocks of the stated length absorb serial dependence; the SAME flips are applied to every candidate so cross-correlation is preserved",
+        "moments": "finite variance; a skewed return distribution violates the symmetry null even when the mean is zero", "reference": "sign-flip (randomisation) tests: Lehmann and Romano, Testing Statistical Hypotheses, ch. 15; block version after Politis and Romano (1994) for the dependence structure",
+    },
     "pbo_cscv": {
         "label": "Probability of backtest overfitting (CSCV)", "guarantee": "none in the sense of a test: the share of symmetric splits in which the in-sample best ranks at or below the out-of-sample median", "null": "n/a (descriptive)",
         "bounded": "no", "dependence": "blocks treated as exchangeable", "moments": "n/a", "reference": "Bailey, Borwein, Lopez de Prado and Zhu (2017), Journal of Computational Finance 20(4)",
     },
 }
+
+
+def cpcv_selection(matrix, n_groups: int = 6, n_test_groups: int = 2, embargo: int = 0, horizon: int = 1, annualise: float = 252.0) -> dict:
+    """Out-of-sample behaviour of 'choose the in-sample best candidate' under combinatorial purged cross-validation.
+
+    For every split the candidate with the highest in-sample Sharpe ratio on the purged training observations is chosen and its returns on the test groups recorded. Reported: the distribution over splits of the
+    chosen candidate's out-of-sample Sharpe ratio, the share of splits at or below zero, the out-of-sample Sharpe of an *average* candidate (what selection should beat), and the Sharpe ratios of the
+    ``C(N-1, k-1)`` assembled out-of-sample paths of the selection rule.
+    """
+    x = np.asarray(matrix, float)
+    n, k = x.shape
+    if k < 2:
+        raise ValueError("selection needs at least two candidates")
+    splits = cv.cpcv_splits(n, n_groups, n_test_groups, horizon=horizon, embargo=embargo)
+
+    def sharpe(a: np.ndarray) -> np.ndarray:
+        sd = a.std(axis=0, ddof=1)
+        return np.where(sd > 1e-14, a.mean(axis=0) / np.where(sd > 1e-14, sd, 1.0) * np.sqrt(annualise), 0.0)
+
+    chosen, oos_sel, oos_avg, picks = [], [], [], []
+    for sp in splits:
+        if len(sp.train) < 30 or len(sp.test) < 10:
+            raise ValueError("a CPCV split has too few observations: use fewer groups or a shorter horizon/embargo")
+        best = int(np.argmax(sharpe(x[sp.train])))
+        picks.append(best)
+        oos = sharpe(x[sp.test])
+        oos_sel.append(float(oos[best]))
+        oos_avg.append(float(oos.mean()))
+        chosen.append(x[sp.test, best])
+    paths = cv.assemble_paths(n, splits, chosen, n_groups, n_test_groups)
+    path_sharpes = [float(np.mean(p) / np.std(p, ddof=1) * np.sqrt(annualise)) for p in paths if np.all(np.isfinite(p)) and np.std(p, ddof=1) > 0]
+    oos_sel = np.array(oos_sel)
+    counts = np.bincount(picks, minlength=k)
+    return {"n_splits": len(splits), "n_groups": n_groups, "n_test_groups": n_test_groups, "embargo": embargo, "horizon": horizon, "n_paths": cv.n_paths(n_groups, n_test_groups),
+            "oos_sharpe_selected": {"mean": float(oos_sel.mean()), "median": float(np.median(oos_sel)), "p05": float(np.quantile(oos_sel, 0.05)), "p95": float(np.quantile(oos_sel, 0.95)), "share_at_or_below_zero": float((oos_sel <= 0).mean())},
+            "oos_sharpe_average_candidate": float(np.mean(oos_avg)), "selection_gain": float(oos_sel.mean() - np.mean(oos_avg)), "path_sharpes": path_sharpes,
+            "path_sharpe_mean": float(np.mean(path_sharpes)) if path_sharpes else None, "selection_counts": counts.tolist(), "annualisation": annualise}
+
+
+def permutation_max_t(matrix, n_perm: int = 2000, block: int | None = None, seed: int = 7) -> dict:
+    """Block sign-flip permutation test of the best of K candidates: the statistic is ``max_k sqrt(n) mean_k / sd_k`` and the null distribution comes from flipping the sign of whole blocks of the data with
+    independent fair signs, the same flips for every candidate. Valid under the symmetry null described in ``FIXED_SAMPLE_ASSUMPTIONS['permutation_max_t']``; p = (1 + #{null >= observed}) / (n_perm + 1)."""
+    x = np.asarray(matrix, float)
+    n, k = x.shape
+    if n < 30:
+        raise ValueError("at least 30 observations are needed")
+    block = max(1, int(round(n ** (1.0 / 3.0)))) if block is None else int(block)
+    if not 1 <= block <= n // 4:
+        raise ValueError("block must be between 1 and a quarter of the sample")
+    sd = np.maximum(x.std(axis=0, ddof=1), 1e-14)
+    obs = float(np.max(np.sqrt(n) * x.mean(axis=0) / sd))
+    rng = np.random.default_rng(seed)
+    n_blocks = int(np.ceil(n / block))
+    idx = np.repeat(np.arange(n_blocks), block)[:n]
+    null = np.empty(n_perm)
+    for b in range(n_perm):
+        sign = rng.choice([-1.0, 1.0], size=n_blocks)[idx]
+        y = x * sign[:, None]
+        null[b] = np.max(np.sqrt(n) * y.mean(axis=0) / np.maximum(y.std(axis=0, ddof=1), 1e-14))
+    return {"statistic": obs, "p_value": float((1 + np.sum(null >= obs)) / (n_perm + 1)), "block": block, "n_perm": n_perm, "best_index": int(np.argmax(x.mean(axis=0) / sd)), "null_quantile_95": float(np.quantile(null, 0.95))}
 
 
 def all_assumptions() -> dict:
@@ -98,6 +170,11 @@ def candidate_evidence(matrix, names: list[str] | None = None, lower: float = -0
     rc = mt.white_reality_check(x, n_boot, mean_block, seed, boot=boot)
     spa = mt.hansen_spa(x, n_boot, mean_block, seed, boot=boot) if K > 1 else None
     pbo = mt.pbo_cscv(x, blocks=min(16, 2 * (T // 40)) or 4) if K > 1 and T >= 80 else None
+    perm = permutation_max_t(x, n_perm=max(200, min(n_boot, 2000)), seed=seed) if T >= 60 else None
+    try:
+        cp = cpcv_selection(x, n_groups=6 if T >= 250 else 4, n_test_groups=2, embargo=max(1, T // 100)) if K > 1 and T >= 120 else None
+    except ValueError as error:
+        cp = {"unavailable": str(error)}
     best = int(np.argmax(x.mean(axis=0)))
     sharpes = x.mean(axis=0) / np.maximum(x.std(axis=0, ddof=1), 1e-12)
     dsr = inf.deflated_sharpe_ratio(x[:, best], trial_sharpes=sharpes if K > 1 else None, n_trials=n_effective_trials or K) if K > 1 else None
@@ -108,7 +185,7 @@ def candidate_evidence(matrix, names: list[str] | None = None, lower: float = -0
                      "e_bh_rejected": bool(ebh["rejected"][k]), "e_bonferroni_rejected": bool(ebon["rejected"][k]), "bh_rejected": bool(bh[k]), "first_e_crossing_index": first, "n_clipped": eps[k].n_clipped})
     return {"alpha": alpha, "n": T, "n_candidates": K, "bounds": [lower, upper], "rows": rows, "best_by_mean": names[best],
             "sequential": {"e_bh": {"n_rejected": ebh["n_rejected"], "guarantee": ebh["guarantee"]}, "e_bonferroni": {"n_rejected": ebon["n_rejected"], "guarantee": ebon["guarantee"]}},
-            "fixed_sample": {"white_reality_check": rc, "hansen_spa": spa, "hac_t_bh": {"n_rejected": int(bh.sum()), "lag": lag}, "deflated_sharpe_best": dsr, "pbo_cscv": pbo},
+            "fixed_sample": {"white_reality_check": rc, "hansen_spa": spa, "hac_t_bh": {"n_rejected": int(bh.sum()), "lag": lag}, "deflated_sharpe_best": dsr, "pbo_cscv": pbo, "cpcv_selection": cp, "permutation_max_t": perm},
             "log_e_paths": {names[k]: eps[k].log_e for k in range(K)},
             "assumptions": all_assumptions(),
             "notes": ["Sequential e-values are valid after any number of looks; the fixed-sample procedures are valid once, at the end. They answer different questions and need not agree.",

@@ -92,8 +92,8 @@ EXISTING = [
 ]
 
 SEQ_FILES = "src/validation/sequential.py, src/validation/sequential_sim.py, src/validation/evidence_engine.py, src/webapp/sequential_api.py, src/webapp/static/evidence_sequential.js"
-SEQ_TESTS = "tests/test_sequential_evidence.py, tests/test_sequential_evidence_api.py, tests/test_webapp_sequential_evidence_browser.py"
-SEQ_EVID = ("pytest tests/test_sequential_evidence.py tests/test_sequential_evidence_api.py tests/test_webapp_sequential_evidence_browser.py: 61 passed (39 unit/simulation, 15 API, 7 browser); "
+SEQ_TESTS = "tests/test_sequential_evidence.py, tests/test_sequential_evidence_api.py, tests/test_evidence_engine_cpcv.py, tests/test_webapp_sequential_evidence_browser.py"
+SEQ_EVID = ("pytest tests/test_sequential_evidence.py tests/test_sequential_evidence_api.py tests/test_evidence_engine_cpcv.py tests/test_webapp_sequential_evidence_browser.py: 68 passed (39 unit/simulation, 15 API, 7 CPCV/permutation, 7 browser); "
             "reports/sequential_simulations.json (seed 2026); docs/sequential_evidence.md")
 YES = {"backend": "yes", "api": "yes", "ui": "yes", "unit_test": "yes", "integration_test": "yes", "numerical": "yes", "empirical": "n/a", "docs": "yes"}
 
@@ -135,15 +135,14 @@ def main() -> None:
         if sec == "S06":
             for rx, lim in VERIFIED_S06:
                 if re.search(rx, text):
-                    r.update(status="Verified", files=SEQ_FILES, tests=SEQ_TESTS, evidence=SEQ_EVID, limitations=lim, references="see RESEARCH_REGISTRY.md R1-R12", **YES)
+                    r.update(status="Implemented — unverified", files=SEQ_FILES, tests=SEQ_TESTS, evidence=SEQ_EVID, limitations=lim, references="see RESEARCH_REGISTRY.md R1-R12", **YES)
                     n_ver += 1
                     break
-    # one partial: the integration bullet (CPCV and permutation tests are not wired into the candidate comparison)
+    # the integration bullet: all of White, SPA, PBO, DSR, CPCV, permutation, block bootstrap (inside White/SPA), BH and the prospective ledger now run next to the e-values
     for rid, r in rows.items():
         if rid.startswith("S06") and r["text"].startswith("Integration with White"):
-            r.update(status="In progress", files=SEQ_FILES, tests="tests/test_sequential_evidence_api.py", backend="yes", api="yes", ui="yes", unit_test="yes", integration_test="yes", numerical="no", empirical="n/a", docs="yes",
-                     evidence="candidate_evidence runs White's Reality Check, Hansen's SPA, HAC t-tests with BH, deflated Sharpe, PBO and the prospective ledger next to the e-values (tests/test_sequential_evidence_api.py::test_experiments_as_candidates...)",
-                     limitations="CPCV and permutation tests are not yet part of the comparison; block bootstrap is used inside the Reality Check/SPA only")
+            r.update(status="Implemented — unverified", files=SEQ_FILES, tests=SEQ_TESTS, evidence=SEQ_EVID, **YES,
+                     limitations="the prospective ledger path was exercised with simulated commitments only; block bootstrap is used inside the Reality Check/SPA, not as a separate procedure")
         if rid.startswith("S22"):
             if r["text"].startswith("Statistical Evidence Lab"):
                 r.update(status="In progress", files="src/webapp/static/evidence_sequential.js, src/webapp/sequential_api.py", tests="tests/test_webapp_sequential_evidence_browser.py", backend="yes", api="yes", ui="yes", unit_test="yes", integration_test="yes", numerical="n/a",
