@@ -863,13 +863,13 @@ def mcd_covariance(x, support_fraction: float | None = None, seed: int = 0) -> E
 
 
 # ----- sparse precision matrices ---------------------------------------------------------------------------------------------------------------
-def glasso_kkt_residual(cov_hat: np.ndarray, emp_cov: np.ndarray, alpha: float, tol_zero: float = 1e-5) -> dict:
+def glasso_kkt_residual(cov_hat: np.ndarray, emp_cov: np.ndarray, alpha: float, tol_zero: float = 1e-5, precision: np.ndarray | None = None) -> dict:
     """Optimality conditions of the graphical lasso ``min -logdet(Theta) + tr(S Theta) + alpha ||Theta||_1,offdiag`` for ``Sigma_hat = Theta^-1`` (scikit-learn's convention: the diagonal is not penalised, so
     ``Sigma_ii = S_ii``; Friedman et al. penalise it too and get ``S_ii + alpha``): for ``Theta_ij != 0``: ``Sigma_ij - S_ij = alpha sign(Theta_ij)``; for ``Theta_ij = 0``: ``|Sigma_ij - S_ij| <= alpha``.
     Returns the largest violation of each condition (all should be ~0)."""
     sig = np.asarray(cov_hat, float)
     s = np.asarray(emp_cov, float)
-    theta = np.linalg.inv(sig)
+    theta = np.linalg.inv(sig) if precision is None else np.asarray(precision, float)       # the solver's own precision when given: its covariance and precision agree only to the solver tolerance
     off = ~np.eye(len(sig), dtype=bool)
     nz = off & (np.abs(theta) > tol_zero)
     z = off & ~nz
@@ -988,7 +988,7 @@ def bayesian_covariance(x, prior_obs: float | str = 10.0, prior_target: str = "i
     Posterior ``Sigma | data ~ IW(Psi_T, nu0 + T)`` with ``Psi_T = Psi0 + S_c + (kappa0 T/(kappa0 + T)) (xbar - mu0)(xbar - mu0)'`` (``S_c`` the centred scatter), whose **mean** is ``Psi_T / (nu_T - N - 1)``
     = ``(k0 Sigma0 + S_c + ...) / (k0 + T)`` where ``k0 = nu0 - N - 1`` counts the prior pseudo-observations placed on the target ``Sigma0``: the posterior mean is a linear shrinkage of the (maximum-likelihood)
     scatter towards the target with weight ``k0/(k0 + T)``. The target is ``m I`` (``m`` the average sample variance) for ``prior_target='identity'``, the diagonal of ``S`` for ``'diagonal'`` or the
-    constant-correlation matrix for ``'constant_correlation'``. ``kappa0 = 0`` is the usual non-informative location prior (the shift term then vanishes).
+    constant-correlation matrix for ``'constant_correlation'``, or a fixed positive-definite matrix passed as an array (a prior that does not use the data). ``kappa0 = 0`` is the usual non-informative location prior (the shift term then vanishes).
 
     ``prior_obs`` is a number (the user's prior strength, a **choice**, not estimated) or ``'eb'``: empirical Bayes, ``k0 = delta T / (1 - delta)`` from the Ledoit-Wolf identity intensity, which uses the data twice and is
     therefore not a pure posterior (flagged in ``info``). With ``n_draws > 0`` the result carries inverse-Wishart draws (``info['draws']``, a ``n_draws x N x N`` array) and the elementwise ``credible`` interval, and,
@@ -1001,7 +1001,12 @@ def bayesian_covariance(x, prior_obs: float | str = 10.0, prior_target: str = "i
     s_scatter = (a - a.mean(axis=0)).T @ (a - a.mean(axis=0))
     s1 = s_scatter / (t - 1)
     m = float(np.trace(s1) / n)
-    if prior_target == "identity":
+    if isinstance(prior_target, np.ndarray):
+        target = np.asarray(prior_target, dtype=float)
+        if target.shape != (n, n) or np.abs(target - target.T).max() > 1e-9 or np.linalg.eigvalsh(target).min() <= 0:
+            raise ValueError("a fixed prior target must be a symmetric positive-definite N x N matrix")
+        prior_target = "fixed"
+    elif prior_target == "identity":
         target = m * np.eye(n)
     elif prior_target == "diagonal":
         target = np.diag(np.diag(s1))
@@ -1014,8 +1019,8 @@ def bayesian_covariance(x, prior_obs: float | str = 10.0, prior_target: str = "i
         raise ValueError("prior_target must be identity, diagonal or constant_correlation")
     eb = False
     if isinstance(prior_obs, str):
-        if prior_obs != "eb":
-            raise ValueError("prior_obs must be a number or 'eb'")
+        if prior_obs != "eb" or prior_target == "fixed":
+            raise ValueError("prior_obs must be a number or 'eb' (empirical Bayes needs a named target)")
         delta = linear_shrinkage_reference(a, "identity")["intensity"] if prior_target == "identity" else linear_shrinkage_reference(a, "diagonal" if prior_target == "diagonal" else "constant_correlation")["intensity"]
         delta = float(min(delta, 0.999))
         k0 = delta * t / (1.0 - delta)
