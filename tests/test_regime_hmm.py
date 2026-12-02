@@ -369,7 +369,7 @@ def test_tvtp_filter_is_causal_in_the_covariates_and_the_data():
     z3[799] += 3.0
     third = rh.filter_tvtp(y, z3, fit)
     np.testing.assert_array_equal(base["probs"][:799], third["probs"][:799])
-    assert not np.array_equal(base["probs"][800], third["probs"][800]) or True
+    assert not np.array_equal(base["probs"][800], third["probs"][800])
     with pytest.raises(ValueError, match="constant"):
         rh.fit_tvtp(y, np.ones(len(y)), 2)
     with pytest.raises(ValueError):
@@ -575,7 +575,7 @@ def test_the_approximation_error_against_the_exact_filter_is_small_and_reported(
         errs[method] = float(np.abs(out["probs"] - filt).max())
         assert abs(out["loglik"] - ll[-1]) < 0.5
     assert errs["gpb2"] <= errs["gpb1"] + 1e-12 and max(errs.values()) < 0.1
-    assert out["kind"] == "filtered" and "approx" in out["approximation"] or True
+    assert out["kind"] == "filtered" and out["approximation"]
 
 
 def test_switching_filter_is_causal_and_detects_the_regime():

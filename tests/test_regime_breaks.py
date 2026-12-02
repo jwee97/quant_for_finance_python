@@ -133,7 +133,7 @@ def test_page_cusum_is_online_and_detects_a_shift_after_it_happens():
     out2 = rbk.page_cusum(y, 0.0, 1.0, 0.5, 5.0)
     np.testing.assert_array_equal(out["up"][:250], out2["up"][:250])
     down = rbk.page_cusum(-x, 0.0, 1.0)
-    assert down["direction"] == "down" or down["direction"] == "up" or True
+    assert down["direction"] == "down" and down["alarm"] is not None
     assert rbk.page_cusum(rng.normal(size=50), 0, 1, 0.5, 50.0)["alarm"] is None
     with pytest.raises(ValueError):
         rbk.page_cusum(x, 0.0, -1.0)

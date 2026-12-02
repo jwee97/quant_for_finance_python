@@ -212,9 +212,13 @@ def run_context(registry, exp_id: str) -> dict:
     return {"dates": ds.dates, "last_fit": cutoff, "rows_since_fit": int((ds.dates > cutoff).sum()), "train_days": int((ds.dates <= cutoff).sum()), "data_end": ds.dates[-1]}
 
 
-def evaluate_triggers(registry, exp_id: str, policy: AdaptivePolicy | None = None, *, as_of=None, refresh: bool = False, actor: str = "system") -> dict:
+def evaluate_triggers(registry, exp_id: str, policy: AdaptivePolicy | None = None, *, as_of=None, refresh: bool = False, actor: str = "system", changepoint: dict | None = None) -> dict:
     """Every trigger of the policy, evaluated now: whether it fired and why. ``refresh`` runs the drift report and the uncertainty monitor first (each look is recorded, as always); without it the
-    latest stored looks are read. Nothing is proposed or trained here."""
+    latest stored looks are read. Nothing is proposed or trained here.
+
+    ``changepoint`` (default ``None``: no effect at all) is an optional, **informational** input: the dict of a ``models.regime_policy.RetrainRecommendation`` (``.to_dict()``) computed from *filtered*
+    changepoint evidence. It is reported as an extra row ``changepoint_alert`` with ``enabled`` False and ``informational`` True and never appears in ``fired``: ``retrain.TRIGGERS`` has no such trigger,
+    so a changepoint cannot start a proposal until that contract is changed on purpose (``models/regime_bayes`` and ``docs/bayesian_regimes.md``)."""
     from . import advanced as adv
 
     policy = policy or AdaptivePolicy()
@@ -238,6 +242,11 @@ def evaluate_triggers(registry, exp_id: str, policy: AdaptivePolicy | None = Non
             rows.append(diagnostic(registry, exp_id, kind, calibration_min_consecutive=policy.calibration_min_consecutive))
     for r in rows:
         r["enabled"] = r["kind"] in policy.triggers
+    if changepoint is not None:
+        if not isinstance(changepoint, dict) or changepoint.get("action") not in ("none", "watch", "propose") or changepoint.get("kind") != "recommendation":
+            raise AdaptiveError("changepoint must be the dict of a regime_policy.RetrainRecommendation")
+        rows.append({"kind": "changepoint_alert", "fired": False, "state": changepoint["action"], "enabled": False, "informational": True,
+                     "reason": "changepoint evidence is informational only (it is not one of the retraining triggers): " + str(changepoint.get("reason", "")), "detail": dict(changepoint)})
     return {"version": VERSION, "subject": exp_id, "as_of": str(when.date()), "last_fit": str(ctx["last_fit"].date()), "rows_since_fit": ctx["rows_since_fit"], "train_days": ctx["train_days"],
             "triggers": rows, "fired": [r["kind"] for r in rows if r["fired"] and r["enabled"]], "refreshed": refreshed, "policy": policy.name, "policy_hash": policy.hash(),
             "note": "a trigger is a proposal to look: nothing is trained until a person approves it, and nothing is promoted by retraining"}
