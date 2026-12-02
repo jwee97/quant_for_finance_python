@@ -267,6 +267,27 @@ class App:
         for part in (assets, ml, self.data, TuneApi(self), ForecastApi(self), ModelsApi(self, assets), self.fundamentals, RatesApi(self), ScenariosApi(self), self.signals, self.research, FinmlApi(self), StoreApi(self), LabApi(self), UniverseApi(self), HealthApi(self), SequentialApi(self, ml)):
             self.extra_get.update(part.get_routes())
             self.extra_post.update(part.post_routes())
+        # Research-workstream slots: each workstream registers its API part on its own line, replacing its marker (one blank line between slots keeps parallel branches mergeable).
+        extra_parts: list = []
+        # slot:covariance
+
+        # slot:regimes
+
+        # slot:microstructure
+
+        # slot:mathlib
+
+        # slot:distributional
+
+        # slot:systemic
+
+        # slot:options
+
+        # slot:alpha_ml
+
+        for part in extra_parts:
+            self.extra_get.update(part.get_routes())
+            self.extra_post.update(part.post_routes())
 
     # ------------------------------------------------------------------------------------------------------ catalogue
     def catalog(self) -> dict:

@@ -5,7 +5,12 @@
     python scripts/tracker.py summary    # actual counts by status (the only completion figures this repository reports)
     python scripts/tracker.py render     # rewrite IMPLEMENTATION_TRACKER.md from the csv
     python scripts/tracker.py check      # fail if a status is unknown, a Verified row lacks evidence, or an evidence path does not exist
+    python scripts/tracker.py apply FILE.json [--allow-verified]   # apply a workstream's updates (see below)
     python scripts/tracker.py set ID STATUS [--files a,b] [--tests a,b] [--evidence text] [--limits text]   (ID may be a prefix such as S06. for a block)
+
+``apply`` reads a JSON list of ``{"section": "S08", "match": "<regex on the requirement text>", "status": ..., "files": [...], "tests": [...], "evidence": "...", "limitations": "...", "references": "...",
+"layers": {"backend": "yes", ...}}``. A workstream that implemented something may set *Implemented — unverified*, *In progress*, *Blocked* or *Failed verification*; only an independent verification pass, run with
+``--allow-verified``, may set *Verified*/*Existing — verified*. Every entry must match at least one row; unmatched entries are reported and nothing is written.
 
 Requirement IDs are ``S<section>.<subsection>.<n>``: the section of MASTER_SPEC.md, the ``###`` subsection (0 when there is none) and the bullet's position within it. Reordering bullets
 in the spec renumbers them, so append new bullets at the end of a subsection.
@@ -153,6 +158,50 @@ def render() -> None:
     print(f"wrote {MD.relative_to(ROOT)}")
 
 
+def apply_updates(argv: list[str]) -> int:
+    import json
+
+    path, allow = argv[0], "--allow-verified" in argv
+    entries = json.loads(Path(path).read_text())
+    rows = read_rows()
+    unmatched, forbidden, changed = [], [], 0
+    for e in entries:
+        sec, rx = e.get("section", ""), e["match"]
+        hit = [k for k, r in rows.items() if k.startswith(sec) and re.search(rx, r["text"])]
+        if not hit:
+            unmatched.append(e["match"])
+            continue
+        if e.get("status") in ("Verified", "Existing — verified") and not allow:
+            forbidden.append(e["match"])
+            continue
+        if e.get("status") not in STATUSES:
+            unmatched.append(f"{e['match']} (unknown status {e.get('status')!r})")
+            continue
+        for k in hit:
+            r = rows[k]
+            r["status"] = e["status"]
+            for key in ("evidence", "limitations", "references"):
+                if key in e:
+                    r[key] = e[key]
+            for key in ("files", "tests"):
+                if key in e:
+                    r[key] = ", ".join(e[key]) if isinstance(e[key], list) else e[key]
+            for layer, v in (e.get("layers") or {}).items():
+                if layer in LAYERS:
+                    r[layer] = v
+            changed += 1
+    if unmatched or forbidden:
+        print("NOT APPLIED (nothing written).")
+        for m in unmatched:
+            print("  no row matches:", m)
+        for m in forbidden:
+            print("  Verified needs --allow-verified (independent pass):", m)
+        return 1
+    write_rows(rows)
+    print(f"{changed} row(s) updated from {path}")
+    return 0
+
+
 def set_status(argv: list[str]) -> None:
     rid, status, rest = argv[0], argv[1], argv[2:]
     if status not in STATUSES:
@@ -186,6 +235,8 @@ if __name__ == "__main__":
         render()
     elif cmd == "check":
         sys.exit(check())
+    elif cmd == "apply":
+        sys.exit(apply_updates(sys.argv[2:]))
     elif cmd == "set":
         set_status(sys.argv[2:])
     else:
