@@ -38,7 +38,7 @@ def test_the_catalogue_lists_every_method_with_assumptions_and_verified_referenc
             n += 1
             assert m["assumptions"] and m["references"] and m["summary"] and m["requirement"].startswith("S17."), m["key"]
             for r in m["references"]:
-                assert r["citation"] and r["status"] and "not replicated" in r["status"] or "not seen" in r["status"] or "not verified" in r["status"].lower(), r["id"]
+                assert r["citation"] and "verified" in r["status"] and ("not replicated" in r["status"] or "not seen" in r["status"]), r["id"]
             for p in m["params"]:
                 assert p["type"] in ("number", "int", "select", "series") and p["label"]
     assert n == len(catalog.METHODS)
@@ -93,3 +93,22 @@ def test_the_feature_selection_demo_proves_the_selection_is_leak_free(app):
     assert out["checks"][0]["ok"] and any(s["value"] == "yes" for s in out["summary"] if s["label"].startswith("Selection unchanged"))
     with pytest.raises(ApiError, match="usable rows"):
         app.extra_post[P + "infotheory"]({"method": "feature_selection", "params": {"n": 300, "train_end": 500, "horizon": 1}})
+
+
+def test_transport_endpoints_report_the_known_answers_and_refuse_impossible_requests(app):
+    f = app.extra_post[P + "transport"]
+    out = post(app, "transport", {"method": "mot", "params": {"payoff": "fwd_call", "steps": 6}})
+    lo, bs, hi = (next(s["value"] for s in out["summary"] if s["label"].startswith(k)) for k in ("Lower", "Black-Scholes", "Upper"))
+    assert lo < bs < hi and all(c["ok"] for c in out["checks"])
+    var = post(app, "transport", {"method": "mot", "params": {"payoff": "var", "steps": 5}})
+    assert var["summary"][1]["value"] == pytest.approx(var["summary"][3]["value"], abs=1e-8)                    # the bounds collapse for the variance identity
+    with pytest.raises(ApiError, match="later than the first"):
+        f({"method": "mot", "params": {"T1": 1.0, "T2": 0.5}})
+    sh = post(app, "transport", {"method": "shift", "params": {"system": "mean", "n_perm": 99}})
+    assert next(s["value"] for s in sh["summary"] if s["label"].startswith("Block")) <= 0.02
+    same = post(app, "transport", {"method": "shift", "params": {"system": "none", "n_perm": 99}})
+    assert next(s["value"] for s in same["summary"] if s["label"].startswith("Block")) > 0.05
+    w = post(app, "transport", {"method": "wasserstein", "params": {"x": [0.0] * 10 + [1.0] * 20, "y": [0.5] * 25}})
+    assert w["source"] == "user_file"
+    with pytest.raises(ApiError, match="at least 20"):
+        f({"method": "wasserstein", "params": {"x": [1.0, 2.0], "y": [1.0] * 30}})
