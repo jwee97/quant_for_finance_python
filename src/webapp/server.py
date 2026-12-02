@@ -73,7 +73,7 @@ FILES = {"app.js": JS, "style.css": "text/css; charset=utf-8", "charts.js": JS, 
 
 # slot:microstructure
 
-# slot:mathlib
+FILES.update({"mathlib.js": JS})
 
 # slot:distributional
 
