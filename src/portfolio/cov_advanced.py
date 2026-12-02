@@ -4,7 +4,7 @@ Everything here works on a **T x N array of returns** (rows = dates, oldest firs
 decides the window, so a forecast at date ``t`` that is given ``X[:t+1]`` cannot depend on anything later (tests rewrite the future to prove it). The existing estimators
 (``portfolio/covariance.py``, ``riskengine/covariance.py``, ``portfolio/dynamic_covariance.py``) are reused, not duplicated: the registry at the bottom wraps them next to the new ones.
 
-What is implemented, and what each piece rests on (references are listed with their verification status in ``RESEARCH_REGISTRY.md``, rows R13 onward):
+What is implemented, and what each piece rests on (references are listed with their verification status in ``RESEARCH_REGISTRY.md``, rows RC1 onward):
 
 =====================================  ==================================================================================================================================
 ``linear_shrinkage_reference``         Ledoit and Wolf (2004a, b): independent loop-free-of-the-existing-code transcription of the identity, diagonal and constant-correlation targets
