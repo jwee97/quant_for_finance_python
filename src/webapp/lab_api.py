@@ -89,7 +89,7 @@ class LabApi:
     def plan(self, q: dict | None = None) -> dict:
         return {"signals": [{"key": k, "label": v[0], "help": v[1]} for k, v in st.SIGNALS.items()],
                 "methods": [{"key": m.key, "label": m.label, "family": m.family, "uses_mu": m.uses_mu, "note": m.note} for m in pl.METHODS.values()], "defaults_methods": ["equal_weight", "min_variance", "risk_parity", "hrp", "nco", "max_sharpe"],
-                "cov_methods": list(pl.COV_METHODS), "settings": [{"key": k, "label": label, "help": help_} for k, label, help_ in PORTFOLIO_SETTINGS],
+                "cov_methods": list(pl.ALL_COV_METHODS), "settings": [{"key": k, "label": label, "help": help_} for k, label, help_ in PORTFOLIO_SETTINGS],
                 "defaults": {"lookback": 252, "step": 21, "cost_bps": 10, "cov_method": "shrinkage", "mu_shrink": 0.8, "max_weight": 1.0, "risk_aversion": 3.0, "perturb": 0},
                 "limits": {k: [v[1], v[2]] for k, v in LIMITS.items()}, "risk_kinds": ["statistical", "time_series"], "policies": ["full", "partial", "band", "threshold"],
                 "studies": [{"key": "alpha", "label": "Alpha", "what": "How good a signal is, how fast it fades, what it is worth as an expected return, how many independent bets it makes, and what a long-only book keeps of it."},
@@ -219,8 +219,8 @@ class LabApi:
         tickers = _tickers(body, 4)
         raw = dict(body.get("config") or {})
         cov_method = raw.pop("cov_method", "shrinkage")
-        if cov_method not in pl.COV_METHODS:
-            raise ApiError(f"cov_method must be one of {', '.join(pl.COV_METHODS)}")
+        if cov_method not in pl.ALL_COV_METHODS:
+            raise ApiError(f"cov_method must be one of {', '.join(pl.ALL_COV_METHODS)}")
         cfg = _number(raw, LIMITS)
         methods = body.get("methods")
         if methods is None:

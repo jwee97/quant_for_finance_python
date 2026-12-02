@@ -25,6 +25,7 @@
     form();
     const out = h("div", "stack", root); out.id = "universe-results"; out.setAttribute("aria-live", "polite");
     if (S.result) results(out, S.result); else { const e = h("div", "card empty", out); h("h3", "", e, "No study yet"); h("p", "", e, S.plan.notes.join(" ")); }
+    if (Q.covarianceResearch) Q.covarianceResearch(root);
   }
 
   function form() {

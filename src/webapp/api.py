@@ -269,7 +269,7 @@ class App:
             self.extra_post.update(part.post_routes())
         # Research-workstream slots: each workstream registers its API part on its own line, replacing its marker (one blank line between slots keeps parallel branches mergeable).
         extra_parts: list = []
-        # slot:covariance
+        from .covariance_api import CovarianceApi; extra_parts.append(CovarianceApi(self, ml))
 
         # slot:regimes
 
