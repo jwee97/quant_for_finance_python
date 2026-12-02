@@ -456,7 +456,7 @@ def run_bocpd(x, model: _Model, hazard, *, max_run: int | None = None, short_run
         logp[t], cp[t] = evid, p[0]
         erl[t], maprl[t] = float(p @ lens), int(lens[np.argmax(p)])
         for s in short:
-            short[s][t] = float(p[lens <= s].sum())
+            short[s][t] = min(float(p[lens <= s].sum()), 1.0)
         if full is not None:
             full[t, lens] = p
         if binned is not None:

@@ -69,7 +69,7 @@ FILES = {"app.js": JS, "style.css": "text/css; charset=utf-8", "charts.js": JS, 
 # Static-file slots: each workstream allows its script on its own line (FILES.update({"name.js": JS})) replacing its marker.
 # slot:covariance
 
-# slot:regimes
+FILES.update({"regime_bayes.js": JS})
 
 # slot:microstructure
 
