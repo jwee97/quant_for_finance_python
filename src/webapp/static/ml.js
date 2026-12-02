@@ -116,7 +116,7 @@
     if (m === "select" && (M.picked.size < 1 || M.picked.size > 20)) return "Choose between one and twenty experiments.";
     if (m === "combine" && (M.picked.size < 2 || M.picked.size > 12)) return "Choose between two and twelve experiments.";
     if (m === "combine" && !f.methods.size) return "Choose at least one method.";
-    if (m === "allocation") { if (!M.cur) return M.board ? "Train an experiment first." : "Loading the experiments…"; try { allocationBody(f); } catch (e) { return e.message; } }
+    if (m === "allocation") { if (!M.cur) return M.board ? "Train an experiment first." : "Loading the experiments…"; try { allocationBody(f); } catch (e) { return e.message; } const no = allocationRefusal(f); if (no) return `This experiment's forecast (${no.model} on ${no.target}) cannot be allocated: train on fwd_ret_h, or use a direction_h classifier with the probability forecast.`; }
     if (["explain", "overfit", "forward"].includes(m) && !M.cur) return M.board ? "Train an experiment first." : "Loading the experiments…";
     return "";
   };
@@ -641,12 +641,25 @@
     if (!forCompare) a.allocator = f.alAllocator;
     return a;
   }
+  /* Can the portfolio allocation read this experiment's forecast? Asked of the server (from the saved configuration) so that a ranking or relative-return model is explained before a run, not after a failed job. */
+  function loadAllocationReadiness(f) {
+    const key = `${M.cur}|${f.alKind || "return"}`;
+    if (!M.cur || (M.alloc.ready && M.alloc.ready.key === key) || M.alloc.readyLoading === key) return;
+    M.alloc.readyLoading = key;
+    api(`/api/ml/allocation/readiness?id=${encodeURIComponent(M.cur)}&forecast_kind=${encodeURIComponent(f.alKind || "return")}`).then(
+      (v) => { M.alloc.readyLoading = ""; M.alloc.ready = { key, ...v }; if (isOpen()) Q.renderLab(M); },
+      () => { M.alloc.readyLoading = ""; M.alloc.ready = { key, ok: true, unknown: true }; });                         // if the check itself cannot be made the run's own refusal still applies
+  }
+  const allocationRefusal = (f) => { const r = M.alloc.ready; return r && !r.ok && !r.unknown && r.key === `${M.cur}|${f.alKind || "return"}` ? r : null; };
   function allocationSections(sec, f, after) {
     const cat = M.alloc.cat, again = () => { M.results.allocation = null; M.errors.allocation = null; Q.renderLab(M); };
     if (!cat) { loadAllocationCatalog(); h("p", "hint", sec("1. The experiment"), M.alloc.error || "Loading the allocators…"); return; }
     const preset = f.alPreset && f.alPreset !== "none";
     const b1 = sec("1. The experiment");
     expSelect(b1, true);
+    loadAllocationReadiness(f);
+    const refused = allocationRefusal(f);
+    if (refused) { W.flags(b1, [refused.reason], "Cannot be allocated. "); b1.setAttribute("data-allocation-refused", refused.target); }
     h("p", "hint", b1, "The saved predictions are re-used: nothing is refitted. The model must forecast an asset's own return (fwd_ret_h) or the direction of its move; a rank or relative-return forecast says nothing about how much to hold, and is refused with what to change.");
     const b2 = sec("2. What to run");
     W.seg(b2, [["allocate", "Allocate and backtest one policy"], ["compare", "Compare all allocators"], ["calibration", "Compare calibration methods"]], f.alWhat, (v) => { f.alWhat = v; Q.renderLab(M); });

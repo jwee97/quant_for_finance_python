@@ -129,3 +129,23 @@ def test_the_comparison_accepts_named_policies_and_the_calibration_route_compare
         with pytest.raises(ApiError):
             app.extra_post["/api/ml/allocation/calibration"]({"id": parent["id"], **bad})
     json.dumps(cal, allow_nan=False)
+
+
+def test_a_relative_return_forecast_is_refused_up_front_without_a_job_or_a_child_run(app):
+    cfg = {**BASE, "dataset": {**BASE["dataset"], "target": "excess_ret_5"}, "name": "relative forecast", "mode": "development"}
+    rel = finished(app, app.extra_post["/api/ml/train"](cfg))
+    before = len(app.extra_get["/api/ml/experiments"]({"limit": "500"})["rows"])
+    verdict = _safe(app.extra_get["/api/ml/allocation/readiness"]({"id": rel["id"]}))
+    assert verdict["ok"] is False and verdict["target"] == "excess_ret_5" and "fwd_ret_h" in verdict["reason"] and "probability" in verdict["reason"]
+    body = {"id": rel["id"], "signal": {"method": "portfolio_allocation", "holding_period": 1, "allocation": {"allocator": "mean_variance"}}}
+    for call in (lambda: app.extra_post["/api/ml/rebacktest"](body), lambda: app.extra_post["/api/ml/allocation/compare"]({"id": rel["id"]}), lambda: app.extra_post["/api/ml/allocation/calibration"]({"id": rel["id"]})):
+        with pytest.raises(ApiError, match="needs the forecast of an asset's own return"):
+            call()
+    assert len(app.extra_get["/api/ml/experiments"]({"limit": "500"})["rows"]) == before, "a refused request leaves no failed child run behind"
+    assert _safe(app.extra_get["/api/ml/allocation/readiness"]({"id": rel["id"], "forecast_kind": "probability"}))["ok"] is False, "a probability forecast needs a direction classifier, not a return model"
+
+
+def test_a_return_forecast_is_ready(app, parent):
+    assert _safe(app.extra_get["/api/ml/allocation/readiness"]({"id": parent["id"]})) == {"ok": True, "target": "fwd_ret_5", "model": "ridge"}
+    with pytest.raises(ApiError, match="forecast_kind must be one of"):
+        app.extra_get["/api/ml/allocation/readiness"]({"id": parent["id"], "forecast_kind": "magic"})

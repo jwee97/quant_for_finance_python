@@ -36,6 +36,8 @@ from ..ml import research_controls as rc
 from ..ml import selection as sel
 from ..ml import strategy_search as ss
 from ..ml.bundle import InferenceBundle
+from ..ml.contracts import OutputContractError, check_signal_use
+from ..ml.targets import is_classification
 from ..ml.config import build_key, experiment_config, load_ml_config, recommended_config, with_recommended
 from ..ml.datasets import UNIVERSES, build_dataset, feature_catalog, resolve_bundle
 from ..ml.deep import context as train_context
@@ -46,7 +48,7 @@ from ..ml import allocator_compare as alc
 from ..ml import portfolio_alloc as palloc
 from ..ml import resources
 from ..ml.features import FEATURES, GROUPS
-from ..ml.models import Model, ModelUnavailable, default_refit, model_catalog
+from ..ml.models import Model, ModelUnavailable, default_refit, model_catalog, task_for
 from ..ml.model_selection import policy_from as ms_policy_from
 from ..ml.registry import STAGES, Registry
 from ..ml.signals import METHODS as SIGNAL_METHODS
@@ -309,7 +311,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
                 "/api/ml/lineage": self.lineage, "/api/ml/holdout": self.holdout, "/api/ml/promotion-status": self.promotion_status, "/api/ml/statistical-diagnostics": self.statistical_diagnostics,
                 "/api/ml/null-controls": self.null_controls, "/api/ml/trading-diagnostics": self.trading_diagnostics, "/api/ml/validation-policy": self.validation_policy, "/api/ml/governance": self.governance_status,
                 "/api/ml/alpha-diagnostics": self.alpha_diagnostics, "/api/ml/portfolio-diagnostics": self.portfolio_diagnostics, "/api/ml/improvement-experiment": self.improvement_get,
-                "/api/ml/delay-report": self.delay_report, "/api/ml/allocation/catalog": self.allocation_catalog, **self.strategy_get_routes(), **self.research_get_routes(), **self.advanced_get_routes(), **self.selection_get_routes(), **self.training.get_routes()}
+                "/api/ml/delay-report": self.delay_report, "/api/ml/allocation/catalog": self.allocation_catalog, "/api/ml/allocation/readiness": self.allocation_readiness, **self.strategy_get_routes(), **self.research_get_routes(), **self.advanced_get_routes(), **self.selection_get_routes(), **self.training.get_routes()}
 
     def post_routes(self) -> dict:
         return {"/api/ml/dataset/build": self.dataset_build, "/api/ml/train": self.train, "/api/ml/rebacktest": self.rebacktest, "/api/ml/allocation/compare": self.allocation_compare, "/api/ml/allocation/calibration": self.allocation_calibration, "/api/ml/search": self.search, "/api/ml/tune": self.tune, "/api/ml/tune/stop": self.tune_stop,
@@ -645,6 +647,8 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             raise ApiError(f"a re-backtest can change only the signal, backtest, execution and robustness settings, not {sorted(extra)}: they would change the predictions (train a new model instead)")
         over = self._overrides({k: body.get(k) for k in ("signal", "backtest", "name", "notes", "robustness", "execution")}, need_model=False, recommended=False)
         over = {k: v for k, v in over.items() if k in ("signal", "backtest", "name", "notes", "robustness", "execution")}
+        if (over.get("signal") or {}).get("method") == "portfolio_allocation" and not (over.get("signal") or {}).get("reinterpret_outputs"):
+            self._require_allocation_ready(exp_id, (over["signal"].get("allocation") or {}))                  # refused here, before a job and before any child run is recorded
 
         def work(progress):
             with _user_errors():
@@ -652,6 +656,37 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             return {"id": exp.id, "parent": exp_id, "report": exp.report}
 
         return self._submit(f"ml: re-backtest {exp_id[-6:]}", work)
+
+    def _allocation_refusal(self, exp_id: str, allocation: dict | None = None) -> dict:
+        """Whether a saved experiment's forecast can be read by the portfolio allocation, decided from its saved configuration alone (no job, no child run recorded). ``{"ok": True}`` or
+        ``{"ok": False, "reason", "target", "model"}``: the reason is the contract's own sentence naming what to train or set instead."""
+        try:
+            cfg = self.registry.report(exp_id).get("config") or {}
+            kind, target = cfg["model"]["kind"], cfg["dataset"]["target"]
+        except (KeyError, TypeError) as error:
+            raise ApiError(f"experiment {exp_id}: its saved configuration has no model or target ({error})") from None
+        except Exception as error:
+            raise ApiError(f"experiment {exp_id}: {error}") from None
+        signal = {"method": "portfolio_allocation", "allocation": allocation or {}}
+        try:
+            check_signal_use(kind, task_for(is_classification(target)), target, signal)
+        except OutputContractError as error:
+            return {"ok": False, "reason": str(error), "target": target, "model": kind}
+        return {"ok": True, "target": target, "model": kind}
+
+    def allocation_readiness(self, q: dict) -> dict:
+        """``GET /api/ml/allocation/readiness?id=``: can the portfolio allocation use this experiment's forecast? The page asks before it offers to run, so a forecast that only ranks assets or is relative to the
+        universe is explained up front instead of failing as a job."""
+        _only(q, {"id", "forecast_kind"}, "/api/ml/allocation/readiness")
+        fk = str(q.get("forecast_kind") or "return")
+        if fk not in palloc.FORECAST_KINDS:
+            raise ApiError(f"forecast_kind must be one of {list(palloc.FORECAST_KINDS)}")
+        return jsonable(self._allocation_refusal(_id(q), {"forecast_kind": fk}))
+
+    def _require_allocation_ready(self, exp_id: str, allocation: dict | None) -> None:
+        verdict = self._allocation_refusal(exp_id, allocation)
+        if not verdict["ok"]:
+            raise ApiError(verdict["reason"])
 
     def allocation_catalog(self, q: dict) -> dict:
         """``GET /api/ml/allocation/catalog``: the allocators with their objective, assumptions, needs and failure modes; the risk models; the limits and the defaults of every setting. The page builds its controls from this."""
@@ -683,6 +718,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         if select_by not in ("sharpe", "net_return", "max_drawdown"):
             raise ApiError("select_by must be sharpe, net_return or max_drawdown")
         allocation = _clean_allocation("allocation", body.get("allocation") or {})
+        self._require_allocation_ready(exp_id, allocation)
         raw_pol = body.get("policies") or {}
         if not isinstance(raw_pol, dict) or len(raw_pol) > 12 or any(not re.match(r"^[A-Za-z0-9_ .-]{1,40}$", str(k)) for k in raw_pol):
             raise ApiError("policies is an object of at most twelve named policies, each a set of allocation settings")
@@ -714,6 +750,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         if select_on not in ("train", "validation"):
             raise ApiError("select_on must be validation (or train): the test and forward segments are protected")
         step = _int(body, "step", 5, 1, 60)
+        self._require_allocation_ready(exp_id, _clean_allocation("allocation", body.get("allocation") or {}))
         raw = body.get("variants") or {"pooled_sqrt_horizon": {}, "pooled_hac": {"calib_inference": "hac"}, "asset_hac": {"calib_method": "asset", "calib_inference": "hac"},
                                          "partial_pooling_hac": {"calib_method": "partial_pooling", "calib_inference": "hac"}, "regularized_hac": {"calib_method": "regularized", "calib_inference": "hac"}}
         if not isinstance(raw, dict) or not 1 <= len(raw) <= 10 or any(not re.match(r"^[A-Za-z0-9_ .-]{1,40}$", str(k)) for k in raw):

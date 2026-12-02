@@ -79,3 +79,15 @@ def test_the_page_states_the_currency_assumptions_draws_real_weights_and_saves_t
     assert art["validation"]["fx"]["exchange_accurate"] is False, "the saved study keeps the statement that the hedge is not exchange-accurate"
     assert not pg.problems, pg.problems
     pg.close()
+
+
+def test_a_relative_return_experiment_is_explained_and_cannot_be_run_as_an_allocation(browser, live):  # noqa: F811
+    running, app, parent = live
+    rel = finished(app, app.extra_post["/api/ml/train"]({**PARENT, "dataset": {**PARENT["dataset"], "target": "excess_ret_5"}, "name": "relative forecast", "mode": "development"}))
+    pg = _open(browser, running)
+    pg.wait_for_selector("#ml [data-allocation-refused]", timeout=60000)
+    flag = pg.locator("#ml [data-allocation-refused]").text_content()
+    assert "needs the forecast of an asset's own return" in flag and "fwd_ret_h" in flag and "Cannot be allocated" in flag
+    assert pg.locator("#ml .runbar button.primary").is_disabled(), "the run is off while the forecast cannot be read, and the reason is shown"
+    assert rel["id"] and not pg.problems, pg.problems
+    pg.close()
