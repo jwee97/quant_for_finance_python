@@ -426,3 +426,18 @@ def test_the_adjusted_model_still_finds_a_genuine_cross_edge_when_a_common_facto
     assert o["cross_excitation_lr_rejection"]["rate"] >= 0.66
     phi = np.array(o["phi_mean"])
     assert phi[1, 0] > phi[0, 1] + 0.1                                                  # the true direction 0 -> 1 dominates
+
+
+def test_covariates_are_left_continuous_so_an_event_sees_the_value_just_before_it():
+    cov = hk.Covariates(np.array([0.0, 1.0, 2.0, 3.0]), np.zeros(3, int), np.array([[10.0], [20.0], [30.0]]))
+    assert list(cov.at([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0])) == [0, 0, 0, 1, 1, 2, 2]
+    # an event-driven covariate (a queue that drops at a cancellation): the cancel is explained by the queue BEFORE it
+    ev, c, _ = hs.simulate_book_events(400.0, seed=3, alpha=np.zeros((6, 6)), theta_cancel=0.1)
+    q = np.exp(c.factors)
+    exposure = (np.diff(c.edges)[:, None] * q).sum(axis=0)
+    best = {}
+    for kap in (0.0, 1.0):
+        e1 = hk.EventData([ev.times[4]], ev.T)
+        c1 = hk.Covariates(c.edges, c.state, c.factors[:, [0]])
+        best[kap] = max(hk.loglik(e1, hk.HawkesParams.simple([m], [[0.0]], 1.0, kappa=[[kap]]), c1) for m in np.linspace(0.02, 0.6, 60))
+    assert best[1.0] > best[0.0] + 5 and abs(ev.counts[4] / exposure[0] - 0.1) < 0.03

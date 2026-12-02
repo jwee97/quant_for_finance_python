@@ -152,8 +152,9 @@ class Covariates:
         return len(self.state)
 
     def at(self, q) -> np.ndarray:
-        """Piece index containing each time ``q`` (times beyond the last edge use the last piece, times before 0 the first)."""
-        return np.clip(np.searchsorted(self.edges, np.asarray(q, float), side="right") - 1, 0, self.P - 1)
+        """Piece in force at each time ``q``.  Pieces are **left-open, right-closed** ``(edges[p], edges[p+1]]``, so the value in force *at* a change time is the one before the change: a covariate that
+        jumps at an event (a queue size) is seen by that event as it was just before it (predictable).  Times beyond the last edge use the last piece, times at or before 0 the first."""
+        return np.clip(np.searchsorted(self.edges, np.asarray(q, float), side="left") - 1, 0, self.P - 1)
 
     def truncate(self, t_end: float) -> "Covariates":
         """The pieces on ``[0, t_end]`` (the last piece is cut at ``t_end``)."""
@@ -182,8 +183,8 @@ def make_covariates(T: float, state_edges=None, state_values=None, factor_edges=
         raise ValueError("state_values needs one value per state piece")
     edges = np.unique(np.concatenate([se, fe]))
     mid = 0.5 * (edges[:-1] + edges[1:])
-    ps = np.clip(np.searchsorted(se, mid, side="right") - 1, 0, len(sv) - 1)
-    pf = np.clip(np.searchsorted(fe, mid, side="right") - 1, 0, len(fe) - 2)
+    ps = np.clip(np.searchsorted(se, mid, side="left") - 1, 0, len(sv) - 1)
+    pf = np.clip(np.searchsorted(fe, mid, side="left") - 1, 0, len(fe) - 2)
     return Covariates(edges, sv[ps], fv[pf])
 
 
@@ -802,7 +803,7 @@ class _Layout:
         a = t.alpha.copy().ravel()
         a[self.ia] = th[o:o + self.n_alpha]
         o += self.n_alpha
-        a = a.reshape(self.Z, self.D, self.D)
+        a = np.maximum(a.reshape(self.Z, self.D, self.D), 0.0)
         beta, eta, c = t.beta.copy(), t.eta, t.c
         if self.nkfree:
             if self.kernel == "exp":
@@ -989,13 +990,17 @@ def _standard_errors(data, p, cov, t_start, lay: _Layout) -> dict:
         e[a] = h
         H[:, a] = (gr(th + e) - gr(th - e)) / (2 * h)
     H = 0.5 * (H + H.T)
+    at_edge = np.zeros(n, bool)
+    at_edge[lay.n_mu:lay.n_mu + lay.n_alpha] = th[lay.n_mu:lay.n_mu + lay.n_alpha] < 1e-8              # alpha on the boundary: no Wald interval, and it is dropped from the information matrix
+    keep = ~at_edge
+    se_th = np.full(n, np.nan)
     try:
-        cov_th = np.linalg.inv(-H)
-        se_th = np.sqrt(np.clip(np.diag(cov_th), 0, None))
-        if not np.all(np.isfinite(se_th)):
+        v = np.diag(np.linalg.inv(-H[np.ix_(keep, keep)]))
+        if not np.all(np.isfinite(v)) or np.any(v < 0):
             raise np.linalg.LinAlgError
+        se_th[keep] = np.sqrt(v)
     except np.linalg.LinAlgError:
-        return {"available": False, "reason": "the observed information is singular or not positive definite (a boundary or an unidentified parameter)"}
+        return {"available": False, "reason": "the observed information is singular or not positive definite (an unidentified parameter)"}
     D, Z = lay.D, lay.Z
     o = 0
     mu_se = (se_th[o:o + lay.n_mu] * p.mu.ravel()).reshape(Z, D)
