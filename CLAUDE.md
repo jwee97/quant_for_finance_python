@@ -1,23 +1,25 @@
-# CLAUDE.md — working on this repository
+# CLAUDE.md — companion to CLAUDE.MD
 
-Resume protocol (read these, in order, before doing anything): `MASTER_SPEC.md` (the full assignment) → `IMPLEMENTATION_TRACKER.md` (state of every requirement, generated) → `VERIFICATION_REPORT.md` (what has
-been run and what it showed) → `KNOWN_LIMITATIONS.md`. Then `python scripts/tracker.py summary`. Do not rely on a conversation's memory of what was done.
+`CLAUDE.MD` (upper-case extension, added to this branch by the repository owner) holds the permanent development instructions and is authoritative; it is not edited here. This file only records the repository-specific
+commands and the exact session state. (Two files differing only in case collide on case-insensitive file systems: the owner may want to merge them under one name.)
+
+## Resume protocol
+Read `MASTER_SPEC.md` → `IMPLEMENTATION_TRACKER.md` → `VERIFICATION_REPORT.md` → `KNOWN_LIMITATIONS.md` → `AUDIT_REPORT.md`, then `python scripts/tracker.py summary`.
 
 ## Tracker
-`tracking/requirements.csv` is the source of truth (one row per bullet of MASTER_SPEC sections 5–23). `python scripts/tracker.py sync|summary|render|check|set`. A row is **Verified** only when every layer
-(backend, api, ui, unit, integration, numerical, empirical, docs) is `yes` or `n/a` with a stated reason, evidence names a command and its result, and `tests` lists files that exist (`tracker.py check` enforces
-this). Never raise a status to make a count look better; never delete a row to shrink the denominator.
-
-## Rules that matter here
-- Extend existing modules (`src/validation`, `src/ml`, `src/portfolio`, `src/derivatives`, `src/webapp`); the audit (AUDIT_REPORT.md) lists what already exists. Do not add a second implementation of something present.
-- No look-ahead: a forecast/graph/regime/covariance at time t uses information available at t only. Filtered ≠ smoothed. Tests rewrite the future to prove it.
-- The protected test/forward segments are read only through evaluation plans (`/api/ml/evaluate`); the evidence endpoints refuse them. Do not circumvent the holdout guard.
-- Distinguish synthetic demonstrations, historical backtests, replications and prospective evidence in code, UI and docs. No fabricated references: verify bibliographic details before writing them down
-  (RESEARCH_REGISTRY.md records what was verified; one citation error was found and fixed that way).
-- Do not weaken a test to make code pass. Do not commit secrets. Commit trailers: see the session's attribution reminder. Push only to the session branch.
+`tracking/requirements.csv` is the source of truth (one row per bullet of MASTER_SPEC sections 5–23). `python scripts/tracker.py sync|summary|render|check|set`. *Verified* requires every layer (backend, api, ui, unit,
+integration, numerical, empirical, docs) `yes` or `n/a` with a reason, evidence naming a command and result, and existing test files (`tracker.py check` enforces it). `scripts/tracker_seed_audit.py` records the
+audit and the verified section-6 work and is idempotent. Never delete a row to shrink the denominator.
 
 ## Commands
-- Fast checks for the evidence engine: `python -m pytest tests/test_sequential_evidence.py tests/test_sequential_evidence_api.py -q -o addopts=""`
-- Browser: `python -m pytest tests/test_webapp_sequential_evidence_browser.py -q -o addopts=""` (Playwright + Chromium are preinstalled)
-- Full suite baseline: `python -m pytest tests -q -n 4 -o addopts=""` (long; see reports/baseline/)
-- Simulations: `python scripts/run_sequential_simulations.py` → `reports/sequential_simulations.json` (synthetic data)
+- Evidence engine: `python -m pytest tests/test_sequential_evidence.py tests/test_sequential_evidence_api.py tests/test_webapp_sequential_evidence_browser.py -q -o addopts=""` (61 tests, ~35 s)
+- Full baseline: `python -m pytest tests -q -n 4 -o addopts=""` → `reports/baseline/pytest_baseline_full.log` (very long)
+- Simulations: `python scripts/run_sequential_simulations.py` → `reports/sequential_simulations.json` (synthetic)
+
+## Session state (end of session 1)
+* **Done**: persistent documents; tracker (474 rows); Phase 0 audit (symbol-level); Phase 2 sequential evidence engine with API, UI, docs, 61 tests (section 6: 19 Verified, 1 In progress).
+* **Baseline of the existing suite**: started before `src/` changed and still running when the session ended; append its final result to `VERIFICATION_REPORT.md` and re-run any failure alone.
+* **Unresolved**: the final holdout evaluation of the NVDA/MU allocation study is blocked pending the owner's decision (do not reuse the consumed plan without explicit authorisation).
+* **Next executable action**: Phase 1 — write the mapping from the twelve research contracts to the existing equivalents (`ml/contracts.py`, `ml/provenance.py`, `ml/registry.py`, `ml/prospective.py`, `ml/pit.py`,
+  `assets/common.envelope`) in `ARCHITECTURE.md`, then add only what is missing; in parallel Phase 4 (covariance): verify the existing estimators in `portfolio/covariance.py` and
+  `portfolio/dynamic_covariance.py` against analytical benchmarks, then add nonlinear shrinkage and eigenvector regularisation, with tests, API and UI. Finish Phase 2: CPCV and permutation tests in `candidate_evidence`.
