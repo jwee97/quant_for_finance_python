@@ -24,7 +24,8 @@ import pandas as pd
 
 from . import drawdown as ddm
 from . import near_optimal as noc
-from .covariance import estimate_covariance
+from . import cov_registry as _cov_registry
+from .covariance import estimate_covariance as _platform_estimate_covariance
 from .nco import long_only, nco_weights
 
 ANN = 252.0
@@ -176,6 +177,17 @@ METHODS = {m.key: m for m in [
     Method("graph_capped", "Graph-capped minimum variance", "hierarchical", False, _graph_capped, "minimum variance with at most 50% inside any asset's neighbourhood on the minimum spanning tree"),
 ]}
 COV_METHODS = ("sample", "shrinkage", "ewma", "pca_denoised", "graphical_lasso", "factor")
+ADVANCED_COV_METHODS = tuple(_cov_registry.LAB_METHODS)                          # section-8 estimators of portfolio/cov_advanced.py usable with three assets and a window longer than the asset count
+ALL_COV_METHODS = COV_METHODS + ADVANCED_COV_METHODS
+
+
+def estimate_covariance(returns, method="shrinkage", lookback=252, halflife=60.0, target="constant_correlation", delta=None, annualise=True, min_eigenvalue=1e-10):
+    """The platform's ``estimate_covariance`` for its own methods (unchanged); the advanced estimators of ``cov_registry`` for ``ADVANCED_COV_METHODS`` (annualised, with the same positive-definite repair). The default
+    covariance method of every existing caller is untouched."""
+    if method in ADVANCED_COV_METHODS:
+        window = returns.tail(lookback) if lookback else returns
+        return _cov_registry.estimate_dataframe(window, method, annualise=annualise)
+    return _platform_estimate_covariance(returns, method, lookback, halflife, target, delta, annualise, min_eigenvalue)
 
 
 class LabError(ValueError):
@@ -236,8 +248,8 @@ def compare(returns: pd.DataFrame, methods: list[str] | None = None, lookback: i
     unknown = [k for k in keys if k not in METHODS]
     if unknown:
         raise LabError(f"unknown method(s): {', '.join(unknown)}")
-    if cov_method not in COV_METHODS:
-        raise LabError(f"cov_method must be one of {', '.join(COV_METHODS)}")
+    if cov_method not in ALL_COV_METHODS:
+        raise LabError(f"cov_method must be one of {', '.join(ALL_COV_METHODS)}")
     if lookback < 60 or step < 1 or not 0.0 <= mu_shrink <= 1.0 or cost_bps < 0 or not 0.0 < max_weight <= 1.0:
         raise LabError("lookback >= 60, step >= 1, 0 <= mu_shrink <= 1, cost_bps >= 0 and 0 < max_weight <= 1")
     data = returns.dropna(how="any")
