@@ -1,5 +1,7 @@
 # CLAUDE.md — companion to CLAUDE.MD
 
+@CLAUDE.MD
+
 `CLAUDE.MD` (upper-case extension, added to this branch by the repository owner) holds the permanent development instructions and is authoritative; it is not edited here. This file only records the repository-specific
 commands and the exact session state. (Two files differing only in case collide on case-insensitive file systems: the owner may want to merge them under one name.)
 
