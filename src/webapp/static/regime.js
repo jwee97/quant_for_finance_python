@@ -26,6 +26,7 @@
     const out = h("div", "stack", root); out.id = "regime-results"; out.setAttribute("aria-live", "polite");
     if (S.result) results(out, S.result); else h("div", "card empty", out).append(h("h3", "", null, "No estimate yet"), h("p", "", null, "Choose assets and a model, then run the estimate. About a minute for ten years of daily data."));
     await byResult(out);
+    if (Q.regimeBayes) Q.regimeBayes(root);                        // the Bayesian changepoint and regime-model card (regime_bayes.js)
   }
 
   function form() {
