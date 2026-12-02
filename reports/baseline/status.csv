@@ -1,0 +1,4 @@
+chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
+000,12,0,236,0,0,0,359,tests/test_account_costs.py,tests/test_allocators_theory.py
+001,12,0,175,0,0,0,354,tests/test_allocators_trading.py,tests/test_assistant.py
+002,12,0,169,0,0,0,22,tests/test_attribution.py,tests/test_calibration.py

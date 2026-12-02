@@ -15,11 +15,28 @@ webapp/static/evidence_sequential.js   the 'Sequential evidence' card mounted by
 ```
 Dependency direction: `webapp → validation → stats/numpy`; `validation.evidence_engine → ml.prospective` is a lazy import (the ledger is optional). No module imports the web layer.
 
-## Research contracts (specification §5.2): target, not built
-The twelve contracts (DataSnapshot … ExperimentManifest) are **not** implemented as a layer. Existing equivalents to be consolidated rather than duplicated: `ml/contracts.py` (output contracts of a model run),
-`ml/provenance.py` and `assets/provenance.py` (provenance), `ml/registry.py` (experiment reports and lineage ≈ ExperimentManifest/ModelArtifact), `ml/prospective.py` (commitment ≈ PortfolioDecision/AlphaForecast,
-settlement ≈ RealisedOutcome), `ml/pit.py` and `fundamentals/pitstore.py` (≈ DataSnapshot), `assets/common.envelope` (payload provenance). Phase 1 begins by writing the mapping and the gaps, then adding only
-what is missing.
+## Research contracts (specification §5.2): `src/research/contracts.py`
+Thirteen frozen, validated dataclasses (`Provenance`, `DataSnapshot`, `FeatureSet`, `MarketState`, `AlphaForecast`, `DistributionForecast`, `RiskForecast`, `ResearchEvidence`, `PortfolioDecision`, `ExecutionPlan`,
+`RealisedOutcome`, `ModelArtifact`, `ExperimentManifest`) that are **views over records the platform already keeps**, not a second store. Each enforces its time-integrity rules at construction (data available by the
+decision time; features known before it; a smoothed regime probability never used for a decision; a model never forecasting its own training period; an outcome never realised before the horizon; an explicit fill-price
+convention with "same close" labelled an optimistic assumption; quantiles never crossing; ES ≥ VaR; evidence labelled simulated / historical / replicated / prospective and simulated data never prospective).
+
+| Contract | Existing record it views / adapter | Gap |
+|---|---|---|
+| DataSnapshot | `ml/provenance.dataset_manifest`, `ml/pit.py`, `fundamentals/pitstore.py` | no adapter yet; no bitemporal store (observation vs availability is a field, not a storage model) |
+| FeatureSet | `ml/feature_registry.py`, `ml/datasets` feature schema | no adapter yet |
+| MarketState | `models/regimes.forward_filter` (filtered) / `backward_smooth` (smoothed), `ml/regimes.py` | the regimes workstream will return it |
+| AlphaForecast | `forecasts_from_commitment` (prospective ledger) | the ML pipeline's per-date scores are not yet emitted as contracts |
+| DistributionForecast | `ml/contracts.validate_quantiles/validate_distribution`, `forecast/scoring.py` | no adapter yet |
+| RiskForecast | `risk/var.py`, `portfolio/covariance.py` | no adapter yet |
+| ResearchEvidence | `evidence_from_sequential` | other evidence producers (ML gates, `ml/evidence.py`) not adapted |
+| PortfolioDecision | `decision_from_commitment`; the ML allocation records (`ml/portfolio_alloc.py`) are the richer source | allocation adapter not written |
+| ExecutionPlan | `ml/execution.py`, `engine/lifecycle.py` | no adapter yet |
+| RealisedOutcome | `outcome_from_settlement` (ledger settlements) | — |
+| ModelArtifact | `ml/registry.py` model records | no adapter yet |
+| ExperimentManifest | `manifest_from_report` (ML experiment `report.json`) | — |
+
+Tests: `tests/test_research_contracts.py` (13). Not done: an API route and UI for the contracts; adapters marked "no adapter yet"; making the producers emit contracts natively.
 
 ## Conventions
 * A statistical result carries its assumptions; an API reply names its source (`platform`, `user_file`, `simulated`).

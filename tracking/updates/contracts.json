@@ -1,0 +1,376 @@
+[
+ {
+  "section": "S05",
+  "match": "^Point-in-time data snapshots",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "DataSnapshot enforces observed_through <= available_through <= as_of and a content hash; no adapter from ml/provenance yet and no storage layer",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Observation timestamps and availability timestamps",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "Provenance carries observed_through and available_through with the ordering rule; existing PIT stores (ml/pit.py, fundamentals/pitstore.py) hold their own",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^DataSnapshot",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "contract only; no adapter from existing dataset manifests",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^FeatureSet",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "contract only; known_at <= as_of enforced",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^MarketState",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "contract only; smoothed probabilities refused for decisions",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^AlphaForecast",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "adapter from ledger commitments only",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^DistributionForecast",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "contract only; crossing quantiles refused",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^RiskForecast",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "contract only; ES >= VaR enforced",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^ResearchEvidence",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "adapter from sequential evidence only",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^PortfolioDecision",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "adapter from ledger commitments; constraint satisfaction enforced when the solver reports optimal/feasible",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^ExecutionPlan",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "contract only; explicit fill convention enforced",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^RealisedOutcome",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "adapter from ledger settlements; check_after enforces the horizon",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^ModelArtifact",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "contract only; check_can_forecast enforces fit_cutoff < as_of",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^ExperimentManifest",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "adapter from ML experiment reports",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Every forecast carries horizon",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "AlphaForecast/DistributionForecast/RiskForecast enforce it at construction; producers do not yet emit contracts natively",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Support both batch research and incremental prospective",
+  "status": "In progress",
+  "files": [
+   "src/research/contracts.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py"
+  ],
+  "evidence": "pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence)",
+  "limitations": "the prospective ledger (ml/prospective.py) and the sequential engine's ledger evidence give incremental evaluation; no unified pipeline"
+ }
+]

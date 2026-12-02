@@ -7,11 +7,11 @@ bullets in `MASTER_SPEC.md` sections 5–23; nothing here is a percentage of any
 
 | Status | Requirements |
 |---|---|
-| Not started | 384 |
-| Existing — unverified | 69 |
+| Not started | 370 |
+| Existing — unverified | 67 |
 | Existing — verified | 0 |
-| In progress | 1 |
-| Implemented — unverified | 20 |
+| In progress | 2 |
+| Implemented — unverified | 35 |
 | Verified | 0 |
 | Blocked | 0 |
 | Failed verification | 0 |
@@ -29,9 +29,9 @@ backend · api · ui · unit_test · integration_test · numerical (analytical/l
 
 | ID | Requirement | Status | B | A | U | UT | IT | NV | EV | D | Files | Tests | Evidence / limitation |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| S05.1.01 | Point-in-time data snapshots. | Existing — unverified | ✓ | · | · | · | · | · | · | · | src/ml/pit.py<br> src/fundamentals/pitstore.py |  | PIT exists for ML features and fundamentals; no general DataSnapshot contract; audit by symbol/docstring inspection only; not checked against this specification's acceptance criteria |
+| S05.1.01 | Point-in-time data snapshots. | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — DataSnapshot enfo |
 | S05.1.02 | Bitemporal data storage where appropriate. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.1.03 | Observation timestamps and availability timestamps. | Existing — unverified | ✓ | · | · | · | · | · | · | · | src/ml/pit.py<br> src/fundamentals/pitstore.py |  | audit by symbol/docstring inspection only; not checked against this specification's acceptance criteria |
+| S05.1.03 | Observation timestamps and availability timestamps. | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — Provenance carrie |
 | S05.1.04 | Immutable dataset versions. | Not started | · | · | · | · | · | · | · | · |  |  |  |
 | S05.1.05 | Data provenance and lineage. | Existing — unverified | ✓ | · | · | · | · | · | · | · | src/ml/provenance.py<br> src/assets/provenance.py |  | audit by symbol/docstring inspection only; not checked against this specification's acceptance criteria |
 | S05.1.06 | Corporate action adjustments. | Not started | · | · | · | · | · | · | · | · |  |  |  |
@@ -43,21 +43,21 @@ backend · api · ui · unit_test · integration_test · numerical (analytical/l
 | S05.1.12 | Feature stores. | Not started | · | · | · | · | · | · | · | · |  |  |  |
 | S05.1.13 | Reproducible dataset manifests. | Not started | · | · | · | · | · | · | · | · |  |  |  |
 | S05.1.14 | Cross-market and multi-asset data alignment. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.01 | DataSnapshot. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.02 | FeatureSet. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.03 | MarketState. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.04 | AlphaForecast. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.05 | DistributionForecast. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.06 | RiskForecast. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.07 | ResearchEvidence. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.08 | PortfolioDecision. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.09 | ExecutionPlan. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.10 | RealisedOutcome. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.11 | ModelArtifact. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.12 | ExperimentManifest. | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.2.13 | Every forecast carries horizon, timestamp, uncertainty, model version, data provenance and | Not started | · | · | · | · | · | · | · | · |  |  |  |
+| S05.2.01 | DataSnapshot. | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — contract only; no |
+| S05.2.02 | FeatureSet. | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — contract only; kn |
+| S05.2.03 | MarketState. | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — contract only; sm |
+| S05.2.04 | AlphaForecast. | Implemented — unverified | ✓ | · | – | ✓ | ✓ | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — adapter from ledg |
+| S05.2.05 | DistributionForecast. | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — contract only; cr |
+| S05.2.06 | RiskForecast. | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — contract only; ES |
+| S05.2.07 | ResearchEvidence. | Implemented — unverified | ✓ | · | – | ✓ | ✓ | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — adapter from sequ |
+| S05.2.08 | PortfolioDecision. | Implemented — unverified | ✓ | · | – | ✓ | ✓ | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — adapter from ledg |
+| S05.2.09 | ExecutionPlan. | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — contract only; ex |
+| S05.2.10 | RealisedOutcome. | Implemented — unverified | ✓ | · | – | ✓ | ✓ | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — adapter from ledg |
+| S05.2.11 | ModelArtifact. | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — contract only; ch |
+| S05.2.12 | ExperimentManifest. | Implemented — unverified | ✓ | · | – | ✓ | ✓ | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — adapter from ML e |
+| S05.2.13 | Every forecast carries horizon, timestamp, uncertainty, model version, data provenance and | Implemented — unverified | ✓ | · | – | ✓ | · | – | – | ✓ | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — AlphaForecast/Dis |
 | S05.3.01 | Data → Features → Market State → Forecasts → Statistical Evidence → Alpha Combination → Po | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S05.3.02 | Support both batch research and incremental prospective evaluation. | Not started | · | · | · | · | · | · | · | · |  |  |  |
+| S05.3.02 | Support both batch research and incremental prospective evaluation. | In progress | · | · | · | · | · | · | · | · | src/research/contracts.py<br> ARCHITECTURE.md | tests/test_research_contracts.py | pytest tests/test_research_contracts.py: 13 passed (time-integrity rules, immutability, JSON round trip, adapters on a real ML report, ledger commit/settle and sequential evidence) — the prospective l |
 
 ### 6. Sequential statistical evidence engine
 
