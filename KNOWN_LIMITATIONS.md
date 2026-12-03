@@ -21,3 +21,8 @@
 * The final untouched-holdout evaluation of the NVDA/MU allocation study was not run: its plan was consumed by a plumbing failure and reuse was not authorised. No test/forward result exists for it.
 * A live fetch of exchange rates was never exercised (offline fake provider only); the FX hedge is not exchange-accurate (no forward points or financing).
 * Relative-return (excess return) forecasts cannot be allocated; the platform refuses them up front.
+
+## Session 2 additions
+* **Stale in-app verification groups.** Fixes to `src/portfolio/covariance.py` change the source hash of the `riskmodels` (P2-07), `allocation` and `notrade` groups in `src/ml/verification.py`; any recorded run of those in a deployment's app database reads as stale until it is re-run from the app. The tests behind them pass (`tests/test_ml_risk_models.py`: 10 of 10 on the merged tree).
+* **Research data layer** (`docs/research_data_layer.md`): the −30% delisting value is a convention (Shumway 1997 table not re-read), the quality score is an uncalibrated heuristic, adjustments cover splits and cash dividends only, immutability is by hash verification not OS protection.
+* **Regimes** (verifier findings, being fixed): `/smc` and `/switching` set parameters from the whole series while labelled filtered; degenerate (constant) series give false break signals; some inputs return HTTP 500. See the `Failed verification` rows in the tracker.
