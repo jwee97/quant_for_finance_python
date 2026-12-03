@@ -1,0 +1,13 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 34%]
+........................................................................ [ 69%]
+...............................................................          [100%]
+=============================== warnings summary ===============================
+tests/test_crypto.py::test_crypto_models_are_causal_and_only_score_their_own_assets[stablecoin_flow]
+  /usr/local/lib/python3.11/dist-packages/pandas/core/arraylike.py:438: RuntimeWarning: invalid value encountered in log
+    result = getattr(ufunc, method)(*inputs, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+207 passed, 1 warning in 97.24s (0:01:37)
