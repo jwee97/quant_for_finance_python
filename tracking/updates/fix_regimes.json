@@ -1,0 +1,185 @@
+[
+ {
+  "section": "S09",
+  "match": "^Hazard function estimation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md",
+   "scripts/run_regime_studies.py"
+  ],
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py"
+  ],
+  "evidence": "Fix of verification defect (4): learned hazards advance in lockstep and EVERY output (change probability, short-run mass, expected and MAP run length, binned posterior, predictive density, log marginal, pruned mass) is the filtered grid mixture; only 'best' and the per-hazard marginals are hindsight and are labelled. tests/test_regime_fixes.py::test_the_learned_hazard_mixture_is_the_weighted_average_of_the_per_hazard_posteriors_and_is_causal and tests/test_verify_regimes_api.py::test_learned_hazard_map_run_length_is_filtered pass (xfail removed).. Run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_regimes_*.py tests/test_regime_*.py tests/test_regimes_api*.py tests/test_webapp_regimes_browser.py tests/test_regimes.py tests/test_ml_adaptive_retrain.py -o addopts=\"\" -> 768 passed, 0 xfailed, 0 failed.",
+  "limitations": "Finite grid; the best hazard and the per-hazard marginal likelihoods are whole-sample (hindsight) and labelled; no empirical validation on market data (simulated only).",
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Switching state-space models",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_hmm.py"
+  ],
+  "evidence": "Fix of defect (1): /switching scales q, r, the prior variance and the initial mean from a calibration window (first calibration_n observations); payload carries calibration.realtime_from; rows before the rewritten future are bit-identical (tests/test_verify_regimes_api.py::test_smc_and_switching_filtered_rows_do_not_depend_on_later_data_through_parameters[switching-extra1] passes, xfail removed). Run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_regimes_*.py tests/test_regime_*.py tests/test_regimes_api*.py tests/test_webapp_regimes_browser.py tests/test_regimes.py tests/test_ml_adaptive_retrain.py -o addopts=\"\" -> 768 passed, 0 xfailed, 0 failed.",
+  "limitations": "Rows before calibration.realtime_from are in the calibration window (flagged, not real-time); GPB1/GPB2/IMM are approximations; parameters are supplied or scaled, not estimated.",
+  "references": "RESEARCH_REGISTRY.md RG8, RG9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Particle filtering",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_smc.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_smc.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_verify_regimes_api.py"
+  ],
+  "evidence": "Fixes of defects (1) and (3): /smc takes the SV level from a calibration window (or the user's log_variance) and flags rows before calibration.realtime_from; particle_filter refuses |y| > 1e100 (ValueError) and the API refuses such values (400); tests/test_verify_regimes_smc.py::test_extreme_outlier_beyond_overflow_does_not_produce_nan_filter and the API look-ahead / enormous-value tests pass (xfail removed). Run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_regimes_*.py tests/test_regime_*.py tests/test_regimes_api*.py tests/test_webapp_regimes_browser.py tests/test_regimes.py tests/test_ml_adaptive_retrain.py -o addopts=\"\" -> 768 passed, 0 xfailed, 0 failed.",
+  "limitations": "Fixed model parameters (no particle MCMC); no smoother by design; rows in the calibration window are flagged.",
+  "references": "RESEARCH_REGISTRY.md RG5, RG6, RG7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Sequential Monte Carlo",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_smc.py",
+   "src/webapp/regimes_api.py",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_smc.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_verify_regimes_api.py"
+  ],
+  "evidence": "Same fixes as particle filtering (calibration window for the regime-switching SV level; overflow refusal); tests/test_verify_regimes_api.py::test_smc_and_switching_filtered_rows_do_not_depend_on_later_data_through_parameters[smc-extra0] passes. Run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_regimes_*.py tests/test_regime_*.py tests/test_regimes_api*.py tests/test_webapp_regimes_browser.py tests/test_regimes.py tests/test_ml_adaptive_retrain.py -o addopts=\"\" -> 768 passed, 0 xfailed, 0 failed.",
+  "limitations": "Importance sampling over time only; fixed parameters.",
+  "references": "RESEARCH_REGISTRY.md RG5, RG6, RG7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Structural break detection",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_breaks.py",
+   "src/webapp/regimes_api.py",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_breaks.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_api.py"
+  ],
+  "evidence": "Fixes of defects (2), (3) and (6): a constant series is refused (ValueError in sup_f_test, ols_cusum, chow_test, bai_perron; HTTP 400 in every endpoint); the Gaussian-cost BIC counts 2(m+1)+m = 3m+2 parameters (a mean and a variance per segment plus m break dates); tests/test_verify_regimes_breaks.py (3 xfails removed) and the API constant-series tests pass. Run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_regimes_*.py tests/test_regime_*.py tests/test_regimes_api*.py tests/test_webapp_regimes_browser.py tests/test_regimes.py tests/test_ml_adaptive_retrain.py -o addopts=\"\" -> 768 passed, 0 xfailed, 0 failed.",
+  "limitations": "Retrospective except Page CUSUM; iid-error assumption; Andrews table values and LWZ constants not verified; the simulated 5% asymptotic critical value is 8.69-8.78 across seeds (Monte Carlo error); sequential supF(l+1|l) not implemented.",
+  "references": "RESEARCH_REGISTRY.md RG10, RG11, RG12, RG13, RG15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Strictly distinguish real-time filtered",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md",
+   "scripts/run_regime_studies.py"
+  ],
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "Fixes of defects (1), (4), (8): no endpoint labelled filtered depends on later data through its parameters except rows flagged by calibration.realtime_from / filtered.realtime_from (fit_fraction < 1); learned-hazard outputs are all filtered; docs now give the smoothing-bias numbers as mean and range over seeds 0-9 from scripts/run_regime_studies.py (smoothed 1.15 vs filtered 0.91 vs oracle 1.11). Run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_regimes_*.py tests/test_regime_*.py tests/test_regimes_api*.py tests/test_webapp_regimes_browser.py tests/test_regimes.py tests/test_ml_adaptive_retrain.py -o addopts=\"\" -> 768 passed, 0 xfailed, 0 failed.",
+  "limitations": "Pre-existing code (models/regimes.py, research/regime_lab.py) keeps its own separation and does not use RegimePath; /hmm filtered rows before realtime_from are in the fitting window.",
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

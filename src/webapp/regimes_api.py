@@ -137,6 +137,12 @@ SOURCE_KEYS = {"values", "experiment", "segment", "column", "ticker", "start", "
 CAL_NOTE = "The model's scale was fixed from the first {k} observations only (calibration window); rows from {k} on are real-time, rows before it used parameters that saw their own future."
 
 
+def _trailing_vol(x):
+    """The TVTP covariate: the 20-day trailing standard deviation known at the end of each day. The first rows use the expanding sd of the data so far (0 before two observations): strictly causal."""
+    s = pd.Series(np.asarray(x, float))
+    return s.rolling(20, min_periods=5).std().fillna(s.expanding(min_periods=2).std()).fillna(0.0).to_numpy()
+
+
 def _calibration(body, x):
     """The first ``calibration_n`` observations fix the model's scale (level of the log-variance, noise variances, the prior of the state); later observations never change them, so rows from ``k`` on are
     real-time. Rows before ``k`` were computed with parameters that saw their future (they are in the calibration window) and are flagged."""
@@ -394,8 +400,7 @@ class RegimesApi:
                 cov = body.get("covariate", "trailing_vol")
                 if cov != "trailing_vol":
                     raise ApiError("covariate must be 'trailing_vol' (the 20-day trailing volatility, known at the end of the previous day)")
-                roll = pd.Series(x).rolling(20, min_periods=5).std()
-                z = roll.fillna(pd.Series(x).expanding(min_periods=2).std()).fillna(0.0).to_numpy()          # strictly causal: the first rows use the expanding sd of the data so far (0 before two observations), never a later value
+                z = _trailing_vol(x)
                 fit = rh.fit_tvtp(x[:k], z[:k], K, ridge=_num(body, "ridge", 0.01, 0, 1000), seed=seed)
                 filt = rh.filter_tvtp(x, z, fit)
                 # smoothed under the same time-varying transitions
@@ -439,7 +444,7 @@ class RegimesApi:
         stride = _stride(len(s["x"]))
         q = lambda a: np.nanpercentile(a, [5, 50, 95], axis=0).tolist() if np.isfinite(a).any() else None
         data = {"probability_kind": "smoothed", "L": g.L, "n_draws": g.n_draws, "n": len(s["x"]), "stride": stride, "dates": None if s["dates"] is None else _thin(s["dates"], stride), "series": _thin(s["x"], stride),
-                "probability_by_variance_rank": _thin(g.prob_by_rank, stride), "change_probability": _thin(g.change_prob, stride), "n_active_states": {str(k): v for k, v in g.n_active.items()},
+                "probability_by_variance_rank": _thin(g.prob_by_rank, stride), "probability_other_states": _thin(g.prob_other, stride), "change_probability": _thin(g.change_prob, stride), "n_active_states": {str(k): v for k, v in g.n_active.items()},
                 "mean_self_transition": {"mean": float(np.nanmean(g.persistence)), "q05_q95": np.nanpercentile(g.persistence, [5, 95]).tolist()},
                 "sigma_by_rank_q05_q50_q95": [q(g.sigma_by_rank[:, r]) for r in range(g.L)], "mu_by_rank_q05_q50_q95": [q(g.mu_by_rank[:, r]) for r in range(g.L)], "settings": g.settings,
                 "note": "smoothed: the posterior conditions on the whole sample. Hyperparameters are fixed. States are ranked by variance within each draw (label switching is removed by construction)."}
