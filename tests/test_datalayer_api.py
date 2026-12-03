@@ -95,3 +95,45 @@ def test_align_and_quality():
 def test_replies_are_json_safe():
     r = A.bitemporal({"records": REC + [{"entity": "US", "valid_time": "2020-06-30", "known_time": "2020-07-30", "value": None}], "query": {"kind": "as_of", "known_at": "2020-12-31"}})
     json.dumps(r, allow_nan=False)
+
+
+# ----------------------------------------------------------------------------------------------- pipeline and stream
+CHAIN = [{"stage": "data", "artifact_id": "d", "as_of": "2030-01-01"}, {"stage": "features", "artifact_id": "f", "as_of": "2030-01-01 12:00", "parents": ["d"]},
+         {"stage": "forecasts", "artifact_id": "p", "as_of": "2030-01-02", "parents": ["f"]}, {"stage": "outcomes", "artifact_id": "o", "as_of": "2030-01-09", "parents": ["p"]}]
+
+
+def test_pipeline_route_validates_and_names_problems():
+    ok = A.pipeline({"decision_time": "2030-01-02", "records": CHAIN})
+    assert ok["problems"] == [] and ok["present"] == ["data", "features", "forecasts", "outcomes"] and ok["complete"] is False and "alpha_combination" in ok["skipped"]
+    bad = A.pipeline({"decision_time": "2030-01-02", "records": CHAIN[:1] + [{**CHAIN[1], "as_of": "2030-01-05"}]})
+    assert any("look-ahead" in p for p in bad["problems"])
+    pro = A.pipeline({"decision_time": "2030-01-02", "mode": "prospective", "records": CHAIN})
+    assert any("no recorded_at" in p for p in pro["problems"])
+
+
+@pytest.mark.parametrize("body", [
+    {"decision_time": "2030-01-02", "records": [{"stage": "nope", "artifact_id": "x", "as_of": "2030-01-01"}]},
+    {"decision_time": "2030-01-02", "records": [{"stage": "data", "artifact_id": "x"}]},
+    {"decision_time": "2030-01-02", "records": [{"stage": "features", "artifact_id": "x", "as_of": "2030-01-01", "parents": ["ghost"]}]},
+    {"decision_time": "2030-01-02", "records": [{"stage": "data", "artifact_id": "x", "as_of": "2030-01-01", "parents": "y"}]},
+    {"decision_time": "2030-01-02", "mode": "live", "records": CHAIN}, {"records": CHAIN}, {"decision_time": "2030-01-02", "records": []},
+    {"decision_time": "2030-01-02", "records": CHAIN + CHAIN[:1]}])
+def test_pipeline_route_refuses_bad_records(body):
+    with pytest.raises(ApiError):
+        A.pipeline(body)
+
+
+def test_stream_route_matches_the_incremental_evaluator_and_refuses_out_of_bounds():
+    import numpy as np
+
+    from src.research import pipeline as P
+    x = [float(v) for v in np.clip(np.random.default_rng(1).normal(0.03, 0.03, 120), -0.2, 0.2)]
+    r = A.stream({"values": x, "lower": -0.2, "upper": 0.2})
+    ev = P.StreamEvaluator(-0.2, 0.2, grid=101)
+    for v in x[:60]:
+        o = ev.append(v)
+    assert r["path"][59]["final_e"] == pytest.approx(o["final_e"], rel=1e-9) and r["final"]["step"] == 120
+    for bad in ({"values": x + [0.9], "lower": -0.2, "upper": 0.2}, {"values": x, "lower": 0.2, "upper": -0.2}, {"values": x, "lower": -0.2}, {"values": x, "lower": -0.2, "upper": 0.2, "alpha": 2},
+                {"values": [0.1], "lower": -0.2, "upper": 0.2}, {"values": x, "lower": -0.2, "upper": 0.2, "extra": 1}):
+        with pytest.raises(ApiError):
+            A.stream(bad)

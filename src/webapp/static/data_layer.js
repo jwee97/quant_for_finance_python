@@ -26,6 +26,13 @@
       fields: [{ k: "series", label: "Rows: market, available_at, value", area: true, v: "us,2020-01-02 21:00,1\nus,2020-01-03 21:00,2\njp,2020-01-03 06:00,10" },
         { k: "times", label: "Decision times (one per line)", area: true, v: "2020-01-03 08:00\n2020-01-03 22:00" }, { k: "max_age", label: "Max age, hours (optional)", v: "" }],
       body: (f) => { const s = {}; for (const r of rowsOf(f.series)) (s[r[0]] = s[r[0]] || []).push({ available_at: r[1], value: num(r[2]) }); const b = { series: s, decision_times: rowsOf(f.times).map((r) => r[0]) }; if (f.max_age) b.max_age_hours = num(f.max_age); return b; } },
+    { id: "pipeline", title: "Research pipeline check", route: "pipeline",
+      fields: [{ k: "records", label: "Stages: stage, artifact_id, as_of, parents (space-separated), recorded_at", area: true, v: "data,d,2030-01-01,,\nfeatures,f,2030-01-01 12:00,d,\nforecasts,p,2030-01-02,f,\noutcomes,o,2030-01-09,p," },
+        { k: "decision", label: "Decision time", v: "2030-01-02" }, { k: "mode", label: "Mode", select: [["batch", "Batch (historical replay)"], ["prospective", "Prospective (recorded before outcomes)"]], v: "batch" }],
+      body: (f) => ({ decision_time: f.decision, mode: f.mode, records: rowsOf(f.records).map((r) => { const o = { stage: r[0], artifact_id: r[1], as_of: r[2], parents: (r[3] || "").split(/\s+/).filter(Boolean) }; if (r[4]) o.recorded_at = r[4]; return o; }) }) },
+    { id: "stream", title: "Incremental evidence", route: "stream",
+      fields: [{ k: "values", label: "Outcomes in order (comma or newline separated)", area: true, v: "0.02, 0.05, -0.01, 0.04, 0.03, 0.06, 0.01, 0.05, 0.04, 0.02, 0.07, 0.03" }, { k: "lower", label: "Lower bound", v: "-0.2" }, { k: "upper", label: "Upper bound", v: "0.2" }],
+      body: (f) => ({ values: String(f.values).split(/[\s,;]+/).filter(Boolean).map(num), lower: num(f.lower), upper: num(f.upper) }) },
     { id: "quality", title: "Data-quality score", route: "quality",
       fields: [{ k: "prices", label: "Close: date, close", area: true, v: "" }, { k: "asset_class", label: "Asset class", select: [["equity", "Equity"], ["crypto", "Crypto (every day)"], ["fx", "FX"], ["futures", "Futures"], ["index", "Index"]], v: "equity" }],
       body: (f) => { const p = rowsOf(f.prices); return { dates: p.map((r) => r[0]), close: p.map((r) => num(r[1])), asset_class: f.asset_class }; } },
@@ -65,7 +72,7 @@
       } catch (e) { out.replaceChildren(); h("div", "banner err", out, e.message || String(e)); }
     }
     function show(d) {
-      const rows = d.rows || d.revisions || d.returns;
+      const rows = d.rows || d.revisions || d.returns || d.records || d.path;
       if (Array.isArray(rows) && rows.length) {
         const cols = Object.keys(rows[0]);
         Q.simpleTable(h("div", "card", out), cols.map((c) => ({ label: c, num: typeof rows[0][c] === "number", get: (r) => (r[c] === null || r[c] === undefined ? "n/a" : typeof r[c] === "number" ? String(Math.round(r[c] * 1e8) / 1e8) : String(r[c])) })), rows);

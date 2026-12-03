@@ -1,0 +1,60 @@
+[
+ {
+  "section": "S05",
+  "match": "^Data . Features . Market State",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/pipeline.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_pipeline.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_research_pipeline.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 12 + 35 + 4 passed (browser stable over 3 runs); implementer's run, not independently verified",
+  "limitations": "The chain is a checker and recorder: producers (ML pipeline, portfolio, execution) do not yet emit stage records natively, so a run is assembled by the caller or from a ledger commitment (data, forecasts, portfolio, outcomes only); attribution/monitoring/retraining stages are records, not wired to the existing attribution and retrain modules",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Support both batch research and incremental prospective",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/pipeline.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_research_pipeline.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_research_pipeline.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 12 + 35 + 4 passed (browser stable over 3 runs); implementer's run, not independently verified",
+  "limitations": "Incremental evaluation covers sequential mean evidence on bounded outcomes (StreamEvaluator) and the existing ledger; other evidence types (VaR/ES, forecast comparison) have their own sequential functions but no stream wrapper here",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

@@ -5,7 +5,7 @@ import pytest
 
 from tests.test_webapp_browser import browser  # noqa: F401
 from tests.test_webapp_research_browser import _open
-from tests.test_webapp_workspaces_browser import _start
+from tests.test_webapp_workspaces_browser import _start, _wait_until
 
 pytest.importorskip("playwright.sync_api")
 CARD = "[data-role=datalayer-card] "
@@ -30,7 +30,7 @@ def pg(browser, live):  # noqa: F811
 
 def _run(pg):
     pg.click(CARD + "[data-role=datalayer-run]")
-    pg.wait_for_function("document.querySelector('[data-role=datalayer-out]').textContent.length > 0", timeout=30000)
+    _wait_until(pg, "(document.querySelector('[data-role=datalayer-out]').textContent.length > 0) && !document.querySelector('[data-role=datalayer-out]').textContent.includes('Working')", 30)
     return pg.inner_text(CARD + "[data-role=datalayer-out]")
 
 
@@ -57,3 +57,15 @@ def test_bad_input_reported_on_the_page(pg):
     pg.select_option(CARD + "select[data-key=tool]", "quality")
     out = _run(pg)
     assert pg.locator(CARD + ".banner.err").count() == 1
+
+
+def test_pipeline_check_flags_lookahead_and_stream_reports_evidence(pg):
+    pg.select_option(CARD + "select[data-key=tool]", "pipeline")
+    out = _run(pg)
+    assert "complete: false" in out and "forecasts" in out
+    pg.fill(CARD + "textarea[data-key=records]", "data,d,2030-01-01,,\nfeatures,f,2030-01-05,d,")
+    out = _run(pg)
+    assert "look-ahead" in out
+    pg.select_option(CARD + "select[data-key=tool]", "stream")
+    out = _run(pg)
+    assert "final_e" in out and "Anytime-valid" in out
