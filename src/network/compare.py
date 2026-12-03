@@ -60,7 +60,7 @@ class HarnessConfig:
     fdr: str = "bh"                   # 'bh' (more edges, FDR control under independence / positive dependence) or 'by' (any dependence, conservative)
     cost_bps: float = 5.0
     signal_lag: int = 1
-    network_residuals: str = "ts"     # "ts" (factor residuals) or "pca"
+    network_residuals: str = "pca"    # "pca" (robust to an unknown number of factors; rank-deficient, so partial correlations use the graphical lasso) or "ts" (time-series factor residuals)
     laplacian_lam: float = 1.0
     partial_method: str = "auto"      # 'auto': glasso on PCA residuals (their correlation matrix is rank deficient), ols on factor residuals
     glasso_alpha: float = 0.15
@@ -127,7 +127,8 @@ def _hac_mean(x: pd.Series, lag: int | None = None) -> dict:
 
 # ------------------------------------------------------------------------------------------------------------------------------------ score builders
 def residual_panels(returns: pd.DataFrame, factors: pd.DataFrame, cfg: HarnessConfig) -> dict:
-    ts = fm.rolling_ts_residuals(returns, factors, cfg.ts_window, cfg.ts_step).residuals
+    loo = "market" if "market" in factors.columns and np.allclose(factors["market"].to_numpy(), returns.mean(axis=1).to_numpy(), atol=1e-12, equal_nan=True) else None
+    ts = fm.rolling_ts_residuals(returns, factors, cfg.ts_window, cfg.ts_step, loo_column=loo).residuals
     pca = fm.rolling_pca_residuals(returns, cfg.pca_k, cfg.ts_window, cfg.ts_step).residuals
     return {"ts": ts, "pca": pca}
 
@@ -291,7 +292,10 @@ def build_scores(returns: pd.DataFrame, factors: pd.DataFrame, cfg: HarnessConfi
         method = cfg.partial_method if cfg.partial_method != "auto" else ("glasso" if cfg.network_residuals == "pca" else ("ols" if cfg.window > n + 8 else "ledoit_wolf"))
         kw = {"alpha": cfg.glasso_alpha} if method == "glasso" else {"q": cfg.q, "fdr": cfg.fdr, "min_abs": 0.05}
         s = gr.dynamic_graphs(net_res, gr.partial_builder(method=method, **kw), cfg.window, cfg.step)
-        notes["partial_graph"] = {"method": method, "mean_density": float(np.mean([g.density for g in s.graphs]))}
+        dens = float(np.mean([g.density for g in s.graphs]))
+        notes["partial_graph"] = {"method": method, "mean_density": dens}
+        if dens > 0.8:
+            notes["partial_graph"]["warning"] = "the partial-correlation graph is nearly complete: a common factor is probably still in the residuals (the factor model does not span it); the network signals below mostly re-measure that factor"
         if "net_partial_neighbour" in want:
             scores["net_partial_neighbour"] = sg.relative_value_scores(state, s, "neighbour")
         if "net_partial_laplacian" in want:

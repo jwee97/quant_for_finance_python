@@ -279,7 +279,7 @@ class App:
 
         from .datalayer_api import DataLayerApi; extra_parts.append(DataLayerApi(self, ml))
 
-        # slot:network
+        from .network_api import NetworkApi; extra_parts.append(NetworkApi(self, ml))
 
         # slot:distributional
 

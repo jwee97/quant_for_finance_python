@@ -76,7 +76,7 @@ FILES.update({"microstructure.js": JS})
 FILES.update({"mathlib.js": JS})
 FILES.update({"data_layer.js": JS})
 
-# slot:network
+FILES.update({"network_lab.js": JS})
 
 # slot:distributional
 

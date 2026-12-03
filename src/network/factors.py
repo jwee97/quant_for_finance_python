@@ -118,9 +118,12 @@ def _fit_block(Yw: np.ndarray, Fw: np.ndarray, estimator: str, ridge: float, shr
     return B, np.isfinite(B).all(axis=0)
 
 
-def rolling_ts_residuals(returns: pd.DataFrame, factors: pd.DataFrame, window: int = 252, step: int = 21, estimator: str = "ols", ridge: float = 0.0, shrink: float = 0.5, min_obs: int = 60) -> TsResult:
+def rolling_ts_residuals(returns: pd.DataFrame, factors: pd.DataFrame, window: int = 252, step: int = 21, estimator: str = "ols", ridge: float = 0.0, shrink: float = 0.5, min_obs: int = 60,
+                          loo_column: str | None = None) -> TsResult:
     """Time-series factor residuals, coefficients from the ``window`` rows before each block of ``step`` rows (see the module docstring). ``returns`` and ``factors`` are aligned on the returns' index
-    (a factor missing on a date makes that date's residual NaN). Residual of ``(i, t)``: ``r_{i,t} - a_i - b_i' f_t`` with ``(a_i, b_i)`` from rows ``[s - window, s)``, ``s`` the first row of the block of ``t``."""
+    (a factor missing on a date makes that date's residual NaN).
+    ``loo_column``: name of a factor column that is the equal-weight mean of ``returns``. For each asset that column is replaced by the mean of the OTHER assets. Without this, regressing every asset on the
+    mean of the universe makes the residuals sum to exactly zero on every date (``sum_i beta_i = N`` for OLS), so their correlation matrix is singular and partial correlations are meaningless. Residual of ``(i, t)``: ``r_{i,t} - a_i - b_i' f_t`` with ``(a_i, b_i)`` from rows ``[s - window, s)``, ``s`` the first row of the block of ``t``."""
     if estimator not in ESTIMATORS:
         raise FactorModelError(f"estimator must be one of {ESTIMATORS}")
     R = _frame(returns, "returns")
@@ -138,11 +141,33 @@ def rolling_ts_residuals(returns: pd.DataFrame, factors: pd.DataFrame, window: i
     K = f.shape[1]
     res = np.full((n, N), np.nan)
     starts, coefs = [], []
+    loo = None
+    if loo_column is not None:
+        if estimator in ("shrink", "vasicek"):
+            raise FactorModelError("cross-asset shrinkage needs the same factors for every asset: it cannot be combined with a leave-one-out market column")
+        if loo_column not in F.columns:
+            raise FactorModelError(f"loo_column {loo_column!r} is not a factor column")
+        k0 = list(F.columns).index(loo_column)
+        tot, cnt = np.nansum(y, axis=1), np.isfinite(y).sum(axis=1).astype(float)
+        if not np.allclose(f[:, k0], np.where(cnt > 0, tot / np.maximum(cnt, 1), np.nan), atol=1e-12, equal_nan=True):
+            raise FactorModelError(f"the factor {loo_column!r} must be the equal-weight mean of the returns to be replaced by a leave-one-out mean")
+        loo = (k0, tot, cnt)
     for s in range(window, n, step):
-        B, ok = _fit_block(y[s - window:s], f[s - window:s], estimator, ridge, shrink, min_obs)
         e = min(s + step, n)
-        X = np.column_stack([np.ones(e - s), f[s:e]])
-        res[s:e] = y[s:e] - X @ B
+        if loo is None:
+            B, ok = _fit_block(y[s - window:s], f[s - window:s], estimator, ridge, shrink, min_obs)
+            X = np.column_stack([np.ones(e - s), f[s:e]])
+            res[s:e] = y[s:e] - X @ B
+        else:
+            k0, tot, cnt = loo
+            B = np.full((K + 1, N), np.nan)
+            for j in range(N):
+                fj = f.copy()
+                own = np.where(np.isfinite(y[:, j]), y[:, j], 0.0)
+                fj[:, k0] = np.where(cnt - np.isfinite(y[:, j]) > 0, (tot - own) / np.maximum(cnt - np.isfinite(y[:, j]), 1), np.nan)
+                Bj, _ = _fit_block(y[s - window:s, j:j + 1], fj[s - window:s], estimator, ridge, shrink, min_obs)
+                B[:, j] = Bj[:, 0]
+                res[s:e, j] = y[s:e, j] - np.column_stack([np.ones(e - s), fj[s:e]]) @ Bj[:, 0]
         starts.append(s)
         coefs.append(B)
     return TsResult(pd.DataFrame(res, index=R.index, columns=R.columns), starts, np.array(coefs), list(F.columns), list(R.columns), int(window), int(step), estimator,

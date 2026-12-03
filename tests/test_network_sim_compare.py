@@ -186,7 +186,7 @@ def test_harness_detects_planted_spillover_and_not_the_null_world():
         w1 = sim.simulate_network_panel(n_obs=1100, n_assets=12, kappa=0.3, dynamics="spillover", seed=seed, density=0.25)
         w0 = sim.simulate_network_panel(n_obs=1100, n_assets=12, kappa=0.0, seed=seed, density=0.25)
         for world, store in ((w1, ic), (w0, nul)):
-            b = cp.build_scores(world["returns"], world["factors"], _cfg(), ["net_spillover"])
+            b = cp.build_scores(world["returns"], world["factors"], _cfg(network_residuals="ts"), ["net_spillover"])
             store.append(cp.rank_ic(b["scores"]["net_spillover"], world["returns"], 1).mean())
     assert np.mean(ic) > 0.025 and min(ic) > 0.0
     assert abs(np.mean(nul)) < 0.02
