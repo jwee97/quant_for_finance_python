@@ -271,7 +271,7 @@ class App:
         extra_parts: list = []
         from .covariance_api import CovarianceApi; extra_parts.append(CovarianceApi(self, ml))
 
-        # slot:regimes
+        from .regimes_api import RegimesApi; extra_parts.append(RegimesApi(self, ml))
 
         # slot:microstructure
 
