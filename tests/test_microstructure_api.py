@@ -116,3 +116,11 @@ def test_recovery_cancellation_network_and_strategy_jobs_return_labelled_results
 def test_studies_endpoint_reports_whether_the_precomputed_report_exists(app):
     out = _safe(app.extra_get[P + "studies"]({}))
     assert "available" in out
+
+
+def test_the_stored_studies_are_served_and_labelled_when_the_report_exists(app):
+    from pathlib import Path
+
+    out = _safe(app.extra_get[P + "studies"]({}))
+    if (Path(__file__).resolve().parents[1] / "reports" / "microstructure_hawkes_studies.json").exists():
+        assert out["available"] and out["label"] == "simulated, precomputed" and {"spurious_no_excitation", "parameter_recovery", "market_making", "execution_timing"} <= set(out["studies"])

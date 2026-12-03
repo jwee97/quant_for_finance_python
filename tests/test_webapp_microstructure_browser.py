@@ -132,3 +132,15 @@ def test_a_bad_number_is_reported_on_the_page(browser, live):  # noqa: F811
     _wait_until(pg, f"document.querySelector('{RES} .banner.err') !== null", timeout=30.0)
     assert "must be a number" in pg.locator(f"{RES} .banner.err").text_content()
     pg.close()
+
+
+def test_the_precomputed_studies_view_is_labelled_synthetic_and_shows_the_spurious_table(browser, live):  # noqa: F811
+    from pathlib import Path
+
+    if not (Path(__file__).resolve().parents[1] / "reports" / "microstructure_hawkes_studies.json").exists():
+        pytest.skip("the studies report has not been generated")
+    pg = _open(browser, live)
+    pg.select_option(f"{CARD} select[data-key=view]", "studies")
+    text = _run(pg, "Precomputed SYNTHETIC studies")
+    assert "Plain multivariate Hawkes" in text and "market making" in text and "execution timing" in text and not pg.problems, pg.problems
+    pg.close()

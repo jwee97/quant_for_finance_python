@@ -60,7 +60,7 @@ Design: `D` components that are Cox processes driven by ONE common log-Gaussian 
 factor treated as observed (oracle), (c) the same with a *causal* proxy (trailing count rate of an extra stream that responds to the same factor), (d) a Cox model. A homogeneous-Poisson control and a variant with a
 genuine 0 -> 1 edge are included. Test: likelihood ratio of "no cross-excitation" (null on the boundary, so chi-square is conservative), rejection rate with Wilson intervals.
 
-Measured results (seeded, synthetic): see section 8 (filled from `reports/microstructure_hawkes_studies.json`) and the tests, which assert: plain off-diagonal branching above 0.1 and rejection in at least 75% of
+Measured results (seeded, synthetic): section 8 and the tests, which assert: plain off-diagonal branching above 0.1 and rejection in at least 75% of
 replications; oracle-adjusted below half of the plain value and below 0.08 with rejection in at most 25%; the proxy-adjusted fit removes only part of it (the proxy lags the factor and carries Poisson noise); the Cox
 benchmark has lower BIC than the factor-adjusted Hawkes model when there is no true excitation; with a true edge the adjusted model still finds it and its direction. **Limits**: a latent factor with no observable or
 proxy is not identified from second-order information (Jung and Lee 2026): the adjustment needs an observable factor, and a poor proxy leaves a residual spurious edge. The paper's own Whittle estimator and
@@ -83,12 +83,12 @@ third-order identification are not implemented.
   generating edges (precision 1.0, recall 0.5 in the seeded example): weak edges are not detected.
 * **Market making** (`market_making_study`): Avellaneda-Stoikov quotes (`market_making.as_quotes`) against Hawkes-driven flow whose orders move the mid by `iota`; policies: naive AS, AS with the unconditional flow
   variance, intensity-aware (variance from the fitted current intensity, reservation shifted by the expected impact of the forecast net flow). Parameters of the intensity model are fitted on an independent simulated
-  sample. In the Poisson/no-impact limit its fill count matches the existing time-stepped simulator (test). Paired differences with standard errors on common random numbers; in the seeded run the intensity-aware rule
+  sample. In the Poisson/no-impact limit its fill count matches the existing time-stepped simulator (test). Paired differences with standard errors on common random numbers; the intensity-aware rule
   reduced inventory and wealth variance and *lowered* mean wealth (fewer fills): a risk/return trade in a synthetic world, **not a profit claim**.
 * **Execution timing** (`execution_timing_study`): TWAP against `avoid_intensity` (smaller slices when total intensity is forecast high) and `accelerate_adverse` (larger slices before forecast sell pressure), in four
   scenarios that separate *depletion* (impact multiplied when the book is hit faster) from *information* (flow moves the price). The TWAP arm equals `execution.implementation_shortfall` (test). Unequal slices pay a convexity
-  penalty (visible in the placebo), so a rule must earn more than that; in the seeded run neither rule beats TWAP significantly, and the information channel favours trading ahead of adverse flow rather than avoiding it.
-  'Avoid toxic flow' is not a free lunch.
+  penalty (visible in the placebo), so a rule must earn more than that. In the 1000-path study (section 8) **neither rule beat TWAP in any scenario**; relative to each other, avoiding intensity is cheaper where the
+  channel is depletion and accelerating is cheaper where it is information, as the mechanisms suggest, but the gaps are small. 'Avoid toxic flow' is not a free lunch.
 * **Adapters**: `trades_to_events` (existing tick/Lee-Ready rules, size marks), `lob_frame_to_events` (`simulate_lob`), `intensity_order_flow_table` (causal intensity joined with `ofi`, signed volume, mid change, spread, `kyle_lambda`,
   `vpin`), `intensity_scaled_impact` (scales `engine.costs.ImpactModel`). The zero-intelligence book (constant-rate limit and market orders, book-size-driven cancellation) shows no own-type excitation for limit and market
   orders; its fitted cross terms reflect state dependence, which a stationary Hawkes model without the book state can only express as excitation.
@@ -101,7 +101,39 @@ the liquidity-shock and count-forecast evaluations use few origins (capped for s
 
 ## 8. Larger precomputed studies
 
-The headline numbers of `reports/microstructure_hawkes_studies.json` are listed below after the script has been run.
+`python scripts/run_microstructure_studies.py` (seed 2026, 648 s) writes `reports/microstructure_hawkes_studies.json`. All **synthetic**. Numbers as measured:
+
+**Spurious cross-excitation** (2 components, T = 600, one common log-Gaussian factor, sd 0.8, loadings 1.0 and 0.7; mean off-diagonal branching coefficient; LR test of "no cross-excitation" at 5%, rejection rate with Wilson 95% interval):
+
+| Data | Fitted model | Off-diagonal branching | Self-excitation | Rejections |
+|---|---|---|---|---|
+| no excitation at all (20 replications) | plain Hawkes | **0.219** (sd 0.034) | 0.237 | 20/20 [84%, 100%] |
+| | factor-adjusted, true factor observed | 0.024 (sd 0.032) | 0.012 | 2/20 = 10% [3%, 30%] |
+| | factor-adjusted, causal proxy | 0.161 (sd 0.035) | 0.172 | 20/20 [84%, 100%] |
+| | Cox benchmark vs adjusted Hawkes (mean BIC) | 1858.6 vs 1882.2 (Cox preferred) | | |
+| | homogeneous-Poisson control, plain fit | 0.043 | | 0/20 [0%, 16%] |
+| true edge 0 -> 1 of 0.30 (12 replications; true mean off-diagonal 0.15) | plain | 0.341 | | 12/12 |
+| | adjusted, oracle | 0.146 | | 12/12; adjusted Hawkes BIC 1751.8 beats Cox 1777.5 |
+| 3 components, no excitation (10) | plain / oracle / proxy | 0.168 / 0.025 / 0.137 | | 10/10, 0/10, 10/10 |
+
+So the plain fit reports a branching ratio of about 0.47 for data that contain no excitation; observing the factor removes essentially all of it; a causal proxy built from another event stream removes only about a quarter.
+
+**Parameter recovery** (univariate, true mu 0.5, alpha 0.4, beta 5, 30 replications per size): alpha bias -0.011 / -0.016 / +0.005 and RMSE 0.095 / 0.057 / 0.016 at T = 100 / 400 / 1600; Wald coverage 97% / 90% / 100%
+(Wilson intervals [83, 99], [74, 97], [89, 100]).
+
+**Market making** (300 paths, T = 40, common random numbers): mean wealth 16.88 (naive AS), 16.49 (unconditional-variance AS), 15.97 (intensity-aware); mean |inventory| 1.43 / 1.26 / 1.16. Intensity-aware minus unconditional: wealth
+-0.52 (se 0.12), mean |inventory| -0.098 (0.010), wealth variance -3.9 (1.7). The intensity-aware rule trades lower inventory risk for lower expected wealth in this synthetic world: no profit claim.
+
+**Execution timing** (1000 paths; shortfall per share, rule minus TWAP, with standard errors; TWAP shortfall about 0.11-0.18):
+
+| Scenario | avoid intensity | accelerate into sell pressure |
+|---|---|---|
+| placebo (flow carries no information, no depletion) | +0.0060 (0.0019) | +0.0099 (0.0017) |
+| depletion only | +0.0010 (0.0019) | +0.0328 (0.0024) |
+| information only | +0.0055 (0.0027) | +0.0016 (0.0026) |
+| both | +0.0006 (0.0027) | +0.0245 (0.0030) |
+
+Positive = costlier than TWAP: no rule gained significantly in any scenario.
 
 ## 9. References
 
