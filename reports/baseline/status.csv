@@ -10,3 +10,7 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 008,12,0,151,0,0,0,58,tests/test_exotics.py,tests/test_finzdata_update_script.py
 009,12,0,216,0,0,0,119,tests/test_forecast_alpha.py,tests/test_forecast_study.py
 010,12,0,240,0,0,0,19,tests/test_forecast_tests.py,tests/test_free_data_finzdata_catalog.py
+011,12,0,257,0,0,0,2327,tests/test_free_data_deep_futures.py,tests/test_fund_alpha_testing.py
+012,12,0,339,0,0,0,394,tests/test_fund_api.py,tests/test_fund_exact_values.py
+013,12,0,258,0,0,0,74,tests/test_fund_expr.py,tests/test_fund_manual_api.py
+014,12,0,151,0,0,0,110,tests/test_fund_metrics.py,tests/test_fund_screen.py
