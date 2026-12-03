@@ -157,3 +157,54 @@ def test_execution_study_twap_arm_matches_the_existing_implementation_shortfall_
     tw = pl["twap"]
     assert abs(tw["mean_shortfall"] - analytic) < 4 * tw["sd"] / math.sqrt(60)
     assert analytic == pytest.approx(0.12375, abs=1e-12)
+
+
+# ============================================================================================================================================== adapters
+def test_trades_to_events_signs_follow_the_tick_rule_and_lee_ready_and_drop_the_undefined_first_trade():
+    t = [0.0, 1.0, 2.0, 3.0, 4.0]
+    px = [10.0, 10.1, 10.1, 10.0, 10.05]
+    ev = ha.trades_to_events(t, px, size=[1, 2, 3, 4, 5], T=5.0)
+    # tick rule: first undefined (dropped); +, + (unchanged keeps the previous sign), -, +  -> buys at 1,2,4 ; sells at 3
+    assert ev.names == ["market_sell", "market_buy"] and ev.source == "user_file"
+    assert np.allclose(ev.times[1], [1.0, 2.0, 4.0]) and np.allclose(ev.times[0], [3.0])
+    assert np.allclose(ev.marks[1], [2, 3, 5]) and np.allclose(ev.marks[0], [4])
+    lr = ha.trades_to_events(t, [10.02, 9.98, 10.0, 10.04, 9.99], bid=[10.0] * 5, ask=[10.04] * 5, T=5.0)       # quotes 10.00/10.04, mid 10.02
+    # mid 10.02: the first trade is AT the mid and has no previous trade (undefined, dropped); 9.98 and 10.00 and 9.99 are below the mid (sells); 10.04 above (buy)
+    assert np.allclose(lr.times[0], [1.0, 2.0, 4.0]) and np.allclose(lr.times[1], [3.0]) and lr.n == 4
+
+
+def test_trades_to_events_refuses_unsorted_bad_signs_and_nonpositive_sizes():
+    with pytest.raises(ValueError):
+        ha.trades_to_events([1.0, 0.5], [1.0, 2.0], sign=[1, -1])
+    with pytest.raises(ValueError):
+        ha.trades_to_events([0.0, 1.0], [1.0, 2.0], sign=[1, 0])
+    with pytest.raises(ValueError):
+        ha.trades_to_events([0.0, 1.0], [1.0, 2.0], sign=[1, -1], size=[1.0, 0.0])
+    with pytest.raises(ValueError):
+        ha.trades_to_events([0.0, 1.0], [1.0, 2.0, 3.0], sign=[1, -1])
+
+
+def test_intensity_order_flow_table_uses_only_events_before_each_bin_start():
+    from src.microstructure.lob import simulate_lob
+
+    lob = simulate_lob(n_events=700, seed=3)
+    ev = ha.lob_frame_to_events(lob)
+    f = hk.fit_mle(ev, "exp", n_starts=1, max_branching=0.99)
+    out = ha.intensity_order_flow_table(lob, ev, f.params, 2.0)
+    tab = out["table"]
+    for k in (3, 8, 15):
+        t0 = tab["t"][k]
+        lam = hk.intensity_at(ev.truncate(t0), f.params, [t0])[0]                          # the intensity computed from the past only
+        assert tab["intensity_market"][k] == pytest.approx(float(lam[[3, 4]].sum()), rel=1e-5, abs=1e-6)
+    assert "predictive" in out["note"] and out["n_bins"] > 10
+
+
+def test_intensity_scaled_impact_is_monotone_neutral_below_average_and_does_not_mutate_the_model():
+    from src.engine.costs import ImpactModel
+
+    m = ImpactModel("sqrt", y=0.5)
+    assert ha.intensity_scaled_impact(m, 0.7, 0.5).y == pytest.approx(0.5)
+    assert ha.intensity_scaled_impact(m, 3.0, 0.5).y == pytest.approx(0.5 * (1 + 0.5 * 2.0))
+    assert m.y == 0.5
+    with pytest.raises(ValueError):
+        ha.intensity_scaled_impact(m, -1.0)
