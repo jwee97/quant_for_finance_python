@@ -1,0 +1,806 @@
+[
+ {
+  "section": "S08",
+  "match": "Linear covariance shrinkage",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_compare.py"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Intensity re-derived from LW2004a eq. (b2/d2) with an own loop: equals scikit-learn and linear_shrinkage_reference to 1e-9; data-estimated intensity 0.38 vs loss-minimising intensity 0.40 over 150 simulated samples (p=20,T=60). Platform identity branch confirmed to use divisor T while diagonal/constant-correlation use T-1 (trace ratio (T-1)/T = 1.25% at T=80). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Existing platform defect (pinned by strict xfail, not in the new modules): ledoit_wolf_shrinkage(target='identity') ignores a supplied delta and returns the divisor-T matrix; unreachable from the lab/API (registry passes no delta). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC1, RC2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Ledoit-Wolf nonlinear shrinkage",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "d_i of eq. (4.3) recomputed with density and Hilbert transform obtained by Cauchy-weighted quadrature of every Epanechnikov component (no closed form): equals the code to rtol 1e-6 (p=30,n=90). Frobenius loss/oracle 1.03-1.12 vs sample/oracle 2.8-4.2 (p=100..200, n_obs=401, two-point and spiked populations). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Degrades near c = p/n -> 1 (p=n=200: est/oracle 2.58, sample/oracle 5.3; still better than the sample). p >= 12 required. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC3, RC4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Analytical nonlinear shrinkage",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Singular branch checked against Appendix C of the working paper (econwp264.pdf, read): eqs C.4, C.5, C.8 recomputed by quadrature equal the code to rtol 1e-6 (p=40,n=20: null-space d0 and nonzero d_i); and by Monte Carlo against the oracle u'Sigma u: est/oracle 1.05-1.10 for p/n up to 5 (sample/oracle 8-20), null-space eigenvalue within 6% of the oracle. The implementer's verified=False flag on this branch is therefore stale (formulas agree with the paper's appendix). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Defect (low, pinned xfail): bandwidth_exponent <~ 0.25 gives NaN covariance silently in the p>n branch (log of non-positive argument); the parameter is not exposed by the registry/API. Appendix C read in the working paper, not the published PDF. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Random matrix theory denoising",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_compare.py"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_compare.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "MP edges/density for q = 0.25, 1, 4 against simulated pure noise (largest eigenvalue within 6% of the edge, mass 1 or 1/q to 1e-3, mean of the continuous part = sigma2); noise variance fitted to 2.5 within 3% with 3 spikes counted; clipping preserves trace and PSD and beats the sample (loss ratio < 0.6) for q = 0.25 and q = 2.5; existing pca_denoised returns a unit-diagonal correlation with one kept spike and a collapsed bulk. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Noise variance by the trace rule (not a density fit), as documented. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC5",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Eigenvalue cleaning",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "rmt_clipping as above; RIE (Bun-Bouchaud-Potters formula xi=lambda/|1-q+q z g(z)|^2, z=lambda-i N^-1/2) measured on a two-point population (p=100, T=401, 4 reps): loss 0.42 x sample, 1.15 x oracle; identity population returns cleaned eigenvalues within 10% of their mean. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "RIE formula is the review's expression as recalled; verified by outcome against the oracle, not against the paper's text (not read). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC4, RC5, RC6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Eigenvector regularisation",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Own construction (no published estimator is claimed): PSD, exactly trace-preserving, flat noise floor and noise reduction on a spiked population (bootstrap-consensus subspace loss < 0.6 x sample loss over 6 reps, N=40, T=150). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Not a published estimator and not shown optimal; documented as such. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC5 (signal count only)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Eigenvector overlap analysis",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Backend verified: overlap matrices have unit row/column sums; the spiked-model limits (eigenvalue ell(1+q/(ell-1)), overlap (1-q/(ell-1)^2)/(1+q/(ell-1))) match 12 simulations (N=200, T=800, ell=3: simulated overlap within 0.03 of 0.833) and the overlap of a subcritical spike (ell < 1+sqrt q) is below 0.05. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Cannot be Verified: no API route and no UI control exist (grep of covariance_api.py and covariance_lab.js finds none), so api/ui layers are 'no' and the CLAUDE.md protocol (integrate frontend controls) is unmet. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC23",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Factor-informed covariance estimation",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Bai-Ng IC_p1 recovers k = 1, 2, 4 planted factors (N=60,T=300); with observed factors (T=4000) B Sigma_f B' + D within 5% of the truth in Frobenius norm. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Diagonal residual covariance assumed (documented). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC8, RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "POET",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Approximate factor model with sparse residual pairs (N=60,T=200,k=2): Bai-Ng finds k = 2, estimated loadings space has mean squared principal-angle cosine 0.996 with the truth, 91% of truly-zero residual entries are set to zero and 0% of the truly non-zero ones, PD, loss 0.96 x the sample's; soft/hard thresholds equal a hand-coded tau = C omega sqrt(r_ii r_jj) with omega = 1/sqrt N + sqrt(log N/T). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "The cross-validated C is the module's own device (disclosed); the gain over the sample is small for strong factors with T > N. Citations for POET verified by the implementer's search only. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC7, RC8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Dynamic conditional correlation GARCH",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/dynamic_covariance.py"
+  ],
+  "tests": [
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_compare.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_dynamic_covariance.py"
+  ],
+  "evidence": "Existing dynamic_covariance wrapped by dcc_garch: on 4 simulated DCC-GARCH paths (T=3000, true a=0.05, b=0.90, two assets) estimates a = 0.070/0.040/0.048/0.038 and b = 0.882/0.903/0.886/0.926; forecast PSD and converged; forecast at row 2000 unchanged when later rows are rewritten. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Slow (capped in the API: cost 40); quasi-ML two-step estimates have sampling error of about +-0.03 on a. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC19",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Realised covariance",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_realised.py"
+  ],
+  "tests": [
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "E[RV] = IV + 2 n omega^2 noise bias reproduced (14 days x 23,400 ticks: RV/IV 19.70 vs formula 19.72); sparse-subsampled RV equals a hand computation; daily-length input (< 60 returns) refused by library and API (400). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Blocked empirically: the repository holds no intraday data, so nothing is validated on real data and none is claimed (empirical n/a for that reason). Guard is length-only: a 250-row DAILY series passes as 'your intraday returns' (limitation). Simulation only. ",
+  "references": "RESEARCH_REGISTRY.md RC10, RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Realised kernels",
+  "status": "Failed verification",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_realised.py"
+  ],
+  "tests": [
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Positive: K(X)=sum k(h/(H+1))Gamma_h with the Parzen weight equals a brute-force double loop to 1e-12 (all three weights); Parzen k(0)=1, k'(0)=0, k''(0)=-12; c* = (144/k_00)^(1/5) = 3.5117 with exact k_00 = 151/560 (paper prints k_00 = 0.269, c* = 3.51 in the text; the docstring's 'table value 3.5134' is not in the paper); jittering and refresh time equal the paper's definitions (read: CREATES 2008-63); kernel/IV 1.03 (sd 0.06 over 14 days); PSD for Parzen/Bartlett over 40 random noisy inputs. FAILURES: (1) realised_kernel returns psd_guaranteed=True for the quadratic-spectral weight although the truncated sum is not PSD (min eigenvalue -5.5e-5, n=600, H=50); (2) the API/UI answer HTTP 500 for the card's own 'Quadratic spectral' and 'Bartlett' options (choose_bandwidth is Parzen-only and bandwidth=None calls it): reproduced through the real server in the browser. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Fix: set psd_guaranteed only for Parzen/Bartlett (or compute from min_eigenvalue), and let choose_bandwidth accept the other kernels or have the API default to the Parzen bandwidth. Empirical validation Blocked (no intraday data). ",
+  "references": "RESEARCH_REGISTRY.md RC9, RC10",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Heavy-tailed covariance estimators",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Student-t EM on t(4) data (N=3, T=40,000): nu = 4 (grid 3,4,5), scatter within 5% of truth, EM fixed-point (score) equation holds to 1e-6, covariance = nu/(nu-2) Psi; Huber consistent at the Gaussian (error 0.01 of ||Sigma||, T=30,000) and 0.3x the sample's error under 5% gross outliers; Tyler (below). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Degenerate input (all-zero data) makes tyler/factor_informed raise ZeroDivisionError and collinear columns make graphical_lasso/glasso_stable raise FloatingPointError, which escape the registry's documented ValueError contract (pinned xfail; the API answers 500). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC11-RC14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Tyler's M-estimator",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fixed point equals an independent brute-force iteration to 6e-14 (N=6, T=400, t(3) data); invariant to per-observation rescaling (1e-16); affine equivariance of the shape (g V g' renormalised) to 1e-7; trace = N; median shape error under t(3) tails 0.55 vs 1.07 for the sample covariance and unchanged from Gaussian data (40 reps, N=8, T=300). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Shape only: the scale rule ('trace' or 'median') is a stated choice. UI defect (medium, strict browser xfail against the real server): the Estimator tab keeps the previous method's parameters, so after Tyler is shown any other method is refused ('huber has no parameter center') until reload. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Robust scatter estimation",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Huber and Tyler as above; MCD is scikit-learn's FastMCD (reseeded, deterministic); all robust estimators return PSD matrices on gross-outlier, heavy-tailed and tied data in the 14-input battery. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "MCD not independently re-derived (library routine). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC11, RC12, RC14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Sparse precision matrices",
+  "status": "Failed verification",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Positive: graphical-lasso KKT conditions (stationarity on edges, subgradient bound off edges) hold for the solver to 1e-4 and the two-variable case is analytic (zero iff |r| <= alpha); constrained Gaussian MLE has the right zero pattern, W=S on edges and diagonal, and is optimal against a feasible competitor; stability selection recovers a planted graph; the Meinshausen-Buhlmann bound E[V] <= q^2/((2 pi_thr - 1) p) is Theorem 1 (eq. 9) of arXiv 0809.2932, read, and matches the code. FAILURE: glasso_stability_selection deflates the variances twice (standardised data have divisor-T diagonal (T-1)/T and the result is multiplied by (T-1)/T again): with no edges the diagonal is (199/200)^2 = 0.990025 of the sample variance, which matches neither divisor convention. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Low severity (0.5% at T=200) but a wrong output scale. Fix: cov = sig * outer(sd, sd) without the extra (t-1)/t (sig already carries the divisor-T convention), or rescale to T-1 consistently. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC15, RC16, RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Dynamic factor covariance",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Own construction: after a tripling of factor volatility the EWMA-weighted factor covariance (halflife 20) is 0.3-0.5 x the squared Frobenius error of the whole-sample static factor covariance against the post-shift truth (N=25, window 252); rewriting rows after t leaves the forecast at t identical (array_equal). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Not a published estimator; PCA loadings are re-estimated on the window only. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Bayesian covariance estimation",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Conjugacy checked by the density identity: log prior + log likelihood - log posterior is constant (ptp < 1e-6) across random (mu, Sigma) for the returned posterior (nu0 + T, Psi_T, mu_T, kappa0 + T) with kappa0 = 4; 90% credible intervals cover the true Sigma_00 in 88.5% of 300 prior-true replications (nominal 0.90, binomial sd 0.017); posterior mean = (k0 Sigma0 + S_c)/(k0 + T). Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Prior strength is a user choice; the empirical-Bayes option uses the data twice (flagged). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Riemannian covariance methods",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_spd.py"
+  ],
+  "tests": [
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Affine-invariant distance equals ||logm(A^-1/2 B A^-1/2)||_F on matrices of condition number up to 1e10; invariant under random congruence and inversion; triangle inequality on all triples (AIRM and log-Euclidean); log-Euclidean is invariant under orthogonal but NOT general congruence; Frechet mean objective 6.683126884646 equals BFGS's 6.683126884646, gradient norm < 1e-10, both means share the weighted-geometric determinant and lie below the arithmetic mean in the Loewner order. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Weights/matrices far apart may need damping (documented). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC17, RC18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "SPD manifold interpolation",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_spd.py"
+  ],
+  "tests": [
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Geodesic endpoints exact; constant speed (d(A, gamma(t)) = t d(A,B)) for both metrics; midpoint solves the Riccati equation X A^-1 X = B; interpolation clamps outside the knots; refuses non-SPD/NaN/unsorted times. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Piecewise-geodesic only. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC17, RC18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Covariance regime mixtures",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Arithmetic mixture with regime means equals the empirical covariance of 400,000 draws from the mixture (max abs error < 0.02); probability-weighted covariances are invariant to rescaling the weights and equal the subset sample covariance for 0/1 weights; Frechet mixtures have the geometric-mean determinant; the forecast at t is unchanged when rows after t are rewritten; API mixture equals the weighted covariances. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Probabilities are an input; the card does not estimate regimes (filtered vs smoothed cannot be detected by the function). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC17, RC18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Tail dependence and dynamic copulas",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/probability/dynamic_copula.py"
+  ],
+  "tests": [
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Copula densities integrate to 1 (|error| < 0.02, Gaussian/Student, rho in {-0.6, 0, 0.7}) and Student copula density equals joint/marginals from scipy multivariate_t; Student tail dependence equals 2 t_{nu+1}(-sqrt((nu+1)(1-rho)/(1+rho))); empirical lower/upper tail dependence at q = 0.05 of a Gaussian copula (rho=0.5) is within 0.02 of C(q,q)/q from the bivariate normal cdf; rewriting rows after t leaves predictive_pit, rolling_dependence and dcc_copula_path outputs before t identical; DCC copula filtered rho correlates > 0.6 with a sinusoidal truth. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "DCC (a, b) come from the Gaussian correlation quasi-likelihood also for the Student copula (disclosed approximation). Empirical tail dependence is a finite-level quantity. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC19, RC20",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Validate positive semidefiniteness",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_compare.py"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_compare.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "14 adversarial inputs (p>n, p~n, zero-variance and constant columns, duplicate and 2x-collinear columns, t(2.5) tails, gross outliers, n=12, scales 1e-8..1e10, mixed scales 1e-6..1e2, rank 2, ties, all zeros) x 21 estimators: no output was non-finite, asymmetric or non-PSD; every repair is flagged with notes and size; NaN input is refused by every estimator. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Refusals are loud but not always ValueError: ZeroDivisionError (tyler, factor_informed on all-zero data) and FloatingPointError (graphical_lasso, glasso_stable on collinear columns) escape reg.estimate; the API answers 500 for constant/zero user columns (spectrum panel) and for non-object 'params', unhashable 'methods'/'baseline' (all pinned xfail). A repaired matrix with a zero-variance column stays singular (condition inf, reported).",
+  "references": "RESEARCH_REGISTRY.md RC1-RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Compare by estimation loss",
+  "status": "Verified",
+  "files": [
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_registry.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js",
+   "docs/covariance_research.md",
+   "src/portfolio/cov_compare.py"
+  ],
+  "tests": [
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_compare.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Frobenius, Stein and minimum-variance losses equal hand computation (eigenvalue form of Stein); out-of-sample volatility, forecast volatility, calibration ratio, QLIKE, effective bets, diversification ratio, drifted turnover and 95% CVaR for the sample estimator equal an independent hand-written walk-forward loop; rewriting rows from the cut leaves forecast and realised volatility of every earlier decision identical for sample, lw_identity, tyler and rmt_clipping; the API compare reply equals the harness. Commands: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m pytest tests/test_cov_adversarial.py -q -o addopts=\"\" -n 4 -> 77 passed, 5 xfailed in 35 s ; python -m pytest tests/test_covariance_adversarial_api.py -q -o addopts=\"\" -n 3 -> 68 passed, 17 xfailed in 16 s ; python -m pytest tests/test_cov_adversarial_browser.py -q -o addopts=\"\" (Playwright/Chromium, real server) -> 5 passed, 3 xfailed in ~17 s (3 consecutive runs).",
+  "limitations": "Defects outside the harness core: the 'sparse_pairs' simulation overwrites factor covariances and is non-PD for most (assets, seed) pairs (103/160), so the card's 'Correlated residual pairs' checkbox usually answers a 400 (pinned xfail); the estimator tab keeps the previous method's params so switching estimators after a parameterised one is refused by the server (browser xfail); the minimum-variance loss is the trace (rotation-averaged) form of Ledoit-Wolf, not literally 'the quantity a GMV investor pays'. Historical comparisons make no superiority claim without an interval. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC21, RC22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
