@@ -151,4 +151,4 @@ def test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time(ar
     from pathlib import Path
     code = ("import json,sys; from src.webapp.mathlib_api import MathlibApi; from src.webapp.api import ApiError\n"
             "try:\n    MathlibApi(None).post_routes()['/api/mathlib/%s'](%r)\nexcept ApiError: pass\n" % (area, {"method": method, "params": params}))
-    subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parents[1], timeout=20, check=True, env={**__import__("os").environ, "OMP_NUM_THREADS": "1"})   # TimeoutExpired = failure; the child is killed
+    subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parents[1], timeout=45, check=True, env={**__import__("os").environ, "OMP_NUM_THREADS": "1"})   # TimeoutExpired = failure; the child is killed

@@ -1,0 +1,641 @@
+[
+ {
+  "section": "S17.1",
+  "match": "^Girsanov",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. S0 = 1, K = 2000 and the default-strike S0 = 1 cases are answered (0.2 s) with finite, honest checks instead of ZeroDivisionError; registry.zscore returns 0 for a zero difference with zero standard error and +inf for a non-zero one (test_zscore_..., test_degenerate_monte_carlo_requests_inside_the_ranges_are_answered_with_honest_checks[5 cases]); the round-1 mathematics (reweighting from five simulating drifts, E[Z] = 1, E[ZW] = -theta T, digital price, importance sampling) still passes.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: girsanov_ks)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Black-Scholes only; constant drift change."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Feynman-Kac",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. lam = 0 now answered (1.2 s); the Monte Carlo check is a pass because exp(-0 * integral) = 1 exactly and the zero difference is recognised; PDE price errors 0.0763 ... 0.00107 on the four grids and the OU closed form (1e-5) still pass.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kac1949)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Crank-Nicolson second order only for smooth data; the call's kink limits the observed order."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Mutual information",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Tie-aware discretise re-derived independently: binary x independent of a trend gives |MI| < 0.02 nats (plug-in and Miller-Madow), binary vs random-walk level with a sign label < 0.05; dependent binary pairs equal log 2 - H(p) within 0.01 for p = 0.8, 0.6 and bins 2, 8, 20 (n = 20000, the library cap); a 3 x 3 table equals the exact table MI within 0.02 and the independent plug-in to 1e-12, Miller-Madow differs from it by exactly (K-1)^2/(2N); constant variable gives 0; monotone invariance exact; continuous data unchanged (0.38 < MI < exact).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Binned MI of data with at most `bins` distinct values is coded by the values themselves (not re-binned); for continuous data it still lies below the exact value because of the discretisation (8 cells)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Conditional mutual",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Binned CMI of a binary common cause (X, Y independent given Z; marginal MI 0.1255 exact) gives |I(X;Y|Z)| < 0.005 and the marginal MI within 0.01 of log 2 - H(0.745); KSG/Gaussian CMI with a vector conditioning set still match the partial-correlation formula (round 1).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": ""
+ },
+ {
+  "section": "S17.4",
+  "match": "^Information-theoretic feature",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. With a sign label mRMR and CMIM now rank the true signal first with relevance more than 5 times that of the random-walk level (test_mrmr_and_cmim_with_a_sign_label_rank_the_true_signal_first...); future-rewrite tests for mrmr/cmim at horizons 1 and 5 and the first walk-forward fold still pass.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Greedy pairwise heuristics can still miss purely synergistic features (XOR; documented)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Transfer entropy",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Binned TE of a binary Markov chain driven by a binary source equals the exact table value computed independently (plug-in within 0.005; > 0.1 nats) and the reverse direction is < 0.01; VAR(1) closed form (Gaussian, KSG) and surrogate sizes from round 1 unchanged; request at the maxima (n 1500, history 2, lag 6, 79 surrogates) takes 7.9 s.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Caps narrowed by the fix and disclosed in the catalogue and docs: observations <= 1500 (was 3000), histories k, l <= 2 (was 4), prediction lag <= 6 (was 10), surrogates <= 79 (was 199); Gaussian surrogate size checked only at n = 500."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Directed information",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Closed form of the instantaneous linear channel (0.6349) against Gaussian 0.6386 and KSG 0.6202 still passes; the binned option now inherits the corrected discretisation (binned CMI/TE tests above).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Memory-m truncation under-counts a longer true memory (documented)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Nonlinear dependence",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. dependence_test with precomputed matrices equals a brute-force recomputation of the statistic for EVERY permutation draw: null mean, 95th percentile, p-value and observed value agree to 1e-12 for dcor and hsic, with 'permute' (identical draws) and 'circular' (the implementation indexes y[(i+s) % n], i.e. np.roll(y, -s): the same distribution of shifts as before, a different draw for a given seed); multivariate inputs, constant series (value 0, p 1) and the n >= 4 limit checked; request at the maxima 3.7 s.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Circular shifts now go in the opposite direction for a given seed: p-values for a fixed seed differ from pre-fix values, though the null distribution is the same."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Hazard models",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Typed event flags 2, 0.5, -1 and NaN are refused by Kaplan-Meier, Cox and the API; valid 0/1 flags unchanged (Events equals the flag count; Cox beta equals statsmodels PHReg to 1e-7).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kaplan1958, cox1972)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Perfect separation / huge covariates still give null coefficients without an explanation on the page."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Sensitivity to unobserved",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. robustness_value(alpha) equals a port of sensemakr 0.1.6 robustness_value.numeric to 1e-9 on 400 random (t, df, q, alpha) points, and gives 0.98260 (t 50, df 40) and 0.99375 (t 50, df 10); the alpha-free value equals the paper's closed form to 1e-12; hazard-ratio conversion equals (1 - 0.5^sqrt(HR))/(1 - 0.5^sqrt(1/HR)) (HR 2 -> 1.6125, HR and 1/HR reciprocal) with kind='odds' keeping sqrt; E-value, OVB identity and RV removal from round 1 unchanged.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: vanderweele2017, cinelli2020)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "e_value() still does not check that ci_limit lies between rr and 1. rr_from_odds_or_hazard_ratio now defaults to kind='hazard': callers passing odds ratios must say kind='odds' (behaviour change, documented)."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Reproducing kernel",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/dynamics.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_dynamics_topology.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. kernel_ridge_loo default equals brute-force fixed-mean leave-one-out to 1e-10 and refit_mean=True equals true leave-one-out refits (mean re-estimated) to 1e-9; the two differ by more than 1e-4, and the docstring states the definition; unbiased MMD closed form, scikit-learn kernel ridge, permutation-test size/power unchanged; dynamics.mmd at its maxima 1.4 s; block-1 requests carry the i.i.d.-permutation warning.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: gretton2012, muandet2017)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "The krr demo's assumption text still says LOO residuals are 'exact for fixed (lambda, length) from the hat matrix' without naming the fixed centring mean (function docstring and docs are precise)."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Multi-marginal",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Marginal-count mismatch now a ValueError in multimarginal_sinkhorn and exact_multimarginal; the result carries converged (True at eps 0.5 with error < 1e-8; False for a run truncated at 50 iterations); LP equals the pairwise W2^2 sum and an independent LP (round 1).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": ""
+ },
+ {
+  "section": "S17.3",
+  "match": "^Distribution shift",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Block-1 requests carry a WARNING with the lag-1 autocorrelation of the data ('WARNING (autocorrelation detected)' for AR(0.9) input, plain WARNING otherwise), block > 20 gives none; shown on the card as a visible banner (test_block_one_permutation_warning_is_visible_on_the_card...); transport.shift at its maxima 6.3 s.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Default block remains 1 (an i.i.d. permutation test) by design; the warning is the mitigation, not a calibration (86 % rejection at nominal 10 % on AR(0.9) in round 1)."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Multilevel Monte Carlo",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. mlmc(seed 1, eps 0.05) returns exactly the round-1 estimate 11.97666655 (the new work limit does not change results), eps 1e-3 for S0 = 100 is refused with the request-limit message; telescoping, variance slope and Euler weak error from round 1 unchanged.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: giles2008)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Range eps 0.005 .. 2 (price units) is advertised, but eps 0.005 with S0 = 100, K = 105 is refused after about 5 s with 'raise eps'; at the extreme S0 = 1000, K = 2000, sigma 1, T 5 the refusal appears even at eps = 2."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Malliavin",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Deep out-of-the-money requests (S0 = 1, K = 2000) are answered with honest z-score checks (0.1 s at n = 1e6); round-1 unbiasedness of the delta/gamma/digital-delta weights within 4.5 standard errors unchanged.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: fournie1999)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "One-dimensional Black-Scholes payoffs only."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Competing risks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Fixed: no-event and negative cause codes are refused (API and library), valid codes unchanged; Aalen-Johansen against direct counting (round 1) unchanged. Not promoted: fractional typed cause codes such as 1.5 or 2.7 are still silently truncated to causes 1 and 2 by the demo (astype(int) before the library's whole-number check).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: aalen1978)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "RESIDUAL DEFECT low-medium: test_fractional_cause_codes_in_typed_data_are_rejected_not_truncated (strict xfail)."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Chance constraints",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 3967180+ -> tests/test_verify_mathlib_*.py (8 files, -n 2, machine load average 18): 176 passed, 1 failed, 2 xfailed in 221 s; the single failure was a 20 s wall-clock budget in test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time[dependence] hit under that load, passing alone in 6 s (budget raised to 45 s, rerun 2 passed); author suites tests/test_mathlib_*.py + tests/test_webapp_mathlib_browser.py + tests/test_verify_mathlib_browser.py: 143 passed in 146 s; the 2 xfails are the residual defects below. Round-2 timings (single thread, machine shared with other agents) at the maxima of the numeric ranges: infotheory.te 7.9 s, transport.shift 6.3 s, infotheory.dependence 3.7 s, infotheory.mi 3.5 s, transport.scenarios 3.2 s, transport.sinkhorn 2.2 s, dynamics.mmd 1.4 s, every other method <= 2.3 s; with series at their maximum length every method <= 3.4 s. Sign fix verified: for mu <= -0.001 the demo's closed form is 0 and equals the solver (all cash), for mu in {0.0005, 0.01} and L in {0.002, 0.03} the solver equals L/(z sigma - mu) capped at 1. Not promoted: for mu = 1e-9 (L 0.03) SLSQP stops at 0.5 instead of 0.912 and at mu = 0 the objective is flat (weight arbitrary, check fails).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: rockafellar2000)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "RESIDUAL DEFECT low: test_chance_constraint_solver_finds_the_closed_form_for_a_tiny_positive_mean (strict xfail). Gaussian single-asset case only."
+ }
+]

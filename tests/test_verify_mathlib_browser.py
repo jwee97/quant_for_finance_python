@@ -48,3 +48,18 @@ def test_a_failed_server_side_validation_is_shown_in_the_card_and_typed_data_are
     assert "Your data:" in pg.locator(CARD + "[data-role=ml-source]").text_content()
     assert all("500" in t or "400" in t for t in pg.problems), pg.problems                         # only the browser's own log line for the refusals provoked here
     pg.close()
+
+
+def test_block_one_permutation_warning_is_visible_on_the_card_and_disappears_with_a_longer_block(browser, live):  # noqa: F811
+    pg = _open(browser, live)
+    pg.select_option(CARD + "select[data-key=area]", "transport")
+    pg.select_option(CARD + "select[data-key=method]", "shift")
+    pg.fill(CARD + "input[data-key=n_perm]", "19")
+    _run(pg)
+    warn = pg.locator(CARD + "[data-role=ml-warning]")
+    assert warn.count() == 1 and "i.i.d. permutation" in warn.first.text_content() and warn.first.is_visible()
+    pg.fill(CARD + "input[data-key=block]", "10")
+    _run(pg)
+    assert pg.locator(CARD + "[data-role=ml-warning]").count() == 0
+    assert not pg.problems, pg.problems
+    pg.close()

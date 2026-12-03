@@ -91,9 +91,9 @@ def test_kernel_ridge_loo_residuals_equal_brute_force_when_the_centring_mean_is_
     assert np.allclose(dy.kernel_ridge_loo(m, y), brute, atol=1e-10)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, wording): kernel_ridge_loo is documented (docstring, docs/mathematical_research_library.md) as the 'exact leave-one-out residuals', but the fitted model re-estimates the "
-                   "centring mean y-bar from the remaining rows when a row is dropped; the hat-matrix shortcut holds the mean fixed. Differences reach about 1 % of the largest residual (the author's test allows 0.02).")
 def test_kernel_ridge_loo_is_exact_when_the_intercept_is_refit_without_the_left_out_row():
+    """Round 2: the fixer kept the default as the fixed-mean hat-matrix shortcut (documented) and added refit_mean=True. My round-1 xfail asserted that the DEFAULT refits the mean, which contradicts the passing
+    fixed-mean test above; the defect was the unqualified claim of exactness, so the correct assertion is that the documented exact option equals brute-force leave-one-out refits."""
     r = np.random.default_rng(4)
     X = r.standard_normal((60, 2)); y = np.sin(X[:, 0]) + 0.2 * r.standard_normal(60)
     m = dy.kernel_ridge_fit(X, y, lam=1e-2, length=1.0)
@@ -104,7 +104,8 @@ def test_kernel_ridge_loo_is_exact_when_the_intercept_is_refit_without_the_left_
         mu = y[idx].mean()
         al = np.linalg.solve(K[np.ix_(idx, idx)] + n * 1e-2 * np.eye(n - 1), y[idx] - mu)
         brute[i] = y[i] - (mu + K[i, idx] @ al)
-    assert np.allclose(dy.kernel_ridge_loo(m, y), brute, atol=1e-8)
+    assert np.allclose(dy.kernel_ridge_loo(m, y, refit_mean=True), brute, atol=1e-8)
+    assert not np.allclose(dy.kernel_ridge_loo(m, y), brute, atol=1e-8) and "refit_mean" in dy.kernel_ridge_loo.__doc__
 
 
 def test_unbiased_mmd_tracks_the_closed_form_for_gaussians_and_the_permutation_test_has_power_and_size():
