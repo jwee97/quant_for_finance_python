@@ -183,29 +183,23 @@ def test_garbage_bodies_give_apierror_never_an_unhandled_exception(app, route, n
     assert name in ("start_dict", "end_list") or "ticker" not in GARBAGE[name] or True
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): the illustration endpoint passes a non-string 'start'/'end' straight to pandas Timestamp (the /series path stringifies); a dict or list raises TypeError that is "
-                   "not an ApiError, i.e. HTTP 500.")
 def test_illustration_with_non_string_dates_gives_apierror(app):
     with pytest.raises(ApiError):
         app.extra_post[P + "illustration"]({"ticker": "SPY", "start": {"a": 1}})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): an integer too large for a float (e.g. a 400-digit JSON integer) in `values` raises OverflowError in the float() conversion, which is caught neither by the "
-                   "(TypeError, ValueError) handler nor anywhere else: every endpoint that takes `values` answers HTTP 500 instead of 400.")
 @pytest.mark.parametrize("route", ["bocpd", "hmm", "hierarchical", "switching", "smc", "breaks", "policy"])
 def test_huge_integer_in_values_gives_apierror(app, route):
     with pytest.raises(ApiError):
         app.extra_post[P + route]({"values": [10 ** 400] + [0.1] * 399})
 
 
-def test_huge_integer_over_http_is_a_500_today(live):
+def test_huge_integer_over_http_is_a_400(live):
     body = '{"values": [1' + "0" * 400 + ", " + ", ".join("0.1" for _ in range(399)) + "]}"
     status, out = raw_post(live, "bocpd", body)
-    assert status == 500 and "OverflowError" in out["error"]            # pins the current (defective) HTTP behaviour; the xfail above states what it should be
+    assert status == 400 and "too large" in out["error"]                # fixed: a clean refusal (this test used to pin the 500 / OverflowError)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): a finite but enormous observation (>~1e154: squares overflow) turns BOCPD (ValueError 'short_run_mass must be probabilities' raised outside the try block), the "
-                   "particle filter (OverflowError) and the policy endpoint (FloatingPointError) into HTTP 500s instead of a 400 refusal.")
 @pytest.mark.parametrize("route", ["bocpd", "smc", "policy"])
 def test_enormous_finite_values_give_apierror_not_500(app, route):
     v = np.random.default_rng(0).normal(size=400).tolist()
@@ -218,14 +212,11 @@ def test_enormous_finite_values_give_apierror_not_500(app, route):
         raise AssertionError(f"unhandled {type(error).__name__}: {error}") from None
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): chow with a zero-variance series: ZeroDivisionError (not ApiError) -> HTTP 500.")
 def test_chow_on_constant_values_gives_apierror(app):
     with pytest.raises(ApiError):
         app.extra_post[P + "breaks"]({"values": [1.0] * 100, "tests": ["chow"]})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): a constant (zero-variance) series is accepted by /breaks with tests=['supf'] or ['cusum'] and reported as a structural break: sup_f is inf (serialised as null) "
-                   "with reject_5pct = true, and the OLS-CUSUM statistic is 17 with p ~ 1e-260 (rounding noise normalised by a zero scale). Only the Page test refuses zero variance.")
 @pytest.mark.parametrize("tests", [["supf"], ["cusum"]])
 def test_constant_values_are_not_reported_as_a_significant_break(app, tests):
     try:
@@ -239,18 +230,13 @@ def test_constant_values_are_not_reported_as_a_significant_break(app, tests):
         assert r["cusum"]["p_value"] > 0.05
 
 
-def test_degenerate_hmm_fit_on_constant_series_is_reported_without_a_warning(app):
-    """Observation (not a pass/fail defect claim): /hmm accepts a constant series and returns a 'converged' two-state fit with sigma = 1e-9 and loglik ~ 5941. The module has an `is_degenerate`
-    flag that the endpoint does not surface."""
-    out = post(app, "hmm", {"values": [1.0] * 300})
-    sig = out["parameters_fitted"]["sigma"]
-    assert max(sig) < 1e-6                                                                 # pins today's behaviour so a future fix is noticed
-    assert "degenerate" not in json.dumps(out).lower()
+def test_constant_series_is_refused_by_the_hmm_endpoint_instead_of_returning_a_sigma_1e_minus_9_fit(app):
+    """Fixed: a constant series used to be fitted as a 'converged' two-state model with sigma = 1e-9 and no warning; it is now a clean 400."""
+    with pytest.raises(ApiError, match="constant"):
+        app.extra_post[P + "hmm"]({"values": [1.0] * 300})
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------- strict typing
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): booleans are read with bool(raw): the JSON string \"false\" (and \"0\", \"no\") is truthy, so scale_percent=\"false\" still multiplies by 100 and simulate hsmm=\"false\" "
-                   "turns the HSMM study on. A strictly typed API would refuse a non-boolean.")
 def test_boolean_settings_are_strictly_typed(app, exp_id):
     with pytest.raises(ApiError):
         app.extra_post[P + "bocpd"]({"experiment": exp_id, "segment": "validation", "scale_percent": "false"})
@@ -260,15 +246,6 @@ _LOOSE = [("mean_run_string", {"mean_run": "100"}), ("burn_in_fraction", {"burn_
           ("bool_values", {"values": [True, False] * 200}), ("string_values", {"values": [str(round(float(v), 3)) for v in np.random.default_rng(0).normal(size=300)]})]
 
 
-@pytest.mark.parametrize("name,body", _LOOSE, ids=[n for n, _ in _LOOSE])
-def test_loosely_typed_numeric_input_is_currently_accepted(app, name, body):
-    """Pins today's (lenient) behaviour: each of these is accepted and silently coerced. The strict expectation is in the xfail test below."""
-    out = app.extra_post[P + "bocpd"]({"values": two_regime(400), **body})
-    assert out["probability_kind"] == "filtered"
-
-
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): numbers are coerced with float(): the booleans true/false, numeric strings (\"100\") and non-integral values for integer settings (burn_in 30.7 -> 31) are accepted "
-                   "silently, and `values` may contain booleans and numeric strings. The reference slice (sequential API) refuses these.")
 @pytest.mark.parametrize("name,body", _LOOSE, ids=[n for n, _ in _LOOSE])
 def test_numeric_fields_are_strictly_typed(app, name, body):
     with pytest.raises(ApiError):
@@ -314,9 +291,6 @@ def test_bocpd_api_rows_before_t_do_not_depend_on_later_observations_for_all_haz
         assert a["probability_kind"] == "filtered"
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low/medium): with a LEARNED hazard the payload's map_run_length (and pruned_mass, log_marginal_likelihood) come from the run that uses the hazard that is best on the WHOLE "
-                   "sample (hindsight), yet the reply is labelled probability_kind='filtered' and only the heat map is flagged as hindsight in the note. Rewriting the future changes map_run_length "
-                   "at earlier dates, so it is not a real-time quantity.")
 def test_learned_hazard_map_run_length_is_filtered(app):
     rng = np.random.default_rng(5)
     base = np.concatenate([rng.normal(0, 1, 120), rng.normal(3, 1, 80), rng.normal(0, 1, 60)])
@@ -356,12 +330,10 @@ def test_smc_filtered_output_before_t_does_not_depend_on_later_data_through_the_
     a = post(app, "smc", {"values": v.tolist(), "n_particles": 300, "seed": 5, "model": "regime_sv"})
     b = post(app, "smc", {"values": w.tolist(), "n_particles": 300, "seed": 5, "model": "regime_sv"})
     # mu0 is the log of the sample variance of the whole series -> the MODEL PARAMETERS use the whole sample (see the next test); compare with identical parameters by keeping the variance equal
-    assert a["model_parameters"]["mu"] != b["model_parameters"]["mu"]
+    assert a["model_parameters"]["mu"] == b["model_parameters"]["mu"]                 # fixed: the level comes from the calibration window only (this used to pin mu(whole series) differing)
+    assert a["calibration"]["realtime_from"] == 60 and np.array_equal(np.array(a["regime_probabilities"])[:200], np.array(b["regime_probabilities"])[:200])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, look-ahead): the /smc endpoint sets the stochastic-volatility level mu = log(var(y)) over the WHOLE series and the /switching endpoint scales q, r, the prior variance and "
-                   "the initial mean by var(y) and y[0]... of the WHOLE series; so 'filtered' volatility / regime probabilities at t depend on later observations through the model parameters. The payload "
-                   "labels these probability_kind='filtered' and the notes say 'fixed, not estimated' but not that they are calibrated to the full sample.")
 @pytest.mark.parametrize("route,extra", [("smc", {"n_particles": 300, "seed": 5, "model": "regime_sv"}), ("switching", {})])
 def test_smc_and_switching_filtered_rows_do_not_depend_on_later_data_through_parameters(app, route, extra):
     v = np.array(two_regime(300, 9))
@@ -457,7 +429,6 @@ def test_multivariate_bad_matrices_give_apierror(app, matrix):
         app.extra_post[P + "bocpd"]({"model": "multivariate", "matrix": matrix})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): np.array(matrix, float) with a 400-digit integer raises OverflowError, not caught (only TypeError/ValueError are): HTTP 500 on the multivariate path too.")
 def test_multivariate_huge_integer_gives_apierror(app):
     m = np.random.default_rng(0).normal(size=(100, 2)).tolist()
     m[3][0] = 10 ** 400

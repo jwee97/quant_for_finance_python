@@ -57,7 +57,7 @@
         if (f.hmmModel === "hsmm") inp("Longest duration modelled (days)", "maxDur");
         sel("Fit the model on", "fitFraction", [["1", "The whole series (a description: parameters see the future)"], ["0.6", "The first 60%, filter the rest (out of sample)"], ["0.4", "The first 40%, filter the rest (out of sample)"]]);
       }
-      if (m === "hierarchical") { inp("States in the truncation (L)", "L"); inp("Concentration alpha", "alpha"); inp("Stickiness kappa", "kappa"); inp("Global concentration gamma", "gammaH"); inp("Iterations (100 burn-in)", "iters"); }
+      if (m === "hierarchical") { inp("States in the truncation (L)", "L"); inp("Concentration alpha", "alpha"); inp("Stickiness kappa", "kappa"); inp("Global concentration gamma", "gammaH"); inp("Iterations (the first 40% are burn-in; 60 to 400)", "iters"); }
       if (m === "switching") { sel("Filter shown", "method", [["gpb2", "GPB2 (Kim filter)"], ["gpb1", "GPB1"], ["imm", "IMM"]]); inp("Calm state-noise variance (× series variance)", "qLow"); inp("Stressed state-noise variance (× series variance)", "qHigh"); inp("Observation-noise variance (× series variance)", "rObs"); }
       if (m === "smc") { sel("Model", "smcModel", [["sv", "Stochastic volatility"], ["regime_sv", "Regime-switching stochastic volatility"]]); sel("Filter", "smcMethod", [["bootstrap", "Bootstrap"], ["auxiliary", "Auxiliary"]]); inp("Particles", "particles"); inp("Independent repeats (Monte Carlo error)", "repeats"); }
       if (m === "breaks") {
@@ -82,7 +82,7 @@
         } else if (m === "hmm") {
           res = await api(P + "hmm", { ...srcBody(), model: f.hmmModel, n_states: +f.states, kappa: N("kappa", "Kappa"), max_duration: N("maxDur", "Longest duration"), fit_fraction: +f.fitFraction }); showHmm(out, res);
         } else if (m === "hierarchical") {
-          res = await api(P + "hierarchical", { ...srcBody(), L: N("L", "L"), alpha: N("alpha", "Alpha"), kappa: N("kappa", "Kappa"), gamma: N("gammaH", "Gamma"), n_iter: N("iters", "Iterations"), burn: 100 }); showHier(out, res);
+          res = await api(P + "hierarchical", { ...srcBody(), L: N("L", "L"), alpha: N("alpha", "Alpha"), kappa: N("kappa", "Kappa"), gamma: N("gammaH", "Gamma"), n_iter: N("iters", "Iterations") }); showHier(out, res);
         } else if (m === "switching") {
           res = await api(P + "switching", { ...srcBody(), method: f.method, q_low: N("qLow", "Calm variance"), q_high: N("qHigh", "Stressed variance"), r: N("rObs", "Observation variance") }); showSwitching(out, res);
         } else if (m === "smc") {
@@ -200,13 +200,13 @@
   }
 
   function showSwitching(out, r) {
-    srcLine(out, r); h("p", "note", out, `${r.method.toUpperCase()}: ${r.approximation}. ${r.model.note}`);
+    srcLine(out, r); h("p", "note", out, `${r.method.toUpperCase()}: ${r.approximation}. ${r.model.note}`); h("p", "hint", out, r.calibration.note);
     lineCard(out, "Probability of the high state-noise regime (filtered)", "Real-time: each value uses observations up to its date.", r, [{ name: r.method.toUpperCase(), color: css("--s1"), values: r.high_state_probability }], { ylim: [0, 1], yFormat: (v) => pct(v), kind: "filtered" }).dataset.role = "rb-switching";
     simpleTable(out, [{ label: "Method", get: (x) => x.m }, { label: "Log-likelihood (approximate)", num: true, get: (x) => num(x.l, 2) }, { label: "Largest probability difference from GPB2", num: true, get: (x) => num(x.d, 4) }], Object.keys(r.loglik_by_method).map((m) => ({ m: m.toUpperCase(), l: r.loglik_by_method[m], d: r.max_probability_difference_vs_gpb2[m] }))).dataset.role = "rb-switching-compare";
   }
 
   function showSmc(out, r) {
-    srcLine(out, r);
+    srcLine(out, r); h("p", "hint", out, r.calibration.note);
     h("p", "note", out, `${r.method} particle filter, ${r.n_particles} particles, ${r.scheme} resampling. Log-likelihood ${r.loglik.map((v) => num(v, 1)).join(", ")}${r.loglik_mc_se !== null ? ` (Monte Carlo s.e. ${num(r.loglik_mc_se, 2)})` : " (run repeats > 1 to see the Monte Carlo error)"}; minimum ESS ${num(r.min_ess, 0)}; resampled on ${pct(r.resampled_share)} of days.`);
     lineCard(out, "Filtered volatility", "exp(h/2) at the filtered mean of the log-volatility h, against the absolute return.", r, [{ name: "Filtered volatility", color: css("--s1"), values: r.volatility }, { name: "|series|", color: css("--s2"), dash: true, values: r.series.map(Math.abs) }], { kind: "filtered" }).dataset.role = "rb-smc-vol";
     if (r.regime_probabilities) lineCard(out, "Probability of the high-volatility regime (filtered)", "Weighted share of particles in the high regime.", r, [{ name: "P(high regime)", color: css("--s1"), values: r.regime_probabilities }], { ylim: [0, 1], yFormat: (v) => pct(v), kind: "filtered" });

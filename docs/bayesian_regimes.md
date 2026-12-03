@@ -15,9 +15,10 @@ regime model improves a strategy's profit.
   (`regime_policy`) call it. `RegimePath.as_of(t)` refuses to truncate a smoothed path (its early rows already contain later data).
 * Every API payload carries `probability_kind`; the `/hmm` payload returns both versions side by side, each labelled, with the out-of-sample start when `fit_fraction < 1`.
 * Tests: rewriting the future leaves filtered outputs up to t bit-identical and changes smoothed ones (`test_regime_hmm.py`, `test_regime_bayes.py`, `test_regimes_api.py`).
-* **The bias, on synthetic data** (`smoothing_bias_demo`, 40 simulations of 500 days, true parameters, rule "hold tomorrow iff P(calm) > 0.5 at today's close"): annualised Sharpe filtered 0.90 ± 0.09, smoothed
-  1.19 ± 0.10, an oracle that knows the true regimes 1.09 ± 0.11, buy and hold 0.45 ± 0.11; smoothed minus filtered 0.29 ± 0.06, smoothed better in 75% of simulations. The smoothed rule beating the oracle is the signature of
-  leakage (it sees tomorrow's return), not skill.
+* **The bias, on synthetic data** (`smoothing_bias_demo`; `python scripts/run_regime_studies.py` reproduces it; synthetic returns with true parameters, 40 simulations of 500 days per seed, rule "hold tomorrow iff
+  P(calm) > 0.5 at today's close"). Mean and range over **seeds 0 to 9**: annualised Sharpe filtered 0.91 (0.77 to 1.04), smoothed 1.15 (1.04 to 1.22), an oracle that knows the true regimes 1.11 (1.00 to 1.21), buy and
+  hold 0.34 (0.16 to 0.56); smoothed minus filtered 0.23 (0.18 to 0.35), smoothed better in 68% of simulations (60% to 88%) per seed. The smoothed rule roughly matching the oracle is the signature of leakage (it sees
+  tomorrow's return), not skill. (An earlier draft of this page quoted 0.90 / 1.19 / 1.09 / 0.45 for "500 days"; those came from a 600-day run of one seed and are superseded.)
 
 ## 2. Bayesian online changepoint detection (`regime_bayes.py`)
 
@@ -30,8 +31,9 @@ Normal-Inverse-Gamma prior; multivariate-t from a Normal-Inverse-Wishart prior) 
 * **P(r_t = 0) is uninformative under a constant hazard**: it equals the hazard exactly (tested). Read the mass on short runs P(r_t <= s) and the MAP run length instead; with a Weibull (run-length dependent) hazard
   P(r_t = 0) does vary.
 * **Hazards**: constant (mean run length), discrete Weibull H(r) = 1 - exp(-(((r+1)/s)^k - (r/s)^k)) (k > 1 rising, k < 1 falling; k = 1 geometric), tabulated, from a duration pmf. **Learned** by marginal likelihood
-  over a grid (sum of the BOCPD predictive log densities; the weights at t use data up to t, so the model-averaged evidence is filtered; the single "best" hazard and the heat map use the whole-sample optimum, which is
-  hindsight and is said so). On simulated series the grid picks a shorter mean run when changes are frequent (tests) and a rising Weibull hazard for regular durations.
+  over a grid. All hazards advance in lockstep and **every** output row (change probability, short-run mass, expected and most probable run length, the binned run-length posterior, the predictive density and its
+  running sum) is the average over the grid with weights P(hazard | data up to t): filtered (tested by rewriting the future). Only the single "best" hazard (the whole-sample optimum) and the per-hazard log
+  marginal likelihoods are hindsight, and the payload says so. On simulated series the grid picks a shorter mean run when changes are frequent (tests) and a rising Weibull hazard for regular durations.
 * **Approximation**: `max_run` prunes the least probable run lengths (the dropped mass is reported). The expected run length degrades under pruning but the short-run mass used by alarms does not (tested).
 * **Prior** is empirical Bayes from the first `burn_in` observations, which the recursion then does not see; row t is a function of the past.
 * **Warm-up**: the first observations of any recursion have short runs by construction; the API does not alarm on them.
@@ -65,11 +67,13 @@ no smoother is offered.
 ## 5. Structural breaks (`regime_breaks.py`)
 
 Chow (exact F), sup-F / sup-Wald with trimming (Andrews 1993) and **critical values by simulation**: finite-sample (exact for the design under iid Gaussian errors; the size of the test with that value is 5% by Wilson
-interval) and asymptotic (sup of a Brownian-bridge functional). My simulated asymptotic sup-Wald critical values for p = 1, trimming 0.15 are 7.06 / 8.69 / 12.46 at 10% / 5% / 1% (40,000 replications, 2,000-point grid;
-slightly low because a grid sup underestimates the continuous one); I have **not** checked them against Andrews' published table (its bibliographic record was verified, its table values were not). OLS-CUSUM
+interval) and asymptotic (sup of a Brownian-bridge functional). My simulated asymptotic sup-Wald critical values for p = 1, trimming 0.15 are 7.06 / 8.69 / 12.46 at 10% / 5% / 1% (seed 1, 40,000 replications, 2,000-point grid). They are consistent with
+Monte Carlo error but **not exact**: the 5% value over seeds 1 to 4 is 8.69, 8.78, 8.69, 8.69, and a grid sup underestimates the continuous one slightly. I have **not** checked them against Andrews' published table
+(its bibliographic record was verified, its table values were not). OLS-CUSUM
 (Ploberger and Krämer 1992, Kolmogorov limit). Page's CUSUM (online; reference mean and sd from a given window, so with an estimated reference the false-alarm rate exceeds the nominal one). Dynamic-programming
 segmentation (Bai and Perron 1998, 2003): equal to exhaustive search on small problems for the mean model, a regression with a slope change, and the Gaussian (mean and variance) cost; minimum segment length enforced;
-BIC and LWZ select the number of breaks (the LWZ constants 0.299 and exponent 2.1 are as I recall them from Bai and Perron (2003) and are **not verified**); Bai-Perron's sequential supF(l+1 | l) tests and
+BIC and LWZ select the number of breaks (for the Gaussian mean-and-variance cost the BIC counts a mean and a variance per segment plus the m break dates, 2(m + 1) + m = 3m + 2 parameters; an earlier version
+counted 3(m + 1) + m, which was wrong and is fixed) (the LWZ constants 0.299 and exponent 2.1 are as I recall them from Bai and Perron (2003) and are **not verified**); Bai-Perron's sequential supF(l+1 | l) tests and
 break-date confidence intervals are **not implemented**. All but Page's CUSUM are **retrospective**. The tests assume iid errors and are not robust to heteroskedasticity or autocorrelation.
 
 ## 6. Uncertainty, weighting, conditioned risk (`regime_policy.py`)
@@ -86,22 +90,38 @@ break-date confidence intervals are **not implemented**. All but Page's CUSUM ar
   default (`None`) leaves behaviour unchanged. Making it a real trigger would need `changepoint_alert` added to `ml/retrain.TRIGGERS` (an existing contract), which was not done. Allocation and execution integration
   are the `risk_scale`, `volatility_target_scale` and `execution_urgency` functions and the `/policy` endpoint; wiring them into `ml/portfolio_alloc.py` was not done (its contract takes a static risk budget).
 
-## 7. Evidence on simulated data (`regime_sim.py`, `/simulate`; synthetic; seeds fixed)
+## 7. Evidence on simulated data (`regime_sim.py`, `/simulate`, `scripts/run_regime_studies.py`; synthetic; seeds explicit)
 
-Illustrative runs (the API reproduces them; sizes are small, intervals are standard errors across simulations):
+The figures depend on the seed. `python scripts/run_regime_studies.py` runs every study with seed 0 and with 2026 (the API default) and writes `reports/regime_studies.json`; standard errors are across simulations.
 
-* **Detection** (BOCPD, Student-t, mean run 100, rule P(run <= 5) >= 0.5, 20 series of 400 days with a new N(0, 9) mean at each change): delay 2.0 ± 0.6 days (median 0.5) for the 46 of 75 changes detected within 20
-  days; precision 0.57 ± 0.05, recall 0.60 ± 0.07, F1 0.57 ± 0.06; 3.3 false alarms per 1000 days with changes, 3.1 per 1000 with none. Changes to a nearby mean are often invisible, hence recall well below one.
-* **Hazard recovery** (8 series, true mean run 60, grid factor 2): selected 60 six times and 120 twice.
-* **HMM recovery** (T = 1500, true stay 0.98 / 0.95, sigma 1 / 3): mean absolute error of the self-transition 0.002 / 0.013, of the volatility 0.010 / 0.050 (4 series). HSMM mean durations (geometric truth, D = 80): relative
-  error 17% / 34%, biased low by the lumped tail.
-* **Calibration** (10 series of 800, high-variance regime, 10 bins): with true parameters the filtered probabilities are calibrated (ECE 0.010, Brier 0.093); with parameters fitted on the first half and filtering the rest
-  ECE 0.049, Brier 0.095; smoothed (true parameters) ECE 0.009 but Brier 0.056 and 92% accuracy against 88% filtered: sharper because it uses the future.
+* **Detection** (BOCPD, Student-t, mean run 100, rule P(run <= 5) >= 0.5, 20 series of 400 days with a new N(0, 9) mean at each change). Seed 0: 46 of 75 changes detected within 20 days, delay 2.0 +- 0.6 days
+  (median 0.5), precision 0.57 +- 0.05, recall 0.60 +- 0.07, F1 0.57 +- 0.06, 3.3 false alarms per 1000 days with changes, 3.1 with none. **Seed 2026: 41 of 75, delay 1.2 +- 0.4, precision 0.51 +- 0.06, recall 0.53
+  +- 0.07, F1 0.50 +- 0.06, 3.5 and 3.4 false alarms per 1000.** Changes to a nearby mean are often invisible, hence recall well below one; the spread between seeds is of the order of the standard errors.
+* **Hazard recovery** (8 series of 800, true mean run 60, grid factor 2): seed 0 selected 60 six times and 120 twice; seed 2026 selected 60 five times, 30 once and 120 twice (all within a factor of 2).
+* **HMM recovery** (T = 1500, true stay 0.98 / 0.95, sigma 1 / 3, 4 series): mean absolute error of the self-transition 0.002 / 0.013 (seed 0), 0.004 / 0.012 (seed 2026); of the volatility 0.010 / 0.050 and 0.012 / 0.056.
+  HSMM mean durations (geometric truth, D = 80): relative error 18% / 34% (seed 0) and 13% / 39% (seed 2026), biased low by the lumped tail.
+* **Calibration** (10 series of 800, high-variance regime, 10 bins). Seed 0: true-parameter filter ECE 0.010, Brier 0.093; fitted on the first half and filtering the rest ECE 0.049, Brier 0.095; smoothed (true
+  parameters) ECE 0.009, Brier 0.056, accuracy 92% against 88% filtered. Seed 2026: ECE 0.011 / 0.019 / 0.007 and Brier 0.091 / 0.092 / 0.057. The out-of-sample ECE therefore varies by a factor of two or more across seeds.
 
 ## 8. Historical illustration (`/illustration`)
 
 Offline daily prices from `data/raw` (nothing fetched). BOCPD alarms and a 2-state HMM filtered out of sample (fitted on the first half) beside its full-sample smoothed version. **No regime truth exists, nothing is
 scored and no performance is claimed**; alarm dates are shown for orientation only.
+
+## 8b. Defects found by the independent verification, and what changed
+
+* **Look-ahead through the parameters of `/smc` and `/switching`**: the level of the log-variance, the noise variances and the state prior used to come from the whole series. They now come from a calibration window
+  (the first `calibration_n` observations, default min(60, T/4), or your own `log_variance`); the payload carries `calibration.realtime_from`: rows from there are real-time, earlier rows were filtered with parameters
+  that saw their own future. Tests rewrite the future and compare the earlier rows bit for bit.
+* **Learned hazard**: all outputs are now the filtered grid mixture (section 2).
+* **Degenerate and extreme input**: a constant series, a value above 1e100 in magnitude, an integer too large for a float, a non-string date or a ragged matrix are refused with HTTP 400 on every endpoint (the break
+  tests, `sup_f_test`, `ols_cusum`, `chow_test`, `bai_perron`, raise `ValueError` for a constant series). `GaussianKnownVariance` caps the standardised square so that an observation beyond 1e154 no longer makes the
+  posterior NaN (the outlier is simply not absorbed by the runs that contain it); the particle filter refuses observations above 1e100.
+* **Strict typing**: numbers must be JSON numbers (no booleans, no numeric strings), integer settings must be whole numbers, booleans must be `true` / `false`; `values` may not contain booleans or strings.
+* **Gibbs burn-in default** is 40% of the iterations (any 60 to 400 iterations work); `prob_other` and `probability_other_states` give the probability mass of states below the 3% share, so rows sum to one.
+* **`/hmm` real-time label**: with `fit_fraction < 1` only rows from `filtered.realtime_from` are real-time; earlier rows lie in the fitting window.
+* **TVTP covariate** is the trailing 20-day volatility with the expanding standard deviation of the data so far for the first rows (no backward fill).
+* **Conservative `risk_scale`** with a threshold above every probability says so in words.
 
 ## 9. Limitations (not hidden)
 

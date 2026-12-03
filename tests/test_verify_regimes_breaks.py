@@ -229,8 +229,6 @@ def test_bai_perron_bic_formula_for_ssr_cost_matches_the_textbook_formula():
         assert abs(bp.criteria[m]["lwz"] - (np.log(bp.total_cost[m] / (n - k)) + k * 0.299 * np.log(n) ** 2.1 / n)) < 1e-8
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): for cost='gaussian' the BIC penalty is coded (3*(m+1)+m) log n = (4m+3) log n, but the code comment (and standard BIC) count a mean and a variance per segment plus m break dates: "
-                   "2(m+1)+m = 3m+2 parameters. The per-break penalty is therefore 4 log n instead of 3 log n, which makes the Gaussian-cost selection more conservative than documented.")
 def test_gaussian_cost_bic_counts_mean_variance_and_break_dates():
     rng = np.random.default_rng(7)
     y = np.concatenate([rng.normal(0, 1, 60), rng.normal(0, 3, 60)])
@@ -267,9 +265,6 @@ def test_bai_perron_input_validation_and_minimum_segment():
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------- degenerate input
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): a constant (zero-variance) series is reported as a highly significant structural break. sup-F divides 0/0 (floating residue) and returns inf "
-                   "(reject_5pct = true via the API), OLS-CUSUM returns statistic 9.9 with p = 2e-86 because the normalised path is rounding noise, and chow_test raises ZeroDivisionError (an uncaught "
-                   "non-ValueError, HTTP 500 through /breaks with tests=['chow']). The API refuses a zero-variance reference only for Page's CUSUM.")
 def test_constant_series_is_not_declared_a_structural_break():
     x = np.full(100, 2.0)
     try:
@@ -280,7 +275,6 @@ def test_constant_series_is_not_declared_a_structural_break():
     assert np.isfinite(s["sup_f"]) and s["sup_f"] < 1.0 and c["p_value"] > 0.05
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): chow_test on a constant series raises ZeroDivisionError (a plain Python float division) instead of ValueError, so the API (which maps ValueError to HTTP 400) answers 500.")
 def test_chow_on_constant_series_raises_value_error_not_zerodivision():
     with pytest.raises(ValueError):
         rbk.chow_test(np.full(100, 2.0), 50)

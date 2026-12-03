@@ -257,8 +257,6 @@ def test_validation_and_extreme_inputs():
     assert np.isfinite(r.loglik) and np.isfinite(r.filtered_mean).all()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low/medium): SVModel.obs_logpdf computes float(y)**2 in Python floats; a finite |y| > ~1e154 raises OverflowError instead of a clean ValueError. "
-                   "Through /api/regimes/bayes/smc this is an unhandled exception (HTTP 500) on a finite, validated-as-OK series.")
 def test_extreme_outlier_beyond_overflow_does_not_produce_nan_filter():
     """exp(-h) * y^2 overflows for |y| ~ 1e160: every particle gets weight -inf, the normaliser is -inf and the output turns NaN silently."""
     m = smc.SVModel(-1.0, 0.9, 0.3)

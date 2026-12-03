@@ -32,6 +32,8 @@ def _design(y, X):
     y = np.asarray(y, float).ravel()
     if not np.isfinite(y).all():
         raise ValueError("y contains a missing or infinite value")
+    if np.ptp(y) <= 1e-12 * max(1.0, float(np.abs(y).max())) if len(y) else False:
+        raise ValueError("the series is constant (no variation): a break, instability or segmentation is undefined; refuse rather than normalise rounding noise by a zero scale")
     X = np.ones((len(y), 1)) if X is None else np.asarray(X, float)
     X = X[:, None] if X.ndim == 1 else X
     if len(X) != len(y) or not np.isfinite(X).all():
@@ -273,7 +275,7 @@ def bai_perron(y, X=None, max_breaks: int = 4, min_seg: int | None = None, cost:
             bic = n * np.log(ssr / n) + k * np.log(n)
             lwz = np.log(ssr / (n - k)) + k * 0.299 * np.log(n) ** 2.1 / n
         else:
-            bic = total[m] + (3 * (m + 1) + m) * np.log(n)                                    # a mean, a variance per segment and the break dates
+            bic = total[m] + (2 * (m + 1) + m) * np.log(n)                                    # parameters: a mean and a variance per segment (2 (m + 1)) plus the m break dates = 3 m + 2; cost = -2 log-likelihood up to constants
             lwz = float("nan")
         crit[m] = {"bic": float(bic), "lwz": float(lwz)}
     sel = {"bic": min(crit, key=lambda m: crit[m]["bic"])}

@@ -233,7 +233,9 @@ class GaussianKnownVariance(_Model):
 
     def log_pred(self, x):
         var = self.tau2 + self.s2
-        return -0.5 * (np.log(2 * np.pi * var) + (x - self.mu) ** 2 / var)
+        with np.errstate(over="ignore"):
+            q = np.minimum((x - self.mu) ** 2 / var, 1e300)                          # an observation beyond ~1e154 would overflow the square to inf and make the whole posterior NaN: the cap keeps it finite (it is then ~ -1e300 for every run alike, so only runs that do not contain it keep their weight)
+        return -0.5 * (np.log(2 * np.pi * var) + q)
 
     def update(self, x):
         prec = 1.0 / self.tau2 + 1.0 / self.s2
@@ -407,6 +409,41 @@ def _as_obs(x, dim: int) -> np.ndarray:
     return a
 
 
+class _Recursion:
+    """One step at a time of the Adams-MacKay recursion (shared by ``run_bocpd`` and the lockstep hazard mixture)."""
+
+    def __init__(self, model: _Model, hazard, max_run: int | None):
+        self.model, self.hazard, self.max_run = model, hazard, max_run
+        self.log_r = np.array([0.0])                         # P(r_0 = 0) = 1 before the first observation
+        self.lens = np.array([0])                            # the run length each retained entry stands for (differs from its index only after pruning)
+        self.dropped = 0.0
+
+    def step(self, xt) -> float:
+        """Advance by one observation; returns log p(x_t | x_{1:t-1})."""
+        model = self.model
+        lj = self.log_r + model.log_pred(xt)
+        evid = float(logsumexp(lj))
+        if not np.isfinite(evid):
+            raise FloatingPointError("an observation has zero (or non-finite) likelihood under every run length")
+        h = np.clip(self.hazard.h(self.lens), 0.0, 1.0 - 1e-12)
+        log_cp = float(logsumexp(lj + np.log(np.maximum(h, LOG_EPS))))
+        new = np.concatenate(([log_cp], lj + np.log1p(-h))) - evid
+        lens = np.concatenate(([0], self.lens + 1))
+        model.update(xt)
+        if self.max_run is not None and len(new) > self.max_run + 1:
+            # prune the least probable run lengths (the new run, index 0, is always kept) and renormalise; the dropped mass is reported
+            order = np.argsort(-new[1:], kind="stable")[: self.max_run] + 1
+            idx = np.sort(np.concatenate(([0], order)))
+            gone = np.ones(len(new), bool)
+            gone[idx] = False
+            self.dropped += float(np.exp(logsumexp(new[gone])))
+            new, lens = new[idx], lens[idx]
+            new -= logsumexp(new)
+            model.select(idx)
+        self.log_r, self.lens = new, lens
+        return evid
+
+
 def run_bocpd(x, model: _Model, hazard, *, max_run: int | None = None, short_runs: tuple = (0, 5, 10), keep: str = "full", bins: tuple = (0, 1, 3, 6, 11, 21, 41, 81, 161, 321)) -> BOCPDOutput:
     """Adams-MacKay recursion with run-length dependent hazard. ``keep``: ``"full"`` (dense T x (T+1) posterior), ``"binned"`` (mass in ``bins``) or ``"none"``.
 
@@ -428,32 +465,11 @@ def run_bocpd(x, model: _Model, hazard, *, max_run: int | None = None, short_run
     logp = np.empty(T)
     full = np.zeros((T, T + 1)) if keep == "full" else None
     binned = np.zeros((T, len(edges))) if keep == "binned" else None
-    log_r = np.array([0.0])                                  # P(r_0 = 0) = 1 before the first observation
-    lens = np.array([0])                                     # the run length each retained entry stands for (differs from its index only after pruning)
-    dropped = 0.0
+    rec = _Recursion(model, hazard, max_run)
     for t in range(T):
-        xt = obs[t] if model.vector else obs[t, 0]
-        lp = model.log_pred(xt)
-        lj = log_r + lp
-        evid = float(logsumexp(lj))
-        h = np.clip(hazard.h(lens), 0.0, 1.0 - 1e-12)
-        log_cp = float(logsumexp(lj + np.log(np.maximum(h, LOG_EPS))))
-        new = np.concatenate(([log_cp], lj + np.log1p(-h))) - evid
-        lens = np.concatenate(([0], lens + 1))
-        model.update(xt)
-        if max_run is not None and len(new) > max_run + 1:
-            # prune the least probable run lengths (the new run, index 0, is always kept) and renormalise; the dropped mass is reported
-            order = np.argsort(-new[1:], kind="stable")[:max_run] + 1
-            keep = np.sort(np.concatenate(([0], order)))
-            gone = np.ones(len(new), bool)
-            gone[keep] = False
-            dropped += float(np.exp(logsumexp(new[gone])))
-            new, lens = new[keep], lens[keep]
-            new -= logsumexp(new)
-            model.select(keep)
-        log_r = new
-        p = np.exp(log_r)
-        logp[t], cp[t] = evid, p[0]
+        logp[t] = rec.step(obs[t] if model.vector else obs[t, 0])
+        lens, p = rec.lens, np.exp(rec.log_r)
+        cp[t] = p[0]
         erl[t], maprl[t] = float(p @ lens), int(lens[np.argmax(p)])
         for s in short:
             short[s][t] = min(float(p[lens <= s].sum()), 1.0)
@@ -463,6 +479,7 @@ def run_bocpd(x, model: _Model, hazard, *, max_run: int | None = None, short_run
             hi = list(edges[1:]) + [np.inf]
             for j, (lo, up) in enumerate(zip(edges, hi)):
                 binned[t, j] = p[(lens >= lo) & (lens < up)].sum()
+    dropped = rec.dropped
     return BOCPDOutput(cp, erl, maprl, short, logp, float(logp.sum()), full, binned, edges, dropped, hazard.describe(), model.describe())
 
 
@@ -486,7 +503,7 @@ def bocpd_online(x, kind: str = "student_t", hazard=None, burn_in: int = 30, *, 
 class HazardGridResult:
     """Marginal-likelihood estimate of the hazard over a finite grid (uniform prior over the grid).
 
-    ``log_marginal[g]`` = log p(x_{1:T} | hazard g) (the sum of the BOCPD predictive log densities). ``weights_over_time[t, g]`` = P(hazard g | x_{1:t}): filtered, row t uses x_{1:t} only.
+    ``log_marginal[g]`` = log p(x_{1:T} | hazard g) (the sum of the BOCPD predictive log densities; hindsight if used to pick one hazard). ``weights_over_time[t, g]`` = P(hazard g | x_{1:t}): filtered, row t uses x_{1:t} only.
     ``posterior_cp_prob`` / ``posterior_expected_run_length`` are the model-averaged filtered summaries sum_g w_t(g) * (.) under that posterior.
     """
 
@@ -499,19 +516,49 @@ class HazardGridResult:
     posterior_expected_run_length: np.ndarray
     posterior_short_mass: np.ndarray
     kind: str = "filtered"
+    posterior_map_run_length: np.ndarray | None = None     # most probable run length of the grid-averaged filtered run-length posterior
+    mixture_log_pred: np.ndarray | None = None             # log sum_g w_{t-1}(g) p_g(x_t | past): the filtered (Bayesian-model-average) predictive density
+    mixture_log_marginal: float | None = None
+    pruned_mass: float | None = None                       # pruned mass summed over steps, weighted by the final grid weights
+    binned: np.ndarray | None = None                       # (T, n_bins) mass of the grid-averaged filtered posterior in the run-length bins
+    bin_edges: tuple = ()
 
 
-def _grid_run(x, model_factory: Callable[[], _Model], hazards: list, grid: list, short: int, max_run: int | None) -> HazardGridResult:
-    outs = [run_bocpd(x, model_factory(), hz, max_run=max_run, short_runs=(short,), keep="none") for hz in hazards]
-    lp = np.stack([o.log_pred for o in outs], axis=1)                                      # (T, G)
-    cum = np.cumsum(lp, axis=0)
-    w = np.exp(cum - logsumexp(cum, axis=1, keepdims=True))                                # P(g | x_{1:t}) with a uniform prior over the grid
-    cp = np.stack([o.cp_prob for o in outs], axis=1)
-    erl = np.stack([o.expected_run_length for o in outs], axis=1)
-    sm = np.stack([o.short_mass[short] for o in outs], axis=1)
-    j = int(np.argmax(cum[-1]))
-    best = {"index": j, "hazard": grid[j], "log_marginal": float(cum[-1, j])}
-    return HazardGridResult(grid, cum[-1].copy(), w[-1].copy(), w, best, (w * cp).sum(1), (w * erl).sum(1), (w * sm).sum(1))
+def _grid_run(x, model_factory: Callable[[], _Model], hazards: list, grid: list, short: int, max_run: int | None, bins: tuple = (0, 1, 3, 6, 11, 21, 41, 81, 161, 321)) -> HazardGridResult:
+    """All hazards advance in lockstep; at every date the run-length posteriors are averaged with the weights P(hazard | x_{1:t}), so *every* output row (change probability, expected and most
+    probable run length, short-run mass, binned posterior, predictive density) is filtered: it uses data up to t only. ``best`` (the hazard with the highest whole-sample marginal likelihood) is
+    hindsight and is the only quantity that is not."""
+    probe = model_factory()
+    obs = _as_obs(x, probe.dim)
+    T, G = len(obs), len(hazards)
+    recs = [_Recursion(probe if g == 0 else model_factory(), hz, max_run) for g, hz in enumerate(hazards)]
+    logw = np.full(G, -np.log(G))
+    cum = np.zeros(G)
+    W = np.empty((T, G))
+    cp, erl, sm = np.empty(T), np.empty(T), np.empty(T)
+    maprl = np.empty(T, int)
+    mix_lp = np.empty(T)
+    edges = tuple(int(b) for b in bins)
+    hi = list(edges[1:]) + [np.inf]
+    binned = np.zeros((T, len(edges)))
+    for t in range(T):
+        xt = obs[t] if probe.vector else obs[t, 0]
+        ev = np.array([r.step(xt) for r in recs])
+        tot = float(logsumexp(logw + ev))
+        logw = logw + ev - tot
+        cum += ev
+        mix_lp[t], W[t] = tot, np.exp(logw)
+        dist = np.zeros(t + 2)
+        for g, r in enumerate(recs):
+            dist += np.bincount(r.lens, weights=W[t, g] * np.exp(r.log_r), minlength=t + 2)
+        lens = np.arange(len(dist))
+        cp[t], erl[t], maprl[t] = dist[0], float(dist @ lens), int(np.argmax(dist))
+        sm[t] = min(float(dist[: short + 1].sum()), 1.0)
+        for j, (lo, up) in enumerate(zip(edges, hi)):
+            binned[t, j] = dist[(lens >= lo) & (lens < up)].sum()
+    j = int(np.argmax(cum))
+    best = {"index": j, "hazard": grid[j], "log_marginal": float(cum[j]), "note": "hindsight: the whole-sample optimum"}
+    return HazardGridResult(grid, cum.copy(), W[-1].copy(), W, best, cp, erl, sm, "filtered", maprl, mix_lp, float(mix_lp.sum()), float(sum(r.dropped * W[-1, g] for g, r in enumerate(recs))), binned, edges)
 
 
 def learn_constant_hazard(x, model_factory: Callable[[], _Model], lambdas=(10, 20, 40, 80, 160, 320, 640), *, short: int = 5, max_run: int | None = None) -> HazardGridResult:
