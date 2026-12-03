@@ -212,3 +212,14 @@ def test_fit_refuses_settings_of_other_routes(app):
 @pytest.mark.parametrize("field,val", [("seed", 1.5), ("D", "2"), ("T", "100")])
 def test_integer_and_number_fields_are_strictly_typed(app, field, val):
     refused(app, "simulate", {"scenario": {**HAWKES, field: val}})
+
+
+@_defect("API-13: the tracker claims API and UI layers 'yes' for state-dependent Hawkes, but no route, scenario setting or UI control can supply a state (piecewise-constant z(t)): only the library (hawkes.fit_mle with Covariates.state) and a catalogue entry exist")
+def test_the_api_can_simulate_or_fit_a_state_dependent_model(app):
+    import inspect
+
+    from src.webapp import microstructure_api as m
+
+    src = inspect.getsource(m.MicrostructureApi._scenario) + inspect.getsource(m.MicrostructureApi._fit_opts)
+    accepted = [k for k in ("state", "states", "state_edges", "regime") if f'"{k}"' in src]
+    assert accepted, "no state-related setting is accepted by the scenario or fit parsers"
