@@ -2,7 +2,7 @@
 
 **Time-rescaling** (Papangelou 1972; Brown, Barbieri, Ventura, Kass & Frank 2002): if the fitted conditional intensity of component ``i`` is correct, the integrated intensities between consecutive events
 ``tau_k = Lambda_i(t_k) - Lambda_i(t_{k-1})`` are i.i.d. ``Exp(1)``.  :func:`time_rescaling` reports, per component and pooled, the Kolmogorov-Smirnov distance to ``Exp(1)``, the Q-Q points, the mean and variance
-of ``tau`` (both 1 under the model) and the Ljung-Box statistic of ``tau`` (independence).  The parameters were estimated from the same events, which makes the KS p-value *conservative* (too large);
+of ``tau`` (both 1 under the model) and the Ljung-Box statistic of ``tau`` (independence).  The parameters were estimated from the same events, which makes the KS p-value *conservative* (too large; measured: it rejects a true model far less often than its nominal level, see the docs);
 :func:`time_rescaling_bootstrap` gives a parametric-bootstrap p-value that accounts for the estimation.
 
 **Parameter recovery** (:func:`parameter_recovery`): bias, standard deviation and RMSE of the maximum-likelihood estimates against sample size on simulated data with known parameters, with Wilson
@@ -29,7 +29,7 @@ from .hawkes_sim import simulate_cox_loggaussian, simulate_hawkes
 
 # ============================================================================================================================================== time rescaling
 def ljung_box(x: np.ndarray, lags: int = 10) -> dict:
-    """Ljung-Box ``Q = n (n+2) sum_k r_k^2 / (n - k)`` on the first ``lags`` autocorrelations, referred to ``chi2(lags)`` (no adjustment for fitted parameters: conservative)."""
+    """Ljung-Box ``Q = n (n+2) sum_k r_k^2 / (n - k)`` on the first ``lags`` autocorrelations, referred to ``chi2(lags)`` (no adjustment for the fitted parameters; its power against a Poisson misfit of clustered data is low in small samples, see the docs)."""
     x = np.asarray(x, float)
     n = len(x)
     lags = int(min(lags, max(n - 2, 1)))
@@ -177,7 +177,7 @@ def offdiag_mask(D: int) -> np.ndarray:
 
 def cross_excitation_lr(data: EventData, cov: Covariates | None = None, tie: str = "shared", n_starts: int = 2) -> dict:
     """Likelihood-ratio test of H0 'no cross-excitation' (off-diagonal branching coefficients zero) against the full model, with the same baseline specification (and factor, if ``cov`` carries one).  The null
-    lies on the boundary of the parameter space, so ``chi2(D(D-1))`` is conservative; the statistic is also returned."""
+    lies on the boundary of the parameter space, so ``chi2(D(D-1))`` is not the exact null distribution; the *measured* size of this test under homogeneous-Poisson data is close to nominal (an independent check found 37 rejections in 700 at 5%, 9.4% at 10%; see ``docs/hawkes_microstructure.md``), so it is not described as conservative.  The statistic is also returned."""
     D = data.D
     full = fit_mle(data, "exp", cov=cov, kernel_tie=tie, n_starts=n_starts, max_branching=None)
     restr = fit_mle(data, "exp", cov=cov, kernel_tie=tie, n_starts=n_starts, alpha_mask=np.eye(D, dtype=bool), max_branching=None)
@@ -275,5 +275,5 @@ def spurious_excitation_study(D: int = 2, T: float = 600.0, mu=None, loadings=No
                                   "mean_offdiag_branching": float(np.mean([x["mean_offdiag_branching"] for x in control]))}
     out["notes"] = ["oracle = the true latent factor path, treated as observed; proxy = causal trailing count rate of an extra stream that responds to the same factor (lags the factor and carries Poisson noise, so removal is partial)",
                     "a latent factor with no observable proxy cannot be separated from excitation by second-order information (Jung and Lee 2026): the adjusted model needs an observable factor",
-                    "the LR test's null is on the parameter boundary, so chi-square critical values are conservative for the adjusted specifications; the rejection rate of the plain model is nevertheless far above nominal"]
+                    "the LR test's null is on the parameter boundary, so the chi-square reference is approximate; its measured size under Poisson data is near nominal (docs), and the rejection rate of the plain model is far above it"]
     return out
