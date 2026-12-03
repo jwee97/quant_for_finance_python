@@ -1,0 +1,1480 @@
+[
+ {
+  "section": "S17.1",
+  "match": "^Girsanov",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: girsanov_ks)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Black-Scholes only; Girsanov demonstrated for a constant drift change."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Feynman-Kac",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kac1949)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. One-dimensional Crank-Nicolson solver; Black-Scholes and OU functionals."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Malliavin",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: fournie1999)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Delta and gamma weights for Black-Scholes European payoffs only (where the Malliavin weight equals the likelihood-ratio score); no path-dependent or multi-asset weights."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Neural SDEs",
+  "status": "Not started",
+  "limitations": "Not started in this pass (PyTorch is installed; the neural CDE in signatures.py is related but is not a neural SDE)."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Path signatures",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Log-signatures",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Lyndon-basis coordinates up to depth 6 for d <= 6."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Lead-lag",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Signature kernels",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Truncated kernel and a finite-difference Goursat solver (first and second order); no GPU or higher-order solver."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Neural controlled",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Small PyTorch CDE with a midpoint solver trained full-batch on synthetic paths; no adjoint training, no real data."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Irregular time-series",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Signature features of the linear interpolation; no imputation model."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Rough volatility",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: gatheral2018)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Only fractional Brownian motion (exact Cholesky), Hurst scaling estimation and the RFSV picture are implemented; rough Bergomi simulation/pricing, hybrid schemes and calibration are Not started; the estimator is not corrected for the noise in realised-variance proxies; the published H of about 0.1 is not reproduced."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Wasserstein distances",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Entropic regularisation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Wasserstein barycentres",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. One-dimensional / fixed-support grids only."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Multi-marginal",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Dense tensor, at most 200000 cells."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Martingale optimal transport",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Discrete LP for two dates and one-dimensional marginals (at most 120 x 240 atoms); bounds are exact for the discretised problem only; no dual (super-hedging) certificate returned."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Scenario generation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Lloyd quantisation (local optimum); no moment-matching or tree generation."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Distribution shift",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Sliced Wasserstein with a block-permutation null under stationarity."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Sinkhorn algorithms",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. New log-domain implementation in src/mathlib/transport.py; the existing src/control/schrodinger.py::sinkhorn (Schrodinger bridge) is unchanged and was not re-verified."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Mutual information",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Conditional mutual",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Transfer entropy",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Surrogate tests assume stationarity; transfer entropy is predictive, not causal."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Directed information",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Finite-memory rate estimator; includes the contemporaneous term (documented)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Information-theoretic feature",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Greedy pairwise heuristics (can miss XOR-type synergy); time-ordered selection tested by rewriting the future."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Nonlinear dependence",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Reproducing kernel",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/dynamics.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: gretton2012, muandet2017)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Kernel ridge regression, kernel mean embedding and MMD with Gaussian/Laplace/polynomial kernels; no conditional mean embeddings or kernel selection beyond the median heuristic."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Operator learning",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/dynamics.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: williams2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Only the linear (Koopman / EDMD) estimation of an operator from snapshots is implemented; neural operators (Fourier neural operators, DeepONet) are Not started."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Koopman",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/dynamics.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: schmid2010, tu2014, williams2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. EDMD with monomial dictionaries; spectra verified on a system with an invariant subspace and at a logistic-map fixed point."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Dynamic mode",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/dynamics.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: schmid2010, tu2014, williams2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Exact DMD, SVD truncation, time-delay DMD; biased by measurement noise (documented and tested)."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Nonlinear market dynamics",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/dynamics.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: williams2015, takens1981)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Nonlinear dynamics (Duffing, logistic) and delay-embedding tools exist; no analysis of market data was done and no claim is made that markets follow low-dimensional dynamics."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Topological data analysis",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/topology.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: edelsbrunner2002, zomorodian2005, takens1981)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Vietoris-Rips H0 and H1 only, at most 50 points; ripser/gudhi are not installed so there is no cross-check against them (an independent Z/2 Betti computation is used instead); no persistence landscapes or H2."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Persistent homology",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/topology.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: edelsbrunner2002, zomorodian2005, takens1981)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Vietoris-Rips H0 and H1 only, at most 50 points; ripser/gudhi are not installed so there is no cross-check against them (an independent Z/2 Betti computation is used instead); no persistence landscapes or H2."
+ },
+ {
+  "section": "S17.6",
+  "match": "^Particle filters",
+  "status": "Not started",
+  "limitations": "Not started in this pass (lower priority than items A-E; the existing ml/bma.py and portfolio/hierarchical_bayes.py are untouched)."
+ },
+ {
+  "section": "S17.6",
+  "match": "^Sequential Monte Carlo",
+  "status": "Not started",
+  "limitations": "Not started in this pass (lower priority than items A-E; the existing ml/bma.py and portfolio/hierarchical_bayes.py are untouched)."
+ },
+ {
+  "section": "S17.6",
+  "match": "^Variational inference",
+  "status": "Not started",
+  "limitations": "Not started in this pass (lower priority than items A-E; the existing ml/bma.py and portfolio/hierarchical_bayes.py are untouched)."
+ },
+ {
+  "section": "S17.6",
+  "match": "^Posterior predictive",
+  "status": "Not started",
+  "limitations": "Not started in this pass (lower priority than items A-E; the existing ml/bma.py and portfolio/hierarchical_bayes.py are untouched)."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Stochastic programming",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: rockafellar2000)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Scenario newsvendor and minimum-CVaR portfolio by linear programming only; no multi-stage trees or decomposition."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Chance constraints",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: rockafellar2000)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Gaussian single chance constraint on portfolio loss only (closed form checked for one risky asset; SLSQP for several); sample-based / mixed-integer and distributionally robust chance constraints are Not started."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Differentiable optimisation",
+  "status": "Not started",
+  "limitations": "Not started in this pass."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Adjoint differentiation",
+  "status": "Not started",
+  "limitations": "Not started in this pass."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Mean-field games",
+  "status": "Not started",
+  "limitations": "Not started in this pass."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Mean-field control",
+  "status": "Not started",
+  "limitations": "Not started in this pass."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Strategic execution",
+  "status": "Not started",
+  "limitations": "Not started in this pass."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Riemannian optimisation",
+  "status": "Not started",
+  "limitations": "Not started in this pass."
+ },
+ {
+  "section": "S17.7",
+  "match": "^SPD manifold",
+  "status": "Not started",
+  "limitations": "Not started in this pass."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Multilevel Monte Carlo",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: giles2008)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Euler scheme for European and Asian calls under Black-Scholes; no Milstein, no multilevel Greeks; the Euler bias of the finest level is estimated, not removed."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Multivariate extreme",
+  "status": "Not started",
+  "limitations": "Not started in this pass (existing probability/evt.py and probability/copulas.py are untouched)."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Conditional extremes",
+  "status": "Not started",
+  "limitations": "Not started in this pass (existing probability/evt.py and probability/copulas.py are untouched)."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Tail dependence",
+  "status": "Not started",
+  "limitations": "Not started in this pass (existing probability/evt.py and probability/copulas.py are untouched)."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Hazard models",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kaplan1958, cox1972)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Kaplan-Meier, Nelson-Aalen and Cox with Breslow ties; no time-varying covariates, Efron ties, stratification or parametric hazards."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Competing risks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: aalen1978)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Nonparametric Aalen-Johansen cumulative incidence and cause-specific Cox; no Fine-Gray subdistribution regression."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Financial event survival",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cox1972, aalen1978)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Only a synthetic-firms demonstration (default and takeover exits) exists; no real financial event data, point-in-time covariates or survivorship-free universe is used, so no empirical claim."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Orthogonal scores",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chernozhukov2018)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Demonstrated on the partially linear model by perturbing the nuisance functions (error O(delta^2) versus O(delta)); the estimators themselves are the existing causal/estimators.py."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Causal forests",
+  "status": "Not started",
+  "limitations": "Not started in this pass."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Confounder-adjusted",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_api.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chernozhukov2018, vanderweele2017, cinelli2020)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Naive, linear-adjusted and the existing DML estimator on a generated confounded example, with the hidden-confounder failure shown."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Sensitivity to unobserved",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: vanderweele2017, cinelli2020)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. E-value for risk ratios (odds/hazard ratios only through the rare-outcome approximation) and the Cinelli-Hazlett robustness value for linear regression; no benchmarking against observed covariates, no extreme-scenario plots."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Appropriate financial causal",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_api.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: vanderweele2017)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "The page lists event-study, difference-in-differences, instrumental-variable and regression-discontinuity designs with their identifying assumptions and where the platform has them (did_2x2 and iv_2sls exist; event-study and RDD estimators are not implemented). No design was applied to real data."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Do not confuse predictive",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_api.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts=\"\" -> 135 passed (231 s); all checks within tolerance on the defaults of every method",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: vanderweele2017)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Enforced in wording on every mathlib page and payload (notes: information, dependence and prediction are not causation) and demonstrated by the confounding example; there is no automatic guard against causal readings of other platform outputs."
+ }
+]
