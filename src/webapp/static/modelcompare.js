@@ -16,6 +16,7 @@
     h("p", "sub", l, "Several models and simple baselines, trained and traded on identical data, splits, costs and days, so that a difference between rows is a difference between strategies and not between set-ups.");
     form(); const out = h("div", "stack", root); out.id = "compare-results"; out.setAttribute("aria-live", "polite"); if (S.result) results(out, S.result);
     else { const e = h("div", "card empty", out); h("h3", "", e, "No comparison yet"); h("p", "", e, "Choose the models and the position rule, then run. Training several models walk-forward takes a minute or more each on the default universe."); }
+    if (Q.mathlibCard) Q.mathlibCard(root);                                                                // the mathematical research library card (src/webapp/static/mathlib.js)
   }
 
   function form() {

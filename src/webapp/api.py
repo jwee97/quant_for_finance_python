@@ -275,7 +275,7 @@ class App:
 
         from .microstructure_api import MicrostructureApi; extra_parts.append(MicrostructureApi(self))
 
-        # slot:mathlib
+        from .mathlib_api import MathlibApi; extra_parts.append(MathlibApi(self, ml))
 
         # slot:distributional
 
