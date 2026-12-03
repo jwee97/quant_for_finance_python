@@ -1,0 +1,1016 @@
+[
+ {
+  "section": "S11",
+  "match": "^Univariate Hawkes",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Independent verifier implementation (explicit event sums, compensator by adaptive quadrature between piece edges and event times): log-likelihood equals it to 1e-8 for univariate and bivariate exponential (per-pair beta, ties, conditional windows) [tests/test_verify_hawkes_likelihood.py]; analytic gradient (mu, alpha, beta, kappa, gamma) equals central finite differences of the INDEPENDENT reference (rtol 2e-5). Thinning and cluster simulators: exact finite-T expected count, count variance lambda T/(1-n)^2 (1200 reps), multivariate mean and covariance, KS of own-compensator rescaled times with Wilson interval containing 5%. Ad-hoc replications were run by the verifier with scripts that are not committed. 300 reps per cell: alpha bias -0.0045/-0.0028/-0.0020, RMSE 0.090/0.044/0.022 at T=100/400/1600; Wald coverage of alpha 95.3% [92.3,97.2], 95.0% [91.9,96.9], 97.3% [93.3,99.0]. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Multivariate Hawkes",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Pairwise decay rates are limited to 3 components in the API. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Independent verifier implementation (explicit event sums, compensator by adaptive quadrature between piece edges and event times): log-likelihood equals it to 1e-8 for univariate and bivariate exponential (per-pair beta, ties, conditional windows) [tests/test_verify_hawkes_likelihood.py]; analytic gradient (mu, alpha, beta, kappa, gamma) equals central finite differences of the INDEPENDENT reference (rtol 2e-5). Thinning and cluster simulators: exact finite-T expected count, count variance lambda T/(1-n)^2 (1200 reps), multivariate mean and covariance, KS of own-compensator rescaled times with Wilson interval containing 5%. Ad-hoc replications were run by the verifier with scripts that are not committed. 300 reps per cell: alpha bias -0.0045/-0.0028/-0.0020, RMSE 0.090/0.044/0.022 at T=100/400/1600; Wald coverage of alpha 95.3% [92.3,97.2], 95.0% [91.9,96.9], 97.3% [93.3,99.0]. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Marked Hawkes",
+  "status": "Failed verification",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "DEFECT API-8/API-9: for a marked scenario (gamma != 0, unit-mean log-normal marks) the API/UI report branching ratio, true_phi and theory mean intensity WITHOUT the mean mark weight E[w] = exp(gamma(gamma-1)sigma^2/2) (reported 0.6 and 1.25 for a process whose true values are 0.763 and 2.107; the simulation and the library are right), and the >= 0.98 stability guard ignores E[w]. Fix: pass the sampler's E[w] (or the simulated data) to stability_report/theory_mean_intensity in MicrostructureApi._scenario. Marks are assumed independent of the past given the type; mark weight is a power law (m/m_ref)^gamma only.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Likelihood and gamma-gradient match the independent reference; thinning and cluster mean counts match mu/(1 - alpha E[w]) with E[w] = exp(gamma(gamma-1)sigma^2/2) (300 reps) while the unmarked formula is rejected; marked MLE recovers gamma. DEFECT: the API reports the unmarked ratio (0.6 and 1.25 instead of 0.763 and 2.107 for gamma 1.5, sigma 0.8): strict xfails API-8 and API-9 in tests/test_verify_hawkes_api.py. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^State-dependent Hawkes",
+  "status": "Failed verification",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "DEFECT API-13: the library (likelihood, gradient, simulators, MLE with Covariates.state) is verified, but no API route, scenario setting or UI control can supply a state, so the claimed api and ui layers do not exist (only a catalogue entry). Fix: add a state schedule to the scenario and fit options, or change the tracker layers to 'no'. State must be observable point-in-time; stability of switching systems only screened (per-state and occupancy-weighted radii); not available for the power-law kernel.",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Library: two-state likelihood and gradient match the independent reference (1e-8), thinning = cluster in mean count (300 reps), KS of rescaled times with own compensator nominal. DEFECT: no API route, setting or UI control supplies a state (strict xfail API-13); the tracker claimed api and ui layers 'yes'. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Exponential and power-law kernels",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Power-law kernel: O(n m) cost, capped at 2500 events in the API; eta and c are strongly correlated (weakly identified separately); shared by all pairs; single state; forecasts and strategy studies use exponential kernels only. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Power-law (truncated and untruncated, bivariate) likelihood equals independent quadrature (1e-7), eta and c gradient equals finite differences of the independent reference, thinning and cluster mean counts equal mu/(1 - alpha G(H)) with and without truncation, KS of rescaled times nominal; MLE recovers the kernel mass within 0.15 though eta and c are individually loose. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Common-factor-adjusted Hawkes",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Only the OBSERVED-factor adjustment is implemented; a latent factor with no observable/proxy is not identified from second-order information (Jung and Lee 2026, arXiv:2610.19428 verified); their Whittle estimator and third-order identification are NOT implemented; the proxy-adjusted fit removes only part of the spurious edge. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Left-continuity proven against a hand-computed likelihood (1e-12) and the independent reference: an event exactly at a piece edge sees the value just before it; intensity_at at an edge uses the pre-edge state; factor-driven simulation rescales correctly under both simulators; kappa gradient equals finite differences. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Cox process benchmarks",
+  "status": "Failed verification",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "DEFECT API-5/API-6: Cox scenarios simulate before the event cap is checked (mu = 1e9 -> MemoryError for 563 GiB, HTTP 500, an OOM risk at smaller values) and cox_shotnoise with extreme loadings -> ValueError 'lam value too large' (HTTP 500). The simulators and the mean/variance/autocorrelation theory are verified. Fix: bound mu*T (and loadings) in _scenario before simulating. Factor held constant on a grid of width dt; shot-noise normalised by the realised path mean.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Log-Gaussian Cox: mean rate = mu (120 reps, 4 se), over-dispersion equals the closed-form Var N = mu T + mu^2 T 2 int (exp(k^2 s^2 e^(-theta u)) - 1) du within 30%, OU lag-1 and lag-4 autocorrelation equal exp(-theta dt) and exp(-1) within 0.03 and 0.05; shot-noise mean rate matches. DEFECT: API caps are checked after simulating (strict xfails API-5 MemoryError for mu 1e9, API-6 ValueError for extreme loadings). python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Self-excitation and cross-excitation",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Association between event times, not causation. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Ad-hoc replications were run by the verifier with scripts that are not committed. No-excitation data, 20 reps each, seeds 4242 and 9001: plain off-diagonal branching 0.205 and 0.204 (docs 0.219), LR rejection 20/20 both; oracle-adjusted 0.021 and 0.011 with 1/20 and 0/20 rejections; proxy-adjusted 0.157 and 0.151 with 20/20; Cox BIC 1906.7 and 1910.3 beats adjusted-Hawkes 1930.6 and 1934.2. True 0.3 edge (12 reps, seed 777): plain 0.315, oracle-adjusted 0.149 (true 0.15) with 12/12 rejections, adjusted BIC 1827.8 beats Cox 1853.6. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Branching ratio estimation",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Finite-sample bias at small T; the radius is imprecise near criticality; bootstrap is for the plain exponential fit. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Ad-hoc replications were run by the verifier with scripts that are not committed. 300 reps, true branching 0.4: branching-ratio bias -0.0045/-0.0028/-0.0020 at T=100/400/1600; near-critical (alpha 0.9, mu 0.2, 150 reps): bias -0.0083 (T=400) and -0.0026 (T=1600), Wald coverage of alpha 94.7% [89.8,97.3] and 96.0% [91.5,98.2]. Committed: near-critical flag equals (rho > 0.95) and the 0.99 constraint is never violated. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Stability diagnostics",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Switching systems: screen only. Limitation found: with the default max_branching = 0.99 a data set whose unconstrained estimate is supercritical (a Poisson process with a linear rate trend gave 1.166) is refitted under the constraint and reported 'stable: true, near_critical: true' (branching 0.99); the only trace is the fit note 'exceeds 0.99: refitted'. There is no stationarity test or refusal for non-stationary data. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "stability_report radius and stationary mean (I-Phi)^-1 mu checked against closed form and against simulation (both simulators); supercritical cluster construction raises SimulationError, thinning stops at the event budget. Probe (verifier script): Poisson with a linear rate trend (623 events) has unconstrained rho 1.166 (stable false, stationary mean None) but the default fit returns rho 0.99 with stable true and near_critical true plus a fit note. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Event simulation",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Python loops: capped sizes in the API. Low: no library-level refusal of a supercritical thinning run shorter than the event budget (the API guard and the cluster construction refuse); API caps on Cox scenarios: see Cox row (API-5/6). empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Seed reproducibility, sorted in-window events, exact expected count, variance, multivariate covariance, thinning-vs-cluster two-sample KS and Levene (500 reps) all pass; both simulators rescale to unit exponentials with the verifier's compensator; supercritical refusal. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Maximum likelihood estimation",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Wald intervals are asymptotic and invalid at the boundary. Low API hygiene defects (HTTP 500 instead of 400): max_branching given as a string/list (API-3), event marks shorter than times (API-1), infinite event type (API-2), path_range garbage (API-4); booleans read with bool() so the string 'false' is true (API-7); fractional/numeric-string counts accepted (API-12). Pinned as strict xfails in tests/test_verify_hawkes_api.py. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Recovery, consistency (160 reps at T=400: unbiased within 4 se, Wald coverage inside Wilson of 95%), RMSE falls with T, boundary behaviour on Poisson data, marked and power-law fits, stability constraint, Wilson helper equals statsmodels. Ad-hoc replications were run by the verifier with scripts that are not committed. 300-rep Wald coverage: mu 93-97%, beta 92-96%. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Regularised estimation",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Exponential kernel, one state, unmarked, no factor; decay rates held fixed; stability restoration by rescaling is a heuristic; estimates are biased by design. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Elastic-net solution satisfies the KKT conditions of its own objective under the verifier's gradient (residual < 5e-3, three penalty settings), zero-penalty log-likelihood equals the MLE at the same decay rate (5e-3) and never exceeds it, support shrinks monotonically with l1, the penalty-path fit is unchanged by rewriting the validation segment. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Goodness-of-fit testing",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "KS p-values are conservative with estimated parameters; the bootstrap is for the plain exponential fit. Measured: with parameters estimated from the same events the KS test has essentially zero size (0/300 rejections at 5%, Wilson [0, 1.3%]) while it keeps full power against a Poisson fit (98-100%); read the KS p-value as 'rejects only gross misfit', use the bootstrap p-value for a calibrated test. Ljung-Box size is nominal. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Ad-hoc replications were run by the verifier with scripts that are not committed. 300 reps, univariate exponential, T=100/400/1600: KS rejection at 5% with TRUE parameters 4.0%/5.0%/4.7% (nominal), with FITTED parameters 0/300, 0/300, 0/150 (Wilson upper 1.3%): extremely conservative; Ljung-Box with fitted parameters 3.7%/4.7%/4.7%; KS power against a Poisson fit 97.7%/100%/100%, Ljung-Box power 8%/11%/44%. Committed tests: size with true parameters inside Wilson, fitted-parameter KS size <= 5%, KS power >= 36/40 against Poisson; Ljung-Box equals statsmodels acorr_ljungbox to 1e-9. A plain Hawkes fit to hidden-common-factor data passes GoF in 23/25 replications (characterised; the docs do not claim detection). python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Time-rescaling diagnostics",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Rescaled times of the true model have mean 1 and variance 1 pooled over 40 replications and pass KS; the compensator equals the verifier's closed form (exponential) and quadrature (power law, states, factors). python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Order arrival forecasting",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Count forecasts over horizons much longer than the memory are no better than Poisson counts (reported); exponential kernel; synthetic only. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "forecast_intensity equals the closed-form conditional mean lambda_inf + (lambda_0 - lambda_inf) exp(-beta(1-n)s) and its integral (1e-8); simulation from the observed state (600 reps) and burst_probability (1500 reps) match the analytic expected count; rewriting the future leaves forecasts, burst probability, earlier-origin count forecasts, fitted benchmarks and market-making decision inputs unchanged; block log predictive likelihoods add up to the conditional likelihood (1e-8); Hawkes gains over Poisson on clustered data and does not on Poisson data. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Order cancellation modelling",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "kappa is imprecise (about 1.6 and 1.3 vs truth 1 at T = 250, standard errors 0.31 and 0.17) and trades off against the baseline; the queue is an observable in the simulation; real data need book messages with queue sizes. Docs example numbers (kappa about 1.6 and 1.3, se 0.31 and 0.17 at T = 250) are one seed that is not stated and could not be reproduced: 8 seeds at T = 250 gave mean kappa 1.06 and 1.18 (sd 0.16 and 0.19; truth 1). The method recovers kappa; the doc example is not representative. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Queue covariates are left-continuous in the book simulator (replayed queue equals what each event saw); in a zero-excitation book the cancellation rate per unit queue exposure equals theta (4 se); Ad-hoc replications were run by the verifier with scripts that are not committed. kappa over 8 seeds at T=250: mean 1.06 and 1.18, sd 0.16 and 0.19, truth 1; queue-dependence LR p ~ 1e-14 at seed 0. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Trade intensity forecasting",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Synthetic only; exponential kernel. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "forecast_intensity equals the closed-form conditional mean lambda_inf + (lambda_0 - lambda_inf) exp(-beta(1-n)s) and its integral (1e-8); simulation from the observed state (600 reps) and burst_probability (1500 reps) match the analytic expected count; rewriting the future leaves forecasts, burst probability, earlier-origin count forecasts, fitted benchmarks and market-making decision inputs unchanged; block log predictive likelihoods add up to the conditional likelihood (1e-8); Hawkes gains over Poisson on clustered data and does not on Poisson data. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Liquidity shock forecasting",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "No forecasting skill over the base rate was demonstrated in the seeded example (few origins; standard error reported); synthetic only. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "forecast_intensity equals the closed-form conditional mean lambda_inf + (lambda_0 - lambda_inf) exp(-beta(1-n)s) and its integral (1e-8); simulation from the observed state (600 reps) and burst_probability (1500 reps) match the analytic expected count; rewriting the future leaves forecasts, burst probability, earlier-origin count forecasts, fitted benchmarks and market-making decision inputs unchanged; block log predictive likelihoods add up to the conditional likelihood (1e-8); Hawkes gains over Poisson on clustered data and does not on Poisson data. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Cross-asset excitation",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "The factor path used by the adjusted fit is the true simulated factor (oracle). empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Ad-hoc replications were run by the verifier with scripts that are not committed. No-excitation data, 20 reps each, seeds 4242 and 9001: plain off-diagonal branching 0.205 and 0.204 (docs 0.219), LR rejection 20/20 both; oracle-adjusted 0.021 and 0.011 with 1/20 and 0/20 rejections; proxy-adjusted 0.157 and 0.151 with 20/20; Cox BIC 1906.7 and 1910.3 beats adjusted-Hawkes 1930.6 and 1934.2. True 0.3 edge (12 reps, seed 777): plain 0.315, oracle-adjusted 0.149 (true 0.15) with 12/12 rejections, adjusted BIC 1827.8 beats Cox 1853.6. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Order-book event networks",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Seeded example recovered 2 of 4 generating edges (precision 1.0, recall 0.5): weak edges are missed. Docs example (precision 1.0, recall 0.5) is a single unstated seed: seed 0 at T = 250 gave 3 of 4 true edges, 1 false edge (precision 0.75, recall 0.75). Edge recovery is partial and seed-dependent. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "excitation_network precision/recall/density follow their definitions; Ad-hoc replications were run by the verifier with scripts that are not committed. order_book_network_study seed 0, T=250: 3 of 4 true edges found, 1 false edge (precision 0.75, recall 0.75). python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Market-making applications",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Stylised synthetic world; the intensity-aware rule lowered inventory and wealth variance and lowered mean wealth in the seeded run; no profit claim. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Ad-hoc replications were run by the verifier with scripts that are not committed. 200 paths, seed 424242 (not the documented seed): mean wealth 16.19 / 15.72 / 15.47 (naive / unconditional / intensity-aware), mean |inventory| 1.444 / 1.273 / 1.159; intensity-aware minus unconditional: wealth -0.252 (se 0.131), |inventory| -0.115 (0.013), wealth variance -2.67 (1.35): same signs as the documented 300-path study (lower inventory, lower wealth, no profit claim). Decision inputs proven causal (rewriting the future, and an event exactly at the decision time, change nothing). python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Execution timing",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "In the 1000-path study (reports/microstructure_hawkes_studies.json) neither rule beat TWAP in any of the four scenarios (differences +0.0006 to +0.033 per share, costlier than TWAP); unequal slices pay a convexity penalty; synthetic. empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Ad-hoc replications were run by the verifier with scripts that are not committed. 500 paths, seed 424242: TWAP shortfall 0.1091/0.1529/0.1088/0.1525 (placebo/depletion/information/both); rule minus TWAP: avoid-intensity +0.0038 (se 0.0017), -0.0004 (0.0017), +0.0020 (0.0024), -0.0023 (0.0025); accelerate-adverse +0.0081, +0.0244, +0.0026, +0.0189: no rule beats TWAP significantly, matching the documented negative result. Committed: with no diffusion the placebo TWAP shortfall equals the analytic 0.12375 per share to 1e-6; decisions use events strictly before each slice. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Investigate spurious cross-excitation",
+  "status": "Verified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Synthetic investigation only; the proxy is imperfect; latent factors are not identifiable without a proxy. Wording to correct: the LR test of no cross-excitation is described as conservative (chi-square on a boundary null), but its measured size under a Poisson null is nominal (37/700 = 5.3% at 5%, 9.4% at 10%). The adjusted fit removes the edge only when the factor is OBSERVED (oracle); goodness of fit does not detect the omitted factor (2/25 rejections). empirical n/a: no event-level data exists on the platform and the requirement is a model/method, so all evidence is synthetic simulation (no real-market claim is made or supported).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "evidence": "Ad-hoc replications were run by the verifier with scripts that are not committed. Different seeds, documented replication counts: plain 0.205/0.204 vs docs 0.219, oracle 0.021/0.011 vs 0.024, proxy 0.157/0.151 vs 0.161, Poisson control 1/20 rejections; 3 components (seed 31337, 10 reps): plain 0.173, oracle 0.018 (1/10 rejections), proxy 0.137, Cox BIC 2918.2 beats adjusted 2976.9. The documented numbers lie within replication noise. LR size under a Poisson null, 700 reps: 37/700 = 5.3% [3.9,7.2] at 5% and 9.4% at 10% (nominal, not 'conservative'). python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Integrate with order-flow imbalance",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Not verified: spread estimation is incomplete (Roll and Corwin-Schultz not wired, as the implementer states) so the bullet is only partly delivered; the adapters themselves (tick/Lee-Ready signs, causal intensity join, impact scaling) were checked in tests/test_verify_hawkes_apps.py. Roll and Corwin-Schultz estimators are not wired (they need prices/bars, not event times); VPIN here is computed on bin-level series; the zero-intelligence book has no informed flow, so correlations are weak by construction.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  },
+  "evidence": "trades_to_events: tick rule and Lee-Ready (mid-priced trade falls back to the tick rule, first trade dropped) verified by hand, unsorted/zero sign/zero size/length mismatch refused; intensity_order_flow_table bin-start intensity equals intensity_at on the truncated past; intensity_scaled_impact monotone and non-mutating. Spread estimation (Roll, Corwin-Schultz) is not wired. python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ },
+ {
+  "section": "S11",
+  "match": "^Use event-level data where available",
+  "status": "Blocked",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_apps.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_browser.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "limitations": "Blocked is justified: no timestamped trades/quotes/book messages are shipped (checked: no such file or provider in the repository; the user_file path and trades_to_events work and were exercised end to end). Unblocks when event-level data are supplied. Blocked: no event-level data on the platform.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  },
+  "evidence": "No event-level data is shipped; the user_file path was exercised through the API and browser tests (CSV lines, T validation, garbage lines shown on the page). python -m pytest tests/test_verify_hawkes_likelihood.py tests/test_verify_hawkes_simulation.py tests/test_verify_hawkes_estimation.py tests/test_verify_hawkes_apps.py tests/test_verify_hawkes_api.py tests/test_verify_hawkes_browser.py -q -o addopts='' -n 2 -> 113 passed, 21 xfailed (strict xfails pin defects API-1..13) in 570 s; python -m pytest tests/test_webapp_microstructure_browser.py tests/test_verify_hawkes_browser.py -q -o addopts='' -> 12 passed, no console or page errors on the Execution-page card"
+ }
+]
