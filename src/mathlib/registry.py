@@ -59,6 +59,8 @@ def validate(spec: dict, raw: dict | None) -> dict:
     for p in spec["params"]:
         k, v = p["key"], raw.get(p["key"], p["default"])
         if p["type"] in ("number", "int"):
+            if isinstance(v, (bool, list, dict)):
+                raise ParamError(f"{p['label']} must be a number")
             try:
                 f = float(v)
             except (TypeError, ValueError):
@@ -71,7 +73,7 @@ def validate(spec: dict, raw: dict | None) -> dict:
                 f = int(f)
             out[k] = f
         elif p["type"] == "select":
-            if v not in {o["value"] for o in p["options"]}:
+            if not isinstance(v, str) or v not in {o["value"] for o in p["options"]}:
                 raise ParamError(f"{p['label']} must be one of {[o['value'] for o in p['options']]}")
             out[k] = v
         else:
@@ -131,3 +133,26 @@ def scatter(title: str, x, y, xlabel: str = "", ylabel: str = "", max_points: in
 
 def check(name: str, expected: float, got: float, tol: float) -> dict:
     return {"name": name, "expected": float(expected), "got": float(got), "tolerance": float(tol), "ok": bool(abs(expected - got) <= tol)}
+
+
+def iid_permutation_warnings(values, block: int) -> list[str]:
+    """A prominent warning for permutation tests run with block length 1 (an i.i.d. permutation test): valid only for exchangeable observations. An independent verification measured rejection rates of 86% (sliced
+    Wasserstein) and 82% (MMD) at a nominal 10% on AR(1) data with phi = 0.9; the lag-1 autocorrelation of the supplied data is reported."""
+    if block != 1:
+        return []
+    import numpy as np
+    v = np.asarray(values, float)
+    v = v[:, 0] if v.ndim == 2 else v
+    rho = float(np.corrcoef(v[:-1], v[1:])[0, 1]) if len(v) > 3 and np.std(v) > 0 else 0.0
+    text = ("Block length 1 is an i.i.d. permutation test: it is valid only if the observations are exchangeable. On serially dependent data it rejects far too often (measured on AR(1) series with phi = 0.9: about 85% rejection "
+            f"at a nominal 10%). The lag-1 autocorrelation of this data is {rho:.2f}; for a time series raise the block length to the order of the dependence range (the p-value below is then conservative-to-valid under stationarity).")
+    return [("WARNING (autocorrelation detected): " if abs(rho) > 0.2 else "WARNING: ") + text]
+
+
+def zscore(diff: float, se: float, scale: float = 1.0) -> float:
+    """|diff|/se for a check expressed in standard errors; when the standard error is zero (a degenerate Monte Carlo such as every payoff being zero) the result is 0 if the difference is zero up to rounding
+    (relative to ``scale``) and infinite otherwise, instead of a division by zero."""
+    d = abs(float(diff))
+    if se > 0:
+        return d / float(se)
+    return 0.0 if d <= 1e-9 * max(1.0, abs(scale)) else float("inf")

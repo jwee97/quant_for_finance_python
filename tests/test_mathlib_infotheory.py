@@ -364,3 +364,33 @@ def test_dependence_tests_are_calibrated_and_powerful():
         assert res["p_value"] <= 0.02 and abs(res["pearson_correlation"]) < 0.3
     with pytest.raises(ValueError):
         it.dependence_test(np.arange(10.0), np.arange(10.0), statistic="x")
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------ ties and discrete data (regression tests for the tie-aware binning)
+def test_discretise_never_splits_a_tied_value_and_codes_discrete_data_natively():
+    x = np.array([1.0] * 30 + [2.0] * 50 + [3.0] * 20)
+    c = it.discretise(x, 8)
+    assert len(np.unique(c)) == 3 and all(len(set(c[x == v])) == 1 for v in (1.0, 2.0, 3.0))
+    mixed = np.concatenate([np.zeros(500), np.random.default_rng(0).standard_normal(500)])           # a big tie group plus a continuous part
+    cm = it.discretise(mixed, 8)
+    assert len(set(cm[:500])) == 1
+    z = np.random.default_rng(1).standard_normal(3000)
+    assert np.array_equal(it.discretise(z, 6), it.discretise(np.exp(z), 6)) and np.bincount(it.discretise(z, 6)).std() < 5   # monotone invariance and balanced bins
+
+
+def test_binned_conditional_mi_and_transfer_entropy_are_right_for_binary_series():
+    r = np.random.default_rng(5)
+    n = 4000
+    z = r.integers(0, 2, n)
+    x = np.where(r.random(n) < 0.8, z, 1 - z)
+    y = np.where(r.random(n) < 0.8, z, 1 - z)                                                      # X and Y independent given Z, dependent marginally
+    assert it.mutual_information_binned(x, y, 4) > 0.05
+    assert abs(it.conditional_mutual_information_binned(x, y, z, 4)) < 0.01
+    t = np.arange(n, dtype=float)
+    assert abs(it.conditional_mutual_information_binned(r.integers(0, 2, n), r.integers(0, 2, n), t, 4)) < 0.05
+    src = r.integers(0, 2, n)
+    tgt = np.zeros(n, int)
+    for i in range(1, n):
+        tgt[i] = src[i - 1] if r.random() < 0.9 else r.integers(0, 2)                              # the target copies the source's previous value 90% of the time
+    assert it.transfer_entropy(src.astype(float), tgt.astype(float), method="binned", bins=2) > 0.3
+    assert abs(it.transfer_entropy(tgt.astype(float), src.astype(float), method="binned", bins=2)) < 0.02

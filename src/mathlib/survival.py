@@ -21,10 +21,14 @@ from scipy.optimize import linprog, minimize
 from scipy.stats import chi2, norm, t as t_dist
 
 
-def _check_surv(time, event):
-    time, event = np.asarray(time, float), np.asarray(event)
-    if time.ndim != 1 or event.shape != time.shape or len(time) < 5 or not np.all(np.isfinite(time)) or np.any(time < 0):
+def _check_surv(time, event, binary: bool = True):
+    time, event = np.asarray(time, float), np.asarray(event, float)
+    if time.ndim != 1 or event.shape != time.shape or len(time) < 5 or not np.all(np.isfinite(time)) or np.any(time < 0) or not np.all(np.isfinite(event)):
         raise ValueError("time and event must be equal-length vectors (at least 5 observations) with finite non-negative times")
+    if binary and not np.all((event == 0) | (event == 1)):
+        raise ValueError("event flags must be 0 (censored) or 1 (event): other values would act as case weights")
+    if not binary and (np.any(event < 0) or np.any(event != np.round(event))):
+        raise ValueError("cause codes must be whole numbers: 0 for censored, 1, 2, ... for the causes")
     return time, event
 
 
@@ -129,8 +133,10 @@ def cox_partial_loglik_bruteforce(beta, time, event, X) -> float:
 # ------------------------------------------------------------------------------------------------------------------------------------------ competing risks
 def cumulative_incidence(time, cause) -> dict:
     """Aalen-Johansen cumulative incidence of each cause with censoring coded 0: CIF_k(t) = sum_{t_i <= t} S(t_i-) d_{k,i} / n_i, with S the Kaplan-Meier survival of 'any event'. CIFs plus S sum to one."""
-    time, cause = _check_surv(time, cause)
+    time, cause = _check_surv(time, cause, binary=False)
     cause = cause.astype(int)
+    if not np.any(cause > 0):
+        raise ValueError("no event: every cause code is 0 (censored); at least one observation must carry a cause 1, 2, ...")
     ts = np.unique(time[cause > 0])
     n = np.array([np.sum(time >= u) for u in ts], float)
     d_all = np.array([np.sum((time == u) & (cause > 0)) for u in ts], float)
@@ -179,24 +185,39 @@ def e_value(rr: float, ci_limit: float | None = None) -> dict:
     return out
 
 
-def rr_from_odds_or_hazard_ratio(ratio: float, rare: bool = True, common_outcome: bool = False) -> float:
-    """Approximate risk ratio from an odds ratio or hazard ratio: for a rare outcome (< about 15%) RR ~ OR ~ HR; for a common outcome the square-root approximation sqrt(OR) is used (VanderWeele and Ding 2017, as recalled; flagged as an approximation)."""
+def rr_from_odds_or_hazard_ratio(ratio: float, rare: bool = True, common_outcome: bool = False, kind: str = "hazard") -> float:
+    """Approximate risk ratio from an odds ratio or a hazard ratio (VanderWeele and Ding 2017). For a *rare* outcome (about 15% or less) RR ~ OR ~ HR. For a *common* outcome (``common_outcome=True``):
+    an odds ratio gives RR ~ sqrt(OR) (``kind='odds'``), a hazard ratio gives RR ~ (1 - 0.5^sqrt(HR)) / (1 - 0.5^sqrt(1/HR)) (``kind='hazard'``, the default). The two are different conversions: pass the right ``kind``."""
     if ratio <= 0:
         raise ValueError("a ratio must be positive")
-    return float(np.sqrt(ratio)) if common_outcome else float(ratio)
+    if kind not in ("odds", "hazard"):
+        raise ValueError("kind must be 'odds' or 'hazard'")
+    if not common_outcome:
+        return float(ratio)
+    if kind == "odds":
+        return float(np.sqrt(ratio))
+    return float((1 - 0.5 ** np.sqrt(ratio)) / (1 - 0.5 ** np.sqrt(1 / ratio)))
 
 
 def robustness_value(t_stat: float, df: int, q: float = 1.0, alpha: float | None = None) -> float:
-    """Cinelli-Hazlett robustness value: partial R^2 that an omitted variable would need with both treatment and outcome to reduce the estimate by the fraction q (q = 1: to zero). With ``alpha`` it is the value needed to make the
-    estimate not significant at that level: f = q |t|/sqrt(df) - t*_{alpha, df-1}/sqrt(df-1). Returns RV in [0, 1]."""
+    """Cinelli-Hazlett robustness value: the partial R^2 that an omitted variable would need with both treatment and outcome to reduce the estimate by the fraction q (q = 1: to zero).
+
+    Without ``alpha``: RV_q = (sqrt(f^4 + 4 f^2) - f^2)/2 with f = q |t|/sqrt(df). With ``alpha``, the value that also makes the estimate statistically insignificant at that level, following the sensemakr
+    ``robustness_value`` definition (R/sensitivity_stats.R, read 2026-12-03): f_q = q|t|/sqrt(df), f_crit = t*_{alpha, df-1}/sqrt(df-1), f_qa = f_q - f_crit; 0 if f_qa <= 0; the *extreme* value
+    (f_q^2 - f_crit^2)/(1 + f_q^2) when f_q > 1/f_crit (the significance constraint is not binding); otherwise 2/(1 + sqrt(1 + 4/f_qa^2)).
+    """
     if df < 2:
         raise ValueError("df must be at least 2")
-    f = q * abs(t_stat) / np.sqrt(df)
-    if alpha is not None:
-        f = f - t_dist.ppf(1 - alpha / 2, df - 1) / np.sqrt(df - 1)
-        if f <= 0:
-            return 0.0
-    return float(0.5 * (np.sqrt(f ** 4 + 4 * f ** 2) - f ** 2))
+    fq = q * abs(t_stat) / np.sqrt(df)
+    if alpha is None:
+        return float(0.5 * (np.sqrt(fq ** 4 + 4 * fq ** 2) - fq ** 2))
+    fcrit = t_dist.ppf(1 - alpha / 2, df - 1) / np.sqrt(df - 1)
+    fqa = fq - fcrit
+    if fqa <= 0:
+        return 0.0
+    if fq > 1 / fcrit:
+        return float((fq ** 2 - fcrit ** 2) / (1 + fq ** 2))
+    return float(2 / (1 + np.sqrt(1 + 4 / fqa ** 2)))
 
 
 def ovb_bias(se_short: float, df_short: int, r2_y: float, r2_d: float) -> float:

@@ -109,7 +109,7 @@ def test_the_e_value_formula_symmetry_and_special_cases():
     assert sv.e_value(1.8, 0.9)["e_value_ci"] == 1.0 and sv.e_value(0.6, 1.1)["e_value_ci"] == 1.0
     v = [sv.e_value(x)["e_value"] for x in (1.1, 1.5, 2, 4)]
     assert v == sorted(v)
-    assert sv.rr_from_odds_or_hazard_ratio(4.0, common_outcome=True) == 2.0
+    assert sv.rr_from_odds_or_hazard_ratio(4.0, common_outcome=True, kind="odds") == 2.0 and sv.rr_from_odds_or_hazard_ratio(4.0) == 4.0
     with pytest.raises(ValueError):
         sv.e_value(0.0)
 

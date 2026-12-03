@@ -43,7 +43,7 @@ def hazard(p):
 
 
 @method("survival", "competing", "Competing risks: cumulative incidence", "Aalen-Johansen cumulative incidence of two competing causes against the closed form for constant cause-specific hazards, and the bias of treating the other cause as censoring.",
-        [num("lam1", "Hazard of cause 1 (e.g. default)", 0.6, 0.05, 3.0), num("lam2", "Hazard of cause 2 (e.g. acquisition)", 0.3, 0.05, 3.0), num("censor", "Censoring rate", 0.2, 0.0, 2.0), integer("n", "Observations", 5000, 100, 40000), integer("seed", "Seed", 0, 0, 10 ** 6),
+        [num("lam1", "Hazard of cause 1 (e.g. default)", 0.6, 0.05, 3.0), num("lam2", "Hazard of cause 2 (e.g. acquisition)", 0.3, 0.05, 3.0), num("censor", "Censoring rate", 0.2, 0.0, 2.0), integer("n", "Observations", 5000, 100, 20000), integer("seed", "Seed", 0, 0, 10 ** 6),
          series("x", "Your durations", max_len=5000), series("y", "Your cause codes (0 = censored, 1, 2, ...)", max_len=5000)],
         [SYN, "Cumulative incidence needs the cause-specific hazards of *all* causes; one minus the Kaplan-Meier curve of one cause, with the other cause treated as censoring, overstates its incidence. The estimator makes no assumption about dependence between the latent cause times beyond what the observed data identify; their joint law is not identified.", CENSOR],
         ["aalen1978", "kaplan1958"], "S17.8.06")
@@ -242,11 +242,12 @@ def cvar(p):
 
 @method("optimisation", "chance", "Chance constraints (Gaussian)", "A portfolio maximising expected return subject to P(loss > L) <= eps under Gaussian returns, against the closed form for one risky asset and a Monte Carlo check of the constraint.",
         [num("mu", "Mean return of the risky asset", 0.0005, -0.01, 0.01), num("sigma", "Volatility of the risky asset", 0.02, 0.002, 0.2), num("limit", "Loss limit L", 0.03, 0.002, 0.5), num("eps", "Allowed probability of exceeding L", 0.05, 0.001, 0.4), integer("seed", "Seed", 0, 0, 10 ** 6)],
-        ["Single risky asset plus cash at zero return: the constraint -w mu + z_{1-eps} w sigma <= L gives w* = L/(z sigma - mu), capped at 1. The constraint holds exactly for Gaussian returns; real returns have fatter tails, so the true probability of exceeding L is larger (shown against Student-t draws).", SYN],
+        ["Single risky asset plus cash at zero return: the constraint -w mu + z_{1-eps} w sigma <= L gives w* = L/(z sigma - mu), capped at 1; with mu <= 0 expected return cannot be improved by risk, so w* = 0. The constraint holds exactly for Gaussian returns; real returns have fatter tails, so the true probability of exceeding L is larger (shown against Student-t draws).", SYN],
         ["rockafellar2000"], "S17.7.02")
 def chance(p):
     z = norm.ppf(1 - p["eps"])
-    exact = p["limit"] / (z * p["sigma"] - p["mu"]) if z * p["sigma"] > p["mu"] else 1.0
+    # maximising mu w: a non-positive mean return leaves nothing to gain from risk (w = 0); otherwise the constraint -w mu + z w sigma <= L caps w at L/(z sigma - mu) (no cap if z sigma <= mu), and w <= 1
+    exact = 0.0 if p["mu"] <= 0 else (p["limit"] / (z * p["sigma"] - p["mu"]) if z * p["sigma"] > p["mu"] else 1.0)
     res = sv.gaussian_chance_portfolio([p["mu"]], [[p["sigma"] ** 2]], p["limit"], p["eps"])
     w = float(res["weights"][0])
     r = np.random.default_rng(p["seed"])

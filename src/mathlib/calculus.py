@@ -230,12 +230,15 @@ def euler_expectation_identity(S0: float, r: float, T: float, l: int) -> float:
 def mlmc(S0: float, r: float, sigma: float, T: float, K: float, eps: float, payoff: str = "european", seed: int = 0, L_max: int = 9, N0: int = 2000, M: int = 2) -> dict:
     """Giles' adaptive multilevel Monte Carlo for E[payoff] under Euler discretisation to a root-mean-square accuracy ``eps`` (variance and squared bias share eps^2 equally). Returns the estimate, per-level means,
     variances, sample counts and costs (in Euler steps, fine plus coarse path), and the cost of standard Monte Carlo at the finest level for the same accuracy."""
-    if not 1e-4 <= eps <= 1.0 or L_max < 2 or N0 < 100:
-        raise ValueError("eps must lie in [1e-4, 1], L_max >= 2, N0 >= 100")
+    if not 1e-4 <= eps <= 5.0 or L_max < 2 or N0 < 100:
+        raise ValueError("eps must lie in [1e-4, 5], L_max >= 2, N0 >= 100")
     rng = np.random.default_rng(seed)
     sums = {}
 
+    spent = [0.0]
+
     def sample(l, n):
+        spent[0] += n * 2.0 ** l * 1.5
         chunk = max(100, int(4e6 // 2 ** l))                                       # bounds the (paths x steps) array of Brownian increments
         done_ = 0
         while done_ < n:
@@ -261,7 +264,7 @@ def mlmc(S0: float, r: float, sigma: float, T: float, K: float, eps: float, payo
         V = np.array([stats(l)[1] for l in ls])
         Cl = np.array([2.0 ** l * (1 + (0.5 if l > 0 else 0.0)) for l in ls])
         Ntarget = np.ceil(2 * eps ** -2 * np.sqrt(V / Cl) * np.sum(np.sqrt(V * Cl))).astype(int)
-        if int(Ntarget.sum()) * 2 ** L > 6e9 / 8:
+        if spent[0] + float(np.sum(np.maximum(Ntarget - np.array([stats(l)[2] for l in ls]), 0) * 2.0 ** ls)) * 1.5 > 2.5e8:
             raise ValueError("the requested accuracy needs more work than the request limit allows: raise eps")
         done = True
         for l in ls:

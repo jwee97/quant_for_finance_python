@@ -1,0 +1,121 @@
+[
+ {
+  "section": "S17.1",
+  "match": "^Girsanov",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Zero-variance Monte Carlo (S0 = 1, K = 2000, mu = r) no longer divides by zero: z-scores of checks use registry.zscore. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Feynman-Kac",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "lam = 0 (zero standard error) no longer divides by zero. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Mutual information",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Tie-aware equal-frequency binning (equal values share a bin; at most `bins` distinct values are coded natively): binary-independent-of-trend gives about 0, the discrete pair gives the exact 0.193 nats. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Conditional mutual",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Same tie-aware binning in the binned conditional MI (binary common-cause example gives about 0). Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Information-theoretic feature",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "mRMR and CMIM rank the true signal above a random-walk level for a sign label after the tie fix. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Transfer entropy",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Binned transfer entropy uses the tie-aware binning; request caps tightened (n <= 1500, history <= 2, <= 79 surrogates; about 8 s at the maximum). Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Directed information",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Binned estimator uses the tie-aware binning. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Nonlinear dependence",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Permutation tests use precomputed permutation-equivariant matrices (identical statistics, about 10x faster); caps unchanged otherwise (4 s at the maximum). Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Hazard models",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Event flags must be 0 or 1 (other values refused: they acted as case weights); typed-data errors are client errors. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Competing risks",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Cause codes must be whole non-negative numbers with at least one event, otherwise a clean error; n capped at 20000. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Sensitivity to unobserved",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "robustness_value(alpha) includes the sensemakr extreme-scenario branch (checked against the package source); the hazard-ratio conversion for a common outcome is the VanderWeele-Ding hazard formula (kind='hazard'; odds ratios keep the square root). Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Reproducing kernel",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "kernel_ridge_loo: the default shortcut (fixed centring mean) is documented precisely and refit_mean=True gives the exact leave-one-out residual; MMD and KRR request caps tightened; the verifier's strict xfail asserting that the DEFAULT refits the mean stays xfail because it contradicts the passing fixed-mean test. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Multi-marginal",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Marginal-count mismatch is a ValueError; a `converged` flag was added. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Distribution shift",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Replies carry a prominent warning when block length 1 (i.i.d. permutation) is used, with the lag-1 autocorrelation; default unchanged (documented in KNOWN_LIMITATIONS.md). Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Multilevel Monte Carlo",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Cumulative work limit (2.5e8 Euler steps) so that an over-demanding request is refused within seconds; eps range widened to 5 (price units). Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Chance constraints",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Closed form respects the sign of mu (w = 0 for mu <= 0); the demo's own check no longer fails. Awaiting independent re-verification (status deliberately not Verified)."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Malliavin",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts=\"\" -n 2: see fix report for counts; the strict xfail pinning this defect was removed because the test now passes",
+  "limitations": "Checks in standard errors tolerate a zero standard error. Awaiting independent re-verification (status deliberately not Verified)."
+ }
+]

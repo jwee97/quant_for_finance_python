@@ -141,7 +141,7 @@ def features(p):
 
 @method("signatures", "regression", "Signature regression (synthetic)", "Ridge regression of a path-dependent target on signature features against an end-point baseline, on generated random-walk paths with a known target.",
         [select("target", "Target (computed from the path)", [("levy_area", "Levy area of a 2-d walk"), ("integral", "Integral of the walk over time"), ("quadratic_variation", "Quadratic variation (needs lead-lag)"), ("max", "Running maximum (not linear in the signature)")]),
-         integer("depth", "Depth", 3, 1, 4), integer("n_train", "Training paths", 300, 50, 600), integer("n_test", "Test paths", 300, 50, 600), integer("length", "Steps per path", 24, 8, 60), integer("seed", "Seed", 0, 0, 10 ** 6)],
+         integer("depth", "Depth", 3, 1, 4), integer("n_train", "Training paths", 300, 50, 400), integer("n_test", "Test paths", 300, 50, 400), integer("length", "Steps per path", 24, 8, 40), integer("seed", "Seed", 0, 0, 10 ** 6)],
         [SYN, "Linear functionals of the signature are universal approximators of path functionals on compact sets, so a nonlinear target (the maximum) is approached only as the depth grows; a target linear in the signature (area, integral, quadratic variation) is recovered up to the ridge penalty.",
          "Test paths are independent draws: there is no time ordering to protect here. With real series the training window must precede the test window."], ["chevyrev2016", "chen1958"], "S17.2.02")
 def regression(p):
@@ -154,7 +154,7 @@ def regression(p):
 
 
 @method("signatures", "ncde", "Neural controlled differential equation", "A small neural CDE dz = f(z) dX trained on generated paths to predict the running maximum, against an end-point baseline (PyTorch).",
-        [select("target", "Target", [("max", "Running maximum of the walk"), ("integral", "Integral of the walk over time"), ("quadratic_variation", "Quadratic variation")]), integer("epochs", "Epochs", 50, 10, 100), integer("hidden", "Hidden size", 8, 4, 16),
+        [select("target", "Target", [("max", "Running maximum of the walk"), ("integral", "Integral of the walk over time"), ("quadratic_variation", "Quadratic variation")]), integer("epochs", "Epochs", 50, 10, 80), integer("hidden", "Hidden size", 8, 4, 12),
          integer("substeps", "Solver substeps per segment", 1, 1, 3), integer("seed", "Seed", 0, 0, 10 ** 6)],
         [SYN, "The control is the piecewise-linear interpolation of the time-augmented path; the equation is solved by the explicit midpoint rule (second order, checked against matrix exponentials for a linear field). Training is full-batch Adam on a small sample: a demonstration of expressiveness, not tuned.",
          "Requires PyTorch (installed here)."], ["kidger2020", "lyons1998"], "S17.2.05")

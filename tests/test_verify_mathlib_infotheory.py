@@ -142,8 +142,6 @@ def test_estimators_refuse_mismatched_lengths_and_impossible_neighbour_counts():
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- pinned defects
-@pytest.mark.xfail(strict=True, reason="DEFECT (high): discretise() ranks with ties broken by array position, so for discrete / tied data the 'equal-frequency' cells split a tied value by time order; "
-                   "a binary x that is independent of a trending y gets I(x;y) of about 1.3 nats (true value 0). Affects mutual_information_binned, conditional_mutual_information_binned, mrmr, cmim.")
 def test_binned_mi_of_a_binary_variable_independent_of_a_trend_is_near_zero():
     r = np.random.default_rng(1)
     n = 2000
@@ -152,8 +150,6 @@ def test_binned_mi_of_a_binary_variable_independent_of_a_trend_is_near_zero():
     assert abs(it.mutual_information_binned(x, y, bins=8)) < 0.05
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (high): same tie-breaking-by-position flaw: two independent-in-time binary series, or one dependent pair, give a binned MI far above the exact value at the default bins (8): "
-                   "exact I = log 2 - H(0.8) = 0.193 nats, estimate about 1.4.")
 def test_binned_mi_of_discrete_data_matches_the_exact_value():
     r = np.random.default_rng(2)
     n, p = 2000, 0.8
@@ -172,8 +168,6 @@ def test_binned_mi_is_fine_for_continuous_data_so_the_defect_is_confined_to_ties
     assert abs(it.mutual_information_binned(x, r.standard_normal(3000))) < 0.02
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (high, consequence of the tie-breaking flaw): with a binary direction label (sign of a return) mRMR and CMIM rank an irrelevant random-walk LEVEL feature (binned relevance 0.49 / 0.25 nats) "
-                   "above the true signal (0.18 / 0.16), because the label's ties are split by time order and the trending feature follows time. KSG gives 0.003 for the random walk and 0.19 for the signal.")
 @pytest.mark.parametrize("algorithm", ["mrmr", "cmim"])
 def test_feature_selection_with_a_sign_label_prefers_the_true_signal_to_a_random_walk(algorithm):
     r = np.random.default_rng(0)
