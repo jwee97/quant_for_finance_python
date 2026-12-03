@@ -222,7 +222,6 @@ def test_the_card_reports_an_unavailable_service_instead_of_hanging(browser, liv
 
 
 @pytest.mark.parametrize("kernel", ["quadratic_spectral", "bartlett"])
-@pytest.mark.xfail(strict=True, reason="the realised tab's own QS / Bartlett options reach choose_bandwidth (Parzen only) and the server answers 500")
 def test_realised_tab_runs_every_weight_function_it_offers_against_the_real_server(browser, live, kernel):  # noqa: F811
     pg = _open(browser, live, stub=False)
     _tab(pg, "realised")
@@ -234,7 +233,6 @@ def test_realised_tab_runs_every_weight_function_it_offers_against_the_real_serv
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="the estimator tab keeps the previous method's parameters (S.est.params is never cleared on a method change) and sends them: the server refuses 'huber has no parameter center'")
 def test_switching_the_estimator_after_a_parameterised_one_still_runs_against_the_real_server(browser, live):  # noqa: F811
     pg = _open(browser, live, stub=False)
     pg.fill(f"{CARD} input[data-key=n_obs]", "300")

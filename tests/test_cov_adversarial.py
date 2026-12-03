@@ -102,7 +102,7 @@ def test_nonlinear_shrinkage_singular_branch_equals_appendix_C_evaluated_by_dire
     hf0 = np.mean([integrate.quad(lambda t, c_=c: _epa((t - c_) / (c_ * h)) / (c_ * h) / (t - 0.0), c * (1 - SQ5 * h), c * (1 + SQ5 * h), epsabs=1e-13, epsrel=1e-13)[0] for c in nz]) / np.pi
     d0 = 1.0 / (np.pi * (p - n) / n * hf0)
     d = est.info["shrunk_eigenvalues"]
-    assert not est.info["verified"]                                          # the implementer's flag is stale: the branch agrees with the paper (kept as is, reported)
+    assert est.info["verified"] and "Appendix C" in est.info["reference"]     # the flag was stale (False) although the branch agrees with the paper; updated by the fix, citing this test
     assert np.allclose(d[:p - n], d0, rtol=1e-6) and np.allclose(d[p - n:], d1, rtol=1e-6)
 
 
@@ -150,8 +150,6 @@ def test_nonlinear_shrinkage_returns_nan_silently_for_a_small_bandwidth_exponent
     assert np.all(np.isfinite(est.cov))
 
 
-test_nonlinear_shrinkage_returns_nan_silently_for_a_small_bandwidth_exponent_in_the_singular_branch = pytest.mark.xfail(
-    strict=True, reason="p > n branch: log of a non-positive number when h > 1/sqrt(5): NaN covariance returned without error")(test_nonlinear_shrinkage_returns_nan_silently_for_a_small_bandwidth_exponent_in_the_singular_branch)
 
 
 # ======================================================================================================================================================
@@ -202,7 +200,6 @@ def test_platform_identity_target_uses_divisor_T_while_the_other_targets_use_T_m
     assert np.isclose(np.trace(cov_id.to_numpy()), np.trace(s0))                                # severity: (T-1)/T = 1.25% at T = 80, 0.4% at T = 250; intensity itself unaffected
 
 
-@pytest.mark.xfail(strict=True, reason="existing portfolio.covariance.ledoit_wolf_shrinkage ignores the ``delta`` argument for target='identity' (returns before using it) and uses divisor T")
 def test_platform_identity_target_honours_a_given_intensity():
     df = pd.DataFrame(_draw(np.eye(5) * 1e-4, 60, np.random.default_rng(2)))
     out, d = pc.ledoit_wolf_shrinkage(df, "identity", delta=0.0, annualise=False)
@@ -556,7 +553,6 @@ def test_glasso_stability_selection_recovers_a_known_graph_and_reports_the_bound
     assert np.isclose(est.info["expected_false_edges_bound"], q ** 2 / ((2 * thr - 1) * pairs))        # Meinshausen-Buhlmann (2010) theorem 1: E[V] <= q^2 / ((2 pi_thr - 1) p)
 
 
-@pytest.mark.xfail(strict=True, reason="glasso_stability_selection deflates the variances twice: standardised data have divisor-T covariance (T-1)/T on the diagonal AND the result is multiplied by (T-1)/T again")
 def test_glasso_stability_selection_diagonal_equals_a_sample_variance():
     z = np.random.default_rng(3).standard_normal((200, 6))
     est = ca.glasso_stability_selection(z, alpha=5.0, n_subsamples=10)                    # a penalty this large selects no edge: the estimate must be the diagonal sample variance
@@ -809,7 +805,6 @@ def test_quadratic_spectral_kernel_psd_claim():
     assert r["min_eigenvalue"] >= 0 or not r["psd_guaranteed"]
 
 
-test_quadratic_spectral_kernel_psd_claim = pytest.mark.xfail(strict=True, reason="psd_guaranteed is True for a truncated quadratic-spectral kernel whose smallest eigenvalue is negative")(test_quadratic_spectral_kernel_psd_claim)
 
 
 def test_refresh_time_matches_the_definition_by_brute_force_and_jittering_follows_the_paper():
@@ -1080,7 +1075,6 @@ def test_unclassified_exceptions_escape_the_registry_for_degenerate_input():
             reg.estimate(name, x)
 
 
-test_unclassified_exceptions_escape_the_registry_for_degenerate_input = pytest.mark.xfail(strict=True, reason="ZeroDivisionError / FloatingPointError escape reg.estimate instead of ValueError")(test_unclassified_exceptions_escape_the_registry_for_degenerate_input)
 
 
 def test_check_and_repair_is_never_silent_and_reports_a_singular_matrix():

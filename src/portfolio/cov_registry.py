@@ -166,7 +166,7 @@ def validate_params(name: str, params: dict | None) -> dict:
 
 
 def estimate(name: str, x, params: dict | None = None, min_eigenvalue: float = 1e-10) -> tuple[ca.Estimate, ca.MatrixCheck]:
-    """Estimate with the named method on the ``T x N`` array ``x`` and run the symmetry / PSD / conditioning check. Raises ``ValueError`` when the method cannot be applied (too few assets or rows); the
+    """Estimate with the named method on the ``T x N`` array ``x`` and run the symmetry / PSD / conditioning check. Raises ``ValueError`` when the method cannot be applied (too few assets or rows, or a numerical breakdown on degenerate input: ``ZeroDivisionError`` / ``FloatingPointError`` are converted); the
     estimate's own repair, if any, is reported in the returned ``MatrixCheck`` (``repaired``, ``repair_relative_change``)."""
     if name not in SPECS:
         raise ValueError(f"unknown covariance method {name!r}; the methods are {sorted(SPECS)}")
@@ -177,7 +177,11 @@ def estimate(name: str, x, params: dict | None = None, min_eigenvalue: float = 1
         raise ValueError(f"{spec.label} needs at least {spec.min_assets} assets (got {n})")
     if spec.needs_more_obs_than_assets and t <= n + 1:
         raise ValueError(f"{spec.label} needs more observations than assets (T = {t}, N = {n})")
-    est = spec.fn(a, **validate_params(name, params))
+    kwargs = validate_params(name, params)
+    try:
+        est = spec.fn(a, **kwargs)
+    except (ZeroDivisionError, FloatingPointError) as error:                      # numerical breakdown on degenerate input (zero / constant / collinear columns): the registry's contract is ValueError
+        raise ValueError(f"{spec.label} failed numerically on this input ({type(error).__name__}: {error}); the data are probably degenerate (zero, constant or collinear columns)") from error
     est.method = name
     cov, check = ca.check_and_repair(est.cov, min_eigenvalue)
     est.cov = cov

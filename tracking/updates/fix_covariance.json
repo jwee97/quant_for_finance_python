@@ -1,0 +1,356 @@
+[
+ {
+  "section": "S08",
+  "match": "Linear covariance shrinkage",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/covariance_research.md",
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_compare.py",
+   "src/portfolio/cov_realised.py",
+   "src/portfolio/cov_registry.py",
+   "src/portfolio/covariance.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_fixes.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_covariance_exact.py",
+   "tests/test_covariance_fixes_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fix pass after the independent verification (defects in tracking/updates/verify_covariance.json). ledoit_wolf_shrinkage('identity'): a supplied delta is now honoured (T-1 sample covariance mixed with tr(S)/p I) and an `unbiased=True` option gives the T-1 normalisation; the default call is unchanged bit for bit (pinned by tests/test_covariance_exact.py). Editing portfolio/covariance.py makes the 'riskmodels' verification-group source hash stale. Commands (OMP_NUM_THREADS=1, -n 2, -o addopts=\"\"): pytest tests/test_cov_adversarial.py tests/test_covariance_adversarial_api.py tests/test_cov_advanced.py tests/test_cov_compare.py tests/test_cov_geometry_realised_copula.py tests/test_covariance_api.py tests/test_covariance_exact.py tests/test_dynamic_covariance.py tests/test_portfolio_lab.py tests/test_portfolio_lab_methods.py tests/test_cov_fixes.py tests/test_covariance_fixes_api.py tests/test_replication.py -> 374 passed, 0 xfailed in 204 s; pytest tests/test_cov_adversarial_browser.py tests/test_webapp_covariance_browser.py (Playwright/Chromium, real server) -> 13 passed in 48 s. All former strict xfails now pass as ordinary tests; a re-verification is required before Verified.",
+  "limitations": "Fixed by the implementer, NOT independently re-verified. Existing platform defect (pinned by strict xfail, not in the new modules): ledoit_wolf_shrinkage(target='identity') ignores a supplied delta and returns the divisor-T matrix; unreachable from the lab/API (registry passes no delta). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC1, RC2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Ledoit-Wolf nonlinear shrinkage",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/covariance_research.md",
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_compare.py",
+   "src/portfolio/cov_realised.py",
+   "src/portfolio/cov_registry.py",
+   "src/portfolio/covariance.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_fixes.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_covariance_exact.py",
+   "tests/test_covariance_fixes_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fix pass after the independent verification (defects in tracking/updates/verify_covariance.json). p > n verified flag updated to True (agreement with working-paper Appendix C by independent quadrature, rtol 1e-6; not a replication of published numbers); docstring fixed. Commands (OMP_NUM_THREADS=1, -n 2, -o addopts=\"\"): pytest tests/test_cov_adversarial.py tests/test_covariance_adversarial_api.py tests/test_cov_advanced.py tests/test_cov_compare.py tests/test_cov_geometry_realised_copula.py tests/test_covariance_api.py tests/test_covariance_exact.py tests/test_dynamic_covariance.py tests/test_portfolio_lab.py tests/test_portfolio_lab_methods.py tests/test_cov_fixes.py tests/test_covariance_fixes_api.py tests/test_replication.py -> 374 passed, 0 xfailed in 204 s; pytest tests/test_cov_adversarial_browser.py tests/test_webapp_covariance_browser.py (Playwright/Chromium, real server) -> 13 passed in 48 s. All former strict xfails now pass as ordinary tests; a re-verification is required before Verified.",
+  "limitations": "Fixed by the implementer, NOT independently re-verified. Degrades near c = p/n -> 1 (p=n=200: est/oracle 2.58, sample/oracle 5.3; still better than the sample). p >= 12 required. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC3, RC4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Analytical nonlinear shrinkage",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/covariance_research.md",
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_compare.py",
+   "src/portfolio/cov_realised.py",
+   "src/portfolio/cov_registry.py",
+   "src/portfolio/covariance.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_fixes.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_covariance_exact.py",
+   "tests/test_covariance_fixes_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fix pass after the independent verification (defects in tracking/updates/verify_covariance.json). Hf(0) for the p > n branch now uses the principal value (finite for sqrt5 h >= 1, flagged verified=False / bandwidth_beyond_paper_regime) and a non-positive null-space eigenvalue raises ValueError: no silent NaN. Commands (OMP_NUM_THREADS=1, -n 2, -o addopts=\"\"): pytest tests/test_cov_adversarial.py tests/test_covariance_adversarial_api.py tests/test_cov_advanced.py tests/test_cov_compare.py tests/test_cov_geometry_realised_copula.py tests/test_covariance_api.py tests/test_covariance_exact.py tests/test_dynamic_covariance.py tests/test_portfolio_lab.py tests/test_portfolio_lab_methods.py tests/test_cov_fixes.py tests/test_covariance_fixes_api.py tests/test_replication.py -> 374 passed, 0 xfailed in 204 s; pytest tests/test_cov_adversarial_browser.py tests/test_webapp_covariance_browser.py (Playwright/Chromium, real server) -> 13 passed in 48 s. All former strict xfails now pass as ordinary tests; a re-verification is required before Verified.",
+  "limitations": "Fixed by the implementer, NOT independently re-verified. Defect (low, pinned xfail): bandwidth_exponent <~ 0.25 gives NaN covariance silently in the p>n branch (log of non-positive argument); the parameter is not exposed by the registry/API. Appendix C read in the working paper, not the published PDF. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Realised kernels",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/covariance_research.md",
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_compare.py",
+   "src/portfolio/cov_realised.py",
+   "src/portfolio/cov_registry.py",
+   "src/portfolio/covariance.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_fixes.py",
+   "tests/test_cov_geometry_realised_copula.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_covariance_exact.py",
+   "tests/test_covariance_fixes_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fix pass after the independent verification (defects in tracking/updates/verify_covariance.json). choose_bandwidth serves Parzen and quadratic spectral (BNHLS formula, c* = 3.5117 / 1.7445; the paper's own QS value not checked) and Bartlett (a heuristic of this module, MSE minimiser, not in BNHLS); psd_guaranteed only for Parzen/Bartlett. API-guard for intraday input is length-only (documented; a values-based rule would cause false refusals). Commands (OMP_NUM_THREADS=1, -n 2, -o addopts=\"\"): pytest tests/test_cov_adversarial.py tests/test_covariance_adversarial_api.py tests/test_cov_advanced.py tests/test_cov_compare.py tests/test_cov_geometry_realised_copula.py tests/test_covariance_api.py tests/test_covariance_exact.py tests/test_dynamic_covariance.py tests/test_portfolio_lab.py tests/test_portfolio_lab_methods.py tests/test_cov_fixes.py tests/test_covariance_fixes_api.py tests/test_replication.py -> 374 passed, 0 xfailed in 204 s; pytest tests/test_cov_adversarial_browser.py tests/test_webapp_covariance_browser.py (Playwright/Chromium, real server) -> 13 passed in 48 s. All former strict xfails now pass as ordinary tests; a re-verification is required before Verified.",
+  "limitations": "Fixed by the implementer, NOT independently re-verified. Fix: set psd_guaranteed only for Parzen/Bartlett (or compute from min_eigenvalue), and let choose_bandwidth accept the other kernels or have the API default to the Parzen bandwidth. Empirical validation Blocked (no intraday data). ",
+  "references": "RESEARCH_REGISTRY.md RC9, RC10",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Heavy-tailed covariance estimators",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/covariance_research.md",
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_compare.py",
+   "src/portfolio/cov_realised.py",
+   "src/portfolio/cov_registry.py",
+   "src/portfolio/covariance.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_fixes.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_covariance_exact.py",
+   "tests/test_covariance_fixes_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fix pass after the independent verification (defects in tracking/updates/verify_covariance.json). ZeroDivisionError/FloatingPointError converted to ValueError in the registry; /estimate refuses constant columns by name. Commands (OMP_NUM_THREADS=1, -n 2, -o addopts=\"\"): pytest tests/test_cov_adversarial.py tests/test_covariance_adversarial_api.py tests/test_cov_advanced.py tests/test_cov_compare.py tests/test_cov_geometry_realised_copula.py tests/test_covariance_api.py tests/test_covariance_exact.py tests/test_dynamic_covariance.py tests/test_portfolio_lab.py tests/test_portfolio_lab_methods.py tests/test_cov_fixes.py tests/test_covariance_fixes_api.py tests/test_replication.py -> 374 passed, 0 xfailed in 204 s; pytest tests/test_cov_adversarial_browser.py tests/test_webapp_covariance_browser.py (Playwright/Chromium, real server) -> 13 passed in 48 s. All former strict xfails now pass as ordinary tests; a re-verification is required before Verified.",
+  "limitations": "Fixed by the implementer, NOT independently re-verified. Degenerate input (all-zero data) makes tyler/factor_informed raise ZeroDivisionError and collinear columns make graphical_lasso/glasso_stable raise FloatingPointError, which escape the registry's documented ValueError contract (pinned xfail; the API answers 500). empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC11-RC14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Tyler's M-estimator",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/covariance_research.md",
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_compare.py",
+   "src/portfolio/cov_realised.py",
+   "src/portfolio/cov_registry.py",
+   "src/portfolio/covariance.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_fixes.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_covariance_exact.py",
+   "tests/test_covariance_fixes_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fix pass after the independent verification (defects in tracking/updates/verify_covariance.json). Registry converts ZeroDivisionError to ValueError; UI clears the previous method's parameters on a method change. Commands (OMP_NUM_THREADS=1, -n 2, -o addopts=\"\"): pytest tests/test_cov_adversarial.py tests/test_covariance_adversarial_api.py tests/test_cov_advanced.py tests/test_cov_compare.py tests/test_cov_geometry_realised_copula.py tests/test_covariance_api.py tests/test_covariance_exact.py tests/test_dynamic_covariance.py tests/test_portfolio_lab.py tests/test_portfolio_lab_methods.py tests/test_cov_fixes.py tests/test_covariance_fixes_api.py tests/test_replication.py -> 374 passed, 0 xfailed in 204 s; pytest tests/test_cov_adversarial_browser.py tests/test_webapp_covariance_browser.py (Playwright/Chromium, real server) -> 13 passed in 48 s. All former strict xfails now pass as ordinary tests; a re-verification is required before Verified.",
+  "limitations": "Fixed by the implementer, NOT independently re-verified. Shape only: the scale rule ('trace' or 'median') is a stated choice. UI defect (medium, strict browser xfail against the real server): the Estimator tab keeps the previous method's parameters, so after Tyler is shown any other method is refused ('huber has no parameter center') until reload. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Sparse precision matrices",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/covariance_research.md",
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_compare.py",
+   "src/portfolio/cov_realised.py",
+   "src/portfolio/cov_registry.py",
+   "src/portfolio/covariance.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_fixes.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_covariance_exact.py",
+   "tests/test_covariance_fixes_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fix pass after the independent verification (defects in tracking/updates/verify_covariance.json). glasso_stability_selection: the double (T-1)/T deflation removed (diag = sample variance, ddof=1; precision consistent). Commands (OMP_NUM_THREADS=1, -n 2, -o addopts=\"\"): pytest tests/test_cov_adversarial.py tests/test_covariance_adversarial_api.py tests/test_cov_advanced.py tests/test_cov_compare.py tests/test_cov_geometry_realised_copula.py tests/test_covariance_api.py tests/test_covariance_exact.py tests/test_dynamic_covariance.py tests/test_portfolio_lab.py tests/test_portfolio_lab_methods.py tests/test_cov_fixes.py tests/test_covariance_fixes_api.py tests/test_replication.py -> 374 passed, 0 xfailed in 204 s; pytest tests/test_cov_adversarial_browser.py tests/test_webapp_covariance_browser.py (Playwright/Chromium, real server) -> 13 passed in 48 s. All former strict xfails now pass as ordinary tests; a re-verification is required before Verified.",
+  "limitations": "Fixed by the implementer, NOT independently re-verified. Low severity (0.5% at T=200) but a wrong output scale. Fix: cov = sig * outer(sd, sd) without the extra (t-1)/t (sig already carries the divisor-T convention), or rescale to T-1 consistently. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC15, RC16, RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Validate positive semidefiniteness",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/covariance_research.md",
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_compare.py",
+   "src/portfolio/cov_realised.py",
+   "src/portfolio/cov_registry.py",
+   "src/portfolio/covariance.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_compare.py",
+   "tests/test_cov_fixes.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_covariance_exact.py",
+   "tests/test_covariance_fixes_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fix pass after the independent verification (defects in tracking/updates/verify_covariance.json). Registry numerical breakdowns raise ValueError; API refuses non-object params, unhashable/non-string methods and baseline, constant columns; strict booleans. Commands (OMP_NUM_THREADS=1, -n 2, -o addopts=\"\"): pytest tests/test_cov_adversarial.py tests/test_covariance_adversarial_api.py tests/test_cov_advanced.py tests/test_cov_compare.py tests/test_cov_geometry_realised_copula.py tests/test_covariance_api.py tests/test_covariance_exact.py tests/test_dynamic_covariance.py tests/test_portfolio_lab.py tests/test_portfolio_lab_methods.py tests/test_cov_fixes.py tests/test_covariance_fixes_api.py tests/test_replication.py -> 374 passed, 0 xfailed in 204 s; pytest tests/test_cov_adversarial_browser.py tests/test_webapp_covariance_browser.py (Playwright/Chromium, real server) -> 13 passed in 48 s. All former strict xfails now pass as ordinary tests; a re-verification is required before Verified.",
+  "limitations": "Fixed by the implementer, NOT independently re-verified. Refusals are loud but not always ValueError: ZeroDivisionError (tyler, factor_informed on all-zero data) and FloatingPointError (graphical_lasso, glasso_stable on collinear columns) escape reg.estimate; the API answers 500 for constant/zero user columns (spectrum panel) and for non-object 'params', unhashable 'methods'/'baseline' (all pinned xfail). A repaired matrix with a zero-variance column stays singular (condition inf, reported).",
+  "references": "RESEARCH_REGISTRY.md RC1-RC24",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S08",
+  "match": "Compare by estimation loss",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/covariance_research.md",
+   "src/portfolio/cov_advanced.py",
+   "src/portfolio/cov_compare.py",
+   "src/portfolio/cov_realised.py",
+   "src/portfolio/cov_registry.py",
+   "src/portfolio/covariance.py",
+   "src/webapp/covariance_api.py",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_cov_advanced.py",
+   "tests/test_cov_adversarial.py",
+   "tests/test_cov_adversarial_browser.py",
+   "tests/test_cov_compare.py",
+   "tests/test_cov_fixes.py",
+   "tests/test_covariance_adversarial_api.py",
+   "tests/test_covariance_api.py",
+   "tests/test_covariance_exact.py",
+   "tests/test_covariance_fixes_api.py",
+   "tests/test_webapp_covariance_browser.py"
+  ],
+  "evidence": "Fix pass after the independent verification (defects in tracking/updates/verify_covariance.json). sparse_pairs simulation fixed (block-diagonal residual correlation added to the factor part: truth positive definite by construction); strict booleans for long_only / sparse_pairs; params/baseline shape checks. Commands (OMP_NUM_THREADS=1, -n 2, -o addopts=\"\"): pytest tests/test_cov_adversarial.py tests/test_covariance_adversarial_api.py tests/test_cov_advanced.py tests/test_cov_compare.py tests/test_cov_geometry_realised_copula.py tests/test_covariance_api.py tests/test_covariance_exact.py tests/test_dynamic_covariance.py tests/test_portfolio_lab.py tests/test_portfolio_lab_methods.py tests/test_cov_fixes.py tests/test_covariance_fixes_api.py tests/test_replication.py -> 374 passed, 0 xfailed in 204 s; pytest tests/test_cov_adversarial_browser.py tests/test_webapp_covariance_browser.py (Playwright/Chromium, real server) -> 13 passed in 48 s. All former strict xfails now pass as ordinary tests; a re-verification is required before Verified.",
+  "limitations": "Fixed by the implementer, NOT independently re-verified. Defects outside the harness core: the 'sparse_pairs' simulation overwrites factor covariances and is non-PD for most (assets, seed) pairs (103/160), so the card's 'Correlated residual pairs' checkbox usually answers a 400 (pinned xfail); the estimator tab keeps the previous method's params so switching estimators after a parameterised one is refused by the server (browser xfail); the minimum-variance loss is the trace (rotation-averaged) form of Ledoit-Wolf, not literally 'the quantity a GMV investor pays'. Historical comparisons make no superiority claim without an interval. empirical n/a: verified on simulation with known truth; no market-performance claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md RC21, RC22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
