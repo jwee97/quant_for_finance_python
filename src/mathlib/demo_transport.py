@@ -6,7 +6,7 @@ import numpy as np
 from scipy.stats import wasserstein_distance
 
 from . import transport as ot
-from .registry import area, check, integer, line, method, num, scatter, select, series, table
+from .registry import area, check, iid_permutation_warnings, integer, line, method, num, scatter, select, series, table
 
 area("transport", "Optimal transport", "17.3", "Wasserstein distances, Sinkhorn and entropic regularisation, barycentres, multi-marginal and martingale transport, scenario reduction and distribution shift.")
 NOT_CAUSAL = "A transport distance measures how far apart two distributions are; it says nothing about why, and a small distance does not make two return series interchangeable for a model."
@@ -206,6 +206,7 @@ def shift(p):
     else:
         A, B = x[:, None], y[:, None]
     res = ot.distribution_shift(A, B, 60, p["n_perm"], p["block"], p["seed"])
+    warn = iid_permutation_warnings(np.vstack([A, B]), p["block"])
     return {"summary": [{"label": "Sliced W2 (train sd units)", "value": res["sliced_w2"]}, {"label": "Block-permutation p-value", "value": res["p_value"]}, {"label": "95th percentile of the null", "value": res["null_quantile_95"]},
                         {"label": "Train / test rows", "value": f"{res['n_train']} / {res['n_test']}"}],
-            "tables": [table("Per-feature W1 (train sd units)", ["Feature", "W1"], [[f"feature {j + 1}", v] for j, v in enumerate(res["feature_w1"])])], "charts": [], "checks": [], "source": src}
+            "tables": [table("Per-feature W1 (train sd units)", ["Feature", "W1"], [[f"feature {j + 1}", v] for j, v in enumerate(res["feature_w1"])])], "charts": [], "checks": [], "source": src, "warnings": warn}

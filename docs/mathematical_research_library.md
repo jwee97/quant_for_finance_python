@@ -1,7 +1,7 @@
 # Mathematical research library (MASTER_SPEC section 17)
 
 Code: `src/mathlib/` (`infotheory.py`, `transport.py`, `signatures.py`, `dynamics.py`, `topology.py`, `calculus.py`; `registry.py`, `catalog.py`, `refs.py`, `demo_*.py` for the catalogue). API: `src/webapp/mathlib_api.py`
-(`GET /api/mathlib/catalog`, `POST /api/mathlib/<area>` with `{"method", "params"}` for `infotheory`, `transport`, `signatures`, `dynamics`, `calculus`). Page: the card **Mathematical research library** at the bottom of the
+(`GET /api/mathlib/catalog`, `POST /api/mathlib/<area>` with `{"method", "params"}` for the eight areas `infotheory`, `transport`, `signatures`, `dynamics`, `calculus`, `survival`, `causal`, `optimisation`). Page: the card **Mathematical research library** at the bottom of the
 **Model Comparison** page (`src/webapp/static/mathlib.js`, mounted by a one-line hook in `modelcompare.js`; the Research Evidence page belongs to another workstream). Tests: `tests/test_mathlib_*.py`,
 `tests/test_webapp_mathlib_browser.py`.
 
@@ -62,3 +62,10 @@ See `tracking/updates/mathlib.json` for the per-requirement status.
 
 ## Verified references
 See `RESEARCH_REGISTRY.md` (section "Implemented (mathematical research library)"): bibliographic details were checked by web search on 2026-12-02; where a volume, page range, theorem number or full text was not seen, the registry says so.
+
+## After the independent verification (session 2 fixes)
+* Binned estimators are **tie-aware**: equal values always share a bin (the bin comes from the mid-rank of the tie group) and a column with at most `bins` distinct values is coded by those values, so discrete and tied data (signs, counts, constants) give the right mutual information, conditional MI, mRMR/CMIM relevance and binned transfer entropy; the earlier position-based tie-breaking was wrong for them (a binary variable independent of a trend gave 1.3 nats).
+* Request sizes were tightened so that every method answers in about 10 s or less on a single thread at the top of its ranges (transfer entropy: at most 1500 observations, history 2, 79 surrogates; dependence tests use precomputed, permutation-equivariant matrices; MMD at most 600 per sample; and so on). Anything heavier needs a job.
+* `robustness_value(alpha=...)` follows the sensemakr definition including the extreme-scenario branch (read in the CRAN source on GitHub, 2026-12-03); hazard-ratio conversion for a common outcome uses the VanderWeele-Ding hazard formula, the square root being for odds ratios only (`kind`).
+* `kernel_ridge_loo`: the default hat-matrix shortcut holds the centring mean fixed (exact for that definition); `refit_mean=True` gives the true leave-one-out residual with the mean re-estimated, exactly.
+* Permutation tests in *Distribution shift* and *MMD* default to block length 1 (an i.i.d. permutation test); on serially dependent data this over-rejects (measured by the verifier at 86% and 82% against a nominal 10% on AR(1) with phi = 0.9), and every API reply with block 1 now carries a prominent warning with the data's lag-1 autocorrelation.

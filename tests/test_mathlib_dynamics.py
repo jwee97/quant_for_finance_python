@@ -135,7 +135,14 @@ def test_kernel_ridge_matches_scikit_learn_and_the_closed_form_loo_residuals_mat
         keep = np.arange(80) != i
         mi = dy.kernel_ridge_fit(X[keep], y[keep], lam=1e-2 * 80 / 79, length=0.8)                  # n*lam is held fixed when a row is removed
         brute[i] = y[i] - dy.kernel_ridge_predict(mi, X[i:i + 1])[0]
-    assert np.corrcoef(loo, brute)[0, 1] > 0.999 and np.abs(loo - brute).max() < 0.02          # equal up to the (tiny) change of the centring mean when a row is dropped
+    assert np.corrcoef(loo, brute)[0, 1] > 0.999 and np.abs(loo - brute).max() < 0.02          # the default shortcut holds the centring mean fixed: close to a true refit but not equal to it
+    true_loo = np.empty(80)
+    for i in range(80):
+        keep = np.arange(80) != i
+        mu = y[keep].mean()
+        al = np.linalg.solve(m["K"][np.ix_(keep, keep)] + 80 * 1e-2 * np.eye(79), y[keep] - mu)
+        true_loo[i] = y[i] - (mu + m["K"][i, keep] @ al)
+    assert np.allclose(dy.kernel_ridge_loo(m, y, refit_mean=True), true_loo, atol=1e-9)             # the exact leave-one-out residual with the mean refitted
     with pytest.raises(ValueError):
         dy.kernel_ridge_fit(X, y[:-1])
 

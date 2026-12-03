@@ -173,15 +173,11 @@ def test_robustness_value_matches_the_reference_implementation_where_the_constra
     assert sv.robustness_value(t, df) == pytest.approx(0.5 * (np.sqrt(f ** 4 + 4 * f ** 2) - f ** 2), abs=1e-12)          # q = 1, no alpha: the paper's closed form
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): robustness_value(alpha=...) omits the 'extreme scenario' branch of Cinelli-Hazlett / sensemakr (when f_q > 1/f_crit the reference returns (f_q^2 - f_crit^2)/(1 + f_q^2)); "
-                   "e.g. t = 50, df = 40, alpha = 0.05: library 0.98318, reference 0.98260; t = 50, df = 10: 0.99563 against 0.99375. The registry admits the formula was written from recollection.")
 @pytest.mark.parametrize("t,df", [(50, 40), (40, 20), (50, 10)])
 def test_robustness_value_with_alpha_uses_the_extreme_scenario_branch_when_the_critical_f_is_small(t, df):
     assert sv.robustness_value(t, df, 1.0, 0.05) == pytest.approx(_rv_sensemakr(t, df), abs=1e-9)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low-medium): rr_from_odds_or_hazard_ratio(common_outcome=True) applies sqrt() to a hazard ratio; VanderWeele and Ding give sqrt(OR) for odds ratios but "
-                   "RR ~ (1 - 0.5^sqrt(HR)) / (1 - 0.5^sqrt(1/HR)) for hazard ratios (HR = 2 gives 1.61, not 1.41); the function cannot tell the two apart, so an HR of a common outcome is mis-converted and its E-value understated.")
 def test_hazard_ratio_of_a_common_outcome_uses_the_vanderweele_ding_conversion_not_the_odds_ratio_square_root():
     hr = 2.0
     expected = (1 - 0.5 ** np.sqrt(hr)) / (1 - 0.5 ** np.sqrt(1 / hr))

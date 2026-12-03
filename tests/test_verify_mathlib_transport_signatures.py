@@ -319,8 +319,6 @@ def test_signature_input_validation_and_caps():
         sg.signature([[0, 0], [np.nan, 1]], 2)
 
 
-@pytest.mark.xfail(strict=True, raises=IndexError, reason="DEFECT (low): multimarginal_sinkhorn with more marginals than cost-tensor axes raises IndexError (from cost.shape[i]) instead of the intended ValueError, "
-                   "because the marginals are validated before the count is compared with cost.ndim.")
 def test_multimarginal_sinkhorn_reports_a_marginal_count_mismatch_as_a_value_error():
     with pytest.raises(ValueError):
         tr.multimarginal_sinkhorn([[0.5, 0.5]] * 3, np.zeros((2, 2)), 0.1)

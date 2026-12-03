@@ -37,7 +37,7 @@ def _pair_system(system: str, n: int, rho: float, rng) -> tuple[np.ndarray, np.n
 @method("infotheory", "mi", "Mutual information", "KSG nearest-neighbour, binned (Miller-Madow) and Gaussian estimates of I(X;Y), with a permutation null.",
         [select("system", "Generated data", [("gaussian", "Bivariate normal (exact answer known)"), ("quadratic", "y = x^2 + noise (nonlinear)"), ("independent", "Independent normals")]),
          num("rho", "Correlation (bivariate normal)", 0.7, -0.99, 0.99), integer("n", "Observations", 1000, 100, 4000), integer("k", "Neighbours k (KSG)", 4, 1, 20), integer("bins", "Bins (binned estimator)", 8, 2, 30),
-         integer("n_perm", "Null shifts", 99, 19, 299), integer("seed", "Seed", 0, 0, 10 ** 6), series("x", "Your x"), series("y", "Your y")],
+         integer("n_perm", "Null shifts", 99, 19, 149), integer("seed", "Seed", 0, 0, 10 ** 6), series("x", "Your x", max_len=4000), series("y", "Your y", max_len=4000)],
         ["i.i.d. observations for the estimators' accuracy statements; continuous variables with a density for KSG; each variable is standardised so the estimate does not depend on scale.", COMMON[1],
          "The null is a circular shift of y (keeps y's autocorrelation); it is a test of independence, not an interval for the estimate."], ["ksg2004"], "S17.4.01")
 def mi(p: dict) -> dict:
@@ -90,10 +90,10 @@ def _var_te(a, b, c):
 
 @method("infotheory", "te", "Transfer entropy", "TE in both directions with lag embedding and a surrogate test, for a linear VAR, coupled logistic maps, independent AR(1)s or your own two series.",
         [select("system", "Generated data", [("var", "Linear VAR: y drives x (exact TE known)"), ("logistic", "Coupled logistic maps: y drives x"), ("independent", "Independent AR(1) series")]),
-         num("coupling", "Coupling strength", 0.5, 0.0, 0.9), integer("n", "Observations", 1000, 200, 3000), integer("k", "Target history k", 1, 1, 4), integer("l", "Source history l", 1, 1, 4), integer("delay", "Embedding delay", 1, 1, 5),
-         integer("lag", "Prediction lag", 1, 1, 10), select("method", "Estimator", [("ksg", "KSG nearest neighbour"), ("gaussian", "Gaussian (linear, Granger-equivalent)"), ("binned", "Binned (3 bins)")]),
+         num("coupling", "Coupling strength", 0.5, 0.0, 0.9), integer("n", "Observations", 1000, 200, 1500), integer("k", "Target history k", 1, 1, 2), integer("l", "Source history l", 1, 1, 2), integer("delay", "Embedding delay", 1, 1, 5),
+         integer("lag", "Prediction lag", 1, 1, 6), select("method", "Estimator", [("ksg", "KSG nearest neighbour"), ("gaussian", "Gaussian (linear, Granger-equivalent)"), ("binned", "Binned (3 bins)")]),
          select("surrogate", "Surrogate", [("circular", "Circular shift of the source"), ("block", "Block shuffle of the source"), ("iid", "i.i.d. permutation (invalid for autocorrelated series)")]),
-         integer("n_surrogates", "Surrogates", 39, 19, 199), integer("seed", "Seed", 0, 0, 10 ** 6), series("x", "Your series A (the 'source' for A to B)"), series("y", "Your series B (the 'target' for A to B)")],
+         integer("n_surrogates", "Surrogates", 39, 19, 79), integer("seed", "Seed", 0, 0, 10 ** 6), series("x", "Your series A (the 'source' for A to B)", max_len=1500), series("y", "Your series B (the 'target' for A to B)", max_len=1500)],
         ["Stationary series; the target's own past and the source's past (to the stated embedding) capture the relevant history; no unobserved common driver.",
          "The surrogate p-value tests 'no information from the source beyond the target's past'; the i.i.d. surrogate also destroys the source's autocorrelation and is shown only so its invalidity can be seen.", COMMON[1],
          "With a hidden common driver or a nonstationary mean TE is positive without any transfer between the series."], ["schreiber2000", "marschinski2002", "ksg2004"], "S17.4.03")

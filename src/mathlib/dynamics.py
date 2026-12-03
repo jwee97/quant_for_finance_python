@@ -162,13 +162,35 @@ def kernel_ridge_predict(model: dict, Xnew) -> np.ndarray:
     return model["mean"] + kernel_matrix(Xnew, model["X"], model["kind"], model["length"]) @ model["alpha"]
 
 
-def kernel_ridge_loo(model: dict, y) -> np.ndarray:
-    """Exact leave-one-out residuals of kernel ridge regression from the hat matrix: e_i / (1 - H_ii) with H = K (K + n lam I)^-1 (centred response)."""
+def kernel_ridge_loo(model: dict, y, refit_mean: bool = False) -> np.ndarray:
+    """Leave-one-out residuals of ``kernel_ridge_fit``, computed without refitting; two exact definitions are offered and the default is the cheaper one.
+
+    ``refit_mean=False`` (default): the *hat-matrix shortcut*. The centring mean y-bar of the full sample is held fixed and only the kernel coefficients are re-estimated without row i (penalty n lambda, n the
+    full sample size): e_i / (1 - H_ii) with H = K (K + n lambda I)^-1 is then exact for that definition (tested against brute force to 1e-10). It differs slightly from a true refit because dropping a row also moves the mean.
+    ``refit_mean=True``: the *true* leave-one-out residual, with the centring mean re-estimated from the other n-1 rows as well (penalty still n lambda), computed exactly through the block-inverse (Schur)
+    identity (A_-i)^-1 = B_-i,-i - B_-i,i B_i,-i / B_ii for B = (K + n lambda I)^-1 (tested against brute force to 1e-8). Cost O(n^3) in total.
+    """
     y = np.asarray(y, float)
     n = len(y)
-    H = model["K"] @ np.linalg.inv(model["K"] + n * model["lam"] * np.eye(n))
-    resid = (y - model["mean"]) - H @ (y - model["mean"])
-    return resid / (1 - np.diag(H))
+    K = model["K"]
+    if n != len(K):
+        raise ValueError("y must be the response the model was fitted to")
+    B = np.linalg.inv(K + n * model["lam"] * np.eye(n))
+    if not refit_mean:
+        H = K @ B
+        resid = (y - model["mean"]) - H @ (y - model["mean"])
+        return resid / (1 - np.diag(H))
+    total = y.sum()
+    out = np.empty(n)
+    for i in range(n):
+        mask = np.ones(n)
+        mask[i] = 0.0
+        mu_i = (total - y[i]) / (n - 1)
+        w = K[i] * mask
+        u = (y - mu_i) * mask
+        Bu, Bw = B @ u, B @ w
+        out[i] = y[i] - (mu_i + w @ Bu - Bw[i] * Bu[i] / B[i, i])
+    return out
 
 
 def mmd2(X, Y, length: float | None = None, unbiased: bool = True) -> float:

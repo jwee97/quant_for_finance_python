@@ -45,8 +45,6 @@ def test_every_parameter_of_every_method_survives_garbage_values_with_a_value_er
     assert kinds <= {("select", "TypeError")}, kinds                                    # the only crash class found is the one pinned below
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): a list or object given for a 'select' parameter makes validate() raise TypeError (unhashable type in `v not in {...}`), i.e. HTTP 500 instead of 400; "
-                   "reproduced for every select parameter of every method (e.g. POST /api/mathlib/infotheory {'method': 'mi', 'params': {'system': []}}).")
 def test_a_list_or_object_for_a_select_parameter_is_rejected_with_a_client_error(stubbed):
     for bad in ([], {}, [1, 2], {"a": 1}):
         with pytest.raises(ApiError):
@@ -111,20 +109,14 @@ def test_generated_data_are_labelled_simulated_and_typed_series_user_file_in_eve
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- pinned defects found by fuzzing the real functions
-@pytest.mark.xfail(strict=True, raises=ZeroDivisionError, reason="DEFECT (medium): calculus.girsanov crashes (ZeroDivisionError -> HTTP 500) for in-range inputs for which the drift-shifted estimate has zero standard error, "
-                   "e.g. S0 = 1 (the minimum) with the default strike 100, or K = 2000: every simulated payoff is zero, se = 0, and the check divides by it.")
 def test_girsanov_with_a_deep_out_of_the_money_call_inside_the_documented_ranges_is_answered_not_crashed():
     call("calculus", {"method": "girsanov", "params": {"S0": 1.0}})
 
 
-@pytest.mark.xfail(strict=True, raises=ZeroDivisionError, reason="DEFECT (medium): calculus.feynman_kac with lam = 0 (the minimum of its range) crashes (ZeroDivisionError -> HTTP 500): exp(-0 * integral) is constant, "
-                   "the Monte Carlo standard error is 0 and the check divides by it.")
 def test_feynman_kac_with_zero_discount_intensity_is_answered_not_crashed():
     call("calculus", {"method": "feynman_kac", "params": {"lam": 0.0}})
 
 
-@pytest.mark.xfail(strict=True, raises=IndexError, reason="DEFECT (medium): survival.competing with typed cause codes that contain no event (all zero, negative or fractional codes, which are truncated to 0) raises IndexError "
-                   "(HTTP 500) instead of a validation message; cause codes are also not required to be whole non-negative numbers.")
 def test_competing_risks_with_no_event_in_the_typed_data_is_rejected_with_a_client_error():
     t = np.random.default_rng(0).exponential(1, 40).tolist()
     for codes in ([0] * 40, [-1] * 40, [0.5] * 40):
@@ -132,8 +124,6 @@ def test_competing_risks_with_no_event_in_the_typed_data_is_rejected_with_a_clie
             call("survival", {"method": "competing", "params": {"x": t, "y": codes}})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): survival.hazard accepts typed event flags that are not 0/1: flags of 2 or 0.5 are used as case weights by the Cox fit but ignored by Kaplan-Meier, 'Events' is reported as "
-                   "the sum of the flags (76 for 38 events), and the Cox standard errors change. The flags must be refused unless they are 0 or 1.")
 def test_typed_event_flags_other_than_zero_and_one_are_rejected():
     r = np.random.default_rng(0)
     t, z = r.exponential(1, 60).tolist(), r.standard_normal(60).tolist()
@@ -155,8 +145,6 @@ def test_cox_with_typed_data_of_perfect_separation_returns_without_crashing_but_
 # ---------------------------------------------------------------------------------------------------------------------------------------------- request-time caps
 @pytest.mark.parametrize("area,method,params", [("infotheory", "te", {"n": 3000, "k": 4, "l": 4, "lag": 10, "n_surrogates": 199, "method": "ksg"}),
                                                 ("infotheory", "dependence", {"n": 1000, "n_perm": 299})])
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): the documented contract is that a request answers in seconds (anything longer must be a job), but requests inside the allowed ranges run for more than 60 s "
-                   "(measured: infotheory.te at its maxima > 60 s, infotheory.dependence at its maxima > 60 s; infotheory.mi 29 s and dynamics.mmd 28 s). The test uses a 20 s budget and a thread so the suite stays fast.")
 def test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time(area, method, params):
     import subprocess
     import sys

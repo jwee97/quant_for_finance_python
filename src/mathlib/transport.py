@@ -153,9 +153,9 @@ def sinkhorn_barycenter(hists, C, eps: float, weights=None, n_iter: int = 2000, 
 def multimarginal_sinkhorn(marginals, cost, eps: float, tol: float = 1e-10, max_iter: int = 5000) -> dict:
     """Entropic multi-marginal OT on a dense cost tensor (one axis per marginal), log domain: P = exp((sum_k f_k - C)/eps) with each f_k corrected until the k-th marginal of P equals marginal k."""
     cost = np.asarray(cost, float)
+    if cost.ndim != len(marginals) or cost.ndim < 2:
+        raise ValueError(f"the cost tensor needs one axis per marginal (at least two): {len(marginals)} marginals for a tensor with {cost.ndim} axes")
     ms = [_prob(m, cost.shape[i], f"marginal {i}") for i, m in enumerate(marginals)]
-    if cost.ndim != len(ms) or cost.ndim < 2:
-        raise ValueError("the cost tensor needs one axis per marginal (at least two)")
     if cost.size > 200_000 or eps <= 0:
         raise ValueError("at most 200000 cells and eps positive")
     fs = [np.zeros(s) for s in cost.shape]
@@ -183,12 +183,14 @@ def multimarginal_sinkhorn(marginals, cost, eps: float, tol: float = 1e-10, max_
             if err < tol:
                 break
     P = np.exp(logP())
-    return {"plan": P, "cost": float((P * cost).sum()), "marginal_error": err, "iterations": it}
+    return {"plan": P, "cost": float((P * cost).sum()), "marginal_error": err, "iterations": it, "converged": bool(err < max(tol, 1e-8))}
 
 
 def exact_multimarginal(marginals, cost) -> float:
     """The unregularised multi-marginal problem by linear programming (small tensors only): the reference for ``multimarginal_sinkhorn``."""
     cost = np.asarray(cost, float)
+    if cost.ndim != len(marginals):
+        raise ValueError(f"one marginal per cost-tensor axis is needed: {len(marginals)} marginals for a tensor with {cost.ndim} axes")
     ms = [_prob(m, cost.shape[i], f"marginal {i}") for i, m in enumerate(marginals)]
     if cost.size > 4000:
         raise ValueError("at most 4000 cells for the exact multi-marginal solver")

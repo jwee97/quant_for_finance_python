@@ -86,3 +86,17 @@ def test_typed_numbers_are_labelled_as_the_users_and_bad_input_is_reported(brows
     assert "between 100 and 4000" in pg.locator(CARD + "[data-role=ml-results] .banner.err").text_content()
     assert all("400 (Bad Request)" in t for t in pg.problems), pg.problems                  # only the browser's own log line for the refusals this test provokes
     pg.close()
+
+
+def test_the_iid_permutation_default_shows_a_prominent_warning_that_a_longer_block_removes(browser, live):  # noqa: F811
+    pg = _open(browser, live)
+    pg.select_option(CARD + "select[data-key=area]", "transport")
+    pg.select_option(CARD + "select[data-key=method]", "shift")
+    pg.fill(CARD + "input[data-key=n_perm]", "19")
+    _run(pg)
+    assert "i.i.d. permutation test" in pg.locator(CARD + "[data-role=ml-warning]").text_content()
+    pg.fill(CARD + "input[data-key=block]", "10")
+    _run(pg)
+    assert pg.locator(CARD + "[data-role=ml-warning]").count() == 0
+    assert not pg.problems, pg.problems
+    pg.close()

@@ -53,8 +53,9 @@ class MathlibApi:
             except catalog.ParamError as error:
                 raise ApiError(str(error)) from None
             source = res.pop("source")
+            warnings = list(res.pop("warnings", []))
             notes = res.pop("notes", []) + [NOTE]
             res.pop("kind", None)
             data = {**res, "area": area, "method_id": mid, "method_title": catalog.METHODS[key]["title"], "assumptions": catalog.METHODS[key]["assumptions"], "requirement": catalog.METHODS[key]["requirement"]}
-            return clean(common.envelope(f"mathlib_{area}", data, {"mathlib": source}, [], None, notes))
+            return clean(common.envelope(f"mathlib_{area}", data, {"mathlib": source}, warnings, None, notes))
         return handler

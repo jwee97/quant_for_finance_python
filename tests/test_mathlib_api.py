@@ -130,3 +130,34 @@ def test_survival_causal_and_optimisation_endpoints_agree_with_the_known_answers
         f[P + "optimisation"]({"method": "newsvendor", "params": {"price": 3.0, "cost": 4.0}})
     with pytest.raises(ApiError, match="same length"):
         f[P + "survival"]({"method": "hazard", "params": {"x": [1.0] * 12, "y": [1] * 11}})
+
+
+def test_strict_validation_and_degenerate_monte_carlo_inputs_get_client_errors_or_answers_not_500s(app):
+    f = app.extra_post
+    for bad in ([], {}, [1], {"a": 1}, 3, None, True):
+        with pytest.raises(ApiError):
+            f[P + "infotheory"]({"method": "mi", "params": {"system": bad}})
+    for bad in ([], {}, True):
+        with pytest.raises(ApiError):
+            f[P + "infotheory"]({"method": "mi", "params": {"n": bad}})
+    assert post(app, "calculus", {"method": "girsanov", "params": {"S0": 1.0, "n": 2000}})["checks"]
+    assert post(app, "calculus", {"method": "feynman_kac", "params": {"lam": 0.0, "n": 2000}})["checks"]
+    t = np.random.default_rng(0).exponential(1, 40).tolist()
+    for codes in ([0] * 40, [-1] * 40, [0.5] * 40):
+        with pytest.raises(ApiError):
+            f[P + "survival"]({"method": "competing", "params": {"x": t, "y": codes}})
+    with pytest.raises(ApiError, match="0 \\(censored\\) or 1"):
+        f[P + "survival"]({"method": "hazard", "params": {"x": t, "y": [2.0] * 20 + [0.0] * 20}})
+    mu0 = post(app, "optimisation", {"method": "chance", "params": {"mu": -0.001}})
+    assert mu0["summary"][0]["value"] == pytest.approx(0.0, abs=1e-6) and all(c["ok"] for c in mu0["checks"])
+
+
+def test_i_i_d_permutation_defaults_carry_a_prominent_warning_in_the_reply(app):
+    r = np.random.default_rng(0)
+    z = np.zeros(300)
+    for t in range(1, 300):
+        z[t] = 0.9 * z[t - 1] + r.standard_normal()
+    out = post(app, "transport", {"method": "shift", "params": {"x": z[:150].tolist(), "y": z[150:].tolist(), "n_perm": 19}})
+    assert out["warnings"] and "i.i.d. permutation" in out["warnings"][0] and "autocorrelation detected" in out["warnings"][0]
+    assert not post(app, "dynamics", {"method": "mmd", "params": {"block": 20, "n_perm": 19}})["warnings"]
+    assert post(app, "dynamics", {"method": "mmd", "params": {"n_perm": 19}})["warnings"]

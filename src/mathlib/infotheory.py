@@ -98,7 +98,12 @@ def conditional_mutual_information_ksg(x, y, z, k: int = 4, seed: int = 0) -> fl
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ binned
 def discretise(a, bins: int = 8, scheme: str = "quantile") -> np.ndarray:
-    """Integer codes of the (possibly multivariate) variable: each column cut into ``bins`` equal-frequency (default) or equal-width bins, then the columns combined into one code per row."""
+    """Integer codes of the (possibly multivariate) variable: each column cut into at most ``bins`` bins, then the columns combined into one code per row.
+
+    ``quantile`` (default) is *tie-aware* equal-frequency binning: all equal values fall in the same bin (a tied value is never split by its position in the array), the bin of a value is determined by the
+    mid-rank of its tie group, F(x-) + p(x)/2, times ``bins``; a column with at most ``bins`` distinct values is coded by those values themselves (discrete data are handled natively). The result is exactly invariant
+    to strictly monotone transformations. ``width`` uses equal-width bins on the range.
+    """
     a = _as2d(a)
     if bins < 2:
         raise ValueError("bins must be at least 2")
@@ -106,8 +111,13 @@ def discretise(a, bins: int = 8, scheme: str = "quantile") -> np.ndarray:
     for j in range(a.shape[1]):
         col = a[:, j]
         if scheme == "quantile":
-            r = np.argsort(np.argsort(col, kind="stable"), kind="stable")           # ranks 0..n-1 (ties broken by position)
-            c = np.minimum((r * bins) // len(col), bins - 1)
+            uniq, inv, counts = np.unique(col, return_inverse=True, return_counts=True)
+            inv = inv.reshape(-1)
+            if len(uniq) <= bins:
+                c = inv
+            else:
+                mid = (np.cumsum(counts) - counts / 2.0) / len(col)
+                c = np.minimum((mid * bins).astype(np.int64), bins - 1)[inv]
         elif scheme == "width":
             lo, hi = col.min(), col.max()
             c = np.zeros(len(col), dtype=np.int64) if hi == lo else np.minimum(((col - lo) / (hi - lo) * bins).astype(np.int64), bins - 1)
@@ -506,19 +516,51 @@ def hsic(x, y, sigma_x: float | None = None, sigma_y: float | None = None, unbia
 
 
 def dependence_test(x, y, statistic: str = "dcor", test: str = "circular", n_perm: int = 199, seed: int = 0) -> dict:
-    """Permutation test of independence for dcor or hsic. ``test='permute'`` shuffles y (exchangeable observations only); ``'circular'`` shifts y circularly by at least n/10 positions, which keeps y's autocorrelation (use it for time series)."""
+    """Permutation test of independence for dcor (bias-corrected) or hsic (unbiased). ``test='permute'`` shuffles y (exchangeable observations only); ``'circular'`` shifts y circularly by at least n/10 positions, which keeps y's autocorrelation (use it for time series).
+
+    The pairwise-distance (or Gram) matrices are computed once: both statistics are built from matrices that are *equivariant* to relabelling the observations of y (the U-centring commutes with a permutation), so a
+    permuted statistic is obtained by indexing the matrix of y with the permutation, an O(n^2) gather instead of a recomputation of the distances.
+    """
     x, y = _as2d(x), _as2d(y)
     n = _check_pair(x, y)
-    stat = {"dcor": lambda a, b: distance_correlation(a, b, bias_corrected=True), "hsic": lambda a, b: hsic(a, b)}.get(statistic)
-    if stat is None:
+    if statistic not in ("dcor", "hsic"):
         raise ValueError("statistic must be 'dcor' or 'hsic'")
     if test not in ("circular", "permute"):
         raise ValueError("test must be 'circular' or 'permute'")
+    if n > 5000 or n < 4:
+        raise ValueError("between 4 and 5000 observations")
+    if statistic == "dcor":
+        def ucent(a):
+            d = _pdist(a)
+            A = d - d.sum(0, keepdims=True) / (n - 2) - d.sum(1, keepdims=True) / (n - 2) + d.sum() / ((n - 1) * (n - 2))
+            np.fill_diagonal(A, 0.0)
+            return A
+        M1, M2 = ucent(x), ucent(y)
+        vx, vy = (M1 * M1).sum() / (n * (n - 3)), (M2 * M2).sum() / (n * (n - 3))
+        scale = np.sqrt(vx * vy) if vx > 0 and vy > 0 else None
+
+        def stat(idx):
+            if scale is None:
+                return 0.0
+            B = M2 if idx is None else M2[np.ix_(idx, idx)]
+            return float((M1 * B).sum() / (n * (n - 3)) / scale)
+    else:
+        K, L = gaussian_gram(x, median_bandwidth(x)), gaussian_gram(y, median_bandwidth(y))
+        np.fill_diagonal(K, 0.0)
+        np.fill_diagonal(L, 0.0)
+        Ks, Kr = K.sum(), K.sum(1)
+
+        def stat(idx):
+            Lp = L if idx is None else L[np.ix_(idx, idx)]
+            t1 = (K * Lp).sum()
+            t2 = Ks * Lp.sum() / ((n - 1) * (n - 2))
+            t3 = 2.0 * (Kr @ Lp.sum(1)) / (n - 2)
+            return float((t1 + t2 - t3) / (n * (n - 3)))
     rng = np.random.default_rng(seed)
-    obs = stat(x, y)
+    obs = stat(None)
     null = np.empty(n_perm)
     for b in range(n_perm):
-        yb = np.roll(y, int(rng.integers(max(2, n // 10), n - max(2, n // 10) + 1)), axis=0) if test == "circular" else y[rng.permutation(n)]
-        null[b] = stat(x, yb)
+        idx = (np.arange(n) + int(rng.integers(max(2, n // 10), n - max(2, n // 10) + 1))) % n if test == "circular" else rng.permutation(n)
+        null[b] = stat(idx)
     return {"statistic": statistic, "value": float(obs), "p_value": float((1 + np.sum(null >= obs)) / (1 + n_perm)), "null_mean": float(null.mean()), "null_quantile_95": float(np.quantile(null, 0.95)),
             "test": test, "n_perm": n_perm, "pearson_correlation": float(np.corrcoef(x[:, 0], y[:, 0])[0, 1]) if x.shape[1] == 1 and y.shape[1] == 1 else None}
