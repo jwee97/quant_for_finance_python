@@ -63,6 +63,9 @@ def test_the_iteration_count_alone_is_enough_for_the_gibbs_sampler_and_hmm_marks
     oos = post(app, "hmm", {"values": series[:300], "model": "hmm", "fit_fraction": 0.5})["filtered"]
     assert oos["realtime_from"] == 150 and oos["rows_before_realtime_from_are_realtime"] is False and "realtime_from" in oos["note"]
     assert post(app, "hmm", {"values": series[:300], "model": "hmm"})["filtered"]["realtime_from"] is None
+    assert oos["realtime"] is False and oos["realtime_status"].startswith("partial")                    # a consumer reading only the path-level flag must not treat in-window rows as tradable
+    full = post(app, "hmm", {"values": series[:300], "model": "hmm"})["filtered"]
+    assert full["realtime"] is False and full["realtime_status"].startswith("none")
 
 
 def test_the_tvtp_covariate_never_uses_a_later_value():

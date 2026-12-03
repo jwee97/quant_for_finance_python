@@ -1,0 +1,9 @@
+[
+ {"section": "S09", "match": "^Strictly distinguish real-time filtered", "status": "Implemented — unverified",
+  "files": ["src/webapp/regimes_api.py", "src/webapp/static/regime_bayes.js", "src/models/regime_bayes.py", "docs/bayesian_regimes.md"],
+  "tests": ["tests/test_verify_regimes_round2.py", "tests/test_verify_regimes_api.py", "tests/test_regimes_api_fixes.py", "tests/test_regime_fixes.py", "tests/test_webapp_regimes_browser.py"],
+  "evidence": "Round-2 fix: /hmm path-level filtered.realtime is False when fit_fraction<1 (realtime_status 'partial', realtime_from marks the real-time rows) and when the fit used the whole series (status 'none'); the UI splits the filtered line into 'inside the fitting window (not real-time)' and 'Filtered (real-time)' and badges the chart accordingly. Two verifier assertions that encoded the old flag (tests/test_verify_regimes_round2.py::test_hmm_payload_realtime_semantics, tests/test_verify_regimes_api.py::test_hmm_payload_labels_filtered_and_smoothed_and_marks_full_sample_fits_not_realtime) were changed to the correct contract. Run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_regimes_*.py tests/test_regime_*.py tests/test_regimes_api*.py tests/test_webapp_regimes_browser.py tests/test_regimes.py -o addopts=\"\" -> 1052 passed, 0 failed, 0 xfailed.",
+  "limitations": "Rows before realtime_from are in the fitting window (flagged, not real-time); pre-existing code keeps its own filtered/smoothed separation.",
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "layers": {"backend": "yes", "api": "yes", "ui": "yes", "unit_test": "yes", "integration_test": "yes", "numerical": "yes", "empirical": "n/a", "docs": "yes"}}
+]

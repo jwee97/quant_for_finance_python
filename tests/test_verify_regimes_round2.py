@@ -85,9 +85,9 @@ def test_hmm_payload_realtime_semantics():
     oos = call("hmm", {"values": v, "fit_fraction": 0.6})
     full = call("hmm", {"values": v})
     f = oos["filtered"]
-    assert f["realtime_from"] == 240 and f["rows_before_realtime_from_are_realtime"] is False and f["realtime"] is True and "fitting window" in f["note"]
+    assert f["realtime_from"] == 240 and f["rows_before_realtime_from_are_realtime"] is False and f["realtime"] is False and f["realtime_status"].startswith("partial") and "fitting window" in f["note"]      # contract fixed in round 2: the path-level flag is False because the path is only partly real-time
     assert full["filtered"]["realtime"] is False and full["filtered"]["realtime_from"] is None
-    # judgement: the PATH-level flag is True although 60% of the rows are not real-time. Pin the exact payload so a change is noticed; the verdict is in the report.
+    # (was: the path-level flag was True although 60% of the rows are not real-time; now False with realtime_status "partial" and realtime_from marking the real-time rows)
     nonrt = np.array(f["probabilities"])[:240]
     assert nonrt.shape[0] == 240
 
@@ -295,10 +295,6 @@ def test_student_t_run_length_rows_stay_normalised_for_huge_outliers(big):
     assert np.allclose(out.run_length_posterior.sum(1), 1.0, atol=1e-9) and np.isfinite(out.log_pred).all()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low/medium, library; the API's default Student-t model is fine): the Gaussian-known-variance recursion loses normalisation at the step of a large outlier. The "
-                   "NaN fix (cap at 1e300) is not the cause and does not cure it: from |x| ~ 1e8 the log joint lj is ~ -1e16 and `logsumexp(lj + log h) - evid` / `(lj + log1p(-h)) - evid` add O(1) terms to a number whose "
-                   "spacing is ~ 2, so they vanish: cp_prob -> 1 and every run length gets probability ~1 (row sums to 2 at 1e50, to 32 at 1e200; 1.011 at 1e8). Subtracting `evid` BEFORE adding log h fixes it. "
-                   "The next step renormalises, so only the outlier's own row (cp_prob, E[run length], alarm statistics) is wrong.")
 @pytest.mark.parametrize("big", [1e8, 1e50, 1e100, 1e153, 1e200])
 def test_gaussian_run_length_row_at_a_huge_outlier_is_a_probability_distribution(big):
     x = np.random.default_rng(16).normal(0, 1, 100)

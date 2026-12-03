@@ -422,12 +422,15 @@ class _Recursion:
         """Advance by one observation; returns log p(x_t | x_{1:t-1})."""
         model = self.model
         lj = self.log_r + model.log_pred(xt)
-        evid = float(logsumexp(lj))
-        if not np.isfinite(evid):
+        top = float(lj.max())
+        if not np.isfinite(top):
             raise FloatingPointError("an observation has zero (or non-finite) likelihood under every run length")
+        lj0 = lj - top                                           # subtract the largest BEFORE adding anything of order one: when the log joint is ~ -1e16 (a huge outlier) adding O(1) terms to it is lost to rounding
+        lse0 = float(logsumexp(lj0))
+        evid = top + lse0
         h = np.clip(self.hazard.h(self.lens), 0.0, 1.0 - 1e-12)
-        log_cp = float(logsumexp(lj + np.log(np.maximum(h, LOG_EPS))))
-        new = np.concatenate(([log_cp], lj + np.log1p(-h))) - evid
+        log_cp = float(logsumexp(lj0 + np.log(np.maximum(h, LOG_EPS)))) - lse0
+        new = np.concatenate(([log_cp], lj0 + np.log1p(-h) - lse0))
         lens = np.concatenate(([0], self.lens + 1))
         model.update(xt)
         if self.max_run is not None and len(new) > self.max_run + 1:

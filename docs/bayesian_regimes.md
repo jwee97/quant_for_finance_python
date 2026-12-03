@@ -116,10 +116,10 @@ scored and no performance is claimed**; alarm dates are shown for orientation on
 * **Learned hazard**: all outputs are now the filtered grid mixture (section 2).
 * **Degenerate and extreme input**: a constant series, a value above 1e100 in magnitude, an integer too large for a float, a non-string date or a ragged matrix are refused with HTTP 400 on every endpoint (the break
   tests, `sup_f_test`, `ols_cusum`, `chow_test`, `bai_perron`, raise `ValueError` for a constant series). `GaussianKnownVariance` caps the standardised square so that an observation beyond 1e154 no longer makes the
-  posterior NaN (the outlier is simply not absorbed by the runs that contain it); the particle filter refuses observations above 1e100.
+  posterior NaN (the cap keeps the arithmetic finite; beyond roughly 1e150 the true log density is not representable, so which run lengths such a row favours is decided by rounding: the row is still a proper distribution, but use the Student-t predictive for data with outliers of that size. The recursion subtracts the largest log joint before adding the hazard terms, which keeps every row normalised at any size of outlier); the particle filter refuses observations above 1e100.
 * **Strict typing**: numbers must be JSON numbers (no booleans, no numeric strings), integer settings must be whole numbers, booleans must be `true` / `false`; `values` may not contain booleans or strings.
 * **Gibbs burn-in default** is 40% of the iterations (any 60 to 400 iterations work); `prob_other` and `probability_other_states` give the probability mass of states below the 3% share, so rows sum to one.
-* **`/hmm` real-time label**: with `fit_fraction < 1` only rows from `filtered.realtime_from` are real-time; earlier rows lie in the fitting window.
+* **`/hmm` real-time label**: with `fit_fraction < 1` the path-level `filtered.realtime` is **false** (`realtime_status` "partial"): only rows from `filtered.realtime_from` are real-time; earlier rows lie in the fitting window and were filtered with parameters fitted on them. With a whole-series fit `realtime_from` is null and `realtime_status` is "none". The chart splits the filtered line into the in-window part and the real-time part.
 * **TVTP covariate** is the trailing 20-day volatility with the expanding standard deviation of the data so far for the first rows (no backward fill).
 * **Conservative `risk_scale`** with a threshold above every probability says so in words.
 
