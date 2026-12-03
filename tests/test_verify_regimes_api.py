@@ -448,3 +448,30 @@ def test_http_status_codes_for_garbage_bodies(live):
 def test_http_json_list_body_is_a_client_error_not_a_server_error(live):
     status, out = raw_post(live, "bocpd", "[1, 2, 3]")
     assert status == 400, (status, out)
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------------------- multivariate BOCPD input
+@pytest.mark.parametrize("matrix", [[[1.0, 2.0]] * 5, [[1.0, 2.0], [3.0]] * 60, [[1.0] * 7] * 100, "abc", [["a", "b"]] * 100, [[1.0, float("inf")]] * 100, [[float("nan"), 1.0]] * 100, [1.0] * 100, []])
+def test_multivariate_bad_matrices_give_apierror(app, matrix):
+    with pytest.raises(ApiError):
+        app.extra_post[P + "bocpd"]({"model": "multivariate", "matrix": matrix})
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT (medium): np.array(matrix, float) with a 400-digit integer raises OverflowError, not caught (only TypeError/ValueError are): HTTP 500 on the multivariate path too.")
+def test_multivariate_huge_integer_gives_apierror(app):
+    m = np.random.default_rng(0).normal(size=(100, 2)).tolist()
+    m[3][0] = 10 ** 400
+    with pytest.raises(ApiError):
+        app.extra_post[P + "bocpd"]({"model": "multivariate", "matrix": m})
+
+
+def test_multivariate_detects_a_joint_covariance_only_change(app):
+    rng = np.random.default_rng(1)
+    calm = rng.multivariate_normal([0, 0], [[1, 0], [0, 1]], 150)
+    corr = rng.multivariate_normal([0, 0], [[1, 0.95], [0.95, 1]], 100)             # same marginals, a correlation break only
+    out = post(app, "bocpd", {"model": "multivariate", "matrix": np.vstack([calm, corr]).tolist(), "mean_run": 100})
+    s0 = out["start"]
+    erl, mp = np.array(out["expected_run_length"]), np.array(out["map_run_length"])
+    # the covariance-only change is seen through the run-length posterior: expected run length collapses after day 150 and the final MAP run length is ~ 100 (the true length of the new regime).
+    # (The default alarm statistic P(run <= 5) >= 0.5 never fires here, max 0.22: a power property of the alarm rule, not a bug; the docs say recall is well below one.)
+    assert erl[130 - s0] > 60 and erl[(150 - s0):(175 - s0)].min() < 40 and 90 <= mp[-1] <= 110 and out["probability_kind"] == "filtered"
