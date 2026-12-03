@@ -441,3 +441,33 @@ def test_covariates_are_left_continuous_so_an_event_sees_the_value_just_before_i
         c1 = hk.Covariates(c.edges, c.state, c.factors[:, [0]])
         best[kap] = max(hk.loglik(e1, hk.HawkesParams.simple([m], [[0.0]], 1.0, kappa=[[kap]]), c1) for m in np.linspace(0.02, 0.6, 60))
     assert best[1.0] > best[0.0] + 5 and abs(ev.counts[4] / exposure[0] - 0.1) < 0.03
+
+
+def test_a_binding_stationarity_constraint_is_reported_not_hidden():
+    """A Poisson process with a linear trend has an unconstrained branching ratio above 1; the constrained fit must say that the constraint binds and what it cost, and a stationary process must not."""
+    rng = np.random.default_rng(3)
+    T = 300.0
+    trend = hk.EventData([np.sort(T * np.sqrt(rng.uniform(0, 1, 600)))], T)
+    f = hk.fit_mle(trend)
+    st = f.stability
+    assert st["constraint_binding"] and not st["stationarity_supported"] and st["unconstrained"]["unconstrained_branching_ratio"] > 0.99
+    assert st["unconstrained"]["loglik_cost_of_constraint"] >= -1e-6 and "not stationary" in st["non_stationarity_warning"] and f.branching_ratio <= 0.99 + 1e-6
+    ok = hk.fit_mle(hs.simulate_cluster(hk.HawkesParams.simple([0.5], [[0.4]], 5.0), 300.0, seed=1))
+    assert not ok.stability["constraint_binding"] and ok.stability["stationarity_supported"]
+
+
+def test_mean_mark_weight_enters_the_branching_ratio_and_the_theoretical_mean_intensity():
+    p = hk.HawkesParams.simple([0.5], [[0.6]], 6.0, gamma=[1.5])
+    ew = np.exp(1.5 * 0.5 * 0.64 / 2.0)                                                # unit-mean log-normal marks, sigma 0.8
+    assert hk.branching_matrix(p, None, mean_weights=[ew])[0, 0] == pytest.approx(0.6 * ew)
+    assert hs.theory_mean_intensity(p, None, mean_weights=[ew])[0] == pytest.approx(0.5 / (1 - 0.6 * ew))
+    lam = hs.theory_mean_intensity(p, None, mean_weights=[ew])[0]
+    rates = [hs.simulate_cluster(p, 300.0, seed=s, mark_sampler=hs.lognormal_marks(0.8)).counts[0] / 300.0 for s in range(25)]
+    assert abs(np.mean(rates) - lam) < 4 * np.std(rates, ddof=1) / 5
+
+
+def test_cox_simulators_refuse_an_excessive_expected_count_before_allocating():
+    with pytest.raises(hs.SimulationError):
+        hs.simulate_cox_loggaussian(100.0, [1e9], [1.0], max_events=10_000)
+    with pytest.raises(hs.SimulationError):
+        hs.simulate_cox_shotnoise(100.0, [1.0, 1.0], [1e3, 1e3], max_events=10_000)

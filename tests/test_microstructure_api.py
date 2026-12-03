@@ -124,3 +124,65 @@ def test_the_stored_studies_are_served_and_labelled_when_the_report_exists(app):
     out = _safe(app.extra_get[P + "studies"]({}))
     if (Path(__file__).resolve().parents[1] / "reports" / "microstructure_hawkes_studies.json").exists():
         assert out["available"] and out["label"] == "simulated, precomputed" and {"spurious_no_excitation", "parameter_recovery", "market_making", "execution_timing"} <= set(out["studies"])
+
+
+def refused(app, name, body):
+    with pytest.raises(ApiError):
+        app.extra_post[P + name](body)
+
+
+STATE = {**HAWKES, "D": 1, "mu": [0.4], "alpha": [[0.15]], "T": 400.0, "state_period": 20.0, "state_alpha_scale": 3.5, "state_mu_scale": 1.5}
+
+
+def test_a_state_dependent_scenario_is_simulated_with_its_truth_and_fitted_per_regime(app):
+    sim = post(app, "simulate", {"scenario": STATE})
+    inf = sim["info"]
+    assert inf["states"] == 2 and inf["true_per_state_branching_ratio"] == pytest.approx([0.15, 0.525]) and inf["state_occupancy"] == pytest.approx([0.5, 0.5])
+    out = post(app, "fit", {"scenario": STATE, "use_state": True, "std_errors": False, "max_branching": None})
+    a = [out["params"]["alpha"][z][0][0] for z in range(2)]
+    assert out["states"]["Z"] == 2 and abs(a[0] - 0.15) < 0.12 and abs(a[1] - 0.525) < 0.2 and a[1] > a[0] + 0.15
+    assert out["stability"]["per_state_branching_ratio"][1] > out["stability"]["per_state_branching_ratio"][0] and {k["state"] for k in out["kernels"]} <= {0, 1}
+    plain = post(app, "fit", {"scenario": STATE, "std_errors": False})
+    assert plain["states"] is None and out["loglik"] > plain["loglik"]
+
+
+def test_the_state_path_can_also_be_supplied_with_the_events_and_is_refused_when_absent(app):
+    sim = hs.simulate_cluster(hk_params_state(), 200.0, seed=2, cov=hk_cov(200.0, 20.0))
+    t = sim.times[0]
+    ev = {"times": t.tolist(), "types": [0] * len(t), "T": 200.0, "state": {"edges": list(np.arange(0.0, 200.0 + 1e-9, 20.0)), "values": [0, 1] * 5}}
+    out = post(app, "fit", {"source": "user_file", "events": ev, "use_state": True, "std_errors": False, "max_branching": None})
+    assert out["event_source"] == "user_file" and out["states"]["Z"] == 2
+    refused(app, "fit", {"source": "user_file", "events": {**ev, "state": None}, "use_state": True})
+    refused(app, "fit", {"source": "user_file", "events": {**ev, "state": {"edges": [0, 100.0], "values": [0]}}, "use_state": True})
+    refused(app, "fit", {"scenario": HAWKES, "use_state": True})
+    refused(app, "fit", {"source": "user_file", "events": {**ev, "state": {"edges": [0, 100.0, 200.0], "values": [0, -1]}}, "use_state": True})
+
+
+def test_state_dependent_forecast_uses_the_state_model(app):
+    out = post(app, "forecast", {"scenario": {**STATE, "T": 300.0}, "use_state": True, "horizon": 2.0, "n_sims": 20, "max_origins": 5})
+    assert "hawkes_state" in out["models_compared"] and out["predictive_scores"]["models"]["hawkes_state"]["gain_per_event"] > out["predictive_scores"]["models"]["hawkes"]["gain_per_event"] - 0.05
+
+
+def test_a_trending_event_rate_is_flagged_as_non_stationary_not_reported_as_a_stable_process(app):
+    rng = np.random.default_rng(3)
+    T = 300.0
+    t = np.sort(T * np.sqrt(rng.uniform(0, 1, 600)))                       # a Poisson process with a linearly increasing rate
+    out = post(app, "fit", {"source": "user_file", "events": {"times": t.tolist(), "types": [0] * 600, "T": T}, "std_errors": False})
+    st = out["stability"]
+    assert st["constraint_binding"] is True and st["stationarity_supported"] is False and "not stationary" in st["non_stationarity_warning"]
+    assert st["unconstrained"]["unconstrained_branching_ratio"] > 0.99 and st["unconstrained"]["loglik_cost_of_constraint"] >= 0
+    ok = post(app, "fit", {"scenario": HAWKES, "std_errors": False})
+    assert ok["stability"]["constraint_binding"] is False and ok["stability"]["stationarity_supported"] is True
+
+
+def hk_params_state():
+    from src.microstructure import hawkes as hk
+
+    return hk.HawkesParams(np.array([[0.4], [0.6]]), np.array([[[0.15]], [[0.5]]]), 6.0)
+
+
+def hk_cov(T, period):
+    from src.microstructure import hawkes as hk
+
+    edges = np.r_[np.arange(0.0, T, period), T]
+    return hk.make_covariates(T, edges, np.arange(len(edges) - 1) % 2)

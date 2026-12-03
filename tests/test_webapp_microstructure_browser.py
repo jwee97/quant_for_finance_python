@@ -144,3 +144,37 @@ def test_the_precomputed_studies_view_is_labelled_synthetic_and_shows_the_spurio
     text = _run(pg, "Precomputed SYNTHETIC studies")
     assert "Plain multivariate Hawkes" in text and "market making" in text and "execution timing" in text and not pg.problems, pg.problems
     pg.close()
+
+
+def test_the_state_dependent_model_can_be_simulated_and_fitted_from_the_controls(browser, live):  # noqa: F811
+    pg = _open(browser, live)
+    pg.select_option(f"{CARD} select[data-key=D]", "1")
+    pg.fill(f"{CARD} input[data-key=T]", "400")
+    pg.fill(f"{CARD} input[data-key=self]", "0.15")
+    pg.fill(f"{CARD} input[data-key=statePeriod]", "20")
+    pg.fill(f"{CARD} input[data-key=stateScale]", "3.5")
+    pg.check(f"{CARD} input[data-key=useState]")
+    text = _run(pg, "State-dependent fit")
+    assert "2 regimes" in text and "branching ratio by regime" in text
+    assert not pg.problems, pg.problems
+    pg.uncheck(f"{CARD} input[data-key=useState]")
+    pg.fill(f"{CARD} input[data-key=statePeriod]", "0")
+    text = _run(pg, "Branching ratio")
+    assert "State-dependent fit" not in text
+    pg.close()
+
+
+def test_user_events_with_a_regime_path_are_fitted_state_dependently(browser, live):  # noqa: F811
+    from src.microstructure import hawkes as hk2
+
+    cov = hk2.make_covariates(200.0, np.r_[np.arange(0.0, 200.0, 20.0), 200.0], np.arange(10) % 2)
+    ev = hs.simulate_cluster(hk2.HawkesParams(np.array([[0.4], [0.6]]), np.array([[[0.15]], [[0.5]]]), 6.0), 200.0, seed=2, cov=cov)
+    pg = _open(browser, live)
+    pg.select_option(f"{CARD} select[data-key=source]", "user_file")
+    pg.fill(f"{CARD} textarea[data-key=csv]", "\n".join(f"{t:.6f},a" for t in ev.times[0]))
+    pg.fill(f"{CARD} input[data-key=T]", "200")
+    pg.fill(f"{CARD} textarea[data-key=statecsv]", "\n".join(f"{20 * k},{k % 2}" for k in range(10)))
+    pg.check(f"{CARD} input[data-key=useState]")
+    text = _run(pg, "State-dependent fit")
+    assert "Events supplied by you" in text
+    pg.close()

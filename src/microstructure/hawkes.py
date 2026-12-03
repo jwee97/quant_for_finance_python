@@ -292,11 +292,14 @@ def kernel_integral(p: HawkesParams) -> np.ndarray:
     return 1.0 - (p.c / (p.H + p.c)) ** (p.eta - 1.0)
 
 
-def branching_matrix(p: HawkesParams, data: EventData | None = None, state: int | None = None, occupancy: np.ndarray | None = None) -> np.ndarray:
+def branching_matrix(p: HawkesParams, data: EventData | None = None, state: int | None = None, occupancy: np.ndarray | None = None, mean_weights=None) -> np.ndarray:
     """Kernel-integral matrix ``Phi_ij = alpha_ij E[w_j] G(H)``: for state ``z`` its own ``alpha[z]``; ``state=None`` uses the ``occupancy``-weighted average of the states (uniform if not given).
-    ``E[w_j]`` is the sample mean of the mark weights of type ``j`` (1 when unmarked)."""
+    ``E[w_j]`` is the sample mean of the mark weights of type ``j`` (1 when unmarked); ``mean_weights`` (D values) overrides it with the *theoretical* mean weight of the mark distribution, which is what a
+    simulated scenario with known marks needs (``data`` is then not used for it)."""
     ew = np.ones(p.D)
-    if data is not None and data.marks is not None:
+    if mean_weights is not None:
+        ew = np.asarray(mean_weights, float).reshape(p.D)
+    elif data is not None and data.marks is not None:
         ew = np.array([float(w.mean()) if len(w) else 1.0 for w, _ in mark_weights(data, p)])
     if state is not None:
         a = p.alpha[state]
@@ -310,16 +313,16 @@ def spectral_radius(M: np.ndarray) -> float:
     return float(np.max(np.abs(np.linalg.eigvals(np.atleast_2d(M)))))
 
 
-def stability_report(p: HawkesParams, data: EventData | None = None, cov: Covariates | None = None, margin: float = 0.05) -> dict:
+def stability_report(p: HawkesParams, data: EventData | None = None, cov: Covariates | None = None, margin: float = 0.05, mean_weights=None) -> dict:
     """Branching ratio (spectral radius of Phi), per-state radii, the verdict, the implied stationary mean intensity ``(I - Phi)^{-1} mu`` and the distance to criticality.
 
     For a single state the process is stationary iff the radius is below 1; for several states the occupancy-weighted matrix is reported with each state's radius: a switching system can be unstable
     even if each radius is below 1 (and stable if one is above), so the verdict is only a screen.  ``margin`` flags near-criticality (radius above ``1 - margin``), where estimates are fragile and the
     sampling variability of the radius is large."""
     occ = cov.occupancy() if cov is not None and cov.Z == p.Z else np.full(p.Z, 1.0 / p.Z)
-    Phi = branching_matrix(p, data, None, occ)
+    Phi = branching_matrix(p, data, None, occ, mean_weights)
     rho = spectral_radius(Phi)
-    per_state = [spectral_radius(branching_matrix(p, data, z)) for z in range(p.Z)]
+    per_state = [spectral_radius(branching_matrix(p, data, z, None, mean_weights)) for z in range(p.Z)]
     base = np.tensordot(occ, p.mu, axes=(0, 0))
     out = {"branching_ratio": rho, "per_state_branching_ratio": per_state, "occupancy": occ.tolist(), "stable": bool(rho < 1.0 and max(per_state) < 1.0 + 1e-12),
            "near_critical": bool(rho > 1.0 - margin), "kernel_integral_matrix": Phi.tolist(), "mean_baseline": base.tolist(), "distance_to_criticality": 1.0 - rho,
@@ -949,7 +952,9 @@ def fit_mle(data: EventData, kernel: str = "exp", cov: Covariates | None = None,
     st = stability_report(p, data, cov)
     converged = bool(res.success)
     msg = str(res.message)
+    binding = None
     if max_branching is not None and st["branching_ratio"] > max_branching:
+        binding = {"unconstrained_branching_ratio": st["branching_ratio"], "unconstrained_loglik": float(ll), "limit": float(max_branching)}
         notes.append(f"unconstrained branching ratio {st['branching_ratio']:.4f} exceeds {max_branching}: refitted under the stability constraint")
 
         def fg2(th):
@@ -963,11 +968,20 @@ def fit_mle(data: EventData, kernel: str = "exp", cov: Covariates | None = None,
         if cons(r2.x) >= -1e-6:
             p, ll, converged, msg = p2, -r2.fun, bool(r2.success), str(r2.message)
             st = stability_report(p, data, cov)
+            binding["loglik_cost_of_constraint"] = float(binding["unconstrained_loglik"] - ll)
         else:
             notes.append("the constrained refit did not reach a feasible point; the unconstrained estimate is returned and flagged unstable")
     n = int(sum(int((t >= t_start).sum()) for t in data.times))
     k = lay.size
     ll_final = loglik(data, p, cov, t_start)
+    st["constraint_binding"] = binding is not None
+    st["stationarity_supported"] = binding is None
+    if binding is not None:
+        st["unconstrained"] = binding
+        st["non_stationarity_warning"] = (f"the stationarity constraint binds: the unconstrained maximum has branching ratio {binding['unconstrained_branching_ratio']:.3f} (limit {binding['limit']:g}); the reported parameters are the best "
+                                          "STABLE ones, not what the data prefer. A branching ratio at or above 1 usually means the data are not stationary (a trend or regime shift in the event rate, or a missing baseline "
+                                          "factor), not that the process is critical. Do not read 'stable' as evidence of stationarity.")
+        st["notes"] = list(st.get("notes", [])) + [st["non_stationarity_warning"]]
     fit = HawkesFit(p, ll_final, n, k, 2 * k - 2 * ll_final, k * math.log(max(n, 1)) - 2 * ll_final, converged, msg, st, t_start, None, None, notes)
     if std_errors:
         fit.standard_errors = _standard_errors(data, p, cov, t_start, lay)

@@ -223,9 +223,14 @@ def simulate_cluster(p: HawkesParams, T: float, seed: int = 0, cov: Covariates |
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------------- Cox processes
-def _poisson_on_grid(rng, lam: np.ndarray, edges: np.ndarray) -> list:
-    """Exact Poisson events given a piecewise-constant intensity ``lam`` (P x D) on ``edges``."""
+def _poisson_on_grid(rng, lam: np.ndarray, edges: np.ndarray, max_events: int | None = None) -> list:
+    """Exact Poisson events given a piecewise-constant intensity ``lam`` (P x D) on ``edges``.  The expected total is checked against ``max_events`` BEFORE any draw (a huge rate would otherwise ask the
+    allocator for terabytes)."""
     d = np.diff(edges)
+    if not np.all(np.isfinite(lam)):
+        raise SimulationError("the intensity overflowed: the factor loadings are too large for the factor's range")
+    if max_events is not None and float((lam * d[:, None]).sum()) > max_events:
+        raise SimulationError(f"the expected number of events ({float((lam * d[:, None]).sum()):.3g}) exceeds {max_events}")
     out = []
     for i in range(lam.shape[1]):
         cnt = rng.poisson(lam[:, i] * d)
@@ -235,7 +240,7 @@ def _poisson_on_grid(rng, lam: np.ndarray, edges: np.ndarray) -> list:
     return out
 
 
-def simulate_cox_loggaussian(T: float, mu, loadings, sd: float = 0.7, theta: float = 1.0, dt: float | None = None, seed: int = 0, names=None, marks=None) -> tuple:
+def simulate_cox_loggaussian(T: float, mu, loadings, sd: float = 0.7, theta: float = 1.0, dt: float | None = None, seed: int = 0, names=None, marks=None, max_events: int | None = None) -> tuple:
     """Log-Gaussian Cox process with a **common** Ornstein-Uhlenbeck factor: ``lambda_i(t) = mu_i exp(kappa_i x(t) - kappa_i^2 sd^2 / 2)`` with ``dx = -theta x dt + sd sqrt(2 theta) dW`` (stationary variance
     ``sd^2``; exact discretisation on the grid), so ``E lambda_i = mu_i``.  Returns ``(EventData, Covariates, info)``; the covariates carry ``x`` (so a fit with ``kappa`` free recovers ``kappa_i`` and a baseline
     ``mu_i exp(-kappa_i^2 sd^2/2)``; ``info`` has the true values)."""
@@ -253,13 +258,14 @@ def simulate_cox_loggaussian(T: float, mu, loadings, sd: float = 0.7, theta: flo
     eps = rng.standard_normal(n)
     for k in range(1, n):
         x[k] = rho * x[k - 1] + sd * math.sqrt(1 - rho ** 2) * eps[k]
-    lam = mu[None, :] * np.exp(np.outer(x, kap) - 0.5 * kap[None, :] ** 2 * sd ** 2)
-    ev = EventData(_poisson_on_grid(rng, lam, edges), T, None, names, "simulated")
+    with np.errstate(over="ignore"):
+        lam = mu[None, :] * np.exp(np.outer(x, kap) - 0.5 * kap[None, :] ** 2 * sd ** 2)
+    ev = EventData(_poisson_on_grid(rng, lam, edges, max_events), T, None, names, "simulated")
     cov = Covariates(edges, np.zeros(n, int), x[:, None])
     return ev, cov, {"mu": mu.tolist(), "kappa": kap.tolist(), "baseline_for_fit": (mu * np.exp(-0.5 * kap ** 2 * sd ** 2)).tolist(), "sd": sd, "theta": theta, "dt": T / n, "kind": "log-Gaussian Cox, OU factor"}
 
 
-def simulate_cox_shotnoise(T: float, mu, loadings, shock_rate: float = 0.5, decay: float = 2.0, jump_mean: float = 1.0, dt: float | None = None, seed: int = 0, names=None) -> tuple:
+def simulate_cox_shotnoise(T: float, mu, loadings, shock_rate: float = 0.5, decay: float = 2.0, jump_mean: float = 1.0, dt: float | None = None, seed: int = 0, names=None, max_events: int | None = None) -> tuple:
     """Shot-noise Cox process: the log-intensity is driven by ``x(t) = sum_k h_k e^{-decay (t - tau_k)}`` (Poisson shocks at rate ``shock_rate``, ``Exp(jump_mean)`` sizes): ``lambda_i = mu_i exp(kappa_i x) / c_i``
     with ``c_i`` the time average of ``exp(kappa_i x)`` over the realised path (so the average intensity is ``mu_i``).  The factor is evaluated at piece midpoints.  Returns ``(EventData, Covariates, info)``."""
     rng = np.random.default_rng(seed)
@@ -276,9 +282,12 @@ def simulate_cox_shotnoise(T: float, mu, loadings, shock_rate: float = 0.5, deca
     for a, b in zip(tau, h):
         m = mid >= a
         x[m] += b * np.exp(-decay * (mid[m] - a))
-    norm = np.exp(np.outer(x, kap)).mean(axis=0)
-    lam = mu[None, :] * np.exp(np.outer(x, kap)) / norm[None, :]
-    ev = EventData(_poisson_on_grid(rng, lam, edges), T, None, names, "simulated")
+    expo = np.outer(x, kap)
+    if np.max(expo) > 600:
+        raise SimulationError("the factor loadings are too large for the shot-noise factor's range (the intensity would overflow)")
+    norm = np.exp(expo).mean(axis=0)
+    lam = mu[None, :] * np.exp(expo) / norm[None, :]
+    ev = EventData(_poisson_on_grid(rng, lam, edges, max_events), T, None, names, "simulated")
     cov = Covariates(edges, np.zeros(n, int), x[:, None])
     return ev, cov, {"mu": mu.tolist(), "kappa": kap.tolist(), "baseline_for_fit": (mu / norm).tolist(), "kind": "shot-noise Cox", "n_shocks": int(k), "dt": T / n}
 
@@ -374,11 +383,18 @@ def simulate_book_events(T: float, seed: int = 0, alpha=None, mu_limit: float = 
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------------- theory
-def theory_mean_intensity(p: HawkesParams, data: EventData | None = None) -> np.ndarray:
-    """Stationary mean intensity ``(I - Phi)^{-1} mu`` (single state, no factor)."""
-    if p.Z != 1 or p.K:
-        raise ValueError("closed form for one state and no factor")
-    Phi = branching_matrix(p, data)
+def theory_mean_intensity(p: HawkesParams, data: EventData | None = None, mean_weights=None, occupancy=None) -> np.ndarray:
+    """Stationary mean intensity ``(I - Phi)^{-1} mu`` (no factor).  Several states: the occupancy-weighted ``Phi`` and ``mu`` (exact when the state changes slowly relative to the kernel memory, an approximation
+    otherwise).  ``mean_weights`` is the theoretical mean mark weight per type (marked scenarios)."""
+    if p.K:
+        raise ValueError("closed form for no factor")
+    if p.Z != 1:
+        occ = np.full(p.Z, 1.0 / p.Z) if occupancy is None else np.asarray(occupancy, float)
+        Phi = branching_matrix(p, data, None, occ, mean_weights)
+        if spectral_radius(Phi) >= 1:
+            raise ValueError("branching ratio >= 1: no stationary intensity")
+        return np.linalg.solve(np.eye(p.D) - Phi, np.tensordot(occ, p.mu, axes=(0, 0)))
+    Phi = branching_matrix(p, data, None, None, mean_weights)
     if spectral_radius(Phi) >= 1:
         raise ValueError("branching ratio >= 1: no stationary intensity")
     return np.linalg.solve(np.eye(p.D) - Phi, p.mu[0])
