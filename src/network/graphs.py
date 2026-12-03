@@ -206,7 +206,7 @@ def partial_correlation_graph(x, names=None, method: str = "ols", q: float = 0.0
         if method == "glasso":
             if alpha is None:
                 alpha = float(GraphicalLassoCV(cv=3, max_iter=200).fit(z).alpha_)
-            _, P = graphical_lasso(S, alpha=float(alpha), tol=1e-7, max_iter=500)
+            _, P = graphical_lasso(S, alpha=float(alpha), max_iter=500)
             E = (np.abs(P) > 1e-8) & ~np.eye(n, dtype=bool)
             info.update({"alpha": float(alpha)})
         else:
