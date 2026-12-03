@@ -45,6 +45,16 @@ def test_a_huge_observation_does_not_break_the_gaussian_known_variance_recursion
     assert out.map_run_length[40] >= 1                                                                   # the outlier is treated as a changepoint candidate, not as NaN
 
 
+@pytest.mark.parametrize("big", [1e8, 1e50, 1e150, 1e200])
+def test_gaussian_run_length_rows_stay_normalised_at_a_huge_outlier_and_agree_with_the_ordinary_recursion_otherwise(big):
+    x = np.random.default_rng(16).normal(0, 1, 100)
+    ref = rb.bocpd_online(x, "gaussian", rb.ConstantHazard(100.0), burn_in=30, keep="full")
+    x[60] = big
+    out = rb.bocpd_online(x, "gaussian", rb.ConstantHazard(100.0), burn_in=30, keep="full")
+    assert np.allclose(out.run_length_posterior.sum(1), 1.0, atol=1e-9) and np.isfinite(out.log_pred).all()
+    np.testing.assert_allclose(out.run_length_posterior[:29], ref.run_length_posterior[:29], atol=1e-12)               # rows before the outlier are untouched
+
+
 def test_the_gaussian_bic_counts_a_mean_and_a_variance_per_segment_plus_the_break_dates():
     rng = np.random.default_rng(32)
     y = np.concatenate([rng.normal(0, 1, 70), rng.normal(0, 3, 70)])

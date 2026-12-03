@@ -109,7 +109,7 @@
   };
 
   /* ------------------------------------------------------------------ chart helpers */
-  const badge = (card, kind) => { const b = h("span", "ev " + (kind === "filtered" ? "wf" : "is"), card._extra || card, kind === "filtered" ? "Filtered (real-time)" : kind === "smoothed" ? "Smoothed (retrospective)" : kind === "simulated" ? "Synthetic" : kind); b.dataset.role = "kind-" + kind; };
+  const badge = (card, kind) => { const b = h("span", "ev " + (kind === "filtered" ? "wf" : "is"), card._extra || card, kind === "filtered" ? "Filtered (real-time)" : kind === "filtered_partial" ? "Filtered: real-time only from the out-of-sample start" : kind === "filtered_insample" ? "Filtered with parameters fitted on the whole series (not real-time)" : kind === "smoothed" ? "Smoothed (retrospective)" : kind === "simulated" ? "Synthetic" : kind); b.dataset.role = "kind-" + kind; };
   const sampleIdx = (n, k = 60) => Array.from({ length: n }, (_, i) => i).filter((i) => i % Math.max(1, Math.ceil(n / k)) === 0);
   function lineCard(out, title, sub, r, series, o = {}) {
     const n = (series[0].values || []).length, dates = r.dates && r.dates.length === n ? r.dates : null, xs = dates ? null : (r.index && r.index.length === n ? r.index : Array.from({ length: n }, (_, i) => i));
@@ -152,12 +152,19 @@
     if (r.hazard_learning) { const L = r.hazard_learning; h("p", "hint", out, L.note); simpleTable(out, [{ label: "Hazard", get: (x) => x.n }, { label: "Log marginal likelihood", num: true, get: (x) => num(x.l, 2) }, { label: "Weight at the end", num: true, get: (x) => num(x.w, 3) }], L.grid.map((g, i) => ({ n: g.family === "constant" ? `mean run ${g.mean_run_length}` : `Weibull shape ${g.shape}, scale ${g.scale}`, l: L.log_marginal[i], w: L.weights_final[i] }))).dataset.role = "rb-hazard-table"; }
   }
 
+  /* The filtered line is split where the model stops seeing its own future: rows inside the fitting window were filtered with parameters fitted on them (not real-time); the rest are real-time. */
+  function filteredSeries(f, values, r, colors) {
+    if (f.realtime_from === null || f.realtime_from === undefined) return [{ name: "Filtered, parameters fitted on the whole series (not real-time)", color: colors[0], values }];
+    const cut = Math.ceil(f.realtime_from / (r.stride || 1));
+    return [{ name: "Filtered, inside the fitting window (not real-time)", color: colors[2], values: values.map((v, i) => (i <= cut ? v : null)) }, { name: "Filtered (real-time)", color: colors[0], values: values.map((v, i) => (i >= cut ? v : null)) }];
+  }
+
   function probCharts(out, r) {
     const names = r.names, colors = [css("--s1"), css("--s2"), css("--s4")], hi = names.length - 1, f = r.filtered, s = r.smoothed;
     const col = (m, k) => m.map((p) => p[k]);
     const note = f.parameters === "estimated_full_sample" ? "The filter is causal but its parameters were fitted on the whole series: not tradeable as it stands. Fit on the first part to get real-time rows." : `Parameters fitted on rows 0 to ${r.fit_window.last}; rows from ${r.fit_window.out_of_sample_from} are out of sample.`;
     lineCard(out, `Probability of ${names[hi]}: filtered against smoothed`, `${note} The smoothed line uses later days and cannot be traded on; where they disagree the filtered line is what was knowable.`, r,
-      [{ name: "Filtered (real-time)", color: colors[0], values: col(f.probabilities, hi) }, { name: "Smoothed (retrospective, not tradeable)", color: colors[1], dash: true, values: col(s.probabilities, hi) }], { ylim: [0, 1], yFormat: (v) => pct(v), kind: "filtered", regions: r.fit_window.out_of_sample_from ? [{ from: r.dates ? r.dates[Math.min(r.dates.length - 1, Math.floor(r.fit_window.out_of_sample_from / r.stride))] : Math.floor(r.fit_window.out_of_sample_from / r.stride), to: r.dates ? r.dates[r.dates.length - 1] : r.series.length - 1, name: "out of sample" }] : [] }).dataset.role = "rb-filtered-smoothed";
+      filteredSeries(f, col(f.probabilities, hi), r, colors).concat([{ name: "Smoothed (retrospective, not tradeable)", color: colors[1], dash: true, values: col(s.probabilities, hi) }]), { ylim: [0, 1], yFormat: (v) => pct(v), kind: f.realtime_from === null ? "filtered_insample" : "filtered_partial", regions: r.fit_window.out_of_sample_from ? [{ from: r.dates ? r.dates[Math.min(r.dates.length - 1, Math.floor(r.fit_window.out_of_sample_from / r.stride))] : Math.floor(r.fit_window.out_of_sample_from / r.stride), to: r.dates ? r.dates[r.dates.length - 1] : r.series.length - 1, name: "out of sample" }] : [] }).dataset.role = "rb-filtered-smoothed";
     lineCard(out, "Regime uncertainty and probability of a change (filtered)", "Normalised entropy of the filtered regime probabilities (0 = certain, 1 = indifferent) and the probability that the regime changed today, given data up to today.", r,
       [{ name: "Entropy (normalised)", color: css("--s1"), values: f.entropy }, { name: "P(regime changed today)", color: css("--s2"), values: f.p_change }], { ylim: [0, 1], yFormat: (v) => pct(v), kind: "filtered" }).dataset.role = "rb-uncertainty";
   }

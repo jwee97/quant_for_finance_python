@@ -259,7 +259,7 @@ def test_hmm_payload_labels_filtered_and_smoothed_and_marks_full_sample_fits_not
     oos = post(app, "hmm", {"values": v, "model": "hmm", "fit_fraction": 0.5})
     assert full["filtered"]["probability_kind"] == "filtered" and full["smoothed"]["probability_kind"] == "smoothed"
     assert full["filtered"]["realtime"] is False and full["filtered"]["parameters"] == "estimated_full_sample" and "not tradable" in full["filtered"]["note"]
-    assert oos["filtered"]["realtime"] is True and oos["filtered"]["parameters"] == "estimated_before" and oos["fit_window"]["out_of_sample_from"] == 200
+    assert oos["filtered"]["realtime"] is False and oos["filtered"]["realtime_from"] == 200 and oos["filtered"]["parameters"] == "estimated_before"   # round 2: path-level realtime is False (only rows from realtime_from are real-time) and oos["fit_window"]["out_of_sample_from"] == 200
     assert oos["smoothed"]["realtime"] is False
     assert abs(sum(oos["filtered"]["probabilities"][-1]) - 1) < 1e-9 and abs(sum(oos["smoothed"]["probabilities"][-1]) - 1) < 1e-9
 
