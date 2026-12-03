@@ -1,0 +1,613 @@
+[
+ {
+  "section": "S09",
+  "match": "^Bayesian online changepoint detection",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "Run-length posterior (every row, incl. log evidence, E[r], MAP) equals my own brute-force enumeration of all 2^t end/continue patterns with closed-form segment marginal likelihoods, for Student-t (new NIG prior), Gaussian-known-variance and constant, Weibull(2,4), Weibull(0.6,9), tabulated hazards, to 1e-10; prefix rows equal enumeration of their own prefix; output up to t bit-identical when the future is rewritten (and the prior depends only on the burn-in); API rows before t unchanged under future rewriting for all four hazards; pruned alarm statistic within 0.02. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "Gaussian-known-variance model overflows beyond |x| ~ 1e154 and the run-length posterior becomes NaN for ever (Student-t survives). With a constant hazard P(r=0) is the hazard (documented). Default alarm rule P(run<=5)>=0.5 has low power for subtle changes (a 0.95-correlation break is visible in E[run length] but never alarms). Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Multivariate changepoint detection",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1, RG15",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "d=3 NIW multivariate-t BOCPD equals my own enumeration (closed-form NIW marginal, multigammaln) with constant and Weibull hazards to 1e-9; predictive equals scipy.stats.multivariate_t for run lengths 0, 3, 7; 1-D NIW equals NIG to 1e-12; API rejects 9 malformed matrices with ApiError; a correlation-only change drops E[run length] from >60 to <40 and ends at MAP run length ~100. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "Alarm rule has low power for covariance-only changes (see BOCPD row). Only a matrix or 2-6 offline tickers are accepted; a 400-digit integer inside the matrix gives HTTP 500. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Student-t predictive models",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1, RG15",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Predictive log density equals scipy.stats.t(df=2a_n, loc=mu_n, scale^2=b_n(k_n+1)/(a_n k_n)) for every run length (1e-10); product of sequential predictives equals the closed-form NIG marginal likelihood (1e-12) and a direct numerical double integral over (mu, sigma^2) (2e-3 in log); multivariate-t equals scipy multivariate_t; an outlier of 1e8 is handled without NaN. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "The predictives assume iid observations within a run (no autocorrelation). Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Hidden semi-Markov models",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG3",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Filter, smoother, P(new segment) and log-likelihood equal my own enumeration of all segmentations (K=2,3; D=3..5; T=7..9; first segment from day 1, last segment carrying the survival mass) to 1e-10; geometric durations with D>=T reproduce the HMM likelihood and filter to 1e-9; EM log-likelihood non-decreasing; filtered output causal under future rewriting, smoothed not; API hsmm filtered rows before t unchanged when days beyond the fit window are rewritten. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "No Viterbi decoding exists in the module (none was claimed). Durations are lumped at D (mean is a lower bound, stated). Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Sticky HMMs",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG2, RG4",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "forward-backward (filtered, smoothed, pairwise xi, P(change)) equals my own enumeration of all K^T paths (K=2,3, T up to 11) to 1e-10; reported fit log-likelihood equals my own plain-space forward recursion to 1e-6; penalised EM objective monotone; larger kappa raises self-transition (kappa=200 gives stay>0.97); extreme emissions (+-1000) do not underflow; filtered rows unchanged by rewriting the future, smoothed rows change. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "Finite-state sticky prior only (infinite HDP not implemented, stated). A constant series yields a degenerate fit (sigma 1e-9) that the API returns without a warning although `is_degenerate` exists. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Time-varying transition probabilities",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Filtered probabilities and log-likelihood equal my own enumeration with A_t = softmax(theta . [1, z_{t-1}]) (T=9) to 1e-10; rewriting Z[t:], and X after t, leaves filtered rows <= t bit-identical; the fitted stay probability correlates < -0.7 with the covariate that drives it in the simulation (true sign); API tvtp rows before t unchanged by rewriting days beyond the fit window. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "API covariate is the 20-day trailing std filled with bfill: the first 4 values are the std of observations 0-4 (transitions into days 1-4 see x_4). This is inside the fitting window so it does not affect out-of-sample rows, but it is strictly a 4-day look-ahead. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Hierarchical Bayesian regimes",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG4",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Forward-filtering backward-sampling path frequencies (40,000 draws, 32 paths) match my own exact posterior within 5 se; with L=1 the Gibbs draws of mu and sigma^2 pass KS tests against the analytic NIG marginals (Student-t / inverse-gamma); outputs labelled smoothed; validation errors raise ValueError; API labels smoothed and caps T<=500. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "The table-count and sticky-override steps agree with the weak-limit sampler as I read it (Fox et al. 2011) but were not compared with the paper's text or numbers; hyperparameters fixed. probability_by_variance_rank rows can sum to < 1 (days in states with < 3% occupancy are excluded). UI default burn=100 makes any iteration count <= 100 an error. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime uncertainty estimation",
+  "files": [
+   "src/models/regime_policy.py",
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regime_policy.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Entropy, normalised entropy, margin, effective regimes equal scipy.stats.entropy / direct sorting (1e-12); uniform gives 1, certain gives 0, K=1 safe; API payload carries filtered entropy and uncertain share; policy haircut formula exact. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "Descriptive only: no calibration claim beyond the synthetic calibration study. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime duration modelling",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG3, RG15",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "Kaplan-Meier survival with right censoring equals statsmodels SurvfuncRight and my own product-limit calculation at every grid point (1e-12); censored geometric MLE equals the closed form n_ev/(n_ev+sum(d-1)); censored discrete-Weibull MLE log-likelihood >= best of a 36x36 grid and equals my recomputation; HSMM duration pmf/survival/hazard sane. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "First spell dropped as left-censored; labels from filtered paths flicker (causal) and from smoothed paths are retrospective (labelled). Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime-conditioned covariance",
+  "files": [
+   "src/models/regime_policy.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_policy.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Mixture covariance equals the law of total covariance (1e-12) and a 400,000-draw simulated mixture (0.05); PSD; one-hot limit exact; asymmetric/indefinite inputs refused; weighted moments equal numpy aweights covariance and n_eff; refused for smoothed or full-sample-parameter paths; policy API returns the annualised mixture volatility. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "Regime covariances in the API come from the 2-state HMM fitted on the first half only. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime-dependent risk budgets",
+  "files": [
+   "src/models/regime_policy.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_policy.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "risk_scale formulas (expected, conservative, entropy haircut, bounds), blend_risk_budgets, volatility_target_scale and execution_urgency monotonicity/bounds reproduced independently; each refuses smoothed and full-sample paths with LookAheadError; value at date t unchanged when later probabilities are rewritten; policy endpoint labelled filtered/recommendation with the no-profit-claim text; browser policy mode runs without console errors. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "Rule-based heuristics; no profit improvement is claimed or estimated (stated). conservative mode with a threshold above every probability raises numpy's 'zero-size array' ValueError (cosmetic; not exposed by the API). No allocator wiring. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Hazard function estimation",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/models/regime_sim.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Learned-hazard log marginal likelihoods equal my enumeration evidence for 3 hazards (1e-9); weights at t use data to t only (bit-identical under future rewriting); API change_probability/short_run_mass/expected_run_length before t unchanged under future rewriting. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "DEFECT (low/medium): with a learned hazard the API's map_run_length (and log_marginal_likelihood, pruned_mass, heat map) come from the hazard that is best on the WHOLE sample; the reply is labelled probability_kind='filtered' and only the heat map is flagged hindsight. Rewriting the future moved map_run_length at earlier dates by up to 75 days (strict xfail test_learned_hazard_map_run_length_is_filtered). Docs say the API reproduces the simulation numbers: true only with seed 0 for detection/calibration (46/75 detected, precision 0.574, recall 0.604); the API default seed 2026 gives 41/75, precision 0.507, recall 0.526. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Switching state-space models",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG8, RG9",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "K=1 equals my Kalman filter (1e-9) for gpb1/gpb2/imm; first observation exact for all methods and first two for GPB2 against my own K^t-component exact filter; memoryless regimes equal the HMM filter; approximations within 0.1/0.15 of the exact probabilities and 2 nats of the exact log-likelihood on a T=9 series; causal under future rewriting. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "DEFECT (medium, look-ahead in the API): /switching scales q, r, the prior variance and the initial mean by the variance and first value of the WHOLE series, so filtered high-state probabilities before t change when later data change (strict xfail test_smc_and_switching_filtered_rows_do_not_depend_on_later_data_through_parameters[switching]); the reply is labelled filtered with no parameter caveat. The library itself is correct. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Particle filtering",
+  "files": [
+   "src/models/regime_smc.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG5, RG6, RG7",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_regime_smc.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "Bootstrap/auxiliary filters with systematic/stratified/residual/multinomial resampling match my exact Kalman log-likelihood and mean within MC error (12 seeds x N=4000), a 2-D linear Gaussian (24 seeds x N=20000), the exact HMM filter (regime probs < 0.03, loglik < 0.5) and my own quadrature grid filter for stochastic volatility; likelihood estimate unbiased on the natural scale (1500 runs, N=30, both methods); RMSE slope vs N in (-0.8,-0.3); resampling schemes unbiased with |count - Nw| < 1; same-seed outputs up to t bit-identical when the future is rewritten. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "DEFECT (medium, look-ahead in the API): /smc sets the log-volatility level mu = log(var(y)) over the whole series, so regime probabilities and volatility at t depend on later data (strict xfail ...[smc]); labelled filtered without caveat. DEFECT (low/medium): a finite |y| > ~1e154 raises OverflowError (HTTP 500). Fixed model parameters (no particle MCMC) as documented. Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Sequential Monte Carlo",
+  "files": [
+   "src/models/regime_smc.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG5, RG6, RG7",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_regime_smc.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Same evidence as Particle filtering: ESS threshold 0/1 never/always resamples; ESS formula; degenerate weights resample correctly; invalid inputs refused; Monte Carlo unbiasedness and Kalman/HMM/grid agreement. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "Inherits the /smc whole-sample parameter look-ahead and the OverflowError on |y| > ~1e154 from the Particle filtering row; no smoother is offered (stated). Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Structural break detection",
+  "files": [
+   "src/models/regime_breaks.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG10, RG11, RG12, RG13, RG15",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_regime_breaks.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "Chow equals the interacted-dummy F test (p=1,2,3, 1e-9); sup-F equals the maximum of my own Chow statistics over the trimmed range, with regressors too; the finite-sample critical value gives 5% size (2500 sims, Wilson) and is pivotal in location/scale; OLS-CUSUM equals statsmodels breaks_cusumolsresid (statistic and p-value, 1e-10); Page CUSUM equals a naive loop and its ARL (483 +- 9 in control, 10.28 +- 0.10 at a 1-sigma shift) matches the classical 465 / 10.4; Bai-Perron dynamic programme equals exhaustive search for ssr (p=1,2) and gaussian cost; BIC for ssr cost equals the textbook formula; my own 6000-grid, 20000-rep asymptotic sup-Wald values 7.26 / 8.80 / 12.31 (10/5/1%) vs the module's default 7.09 / 8.64 / 11.66. python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "DEFECT (medium): a constant series is reported as a highly significant break: sup-F = inf (API reject_5pct true), OLS-CUSUM p ~ 1e-260, Chow ZeroDivisionError (HTTP 500). DEFECT (low): cost='gaussian' BIC penalty is (4m+3) log n although 2(m+1)+m = 3m+2 parameters are documented. The 40,000-rep / 2,000-grid values quoted in the docs (7.06/8.69/12.46) are not reproduced with seed 0 (7.12/8.63/12.32); the Andrews table and LWZ constants remain unverified. Tests are retrospective and iid-Gaussian only (stated). Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Strictly distinguish real-time filtered",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md",
+   "src/models/regime_sim.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_hmm.py",
+   "tests/test_regime_policy.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "RegimePath contract: smoothed paths and estimated_full_sample parameters raise LookAheadError in every policy function (risk_scale, model weights, mixture covariance, blend_alpha, urgency, budgets, volatility target, fit_apply_regime_alpha) and as_of refuses smoothed; frozen dataclass; filtered rows bit-identical under future rewriting in BOCPD, HMM, HSMM, TVTP, switching and particle-filter libraries and in the /bocpd and /hmm payloads; /hmm labels filtered/smoothed side by side and flags full-sample fits not real-time; fit_apply_regime_alpha unchanged by rewriting unknown outcomes; the synthetic smoothing-bias demo reproduces qualitatively (smoothed beats filtered by 0.18-0.36 Sharpe in 13/13 seeds tried). python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='': 508 passed, 29 xfailed (strict xfails pin the defects) in 266 s; python -m pytest tests/test_verify_regimes_browser.py -q -o addopts='': 17 passed (1 unreproduced timing failure in one of 5 runs); author's suites: 148 passed (6 min) + tests/test_webapp_regimes_browser.py 6 passed.",
+  "limitations": "DEFECT (medium): the /smc and /switching endpoints label results probability_kind='filtered' while their parameters are calibrated on the whole series (the contract's 'third trap'); /bocpd with a learned hazard returns hindsight map_run_length under the same label; /hmm marks the whole path realtime=true when fit_fraction<1 although rows inside the fitting window use parameters fitted on later in-sample data (the note says tradable only out of sample). Plain arrays bypass the realtime check by design. The doc's smoothing-bias numbers (0.90/1.19/1.09/0.45, diff 0.29) did not reproduce with any of 13 seeds (closest seed 6: 0.87/1.17/1.09/0.38, diff 0.30). Empirical n/a: every result is synthetic or an offline illustration, no real-data claim. Global input-hardening defects (tests/test_verify_regimes_api.py xfails): a 400-digit integer in values/matrix raises OverflowError (HTTP 500), finite values above ~1e154 give HTTP 500 on bocpd/smc/policy, booleans/numeric strings and non-integral integers are accepted (lenient typing), scale_percent=\"false\" is read as true.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
