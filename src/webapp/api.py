@@ -279,6 +279,8 @@ class App:
 
         from .datalayer_api import DataLayerApi; extra_parts.append(DataLayerApi(self, ml))
 
+        # slot:network
+
         # slot:distributional
 
         # slot:systemic
