@@ -1,0 +1,12 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 60%]
+...............................................                          [100%]
+=============================== warnings summary ===============================
+tests/test_ml_execution_pipeline.py::test_point_in_time_screens_keep_an_illiquid_or_new_asset_out_and_say_how_many_asset_days_they_removed
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+    var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+119 passed, 1 warning in 156.29s (0:02:36)
