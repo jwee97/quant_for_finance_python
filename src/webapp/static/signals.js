@@ -141,7 +141,7 @@
     } catch (e) { S.errors.signals = e.status === 404 ? "The app behind this page does not know this request: it is older than the page. " + Q.RESTART : e.message; }
     S.busy = ""; Q.syncLab(S); await reloadBook(); if (isOpen()) { S.draw(); window.scrollTo({ top: 0 }); }
   };
-  S.draw = () => Q.drawLab(S);
+  S.draw = () => { Q.drawLab(S); if (Q.networkLab) Q.networkLab(Q.$(S.root)); };                // the residual-network card (network_lab.js) sits under the signal book; it mounts once per render
   S.empty = (root) => {
     const c = h("div", "card empty", root);
     if (S.busy) { h("div", "spinner", c).style.margin = "0 auto 12px"; h("h2", "", c, "Reading the signals…"); h("p", "", c, S.busy).dataset.role = "signals-progress"; return; }

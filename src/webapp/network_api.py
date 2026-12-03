@@ -200,6 +200,13 @@ class NetworkApi:
             return Data(pd.DataFrame(x, index=idx, columns=names), None, "user_file", f"your {x.shape[0]} x {x.shape[1]} returns matrix (dates are placeholders: business days from 2000-01-03; only the order matters)")
         raise ApiError("source must be simulated, platform or user")
 
+    @staticmethod
+    def _stub(kind: str, description: str) -> Data:
+        """A data record with no returns, only a provenance label (similarity networks are not built from a return panel)."""
+        part = {"simulated": "simulated", "platform": "platform", "user": "user_file", "none": "simulated"}[kind]
+        d = Data(pd.DataFrame(), None, part, description)
+        return d
+
     def _factors(self, d: Data) -> pd.DataFrame:
         return d.factors if d.factors is not None else cp.market_factor(d.returns)
 
@@ -680,7 +687,7 @@ class NetworkApi:
                 nm = list(tab.index)
                 same = (lab[:, None] == lab[None, :])
                 out["planted_cluster_precision"] = float((g.edges & same).sum() / max(g.edges.sum(), 1))
-            return self._envelope("network_similarity", None, out, [BLOCKED["fundamental_data"]], ["No fundamentals are bundled with the platform: this runs on simulated or supplied data."])
+            return self._envelope("network_similarity", self._stub("simulated" if src == "simulated" else "user", desc), out, [BLOCKED["fundamental_data"]], ["No fundamentals are bundled with the platform: this runs on simulated or supplied data."])
         rel = body.get("relations")
         try:
             if rel is None:
@@ -688,9 +695,9 @@ class NetworkApi:
             frame = pd.DataFrame(rel)
             names = sorted(set(frame["source"]) | set(frame["target"]))
             s = simi.supply_chain_series(frame, names, pd.DatetimeIndex([pd.to_datetime(frame["disclosed_at"]).max()]))
-            return self._envelope("network_similarity", None, {**self._graph_payload(s.graphs[-1]), "kind": "supply_chain", "blocked": False}, ["Relations disclosed on or before the date only."], [])
+            return self._envelope("network_similarity", self._stub("user", "your supply-chain relations"), {**self._graph_payload(s.graphs[-1]), "kind": "supply_chain", "blocked": False}, ["Relations disclosed on or before the date only."], [])
         except simi.DataRequired as error:
-            return self._envelope("network_similarity", None, {"kind": "supply_chain", "blocked": True, "requirement": str(error)}, ["BLOCKED: the data is not on the platform."], ["Supply-chain networks cannot be built from what the platform holds."])
+            return self._envelope("network_similarity", self._stub("none", "no relationship data supplied"), {"kind": "supply_chain", "blocked": True, "requirement": str(error)}, ["BLOCKED: the data is not on the platform."], ["Supply-chain networks cannot be built from what the platform holds."])
         except (KeyError, ValueError, TypeError) as error:
             raise ApiError(f"relations must be a list of {{source, target, disclosed_at, weight?}}: {error}") from None
 
