@@ -177,6 +177,9 @@ def partial_correlation_graph(x, names=None, method: str = "ols", q: float = 0.0
         if t <= n + 3:
             raise GraphError(f"the ols partial correlation needs more rows than assets + 3 (have {t} rows, {n} assets); use ledoit_wolf or glasso")
         S = np.corrcoef(z, rowvar=False)
+        ev = np.linalg.eigvalsh(S)
+        if ev[0] < 1e-8 * ev[-1]:
+            raise GraphError("the window's correlation matrix is (numerically) singular, e.g. residuals after principal components were removed; its inverse is meaningless: use ledoit_wolf or glasso")
         P = np.linalg.inv(S)
         pc = partial_from_precision(P)
         df = t - n

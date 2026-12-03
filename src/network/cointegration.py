@@ -9,7 +9,7 @@ paths share a stochastic trend are cointegrated, their spread is stationary and 
   symmetric in ``(y, x)``; ``cointegration_network`` tests both orientations and Bonferroni-adjusts (``2 min p``).
 * ``johansen_pair``: the Johansen (1991) trace test for a pair through ``statsmodels.tsa.vector_ar.vecm.coint_johansen`` with its tabulated 90 / 95 / 99 % critical values (no p-values, so no FDR: a
   decision at a stated level; Johansen's paper details not re-verified here).
-* ``cointegration_network``: all pairs, FDR (Benjamini-Hochberg or Benjamini-Yekutieli) over the pair p-values. Edge weight ``1 - p``; ``hedge`` is the OLS slope of the better orientation;
+* ``cointegration_network``: all pairs, FDR (Benjamini-Hochberg or Benjamini-Yekutieli) over the pair p-values. Edge weight ``1 - p``; ``hedge`` is the OLS slope of the better orientation (``dependent[i, j]`` says which asset is the dependent one);
   ``half_life`` the half-life of the spread by an AR(1) fit.
 
 Limits: tests on a single window have low power for persistent-but-stationary spreads (half-life long compared with the window) and are size-distorted by structural breaks, near-unit-root alternatives and
@@ -54,8 +54,14 @@ def engle_granger(y, x, trend: str = "c", maxlag: int | None = 0, autolag: str |
         design = np.column_stack([design, np.arange(len(x))])
     coef = np.linalg.lstsq(design, y, rcond=None)[0]
     resid = y - design @ coef
-    adf = adfuller(resid, maxlag=maxlag, regression="n", autolag=autolag, result_object=False)
-    stat, n_used = float(adf[0]), int(adf[3])
+    if maxlag == 0 and autolag is None:                                                     # the plain Dickey-Fuller step (no lagged differences), done directly: identical to statsmodels (tested), ~50x faster
+        u0, du = resid[:-1], np.diff(resid)
+        g = float(u0 @ du / (u0 @ u0))
+        s2 = float(np.sum((du - g * u0) ** 2) / (len(du) - 1))
+        stat, n_used = g / np.sqrt(s2 / float(u0 @ u0)), len(du)
+    else:
+        adf = adfuller(resid, maxlag=maxlag, regression="n", autolag=autolag, result_object=False)
+        stat, n_used = float(adf[0]), int(adf[3])
     p = float(mackinnonp(stat, regression=trend, N=2))
     crit = mackinnoncrit(N=2, regression=trend, nobs=n_used)
     slope = float(coef[1] if trend != "n" else coef[0])
@@ -88,11 +94,13 @@ def cointegration_graph(levels, names=None, q: float = 0.05, fdr: str = "bh", ma
     idx = np.flatnonzero(good)
     iu = [(i, j) for k, i in enumerate(idx) for j in idx[k + 1:]]
     pv, hedge, hl, stat = np.full((N, N), np.nan), np.zeros((N, N)), np.full((N, N), np.nan), np.zeros((N, N))
+    dep = np.full((N, N), -1, int)                                                           # dep[i, j]: the index of the dependent (y) asset in the better orientation
     praw = []
     for i, j in iu:
         r1 = engle_granger(a[:, i], a[:, j], trend, maxlag, autolag)
         r2 = engle_granger(a[:, j], a[:, i], trend, maxlag, autolag)
         best = r1 if r1["p_value"] <= r2["p_value"] else r2
+        dep[i, j] = dep[j, i] = i if r1["p_value"] <= r2["p_value"] else j
         p = min(1.0, 2.0 * min(r1["p_value"], r2["p_value"]))
         praw.append(p)
         pv[i, j] = pv[j, i] = p
@@ -104,7 +112,7 @@ def cointegration_graph(levels, names=None, q: float = 0.05, fdr: str = "bh", ma
     for (i, j), k in zip(iu, keep):
         E[i, j] = E[j, i] = bool(k)
     W = np.where(E, 1.0 - np.nan_to_num(pv, nan=1.0), 0.0)
-    return Graph(E, W, W.copy(), names, "cointegration_engle_granger", float(T), None, pv, {"q": q, "fdr": fdr, "half_life": hl, "hedge": hedge, "statistic": stat, "n_pairs_tested": len(iu),
+    return Graph(E, W, W.copy(), names, "cointegration_engle_granger", float(T), None, pv, {"q": q, "fdr": fdr, "half_life": hl, "hedge": hedge, "dependent": dep, "statistic": stat, "n_pairs_tested": len(iu),
                                                                                               "orientations": "both, Bonferroni x2"})
 
 
