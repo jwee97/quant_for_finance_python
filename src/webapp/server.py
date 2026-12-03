@@ -71,7 +71,7 @@ FILES.update({"covariance_lab.js": JS})
 
 FILES.update({"regime_bayes.js": JS})
 
-# slot:microstructure
+FILES.update({"microstructure.js": JS})
 
 # slot:mathlib
 

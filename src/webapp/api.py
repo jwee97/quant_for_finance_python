@@ -273,7 +273,7 @@ class App:
 
         from .regimes_api import RegimesApi; extra_parts.append(RegimesApi(self, ml))
 
-        # slot:microstructure
+        from .microstructure_api import MicrostructureApi; extra_parts.append(MicrostructureApi(self))
 
         # slot:mathlib
 

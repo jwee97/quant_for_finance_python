@@ -1,0 +1,734 @@
+{
+ "command": "python scripts/run_microstructure_studies.py",
+ "seed": 2026,
+ "seconds": 647.5,
+ "studies": {
+  "spurious_no_excitation": {
+   "label": "simulated",
+   "D": 2,
+   "T": 600.0,
+   "n_rep": 20,
+   "seed": 2026,
+   "true_cross_branching": 0.0,
+   "design": "2 components driven by one common log-Gaussian Cox factor (sd 0.8, mean-reversion 0.7), loadings [1.0, 0.7]; NO excitation of any kind in the data-generating process",
+   "specifications": {
+    "plain": {
+     "mean_offdiag_branching": {
+      "mean": 0.21935720070223996,
+      "sd": 0.03410107468597209
+     },
+     "mean_diag_branching": 0.2370401822300321,
+     "mean_branching_ratio": 0.4739666166991333,
+     "cross_excitation_lr_rejection": {
+      "rate": 1.0,
+      "wilson95": [
+       0.8388698745050667,
+       1.0
+      ],
+      "n": 20
+     },
+     "mean_bic": 2227.272640965815,
+     "converged_fraction": 1.0,
+     "phi_mean": [
+      [
+       0.32916817718770497,
+       0.20181500198185248
+      ],
+      [
+       0.23689939942262747,
+       0.14491218727235916
+      ]
+     ]
+    },
+    "adjusted_oracle": {
+     "mean_offdiag_branching": {
+      "mean": 0.02419294377193536,
+      "sd": 0.031883548130718246
+     },
+     "mean_diag_branching": 0.012245645108602633,
+     "mean_branching_ratio": 0.025647332057416282,
+     "cross_excitation_lr_rejection": {
+      "rate": 0.1,
+      "wilson95": [
+       0.027865893984153206,
+       0.30103820641179335
+      ],
+      "n": 20
+     },
+     "mean_bic": 1882.1788373437278,
+     "converged_fraction": 1.0,
+     "phi_mean": [
+      [
+       0.0135095506227702,
+       0.018378430669040425
+      ],
+      [
+       0.030007456874830297,
+       0.010981739594435068
+      ]
+     ]
+    },
+    "adjusted_proxy": {
+     "mean_offdiag_branching": {
+      "mean": 0.16107677462413802,
+      "sd": 0.03493081921329182
+     },
+     "mean_diag_branching": 0.17158522192125272,
+     "mean_branching_ratio": 0.34491681280741043,
+     "cross_excitation_lr_rejection": {
+      "rate": 1.0,
+      "wilson95": [
+       0.8388698745050667,
+       1.0
+      ],
+      "n": 20
+     },
+     "mean_bic": 2219.9260946032805,
+     "converged_fraction": 1.0,
+     "phi_mean": [
+      [
+       0.24260538098185255,
+       0.14167915228897593
+      ],
+      [
+       0.18047439695930018,
+       0.10056506286065289
+      ]
+     ]
+    }
+   },
+   "cox_benchmark": {
+    "mean_loglik": -911.8154297011454,
+    "mean_bic": 1858.616977903759,
+    "factor_adjusted_hawkes_mean_loglik": -909.6019120205423,
+    "factor_adjusted_hawkes_mean_bic": 1882.1788373437278,
+    "reading": "BIC lower = preferred; with no true excitation the Cox model (factor, no excitation) should be preferred to the factor-adjusted Hawkes model; the plain Hawkes model has no factor"
+   },
+   "poisson_control": {
+    "description": "homogeneous Poisson events (no factor, no excitation) fitted by the plain model",
+    "cross_excitation_lr_rejection": {
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.16113012549493322
+     ],
+     "n": 20
+    },
+    "mean_offdiag_branching": 0.042804835219697815
+   },
+   "notes": [
+    "oracle = the true latent factor path, treated as observed; proxy = causal trailing count rate of an extra stream that responds to the same factor (lags the factor and carries Poisson noise, so removal is partial)",
+    "a latent factor with no observable proxy cannot be separated from excitation by second-order information (Jung and Lee 2026): the adjusted model needs an observable factor",
+    "the LR test's null is on the parameter boundary, so chi-square critical values are conservative for the adjusted specifications; the rejection rate of the plain model is nevertheless far above nominal"
+   ]
+  },
+  "spurious_with_true_edge": {
+   "label": "simulated",
+   "D": 2,
+   "T": 600.0,
+   "n_rep": 12,
+   "seed": 2027,
+   "true_cross_branching": 0.3,
+   "design": "2 components driven by one common log-Gaussian Cox factor (sd 0.8, mean-reversion 0.7), loadings [1.0, 0.7]; plus a true excitation 0 -> 1 of 0.3",
+   "specifications": {
+    "plain": {
+     "mean_offdiag_branching": {
+      "mean": 0.34082621082185055,
+      "sd": 0.03264760835738548
+     },
+     "mean_diag_branching": 0.17100522972280954,
+     "mean_branching_ratio": 0.47523883319539345,
+     "cross_excitation_lr_rejection": {
+      "rate": 1.0,
+      "wilson95": [
+       0.7574992425007574,
+       1.0
+      ],
+      "n": 12
+     },
+     "mean_bic": 2098.2442492114474,
+     "converged_fraction": 1.0,
+     "phi_mean": [
+      [
+       0.2583522733581593,
+       0.1628274901035397
+      ],
+      [
+       0.5188249315401613,
+       0.08365818608745983
+      ]
+     ]
+    },
+    "adjusted_oracle": {
+     "mean_offdiag_branching": {
+      "mean": 0.14647444192411102,
+      "sd": 0.031297553180589695
+     },
+     "mean_diag_branching": 0.013115373498535287,
+     "mean_branching_ratio": 0.04992773104566859,
+     "cross_excitation_lr_rejection": {
+      "rate": 1.0,
+      "wilson95": [
+       0.7574992425007574,
+       1.0
+      ],
+      "n": 12
+     },
+     "mean_bic": 1751.7917834013913,
+     "converged_fraction": 1.0,
+     "phi_mean": [
+      [
+       0.012592073955501484,
+       0.006021771971270312
+      ],
+      [
+       0.2869271118769517,
+       0.013638673041569085
+      ]
+     ]
+    },
+    "adjusted_proxy": {
+     "mean_offdiag_branching": {
+      "mean": 0.29559191127323253,
+      "sd": 0.031051728660431478
+     },
+     "mean_diag_branching": 0.13396654071009256,
+     "mean_branching_ratio": 0.38552165269377675,
+     "cross_excitation_lr_rejection": {
+      "rate": 1.0,
+      "wilson95": [
+       0.7574992425007574,
+       1.0
+      ],
+      "n": 12
+     },
+     "mean_bic": 2091.724690968315,
+     "converged_fraction": 1.0,
+     "phi_mean": [
+      [
+       0.19927715999719886,
+       0.12642608336939534
+      ],
+      [
+       0.4647577391770698,
+       0.0686559214229863
+      ]
+     ]
+    }
+   },
+   "cox_benchmark": {
+    "mean_loglik": -870.8707359351878,
+    "mean_bic": 1777.4977390145878,
+    "factor_adjusted_hawkes_mean_loglik": -843.7152512709046,
+    "factor_adjusted_hawkes_mean_bic": 1751.7917834013913,
+    "reading": "with a true excitation the adjusted Hawkes model should beat the Cox model"
+   },
+   "notes": [
+    "oracle = the true latent factor path, treated as observed; proxy = causal trailing count rate of an extra stream that responds to the same factor (lags the factor and carries Poisson noise, so removal is partial)",
+    "a latent factor with no observable proxy cannot be separated from excitation by second-order information (Jung and Lee 2026): the adjusted model needs an observable factor",
+    "the LR test's null is on the parameter boundary, so chi-square critical values are conservative for the adjusted specifications; the rejection rate of the plain model is nevertheless far above nominal"
+   ]
+  },
+  "spurious_three_components": {
+   "label": "simulated",
+   "D": 3,
+   "T": 600.0,
+   "n_rep": 10,
+   "seed": 2028,
+   "true_cross_branching": 0.0,
+   "design": "3 components driven by one common log-Gaussian Cox factor (sd 0.8, mean-reversion 0.7), loadings [1.0, 0.85, 0.7]; NO excitation of any kind in the data-generating process",
+   "specifications": {
+    "plain": {
+     "mean_offdiag_branching": {
+      "mean": 0.16846456156553083,
+      "sd": 0.02112173155994866
+     },
+     "mean_diag_branching": 0.16519990056441997,
+     "mean_branching_ratio": 0.5157933501328966,
+     "cross_excitation_lr_rejection": {
+      "rate": 1.0,
+      "wilson95": [
+       0.7224598312333834,
+       1.0
+      ],
+      "n": 10
+     },
+     "mean_bic": 3362.3748705434546,
+     "converged_fraction": 1.0,
+     "phi_mean": [
+      [
+       0.24300940275273217,
+       0.20569366424316896,
+       0.15103760010242592
+      ],
+      [
+       0.19677416445283027,
+       0.16084612406749343,
+       0.1115804142808527
+      ],
+      [
+       0.17424298656354983,
+       0.17145853975035727,
+       0.09174417487303431
+      ]
+     ]
+    },
+    "adjusted_oracle": {
+     "mean_offdiag_branching": {
+      "mean": 0.024781360254939783,
+      "sd": 0.0184278329482889
+     },
+     "mean_diag_branching": 0.012489942394754264,
+     "mean_branching_ratio": 0.05384224375223675,
+     "cross_excitation_lr_rejection": {
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.2775401687666166
+      ],
+      "n": 10
+     },
+     "mean_bic": 2920.2781934360196,
+     "converged_fraction": 1.0,
+     "phi_mean": [
+      [
+       0.016694740152545483,
+       0.025566660921099427,
+       0.020912063827867228
+      ],
+      [
+       0.007590762352543409,
+       0.01539355230935598,
+       0.01647072813534718
+      ],
+      [
+       0.01817707552446634,
+       0.05997087076831511,
+       0.0053815347223613325
+      ]
+     ]
+    },
+    "adjusted_proxy": {
+     "mean_offdiag_branching": {
+      "mean": 0.1371149896836072,
+      "sd": 0.01973458368310396
+     },
+     "mean_diag_branching": 0.13190757188626173,
+     "mean_branching_ratio": 0.41804349262668933,
+     "cross_excitation_lr_rejection": {
+      "rate": 1.0,
+      "wilson95": [
+       0.7224598312333834,
+       1.0
+      ],
+      "n": 10
+     },
+     "mean_bic": 3365.418743646193,
+     "converged_fraction": 1.0,
+     "phi_mean": [
+      [
+       0.2002028772780997,
+       0.1690416478973839,
+       0.1204334137621282
+      ],
+      [
+       0.16225129447965086,
+       0.12329800909481017,
+       0.08648910709003974
+      ],
+      [
+       0.1415981537602193,
+       0.14287632111222104,
+       0.07222182928587537
+      ]
+     ]
+    }
+   },
+   "cox_benchmark": {
+    "mean_loglik": -1405.2881648235937,
+    "mean_bic": 2862.2812049293498,
+    "factor_adjusted_hawkes_mean_loglik": -1401.047810681253,
+    "factor_adjusted_hawkes_mean_bic": 2920.2781934360196,
+    "reading": "BIC lower = preferred; with no true excitation the Cox model (factor, no excitation) should be preferred to the factor-adjusted Hawkes model; the plain Hawkes model has no factor"
+   },
+   "notes": [
+    "oracle = the true latent factor path, treated as observed; proxy = causal trailing count rate of an extra stream that responds to the same factor (lags the factor and carries Poisson noise, so removal is partial)",
+    "a latent factor with no observable proxy cannot be separated from excitation by second-order information (Jung and Lee 2026): the adjusted model needs an observable factor",
+    "the LR test's null is on the parameter boundary, so chi-square critical values are conservative for the adjusted specifications; the rejection rate of the plain model is nevertheless far above nominal"
+   ]
+  },
+  "parameter_recovery": {
+   "true_branching_ratio": 0.4,
+   "rows": [
+    {
+     "T": 100.0,
+     "n_rep": 30,
+     "failures": 0,
+     "mean_events": 83.2,
+     "mu": [
+      {
+       "mean": 0.5043312072612834,
+       "bias": 0.004331207261283337,
+       "sd": 0.10670293142857566,
+       "rmse": 0.10499884640291594
+      }
+     ],
+     "alpha": [
+      [
+       {
+        "mean": 0.38920647884550497,
+        "bias": -0.010793521154495025,
+        "sd": 0.09645333082851655,
+        "rmse": 0.09544441816696574
+       }
+      ]
+     ],
+     "beta": {
+      "mean": 5.633743197087273,
+      "bias": 0.6337431970872723,
+      "sd": 4.226156510100432,
+      "rmse": 4.203175306771835
+     },
+     "branching_ratio": {
+      "mean": 0.38920647884550497,
+      "bias": -0.010793521154495025,
+      "sd": 0.09645333082851655,
+      "rmse": 0.09544441816696574
+     },
+     "alpha_wald_coverage": {
+      "rate": 0.9666666666666667,
+      "wilson95": [
+       0.8332924860304112,
+       0.9940915620051425
+      ],
+      "n": 30
+     }
+    },
+    {
+     "T": 400.0,
+     "n_rep": 30,
+     "failures": 0,
+     "mean_events": 325.8666666666667,
+     "mu": [
+      {
+       "mean": 0.5000020114771907,
+       "bias": 2.0114771907405365e-06,
+       "sd": 0.04174619136338176,
+       "rmse": 0.041044524778373635
+      }
+     ],
+     "alpha": [
+      [
+       {
+        "mean": 0.3835967538528787,
+        "bias": -0.01640324614712124,
+        "sd": 0.055013255041403156,
+        "rmse": 0.05652117101940801
+       }
+      ]
+     ],
+     "beta": {
+      "mean": 4.869093739974974,
+      "bias": -0.13090626002502492,
+      "sd": 0.7196042384339076,
+      "rmse": 0.7195176858285339
+     },
+     "branching_ratio": {
+      "mean": 0.3835967538528787,
+      "bias": -0.01640324614712124,
+      "sd": 0.055013255041403156,
+      "rmse": 0.05652117101940801
+     },
+     "alpha_wald_coverage": {
+      "rate": 0.9,
+      "wilson95": [
+       0.7437855868473339,
+       0.9654007400402839
+      ],
+      "n": 30
+     }
+    },
+    {
+     "T": 1600.0,
+     "n_rep": 30,
+     "failures": 0,
+     "mean_events": 1326.6,
+     "mu": [
+      {
+       "mean": 0.4933518208789348,
+       "bias": -0.006648179121065136,
+       "sd": 0.019945923854952356,
+       "rmse": 0.020706927217054808
+      }
+     ],
+     "alpha": [
+      [
+       {
+        "mean": 0.40499175842374335,
+        "bias": 0.0049917584237433536,
+        "sd": 0.015932630739072785,
+        "rmse": 0.01644094736787
+       }
+      ]
+     ],
+     "beta": {
+      "mean": 5.040833512994652,
+      "bias": 0.04083351299465286,
+      "sd": 0.4987019810221489,
+      "rmse": 0.4920171942758231
+     },
+     "branching_ratio": {
+      "mean": 0.40499175842374335,
+      "bias": 0.0049917584237433536,
+      "sd": 0.015932630739072785,
+      "rmse": 0.01644094736787
+     },
+     "alpha_wald_coverage": {
+      "rate": 1.0,
+      "wilson95": [
+       0.8864829086095221,
+       1.0
+      ],
+      "n": 30
+     }
+    }
+   ],
+   "tie": "shared",
+   "n_rep": 30,
+   "label": "simulated",
+   "notes": [
+    "Wald coverage counts only estimates away from the boundary; coverage below nominal at small T reflects the asymptotic nature of the Wald interval",
+    "the bias of the branching ratio at small T is typically negative (finite-sample truncation of long clusters)"
+   ]
+  },
+  "market_making": {
+   "label": "simulated",
+   "n_paths": 300,
+   "T": 40.0,
+   "design": {
+    "gamma": 0.1,
+    "k": 1.5,
+    "dt": 0.1,
+    "iota": 0.1,
+    "sigma": 0.3,
+    "forecast_horizon": 0.5,
+    "flow": "bivariate Hawkes market sell/buy"
+   },
+   "fitted_flow": {
+    "branching_ratio": 0.6014779188061112,
+    "mu": [
+     0.5803724686046959,
+     0.5312376910642197
+    ],
+    "true_branching_ratio": 0.55,
+    "stationary_intensity": [
+     1.4928496479228353,
+     1.291644358729393
+    ]
+   },
+   "policies": {
+    "as_naive": {
+     "mean_wealth": 16.876766121420623,
+     "sd_wealth": 6.844483272837368,
+     "mean_wealth_se": 0.3951664260036545,
+     "mean_abs_inventory": 1.4278583333333335,
+     "sd_terminal_inventory": 3.6964896421429962,
+     "mean_fills": 37.49333333333333,
+     "mean_max_abs_inventory": 4.69
+    },
+    "as_unconditional": {
+     "mean_wealth": 16.49060302287382,
+     "sd_wealth": 6.383957783991619,
+     "mean_wealth_se": 0.36857797450827673,
+     "mean_abs_inventory": 1.2598083333333334,
+     "sd_terminal_inventory": 3.396968942058646,
+     "mean_fills": 36.693333333333335,
+     "mean_max_abs_inventory": 4.32
+    },
+    "as_intensity_aware": {
+     "mean_wealth": 15.967213078207715,
+     "sd_wealth": 6.068563116071385,
+     "mean_wealth_se": 0.35036865486580476,
+     "mean_abs_inventory": 1.1616166666666667,
+     "sd_terminal_inventory": 3.0965511076909107,
+     "mean_fills": 35.74666666666667,
+     "mean_max_abs_inventory": 3.9233333333333333
+    }
+   },
+   "paired_differences": {
+    "as_intensity_aware_minus_as_naive:wealth": {
+     "mean": -0.9095530432129055,
+     "se": 0.15123341383600317
+    },
+    "as_intensity_aware_minus_as_naive:mean_abs_inventory": {
+     "mean": -0.26624166666666665,
+     "se": 0.013657400764526303
+    },
+    "as_intensity_aware_minus_as_naive:max_abs_inventory": {
+     "mean": -0.7666666666666667,
+     "se": 0.04948639967962489
+    },
+    "as_intensity_aware_minus_as_naive:wealth_variance": {
+     "mean": -9.986094668480462,
+     "se": 2.108323966448336
+    },
+    "as_intensity_aware_minus_as_unconditional:wealth": {
+     "mean": -0.5233899446661038,
+     "se": 0.12448438701467167
+    },
+    "as_intensity_aware_minus_as_unconditional:mean_abs_inventory": {
+     "mean": -0.09819166666666666,
+     "se": 0.009507126488052478
+    },
+    "as_intensity_aware_minus_as_unconditional:max_abs_inventory": {
+     "mean": -0.39666666666666667,
+     "se": 0.04220730632892442
+    },
+    "as_intensity_aware_minus_as_unconditional:wealth_variance": {
+     "mean": -3.9143671650649927,
+     "se": 1.6661321505955562
+    }
+   },
+   "notes": [
+    "synthetic comparison on common random numbers; the sign and size of every difference depends on the assumed impact iota and flow clustering, and no profit claim is made",
+    "quotes are held fixed within a step; the maker sees only events strictly before the step; the Hawkes parameters are fitted on an independent simulated sample",
+    "set iota = 0 for the placebo in which flow carries no price information"
+   ]
+  },
+  "execution_timing": {
+   "label": "simulated",
+   "n_paths": 1000,
+   "n_slices": 20,
+   "T": 20.0,
+   "shares": 100.0,
+   "design": {
+    "eta": 0.02,
+    "gamma_perm": 0.0005,
+    "sensitivity": 1.0,
+    "clip": [
+     0.25,
+     4.0
+    ],
+    "iota": 0.15,
+    "depletion": 1.0
+   },
+   "fitted_branching_ratio": 0.5772978981006798,
+   "scenarios": {
+    "placebo": {
+     "twap": {
+      "mean_shortfall": 0.14544783135599745,
+      "sd": 0.9775955086519766
+     },
+     "avoid_intensity": {
+      "mean_shortfall": 0.1514851631952351,
+      "sd": 0.9383472992434726,
+      "minus_twap": {
+       "mean": 0.006037331839237648,
+       "se": 0.001921583560483157,
+       "share_paths_cheaper": 0.458
+      }
+     },
+     "accelerate_adverse": {
+      "mean_shortfall": 0.1553367823110615,
+      "sd": 0.9930398957357308,
+      "minus_twap": {
+       "mean": 0.009888950955064027,
+       "se": 0.0017073541547147492,
+       "share_paths_cheaper": 0.418
+      }
+     },
+     "iota": 0.0,
+     "depletion": 0.0
+    },
+    "depletion_only": {
+     "twap": {
+      "mean_shortfall": 0.1837874338803281,
+      "sd": 0.9778121247406129
+     },
+     "avoid_intensity": {
+      "mean_shortfall": 0.184830626769992,
+      "sd": 0.9379434358020009,
+      "minus_twap": {
+       "mean": 0.0010431928896639509,
+       "se": 0.0019417403260719426,
+       "share_paths_cheaper": 0.486
+      }
+     },
+     "accelerate_adverse": {
+      "mean_shortfall": 0.21662551805508495,
+      "sd": 0.9970474403105897,
+      "minus_twap": {
+       "mean": 0.03283808417475688,
+       "se": 0.0023959798057280935,
+       "share_paths_cheaper": 0.312
+      }
+     },
+     "iota": 0.0,
+     "depletion": 1.0
+    },
+    "information_only": {
+     "twap": {
+      "mean_shortfall": 0.10857033135599735,
+      "sd": 1.4427041070989888
+     },
+     "avoid_intensity": {
+      "mean_shortfall": 0.11411900874130326,
+      "sd": 1.3914148458487683,
+      "minus_twap": {
+       "mean": 0.005548677385305928,
+       "se": 0.002698325691385064,
+       "share_paths_cheaper": 0.463
+      }
+     },
+     "accelerate_adverse": {
+      "mean_shortfall": 0.11013435562288203,
+      "sd": 1.4555571019104185,
+      "minus_twap": {
+       "mean": 0.0015640242668846973,
+       "se": 0.002607731982992938,
+       "share_paths_cheaper": 0.494
+      }
+     },
+     "iota": 0.15,
+     "depletion": 0.0
+    },
+    "both": {
+     "twap": {
+      "mean_shortfall": 0.14690993388032728,
+      "sd": 1.4416615664731474
+     },
+     "avoid_intensity": {
+      "mean_shortfall": 0.14746447231606039,
+      "sd": 1.3906448165522043,
+      "minus_twap": {
+       "mean": 0.0005545384357331027,
+       "se": 0.002713933876509809,
+       "share_paths_cheaper": 0.485
+      }
+     },
+     "accelerate_adverse": {
+      "mean_shortfall": 0.17142309136690578,
+      "sd": 1.4579310964025658,
+      "minus_twap": {
+       "mean": 0.024513157486578546,
+       "se": 0.0029606413044067094,
+       "share_paths_cheaper": 0.405
+      }
+     },
+     "iota": 0.15,
+     "depletion": 1.0
+    }
+   },
+   "notes": [
+    "shortfall = (shares * arrival mid - proceeds) / shares: positive is a cost; lower is better; negative differences favour the rule over TWAP",
+    "unequal slices pay a convexity penalty on the temporary impact (the placebo shows it), so a rule must earn more than that",
+    "synthetic: any gain exists only because the simulated flow depletes or moves the simulated book; the placebo shows the rules do nothing when intensity carries no information about cost",
+    "the Hawkes parameters used by the rules are fitted on an independent simulated sample, and every decision uses events strictly before the slice"
+   ]
+  }
+ },
+ "notes": [
+  "every study here is SYNTHETIC: simulated events with known parameters; none is calibrated to a market",
+  "the spurious-excitation studies treat the true factor as observed (oracle) and also report a causal proxy"
+ ]
+}

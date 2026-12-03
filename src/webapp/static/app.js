@@ -1322,6 +1322,7 @@
     lab.go = h("button", "btn primary", foot, lab.runLabel[lab.mode]); lab.go.addEventListener("click", () => lab.run()); lab.progress = h("div", "progress", foot);
     const results = h("div", "stack", root); results.id = lab.id + "-results"; results.setAttribute("aria-live", "polite");
     syncLab(lab); lab.draw();
+    if (lab.id === "exec" && window.QL && window.QL.microstructure) window.QL.microstructure(root);      // the Hawkes / microstructure card (microstructure.js)
     if (lab.auto && !lab.busy && !lab.results[lab.mode] && !lab.errors[lab.mode]) lab.auto();                // a read-only view (a chain, a curve) loads when its tab opens
   }
   /* Rebuild the results from the data they came from. The page must stay where it is, so this is the same redraw the Backtest tab uses for a theme or width change. */
