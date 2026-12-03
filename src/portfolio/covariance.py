@@ -74,7 +74,7 @@ def constant_correlation_target(returns: pd.DataFrame) -> pd.DataFrame:
 
 
 def ledoit_wolf_shrinkage(returns: pd.DataFrame, target: str = "constant_correlation",
-                          delta: float | None = None, annualise: bool = True) -> tuple[pd.DataFrame, float]:
+                          delta: float | None = None, annualise: bool = True, unbiased: bool = False) -> tuple[pd.DataFrame, float]:
     """``Sigma* = delta * F + (1 - delta) * S``.
 
     With ``delta=None`` the intensity is estimated analytically: the optimal
@@ -84,6 +84,15 @@ def ledoit_wolf_shrinkage(returns: pd.DataFrame, target: str = "constant_correla
     estimator"); the constant-correlation and diagonal targets use the closed
     form of Ledoit and Wolf (2004, "Honey, I shrunk the sample covariance
     matrix"), see ``_shrinkage_intensity``.
+
+    Normalisation of the identity target. The default (``delta=None``, ``unbiased=False``) returns
+    scikit-learn's matrix, whose sample part uses the divisor ``T`` (the paper's), unchanged for backward
+    compatibility. The diagonal and constant-correlation targets use ``T - 1``, so the identity target is
+    ``(T - 1) / T`` smaller in trace (0.4% at ``T = 250``) than the others. Two ways to get the unbiased
+    ``T - 1`` normalisation: pass ``unbiased=True`` (the estimated intensity, which is a ratio, is kept), or
+    pass an explicit ``delta`` (a given intensity is honoured for the identity target as for the others, and
+    mixes the ``T - 1`` sample covariance with ``m I``, ``m = tr(S) / p``; before this was fixed the argument
+    was ignored for the identity target).
     """
     clean = returns.dropna(how="any")
     if len(clean) < 30:
@@ -91,11 +100,20 @@ def ledoit_wolf_shrinkage(returns: pd.DataFrame, target: str = "constant_correla
     sample = clean.cov(ddof=1)
 
     if target == "identity":
+        if delta is not None:
+            delta = float(np.clip(delta, 0.0, 1.0))
+            mu = float(np.trace(sample.to_numpy())) / sample.shape[0]
+            shrunk = delta * mu * pd.DataFrame(np.eye(sample.shape[0]), index=sample.index, columns=sample.columns) + (1.0 - delta) * sample
+            return (shrunk * ANN if annualise else shrunk), delta
         from sklearn.covariance import LedoitWolf
 
         estimator = LedoitWolf().fit(clean.to_numpy())
-        shrunk = pd.DataFrame(estimator.covariance_, index=clean.columns, columns=clean.columns)
         intensity = float(estimator.shrinkage_)
+        if unbiased:
+            mu = float(np.trace(sample.to_numpy())) / sample.shape[0]
+            shrunk = intensity * mu * pd.DataFrame(np.eye(sample.shape[0]), index=sample.index, columns=sample.columns) + (1.0 - intensity) * sample
+        else:
+            shrunk = pd.DataFrame(estimator.covariance_, index=clean.columns, columns=clean.columns)
         return (shrunk * ANN if annualise else shrunk), intensity
 
     if target == "diagonal":

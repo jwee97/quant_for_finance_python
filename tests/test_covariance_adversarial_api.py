@@ -83,7 +83,6 @@ def test_daily_length_intraday_input_is_refused_and_the_guard_is_length_only(app
 
 @pytest.mark.parametrize("body", [
     {**SIM, "method": "tyler", "params": [1]}, {**SIM, "method": "tyler", "params": "x"}, {**SIM, "method": "tyler", "params": 5}])
-@pytest.mark.xfail(strict=True, reason="a non-object 'params' reaches validate_params and raises AttributeError -> HTTP 500 instead of 400")
 def test_estimate_params_of_the_wrong_type_is_a_400(app, body):
     refused(app, "estimate", body)
 
@@ -92,14 +91,12 @@ def test_estimate_params_of_the_wrong_type_is_a_400(app, body):
     ("compare", {**SIM, "n_obs": 500, "methods": ["sample"], "window": 100, "params": [1]}), ("study", {"methods": ["sample"], "params": [1], "n_rep": 3}),
     ("geometry", {**SIM, "methods": ["sample", "tyler"], "params": [1]}), ("compare", {**SIM, "methods": [{"a": 1}]}), ("geometry", {**SIM, "methods": [["a"], ["b"]]}),
     ("compare", {**SIM, "n_obs": 500, "methods": ["sample", "tyler"], "window": 100, "baseline": ["x"]})])
-@pytest.mark.xfail(strict=True, reason="unhashable / non-object members of 'methods', 'params' or 'baseline' raise TypeError/AttributeError -> HTTP 500 instead of 400")
 def test_unhashable_or_non_object_members_are_a_400(app, name, body):
     refused(app, name, body)
 
 
 @pytest.mark.parametrize("body", [{"source": "user", "returns": [[0.01, 0.02, 0.03]] * 60, "method": "sample"}, {"source": "user", "returns": [[0.0, 0.0, 0.0]] * 60, "method": "sample"},
                                   {"source": "user", "returns": [[0.0] * 14] * 60, "method": "factor_informed"}, {"source": "user", "returns": [[0.0, 0.0, 0.0]] * 60, "method": "tyler"}])
-@pytest.mark.xfail(strict=True, reason="constant or zero columns: the spectrum panel (fit_noise_variance -> mp_edges) or the estimator raises ValueError/ZeroDivisionError outside the guarded call -> HTTP 500")
 def test_degenerate_user_data_gets_a_reply_or_a_400(app, body):
     try:
         call(app, "estimate", body)
@@ -108,7 +105,6 @@ def test_degenerate_user_data_gets_a_reply_or_a_400(app, body):
 
 
 @pytest.mark.parametrize("kernel", ["quadratic_spectral", "bartlett"])
-@pytest.mark.xfail(strict=True, reason="choose_bandwidth is Parzen-only, realised_kernel(bandwidth=None) calls it for every kernel: the card's own 'Quadratic spectral' and 'Bartlett' options answer HTTP 500")
 def test_realised_endpoint_serves_every_weight_function_the_card_offers(app, kernel):
     out = call(app, "realised", {"simulate": True, "n": 600, "n_days": 1, "noise_sd": 2e-4, "daily_vol": 0.01, "correlation": 0.5, "kernel": kernel})
     assert out["kernel"] == kernel
@@ -133,7 +129,6 @@ def test_string_booleans_are_not_silently_coerced(app):
         call(app, "compare", {**SIM, "n_obs": 500, "n_assets": 6, "methods": ["sample"], "window": 100, "long_only": "no"})
 
 
-test_string_booleans_are_not_silently_coerced = pytest.mark.xfail(strict=True, reason="long_only='no' is accepted and treated as True")(test_string_booleans_are_not_silently_coerced)
 
 
 def test_sparse_pairs_simulation_is_a_valid_known_covariance_for_most_seeds():
@@ -148,7 +143,6 @@ def test_sparse_pairs_simulation_is_a_valid_known_covariance_for_most_seeds():
     assert failures == 0
 
 
-test_sparse_pairs_simulation_is_a_valid_known_covariance_for_most_seeds = pytest.mark.xfail(strict=True, reason="sparse_pairs overwrites factor covariances and usually yields a non-PD 'truth'")(test_sparse_pairs_simulation_is_a_valid_known_covariance_for_most_seeds)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- answers equal independent computations

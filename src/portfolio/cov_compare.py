@@ -43,15 +43,15 @@ def simulate_factor_returns(n_obs: int, n_assets: int, n_factors: int = 3, seed:
     """Stationary approximate-factor returns ``r_t = B f_t + e_t`` with a known covariance ``S = B B' + D (+ sparse pair correlations)``, scaled to daily-return units (``scale`` = a typical daily volatility).
 
     ``tails='student'`` multiplies each date's whole vector by ``sqrt(nu - 2) / sqrt(chi2_nu / nu... )`` normalised so that the covariance stays ``S`` (a multivariate t with ``nu`` degrees of freedom, ``nu > 2``);
-    ``sparse_pairs`` adds correlated residual pairs (a block structure POET can exploit). Returns the data (``returns``: ``n_obs x n_assets``), the true covariance and the population settings. **Synthetic.**"""
+    ``sparse_pairs`` makes the residual covariance block diagonal with residual correlation 0.3 inside the pairs ``(0,1), (2,3), ...`` (a block structure POET can exploit); it is added to the factor part, so the truth is positive definite by construction. Returns the data (``returns``: ``n_obs x n_assets``), the true covariance and the population settings. **Synthetic.**"""
     rng = np.random.default_rng(seed)
     b = factor_strength * rng.standard_normal((n_assets, n_factors)) / np.sqrt(max(n_factors, 1))
     d = rng.uniform(idiosyncratic_sd[0], idiosyncratic_sd[1], n_assets) ** 2
-    s = b @ b.T + np.diag(d)
-    if sparse_pairs:
+    resid = np.diag(d)
+    if sparse_pairs:                                                  # residual covariance D: 2 x 2 blocks with correlation 0.3 on the pairs (i, i+1); the factor part B B' is left intact and the entries are ADDED
         for i in range(0, n_assets - 1, 2):
-            c = 0.3 * np.sqrt(d[i] * d[i + 1])
-            s[i, i + 1] = s[i + 1, i] = c
+            resid[i, i + 1] = resid[i + 1, i] = 0.3 * np.sqrt(d[i] * d[i + 1])
+    s = b @ b.T + resid                                               # positive definite by construction: B B' is PSD and D is block diagonal with positive-definite blocks (|correlation| = 0.3 < 1)
     w, v = np.linalg.eigh(s)
     if w.min() <= 1e-9:
         raise ValueError("the simulated covariance is not positive definite")

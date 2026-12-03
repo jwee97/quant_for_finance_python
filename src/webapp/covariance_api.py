@@ -43,7 +43,39 @@ REFERENCES = {
     "pennec": "Pennec, Fillard and Ayache (2006) IJCV 66(1):41-66", "mp": "Marchenko and Pastur (1967) Mathematics of the USSR-Sbornik 1(4):457-483", "bbp": "Bun, Bouchaud and Potters (2017) Physics Reports 666:1-109"}
 
 
+def _bool(body: dict, key: str, default: bool = False) -> bool:
+    """A strict boolean (mirrors ``sequential_api._bool``): JSON true/false or the strings 'true'/'false'; anything else is refused (``bool('false')`` would be True)."""
+    v = body.get(key, default)
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, str) and v.lower() in ("true", "false"):
+        return v.lower() == "true"
+    raise ApiError(f"{key} must be true or false")
+
+
+def _method_names(raw, lo: int, hi: int) -> list:
+    """A list of ``lo``..``hi`` known estimator names; non-string (unhashable or otherwise) members are refused, not looked up."""
+    if not isinstance(raw, list) or not lo <= len(raw) <= hi:
+        raise ApiError(f"methods must be a list of {lo} to {hi} estimator names")
+    bad = [m for m in raw if not isinstance(m, str) or m not in reg.SPECS]
+    if bad:
+        raise ApiError(f"unknown method(s) {[m if isinstance(m, str) else type(m).__name__ for m in bad]}; the methods are {sorted(reg.SPECS)}")
+    return raw
+
+
+def _params_by_method(body: dict) -> dict | None:
+    """``params`` of the multi-method endpoints: an object mapping a method name to an object of its parameters (or absent)."""
+    raw = body.get("params")
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or any(not isinstance(v, dict) and v is not None for v in raw.values()):
+        raise ApiError("params must be an object mapping an estimator name to an object of its parameters")
+    return raw
+
+
 def _only(body: dict, allowed: set, path: str) -> None:
+    if not isinstance(body, dict):
+        raise ApiError(f"{path} takes a JSON object")
     extra = set(body) - allowed
     if extra:
         raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
@@ -104,7 +136,7 @@ class CovarianceApi:
             nu = _num(body, "nu", 5.0, *SIM_LIMITS["nu"])
             seed = _num(body, "seed", 0, *SIM_LIMITS["seed"], integer=True)
             strength = _num(body, "factor_strength", 1.0, *SIM_LIMITS["factor_strength"])
-            sim = cc.simulate_factor_returns(n_obs, n_assets, k, seed, tails, nu, strength, sparse_pairs=bool(body.get("sparse_pairs", False)))
+            sim = cc.simulate_factor_returns(n_obs, n_assets, k, seed, tails, nu, strength, sparse_pairs=_bool(body, "sparse_pairs"))
             desc = f"SIMULATED: {n_obs} days of {n_assets} assets from a {k}-factor model with known covariance, {tails} tails" + (f" (nu {nu:g})" if tails == "student" else "") + f", seed {seed}"
             return Data(sim["returns"], [f"S{i + 1}" for i in range(n_assets)], "simulated", desc, sim["true_cov"], None, sim)
         if src == "platform":
@@ -164,16 +196,22 @@ class CovarianceApi:
 
     def estimate(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | {"method", "params", "window"}, "/api/covariance/estimate")
-        method = str(body.get("method", "lw_constant_correlation"))
-        if method not in reg.SPECS:
-            raise ApiError(f"unknown method {method!r}; the methods are {sorted(reg.SPECS)}")
+        method = body.get("method", "lw_constant_correlation")
+        if not isinstance(method, str) or method not in reg.SPECS:
+            raise ApiError(f"unknown method {method if isinstance(method, str) else type(method).__name__!r}; the methods are {sorted(reg.SPECS)}")
+        params = body.get("params")
+        if params is not None and not isinstance(params, dict):
+            raise ApiError("params must be an object of this estimator's parameters")
         d = self._load(body, reg.SPECS[method].min_assets)
         x = d.x
         window = _num(body, "window", None, 40, MAX_ROWS, integer=True)
         if window:
             x = x[-window:]
+        flat = [d.names[i] for i in np.flatnonzero(np.ptp(x, axis=0) == 0)]
+        if flat:
+            raise ApiError(f"column(s) {flat} are constant over the rows used: their variance is zero, so correlations and the spectrum panel are undefined; remove them or use more rows")
         try:
-            est, chk = reg.estimate(method, x, body.get("params"))
+            est, chk = reg.estimate(method, x, params)
         except (ValueError, np.linalg.LinAlgError) as error:
             raise ApiError(str(error)) from None
         t, n = x.shape
@@ -202,28 +240,28 @@ class CovarianceApi:
 
     def compare(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | {"methods", "params", "window", "step", "hold", "baseline", "perturb", "long_only", "max_dates", "level", "seed"}, "/api/covariance/compare")
-        methods = body.get("methods")
-        if not isinstance(methods, list) or not 1 <= len(methods) <= 10:
-            raise ApiError("methods must be a list of 1 to 10 estimator names")
-        bad = [m for m in methods if m not in reg.SPECS]
-        if bad:
-            raise ApiError(f"unknown method(s) {bad}; the methods are {sorted(reg.SPECS)}")
+        methods = _method_names(body.get("methods"), 1, 10)
+        params = _params_by_method(body)
+        baseline = body.get("baseline")
+        if baseline is not None and not isinstance(baseline, str):
+            raise ApiError("baseline must be an estimator name")
         d = self._load(body, 3)
         window = _num(body, "window", 252, 60, 2000, integer=True)
         step = _num(body, "step", 21, 5, 252, integer=True)
         hold = _num(body, "hold", step, 1, 252, integer=True)
         perturb = _num(body, "perturb", 0, 0, 6, integer=True)
         max_dates = _num(body, "max_dates", 60, 3, 200, integer=True)
+        long_only = _bool(body, "long_only")
         n_dates = min(max(0, (len(d.x) - window - hold) // step + 1), max_dates)
         if n_dates < 3:
             raise ApiError(f"{len(d.x)} rows with a window of {window}, a hold of {hold} and a step of {step} give {n_dates} decision dates; at least 3 are needed")
         too_few = [m for m in methods if d.x.shape[1] < reg.SPECS[m].min_assets]
-        cost = sum(COST[reg.SPECS[m].cost] for m in methods) * n_dates * (1.0 + 2.0 * perturb * 0.5) + (n_dates * 3 if body.get("long_only") else 0)
+        cost = sum(COST[reg.SPECS[m].cost] for m in methods) * n_dates * (1.0 + 2.0 * perturb * 0.5) + (n_dates * 3 if long_only else 0)
         if cost > COMPARE_BUDGET:
             raise ApiError(f"that comparison would take too long (cost {cost:.0f} of {COMPARE_BUDGET:.0f}): fewer methods, fewer decision dates (max_dates {max_dates}), no bootstrap, or avoid the slow estimators (dcc_garch, glasso_stable)")
         try:
-            out = cc.compare_covariance_estimators(d.x if d.part != "platform" else pd.DataFrame(d.x, columns=d.names), methods, window=window, step=step, hold=hold, params=body.get("params"), true_cov=d.truth,
-                                                   baseline=body.get("baseline"), perturb=perturb, long_only=bool(body.get("long_only", False)), seed=_num(body, "seed", 0, 0, 10 ** 6, integer=True),
+            out = cc.compare_covariance_estimators(d.x if d.part != "platform" else pd.DataFrame(d.x, columns=d.names), methods, window=window, step=step, hold=hold, params=params, true_cov=d.truth,
+                                                   baseline=baseline, perturb=perturb, long_only=long_only, seed=_num(body, "seed", 0, 0, 10 ** 6, integer=True),
                                                    level=_num(body, "level", 0.95, 0.8, 0.99), data_kind=d.data_kind, max_dates=max_dates)
         except (ValueError, np.linalg.LinAlgError) as error:
             raise ApiError(str(error)) from None
@@ -240,12 +278,11 @@ class CovarianceApi:
 
     def study(self, body: dict) -> dict:
         _only(body, {"methods", "params", "n_assets", "n_obs", "n_rep", "n_factors", "tails", "nu", "factor_strength", "sparse_pairs", "seed", "baseline"}, "/api/covariance/study")
-        methods = body.get("methods")
-        if not isinstance(methods, list) or not 1 <= len(methods) <= 12:
-            raise ApiError("methods must be a list of 1 to 12 estimator names")
-        bad = [m for m in methods if m not in reg.SPECS]
-        if bad:
-            raise ApiError(f"unknown method(s) {bad}")
+        methods = _method_names(body.get("methods"), 1, 12)
+        params = _params_by_method(body)
+        baseline = body.get("baseline", "sample")
+        if not isinstance(baseline, str):
+            raise ApiError("baseline must be an estimator name")
         n_assets = _num(body, "n_assets", 30, 5, 60, integer=True)
         n_obs = _num(body, "n_obs", 120, 40, 1500, integer=True)
         n_rep = _num(body, "n_rep", 12, 3, 60, integer=True)
@@ -255,9 +292,10 @@ class CovarianceApi:
         tails = str(body.get("tails", "gaussian"))
         if tails not in ("gaussian", "student"):
             raise ApiError("tails must be gaussian or student")
+        sparse_pairs = _bool(body, "sparse_pairs")
         try:
             out = cc.synthetic_study(methods, n_assets, n_obs, n_rep, _num(body, "n_factors", 3, 1, 8, integer=True), tails, _num(body, "nu", 5.0, 2.5, 100.0), _num(body, "factor_strength", 1.0, 0.2, 5.0),
-                                     bool(body.get("sparse_pairs", False)), body.get("params"), _num(body, "seed", 0, 0, 10 ** 6, integer=True), str(body.get("baseline", "sample")))
+                                     sparse_pairs, params, _num(body, "seed", 0, 0, 10 ** 6, integer=True), baseline)
         except (ValueError, np.linalg.LinAlgError) as error:
             raise ApiError(str(error)) from None
         notes = out.pop("notes")
@@ -265,16 +303,15 @@ class CovarianceApi:
 
     def geometry(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | {"methods", "params", "window", "between", "points"}, "/api/covariance/geometry")
-        methods = body.get("methods")
-        if not isinstance(methods, list) or not 2 <= len(methods) <= 8 or any(m not in reg.SPECS for m in methods):
-            raise ApiError("methods must be a list of 2 to 8 known estimator names")
+        methods = _method_names(body.get("methods"), 2, 8)
+        params = _params_by_method(body) or {}
         d = self._load(body, 3)
         window = _num(body, "window", None, 40, MAX_ROWS, integer=True)
         x = d.x[-window:] if window else d.x
         mats, used, failed = [], [], {}
         for m in methods:
             try:
-                e, _ = reg.estimate(m, x, (body.get("params") or {}).get(m))
+                e, _ = reg.estimate(m, x, params.get(m))
                 mats.append(e.cov)
                 used.append(m)
             except (ValueError, np.linalg.LinAlgError) as error:
@@ -347,7 +384,7 @@ class CovarianceApi:
         out = {"pair": pair, "n_obs": int(t), "rolling": {"dates": [label(i) for i in roll["index"]], **{k: roll[k] for k in ("rho", "kendall_tau", "lower_tail", "upper_tail", "student_df", "student_tail")}, "q": q, "window": window, "note": roll["note"]}}
         warnings = []
         min_train = _num(body, "min_train", 750, 300, 3000, integer=True)
-        if body.get("evaluate", True):
+        if _bool(body, "evaluate", True):
             if t <= min_train + 150:
                 warnings.append(f"{t} rows are too few to evaluate dynamic copulas out of sample (min_train {min_train}); only the rolling dependence is shown")
             else:
@@ -370,7 +407,7 @@ class CovarianceApi:
             raise ApiError(f"kernel must be one of {list(cr.KERNELS)}")
         sim_note = None
         truth = None
-        if body.get("simulate"):
+        if _bool(body, "simulate"):
             n = _num(body, "n", 23400, 500, MAX_INTRADAY, integer=True)
             vol = _num(body, "daily_vol", 0.01, 0.001, 0.1)
             rho = _num(body, "correlation", 0.5, -0.9, 0.95)
@@ -407,7 +444,7 @@ class CovarianceApi:
             rows.append({"realised_covariance_dense": cr.realised_covariance(dn), "realised_covariance_sparse": cr.realised_covariance(dn, step=step, subsample=False), "realised_covariance_subsampled": cr.realised_covariance(dn, step=step, subsample=True),
                          "realised_kernel": rk["covariance"], "bandwidth": rk["bandwidth"], "min_eigenvalue_kernel": rk["min_eigenvalue"], "sparse_step": step, "n_returns": int(len(dn))})
         out = {"kernel": kernel, "days": rows, "mean": {k: np.mean([r[k] for r in rows], axis=0) for k in ("realised_covariance_dense", "realised_covariance_sparse", "realised_covariance_subsampled", "realised_kernel")},
-               "bandwidth_details": rows and cr.choose_bandwidth(xs[0]) if kernel == "parzen" else None, "truth": truth, "units": "per interval of the supplied sample (per day for a daily sample)"}
+               "bandwidth_details": cr.choose_bandwidth(xs[0], kernel=kernel), "truth": truth, "units": "per interval of the supplied sample (per day for a daily sample)"}
         data = Data(np.zeros((1, 1)), [], part, desc)
         notes = ["Realised variance on the finest grid is biased upward by 2 n omega^2 under iid microstructure noise; the kernel removes most of it.",
                  "Daily OHLCV cannot support these estimators; the platform holds no intraday data, so no empirical validation is claimed."]

@@ -250,7 +250,11 @@ def analytical_nonlinear_shrinkage(x, demean: bool = True, bandwidth_exponent: f
     The paper advises against it for ``p < 12`` (the kernel support would reach negative eigenvalues); this function raises below that.
 
     ``p > n`` (singular sample covariance): the nonzero eigenvalues use the density of the ``n x n`` companion spectrum, the null space gets ``d0 = 1 / (pi (p - n)/n * Hf0)`` with ``Hf0`` the transform at zero, and
-    ``d_i = lambda_i / (pi^2 lambda_i^2 (f^2 + Hf^2))`` for the rest. **That branch is the authors' reference code as remembered, not the paper's appendix** (``info['verified'] = False``).
+    ``d_i = lambda_i / (pi^2 lambda_i^2 (f^2 + Hf^2))`` for the rest (Appendix C of the working paper, eqs C.4, C.5, C.8). This branch was first written from memory of the authors' code; an independent verification
+    recomputed it from Appendix C by direct quadrature and agreed to ``rtol = 1e-6`` (``tests/test_cov_adversarial.py::test_nonlinear_shrinkage_singular_branch_equals_appendix_C_evaluated_by_direct_quadrature``), so
+    ``info['verified'] = True`` means *agrees with the paper's formulas*, not that published numbers were replicated. ``Hf0`` needs the kernel support to stay positive, ``sqrt5 h < 1`` with ``h = n^-bandwidth_exponent``
+    (``n^-e < 1/sqrt5``, e.g. an exponent of at least 0.25 for n > 25): beyond that the principal value is used, ``info['verified']`` is False and ``bandwidth_beyond_paper_regime`` True, and a non-positive null-space
+    eigenvalue raises ``ValueError`` (previously ``log`` of a non-positive number returned a silent NaN covariance).
     """
     a = _as_array(x, 5)
     t, p = a.shape
@@ -277,20 +281,31 @@ def analytical_nonlinear_shrinkage(x, demean: bool = True, bandwidth_exponent: f
     f = np.mean(epanechnikov_density(xx) / hj, axis=1)
     hf = np.mean(epanechnikov_hilbert(xx) / hj, axis=1)
     verified = True
+    beyond = False
     if p <= n:
         d = lam_k / ((np.pi * c * lam_k * f) ** 2 + (1.0 - c - np.pi * c * lam_k * hf) ** 2)
         d_all = d
     else:
-        verified = False
-        hf0 = (1.0 / np.pi) * (3.0 / (10.0 * h ** 2) + 3.0 / (4.0 * SQRT5 * h) * (1.0 - 1.0 / (5.0 * h ** 2)) * np.log((1.0 + SQRT5 * h) / (1.0 - SQRT5 * h))) * np.mean(1.0 / lam_k)
-        d0 = 1.0 / (np.pi * (p - n) / n * hf0)
+        # Hilbert transform at 0 of the smoothed spectral density: every kernel is centred at lambda_j with half-width sqrt5 h lambda_j, so Hf(0) = H_Epa(-1/h) / h * mean(1/lambda_j) (Proposition 4.1 for the kernel).
+        # For sqrt5 h < 1 the support stays on the positive axis (the paper's regime). For sqrt5 h >= 1 the pole 0 lies inside the support and the same expression is the principal value (the log of an absolute value),
+        # which is finite but outside the regime the paper treats: it is used, flagged ``bandwidth_beyond_paper_regime`` / ``verified = False``, and refused when it gives a non-positive null-space eigenvalue.
+        beyond = SQRT5 * h >= 1.0
+        hf0 = float(epanechnikov_hilbert(np.array(-1.0 / h))) / h * np.mean(1.0 / lam_k)
+        d0 = 1.0 / (np.pi * (p - n) / n * hf0) if hf0 != 0.0 else float("nan")
+        if not np.isfinite(d0) or d0 <= 0.0:
+            raise ValueError(f"the kernel bandwidth h = n^-{bandwidth_exponent:.3g} = {h:.3g} is too wide for p > n (the kernel reaches the origin; the null-space eigenvalue would be {d0:.3g}): use a bandwidth exponent of at least 0.25")
         d1 = lam_k / (np.pi ** 2 * lam_k ** 2 * (f ** 2 + hf ** 2))
         d_all = np.concatenate([np.full(p - n, d0), d1])
+        verified = not beyond
     if normalise_trace:
         d_all = d_all * (lam.sum() / d_all.sum())
     cov = _from_spectrum(u, d_all)
     return Estimate("nonlinear_shrinkage", cov, {"sample_eigenvalues": lam, "shrunk_eigenvalues": d_all, "concentration": c, "bandwidth": h, "n_effective": n, "verified": verified,
-                                                 "reference": "Ledoit and Wolf (2020) Annals of Statistics 48(5), eqs (4.3)-(4.8)" if verified else "singular branch: authors' reference code as remembered, not verified",
+                                                 "bandwidth_beyond_paper_regime": bool(beyond),
+                                                 "reference": ("Ledoit and Wolf (2020) Annals of Statistics 48(5), eqs (4.3)-(4.8)" if p <= n else
+                                                               ("Ledoit and Wolf (2020), working paper (econwp264) Appendix C, eqs (C.4), (C.5), (C.8); the branch is recomputed independently by direct quadrature in tests/test_cov_adversarial.py::"
+                                                                "test_nonlinear_shrinkage_singular_branch_equals_appendix_C_evaluated_by_direct_quadrature (rtol 1e-6); not a replication of published numbers" if verified else
+                                                                "singular branch with sqrt5 h >= 1: outside the regime the paper treats (principal value at the origin), not verified")),
                                                  "trace_ratio": float(d_all.sum() / max(lam.sum(), 1e-300))})
 
 
@@ -952,14 +967,14 @@ def glasso_stability_selection(x, alpha: float | None = None, n_subsamples: int 
     freq = count / ok
     stable = freq >= threshold
     np.fill_diagonal(stable, False)
-    s_corr = empirical_covariance(z)
+    s_corr = empirical_covariance(z) * t / (t - 1.0)                    # z is standardised with the unbiased sd, so z'z/(T-1) is the correlation matrix (unit diagonal): no second (T-1)/T deflation
     sig = constrained_gaussian_mle(s_corr, stable)
-    cov = sig * np.outer(sd, sd) * (t - 1.0) / t
+    cov = sig * np.outer(sd, sd)
     q_bar = float(np.mean([freq[iu].sum()]))
     pairs = n * (n - 1) / 2.0
     bound = q_bar ** 2 / ((2.0 * threshold - 1.0) * pairs) if threshold > 0.5 else None
     return Estimate("glasso_stable", _sym(cov), {"alpha": alpha_used, "alpha_chosen_by": chosen_by, "selection_frequency": freq, "stable_edges": int(stable[iu].sum()), "candidate_pairs": int(pairs),
-                                                 "threshold": float(threshold), "n_subsamples_used": int(ok), "subsamples_not_converged": int(nonconverged), "precision": np.linalg.inv(sig) / np.outer(sd, sd) * t / (t - 1.0),
+                                                 "threshold": float(threshold), "n_subsamples_used": int(ok), "subsamples_not_converged": int(nonconverged), "precision": np.linalg.inv(sig) / np.outer(sd, sd),
                                                  "expected_false_edges_bound": bound, "edges_per_subsample": q_bar,
                                                  "reference": "Meinshausen and Buhlmann (2010) JRSS B 72(4); graphical lasso: Friedman, Hastie and Tibshirani (2008) Biostatistics 9(3)"})
 

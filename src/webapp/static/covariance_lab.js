@@ -81,7 +81,7 @@
     const names = S.cat.estimators;
     if (S.tab === "estimate") {
       const e = S.est, m = names.find((x) => x.name === e.method) || names[0];
-      field(row, "Estimator", "method", e, { options: names.map((x) => [x.name, `${x.label}${x.family === "existing" ? " (existing)" : ""}`]), redraw, wide: true });
+      field(row, "Estimator", "method", e, { options: names.map((x) => [x.name, `${x.label}${x.family === "existing" ? " (existing)" : ""}`]), redraw: () => { e.params = {}; redraw(); }, wide: true });   // a method change drops the previous method's parameters
       sourceForm(row, redraw); field(row, "Use the last rows only (blank = all)", "window", e);
       for (const [k, p] of Object.entries(m.params)) { if (p.kind === "choice") { e.params[k] = e.params[k] || p.default; field(row, k, k, e.params, { options: p.options.map((o) => [o, o]) }); } else { field(row, `${k}${p.default !== null ? ` (default ${p.default})` : ""}`, k, e.params, { step: "any" }); } }
       const info = h("div", "hint", f, `Assumes: ${m.assumptions.join("; ")}. Reference: ${m.reference}.`); info.dataset.role = "cov-assumptions";

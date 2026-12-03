@@ -117,10 +117,11 @@ def test_nonlinear_shrinkage_recovers_the_identity_population_marchenko_pastur_l
     assert np.allclose(e.cov, e.cov.T) and np.linalg.eigvalsh(e.cov).min() > 0
 
 
-def test_nonlinear_shrinkage_singular_branch_identity_limit_is_flagged_unverified():
+def test_nonlinear_shrinkage_singular_branch_identity_limit_is_flagged_verified_against_appendix_c():
+    # contract changed by the fix: the independent verification recomputed the p > n branch from Appendix C (tests/test_cov_adversarial.py, rtol 1e-6), so the flag is True and cites it
     x = np.random.default_rng(5).standard_normal((101, 200))
     e = ca.analytical_nonlinear_shrinkage(x)
-    assert e.info["verified"] is False and "not verified" in e.info["reference"]
+    assert e.info["verified"] is True and "Appendix C" in e.info["reference"] and "test_cov_adversarial" in e.info["reference"] and not e.info["bandwidth_beyond_paper_regime"]
     d = e.info["shrunk_eigenvalues"]
     assert np.abs(d - 1).max() < 1.0 and abs(d.mean() - 1) < 0.05 and np.linalg.eigvalsh(e.cov).min() > 0
 
