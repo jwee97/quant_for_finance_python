@@ -74,6 +74,7 @@ FILES.update({"regime_bayes.js": JS})
 FILES.update({"microstructure.js": JS})
 
 FILES.update({"mathlib.js": JS})
+FILES.update({"data_layer.js": JS})
 
 # slot:distributional
 

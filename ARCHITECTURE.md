@@ -23,7 +23,7 @@ convention with "same close" labelled an optimistic assumption; quantiles never 
 
 | Contract | Existing record it views / adapter | Gap |
 |---|---|---|
-| DataSnapshot | `ml/provenance.dataset_manifest`, `ml/pit.py`, `fundamentals/pitstore.py` | no adapter yet; no bitemporal store (observation vs availability is a field, not a storage model) |
+| DataSnapshot | `ml/provenance.dataset_manifest`, `ml/pit.py`, `fundamentals/pitstore.py`; `research/datalayer.snapshot_contract` (committed dataset versions) | the ML pipeline does not yet persist its datasets through `DatasetVersions`; `BitemporalStore` is separate from the fundamentals PIT store |
 | FeatureSet | `ml/feature_registry.py`, `ml/datasets` feature schema | no adapter yet |
 | MarketState | `models/regimes.forward_filter` (filtered) / `backward_smooth` (smoothed), `ml/regimes.py` | the regimes workstream will return it |
 | AlphaForecast | `forecasts_from_commitment` (prospective ledger) | the ML pipeline's per-date scores are not yet emitted as contracts |
@@ -42,3 +42,6 @@ Tests: `tests/test_research_contracts.py` (13). Not done: an API route and UI fo
 * A statistical result carries its assumptions; an API reply names its source (`platform`, `user_file`, `simulated`).
 * The protected segments are read through evaluation plans only; new endpoints that read experiment series refuse them.
 * The tracker (`tracking/requirements.csv`) is the source of truth for completion; documents are generated or hand-written around it and never contain percentages without a denominator.
+
+## Research data layer (§5.1): `src/research/datalayer.py`
+Bitemporal append-only store, content-addressed immutable dataset versions with manifests and lineage, a feature store that reads only what was known at the decision time, point-in-time corporate-action adjustment, explicit delisting policies, availability-based multi-market alignment and a heuristic quality score. Routes `/api/data/layer/*` are calculators (nothing stored); the card is on the Data health page. See `docs/research_data_layer.md`.

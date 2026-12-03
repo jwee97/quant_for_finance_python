@@ -1,0 +1,226 @@
+[
+ {
+  "section": "S05",
+  "match": "^Bitemporal data storage",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_datalayer.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 48 passed (22 library, 23 API, 3 browser); implementer's run, not independently verified",
+  "limitations": "SQLite store with append-only triggers; not wired into the platform's existing stores (fundamentals pitstore, macro vintages), which keep their own PIT records; no bulk-load adapters yet",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Immutable dataset versions",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_datalayer.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 48 passed (22 library, 23 API, 3 browser); implementer's run, not independently verified",
+  "limitations": "Immutability is by hash verification and read-only files, not by OS-level protection; not yet used by the ML pipeline to persist its datasets",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Corporate action adjustments",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_datalayer.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 48 passed (22 library, 23 API, 3 browser); implementer's run, not independently verified",
+  "limitations": "Splits and cash dividends only (reinvested at ex-date close); no spin-offs, rights, mergers, withholding tax; vendor-style 1-D/P adjustments differ; no automatic action retrieval",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Delisting treatment",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_datalayer.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 48 passed (22 library, 23 API, 3 browser); implementer's run, not independently verified",
+  "limitations": "Policies are explicit but the -30% value is a convention (Shumway 1997 table not re-read) and not an estimate; no automatic delisting-reason lookup; no survivorship study run on real data",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Data quality scoring",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_datalayer.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 48 passed (22 library, 23 API, 3 browser); implementer's run, not independently verified",
+  "limitations": "Heuristic, not calibrated against forecast error",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Feature stores",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_datalayer.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 48 passed (22 library, 23 API, 3 browser); implementer's run, not independently verified",
+  "limitations": "Minimal versioned bitemporal feature table; no lineage between features and their source snapshots, no materialisation or serving layer",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Reproducible dataset manifests",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_datalayer.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 48 passed (22 library, 23 API, 3 browser); implementer's run, not independently verified",
+  "limitations": "Manifest covers dataset hashes, code hash, seed, parameters; the ML pipeline's own manifests (ml.provenance) are not yet generated from it",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Cross-market and multi-asset data alignment",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datalayer_api.py",
+   "src/webapp/static/data_layer.js",
+   "docs/research_data_layer.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_webapp_datalayer_browser.py"
+  ],
+  "evidence": "pytest tests/test_datalayer.py tests/test_datalayer_api.py tests/test_webapp_datalayer_browser.py -o addopts='': 48 passed (22 library, 23 API, 3 browser); implementer's run, not independently verified",
+  "limitations": "Alignment on availability timestamps supplied by the caller; no built-in exchange-calendar or time-zone database lookups for availability",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

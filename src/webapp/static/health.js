@@ -25,6 +25,7 @@
     if (my !== S.seq) return;
     out.replaceChildren();
     readiness(out); coverage(out); integrity(out); await capabilities(out); await history(out);
+    if (Q.dataLayerCard) Q.dataLayerCard(root);
   }
 
   function controls() {

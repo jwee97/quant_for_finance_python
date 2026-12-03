@@ -1,0 +1,408 @@
+"""The research data layer (MASTER_SPEC section 5.1): bitemporal storage, immutable dataset versions, a feature store, reproducible manifests, point-in-time corporate-action adjustment, delisting treatment,
+cross-market as-of alignment and a data-quality score.
+
+It adds only what the platform lacked and builds on what it kept: content hashes come from ``ml.provenance.frame_hash``, the checks behind the quality score from ``data.health.check_series``, the
+``DataSnapshot`` view from ``research.contracts``. Nothing here fetches data.
+
+Two times, never one. ``valid_time`` is the instant a value describes (a period end, a trade time); ``known_time`` is the first instant anyone could have used it. A restatement is a NEW row with the same
+``valid_time`` and a later ``known_time``; nothing is updated or deleted (SQLite triggers refuse it), so a question asked "as known at T" has one answer forever.
+
+Corporate-action adjustment convention (stated, not hidden): a split of ``s`` new shares per old one divides earlier prices by ``s``; a cash dividend ``D`` per post-split share with ex-date close ``P_ex`` is
+treated as reinvested at that close, so earlier prices are multiplied by ``P_ex / (P_ex + D)``. With this convention the adjusted return across the ex-date equals the total return ``s (P_ex + D) / P_prev - 1``
+exactly (tested), which is the property a research backtest needs; vendors that use ``1 - D / P_prev`` differ. The adjustment of a date depends on actions after it, so ``adjust_prices(..., known_at=T)`` uses
+only actions with an ex-date (and, when recorded, a record time) up to ``T``: the series a researcher could have computed on ``T``, not the one computed today.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+import stat
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from ..ml.provenance import canon, frame_hash
+
+
+class DataLayerError(ValueError):
+    """A request that would break point-in-time or immutability rules."""
+
+
+def _utc(t) -> pd.Timestamp:
+    t = pd.Timestamp(t)
+    return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+
+
+def _iso(t) -> str:
+    return _utc(t).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
+# ------------------------------------------------------------------------------------------------------------------ bitemporal store
+class BitemporalStore:
+    """Append-only (valid_time, known_time) observations in SQLite. ``path=None`` keeps it in memory."""
+
+    SCHEMA = """
+    CREATE TABLE IF NOT EXISTS obs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        series TEXT NOT NULL, entity TEXT NOT NULL,
+        valid_time TEXT NOT NULL, known_time TEXT NOT NULL,
+        value REAL, source TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '');
+    CREATE INDEX IF NOT EXISTS obs_key ON obs(series, entity, valid_time, known_time);
+    CREATE TRIGGER IF NOT EXISTS obs_no_update BEFORE UPDATE ON obs BEGIN SELECT RAISE(ABORT, 'obs is append-only'); END;
+    CREATE TRIGGER IF NOT EXISTS obs_no_delete BEFORE DELETE ON obs BEGIN SELECT RAISE(ABORT, 'obs is append-only'); END;
+    """
+
+    def __init__(self, path: str | Path | None = None):
+        self._db = sqlite3.connect(":memory:" if path is None else str(path))
+        self._db.executescript(self.SCHEMA)
+
+    def append(self, series: str, entity: str, valid_time, known_time, value: float | None, source: str = "", note: str = "") -> int:
+        """One observation. A value cannot be known before the instant it describes: ``known_time < valid_time`` is refused (a forecast or a scheduled value is a different series, labelled as such)."""
+        v, k = _utc(valid_time), _utc(known_time)
+        if k < v:
+            raise DataLayerError(f"known_time {k} precedes valid_time {v}: a value cannot be known before the period it describes ends")
+        if value is not None and not np.isfinite(float(value)):
+            raise DataLayerError("a non-finite value is stored as None (missing), never as inf or NaN")
+        cur = self._db.execute("INSERT INTO obs(series,entity,valid_time,known_time,value,source,note) VALUES (?,?,?,?,?,?,?)",
+                               (str(series), str(entity), _iso(v), _iso(k), None if value is None else float(value), str(source), str(note)))
+        self._db.commit()
+        return int(cur.lastrowid)
+
+    def append_frame(self, series: str, frame: pd.DataFrame, source: str = "") -> int:
+        """``frame`` has ``entity``, ``valid_time``, ``known_time``, ``value``."""
+        need = {"entity", "valid_time", "known_time", "value"} - set(frame.columns)
+        if need:
+            raise DataLayerError(f"missing columns {sorted(need)}")
+        n = 0
+        for r in frame.itertuples(index=False):
+            self.append(series, r.entity, r.valid_time, r.known_time, None if pd.isna(r.value) else r.value, source)
+            n += 1
+        return n
+
+    def as_of(self, series: str, entity: str | None, known_at, valid_from=None, valid_to=None) -> pd.DataFrame:
+        """For each valid_time, the latest revision known at ``known_at`` (ties on ``known_time`` go to the later insert). Columns ``entity, valid_time, known_time, value, revision`` (0 = first release)."""
+        q = "SELECT id,entity,valid_time,known_time,value FROM obs WHERE series=? AND known_time<=?"
+        args: list = [str(series), _iso(known_at)]
+        if entity is not None:
+            q += " AND entity=?"
+            args.append(str(entity))
+        if valid_from is not None:
+            q += " AND valid_time>=?"
+            args.append(_iso(valid_from))
+        if valid_to is not None:
+            q += " AND valid_time<=?"
+            args.append(_iso(valid_to))
+        rows = self._db.execute(q + " ORDER BY entity, valid_time, known_time, id", args).fetchall()
+        cols = ["entity", "valid_time", "known_time", "value", "revision"]
+        if not rows:
+            return pd.DataFrame(columns=cols)
+        df = pd.DataFrame(rows, columns=["id", "entity", "valid_time", "known_time", "value"])
+        df["revision"] = df.groupby(["entity", "valid_time"]).cumcount()
+        last = df.groupby(["entity", "valid_time"], sort=True).tail(1)
+        out = last[cols].reset_index(drop=True)
+        for c in ("valid_time", "known_time"):
+            out[c] = pd.to_datetime(out[c], utc=True)
+        return out
+
+    def history(self, series: str, entity: str, valid_time) -> pd.DataFrame:
+        """Every revision of one value, oldest knowledge first: what was believed, and when."""
+        rows = self._db.execute("SELECT known_time,value,source,note FROM obs WHERE series=? AND entity=? AND valid_time=? ORDER BY known_time,id", (str(series), str(entity), _iso(valid_time))).fetchall()
+        out = pd.DataFrame(rows, columns=["known_time", "value", "source", "note"])
+        if len(out):
+            out["known_time"] = pd.to_datetime(out["known_time"], utc=True)
+        return out
+
+    def revisions(self, series: str, known_from, known_to) -> pd.DataFrame:
+        """Values restated inside a knowledge window: rows whose valid_time had an earlier revision before ``known_from``."""
+        rows = self._db.execute("SELECT id,entity,valid_time,known_time,value FROM obs WHERE series=? ORDER BY entity,valid_time,known_time,id", (str(series),)).fetchall()
+        df = pd.DataFrame(rows, columns=["id", "entity", "valid_time", "known_time", "value"])
+        if df.empty:
+            return df
+        df["revision"] = df.groupby(["entity", "valid_time"]).cumcount()
+        lo, hi = _iso(known_from), _iso(known_to)
+        return df[(df["revision"] > 0) & (df["known_time"] >= lo) & (df["known_time"] <= hi)].reset_index(drop=True)
+
+    def snapshot(self, series: str, known_at) -> dict:
+        """The content of a series as known at ``known_at`` with its hash: identical on every call, however many revisions arrive later."""
+        df = self.as_of(series, None, known_at)
+        h = frame_hash(df.assign(valid_time=df["valid_time"].astype("int64"), known_time=df["known_time"].astype("int64")) if len(df) else df)
+        return {"series": series, "known_at": _iso(known_at), "rows": int(len(df)), "sha256": h["sha256"], "frame": df}
+
+    def count(self) -> int:
+        return int(self._db.execute("SELECT COUNT(*) FROM obs").fetchone()[0])
+
+
+class FeatureStore:
+    """Versioned features with the instant each value became known, on a ``BitemporalStore``. A feature is read only as of the decision time, so a recomputed or late-corrected value never leaks backwards."""
+
+    def __init__(self, store: BitemporalStore | None = None):
+        self.store = store or BitemporalStore()
+
+    @staticmethod
+    def _key(name: str, version: str) -> str:
+        return f"feature:{name}@{version}"
+
+    def put(self, name: str, version: str, entity: str, valid_time, known_time, value: float | None) -> int:
+        return self.store.append(self._key(name, version), entity, valid_time, known_time, value, source="feature_store")
+
+    def matrix(self, names: dict[str, str], decision_time, entities=None) -> tuple[pd.DataFrame, dict]:
+        """``names`` maps feature -> version. The latest value of each feature known at ``decision_time`` per entity (rows) and the age of each. The second return is the ``known_at`` of every value used."""
+        values, known = {}, {}
+        for name, ver in names.items():
+            d = self.store.as_of(self._key(name, ver), None, decision_time)
+            if not len(d):
+                continue
+            d = d.sort_values("valid_time").groupby("entity").tail(1).set_index("entity")
+            if entities is not None:
+                d = d.reindex(list(entities))
+            values[name] = d["value"]
+            known[name] = d["known_time"]
+        mat = pd.DataFrame(values)
+        late = [n for n, s in known.items() if (s.dropna() > _utc(decision_time)).any()]
+        if late:
+            raise DataLayerError(f"features known after the decision time: {late}")
+        return mat, {n: {str(k): (None if pd.isna(v) else v.isoformat()) for k, v in s.items()} for n, s in known.items()}
+
+
+# ------------------------------------------------------------------------------------------------------------------ immutable dataset versions
+class DatasetVersions:
+    """Content-addressed, write-once dataset versions on disk: ``<root>/<name>/<version>/{data.parquet,manifest.json}``. Committing the same content under the same parent returns the same version; a version is never rewritten (files are made read-only and ``verify`` recomputes the hash)."""
+
+    def __init__(self, root: str | Path):
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    @staticmethod
+    def _version_id(name: str, content: str, parent: str | None) -> str:
+        return hashlib.sha256(canon({"name": name, "content": content, "parent": parent}).encode()).hexdigest()[:16]
+
+    def commit(self, name: str, frame: pd.DataFrame, parent: str | None = None, meta: dict | None = None, known_at=None, source: str = "platform") -> dict:
+        if not name or "/" in name or name.startswith("."):
+            raise DataLayerError("dataset name must be a plain identifier")
+        if parent is not None and not self._dir(name, parent).exists():
+            raise DataLayerError(f"parent version {parent!r} of {name!r} does not exist")
+        h = frame_hash(frame)
+        vid = self._version_id(name, h["sha256"], parent)
+        d = self._dir(name, vid)
+        if d.exists():
+            return self.manifest(name, vid)
+        d.mkdir(parents=True)
+        data = d / "data.parquet"
+        frame.to_parquet(data)
+        manifest = {"name": name, "version": vid, "parent": parent, "content": h, "meta": meta or {}, "known_at": None if known_at is None else _iso(known_at), "source": source,
+                    "created_at": _iso(pd.Timestamp.now(tz="UTC")), "file_sha256": hashlib.sha256(data.read_bytes()).hexdigest()}
+        mp = d / "manifest.json"
+        mp.write_text(json.dumps(manifest, sort_keys=True, indent=1, default=str))
+        for p in (data, mp):
+            os.chmod(p, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+        return manifest
+
+    def _dir(self, name: str, version: str) -> Path:
+        return self.root / name / version
+
+    def manifest(self, name: str, version: str) -> dict:
+        p = self._dir(name, version) / "manifest.json"
+        if not p.exists():
+            raise DataLayerError(f"no version {version!r} of {name!r}")
+        return json.loads(p.read_text())
+
+    def load(self, name: str, version: str, verify: bool = True) -> pd.DataFrame:
+        if verify:
+            v = self.verify(name, version)
+            if not v["ok"]:
+                raise DataLayerError(f"version {version} of {name} failed its integrity check: {v['problems']}")
+        return pd.read_parquet(self._dir(name, version) / "data.parquet")
+
+    def verify(self, name: str, version: str) -> dict:
+        m = self.manifest(name, version)
+        data = self._dir(name, version) / "data.parquet"
+        problems = []
+        if not data.exists():
+            problems.append("data file missing")
+        else:
+            if hashlib.sha256(data.read_bytes()).hexdigest() != m["file_sha256"]:
+                problems.append("file bytes differ from the manifest")
+            if frame_hash(pd.read_parquet(data))["sha256"] != m["content"]["sha256"]:
+                problems.append("content hash differs from the manifest")
+        if m["version"] != self._version_id(name, m["content"]["sha256"], m["parent"]):
+            problems.append("version id does not match its content and parent")
+        return {"ok": not problems, "problems": problems}
+
+    def lineage(self, name: str, version: str) -> list[dict]:
+        """From the version back to its first ancestor."""
+        out, v, seen = [], version, set()
+        while v is not None:
+            if v in seen:
+                raise DataLayerError("cycle in the version lineage")
+            seen.add(v)
+            m = self.manifest(name, v)
+            out.append({k: m[k] for k in ("version", "parent", "known_at", "created_at", "source")} | {"sha256": m["content"]["sha256"], "rows": m["content"]["rows"]})
+            v = m["parent"]
+        return out
+
+    def versions(self, name: str) -> list[str]:
+        base = self.root / name
+        return sorted(p.name for p in base.iterdir()) if base.exists() else []
+
+
+def experiment_manifest(datasets: dict[str, tuple[str, str]], versions: DatasetVersions, code_hash: str | None = None, seed: int | None = None, params: dict | None = None) -> dict:
+    """A reproducible manifest: the (name -> (name, version)) datasets an experiment used with their verified content hashes, plus code hash, seed and parameters; ``manifest_id`` hashes all of it, so equal manifests mean equal inputs."""
+    items = {}
+    for key, (name, version) in datasets.items():
+        v = versions.verify(name, version)
+        if not v["ok"]:
+            raise DataLayerError(f"dataset {key}: {v['problems']}")
+        m = versions.manifest(name, version)
+        items[key] = {"name": name, "version": version, "sha256": m["content"]["sha256"], "known_at": m["known_at"]}
+    body = {"datasets": items, "code_hash": code_hash, "seed": seed, "params": params or {}}
+    return body | {"manifest_id": hashlib.sha256(canon(body).encode()).hexdigest()[:20]}
+
+
+def snapshot_contract(name: str, version: str, versions: DatasetVersions, as_of, universe, fields, quality: dict | None = None):
+    """The ``research.contracts.DataSnapshot`` view of a committed dataset version (validated on construction: a snapshot dated before the data became available is refused)."""
+    from .contracts import DataSnapshot, Provenance
+
+    m = versions.manifest(name, version)
+    prov = Provenance(source=m["source"] if m["source"] in ("platform", "user_file", "downloaded", "simulated", "mixed", "unavailable") else "platform", dataset_key=f"{name}@{version}", content_hash=m["content"]["sha256"],
+                      available_through=m["known_at"], lineage=tuple(x["version"] for x in versions.lineage(name, version)))
+    return DataSnapshot(snapshot_id=f"{name}@{version}", as_of=as_of, universe=tuple(universe), fields=tuple(fields), provenance=prov, quality=quality or {})
+
+
+# ------------------------------------------------------------------------------------------------------------------ corporate actions and delisting
+ACTION_COLUMNS = ("ex_date", "kind", "value")
+
+
+def _actions(actions: pd.DataFrame | None) -> pd.DataFrame:
+    if actions is None or not len(actions):
+        return pd.DataFrame({"ex_date": pd.to_datetime([]), "kind": [], "value": []})
+    miss = set(ACTION_COLUMNS) - set(actions.columns)
+    if miss:
+        raise DataLayerError(f"actions lack {sorted(miss)}")
+    a = actions.copy()
+    a["ex_date"] = pd.to_datetime(a["ex_date"])
+    bad = ~a["kind"].isin(("split", "dividend"))
+    if bad.any():
+        raise DataLayerError(f"unknown action kinds {sorted(a.loc[bad, 'kind'].unique())}: use 'split' (value = new shares per old) or 'dividend' (cash per post-split share)")
+    if ((a["kind"] == "split") & (a["value"] <= 0)).any() or ((a["kind"] == "dividend") & (a["value"] < 0)).any():
+        raise DataLayerError("a split ratio must be positive and a dividend non-negative")
+    return a.sort_values("ex_date").reset_index(drop=True)
+
+
+def adjust_prices(close: pd.Series, actions: pd.DataFrame | None, known_at=None) -> pd.DataFrame:
+    """Backward-adjusted prices from an UNADJUSTED close (see the module docstring for the convention). Returns ``close``, ``factor``, ``adjusted`` and ``total_return``.
+
+    ``known_at``: the series and the actions are truncated to that date (and to ``recorded_at <= known_at`` when the actions carry it): the adjustment a researcher had on that day."""
+    c = close.astype(float).sort_index()
+    if (c <= 0).any() or c.isna().any():
+        raise DataLayerError("close must be positive and complete (clean it first); a missing price cannot be adjusted")
+    act = _actions(actions)
+    if known_at is not None:
+        t = pd.Timestamp(known_at).tz_localize(None) if pd.Timestamp(known_at).tzinfo else pd.Timestamp(known_at)
+        c = c[c.index <= t]
+        act = act[act["ex_date"] <= t]
+        if "recorded_at" in act.columns:
+            act = act[pd.to_datetime(act["recorded_at"]).fillna(pd.Timestamp.min) <= t]
+    idx = c.index
+    factor = pd.Series(1.0, index=idx)
+    for r in act.itertuples(index=False):
+        pos = idx.searchsorted(r.ex_date)
+        if pos == 0 or pos >= len(idx):
+            if pos >= len(idx):
+                continue                                                                               # ex-date after the data: no price is affected
+            raise DataLayerError(f"action on {r.ex_date.date()} is on or before the first price: no prior price to adjust")
+        f = 1.0
+        if r.kind == "split":
+            f = 1.0 / float(r.value)
+        else:
+            pex = float(c.iloc[pos])
+            f = pex / (pex + float(r.value))
+        factor.iloc[:pos] *= f
+    adj = c * factor
+    return pd.DataFrame({"close": c, "factor": factor, "adjusted": adj, "total_return": adj.pct_change()})
+
+
+def apply_delisting(returns: pd.Series, delist_date, policy: str, delist_return: float | None = None) -> dict:
+    """End a return series at its delisting date with an explicit terminal return, and say what was assumed.
+
+    ``policy``: ``supplied`` (``delist_return`` is required: the recorded return from the data vendor), ``zero_optimistic`` (0%: the survivorship-biased default, labelled), ``performance_loss`` (-30%, the
+    convention of Shumway (1997, J. Finance 52(1):327-340) for a missing return at a performance-related delisting (CRSP codes 400-591), as described in later literature; the paper's own table was not
+    re-read here. An ASSUMPTION for use only when the delisting reason is a failure and the return is missing). There is no silent default:
+    leaving a delisted name out, or ending it at its last price, flatters every backtest that held it."""
+    r = returns.astype(float).sort_index()
+    d = pd.Timestamp(delist_date)
+    if policy == "supplied":
+        if delist_return is None or not np.isfinite(delist_return) or delist_return <= -1.0:
+            raise DataLayerError("policy 'supplied' needs a finite delist_return > -1")
+        dr, note = float(delist_return), "terminal return supplied by the data source"
+    elif policy == "zero_optimistic":
+        dr, note = 0.0, "OPTIMISTIC: terminal return 0 (ended at the last price); survivorship-biased when the delisting was a failure"
+    elif policy == "performance_loss":
+        dr, note = -0.30, "ASSUMPTION: -30% terminal return, the Shumway (1997) convention for a missing performance-delisting return (paper table not re-read); a placeholder, not an estimate for this name"
+    else:
+        raise DataLayerError("policy must be 'supplied', 'zero_optimistic' or 'performance_loss'")
+    kept = r[r.index <= d]
+    if not len(kept):
+        raise DataLayerError("no returns on or before the delisting date")
+    if kept.index[-1] == d:
+        kept.iloc[-1] = (1.0 + kept.iloc[-1]) * (1.0 + dr) - 1.0
+    else:
+        kept = pd.concat([kept, pd.Series([dr], index=[d])])
+    return {"returns": kept, "terminal_return": dr, "policy": policy, "assumption": note, "delist_date": str(d.date())}
+
+
+# ------------------------------------------------------------------------------------------------------------------ alignment and quality
+def align_asof(series: dict[str, pd.DataFrame], decision_times, max_age: pd.Timedelta | None = None) -> pd.DataFrame:
+    """Multi-market alignment on availability. Each frame has ``available_at`` and ``value``; for every decision time the latest value with ``available_at <= decision_time`` (never the value of the same calendar day if it was published later), with its age.
+    Values older than ``max_age`` become NaN rather than silently stale. Returns columns ``<name>`` and ``<name>_age_hours``."""
+    t = pd.DatetimeIndex([_utc(x) for x in decision_times]).sort_values()
+    left = pd.DataFrame({"decision": t})
+    for name, f in series.items():
+        if not {"available_at", "value"} <= set(f.columns):
+            raise DataLayerError(f"{name}: needs 'available_at' and 'value'")
+        g = f[["available_at", "value"]].copy()
+        g["available_at"] = pd.to_datetime([_utc(x) for x in g["available_at"]])
+        g = g.sort_values("available_at").rename(columns={"available_at": f"{name}__at", "value": name})
+        left = pd.merge_asof(left, g, left_on="decision", right_on=f"{name}__at", direction="backward")
+        age = (left["decision"] - left[f"{name}__at"]).dt.total_seconds() / 3600.0
+        if max_age is not None:
+            stale = age > max_age.total_seconds() / 3600.0
+            left.loc[stale, name] = np.nan
+            age = age.where(~stale)
+        left[f"{name}_age_hours"] = age
+        left = left.drop(columns=[f"{name}__at"])
+    return left.set_index("decision")
+
+
+@dataclass
+class QualityScore:
+    score: float
+    components: dict
+    findings: list
+
+    def as_dict(self) -> dict:
+        return {"score": self.score, "components": self.components, "findings": self.findings, "definition": QUALITY_DEFINITION}
+
+
+QUALITY_DEFINITION = ("score = 100 * completeness * (1 - 0.25 * n_error_checks - 0.05 * n_warning_checks) floored at 0, where completeness is the share of expected business days present and the counts are of DISTINCT failing "
+                      "checks from data.health.check_series. A transparent heuristic for ranking inputs and gating research; it has not been calibrated against forecast error.")
+
+
+def quality_score(frame: pd.DataFrame, name: str, asset_class: str = "equity", as_of=None, max_age_days: float | None = None) -> QualityScore:
+    from ..data.health import check_series
+
+    findings = check_series(frame, name, asset_class=asset_class, as_of=as_of, max_age_days=max_age_days)
+    errs = {f.check for f in findings if f.severity == "error"}
+    warns = {f.check for f in findings if f.severity == "warning"}
+    if frame is None or not len(frame):
+        completeness = 0.0
+    else:
+        idx = pd.DatetimeIndex(pd.to_datetime(frame.index)).normalize().unique()
+        exp = pd.date_range(idx.min(), idx.max(), freq="D" if asset_class.startswith("crypto") else "B")
+        completeness = float(min(1.0, len(idx.intersection(exp)) / max(1, len(exp))))
+    penalty = max(0.0, 1.0 - 0.25 * len(errs) - 0.05 * len(warns))
+    return QualityScore(round(100.0 * completeness * penalty, 2), {"completeness": completeness, "error_checks": sorted(errs), "warning_checks": sorted(warns), "penalty_factor": penalty}, [f.as_dict() for f in findings])

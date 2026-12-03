@@ -9,6 +9,7 @@
   Monte Carlo evidence (`reports/sequential_simulations.json`), candidate comparison next to White/SPA/BH/DSR/PBO, prospective-ledger evidence.
 * API `/api/evidence/sequential/*` (catalog, series, compare, risk, candidates, ledger, fdr, sprt, decay, simulate); UI card *Sequential evidence* on the Research Evidence page.
 * Tests: `tests/test_sequential_evidence.py` (39), `tests/test_sequential_evidence_api.py` (15), `tests/test_webapp_sequential_evidence_browser.py` (7). Docs: `docs/sequential_evidence.md`.
+* Research data layer (`src/research/datalayer.py`, `/api/data/layer/*`, card on Data health): bitemporal append-only store, immutable content-addressed dataset versions with manifests and lineage, feature store, point-in-time corporate-action adjustment, explicit delisting policies, availability-based alignment, heuristic quality score. 48 tests; `docs/research_data_layer.md`.
 ### Fixed
 * A wrong journal in a reference (e-detectors) found by verification; documented in RESEARCH_REGISTRY.md.
 ### Earlier in the same branch (previous assignments)

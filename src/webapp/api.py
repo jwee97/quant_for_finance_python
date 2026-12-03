@@ -277,6 +277,8 @@ class App:
 
         from .mathlib_api import MathlibApi; extra_parts.append(MathlibApi(self, ml))
 
+        from .datalayer_api import DataLayerApi; extra_parts.append(DataLayerApi(self, ml))
+
         # slot:distributional
 
         # slot:systemic
