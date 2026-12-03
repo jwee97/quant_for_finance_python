@@ -1,0 +1,13 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 41%]
+........................................................................ [ 82%]
+...............................                                          [100%]
+=============================== warnings summary ===============================
+tests/test_ml_alpha_portfolio_surfaces.py::test_an_improvement_experiment_is_validated_frozen_run_once_and_read_back
+  /home/user/quant_for_finance_python/src/probability/resampling.py:102: RuntimeWarning: invalid value encountered in divide
+    rho = acov / acov[0]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+175 passed, 1 warning in 47.92s
