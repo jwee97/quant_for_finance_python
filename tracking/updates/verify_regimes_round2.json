@@ -1,0 +1,280 @@
+[
+ {
+  "section": "S09",
+  "match": "^Hazard function estimation",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/models/regime_sim.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "The learned-hazard outputs (weights over time, change probability, expected run length, MAP run length, short-run mass, binned posterior, mixture predictive density and its sum) equal my own enumeration of the grid mixture (weights proportional to the exact evidence of each hazard, mixture of the enumerated run-length posteriors) at every date for constant and Weibull grids (1e-9 to 1e-10); rewriting the future leaves every output row up to t bit-identical in the library and the payload's per-hazard log marginals are flagged hindsight; pruned mass is reported and close. Round 2 on the merged tip 82d56e6: python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='' -n 2: 532 passed, 0 xfailed (round 1: 508 passed + 29 strict xfails); python -m pytest tests/test_verify_regimes_round2.py -q -o addopts='' -n 2: 301 passed, 5 xfailed; the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 159 passed in 225 s; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 passed; python scripts/run_regime_studies.py: every number in docs/bayesian_regimes.md sections 1, 5 and 7 reproduced (detection seed 0 46/75, precision 0.574, recall 0.604; seed 2026 41/75, 0.507, 0.526; calibration ECE/Brier both seeds; hazard selections; HMM/HSMM recovery; smoothing-bias summary over seeds 0-9 0.91/1.15/1.11/0.34, difference 0.23 (0.18-0.35), 68% (60-88%); sup-Wald 7.06/8.69/12.46 at seed 1 and 8.78/8.69/8.69 at seeds 2-4).",
+  "limitations": "Only `best` and the per-hazard log-marginal column are hindsight (flagged). The hazard grid is finite. The Gaussian-known-variance model is not used by the default learned hazard (Student-t). Empirical n/a: all results are synthetic or an offline illustration. Residual (all rows): the Gaussian-known-variance model's run-length row at a huge outlier is not normalised (see the BOCPD row); /hmm sets the path-level realtime flag true when fit_fraction < 1 (see the filtered/smoothed row).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Switching state-space models",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG8, RG9",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_fixes.py",
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "/switching now fixes q, r, the state prior and the initial mean from a calibration window (first calibration_n observations, default min(60, max(20, T/4))); rows up to cuts 80/150/240 are bit-identical when the future is rewritten with a 12x larger scale (gpb1, gpb2, imm), later rows do change (the test has power); rewriting inside the window changes the parameters and the payload says so (calibration.realtime_from); window validation (19, 151, 30.5, true, '50' refused). Library evidence from round 1 (Kalman K=1, exact K^t filter, HMM special case) unchanged. Round 2 on the merged tip 82d56e6: python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='' -n 2: 532 passed, 0 xfailed (round 1: 508 passed + 29 strict xfails); python -m pytest tests/test_verify_regimes_round2.py -q -o addopts='' -n 2: 301 passed, 5 xfailed; the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 159 passed in 225 s; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 passed; python scripts/run_regime_studies.py: every number in docs/bayesian_regimes.md sections 1, 5 and 7 reproduced (detection seed 0 46/75, precision 0.574, recall 0.604; seed 2026 41/75, 0.507, 0.526; calibration ECE/Brier both seeds; hazard selections; HMM/HSMM recovery; smoothing-bias summary over seeds 0-9 0.91/1.15/1.11/0.34, difference 0.23 (0.18-0.35), 68% (60-88%); sup-Wald 7.06/8.69/12.46 at seed 1 and 8.78/8.69/8.69 at seeds 2-4).",
+  "limitations": "Rows before calibration.realtime_from used parameters that saw their own future (flagged in the payload and shown by the UI note, but they stay inside a series labelled probability_kind='filtered'). Approximation filters. Empirical n/a: all results are synthetic or an offline illustration. Residual (all rows): the Gaussian-known-variance model's run-length row at a huge outlier is not normalised (see the BOCPD row); /hmm sets the path-level realtime flag true when fit_fraction < 1 (see the filtered/smoothed row).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Particle filtering",
+  "files": [
+   "src/models/regime_smc.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG5, RG6, RG7",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_fixes.py",
+   "tests/test_regime_smc.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "/smc now takes mu = log var of the calibration window (or the user's log_variance); filtered volatility and regime probabilities up to cuts 80/150/240 are bit-identical under the same seed when the future is rewritten (sv/bootstrap, sv/auxiliary, regime_sv) and the test has power; mu equals log var(x[:60]) exactly; |y| > 1e100 is a clean 400 in the API and ValueError in the library (was OverflowError / HTTP 500). Library evidence from round 1 (Kalman, HMM, quadrature SV, unbiasedness, resampling) unchanged. Round 2 on the merged tip 82d56e6: python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='' -n 2: 532 passed, 0 xfailed (round 1: 508 passed + 29 strict xfails); python -m pytest tests/test_verify_regimes_round2.py -q -o addopts='' -n 2: 301 passed, 5 xfailed; the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 159 passed in 225 s; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 passed; python scripts/run_regime_studies.py: every number in docs/bayesian_regimes.md sections 1, 5 and 7 reproduced (detection seed 0 46/75, precision 0.574, recall 0.604; seed 2026 41/75, 0.507, 0.526; calibration ECE/Brier both seeds; hazard selections; HMM/HSMM recovery; smoothing-bias summary over seeds 0-9 0.91/1.15/1.11/0.34, difference 0.23 (0.18-0.35), 68% (60-88%); sup-Wald 7.06/8.69/12.46 at seed 1 and 8.78/8.69/8.69 at seeds 2-4).",
+  "limitations": "Rows before the calibration window ends are not real-time (flagged). Fixed model parameters (no particle MCMC). No smoother. Empirical n/a: all results are synthetic or an offline illustration. Residual (all rows): the Gaussian-known-variance model's run-length row at a huge outlier is not normalised (see the BOCPD row); /hmm sets the path-level realtime flag true when fit_fraction < 1 (see the filtered/smoothed row).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Sequential Monte Carlo",
+  "files": [
+   "src/models/regime_smc.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG5, RG6, RG7",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_fixes.py",
+   "tests/test_regime_smc.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Same evidence as Particle filtering: calibration-window look-ahead fix verified bit-for-bit; ESS-threshold, degenerate-weight and unbiasedness tests from round 1 still pass; |y| > 1e100 refused. Round 2 on the merged tip 82d56e6: python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='' -n 2: 532 passed, 0 xfailed (round 1: 508 passed + 29 strict xfails); python -m pytest tests/test_verify_regimes_round2.py -q -o addopts='' -n 2: 301 passed, 5 xfailed; the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 159 passed in 225 s; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 passed; python scripts/run_regime_studies.py: every number in docs/bayesian_regimes.md sections 1, 5 and 7 reproduced (detection seed 0 46/75, precision 0.574, recall 0.604; seed 2026 41/75, 0.507, 0.526; calibration ECE/Brier both seeds; hazard selections; HMM/HSMM recovery; smoothing-bias summary over seeds 0-9 0.91/1.15/1.11/0.34, difference 0.23 (0.18-0.35), 68% (60-88%); sup-Wald 7.06/8.69/12.46 at seed 1 and 8.78/8.69/8.69 at seeds 2-4).",
+  "limitations": "Same limitations as Particle filtering. Empirical n/a: all results are synthetic or an offline illustration. Residual (all rows): the Gaussian-known-variance model's run-length row at a huge outlier is not normalised (see the BOCPD row); /hmm sets the path-level realtime flag true when fit_fraction < 1 (see the filtered/smoothed row).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Structural break detection",
+  "files": [
+   "src/models/regime_breaks.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG10, RG11, RG12, RG13, RG15",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_breaks.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "Constant and numerically constant series (1 +- 1e-14) are refused with ApiError on every endpoint and with ValueError in sup_f_test, ols_cusum, chow_test and bai_perron (ssr and gaussian); a noisy step, a single spike, and genuinely varying series at scales 1e-6, offset 1e6 and 1e3 are accepted (no over-refusal); the Gaussian-cost BIC equals -2 log L(profile) + (2(m+1)+m) log n up to the constant -n(1+log 2 pi) for m=0..3 (derived independently from the segment likelihoods), the penalty increment per break is exactly 3 log n, and a variance-only break is selected; round-1 evidence (Chow, sup-F, OLS-CUSUM vs statsmodels, Page ARL, Bai-Perron DP vs exhaustive search, size) unchanged; docs critical values now reproduce with the stated seeds. Round 2 on the merged tip 82d56e6: python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='' -n 2: 532 passed, 0 xfailed (round 1: 508 passed + 29 strict xfails); python -m pytest tests/test_verify_regimes_round2.py -q -o addopts='' -n 2: 301 passed, 5 xfailed; the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 159 passed in 225 s; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 passed; python scripts/run_regime_studies.py: every number in docs/bayesian_regimes.md sections 1, 5 and 7 reproduced (detection seed 0 46/75, precision 0.574, recall 0.604; seed 2026 41/75, 0.507, 0.526; calibration ECE/Brier both seeds; hazard selections; HMM/HSMM recovery; smoothing-bias summary over seeds 0-9 0.91/1.15/1.11/0.34, difference 0.23 (0.18-0.35), 68% (60-88%); sup-Wald 7.06/8.69/12.46 at seed 1 and 8.78/8.69/8.69 at seeds 2-4).",
+  "limitations": "Retrospective tests assume iid Gaussian-type errors (stated). A noiseless perfect step gives sup-F = inf (zero residual; mathematically right). The Andrews table values and the LWZ constants remain unverified against the published sources. Empirical n/a: all results are synthetic or an offline illustration. Residual (all rows): the Gaussian-known-variance model's run-length row at a huge outlier is not normalised (see the BOCPD row); /hmm sets the path-level realtime flag true when fit_fraction < 1 (see the filtered/smoothed row).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Bayesian online changepoint detection",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "Round-1 evidence unchanged and re-run green (enumeration to 1e-10, causality, hazards); the 1e154 NaN is gone; /bocpd refuses |x| > 1e100 and all garbage numbers with 400. Round 2 on the merged tip 82d56e6: python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='' -n 2: 532 passed, 0 xfailed (round 1: 508 passed + 29 strict xfails); python -m pytest tests/test_verify_regimes_round2.py -q -o addopts='' -n 2: 301 passed, 5 xfailed; the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 159 passed in 225 s; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 passed; python scripts/run_regime_studies.py: every number in docs/bayesian_regimes.md sections 1, 5 and 7 reproduced (detection seed 0 46/75, precision 0.574, recall 0.604; seed 2026 41/75, 0.507, 0.526; calibration ECE/Brier both seeds; hazard selections; HMM/HSMM recovery; smoothing-bias summary over seeds 0-9 0.91/1.15/1.11/0.34, difference 0.23 (0.18-0.35), 68% (60-88%); sup-Wald 7.06/8.69/12.46 at seed 1 and 8.78/8.69/8.69 at seeds 2-4).",
+  "limitations": "RESIDUAL DEFECT (low/medium, library, Gaussian-known-variance model only; Student-t is unaffected): at the step of a large outlier (|x| from ~1e8) the run-length row is not normalised (row sums 1.011 at 1e8, 2 at 1e50, 32 at 1e200): `(lj + log h) - evid` adds O(1) terms to numbers of size ~1e16 and loses them, so cp_prob -> 1 and every run gets probability ~1; the cap at 1e300 added by the fix removes the NaN but does not cure this and the docs sentence that the outlier is 'simply not absorbed' is not what happens. The next step renormalises. Subtracting evid before adding log h cures |x| < 1e150 (I checked); above that refuse the value as the particle filter does. Pinned by strict xfail test_gaussian_run_length_row_at_a_huge_outlier_is_a_probability_distribution. Default alarm rule has low power for subtle changes (documented). Empirical n/a: all results are synthetic or an offline illustration. Residual (all rows): the Gaussian-known-variance model's run-length row at a huge outlier is not normalised (see the BOCPD row); /hmm sets the path-level realtime flag true when fit_fraction < 1 (see the filtered/smoothed row).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Strictly distinguish real-time filtered",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md",
+   "src/models/regime_sim.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regime_hmm.py",
+   "tests/test_regime_policy.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "Fixed and verified: smc/switching parameters (bit-for-bit under future rewriting, calibration.realtime_from), learned-hazard outputs (all filtered, library and payload), TVTP covariate (trailing vol, expanding sd for the first rows; filtered values at every date unchanged when later data are rewritten, the 4-day bfill look-ahead is gone), /hmm payload (realtime_from = fit window end, rows_before_realtime_from_are_realtime = false). RegimePath/LookAheadError contract and round-1 evidence unchanged. Round 2 on the merged tip 82d56e6: python -m pytest tests/test_verify_regimes_bocpd.py tests/test_verify_regimes_hmm.py tests/test_verify_regimes_smc.py tests/test_verify_regimes_breaks.py tests/test_verify_regimes_policy.py tests/test_verify_regimes_api.py -q -o addopts='' -n 2: 532 passed, 0 xfailed (round 1: 508 passed + 29 strict xfails); python -m pytest tests/test_verify_regimes_round2.py -q -o addopts='' -n 2: 301 passed, 5 xfailed; the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 159 passed in 225 s; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 passed; python scripts/run_regime_studies.py: every number in docs/bayesian_regimes.md sections 1, 5 and 7 reproduced (detection seed 0 46/75, precision 0.574, recall 0.604; seed 2026 41/75, 0.507, 0.526; calibration ECE/Brier both seeds; hazard selections; HMM/HSMM recovery; smoothing-bias summary over seeds 0-9 0.91/1.15/1.11/0.34, difference 0.23 (0.18-0.35), 68% (60-88%); sup-Wald 7.06/8.69/12.46 at seed 1 and 8.78/8.69/8.69 at seeds 2-4).",
+  "limitations": "REMAINING (low/medium, labelling): for fit_fraction < 1 the /hmm payload keeps the PATH-level flag filtered.realtime = true although the first 40-60% of the rows lie in the fitting window and were filtered with parameters fitted on their own future; the extra fields realtime_from / rows_before_realtime_from_are_realtime and the note are correct, but any consumer that reads only `realtime` (the documented contract: realtime is true only for a path whose parameters do not use the future) would treat in-sample rows as tradable, and the UI legend calls the whole line 'Filtered (real-time)'. Recommended: realtime=false (or 'partial') at path level, or return only the rows from realtime_from as the real-time path, and relabel the legend. Rows before calibration.realtime_from in /smc and /switching sit inside a series labelled probability_kind='filtered' (flagged by calibration.realtime_from and a UI note; acceptable). Plain arrays bypass the realtime check by design. Empirical n/a: all results are synthetic or an offline illustration. Residual (all rows): the Gaussian-known-variance model's run-length row at a huge outlier is not normalised (see the BOCPD row); /hmm sets the path-level realtime flag true when fit_fraction < 1 (see the filtered/smoothed row).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
