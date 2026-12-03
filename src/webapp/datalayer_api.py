@@ -6,6 +6,8 @@
 ``POST /api/data/layer/delisting``   a return series ended at a delisting date under an explicit policy (``supplied``, ``zero_optimistic``, ``performance_loss``)
 ``POST /api/data/layer/align``       several markets' values joined to decision times by availability, with their ages
 ``POST /api/data/layer/quality``     the data-quality score of one series with the checks behind it
+``POST /api/data/layer/pipeline``    a posted chain of stage records (data -> ... -> retraining) validated for order, look-ahead, outcome timing and, for a prospective run, recording before the first outcome
+``POST /api/data/layer/stream``      sequential evidence on bounded outcomes taken one at a time (``values``, ``lower``, ``upper``): the evidence after each outcome
 
 Replies carry the provenance envelope with source ``user_file`` (the data are the caller's) and the assumptions the result rests on.
 """
@@ -14,10 +16,13 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pandas as pd
 
 from ..assets import common
 from ..research import datalayer as dl
+from ..research import pipeline as pl
+from ..validation import sequential as sq
 from .api import ApiError
 from .payload import clean
 
@@ -67,12 +72,12 @@ class DataLayerApi:
 
     def post_routes(self) -> dict:
         return {"/api/data/layer/bitemporal": self.bitemporal, "/api/data/layer/adjust": self.adjust, "/api/data/layer/delisting": self.delisting,
-                "/api/data/layer/align": self.align, "/api/data/layer/quality": self.quality}
+                "/api/data/layer/align": self.align, "/api/data/layer/quality": self.quality, "/api/data/layer/pipeline": self.pipeline, "/api/data/layer/stream": self.stream}
 
     def catalog(self, q: dict) -> dict:
         if q:
             raise ApiError("/api/data/layer/catalog takes no settings")
-        return clean({"routes": ["bitemporal", "adjust", "delisting", "align", "quality"], "delisting_policies": ["supplied", "zero_optimistic", "performance_loss"], "action_kinds": ["split", "dividend"],
+        return clean({"routes": ["bitemporal", "adjust", "delisting", "align", "quality", "pipeline", "stream"], "stages": list(pl.STAGES), "delisting_policies": ["supplied", "zero_optimistic", "performance_loss"], "action_kinds": ["split", "dividend"],
                       "adjustment_convention": dl.__doc__.split("Corporate-action adjustment convention")[1].split("\n\n")[0].split("):", 1)[1].strip().replace("\n", " "), "quality_definition": dl.QUALITY_DEFINITION, "notes": [NOTE]})
 
     def bitemporal(self, body: dict) -> dict:
@@ -177,3 +182,46 @@ class DataLayerApi:
         except (dl.DataLayerError, ValueError, TypeError) as error:
             raise ApiError(str(error)) from None
         return _env("data_quality", sc.as_dict(), ["The score is a stated heuristic (see the definition), not a calibrated measure of forecast error."])
+
+    def pipeline(self, body: dict) -> dict:
+        _only(body, {"run_id", "decision_time", "mode", "records"}, "/api/data/layer/pipeline")
+        recs = _list(body, "records", 1, 500)
+        try:
+            run = pl.PipelineRun(str(body.get("run_id") or "run"), body["decision_time"], str(body.get("mode") or "batch"))
+            for r in recs:
+                if not isinstance(r, dict) or not {"stage", "artifact_id", "as_of"} <= set(r):
+                    raise ApiError("each record needs stage, artifact_id and as_of")
+                parents = r.get("parents") or []
+                if not isinstance(parents, list):
+                    raise ApiError("parents must be a list of artifact ids")
+                run.add(str(r["stage"]), str(r["artifact_id"]), r["as_of"], parents=[str(p) for p in parents], recorded_at=r.get("recorded_at"))
+        except KeyError as error:
+            raise ApiError(f"missing {error.args[0]!r}") from None
+        except (pl.PipelineError, ValueError, TypeError) as error:
+            raise ApiError(str(error)) from None
+        return _env("data_pipeline", run.summary() | {"stages": list(pl.STAGES)}, ["The chain is checked, not executed: it says whether the records can belong to a leak-free run, not whether the models behind them are any good."])
+
+    def stream(self, body: dict) -> dict:
+        _only(body, {"values", "lower", "upper", "null_mean", "alpha"}, "/api/data/layer/stream")
+        vals = _floats(_list(body, "values", 2, 5000), "values")
+
+        def num(key, default=None):
+            v = body.get(key, default)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+                raise ApiError(f"{key} must be a finite number")
+            return float(v)
+        lo, hi, alpha = num("lower"), num("upper"), num("alpha", 0.05)
+        if not 0 < alpha < 1:
+            raise ApiError("alpha must be inside (0, 1)")
+        try:
+            pl.StreamEvaluator(lo, hi, num("null_mean", 0.0), alpha)                    # validates the bounds and the null
+            for v in vals:
+                if not lo <= v <= hi:
+                    raise ApiError(f"outcome {v} is outside [{lo}, {hi}]: the bounds are part of the guarantee")
+            r = sq.sequential_mean_test(np.asarray(vals), num("null_mean", 0.0), lo, hi, alpha=alpha, side="greater", grid=101, every=1)
+        except (pl.PipelineError, ValueError) as error:
+            raise ApiError(str(error)) from None
+        e = np.exp(np.asarray(r["log_e_mixture"], float))                                # the path of one pass equals the evidence after each outcome (predictable betting, tested)
+        path = [{"step": i + 1, "final_e": float(e[i]), "rejected": bool(e[i] >= 1.0 / alpha)} for i in range(len(vals))]
+        keep = path if len(path) <= 400 else path[::max(1, len(path) // 400)] + [path[-1]]
+        return _env("data_stream", {"path": keep, "final": path[-1], "bounds": [lo, hi]}, ["Anytime-valid: the evidence after each outcome holds however often it is looked at; the bounds are part of the guarantee and outcomes outside them are refused."])
