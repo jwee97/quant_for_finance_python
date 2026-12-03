@@ -619,13 +619,15 @@ def lob_frame_to_events(df: pd.DataFrame, source: str = "simulated") -> EventDat
 
 def intensity_order_flow_table(lob: pd.DataFrame, events: EventData, p: HawkesParams, bin_width: float, market_components=(3, 4)) -> dict:
     """Join the **causal** fitted market-order intensity at the start of each time bin with what the existing order-flow tools measure over that bin: order-flow imbalance (``ofi``), signed volume,
-    mid-price change, mean spread, and the Kyle lambda of the whole sample; VPIN is added on the bin series.  The intensity at the bin start uses events before the bin only, so correlations with the
+    mid-price change, mean quoted spread, the mean effective spread of the bin's trades (``effective_spread``), and the Kyle lambda of the whole sample; VPIN is added on the bin series.  The intensity at the bin start uses events before the bin only, so correlations with the
     bin's flow are *predictive*.  Returns the table and Spearman correlations with p-values.  ``events`` must come from the same frame (e.g. :func:`lob_frame_to_events`)."""
     t = lob["time"].to_numpy()
     edges = np.arange(0.0, t[-1] + bin_width, bin_width)
     b = np.searchsorted(edges, t, side="right") - 1
     flow = of.ofi(lob["bid"], lob["bid_size"], lob["ask"], lob["ask_size"]).to_numpy()
     sgn = lob["sign"].to_numpy().astype(float)
+    prev_mid = lob["mid"].shift(1)                                                      # the mid prevailing just before each event: the effective spread of a trade is measured against it
+    eff = of.effective_spread(lob["trade_price"], prev_mid, lob["sign"].astype(float), relative=False).to_numpy()
     n_b = len(edges) - 1
     rows = []
     lam = _intensity_for(events, p, edges[:-1])
@@ -634,7 +636,7 @@ def intensity_order_flow_table(lob: pd.DataFrame, events: EventData, p: HawkesPa
         if not m.any():
             continue
         rows.append({"t": float(edges[k]), "intensity_market": float(lam[k, list(market_components)].sum()), "market_orders": int((sgn[m] != 0).sum()), "signed_volume": float(sgn[m].sum()),
-                     "ofi": float(flow[m].sum()), "dmid": float(lob["mid"].to_numpy()[m][-1] - lob["mid"].to_numpy()[m][0]), "spread": float(lob["spread"].to_numpy()[m].mean())})
+                     "ofi": float(flow[m].sum()), "effective_spread": float(np.nanmean(eff[m & (sgn != 0)])) if (m & (sgn != 0)).any() else float("nan"), "dmid": float(lob["mid"].to_numpy()[m][-1] - lob["mid"].to_numpy()[m][0]), "spread": float(lob["spread"].to_numpy()[m].mean())})
     tab = pd.DataFrame(rows)
     kyle = of.kyle_lambda(tab["dmid"], tab["signed_volume"]) if len(tab) > 10 else None
     vp = None
@@ -643,9 +645,10 @@ def intensity_order_flow_table(lob: pd.DataFrame, events: EventData, p: HawkesPa
         vol = pd.Series(np.maximum(tab["market_orders"].to_numpy(), 1e-9), index=tab["t"])
         vp = of.vpin(px, vol, bucket_volume=float(vol.mean() * 2), n_buckets=10).dropna()
     corr = {}
-    for col in ("ofi", "signed_volume", "dmid", "spread"):
-        if len(tab) > 10 and tab["intensity_market"].std() > 0 and tab[col].std() > 0:
-            r = stats.spearmanr(tab["intensity_market"], tab[col].abs() if col in ("ofi", "signed_volume", "dmid") else tab[col])
+    for col in ("ofi", "signed_volume", "dmid", "spread", "effective_spread"):
+        if len(tab) > 10 and tab["intensity_market"].std() > 0 and tab[col].notna().sum() > 10 and tab[col].std() > 0:
+            ok = tab[col].notna()
+            r = stats.spearmanr(tab.loc[ok, "intensity_market"], tab.loc[ok, col].abs() if col in ("ofi", "signed_volume", "dmid") else tab.loc[ok, col])
             corr[("abs_" if col in ("ofi", "signed_volume", "dmid") else "") + col] = {"spearman": float(r.statistic), "p_value": float(r.pvalue)}
     return {"table": tab.round(6).to_dict(orient="list"), "correlations_with_causal_intensity": corr, "kyle_lambda": kyle, "vpin_last": None if vp is None or len(vp) == 0 else float(vp.iloc[-1]), "n_bins": int(len(tab)),
             "note": "intensity at a bin's start uses only earlier events; correlations are predictive, not causal; Kyle lambda is the existing estimator on the bin series"}
