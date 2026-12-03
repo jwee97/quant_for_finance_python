@@ -104,10 +104,9 @@ audit and the verified section-6 work and is idempotent. Never delete a row to s
 - Full baseline: `python -m pytest tests -q -n 4 -o addopts=""` → `reports/baseline/pytest_baseline_full.log` (very long)
 - Simulations: `python scripts/run_sequential_simulations.py` → `reports/sequential_simulations.json` (synthetic)
 
-## Session state (end of session 1)
-* **Done**: persistent documents; tracker (474 rows); Phase 0 audit (symbol-level); Phase 2 sequential evidence engine with API, UI, docs, 61 tests (section 6: 19 Verified, 1 In progress).
-* **Baseline of the existing suite**: the first unchunked run died at 64% (container recycled) with no failures recorded; `scripts/run_baseline.py` now runs it resumably (results in `reports/baseline/status.csv`); append the totals to `VERIFICATION_REPORT.md` and re-run any failing chunk alone against a worktree of commit 4123a1c to attribute it.
-* **Unresolved**: the final holdout evaluation of the NVDA/MU allocation study is blocked pending the owner's decision (do not reuse the consumed plan without explicit authorisation).
-* **Next executable action**: Phase 1 — write the mapping from the twelve research contracts to the existing equivalents (`ml/contracts.py`, `ml/provenance.py`, `ml/registry.py`, `ml/prospective.py`, `ml/pit.py`,
-  `assets/common.envelope`) in `ARCHITECTURE.md`, then add only what is missing; in parallel Phase 4 (covariance): verify the existing estimators in `portfolio/covariance.py` and
-  `portfolio/dynamic_covariance.py` against analytical benchmarks, then add nonlinear shrinkage and eigenvector regularisation, with tests, API and UI. Finish Phase 2: CPCV and permutation tests in `candidate_evidence`.
+## Session state (session 2, in progress)
+* **Merged to main branch**: covariance workstream (24 rows Implemented - unverified), regimes workstream (20 rows Implemented - unverified; a5cc856).
+* **Running**: independent verifiers for covariance (agent a0b5e99f740c10dbf) and regimes (acbbe11e55833f7b7); implementers for mathlib (a70fbf867f3fc7c56, branch worktree-agent-a70fbf867f3fc7c56) and microstructure/Hawkes (a96503ea97e948f9d, branch worktree-agent-a96503ea97e948f9d); resumable baseline `python scripts/run_baseline.py --chunk-size 12 --workers 2` (3 chunks recorded: 580 passed, 0 failed).
+* **Next executable action**: when an agent reports, `git merge --no-edit <branch>`, resolve registry-only conflicts by keeping both sides, `python scripts/tracker.py apply tracking/updates/<name>.json`, `python scripts/tracker.py check`, run that area's tests, commit, push; then launch an independent verifier for mathlib and microstructure. Apply `verify_*.json` with `--allow-verified` only from verifier output.
+* **Unresolved**: NVDA/MU final holdout evaluation blocked pending owner decision; regimes: S09 regime-conditioned alpha / adaptive weighting have no API/UI, retraining and portfolio integration is informational only.
+* **Outstanding (wave two)**: distributional S10, systemic S12, options S16, alpha_ml S13/S14, network alpha S07, fundamentals S15, portfolio S18, execution S19, Observatory S20, engineering S21, frontend S22, verification S23; CPCV/permutation completion in candidate_evidence; re-verification of 8 section-6 rows.
