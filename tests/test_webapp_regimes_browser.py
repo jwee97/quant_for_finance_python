@@ -178,5 +178,5 @@ def test_bad_input_is_reported_on_the_page(browser, live):  # noqa: F811
     pg.click("[data-role=rb-run]")
     _wait_until(pg, "document.querySelector('[data-role=rb-results] .banner.err') !== null", timeout=30.0)
     assert "threshold must be between" in pg.locator("[data-role=rb-results] .banner.err").text_content()
-    assert not pg.problems, pg.problems
+    assert all("400 (Bad Request)" in p for p in pg.problems), pg.problems                  # the only console errors are the refused requests this test sends on purpose
     pg.close()

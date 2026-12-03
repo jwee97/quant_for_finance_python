@@ -1,0 +1,572 @@
+[
+ {
+  "section": "S09",
+  "match": "^Bayesian online changepoint detection",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regimes_api.py",
+   "tests/test_webapp_regimes_browser.py",
+   "tests/test_regime_sim.py"
+  ],
+  "evidence": "tests/test_regime_bayes.py (29 passed): run-length posterior equals enumeration of all 2^t change configurations (Gaussian, Student-t, multivariate-t; constant and Weibull hazards) to 1e-12; equals the existing models.regimes.bocpd; P(r_t=0)=hazard under a constant hazard; filtered (future rewritten, past identical). API 21 + browser 6 tests pass. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Prior is empirical Bayes from a burn-in sample; max_run pruning is an approximation; iid observations within a run (no autocorrelation). No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Multivariate changepoint detection",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "NIW multivariate-t predictive: enumeration (d=2) to 1e-11, equals scipy multivariate_t, 1-d NIW equals NIG; API accepts a matrix or 2-6 offline tickers; UI uses SPY, TLT, GLD. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Fixed ticker trio in the UI; covariance changes are detected through the NIW prior only (no sparse or factor structure); at most 6 columns. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG1, RG15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Student-t predictive models",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "NIG posterior predictive equals scipy Student-t density and integrates to one; enumeration test; equals existing bocpd to 1e-8 on 350 steps. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Heavy-tailed predictive for the mean/variance of one series only; emissions of the HMM family are Gaussian. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG1, RG15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Hazard function estimation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/models/regime_sim.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "Constant, discrete-Weibull, tabulated and duration-pmf hazards; marginal-likelihood grid learning (constant and Weibull) with filtered weights (future rewritten: identical); picks shorter run length for frequent changes; rising Weibull for regular durations; hazard_recovery_study: 6 of 8 selections equal the true mean run 60, 2 of 8 chose 120. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Finite grid (factor-2 resolution); best-hazard and heat map are hindsight, said in the payload; run-length dependent hazards are not estimated nonparametrically. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Hidden semi-Markov models",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "tests/test_regime_hmm.py (36 passed): HSMM forward-backward equals enumeration of all segmentations (K=2,3); geometric durations with D>=T equal the HMM exactly; EM monotone; recovers Poisson-shaped durations and beats the HMM by >20 loglik; causal filter. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Durations lumped at D (mean duration biased low: 17% and 34% relative error in the geometric-truth recovery study); first segment starts at day 1; Gaussian emissions. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Sticky HMMs",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "MAP-EM with Dirichlet(alpha+kappa e_i) rows: objective monotone; log-likelihood equals the library fit (1e-3); kappa raises self-transitions; forward-backward equals enumeration. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Finite-state sticky HMM only (the infinite HDP is not implemented). No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG2, RG4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Time-varying transition probabilities",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "Multinomial-logit transitions: gradient equals finite differences; EM monotone; recovers the simulated covariate slope (1.5 +- 0.5) and beats the constant chain; causal in covariates and data (future rewritten). Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "One covariate (trailing 20-day volatility) in the API; ridge penalty; no covariate selection. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Switching state-space models",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "GPB1/GPB2 (Kim)/IMM: K=1 equals econometrics.statespace Kalman filter to 1e-9; memoryless-state case equals the HMM filter; GPB2 equals enumeration for 2 observations; error vs enumeration < 0.1 on a 6-observation example; causal. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Approximations of the exact K^t filter (stated in every payload); parameters are supplied, not estimated (no EM / maximum likelihood for the switching model); API model is a local level with two state-noise variances. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG8, RG9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Hierarchical Bayesian regimes",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "Sticky HDP-HMM weak-limit Gibbs: FFBS draws match the exact path posterior (16 paths, 20000 draws); with one state the posterior equals the analytic NIG; finds 2 occupied states on simulated data; credible intervals cover the truth. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Fixed hyperparameters; table-count / override steps follow my reading of Fox et al., not compared with the paper's text; univariate emissions; T <= 500 in the API; posterior summaries are smoothed. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Particle filtering",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_smc.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_smc.py",
+   "tests/test_regimes_api.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "tests/test_regime_smc.py (18 passed): bootstrap and auxiliary filters vs exact Kalman filter (loglik within MC error, filtered mean), exact HMM filter, 500-point grid filter (SV and regime-switching SV); unbiased likelihood; RMSE slope vs N in (-0.75,-0.3). Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Fixed model parameters (no particle MCMC / parameter learning); no smoother (by design: look-ahead). No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG5, RG6, RG7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Sequential Monte Carlo",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_smc.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_smc.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "Resampling schemes unbiased; systematic counts within one of N*w; ESS-triggered resampling (threshold 0 never, 1 always); regime-switching particle filter vs exact grid filter; filtered outputs causal. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Sequential importance sampling over time only (no SMC samplers over static parameters). No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG5, RG6, RG7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime uncertainty estimation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_policy.py",
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_policy.py",
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "Entropy equals scipy, extremes correct; P(change today) from the filter equals enumeration; margin, effective number of regimes; shown on the HMM chart; calibration of filtered probabilities on simulated truth (ECE 0.010 true parameters, 0.049 fitted out of sample). Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Uncertainty is conditional on the fitted model and parameters (parameter uncertainty is not propagated except in the Gibbs sampler). No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime duration modelling",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_hmm.py",
+   "tests/test_regimes_api.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "Censored Kaplan-Meier, geometric (matches closed form) and Weibull (recovers shape 2.5, scale 30) fits; HSMM duration pmf, survival, hazard, mean/median. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Hard-label durations depend on the labelling rule (filtered labels flicker); first spell excluded. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG3, RG15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Structural break detection",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_breaks.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_breaks.py",
+   "tests/test_regimes_api.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "tests/test_regime_breaks.py (16 passed): Chow F equals textbook formula, p uniform under the null; sup-F equals the max of Chow statistics; simulated finite-sample critical value gives 5% size (Wilson); asymptotic 5% value 8.69 (p=1, trim .15); Bai-Perron DP equals exhaustive search (mean, regression, Gaussian cost); BIC/LWZ pick 2 breaks in >85% of 40 simulations. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Retrospective except Page CUSUM; iid-error assumption; Andrews table values and LWZ constants not verified; sequential supF(l+1|l) and break-date intervals not implemented. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG10, RG11, RG12, RG13, RG15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Adaptive model weighting",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_policy.py"
+  ],
+  "tests": [
+   "tests/test_regime_policy.py"
+  ],
+  "evidence": "Weights sum to one; forgetting 1 equals BMA; forgetting -> 0 follows the latest likelihood; predictive weights for day t independent of day t; recovers faster after a switch with forgetting. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Backend and tests only: not exposed through the API or UI (the policy endpoint does not use it); weights come from supplied predictive log-likelihoods. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG14",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime-conditioned covariance",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_policy.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_policy.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "Mixture covariance equals the law of total covariance and a 400,000-draw Monte Carlo; PSD; weighted moments with effective sample sizes; smoothed or full-sample-parameter paths refused (LookAheadError); used by the /policy endpoint (mixture volatility, volatility-target scale). Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "The API/UI show only the mixture volatility of a unit weight from the 2-state fit; a user-supplied list of regime covariances is available in Python only; no allocator consumes it. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime-conditioned alpha",
+  "status": "In progress",
+  "files": [
+   "src/models/regime_policy.py"
+  ],
+  "tests": [
+   "tests/test_regime_policy.py"
+  ],
+  "evidence": "Weighted IC equals the subset correlation under hard assignments, Fisher-z interval on the effective sample; fit_apply_regime_alpha fits only on outcomes known at the training end (rewriting later outcomes changes nothing). Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Backend and tests only: no API endpoint or UI control yet; association, not causation. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime-dependent risk budgets",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_policy.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_policy.py",
+   "tests/test_regimes_api.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "risk_scale: formula, bounds, conservative mode, entropy haircut, real-time contract; blend_risk_budgets sums to one; volatility_target_scale hits the target when unbounded; /policy endpoint and UI. Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Recommendations only; no profit improvement estimated; blend_risk_budgets is not exposed through the API; not wired into ml/portfolio_alloc. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Strictly distinguish real-time filtered",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md",
+   "src/models/regime_sim.py"
+  ],
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_hmm.py",
+   "tests/test_regime_policy.py",
+   "tests/test_regimes_api.py",
+   "tests/test_webapp_regimes_browser.py",
+   "tests/test_regime_sim.py"
+  ],
+  "evidence": "RegimePath(kind, parameters) with require_realtime() raising LookAheadError for smoothed or full-sample-parameter paths; every payload has probability_kind; future-rewrite tests for BOCPD, HMM, HSMM, TVTP, particle, switching filters and the API; synthetic demonstration: Sharpe smoothed 1.19 vs filtered 0.90 vs oracle 1.09 (40 simulations). Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "The contract is enforced in the new modules and API; pre-existing code (models/regimes.py, research/regime_lab.py) keeps its own separation and was not changed to use RegimePath. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Integrate changepoint evidence",
+  "status": "In progress",
+  "files": [
+   "src/models/regime_policy.py",
+   "src/ml/adaptive_retrain.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "tests": [
+   "tests/test_regime_policy.py",
+   "tests/test_regime_integration.py",
+   "tests/test_regimes_api.py"
+  ],
+  "evidence": "retrain_signal (persistence, cooldown, causal), risk_scale, volatility_target_scale, execution_urgency as bounded documented recommendations; evaluate_triggers(changepoint=...) reports an informational row (default off, never fires: 3 tests). Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\".",
+  "limitations": "Changepoint evidence is NOT a retraining trigger (ml/retrain.TRIGGERS unchanged); no allocator (ml/portfolio_alloc) or execution simulator consumes the scalers; no profit improvement estimated or claimed. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
