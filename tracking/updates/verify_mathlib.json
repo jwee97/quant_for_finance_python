@@ -1,0 +1,1306 @@
+[
+ {
+  "section": "S17.1",
+  "match": "^Malliavin",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Delta (call, digital), gamma weights, pathwise estimator, bump-and-revalue (CRN) all within 4.5 standard errors of Black-Scholes closed forms obtained by quadrature and finite differences (1e6 paths); pathwise digital delta is identically 0 (biased) as documented; weights have larger variance than pathwise. test_malliavin_weights_are_unbiased_for_call_and_digital_deltas_and_gamma_and_the_pathwise_estimator_fails_for_the_digital passes. API at maxima: 0.4 s.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: fournie1999)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Black-Scholes only; one-dimensional European payoffs. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Path signatures",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Signature equals an independent dictionary-based tensor algebra to 1e-12 (d = 3, depth 4), shuffle identities (1,1), (1,2), (2,2), (1,3) to 1e-9, Chen concatenation and reversal-inverse to 1e-9, level-2 equals the explicit double-sum formula; validation refuses NaN, depth > 6, d > 6, fractional depth (test_signature_and_log_signature_equal_an_independent_dictionary_tensor_algebra..., test_shuffle_product_identities...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Exact for the piecewise-linear interpolation only; depth <= 6 and dimension <= 6 by design. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Log-signatures",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Tensor log equals an independent word-algebra log to 1e-12; Lyndon-basis dimensions 3,3,8,18 (d = 3) with 32 distinct words and residual < 1e-10; two-segment path reproduces the Baker-Campbell-Hausdorff coefficients (1/2)[a,b], (1/12)([a,[a,b]]+[b,[b,a]]) in the basis (test_log_signature_of_two_segments_follows_the_baker_campbell_hausdorff_expansion_in_the_lyndon_basis).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Coordinates are in the Lyndon bracket basis with the standard factorisation; no cross-check against iisignature/esig (not installed). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Lead-lag",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Lead-lag path has 2n+1 points with the lead copy moving first; Levy area equals half the realised quadratic variation to 1e-12 relative (test_lead_lag_levy_area_equals_half_the_realised_quadratic_variation...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Signature kernels",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Goursat-PDE kernel (second order, 8 refinements) matches the depth-6 truncated sum to < 1e-5 and beats the first-order scheme; Gram matrix symmetric PSD (min eigenvalue > -1e-10) (test_signature_kernel_pde_converges_to_the_truncated_sum...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Compared with the truncated kernel at depth 6 only (small-norm paths); no comparison against sigkernel. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Neural controlled",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Explicit-midpoint CDE solver is second order against the matrix exponential for a linear field (error ratios 4 +- 15 %); train_neural_cde(default) gives test R^2 0.967 (seed 0) and 0.962 (seed 3) against 0.769 / 0.841 for the end-point baseline and -0.002 for the mean forecast (scratch run, not a stored test; the author's test covers the same claim).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Synthetic path-dependent targets only; two seeds checked by the verifier. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Irregular time-series",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Without the time channel the features are invariant to the observation times; with it they change; inserting a collinear point leaves the signature unchanged (test_signature_features_depend_on_observation_times_only_through_the_time_channel...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chen1958, lyons1998, kiraly2019, salvi2021, kidger2020, chevyrev2016)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Interpolation-based: it is exact for the linear interpolant only, not an irregular-sampling model of the underlying process. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Wasserstein distances",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Weighted 1-D W1 equals scipy.stats.wasserstein_distance to 2e-16 (6 random weighted cases); W1.5/W2/W3 equal an independently built LP to 1e-9 including a zero-weight atom; NaN and p < 1 refused (test_weighted_one_dimensional_wasserstein_matches_scipy_and_a_hand_built_lp...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Sinkhorn algorithms",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Marginals exact to 1e-9 (both), primal = dual to 1e-8, entropic cost >= LP cost and gap shrinking monotonically as eps 1 -> 0.03 (< 1 % of the LP value), zero-weight atoms handled; when exp(-C/eps) underflows (C 1e4, eps 0.01) the result reports converged = False and marginal_error 0.5 rather than pretending (test_sinkhorn_*).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "POT is not installed (no cross-check against it); ill-conditioned eps/cost ratios do not converge in 20000 iterations (reported by converged = False). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Entropic regularisation",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Same evidence as Sinkhorn: reg_cost = cost + eps KL equals the dual objective to 1e-8 for eps in {1, 0.3, 0.1, 0.03}; entropic barycentre blur shrinks with eps (sd 1.239, 1.208, 1.202 against the exact 1.2) (test_gaussian_barycentre_has_the_weighted_mean_and_sd...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Wasserstein barycentres",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). 1-D quantile barycentre of N(-2, 0.5^2) and N(3, 1.5^2) with weights (0.3, 0.7) has mean 1.5 +- 0.03 and sd 1.2 +- 0.03 from 20000 draws; fixed-support Bregman barycentre has the same mean to 0.02 and sd approaching 1.2 as eps -> 0.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "The entropic barycentre is blurred (sd 1.202 at eps 0.02); the 1-D quantile barycentre is only for p = 2. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Multi-marginal",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Exact multi-marginal LP equals the sum of pairwise 1-D W2^2 (13.1724 both) for the pairwise quadratic cost and equals an independently assembled LP for unequal marginals (11.9230); entropic cost decreases to the LP as eps 0.5 -> 0.02 and marginals are exact (1e-8) at eps 0.5 (test_multimarginal_lp_equals_the_pairwise_w2_sum...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "multimarginal_sinkhorn has no converged flag: at eps <= 0.1 it ends at max_iter with marginal_error 1.6e-5 to 1.6e-4 (reported in the result). A marginal count different from the tensor order raises IndexError instead of ValueError (pinned xfail, library only). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Martingale optimal transport",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Lower/upper bounds equal an independently coded LP to 1e-9 on a 7 x 13-atom binomial pair (0.05444, 0.14336); the CRR-tree value 0.1144 lies inside; the Black-Scholes forward-start call 0.11924 matches a 1e6-path Monte Carlo (0.11901 +- 0.00016) and lies inside; optimal plans satisfy both marginals and the martingale constraint to 1e-9; non-convex-order and unequal-mean inputs are refused with the Strassen reason.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Discrete marginals approximate the continuous problem; at the smallest allowed grids (3 steps, sigma 0.05) the 'Black-Scholes inside the bounds' check can fail and is then displayed as failed (honest). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Scenario generation",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Lloyd quantisation preserves the mean to 1e-12 and its distortion equals the squared W2 to the original (LP) to 1e-6 relative (test_scenario_reduction_preserves_the_mean...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "This is scenario REDUCTION by quantisation of given scenarios, not generation from a model; local minima possible (best of n_init). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.3",
+  "match": "^Distribution shift",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/transport.py",
+   "src/mathlib/demo_transport.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_transport.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Sliced W2 of a two-coordinate mean shift in d = 5 equals sqrt(2)/sqrt(5) within 5 % (4000 x 4000, 1000 directions); i.i.d.-null rejection <= 20 % at nominal 10 % over 60 replications; a unit shift is detected (p <= 0.04). Verifier's persistence experiment (scratch, AR(1) phi = 0.9, 150 + 150): i.i.d. permutation rejects 86 % (W) / 82 % (MMD) at nominal 10 %, block 15 still 30 %/28 %, block 40 11 %/12 %.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cuturi2013, peyre2019, agueh2011, benamou2015, beiglbock2013, strassen1965, bonneel2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Default block = 1 is the i.i.d. permutation, which badly over-rejects for persistent series (disclosed in the docs); a block length of the order of the dependence range is needed. A significant result locates a change, it does not say it matters for a model. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Koopman",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/dynamics.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_dynamics_topology.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). EDMD recovers the exact spectrum {0.9, 0.5, 0.81} of a system with an invariant three-function dictionary to 1e-8 and forecasts the orbit to 1e-8; the logistic-map eigenvalues (2-r)^k are recovered only for data near the fixed point (global data give a spurious 1.03; as documented).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: schmid2010, tu2014, williams2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Spectra are reliable only where the dictionary spans an invariant subspace; the logistic demonstration is local. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Dynamic mode",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/dynamics.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_dynamics_topology.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). DMD eigenvalues of a 3-d linear system equal numpy eig to 1e-10, continuous exponents with dt = 0.1 equal log(lambda)/dt to 1e-9, 70-step forecast error 6.5e-16; rank-deficient orbit gives rank 1; measurement noise (0.1) pulls the spectral radius below the true 0.9718 by > 0.005 (documented bias); NaN/short/zero input refused.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: schmid2010, tu2014, williams2015)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Noise-free exactness only; biased under measurement noise (tested). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Topological data analysis",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/topology.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_dynamics_topology.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Rips persistence equals an independent full-boundary-matrix Z/2 reduction (vertices, edges, triangles) on 10 random and tie-heavy clouds (n = 5-13), H0 and H1 exactly; 12-gon gives the single bar [2 sin(pi/12), 2 sin(4 pi/12)]; two clusters give one long H0 bar; identical points and the 50-point cap behave.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: edelsbrunner2002, zomorodian2005, takens1981)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "H0/H1 only, <= 50 points; ripser/gudhi not installed (cross-check done against the verifier's own brute force instead). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Persistent homology",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/topology.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_dynamics_topology.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Same evidence as TDA: 10/10 random and tie-heavy clouds match the brute-force boundary-matrix reduction; Betti numbers at scale 0.7 (b0 1, b1 1) and 1.8 (b1 0) for the 12-gon.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: edelsbrunner2002, zomorodian2005, takens1981)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "H0/H1 only, <= 50 points. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Stochastic programming",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Newsvendor LP order equals the critical fractile for 8 random discrete demands and its profit equals the grid maximum to 1e-6; CVaR LP value equals the empirical tail mean of its weights to 1e-9 and is below the CVaR of 3000 random long-only portfolios; infeasible return floor reported (test_newsvendor_lp_*, test_cvar_portfolio_lp_*).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: rockafellar2000)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "At degenerate parameters (critical ratio exactly 0.5 with an even number of scenarios) the LP optimum is not unique and the demo's 'LP order = critical fractile' check is displayed as failed (honest). Scenario (sample-average) optima only. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Multilevel Monte Carlo",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Level means telescope to the estimate exactly; estimate 11.977 +- 0.035 against Black-Scholes 12.0017; variance slope -0.81 (Lipschitz payoff); speed-up 4.3 at eps 0.05; Euler weak error of E[S_T] matches its closed form at levels 0, 2, 4 within 4.5 se; fine/coarse payoffs correlate > 0.95 (test_mlmc_is_consistent_with_the_telescoping_identity...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: giles2008)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Euler bias is estimated, not removed; at the extreme of the parameter space (S0 = 1000, K = 2000, eps 0.2) the request is refused with a message that says to raise eps although eps is already at its maximum. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Orthogonal scores",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Independent re-derivation with different nuisance functions (n = 4e5): log-log slope of the orthogonal-score error against the nuisance error is in (1.6, 2.4), of the non-orthogonal moment in (0.8, 1.2) (test_neyman_orthogonal_score_error_is_second_order...).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chernozhukov2018)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Population-level demonstration on generated data; cross-fitting is the existing causal/estimators.py (not re-verified here). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Confounder-adjusted",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Default demo: true effect 1.0, naive 1.99, linear adjustment 1.62, cross-fitted DML 1.11; with the confounder hidden every estimator stays at 1.98-1.99 (scratch run through the API); labelled simulated.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: chernozhukov2018, vanderweele2017, cinelli2020)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Demonstration on generated data; the DML estimator is the pre-existing one. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned). Empirical layer n/a: synthetic mathematical demonstration, no market claim."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Girsanov",
+  "status": "Failed verification",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Mathematics verified: reweighting prices the call from physical drift 0.0, 0.1, 0.3 and from simulating drifts 0.5 and -0.2 within 4.5 se of the quadrature value 12.0017, E[Z] = 1 and E[ZW] = -theta T hold, digital price correct, importance sampling of a deep OTM call unbiased with variance ratio > 100. FAILED: the API demo crashes (ZeroDivisionError, HTTP 500) for in-range inputs whose payoff is always zero (S0 = 1 with default K, or K = 2000).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: girsanov_ks)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "DEFECT medium: calculus.girsanov demo divides by a zero standard error (test_girsanov_with_a_deep_out_of_the_money_call_inside_the_documented_ranges_is_answered_not_crashed, strict xfail). Black-Scholes only. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned)."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Feynman-Kac",
+  "status": "Failed verification",
+  "files": [
+   "src/mathlib/calculus.py",
+   "src/mathlib/demo_calculus.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_calculus.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Mathematics verified: CN solver error 0.0763, 0.0149, 0.00313, 0.00107 on grids 100/50 ... 800/400 against the quadrature price; OU functional PDE equals the closed form to 1e-5 relative and the closed form equals Gaussian quadrature to 1e-8; Monte Carlo within 4.5 se. FAILED: the API demo crashes (ZeroDivisionError, HTTP 500) for lam = 0, the minimum of the allowed range.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kac1949)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "DEFECT medium: calculus.feynman_kac with lam = 0 divides by a zero Monte Carlo standard error (test_feynman_kac_with_zero_discount_intensity_is_answered_not_crashed, strict xfail). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Mutual information",
+  "status": "Failed verification",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). KSG matches the log-determinant formula for a 2+2 dimensional Gaussian (within 0.03; parametric estimate exact to 1e-12), is affine invariant; binned estimator invariant to monotone maps and within [0.38, exact] for continuous data. FAILED: binned MI (and Miller-Madow) of tied/discrete data is wrong because ranks are broken by array position: a binary x independent of a trend gives 1.27 nats (true 0), a dependent binary pair with exact I = 0.193 nats gives about 1.4 at the default 8 bins.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "DEFECT high (binned estimator): discretise() breaks ties by position (test_binned_mi_of_a_binary_variable_independent_of_a_trend_is_near_zero and test_binned_mi_of_discrete_data_matches_the_exact_value, strict xfails). KSG and Gaussian estimates are unaffected. Also: infotheory.mi at its maxima (n = 4000, 299 shifts) takes 29 s in-process, against the 'answers in seconds' contract. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Conditional mutual",
+  "status": "Failed verification",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). KSG CMI with a 2-d conditioning set equals the partial-correlation formula within 0.025; Gaussian CMI equals it to 1e-10. FAILED for the binned variant: conditional_mutual_information_binned inherits the tie-breaking-by-position flaw (see Mutual information).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "DEFECT high (binned CMI; same root cause as the MI defect, pinned by the MI xfails). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Information-theoretic feature",
+  "status": "Failed verification",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). time_ordered_selection / walk_forward_selection never read rows at or after the cut (future rewritten to +-1e6 gives identical selections for mRMR and CMIM, horizons 1 and 5, and the first walk-forward fold). FAILED: with a binary direction label mRMR and CMIM (binned, the default) rank an irrelevant random-walk level above the true signal (relevance 0.49/0.25 vs 0.18/0.16 nats; KSG: 0.003 vs 0.19).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "DEFECT high: tie-breaking by position in discretise() makes trending features look informative about tied labels (test_feature_selection_with_a_sign_label_prefers_the_true_signal_to_a_random_walk, strict xfails for mrmr and cmim). Using method='ksg' for mrmr avoids it (test_ksg_relevance_is_not_fooled_by_the_same_data). Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned)."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Hazard models",
+  "status": "Failed verification",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Cox partial likelihood, coefficients, standard errors and log-likelihood equal statsmodels PHReg(ties='breslow') to 1e-7 with and without ties; Kaplan-Meier and Greenwood equal statsmodels SurvfuncRight; Nelson-Aalen and the log-log interval equal direct computation. FAILED: typed event flags are not validated: flags of 2 or 0.5 are accepted, used as case weights by the Cox fit and ignored by Kaplan-Meier ('Events' = 76 for 38 events).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kaplan1958, cox1972)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "DEFECT medium: survival.hazard accepts event flags other than 0/1 (test_typed_event_flags_other_than_zero_and_one_are_rejected, strict xfail). Perfect separation/huge covariates give null coefficients with no explanation. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned)."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Competing risks",
+  "status": "Failed verification",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Aalen-Johansen cumulative incidence equals direct counting to 1e-12 for both causes, incidences + survival = 1 to 1e-12, within 0.04 of the closed form, and 1 - KM with the other cause censored overstates it. FAILED: typed cause codes with no event (all 0, negative, or fractional codes truncated to 0) raise IndexError (HTTP 500).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: aalen1978)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "DEFECT medium: survival.competing with no event in the typed data (test_competing_risks_with_no_event_in_the_typed_data_is_rejected_with_a_client_error, strict xfail); cause codes are not required to be whole non-negative numbers. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned)."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Sensitivity to unobserved",
+  "status": "Failed verification",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). E-value matches RR + sqrt(RR(RR-1)) and the worked numbers 3.9 -> 7.26 and limit 1.8 -> 3.0 (formula check), inversion for RR < 1; OVB identity |b_short - b_long| = se sqrt(df R2y R2d/(1-R2d)) exact to 1e-9 on fresh data; a confounder with partial R^2 = RV on both sides removes the estimate exactly. Robustness value matches a port of sensemakr 0.1.6 robustness_value.numeric where its constraint binds. FAILED: (a) robustness_value(alpha=...) omits the reference's extreme-scenario branch (t = 50, df = 40: 0.98318 vs reference 0.98260; t = 50, df = 10: 0.99563 vs 0.99375); (b) rr_from_odds_or_hazard_ratio(common_outcome=True) applies sqrt() to hazard ratios (VanderWeele-Ding: sqrt for odds ratios, (1-0.5^sqrt(HR))/(1-0.5^sqrt(1/HR)) for hazard ratios; HR 2 -> 1.61, not 1.41).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: vanderweele2017, cinelli2020)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "DEFECTS low / low-medium (strict xfails test_robustness_value_with_alpha_uses_the_extreme_scenario_branch... and test_hazard_ratio_of_a_common_outcome_uses_the_vanderweele_ding_conversion...). e_value() does not check that ci_limit lies between rr and 1. The registry admitted the robustness-value formula was written from recollection. Generic API defects pinned in tests/test_verify_mathlib_api.py: a list/object given for a select parameter raises TypeError (HTTP 500); numbers also accept booleans and numeric strings (house style, not pinned)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Transfer entropy",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Closed form for a linear VAR(1) (Lyapunov equation): TE y->x exact 0.1470, Gaussian 0.1479, KSG 0.1469 (n = 8000), reverse < 0.01 / < 0.02; surrogate tests with n = 500 and 150 replications: circular 6.7 % / 4 %, block 6 % / 4 %, i.i.d. 6 % / 2.7 % (phi 0.5 / 0.9). Not promoted: the binned estimator option inherits the tie-breaking defect (see Mutual information) and infotheory.te at its maxima (n = 3000, k = l = 4, lag 10, 199 KSG surrogates) runs > 60 s.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Open defects: binned option (high, see MI); request time at the parameter maxima exceeds 60 s (medium; test_a_request_inside_the_documented_ranges_answers_within_a_bounded_time, strict xfail). Previous limitations: Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Surrogate tests assume stationarity; transfer entropy is predictive, not causal."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Directed information",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Instantaneous linear channel y = 0.8 x + 0.5 e: exact rate 0.5 log(1 + 0.8^2/0.5^2) = 0.6349, Gaussian estimate 0.6386, KSG 0.6202 (n = 6000). Not promoted because the binned option shares the tie-breaking defect.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Open defect: binned option (high, see MI). Reverse rate is not a reverse-flow measure for instantaneously related series (documented). Previous limitations: Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Finite-memory rate estimator; includes the contemporaneous term (documented)."
+ },
+ {
+  "section": "S17.4",
+  "match": "^Nonlinear dependence",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/infotheory.py",
+   "src/mathlib/demo_infotheory.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_infotheory.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_infotheory.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Distance correlation equals a brute-force double-centred computation to 1e-12; unbiased dCor and HSIC have mean zero under independence (300 replications); circular-shift test rejection 5 %/4 % (phi 0.5) and 8 %/9 % (phi 0.9, n = 200, 100 replications: not significantly different from nominal). Not promoted: infotheory.dependence at its maxima (n = 1000, 299 permutations) runs > 60 s.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: ksg2004, frenzel2007, schreiber2000, marschinski2002, massey1990, peng2005, fleuret2004, szekely2007, szekely2014, gretton2005, song2012)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Open defect: request time at the maxima exceeds 60 s (medium, strict xfail in tests/test_verify_mathlib_api.py). Previous limitations: Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Reproducing kernel",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/dynamics.py",
+   "src/mathlib/demo_dynamics.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_dynamics_topology.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_dynamics.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). Kernel ridge equals scikit-learn KernelRidge to 1e-10; polynomial kernel equals its definition; unbiased MMD^2 tracks the closed form for Gaussians; permutation test size <= 20 % at nominal 10 % and power at a unit shift; LOO residuals equal brute force exactly when the centring mean is held fixed. Not promoted: kernel_ridge_loo is documented as 'exact' but differs by up to 1 % of the largest residual from true leave-one-out refits (the mean is re-estimated), and dynamics.mmd at its maxima (2 x 1000 points, 499 permutations) takes 28 s.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: gretton2012, muandet2017)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Open: LOO wording (low; strict xfail test_kernel_ridge_loo_is_exact_when_the_intercept_is_refit_without_the_left_out_row); request time at the maxima (medium). Previous limitations: Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Kernel ridge regression, kernel mean embedding and MMD with Gaussian/Laplace/polynomial kernels; no conditional mean embeddings or kernel selection beyond the median heuristic."
+ },
+ {
+  "section": "S17.2",
+  "match": "^Rough volatility",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/signatures.py",
+   "src/mathlib/demo_signatures.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_transport_signatures.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_signatures.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). fBm increment variances equal |t-s|^(2H) within 20 % (500 paths), Hurst scaling estimator unbiased within 0.03 for H = 0.1, 0.5, 0.7 (20 paths of 500 points); H = 0.9 estimate 0.873 (finite-sample bias). Status stays In progress: no rough Bergomi pricing/calibration.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: gatheral2018)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Hurst estimator is not corrected for proxy noise; the published H ~ 0.1 finding is not reproduced. Previous limitations: Only fractional Brownian motion (exact Cholesky), Hurst scaling estimation and the RFSV picture are implemented; rough Bergomi simulation/pricing, hybrid schemes and calibration are Not started; the estimator is not corrected for the noise in realised-variance proxies; the published H of about 0.1 is not reproduced."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Chance constraints",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py -q -p no:cacheprovider -o addopts='' -n 2 -> 78 passed, 17 xfailed in 149 s (strict xfails pin the defects listed in the limitations). author's suites: tests/test_mathlib_*.py -> 133 passed (299 s, -n 2) and tests/test_webapp_mathlib_browser.py -> 2 passed (33 s). One-asset Gaussian chance constraint matches its closed form w* = L/(z sigma - mu) (test_gaussian_chance_constraint_for_one_asset_matches_its_closed_form_and_binds). Stays In progress.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: rockafellar2000)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "The demo's 'closed form' ignores the sign of mu: for mu <= 0 the optimum is w = 0 (cash) and the demo's check 'Weight against the closed form' is displayed as failed (reproduced at the minimum of the ranges). Previous limitations: Gaussian single chance constraint on portfolio loss only (closed form checked for one risky asset; SLSQP for several); sample-based / mixed-integer and distributionally robust chance constraints are Not started."
+ }
+]
