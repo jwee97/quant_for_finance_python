@@ -14,7 +14,7 @@
       split: "0.7", horizon: "", n: "2500", rep: "3", trueCross: "0", netKind: "cross_asset", nAssets: "3", paths: "60", iota: "0.1", dep: "1", bootstrap: false } };
 
   Q.microstructure = (root) => {
-    const card = h("div", "card", root); card.dataset.role = "micro-card";
+    const card = h("div", "card", root); card.dataset.role = "micro-card"; card.style.gridColumn = "1 / -1"; const pn = root.querySelector(":scope > .panel"); if (pn) { pn.style.position = "static"; pn.style.maxHeight = "none"; }  /* a sticky setup panel would slide over the card below it */           // the lab page is a two-column grid: the card spans both
     h("h3", "", card, "Market microstructure: Hawkes processes");
     h("p", "note", card, "Self- and cross-excitation of order-flow events, estimated by exact maximum likelihood, with the branching ratio, goodness of fit by time-rescaling, forecasts and applications to market making and execution. "
       + "The events are simulated (synthetic) unless you supply your own: the platform has no timestamped trade, quote or order-book data, and daily bars cannot calibrate an event-level model.");
@@ -63,7 +63,7 @@
     };
 
     const scenario = () => {
-      const N = (k, lab) => { const x = Number(f[k]); if (!isFinite(x)) throw new Error(`${lab} must be a number`); return x; };
+      const N = (k, lab) => { const x = String(f[k]).trim() === "" ? NaN : Number(f[k]); if (!isFinite(x)) throw new Error(`${lab} must be a number`); return x; };
       const D = f.model === "book" ? 6 : Number(f.D), sc = { model: f.model, T: N("T", "T"), seed: N("seed", "Seed") };
       if (f.model === "hawkes") {
         const a = []; for (let i = 0; i < D; i++) { a.push([]); for (let j = 0; j < D; j++) a[i].push(i === j ? N("self", "alpha_ii") : N("cross", "alpha_ij")); }
@@ -89,7 +89,7 @@
     const run = async (go) => {
       out.replaceChildren(); status.textContent = "Computing…"; go.disabled = true;
       try {
-        const v = S.view, N = (k, lab) => { const x = Number(f[k]); if (!isFinite(x)) throw new Error(`${lab} must be a number`); return x; };
+        const v = S.view, N = (k, lab) => { const x = String(f[k]).trim() === "" ? NaN : Number(f[k]); if (!isFinite(x)) throw new Error(`${lab} must be a number`); return x; };
         if (["fit", "gof", "forecast"].includes(v) && S.source === "user_file" && !S.csv.trim()) { need(); status.textContent = ""; go.disabled = false; return; }
         let r;
         if (v === "fit") { r = await api("/api/microstructure/fit", { ...source(), ...opts() }); showFit(out, r); }
@@ -229,7 +229,11 @@
 
   function showStudies(out, r) {
     if (!r.available) { h("div", "banner warn", out, r.reason); return; }
-    h("div", "banner warn", out, "Precomputed synthetic studies (" + (r.command || "script") + ", seed " + (r.seed ?? "n/a") + ").");
-    for (const [k, v] of Object.entries(r.studies || {})) { h("h4", "", out, k.replace(/_/g, " ")); if (v.specifications) showSpurious(out, { ...v, event_source: "simulated", method_notes: [] }); }
+    h("div", "banner warn", out, `Precomputed SYNTHETIC studies (${r.command || "script"}, seed ${r.seed ?? "n/a"}, ${r.seconds ?? "?"} s). None is calibrated to a market.`);
+    for (const [k, v] of Object.entries(r.studies || {})) {
+      h("h4", "", out, k.replace(/_/g, " "));
+      const lab = { ...v, event_source: "simulated", method_notes: v.notes || [] };
+      if (v.specifications) showSpurious(out, lab); else if (v.rows) showRecovery(out, lab); else if (v.scenarios) showExec(out, lab); else if (v.policies) showMM(out, lab);
+    }
   }
 })();
