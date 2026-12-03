@@ -154,9 +154,10 @@ def test_execution_study_twap_arm_matches_the_existing_implementation_shortfall_
     n, shares, eta, gp, tau = 20, 100.0, 0.02, 0.0005, 1.0
     x = shares / n
     analytic = (n * x * eta * x / tau + gp * x * x * sum(range(n))) / shares
-    tw = pl["twap"]
-    assert abs(tw["mean_shortfall"] - analytic) < 4 * tw["sd"] / math.sqrt(60)
     assert analytic == pytest.approx(0.12375, abs=1e-12)
+    r0 = ha.execution_timing_study(n_paths=20, seed=3, world=ha.FlowWorld(iota=0.0, sigma=1e-9))          # no diffusion: the placebo TWAP shortfall is deterministic
+    assert r0["scenarios"]["placebo"]["twap"]["mean_shortfall"] == pytest.approx(analytic, abs=1e-6)
+    assert r0["scenarios"]["placebo"]["twap"]["sd"] < 1e-6
 
 
 # ============================================================================================================================================== adapters
