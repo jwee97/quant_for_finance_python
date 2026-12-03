@@ -1,0 +1,13 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 56%]
+.......................................................                  [100%]
+=============================== warnings summary ===============================
+tests/test_fund_valuation.py: 966 warnings
+tests/test_fund_workbench.py: 828 warnings
+  /home/user/quant_for_finance_python/src/fundamentals/pit.py:283: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+    table[name] = series.reindex(table.index).to_numpy(float)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+127 passed, 1794 warnings in 310.90s (0:05:10)

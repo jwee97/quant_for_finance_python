@@ -14,3 +14,5 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 012,12,0,339,0,0,0,394,tests/test_fund_api.py,tests/test_fund_exact_values.py
 013,12,0,258,0,0,0,74,tests/test_fund_expr.py,tests/test_fund_manual_api.py
 014,12,0,151,0,0,0,110,tests/test_fund_metrics.py,tests/test_fund_screen.py
+015,12,0,197,0,0,0,189,tests/test_fund_research.py,tests/test_fund_transforms.py
+016,12,0,127,0,0,0,313,tests/test_fund_valuation.py,tests/test_futures_series_exact.py
