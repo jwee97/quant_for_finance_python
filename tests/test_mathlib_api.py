@@ -112,3 +112,21 @@ def test_transport_endpoints_report_the_known_answers_and_refuse_impossible_requ
     assert w["source"] == "user_file"
     with pytest.raises(ApiError, match="at least 20"):
         f({"method": "wasserstein", "params": {"x": [1.0, 2.0], "y": [1.0] * 30}})
+
+
+def test_survival_causal_and_optimisation_endpoints_agree_with_the_known_answers(app):
+    f = app.extra_post
+    comp = post(app, "survival", {"method": "competing", "params": {"n": 8000}})
+    assert all(c["ok"] for c in comp["checks"]) and comp["tables"][0]["rows"][0][2] > comp["tables"][0]["rows"][0][1]          # the naive 1 - KM overstates the incidence
+    user = post(app, "survival", {"method": "hazard", "params": {"x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0], "y": [1, 1, 0, 1, 1, 0, 1, 1, 1, 0]}})
+    assert user["source"] == "user_file"
+    sens = post(app, "causal", {"method": "sensitivity", "params": {"rr": 3.9, "rr_ci": 0.0}})
+    assert sens["summary"][0]["value"] == pytest.approx(3.9 + (3.9 * 2.9) ** 0.5) and all(c["ok"] for c in sens["checks"])
+    orth = post(app, "causal", {"method": "orthogonal", "params": {}})
+    assert 1.6 < orth["summary"][0]["value"] < 2.4 and 0.8 < orth["summary"][1]["value"] < 1.2
+    hid = post(app, "causal", {"method": "confounding", "params": {"hidden": "hidden", "n": 600}})
+    assert abs(hid["summary"][3]["value"] - 1.0) > 0.3                                                                          # hidden confounding: DML is still biased
+    with pytest.raises(ApiError, match="price > cost"):
+        f[P + "optimisation"]({"method": "newsvendor", "params": {"price": 3.0, "cost": 4.0}})
+    with pytest.raises(ApiError, match="same length"):
+        f[P + "survival"]({"method": "hazard", "params": {"x": [1.0] * 12, "y": [1] * 11}})
