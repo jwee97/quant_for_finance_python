@@ -633,6 +633,7 @@ class GibbsResult:
     loglik: np.ndarray                  # per-draw log p(y | z, theta)
     kind: str = "smoothed"
     settings: dict = field(default_factory=dict)
+    prob_other: np.ndarray | None = None  # (T,) 1 - sum of prob_by_rank: P(the day is in a state whose share of days is below ``active_share``)
 
 
 def _ffbs(log_b, pi0, P, rng):
@@ -735,8 +736,9 @@ def sticky_hdp_hmm_gibbs(y, L: int = 4, *, alpha: float = 5.0, kappa: float = 20
             ll_draw[i] = float(log_b[np.arange(T), z].sum())
     prob_rank /= keep
     change /= keep
+    other = np.clip(1.0 - prob_rank.sum(1), 0.0, 1.0)
     return GibbsResult(L, keep, prob_rank, change, {k: v / keep for k, v in sorted(n_active_counts.items())}, pers, sig_rank, mu_rank, ll_draw, "smoothed",
-                       {"alpha": alpha, "kappa": kappa, "gamma": gamma, "n_iter": n_iter, "burn": burn, "seed": seed, "active_share": active_share, **{f"prior_{k}": v for k, v in pr.items()}})
+                       {"alpha": alpha, "kappa": kappa, "gamma": gamma, "n_iter": n_iter, "burn": burn, "seed": seed, "active_share": active_share, **{f"prior_{k}": v for k, v in pr.items()}}, other)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ switching linear state space

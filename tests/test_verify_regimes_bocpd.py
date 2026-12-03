@@ -319,8 +319,6 @@ def test_extreme_outlier_is_handled_by_student_t_and_does_not_produce_nan():
     assert np.allclose(out.short_mass[5] <= 1 + 1e-9, True)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): GaussianKnownVariance.log_pred computes (x-mu)**2 with no guard; an observation beyond ~1e154 overflows to inf, every run length gets log-predictive -inf, "
-                   "the evidence is -inf and the run-length posterior becomes NaN for ALL later steps (the recursion never recovers). The Student-t model survives the same input.")
 def test_extreme_outlier_with_gaussian_known_variance_does_not_return_nan_probabilities():
     """A 1e200 observation overflows (x-mu)^2 -> log predictive -inf for every run length -> evidence -inf -> NaN posterior.
     The Student-t model survives the same input, so a robust Gaussian implementation would too."""

@@ -236,6 +236,8 @@ def particle_filter(y, model: _Model, N: int = 1000, *, method: str = "bootstrap
     y = y[:, None] if y.ndim == 1 else y
     if not np.isfinite(y).all():
         raise ValueError("y contains a missing or infinite value")
+    if np.abs(y).max() > 1e100:
+        raise ValueError("an observation larger than 1e100 in magnitude would overflow the squares in the likelihood: refused")
     T = len(y)
     rng = np.random.default_rng(seed)
     x = model.init_sample(N, rng)

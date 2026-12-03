@@ -239,7 +239,13 @@ def risk_scale(regime_probs, budgets, *, lo: float = 0.25, hi: float = 1.5, unce
         raise ValueError("budgets must be non-negative with one entry per regime")
     if not 0 < lo <= hi or not 0.0 <= uncertainty_haircut <= 1.0 or mode not in ("expected", "conservative"):
         raise ValueError("need 0 < lo <= hi, haircut in [0, 1] and mode expected|conservative")
-    base = float(p @ b) if mode == "expected" else float(b[p >= threshold].min())
+    if mode == "expected":
+        base = float(p @ b)
+    else:
+        mask = p >= threshold
+        if not mask.any():
+            raise ValueError(f"conservative mode: no regime has probability >= threshold {threshold:g} (the largest is {p.max():.3f}); lower the threshold")
+        base = float(b[mask].min())
     h = float(regime_entropy(p[None, :])[0])
     raw = base * (1.0 - uncertainty_haircut * h)
     s = float(np.clip(raw, lo, hi))

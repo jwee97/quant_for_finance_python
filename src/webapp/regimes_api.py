@@ -36,24 +36,84 @@ SIM_LIMITS = {"detection": (4, 30), "hazard": (2, 6), "hmm_recovery": (2, 3), "c
 THIN = 1500                                                                       # most points returned for a chart
 
 
-def _num(body, key, default, lo, hi, label=None):
-    raw = body.get(key, default)
+MAX_ABS = 1e100                                                                    # larger observations would overflow the squares in every likelihood
+
+
+def _scalar(raw, label):
+    """A JSON number, strictly: booleans and numeric strings are refused (float(True) and float('100') would be silently accepted)."""
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        raise ApiError(f"{label} must be a number")
     try:
         v = float(raw)
-    except (TypeError, ValueError):
-        raise ApiError(f"{label or key} must be a number") from None
-    if not np.isfinite(v) or not lo <= v <= hi:
+    except OverflowError:
+        raise ApiError(f"{label} is too large") from None
+    if not np.isfinite(v):
+        raise ApiError(f"{label} contains a missing or infinite value; it must be finite")
+    return v
+
+
+def _num(body, key, default, lo, hi, label=None):
+    v = _scalar(body.get(key, default), label or key)
+    if not lo <= v <= hi:
         raise ApiError(f"{label or key} must be between {lo:g} and {hi:g}")
     return v
 
 
 def _int(body, key, default, lo, hi):
-    return int(round(_num(body, key, default, lo, hi)))
+    raw = body.get(key, default)
+    v = _num(body, key, default, lo, hi)
+    if isinstance(raw, float) and not raw.is_integer():
+        raise ApiError(f"{key} must be a whole number")
+    return int(v)
+
+
+def _bool(body, key, default=False):
+    v = body.get(key, default)
+    if not isinstance(v, bool):
+        raise ApiError(f"{key} must be true or false")
+    return v
+
+
+def _array(raw, label, ndim=1):
+    """A finite float array from nested JSON lists: numbers only (no booleans, no strings), each below MAX_ABS in magnitude."""
+    def walk(v, depth):
+        if depth == 0:
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                raise ApiError(f"{label} must contain only numbers")
+            return _scalar(v, label)
+        if not isinstance(v, list):
+            raise ApiError(f"{label} must be a {'list of numbers' if ndim == 1 else 'list of rows of numbers'}")
+        return [walk(u, depth - 1) for u in v]
+    try:
+        a = np.array(walk(raw, ndim), float)
+    except ApiError:
+        raise
+    except ValueError:
+        raise ApiError(f"{label} must be a list of equal-length rows of numbers") from None
+    if a.size == 0:
+        raise ApiError(f"{label} is empty")
+    if ndim == 2 and (a.ndim != 2):
+        raise ApiError(f"{label} must be a list of equal-length rows of numbers")
+    if np.abs(a).max(initial=0.0) > MAX_ABS:
+        raise ApiError(f"{label} contains a value larger than {MAX_ABS:g} in magnitude (squares would overflow)")
+    return a
+
+
+def _date(body, key):
+    v = body.get(key)
+    if v in (None, ""):
+        return None
+    if not isinstance(v, str):
+        raise ApiError(f"{key} must be a date string such as 2020-01-31")
+    try:
+        return str(pd.Timestamp(v).date())
+    except (ValueError, OverflowError):
+        raise ApiError(f"{key} must be a date such as 2020-01-31") from None
 
 
 def _choice(body, key, default, options):
-    v = str(body.get(key, default))
-    if v not in options:
+    v = body.get(key, default)
+    if not isinstance(v, str) or v not in options:
         raise ApiError(f"{key} must be one of {list(options)}")
     return v
 
@@ -74,6 +134,18 @@ def _thin(a, stride):
 
 
 SOURCE_KEYS = {"values", "experiment", "segment", "column", "ticker", "start", "end", "scale_percent"}
+CAL_NOTE = "The model's scale was fixed from the first {k} observations only (calibration window); rows from {k} on are real-time, rows before it used parameters that saw their own future."
+
+
+def _calibration(body, x):
+    """The first ``calibration_n`` observations fix the model's scale (level of the log-variance, noise variances, the prior of the state); later observations never change them, so rows from ``k`` on are
+    real-time. Rows before ``k`` were computed with parameters that saw their future (they are in the calibration window) and are flagged."""
+    T = len(x)
+    k = _int(body, "calibration_n", min(60, max(20, T // 4)), 20, max(20, T // 2))
+    v = float(np.var(x[:k]))
+    if not v > 0:
+        raise ApiError("the calibration window has no variance: lengthen calibration_n")
+    return k, v
 
 
 class RegimesApi:
@@ -110,7 +182,7 @@ class RegimesApi:
 
     def _series(self, body: dict, max_n: int, min_n: int = 60) -> dict:
         """The series of a request: ``x`` (array), ``dates`` (list or None), ``source`` (platform / user_file), a ``label`` and ``units``."""
-        scale = bool(body.get("scale_percent", True))
+        scale = _bool(body, "scale_percent", True)
         if body.get("experiment"):
             s = self._experiment_returns(str(body["experiment"]), str(body.get("segment", "validation")), str(body.get("column", "net")))
             x = s.to_numpy(float) * (100.0 if scale else 1.0)
@@ -122,11 +194,9 @@ class RegimesApi:
             except ValueError as error:
                 raise ApiError(str(error)) from None
             for key, op in (("start", lambda a, b: a >= b), ("end", lambda a, b: a <= b)):
-                if body.get(key):
-                    try:
-                        r = r[op(r.index, pd.Timestamp(str(body[key])))]
-                    except ValueError:
-                        raise ApiError(f"{key} must be a date") from None
+                d = _date(body, key)
+                if d:
+                    r = r[op(r.index, pd.Timestamp(d))]
             x = r.to_numpy(float) * (100.0 if scale else 1.0)
             dates = [str(d.date()) for d in r.index]
             label, source, units = f"{body['ticker']} daily log returns from the platform's offline price store (data/raw)", "platform", "percent" if scale else "fraction"
@@ -134,19 +204,20 @@ class RegimesApi:
             raw = body.get("values")
             if not isinstance(raw, list):
                 raise ApiError(f"give values (a list of numbers), a saved experiment, or an offline ticker; values must be a list of {min_n} to {max_n} numbers")
-            try:
-                x = np.array([float(v) for v in raw], float)
-            except (TypeError, ValueError):
-                raise ApiError("values must contain only numbers") from None
+            x = _array(raw, "values")
             dates, label, source, units = None, "user-supplied series", "user_file", "as supplied"
         if not np.all(np.isfinite(x)):
             raise ApiError("the series contains a missing or infinite value; remove or fill it first (dropping an observation is a choice the method cannot make for you)")
+        if np.abs(x).max() > MAX_ABS:
+            raise ApiError(f"the series contains a value larger than {MAX_ABS:g} in magnitude (squares would overflow)")
         if not min_n <= len(x) <= max_n:
             if len(x) > max_n and dates is not None:
                 x, dates = x[-max_n:], dates[-max_n:]                       # a long saved series: the most recent window, stated in the label
                 label += f" (the most recent {max_n} days)"
             else:
                 raise ApiError(f"the series has {len(x)} observations; this analysis needs between {min_n} and {max_n}")
+        if np.ptp(x) <= 1e-12 * max(1.0, float(np.abs(x).max())):
+            raise ApiError("the series is constant: there is no variation to model, so no regime, changepoint or break can be estimated")
         return {"x": x, "dates": dates, "source": source, "label": label, "units": units}
 
     def _envelope(self, kind: str, data: dict, source: str, notes: list[str], label: str = "") -> dict:
@@ -190,10 +261,7 @@ class RegimesApi:
         max_run = None if max_run in (None, "", 0) else _int(body, "max_run", 300, 20, 5000)
         if model == "multivariate":
             if body.get("matrix") is not None:
-                try:
-                    X = np.array(body["matrix"], float)
-                except (TypeError, ValueError):
-                    raise ApiError("matrix must be a list of equal-length rows of numbers") from None
+                X = _array(body["matrix"], "matrix", 2)
                 dates, label, source, units = None, "user-supplied matrix", "user_file", "as supplied"
             else:
                 tick = body.get("tickers")
@@ -201,15 +269,18 @@ class RegimesApi:
                     raise ApiError("the multivariate model needs matrix (rows of numbers) or tickers (2 to 6 offline tickers)")
                 cols = []
                 for t in tick:
+                    if not isinstance(t, str):
+                        raise ApiError("tickers must be a list of strings")
                     try:
-                        cols.append(rs.load_daily_returns(str(t)))
+                        cols.append(rs.load_daily_returns(t))
                     except ValueError as error:
                         raise ApiError(str(error)) from None
                 df = pd.concat(cols, axis=1, join="inner").dropna()
                 df.columns = [str(t) for t in tick]
                 for key, op in (("start", lambda a, b: a >= b), ("end", lambda a, b: a <= b)):
-                    if body.get(key):
-                        df = df[op(df.index, pd.Timestamp(str(body[key])))]
+                    d = _date(body, key)
+                    if d:
+                        df = df[op(df.index, pd.Timestamp(d))]
                 X = df.to_numpy(float) * 100.0
                 dates = [str(d.date()) for d in df.index]
                 label, source, units = f"daily log returns of {', '.join(map(str, tick))} from the offline price store", "platform", "percent"
@@ -244,38 +315,44 @@ class RegimesApi:
                     grid = body.get("lambdas") or [10, 20, 40, 80, 160, 320, 640]
                     if not isinstance(grid, list) or not 2 <= len(grid) <= 10:
                         raise ApiError("lambdas must list 2 to 10 mean run lengths")
-                    res = rb.learn_constant_hazard(tail, factory, [float(g) for g in grid], short=short, max_run=max_run)
+                    grid = [_scalar(g, "lambdas") for g in grid]
+                    if min(grid) < 1 or max(grid) > 1e6:
+                        raise ApiError("lambdas must be between 1 and 1e6")
+                    res = rb.learn_constant_hazard(tail, factory, grid, short=short, max_run=max_run)
                 else:
                     res = rb.learn_weibull_hazard(tail, factory, shapes=(0.7, 1.0, 1.5, 2.5), scales=(25, 60, 150), short=short, max_run=max_run)
                 learning = {"grid": res.grid, "log_marginal": res.log_marginal.tolist(), "weights_final": res.weights_final.tolist(), "best": res.best,
-                            "note": "the hazard is learned online: the plotted evidence is the grid-weighted average whose weights at t use data up to t (filtered). The 'best' entry and the heat map use the hazard that is best on the whole sample, which is hindsight."}
-                hz = rb.ConstantHazard(res.grid[res.best["index"]]["mean_run_length"]) if hazard == "learned_constant" else rb.WeibullHazard(res.grid[res.best["index"]]["shape"], res.grid[res.best["index"]]["scale"])
-            out = rb.run_bocpd(tail, factory(), hz, max_run=max_run, short_runs=(0, short), keep="binned")
+                            "note": "the hazard is learned online: every plotted quantity (change probability, short-run mass, expected and most probable run length, the heat map, the marginal likelihood) is the average over the grid with weights P(hazard | data up to t), so each row is filtered. Only 'best' and the 'Log marginal likelihood' column of the table are hindsight (whole-sample)."}
+            else:
+                out = rb.run_bocpd(tail, factory(), hz, max_run=max_run, short_runs=(0, short), keep="binned")
         except ValueError as error:
             raise ApiError(str(error)) from None
+        except FloatingPointError as error:
+            raise ApiError(str(error)) from None
         if learning is not None:
-            mass = res.posterior_short_mass
-            cpp = res.posterior_cp_prob
-            erl = res.posterior_expected_run_length
+            mass, cpp, erl, maprl = res.posterior_short_mass, res.posterior_cp_prob, res.posterior_expected_run_length, res.posterior_map_run_length
+            heat, edges, logm, pruned = res.binned, res.bin_edges, res.mixture_log_marginal, res.pruned_mass
+            hazard_d = {"family": "learned (grid average)", "grid_size": len(res.grid), "informative_change_probability": True}
+            model_d = factory().describe()
         else:
-            mass, cpp, erl = out.short_mass[short], out.cp_prob, out.expected_run_length
+            mass, cpp, erl, maprl = out.short_mass[short], out.cp_prob, out.expected_run_length, out.map_run_length
+            heat, edges, logm, pruned, hazard_d, model_d = out.binned, out.bin_edges, out.log_marginal, out.truncated_mass, out.hazard, out.model
         warm = np.array(mass, float)
         warm[: short + 1] = 0.0                                                        # the first observations of any recursion trivially have short runs: not an alarm
         alarms = rb.alarm_times(warm, thr, min_gap=max(5, short))
         d2 = dates[burn:] if dates else None
         stride = _stride(len(mass))
         rec = rp.retrain_signal(mass[: len(mass)], threshold=thr).to_dict()
-        heat = out.binned
         hstride = _stride(len(heat))
-        data = {"probability_kind": "filtered", "model": out.model, "hazard": out.hazard, "n": T, "start": burn, "stride": stride, "units": units,
+        data = {"probability_kind": "filtered", "model": model_d, "hazard": hazard_d, "n": T, "start": burn, "stride": stride, "units": units,
                 "dates": None if d2 is None else _thin(d2, stride), "index": _thin(np.arange(burn, T), stride),
-                "change_probability": _thin(cpp, stride), "short_run_mass": _thin(mass, stride), "short_run": short, "expected_run_length": _thin(erl, stride), "map_run_length": _thin(out.map_run_length, stride),
+                "change_probability": _thin(cpp, stride), "short_run_mass": _thin(mass, stride), "short_run": short, "expected_run_length": _thin(erl, stride), "map_run_length": _thin(maprl, stride),
                 "series": _thin(x[burn:] if x.ndim == 1 else np.linalg.norm(x[burn:], axis=1), stride), "alarms": [{"index": int(burn + a), "date": None if d2 is None else d2[a]} for a in alarms], "threshold": thr,
-                "heatmap": {"bin_edges": list(out.bin_edges), "rows": _thin(heat, hstride), "row_stride": hstride, "dates": None if d2 is None else _thin(d2, hstride), "note": "rows: filtered run-length posterior mass in the run-length bins (columns)"},
-                "log_marginal_likelihood": out.log_marginal, "pruned_mass": out.truncated_mass, "hazard_learning": learning, "retrain_recommendation": rec,
-                "informative_change_probability": bool(out.hazard.get("informative_change_probability")),
+                "heatmap": {"bin_edges": list(edges), "rows": _thin(heat, hstride), "row_stride": hstride, "dates": None if d2 is None else _thin(d2, hstride), "note": "rows: filtered run-length posterior mass in the run-length bins (columns)"},
+                "log_marginal_likelihood": logm, "pruned_mass": pruned, "hazard_learning": learning, "retrain_recommendation": rec,
+                "informative_change_probability": bool(hazard_d.get("informative_change_probability")),
                 "reading": ("With a constant hazard P(run length = 0) is the hazard itself (uninformative); the mass on runs of at most %d observations is what moves when the data stop looking like the current regime." % short)
-                           if not out.hazard.get("informative_change_probability") else "With a run-length dependent hazard P(run length = 0) varies with the evidence and with the age of the run."}
+                           if not hazard_d.get("informative_change_probability") else "With a learned or run-length dependent hazard P(run length = 0) varies with the evidence and with the age of the run."}
         return self._envelope("regimes_bocpd", data, source, ["Filtered: every value uses data up to its date and a prior fixed from the burn-in sample only."], label)
 
     # ------------------------------------------------------------------------------------------------------------------------------------ HMM family
@@ -317,7 +394,8 @@ class RegimesApi:
                 cov = body.get("covariate", "trailing_vol")
                 if cov != "trailing_vol":
                     raise ApiError("covariate must be 'trailing_vol' (the 20-day trailing volatility, known at the end of the previous day)")
-                z = pd.Series(x).rolling(20, min_periods=5).std().bfill().to_numpy()
+                roll = pd.Series(x).rolling(20, min_periods=5).std()
+                z = roll.fillna(pd.Series(x).expanding(min_periods=2).std()).fillna(0.0).to_numpy()          # strictly causal: the first rows use the expanding sd of the data so far (0 before two observations), never a later value
                 fit = rh.fit_tvtp(x[:k], z[:k], K, ridge=_num(body, "ridge", 0.01, 0, 1000), seed=seed)
                 filt = rh.filter_tvtp(x, z, fit)
                 # smoothed under the same time-varying transitions
@@ -339,8 +417,8 @@ class RegimesApi:
         unc = rp.regime_uncertainty(filtered)
         data = {"model": model, "n": T, "n_states": K, "names": names, "units": s["units"], "stride": stride, "dates": None if dates is None else _thin(dates, stride), "series": _thin(x, stride),
                 "fit_window": {"first": 0, "last": k - 1, "fraction": frac, "out_of_sample_from": k if frac < 1.0 else None},
-                "filtered": {"probability_kind": "filtered", "parameters": parameters, "realtime": fpath.realtime, "probabilities": _thin(filtered, stride), "p_change": _thin(np.nan_to_num(p_change, nan=0.0), stride),
-                             "entropy": _thin(unc["normalised_entropy"], stride), "note": ("tradable only from the out-of-sample start" if frac < 1.0 else "causal, but the parameters were fitted on the whole sample (parameter look-ahead): not tradable as it stands")},
+                "filtered": {"probability_kind": "filtered", "parameters": parameters, "realtime": fpath.realtime, "realtime_from": k if frac < 1.0 else None, "rows_before_realtime_from_are_realtime": False, "probabilities": _thin(filtered, stride), "p_change": _thin(np.nan_to_num(p_change, nan=0.0), stride),
+                             "entropy": _thin(unc["normalised_entropy"], stride), "note": ("real-time (tradable) only for rows from realtime_from on: the rows before it lie in the fitting window and were filtered with parameters fitted on their own future (not tradable)" if frac < 1.0 else "causal, but the parameters were fitted on the whole sample (parameter look-ahead): not tradable as it stands")},
                 "smoothed": {"probability_kind": "smoothed", "parameters": parameters, "realtime": False, "probabilities": _thin(smoothed, stride), "note": "retrospective: each row uses the whole sample, including later days; shown for comparison only"},
                 "agreement_filtered_smoothed": float(np.mean(lab_f == lab_s)), "parameters_fitted": params, "loglik": loglik, "durations": dur,
                 "mean_entropy_filtered": float(unc["normalised_entropy"].mean()), "uncertain_share": float(np.mean(unc["max_prob"] < 0.6))}
@@ -349,7 +427,8 @@ class RegimesApi:
     def hierarchical(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | {"L", "alpha", "kappa", "gamma", "n_iter", "burn", "seed"}, "/api/regimes/bayes/hierarchical")
         s = self._series(body, LIMITS["hierarchical"], 60)
-        n_iter, burn = _int(body, "n_iter", 250, 60, 400), _int(body, "burn", 100, 10, 300)
+        n_iter = _int(body, "n_iter", 250, 60, 400)
+        burn = _int(body, "burn", int(0.4 * n_iter), 10, 300)                                  # default: the first 40% of the iterations are burn-in
         if burn >= n_iter:
             raise ApiError("burn must be smaller than n_iter")
         try:
@@ -367,16 +446,16 @@ class RegimesApi:
         return self._envelope("regimes_hierarchical", data, s["source"], ["Posterior summaries are smoothed, never real-time."], s["label"])
 
     def switching(self, body: dict) -> dict:
-        _only(body, SOURCE_KEYS | {"q_low", "q_high", "r", "stay_low", "stay_high", "method", "phi"}, "/api/regimes/bayes/switching")
+        _only(body, SOURCE_KEYS | {"q_low", "q_high", "r", "stay_low", "stay_high", "method", "phi", "calibration_n"}, "/api/regimes/bayes/switching")
         s = self._series(body, LIMITS["switching"], 60)
         x = s["x"]
-        v = float(np.var(x)) or 1.0
+        k, v = _calibration(body, x)
         phi = _num(body, "phi", 1.0, 0.0, 1.0)
         q = [_num(body, "q_low", 0.01, 1e-6, 10) * v, _num(body, "q_high", 0.5, 1e-6, 10) * v]
         r = _num(body, "r", 0.5, 1e-6, 10) * v
         sl, sh = _num(body, "stay_low", 0.97, 0.5, 0.9999), _num(body, "stay_high", 0.9, 0.5, 0.9999)
         model = rh.SwitchingSSM(np.full((2, 1, 1), phi), np.array(q).reshape(2, 1, 1), np.ones((2, 1, 1)), np.full((2, 1, 1), r), np.array([[sl, 1 - sl], [1 - sh, sh]]), np.array([0.5, 0.5]),
-                                np.array([float(x[0])]), np.array([[v]]))
+                                np.array([float(np.mean(x[:k]))]), np.array([[v]]))
         methods = {}
         for m in ("gpb1", "gpb2", "imm"):
             try:
@@ -389,12 +468,12 @@ class RegimesApi:
         data = {"probability_kind": "filtered", "method": pick, "approximation": o["approximation"], "n": len(x), "stride": stride, "dates": None if s["dates"] is None else _thin(s["dates"], stride),
                 "series": _thin(x, stride), "high_state_probability": _thin(o["probs"][:, 1], stride), "state_mean": _thin(o["state_mean"][:, 0], stride),
                 "loglik_by_method": {m: methods[m]["loglik"] for m in methods}, "max_probability_difference_vs_gpb2": {m: float(np.abs(methods[m]["probs"] - methods["gpb2"]["probs"]).max()) for m in methods},
-                "model": {"state_noise_variance": q, "observation_noise_variance": r, "ar_coefficient": phi, "stay": [sl, sh], "note": "x_t = phi x_{t-1} + w_t (variance q_s), y_t = x_t + v_t (variance r): the regime switches the state noise. Parameters are those you set, scaled by the series variance; they are not estimated."}}
+                "calibration": {"first": 0, "last": k - 1, "realtime_from": k, "note": CAL_NOTE.format(k=k)}, "model": {"state_noise_variance": q, "observation_noise_variance": r, "ar_coefficient": phi, "stay": [sl, sh], "note": "x_t = phi x_{t-1} + w_t (variance q_s), y_t = x_t + v_t (variance r): the regime switches the state noise. Parameters are those you set, scaled by the series variance; they are not estimated."}}
         return self._envelope("regimes_switching", data, s["source"], ["Filtered approximations of an exact filter with K^t components; the three methods are shown against each other."], s["label"])
 
     # ------------------------------------------------------------------------------------------------------------------------------------ SMC
     def smc(self, body: dict) -> dict:
-        _only(body, SOURCE_KEYS | {"model", "method", "n_particles", "scheme", "ess_threshold", "seed", "phi", "sigma", "repeats"}, "/api/regimes/bayes/smc")
+        _only(body, SOURCE_KEYS | {"model", "method", "n_particles", "scheme", "ess_threshold", "seed", "phi", "sigma", "repeats", "calibration_n", "log_variance"}, "/api/regimes/bayes/smc")
         model = _choice(body, "model", "sv", ("sv", "regime_sv"))
         method = _choice(body, "method", "bootstrap", ("bootstrap", "auxiliary"))
         scheme = _choice(body, "scheme", "systematic", ("systematic", "stratified", "residual", "multinomial"))
@@ -402,10 +481,11 @@ class RegimesApi:
         thr = _num(body, "ess_threshold", 0.5, 0.0, 1.0)
         reps = _int(body, "repeats", 1, 1, 5)
         s = self._series(body, LIMITS["smc"], 60)
-        x = s["x"] - 0.0
+        x = s["x"]
+        k, v = _calibration(body, x)
         if N * len(x) * reps > 6_000_000:
             raise ApiError("n_particles x observations x repeats is limited to 6 million")
-        mu0 = float(np.log(np.var(x) + 1e-12))
+        mu0 = _num(body, "log_variance", float(np.log(v)), -700, 700) if "log_variance" in body else float(np.log(v))
         phi = _num(body, "phi", 0.95, 0.0, 0.999)
         sig = _num(body, "sigma", 0.2, 0.01, 2.0)
         if model == "sv":
@@ -419,7 +499,8 @@ class RegimesApi:
                 "series": _thin(x, stride), "volatility": _thin(np.exp(r0.filtered_mean[:, -1] / 2), stride), "log_volatility_mean": _thin(r0.filtered_mean[:, -1], stride), "ess": _thin(r0.ess, stride),
                 "resampled_share": float(r0.resampled.mean()), "loglik": [r.loglik for r in runs], "loglik_mc_se": float(np.std([r.loglik for r in runs], ddof=1) / np.sqrt(reps)) if reps > 1 else None,
                 "regime_probabilities": None if r0.regime_probs is None else _thin(r0.regime_probs[:, 1], stride), "min_ess": float(r0.ess.min()),
-                "model_parameters": {"mu": mu0, "phi": phi, "sigma": sig, "note": "fixed, not estimated: mu is the log of the sample variance; run with repeats > 1 to see the Monte Carlo error of the log-likelihood"}}
+                "calibration": {"first": 0, "last": k - 1, "realtime_from": k, "note": CAL_NOTE.format(k=k)},
+                "model_parameters": {"mu": mu0, "phi": phi, "sigma": sig, "note": "fixed, not estimated: mu is the log of the variance of the calibration window (or your log_variance); run with repeats > 1 to see the Monte Carlo error of the log-likelihood"}}
         return self._envelope("regimes_smc", data, s["source"], ["Filtered particle approximation; no smoother is offered (it would be look-ahead)."], s["label"])
 
     # ------------------------------------------------------------------------------------------------------------------------------------ breaks
@@ -485,7 +566,7 @@ class RegimesApi:
         if not isinstance(budgets, list) or len(budgets) != 2:
             raise ApiError("budgets must be two risk multipliers: calm, stressed")
         try:
-            budgets = [float(b) for b in budgets]
+            budgets = [_scalar(b, "budgets") for b in budgets]
             fit = rh.fit_sticky_hmm(x[:k], 2, seed=0, n_init=3).fit
             filt = rh.filter_hmm(x, fit)["probs"]
             path = rh.regime_path(filt, "filtered", "estimated_before", ["calm", "stressed"], source="historical" if s["source"] == "platform" else "user_file").as_of(T - 1)
@@ -527,7 +608,7 @@ class RegimesApi:
             elif study == "hazard":
                 out = rs.hazard_recovery_study(n, T, _num(body, "mean_run", 60, 20, 300), seed)
             elif study == "hmm_recovery":
-                out = rs.hmm_recovery_study(n, T, seed, hsmm=bool(body.get("hsmm", False)))
+                out = rs.hmm_recovery_study(n, T, seed, hsmm=_bool(body, "hsmm", False))
             elif study == "calibration":
                 out = rs.calibration_study(n, T, seed)
             else:
@@ -540,7 +621,7 @@ class RegimesApi:
     def illustration(self, body: dict) -> dict:
         _only(body, {"ticker", "start", "end", "fit_fraction", "mean_run", "threshold", "short_run"}, "/api/regimes/bayes/illustration")
         try:
-            out = rs.historical_illustration(str(body.get("ticker", "SPY")), body.get("start") or "2006-01-01", body.get("end") or None, _num(body, "fit_fraction", 0.5, 0.3, 0.9), _num(body, "mean_run", 250, 20, 2000),
+            out = rs.historical_illustration(_choice(body, "ticker", "SPY", tuple(rs.available_tickers())), _date(body, "start") or "2006-01-01", _date(body, "end"), _num(body, "fit_fraction", 0.5, 0.3, 0.9), _num(body, "mean_run", 250, 20, 2000),
                                              threshold=_num(body, "threshold", 0.5, 0.2, 0.99), short=_int(body, "short_run", 5, 0, 30))
         except ValueError as error:
             raise ApiError(str(error)) from None
