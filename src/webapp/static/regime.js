@@ -18,14 +18,17 @@
   }
 
   async function draw() {
+    const mine = S.drawSeq = (S.drawSeq || 0) + 1;                  // two overlapping draws (render + a context change) must not both append: the older one stops after its awaits
     root.replaceChildren();
     const d = h("div", "head", root), l = h("div", "", d); h("h2", "", l, "Market Regime Lab");
     h("p", "sub", l, "What state the market is in, how long states last and how a result behaved in each. Filtered estimates are causal; retrospective ones are shown only for comparison.");
     if (!S.plan) { try { S.plan = await api("/api/regime/plan"); } catch (e) { h("div", "banner err", root, "The regime service is not available: " + e.message + " (restart the app if it was just updated)"); return; } }
+    if (mine !== S.drawSeq) return;
     form();
     const out = h("div", "stack", root); out.id = "regime-results"; out.setAttribute("aria-live", "polite");
     if (S.result) results(out, S.result); else h("div", "card empty", out).append(h("h3", "", null, "No estimate yet"), h("p", "", null, "Choose assets and a model, then run the estimate. About a minute for ten years of daily data."));
     await byResult(out);
+    if (mine !== S.drawSeq) return;
     if (Q.regimeBayes) Q.regimeBayes(root);                        // the Bayesian changepoint and regime-model card (regime_bayes.js)
   }
 
