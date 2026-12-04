@@ -1,0 +1,322 @@
+[
+ {
+  "section": "S11",
+  "match": "^Marked Hawkes",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md",
+   "scripts/run_microstructure_studies.py",
+   "reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_apps.py"
+  ],
+  "evidence": "fixed after verifier defect API-8/9: the API/UI truth (branching ratio, true_phi, mean intensity) and the >= 0.98 stability guard now use the mean mark weight E[w] = exp(gamma(gamma-1) sigma^2/2) (hk.branching_matrix(mean_weights=...)); verifier tests test_marked_scenario_truth_* and test_marked_supercritical_* pass without xfail; unit test test_mean_mark_weight_enters_the_branching_ratio... | python -m pytest tests/test_verify_hawkes_*.py tests/test_hawkes.py tests/test_hawkes_apps.py tests/test_microstructure.py tests/test_microstructure_api.py tests/test_webapp_microstructure_browser.py -q -n 2 (OMP_NUM_THREADS=1) -> 243 passed, 0 xfail, 1 warning (657 s)",
+  "limitations": "Marks independent of the past given the type; power-law mark weight only; marked truth is exact only for the unit-mean log-normal mark sampler. Empirical calibration remains Blocked: no event-level data on the platform; all evidence is simulated.",
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S11",
+  "match": "^State-dependent Hawkes",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md",
+   "scripts/run_microstructure_studies.py",
+   "reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_apps.py"
+  ],
+  "evidence": "fixed after verifier defect API-13: the API accepts a simulated alternating-regime state (scenario state_period, state_alpha_scale, state_mu_scale) or a user state path (events.state), fit/diagnostics/forecast take use_state, the UI has the regime controls and a regime path box; tests test_a_state_dependent_scenario_is_simulated_with_its_truth_and_fitted_per_regime, test_the_state_path_can_also_be_supplied..., state_dependent_forecast, and two browser tests | python -m pytest tests/test_verify_hawkes_*.py tests/test_hawkes.py tests/test_hawkes_apps.py tests/test_microstructure.py tests/test_microstructure_api.py tests/test_webapp_microstructure_browser.py -q -n 2 (OMP_NUM_THREADS=1) -> 243 passed, 0 xfail, 1 warning (657 s)",
+  "limitations": "Two regimes simulated by the API (the library supports any number); user state labels 0-3, piecewise constant, must be known in real time; not for the power-law kernel; switching-system stability is only screened. Empirical calibration remains Blocked: no event-level data on the platform; all evidence is simulated.",
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S11",
+  "match": "^Cox process benchmarks",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md",
+   "scripts/run_microstructure_studies.py",
+   "reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_apps.py"
+  ],
+  "evidence": "fixed after verifier defects API-5/6: the expected event count is checked analytically before any allocation (Cox simulators take max_events and refuse overflow), loadings and shock rates are bounded, failures are ApiError (HTTP 400); verifier tests test_cox_scenario_cap_is_checked_before_simulating and test_extreme_shotnoise_loadings_are_an_apierror pass without xfail; unit test test_cox_simulators_refuse_an_excessive_expected_count_before_allocating | python -m pytest tests/test_verify_hawkes_*.py tests/test_hawkes.py tests/test_hawkes_apps.py tests/test_microstructure.py tests/test_microstructure_api.py tests/test_webapp_microstructure_browser.py -q -n 2 (OMP_NUM_THREADS=1) -> 243 passed, 0 xfail, 1 warning (657 s)",
+  "limitations": "Factor held constant on a grid of width dt (at most 20000 pieces in the API). Empirical calibration remains Blocked: no event-level data on the platform; all evidence is simulated.",
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S11",
+  "match": "^Stability diagnostics",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md",
+   "scripts/run_microstructure_studies.py",
+   "reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_apps.py"
+  ],
+  "evidence": "non-stationarity flag: fit_mle reports constraint_binding, stationarity_supported, the unconstrained branching ratio/likelihood and the cost of the constraint when the refit under rho <= max_branching binds (a Poisson process with a linear trend gave 1.17 unconstrained); test_a_binding_stationarity_constraint_is_reported_not_hidden and the API test for a trending event rate | python -m pytest tests/test_verify_hawkes_*.py tests/test_hawkes.py tests/test_hawkes_apps.py tests/test_microstructure.py tests/test_microstructure_api.py tests/test_webapp_microstructure_browser.py -q -n 2 (OMP_NUM_THREADS=1) -> 243 passed, 0 xfail, 1 warning (657 s)",
+  "limitations": "A binding constraint says the stationary model may be wrong for the data; it does not say how. Empirical calibration remains Blocked: no event-level data on the platform; all evidence is simulated.",
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S11",
+  "match": "^Branching ratio estimation",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md",
+   "scripts/run_microstructure_studies.py",
+   "reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_apps.py"
+  ],
+  "evidence": "binding-constraint reporting added to the fit payload (see Stability diagnostics); marked-scenario truth corrected (see Marked Hawkes) | python -m pytest tests/test_verify_hawkes_*.py tests/test_hawkes.py tests/test_hawkes_apps.py tests/test_microstructure.py tests/test_microstructure_api.py tests/test_webapp_microstructure_browser.py -q -n 2 (OMP_NUM_THREADS=1) -> 243 passed, 0 xfail, 1 warning (657 s)",
+  "limitations": "Empirical calibration remains Blocked: no event-level data on the platform; all evidence is simulated.",
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S11",
+  "match": "^Maximum likelihood estimation",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md",
+   "scripts/run_microstructure_studies.py",
+   "reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_apps.py"
+  ],
+  "evidence": "fit_mle now returns the constraint-binding diagnostics; API option parsing is strict (max_branching, booleans, integers, unknown keys refused) - verifier defects API-3, 7, 10, 11, 12 pass without xfail | python -m pytest tests/test_verify_hawkes_*.py tests/test_hawkes.py tests/test_hawkes_apps.py tests/test_microstructure.py tests/test_microstructure_api.py tests/test_webapp_microstructure_browser.py -q -n 2 (OMP_NUM_THREADS=1) -> 243 passed, 0 xfail, 1 warning (657 s)",
+  "limitations": "Empirical calibration remains Blocked: no event-level data on the platform; all evidence is simulated.",
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S11",
+  "match": "^Event simulation",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md",
+   "scripts/run_microstructure_studies.py",
+   "reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_apps.py"
+  ],
+  "evidence": "Cox simulators bounded before allocation; scenario guard includes E[w] and per-regime radii; verifier simulation tests unchanged and passing | python -m pytest tests/test_verify_hawkes_*.py tests/test_hawkes.py tests/test_hawkes_apps.py tests/test_microstructure.py tests/test_microstructure_api.py tests/test_webapp_microstructure_browser.py -q -n 2 (OMP_NUM_THREADS=1) -> 243 passed, 0 xfail, 1 warning (657 s)",
+  "limitations": "Empirical calibration remains Blocked: no event-level data on the platform; all evidence is simulated.",
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S11",
+  "match": "^Investigate spurious cross-excitation",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/microstructure/hawkes.py",
+   "src/microstructure/hawkes_sim.py",
+   "src/microstructure/hawkes_diag.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/microstructure_api.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md",
+   "scripts/run_microstructure_studies.py",
+   "reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_hawkes.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_microstructure_api.py",
+   "tests/test_webapp_microstructure_browser.py",
+   "tests/test_verify_hawkes_api.py",
+   "tests/test_verify_hawkes_likelihood.py",
+   "tests/test_verify_hawkes_estimation.py",
+   "tests/test_verify_hawkes_simulation.py",
+   "tests/test_verify_hawkes_apps.py"
+  ],
+  "evidence": "the /spurious tie setting is now validated and passed to the study (verifier defect API-10); docs correct the size claim of the LR test (measured nominal, not conservative) with a committed size study; studies regenerated by scripts/run_microstructure_studies.py | python -m pytest tests/test_verify_hawkes_*.py tests/test_hawkes.py tests/test_hawkes_apps.py tests/test_microstructure.py tests/test_microstructure_api.py tests/test_webapp_microstructure_browser.py -q -n 2 (OMP_NUM_THREADS=1) -> 243 passed, 0 xfail, 1 warning (657 s)",
+  "limitations": "Empirical calibration remains Blocked: no event-level data on the platform; all evidence is simulated.",
+  "references": "RESEARCH_REGISTRY.md RH1-RH9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

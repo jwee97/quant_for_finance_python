@@ -1,7 +1,7 @@
 {
- "command": "python scripts/run_microstructure_studies.py",
+ "command": "python scripts/run_microstructure_studies.py --only spurious",
  "seed": 2026,
- "seconds": 647.5,
+ "seconds": 1703.3,
  "studies": {
   "spurious_no_excitation": {
    "label": "simulated",
@@ -119,7 +119,7 @@
    "notes": [
     "oracle = the true latent factor path, treated as observed; proxy = causal trailing count rate of an extra stream that responds to the same factor (lags the factor and carries Poisson noise, so removal is partial)",
     "a latent factor with no observable proxy cannot be separated from excitation by second-order information (Jung and Lee 2026): the adjusted model needs an observable factor",
-    "the LR test's null is on the parameter boundary, so chi-square critical values are conservative for the adjusted specifications; the rejection rate of the plain model is nevertheless far above nominal"
+    "the LR test's null is on the parameter boundary, so the chi-square reference is approximate; its measured size under Poisson data is near nominal (docs), and the rejection rate of the plain model is far above it"
    ]
   },
   "spurious_with_true_edge": {
@@ -226,7 +226,7 @@
    "notes": [
     "oracle = the true latent factor path, treated as observed; proxy = causal trailing count rate of an extra stream that responds to the same factor (lags the factor and carries Poisson noise, so removal is partial)",
     "a latent factor with no observable proxy cannot be separated from excitation by second-order information (Jung and Lee 2026): the adjusted model needs an observable factor",
-    "the LR test's null is on the parameter boundary, so chi-square critical values are conservative for the adjusted specifications; the rejection rate of the plain model is nevertheless far above nominal"
+    "the LR test's null is on the parameter boundary, so the chi-square reference is approximate; its measured size under Poisson data is near nominal (docs), and the rejection rate of the plain model is far above it"
    ]
   },
   "spurious_three_components": {
@@ -354,7 +354,7 @@
    "notes": [
     "oracle = the true latent factor path, treated as observed; proxy = causal trailing count rate of an extra stream that responds to the same factor (lags the factor and carries Poisson noise, so removal is partial)",
     "a latent factor with no observable proxy cannot be separated from excitation by second-order information (Jung and Lee 2026): the adjusted model needs an observable factor",
-    "the LR test's null is on the parameter boundary, so chi-square critical values are conservative for the adjusted specifications; the rejection rate of the plain model is nevertheless far above nominal"
+    "the LR test's null is on the parameter boundary, so the chi-square reference is approximate; its measured size under Poisson data is near nominal (docs), and the rejection rate of the plain model is far above it"
    ]
   },
   "parameter_recovery": {
@@ -362,139 +362,139 @@
    "rows": [
     {
      "T": 100.0,
-     "n_rep": 30,
+     "n_rep": 150,
      "failures": 0,
-     "mean_events": 83.2,
+     "mean_events": 82.66666666666667,
      "mu": [
       {
-       "mean": 0.5043312072612834,
-       "bias": 0.004331207261283337,
-       "sd": 0.10670293142857566,
-       "rmse": 0.10499884640291594
+       "mean": 0.49750865846432,
+       "bias": -0.00249134153567989,
+       "sd": 0.09115642330544216,
+       "rmse": 0.09088621275578283
       }
      ],
      "alpha": [
       [
        {
-        "mean": 0.38920647884550497,
-        "bias": -0.010793521154495025,
-        "sd": 0.09645333082851655,
-        "rmse": 0.09544441816696574
+        "mean": 0.3926383184018371,
+        "bias": -0.0073616815981629394,
+        "sd": 0.08444799565850321,
+        "rmse": 0.0844873673015857
        }
       ]
      ],
      "beta": {
-      "mean": 5.633743197087273,
-      "bias": 0.6337431970872723,
-      "sd": 4.226156510100432,
-      "rmse": 4.203175306771835
+      "mean": 5.199363306233584,
+      "bias": 0.19936330623358392,
+      "sd": 2.581841821768623,
+      "rmse": 2.580932687851755
      },
      "branching_ratio": {
-      "mean": 0.38920647884550497,
-      "bias": -0.010793521154495025,
-      "sd": 0.09645333082851655,
-      "rmse": 0.09544441816696574
+      "mean": 0.3926383184018371,
+      "bias": -0.0073616815981629394,
+      "sd": 0.08444799565850321,
+      "rmse": 0.0844873673015857
      },
      "alpha_wald_coverage": {
-      "rate": 0.9666666666666667,
+      "rate": 0.9533333333333334,
       "wilson95": [
-       0.8332924860304112,
-       0.9940915620051425
+       0.9068124260764263,
+       0.9772137410981221
       ],
-      "n": 30
+      "n": 150
      }
     },
     {
      "T": 400.0,
-     "n_rep": 30,
+     "n_rep": 150,
      "failures": 0,
-     "mean_events": 325.8666666666667,
+     "mean_events": 331.7133333333333,
      "mu": [
       {
-       "mean": 0.5000020114771907,
-       "bias": 2.0114771907405365e-06,
-       "sd": 0.04174619136338176,
-       "rmse": 0.041044524778373635
+       "mean": 0.5017396952934522,
+       "bias": 0.0017396952934523172,
+       "sd": 0.03941743326864361,
+       "rmse": 0.03932432273074912
       }
      ],
      "alpha": [
       [
        {
-        "mean": 0.3835967538528787,
-        "bias": -0.01640324614712124,
-        "sd": 0.055013255041403156,
-        "rmse": 0.05652117101940801
+        "mean": 0.39309933889305865,
+        "bias": -0.006900661106941411,
+        "sd": 0.04567245306579593,
+        "rmse": 0.046040043508883334
        }
       ]
      ],
      "beta": {
-      "mean": 4.869093739974974,
-      "bias": -0.13090626002502492,
-      "sd": 0.7196042384339076,
-      "rmse": 0.7195176858285339
+      "mean": 5.069963916355905,
+      "bias": 0.06996391635590501,
+      "sd": 0.9376775427802077,
+      "rmse": 0.9371619546968861
      },
      "branching_ratio": {
-      "mean": 0.3835967538528787,
-      "bias": -0.01640324614712124,
-      "sd": 0.055013255041403156,
-      "rmse": 0.05652117101940801
+      "mean": 0.39309933889305865,
+      "bias": -0.006900661106941411,
+      "sd": 0.04567245306579593,
+      "rmse": 0.046040043508883334
      },
      "alpha_wald_coverage": {
-      "rate": 0.9,
+      "rate": 0.9466666666666667,
       "wilson95": [
-       0.7437855868473339,
-       0.9654007400402839
+       0.8982949952532904,
+       0.9727307871098676
       ],
-      "n": 30
+      "n": 150
      }
     },
     {
      "T": 1600.0,
-     "n_rep": 30,
+     "n_rep": 150,
      "failures": 0,
-     "mean_events": 1326.6,
+     "mean_events": 1335.6933333333334,
      "mu": [
       {
-       "mean": 0.4933518208789348,
-       "bias": -0.006648179121065136,
-       "sd": 0.019945923854952356,
-       "rmse": 0.020706927217054808
+       "mean": 0.5000649243800666,
+       "bias": 6.492438006649744e-05,
+       "sd": 0.02375981996495225,
+       "rmse": 0.023680577125082012
       }
      ],
      "alpha": [
       [
        {
-        "mean": 0.40499175842374335,
-        "bias": 0.0049917584237433536,
-        "sd": 0.015932630739072785,
-        "rmse": 0.01644094736787
+        "mean": 0.40074221350153094,
+        "bias": 0.0007422135015309572,
+        "sd": 0.021234570742844353,
+        "rmse": 0.021176681252826905
        }
       ]
      ],
      "beta": {
-      "mean": 5.040833512994652,
-      "bias": 0.04083351299465286,
-      "sd": 0.4987019810221489,
-      "rmse": 0.4920171942758231
+      "mean": 5.066387572327568,
+      "bias": 0.06638757232756798,
+      "sd": 0.5002623573413534,
+      "rmse": 0.5029923655064669
      },
      "branching_ratio": {
-      "mean": 0.40499175842374335,
-      "bias": 0.0049917584237433536,
-      "sd": 0.015932630739072785,
-      "rmse": 0.01644094736787
+      "mean": 0.40074221350153094,
+      "bias": 0.0007422135015309572,
+      "sd": 0.021234570742844353,
+      "rmse": 0.021176681252826905
      },
      "alpha_wald_coverage": {
-      "rate": 1.0,
+      "rate": 0.96,
       "wilson95": [
-       0.8864829086095221,
-       1.0
+       0.9154854608728422,
+       0.9815410911130964
       ],
-      "n": 30
+      "n": 150
      }
     }
    ],
    "tie": "shared",
-   "n_rep": 30,
+   "n_rep": 150,
    "label": "simulated",
    "notes": [
     "Wald coverage counts only estimates away from the boundary; coverage below nominal at small T reflects the asymptotic nature of the Wald interval",
@@ -725,10 +725,253 @@
     "synthetic: any gain exists only because the simulated flow depletes or moves the simulated book; the placebo shows the rules do nothing when intensity carries no information about cost",
     "the Hawkes parameters used by the rules are fitted on an independent simulated sample, and every decision uses events strictly before the slice"
    ]
+  },
+  "cancellation_multi_seed": {
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "T": 250.0,
+   "theta_cancel_true": 0.1,
+   "kappa_true": 1.0,
+   "kappa_bid": {
+    "mean": 1.1841099058074116,
+    "sd": 0.2919582859262571,
+    "min": 0.8352143852079473,
+    "max": 1.6311635498596362
+   },
+   "kappa_ask": {
+    "mean": 1.1859036594488743,
+    "sd": 0.16618883874677387,
+    "min": 0.9995422304217861,
+    "max": 1.4038747588435303
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kappa_bid": 1.0794339315044996,
+     "kappa_ask": 1.3571789931111127,
+     "lr_p_value": 1.2622226291343074e-19
+    },
+    {
+     "seed": 1,
+     "kappa_bid": 1.0370664913273957,
+     "kappa_ask": 1.2736921986132068,
+     "lr_p_value": 1.7350805563475183e-21
+    },
+    {
+     "seed": 2,
+     "kappa_bid": 1.6311635498596362,
+     "kappa_ask": 1.3040506912479015,
+     "lr_p_value": 5.120677034826258e-24
+    },
+    {
+     "seed": 3,
+     "kappa_bid": 1.1673618032790483,
+     "kappa_ask": 1.044466615696852,
+     "lr_p_value": 4.009595728640419e-20
+    },
+    {
+     "seed": 4,
+     "kappa_bid": 0.9729793693790151,
+     "kappa_ask": 1.0056451348674682,
+     "lr_p_value": 4.3593247845134817e-16
+    },
+    {
+     "seed": 5,
+     "kappa_bid": 1.1249210624754231,
+     "kappa_ask": 1.4038747588435303,
+     "lr_p_value": 4.1901467366091415e-19
+    },
+    {
+     "seed": 6,
+     "kappa_bid": 1.6247386534263284,
+     "kappa_ask": 1.0987786527891372,
+     "lr_p_value": 2.0821748767081788e-20
+    },
+    {
+     "seed": 7,
+     "kappa_bid": 0.8352143852079473,
+     "kappa_ask": 0.9995422304217861,
+     "lr_p_value": 1.4843960799861028e-16
+    }
+   ],
+   "lr_queue_dependence_rejected_at_5pct": 8,
+   "n_seeds": 8
+  },
+  "order_book_network_multi_seed": {
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "T": 250.0,
+   "precision": {
+    "mean": 0.7770833333333333,
+    "min": 0.25,
+    "max": 1.0
+   },
+   "recall": {
+    "mean": 0.8125,
+    "min": 0.25,
+    "max": 1.0
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "true_edges": 4,
+     "true_positive": 3,
+     "false_positive": 1,
+     "false_negative": 1,
+     "precision": 0.75,
+     "recall": 0.75
+    },
+    {
+     "seed": 1,
+     "true_edges": 4,
+     "true_positive": 3,
+     "false_positive": 0,
+     "false_negative": 1,
+     "precision": 1.0,
+     "recall": 0.75
+    },
+    {
+     "seed": 2,
+     "true_edges": 4,
+     "true_positive": 4,
+     "false_positive": 0,
+     "false_negative": 0,
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    {
+     "seed": 3,
+     "true_edges": 4,
+     "true_positive": 1,
+     "false_positive": 3,
+     "false_negative": 3,
+     "precision": 0.25,
+     "recall": 0.25
+    },
+    {
+     "seed": 4,
+     "true_edges": 4,
+     "true_positive": 4,
+     "false_positive": 2,
+     "false_negative": 0,
+     "precision": 0.6666666666666666,
+     "recall": 1.0
+    },
+    {
+     "seed": 5,
+     "true_edges": 4,
+     "true_positive": 4,
+     "false_positive": 0,
+     "false_negative": 0,
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    {
+     "seed": 6,
+     "true_edges": 4,
+     "true_positive": 3,
+     "false_positive": 1,
+     "false_negative": 1,
+     "precision": 0.75,
+     "recall": 0.75
+    },
+    {
+     "seed": 7,
+     "true_edges": 4,
+     "true_positive": 4,
+     "false_positive": 1,
+     "false_negative": 0,
+     "precision": 0.8,
+     "recall": 1.0
+    }
+   ],
+   "threshold": 0.05,
+   "n_seeds": 8
+  },
+  "lr_test_size_under_poisson": {
+   "n_rep": 300,
+   "T": 300.0,
+   "D": 2,
+   "seed": 7000,
+   "rejection_at_5pct": {
+    "count": 16,
+    "rate": 0.05333333333333334,
+    "wilson95": [
+     0.03309162538404202,
+     0.08486983874726851
+    ]
+   },
+   "rejection_at_10pct": {
+    "count": 34,
+    "rate": 0.11333333333333333,
+    "wilson95": [
+     0.082244014467736,
+     0.15420023806384625
+    ]
+   }
+  },
+  "time_rescaling_size_and_power": {
+   "n_rep": 200,
+   "T": 300.0,
+   "seed": 9000,
+   "true_model_fitted": {
+    "ks_rejects": {
+     "count": 0,
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.018846005918320894
+     ]
+    },
+    "ljung_box_rejects": {
+     "count": 7,
+     "rate": 0.035,
+     "wilson95": [
+      0.017055324637357105,
+      0.07047146086668134
+     ]
+    }
+   },
+   "poisson_fitted_to_clustered_data": {
+    "ks_rejects": {
+     "count": 200,
+     "rate": 1.0,
+     "wilson95": [
+      0.9811539940816791,
+      1.0
+     ]
+    },
+    "ljung_box_rejects": {
+     "count": 35,
+     "rate": 0.175,
+     "wilson95": [
+      0.12860441174608936,
+      0.23364549210081922
+     ]
+    }
+   },
+   "reading": "KS with estimated parameters is conservative (rejects less often than 5% when the model is true); Ljung-Box on rescaled times has low power against a Poisson misfit of clustered data"
   }
  },
  "notes": [
   "every study here is SYNTHETIC: simulated events with known parameters; none is calibrated to a market",
-  "the spurious-excitation studies treat the true factor as observed (oracle) and also report a causal proxy"
+  "the spurious-excitation studies treat the true factor as observed (oracle) and also report a causal proxy",
+  "multi-seed studies use seeds 0..7 (cancellation and order-book network) so the numbers in the docs can be reproduced"
  ]
 }

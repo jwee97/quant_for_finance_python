@@ -247,6 +247,8 @@
       h("h4", "", out, k.replace(/_/g, " "));
       const lab = { ...v, event_source: "simulated", method_notes: v.notes || [] };
       if (v.specifications) showSpurious(out, lab); else if (v.rows) showRecovery(out, lab); else if (v.scenarios) showExec(out, lab); else if (v.policies) showMM(out, lab);
+      else { const rows = []; const walk = (o, p) => { for (const [k, x] of Object.entries(o)) { if (Array.isArray(x) && x.length > 6) continue; if (x && typeof x === "object" && !Array.isArray(x)) walk(x, p + k + "."); else if (typeof x === "number") rows.push([p + k, num(x, 3)]); else if (Array.isArray(x)) rows.push([p + k, x.map((y) => (typeof y === "number" ? num(y, 3) : String(y))).join(", ")]); } }; walk(v, "");
+        Q.simpleTable(out, [{ label: "Quantity", get: (x) => x[0] }, { label: "Value", num: true, get: (x) => x[1] }], rows); }
     }
   }
 })();
