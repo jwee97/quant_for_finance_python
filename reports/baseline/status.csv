@@ -24,3 +24,7 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 022,12,0,162,0,0,2,40,tests/test_ml_bma.py,tests/test_ml_deep.py
 023,12,0,119,0,0,0,197,tests/test_ml_deep_modern.py,tests/test_ml_execution_pipeline.py
 024,12,0,172,0,0,2,461,tests/test_ml_feature_audit.py,tests/test_ml_inference_bundle.py
+025,12,0,343,0,0,7,563,tests/test_ml_inference_parity.py,tests/test_ml_modern_tabular.py
+026,12,0,394,0,0,6,25,tests/test_ml_multiseed.py,tests/test_ml_phase1.py
+027,12,0,188,0,0,0,83,tests/test_ml_phase4.py,tests/test_ml_ranker_groups.py
+028,12,0,78,0,0,21,30,tests/test_ml_regime_evaluation.py,tests/test_ml_rl_events.py
