@@ -134,6 +134,9 @@ def fit_benchmarks(data: EventData, t_split: float, cov: Covariates | None = Non
     out = {"poisson": (poisson_benchmark_params(data, t_split), None)}
     mask0 = np.zeros((D, D), bool)
     out["hawkes"] = (fit_mle(train, "exp", kernel_tie=tie, n_starts=n_starts, max_branching=0.99).params, None)
+    if cov is not None and cov.K == 0 and cov.Z > 1:                                    # a state path without a factor: the state-dependent model
+        ctr = cov.truncate(t_split)
+        out["hawkes_state"] = (fit_mle(train, "exp", cov=ctr, kernel_tie=tie, n_starts=n_starts, max_branching=0.99).params, cov)
     if cov is not None and cov.K:
         ctr = cov.truncate(t_split)
         out["cox"] = (fit_mle(train, "exp", cov=ctr, alpha_mask=mask0, n_starts=1, max_branching=None).params, cov)
@@ -302,11 +305,11 @@ def cancellation_study(T: float = 250.0, seed: int = 0, theta_cancel: float = 0.
 
 
 # ============================================================================================================================================== networks
-def excitation_network(p: HawkesParams, names, data: EventData | None = None, standard_errors: dict | None = None, threshold: float = 0.02, truth: np.ndarray | None = None) -> dict:
+def excitation_network(p: HawkesParams, names, data: EventData | None = None, standard_errors: dict | None = None, threshold: float = 0.02, truth: np.ndarray | None = None, occupancy=None) -> dict:
     """Directed excitation graph from the kernel-integral matrix ``Phi``: an edge ``j -> i`` has weight ``Phi_ij`` (expected direct offspring of type ``i`` per ``j`` event).  Node summaries: in/out
     strength (self-loops excluded), self-excitation, Perron eigenvector (the long-run share of the endogenous activity attributed to each node), density and reciprocity of the edges above ``threshold``,
     and, when standard errors of ``alpha`` are supplied, the z-statistic of each edge.  With ``truth`` (a known ``Phi``) precision and recall of the detected edge set are reported."""
-    Phi = branching_matrix(p, data)
+    Phi = branching_matrix(p, data, None, occupancy)
     D = p.D
     off = ~np.eye(D, dtype=bool)
     edges = []

@@ -131,58 +131,48 @@ def test_job_results_are_deterministic_for_a_fixed_seed(app):
     assert a["rows"] == b["rows"]
 
 
-# ============================================================================================================================================== DEFECTS (strict xfail)
+# ============================================================================================================================================== former defects (fixed: the xfail markers were removed when the tests genuinely passed)
 def _defect(reason):
     return pytest.mark.xfail(strict=True, reason=reason)
 
 
-@_defect("API-1: marks shorter than times -> IndexError from EventData.from_stream is not caught in MicrostructureApi._events (HTTP 500)")
 def test_marks_of_the_wrong_length_are_an_apierror(app):
     refused(app, "fit", {"source": "user_file", "events": {**EV, "marks": [1.0, 2.0]}})
 
 
-@_defect("API-2: a non-finite event type (JSON Infinity) -> OverflowError in int(ty.max()) (HTTP 500); NaN is handled")
 def test_infinite_event_type_is_an_apierror(app):
     refused(app, "fit", {"source": "user_file", "events": {**EV, "types": [float("inf")] + [0] * 19}})
 
 
-@_defect("API-3: max_branching is converted with float() outside the validation: a string or list -> ValueError/TypeError (HTTP 500) on fit, diagnostics and forecast")
 @pytest.mark.parametrize("route", ["fit", "diagnostics"])
 @pytest.mark.parametrize("bad", ["abc", [0.9]])
 def test_garbage_max_branching_is_an_apierror(app, route, bad):
     refused(app, route, {"scenario": HAWKES, "max_branching": bad})
 
 
-@_defect("API-4: path_range is parsed with float(r[0]) after the (expensive) fit: a string, number or non-numeric pair -> ValueError/TypeError (HTTP 500)")
 @pytest.mark.parametrize("bad", ["ab", 5, [0, "x"]])
 def test_garbage_path_range_is_an_apierror(app, bad):
     refused(app, "simulate", {"scenario": HAWKES, "path_range": bad})
 
 
-@_defect("API-5: the Cox scenarios simulate BEFORE the event cap is checked: mu = 1e9 asks numpy for 563 GiB (MemoryError, HTTP 500, and a memory spike a smaller value would turn into an OOM kill); the Hawkes branch checks the theory count first")
 def test_cox_scenario_cap_is_checked_before_simulating(app):
     refused(app, "simulate", {"scenario": {"model": "cox_loggaussian", "D": 2, "T": 100.0, "mu": [1e9, 1e9]}})
 
 
-@_defect("API-6: cox_shotnoise with extreme loadings -> numpy 'lam value too large' ValueError (HTTP 500)")
 def test_extreme_shotnoise_loadings_are_an_apierror(app):
     refused(app, "simulate", {"scenario": {"model": "cox_shotnoise", "D": 2, "T": 100.0, "loadings": [1e3, 1e3]}})
 
 
-@_defect("API-7: booleans are read with bool(): the JSON/string value 'false' is truthy, so std_errors='false' still computes standard errors (the sequential API's _bool refuses non-booleans)")
 def test_string_false_is_not_read_as_true(app):
     out = post(app, "fit", {"scenario": HAWKES, "std_errors": "false"})
     assert out["standard_errors"] in (None, {}) or out["standard_errors"].get("available") is not True
 
 
-@_defect("API-7b: use_factor / marked given as the string 'false' are treated as true (the refusal that follows names the wrong cause)")
 def test_string_false_for_use_factor_is_not_a_request_for_a_factor(app):
     out = post(app, "fit", {"scenario": HAWKES, "use_factor": "false", "std_errors": False})
     assert out["options"]["factor"] is False
 
 
-@_defect("API-8: for a marked scenario (gamma != 0, unit-mean log-normal marks, mark_ref = 1) the reported branching ratio, 'true_phi' and theory mean intensity ignore E[w] = exp(gamma (gamma-1) sigma^2 / 2): "
-         "reported 0.6 / 1.25 events per unit time for a process whose true branching ratio is 0.763 and mean intensity 2.107; the simulation itself is right")
 def test_marked_scenario_truth_reports_the_mark_weighted_branching_ratio(app):
     sc = {"model": "hawkes", "D": 1, "mu": [0.5], "alpha": [[0.6]], "beta": 6.0, "T": 200.0, "seed": 3, "gamma": 1.5, "mark_sigma": 0.8}
     out = post(app, "simulate", {"scenario": sc})
@@ -191,30 +181,25 @@ def test_marked_scenario_truth_reports_the_mark_weighted_branching_ratio(app):
     assert out["info"]["theory_mean_intensity"][0] == pytest.approx(0.5 / (1 - 0.6 * ew), rel=1e-6)
 
 
-@_defect("API-9: the stability guard (>= 0.98) for a marked scenario ignores E[w]: a process with true mark-weighted branching ratio 1.2 passes the guard and is simulated until the event budget is exhausted")
 def test_marked_supercritical_scenario_is_refused_by_the_stability_guard_not_by_the_event_budget(app):
     sc = {"model": "hawkes", "D": 1, "mu": [0.5], "alpha": [[0.9]], "beta": 6.0, "T": 100.0, "seed": 3, "gamma": 2.5, "mark_sigma": 0.8}
     with pytest.raises(ApiError, match="branching ratio"):
         app.extra_post[P + "simulate"]({"scenario": sc})
 
 
-@_defect("API-10: 'tie' is in the whitelist of /spurious but is never passed on: an invalid value is accepted and has no effect (a control that does nothing)")
 def test_spurious_rejects_an_invalid_tie_value(app):
     refused(app, "spurious", {"D": 2, "T": 100.0, "n_rep": 1, "tie": "bogus"})
 
 
-@_defect("API-11: settings that belong to other routes are accepted and silently ignored by the shared fit-options parser (e.g. horizon, split, quantile on /fit)")
 def test_fit_refuses_settings_of_other_routes(app):
     refused(app, "fit", {"scenario": HAWKES, "horizon": 3.0, "split": 0.5, "quantile": 0.9})
 
 
-@_defect("API-12: fractional counts are truncated silently (D = 1.5 -> 1, seed = 1.5 -> 1, n_assets = 3.5 -> 3) and numeric strings / booleans are accepted by the shared _num helper")
 @pytest.mark.parametrize("field,val", [("seed", 1.5), ("D", "2"), ("T", "100")])
 def test_integer_and_number_fields_are_strictly_typed(app, field, val):
     refused(app, "simulate", {"scenario": {**HAWKES, field: val}})
 
 
-@_defect("API-13: the tracker claims API and UI layers 'yes' for state-dependent Hawkes, but no route, scenario setting or UI control can supply a state (piecewise-constant z(t)): only the library (hawkes.fit_mle with Covariates.state) and a catalogue entry exist")
 def test_the_api_can_simulate_or_fit_a_state_dependent_model(app):
     import inspect
 

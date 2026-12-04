@@ -9,8 +9,8 @@
   const VIEWS = [["fit", "Fit, intensity and branching ratio"], ["gof", "Goodness of fit (time-rescaling)"], ["forecast", "Forecasts and liquidity shocks"], ["spurious", "Spurious cross-excitation from a common factor"],
     ["network", "Excitation networks (cross-asset, order book)"], ["cancel", "Queue-dependent cancellation"], ["mm", "Market making (intensity-aware quotes)"], ["exec", "Execution timing"], ["lob", "Order-flow, VPIN, Kyle lambda adapters (limit-order-book model)"],
     ["recovery", "Parameter recovery study"], ["studies", "Larger precomputed studies"]];
-  const S = { view: "fit", source: "simulated", csv: "", T: "", catalog: null,
-    f: { model: "hawkes", D: "2", T: "200", seed: "1", mu: "0.5", self: "0.4", cross: "0.15", beta: "6", kernel: "exp", eta: "2.5", c: "0.5", gamma: "0", method: "cluster", tie: "shared", marked: false, factor: false, l1: "0", l2: "0", maxb: "0.99",
+  const S = { view: "fit", source: "simulated", csv: "", statecsv: "", T: "", catalog: null,
+    f: { model: "hawkes", D: "2", T: "200", seed: "1", mu: "0.5", self: "0.4", cross: "0.15", beta: "6", kernel: "exp", eta: "2.5", c: "0.5", gamma: "0", method: "cluster", tie: "shared", marked: false, factor: false, useState: false, statePeriod: "0", stateScale: "3", l1: "0", l2: "0", maxb: "0.99",
       split: "0.7", horizon: "", n: "2500", rep: "3", trueCross: "0", netKind: "cross_asset", nAssets: "3", paths: "60", iota: "0.1", dep: "1", bootstrap: false } };
 
   Q.microstructure = (root) => {
@@ -36,18 +36,19 @@
         s.addEventListener("change", () => { S.source = s.value; mk(); });
         if (S.source === "user_file") {
           const l2 = h("label", "f", row, "Events: one per line, time,type[,size] (types 0..5 or names)"), t = h("textarea", "", l2); t.dataset.key = "csv"; t.rows = 4; t.value = S.csv; t.addEventListener("input", () => { S.csv = t.value; });
+          const l4 = h("label", "f", row, "Regime path (optional): one line per regime, start_time,state (state 0 to 3; needs T)"), t4 = h("textarea", "", l4); t4.dataset.key = "statecsv"; t4.rows = 2; t4.value = S.statecsv; t4.addEventListener("input", () => { S.statecsv = t4.value; });
           const l3 = h("label", "f", row, "End of the observation window T (optional)"), i = h("input", "", l3); i.dataset.key = "T"; i.type = "number"; i.step = "any"; i.value = S.T; i.addEventListener("input", () => { S.T = i.value; });
         } else {
           sel("Process", "model", [["hawkes", "Hawkes (self- and cross-exciting)"], ["cox_loggaussian", "Cox: log-Gaussian common factor"], ["cox_shotnoise", "Cox: shot-noise common factor"], ["book", "Order-book event stream (six types)"]], mk);
           inp("Observation window T", "T", "any"); inp("Seed", "seed");
           if (f.model === "hawkes") { sel("Components", "D", [["1", "1"], ["2", "2"], ["3", "3"]], null); inp("Baseline mu", "mu", "any"); inp("Self-excitation alpha_ii", "self", "any"); inp("Cross-excitation alpha_ij", "cross", "any"); inp("Decay rate beta", "beta", "any");
             sel("Kernel of the data", "kernel", [["exp", "Exponential"], ["power", "Power law"]], mk); if (f.kernel === "power") { inp("Exponent eta", "eta", "any"); inp("Offset c", "c", "any"); }
-            inp("Mark exponent gamma (0 = unmarked)", "gamma", "any"); sel("Simulator", "method", [["cluster", "Branching representation"], ["thinning", "Ogata thinning"]]); }
+            inp("Mark exponent gamma (0 = unmarked)", "gamma", "any"); inp("Alternating regimes: period (0 = none)", "statePeriod", "any"); inp("Excitation multiplier in regime 1 (used when the period is above 0)", "stateScale", "any"); sel("Simulator", "method", [["cluster", "Branching representation"], ["thinning", "Ogata thinning"]]); }
           else if (f.model !== "book") sel("Components", "D", [["2", "2"], ["3", "3"]], null);
         }
         sel("Fitted kernel", "fkernel", [["exp", "Exponential"], ["power", "Power law (O(n^2), at most 2500 events)"]]); f.fkernel = f.fkernel || "exp";
         sel("Decay rates", "tie", [["shared", "One shared"], ["source", "One per source type"], ["pair", "One per pair (at most 3 components)"]]);
-        chk("Estimate mark exponents (marked Hawkes)", "marked"); chk("Common factor in the baseline (factor-adjusted / Cox)", "factor");
+        chk("Estimate mark exponents (marked Hawkes)", "marked"); chk("Common factor in the baseline (factor-adjusted / Cox)", "factor"); chk("State-dependent: regime-specific baseline and excitation (needs a regime path)", "useState");
         inp("Elastic-net L1 penalty on alpha (0 = unpenalised)", "l1", "any"); inp("L2 penalty", "l2", "any"); inp("Largest branching ratio allowed in the fit", "maxb", "0.01");
       }
       if (v === "gof") chk("Parametric bootstrap p-value (8 refits)", "bootstrap");
@@ -68,6 +69,7 @@
       if (f.model === "hawkes") {
         const a = []; for (let i = 0; i < D; i++) { a.push([]); for (let j = 0; j < D; j++) a[i].push(i === j ? N("self", "alpha_ii") : N("cross", "alpha_ij")); }
         Object.assign(sc, { D, mu: Array(D).fill(N("mu", "mu")), alpha: a, beta: N("beta", "beta"), kernel: f.kernel, method: f.method, gamma: N("gamma", "gamma") });
+        if (N("statePeriod", "Regime period") > 0) Object.assign(sc, { state_period: N("statePeriod", "Regime period"), state_alpha_scale: N("stateScale", "Regime multiplier") });
         if (f.kernel === "power") Object.assign(sc, { eta: N("eta", "eta"), c: N("c", "c") });
       } else if (f.model !== "book") { Object.assign(sc, { D, mu: Array(D).fill(1.0), loadings: Array(D).fill(1.0) }); }
       return sc;
@@ -80,10 +82,18 @@
         times.push(t); types.push(k); if (p[2] !== undefined) { hasMark = true; marks.push(Number(p[2])); } else marks.push(1);
       }
       if (times.length < 10) throw new Error("Enter at least ten events");
-      const e = { times, types, names }; if (hasMark) e.marks = marks; if (S.T !== "") e.T = Number(S.T); return e;
+      const e = { times, types, names }; if (hasMark) e.marks = marks; if (S.T !== "") e.T = Number(S.T);
+      const sl = S.statecsv.split(/\n/).map((l) => l.trim()).filter(Boolean);
+      if (sl.length) {
+        if (S.T === "" || !isFinite(Number(S.T))) throw new Error("A regime path needs the end of the observation window T");
+        const pieces = sl.map((l) => { const p = l.split(/[\s,;]+/).map(Number); if (p.length < 2 || p.some((x) => !isFinite(x))) throw new Error(`cannot read the regime line "${l}": expected start_time,state`); return p; }).sort((a, b) => a[0] - b[0]);
+        if (pieces[0][0] !== 0) throw new Error("The first regime must start at time 0");
+        e.state = { edges: pieces.map((p) => p[0]).concat([Number(S.T)]), values: pieces.map((p) => p[1]) };
+      }
+      return e;
     };
     const source = () => (S.source === "user_file" ? { source: "user_file", events: events() } : { source: "simulated", scenario: scenario() });
-    const opts = () => { const b = { kernel: f.fkernel || "exp", tie: f.tie, marked: !!f.marked, use_factor: !!f.factor, l1: Number(f.l1), l2: Number(f.l2), max_branching: Number(f.maxb) }; for (const k of ["l1", "l2", "max_branching"]) if (!isFinite(b[k])) throw new Error("Penalties and the branching limit must be numbers"); return b; };
+    const opts = () => { const b = { kernel: f.fkernel || "exp", tie: f.tie, marked: !!f.marked, use_factor: !!f.factor, use_state: !!f.useState, l1: Number(f.l1), l2: Number(f.l2), max_branching: Number(f.maxb) }; for (const k of ["l1", "l2", "max_branching"]) if (!isFinite(b[k])) throw new Error("Penalties and the branching limit must be numbers"); return b; };
     const job = async (path, body) => { const r = await api(path, body); if (r && r.job) return await Q.waitJob(r.job, (v) => { status.textContent = `${v.message} (${Math.round(v.elapsed)} s)`; }, 800); return r; };
 
     const run = async (go) => {
@@ -121,14 +131,17 @@
     tile(out, "Branching ratio", num(rho, 3), st.stable ? (st.near_critical ? "stable but near-critical" : "stable (below 1)") : "NOT stable (at least 1)");
     tile(out, "Log-likelihood", num(r.loglik, 1), `AIC ${num(r.aic, 1)} · BIC ${num(r.bic, 1)}`); tile(out, "Events", String(r.n_events), Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(", "));
     if (r.truth && r.truth.branching_ratio !== undefined) tile(out, "True branching ratio (simulation)", num(r.truth.branching_ratio, 3), "known because the events are simulated");
-    for (const n of st.notes.concat(r.fit_notes || [])) h("p", "hint", out, n);
+    if (st.constraint_binding) h("div", "banner warn", out, st.non_stationarity_warning);
+    for (const n of st.notes.filter((x) => x !== st.non_stationarity_warning).concat(r.fit_notes || [])) h("p", "hint", out, n);
+    if (r.states) { h("p", "note", out, `State-dependent fit: ${r.states.Z} regimes (occupancy ${(r.states.occupancy || []).map((v) => num(v, 2)).join(" / ")}); branching ratio by regime ${st.per_state_branching_ratio.map((v) => num(v, 3)).join(" / ")}; the headline ratio is occupancy-weighted and a switching system is only screened for stability.`); }
+    if (r.truth && r.truth.mean_mark_weight && Math.abs(r.truth.mean_mark_weight - 1) > 1e-9) h("p", "hint", out, `True branching ratio includes the mean mark weight E[w] = ${num(r.truth.mean_mark_weight, 3)}.`);
     if (!r.converged) h("div", "banner warn", out, "The optimiser did not report convergence: " + r.message);
     const g = r.intensity;
     Q.chartCard(out, "Conditional intensity", "The fitted intensity of each component at each time, computed from earlier events only (filtered, not smoothed), against the event rate in time bins.", { wide: true,
       draw: (b) => C.line(b, { xs: g.t, xFormat: (v) => num(v, 1), xLabel: "Time", series: r.names.flatMap((n, i) => [{ name: n + " fitted", color: css("--s" + ((i % 5) + 1)), values: g.fitted[i] }]).concat(r.names.map((n, i) => ({ name: n + " rate in bins", color: css("--s" + ((i % 5) + 1)), dash: true, values: g.t.map((t) => { const k = g.empirical_t.findIndex((x, m) => t <= x || m === g.empirical_t.length - 1); return g.empirical[i][k]; }) }))), yFormat: (v) => v.toFixed(2), height: 260, include: 0 }),
       table: (b) => Q.simpleTable(b, [{ label: "Time", num: true, get: (i) => num(g.t[i], 2) }, ...r.names.map((n, k) => ({ label: n, num: true, get: (i) => num(g.fitted[k][i], 3) }))], g.t.map((_, i) => i).filter((i) => i % 15 === 0)) });
     if (r.kernels.length) Q.chartCard(out, "Excitation kernels", "phi_ij(t): the extra intensity of the target at a lag t after one event of the source. Its integral is alpha_ij.", {
-      draw: (b) => C.line(b, { xs: r.kernel_lags, xFormat: (v) => num(v, 2), xLabel: "Lag", series: r.kernels.slice(0, 8).map((k, i) => ({ name: `${k.source} -> ${k.target}`, color: css("--s" + ((i % 5) + 1)), values: k.values })), yFormat: (v) => v.toFixed(2), height: 240, include: 0 }),
+      draw: (b) => C.line(b, { xs: r.kernel_lags, xFormat: (v) => num(v, 2), xLabel: "Lag", series: r.kernels.slice(0, 8).map((k, i) => ({ name: `${k.source} -> ${k.target}${k.state === null || k.state === undefined ? "" : " (regime " + k.state + ")"}`, color: css("--s" + ((i % 5) + 1)), values: k.values })), yFormat: (v) => v.toFixed(2), height: 240, include: 0 }),
       table: (b) => Q.simpleTable(b, [{ label: "Source -> target", get: (k) => `${k.source} -> ${k.target}` }, { label: "alpha", num: true, get: (k) => num(k.alpha, 3) }], r.kernels) });
     Q.chartCard(out, "Self- and cross-excitation (kernel-integral matrix)", "Diagonal: self-excitation. Off-diagonal: cross-excitation, from the source in the column to the target in the row. The branching ratio is the spectral radius.", {
       draw: (b) => heat(b, r.names, st.kernel_integral_matrix), table: (b) => Q.simpleTable(b, [{ label: "Target", get: (x) => x[0] }, ...r.names.map((n, j) => ({ label: n, num: true, get: (x) => num(x[1][j], 3) }))], r.names.map((n, i) => [n, st.kernel_integral_matrix[i]])) });
@@ -234,6 +247,8 @@
       h("h4", "", out, k.replace(/_/g, " "));
       const lab = { ...v, event_source: "simulated", method_notes: v.notes || [] };
       if (v.specifications) showSpurious(out, lab); else if (v.rows) showRecovery(out, lab); else if (v.scenarios) showExec(out, lab); else if (v.policies) showMM(out, lab);
+      else { const rows = []; const walk = (o, p) => { for (const [k, x] of Object.entries(o)) { if (Array.isArray(x) && x.length > 6) continue; if (x && typeof x === "object" && !Array.isArray(x)) walk(x, p + k + "."); else if (typeof x === "number") rows.push([p + k, num(x, 3)]); else if (Array.isArray(x)) rows.push([p + k, x.map((y) => (typeof y === "number" ? num(y, 3) : String(y))).join(", ")]); } }; walk(v, "");
+        Q.simpleTable(out, [{ label: "Quantity", get: (x) => x[0] }, { label: "Value", num: true, get: (x) => x[1] }], rows); }
     }
   }
 })();

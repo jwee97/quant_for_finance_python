@@ -1,0 +1,77 @@
+bringing up nodes...
+bringing up nodes...
+
+.....................s..........................................s.s..... [ 32%]
+......s.s...s................s.....s.s...s.............................. [ 65%]
+.........................ss.........F................................... [ 98%]
+...                                                                      [100%]
+=================================== FAILURES ===================================
+_ test_diagnostics_print_three_sharpe_intervals_matched_benchmarks_and_the_policy_items _
+[gw0] linux -- Python 3.11.18 /usr/local/bin/python
+
+world = ('/tmp/pytest-of-root/pytest-980/popen-gw0/cli50/toy.csv', '/tmp/pytest-of-root/pytest-980/popen-gw0/cli50/ml', '20261204-041331-7cefb9', '/tmp/pytest-of-root/pytest-980/popen-gw0/cli50/policy.json')
+capsys = <_pytest.capture.CaptureFixture object at 0x7f3c9ba0c390>
+
+    def test_diagnostics_print_three_sharpe_intervals_matched_benchmarks_and_the_policy_items(world, capsys):
+        csv, reg, exp, _ = world
+        capsys.readouterr()
+        assert main(["ml-diagnostics", exp, "--registry", reg, "--n-boot", "300", "--prices", csv, "--delays", "0,1", "--neighborhood", '{"signal.n": [2, 3, 4]}']) == 0
+        out = capsys.readouterr().out
+        assert "naive interval" in out and "assumes independent days" in out and "| HAC" in out and "stationary bootstrap" in out
+        assert "vs beta_matched" in out and "UNMATCHED (descriptive)" in out and "regimes:" in out and "neighbourhood: applied" in out and "delay: applied" in out
+>       assert "evidence length on the validation segment" in out
+E       AssertionError: assert 'evidence length on the validation segment' in '20261204-041331-7cefb9: 208 days on the validation segment (2017-12-22 00:00:00 to 2018-10-09 00:00:00), policy none ...s insufficient evidence)\n  neighbourhood: applied\n  delay: applied\n  no policy item is read: no policy is adopted\n'
+
+tests/test_ml_statistical_cli.py:53: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+2026-12-04 04:13:31 | INFO    | src.backtest.engine          | base                         obs=1295 net CAGR=+1.26% vol=3.50% Sharpe=+0.36 turnover=5.4x/yr costs=38bp/yr
+2026-12-04 04:13:31 | INFO    | src.backtest.engine          | base_in_sample               obs=1295 net CAGR=+11.26% vol=5.38% Sharpe=+1.94 turnover=14.4x/yr costs=101bp/yr
+
+experiment 20261204-041331-7cefb9: base  (1.73s)
+  ridge on toy, target fwd_ret_5, top_n_long_short, rebalance weekly; data: user; 1 look(s) at this sample so far
+   segment  days return  vol sharpe max dd
+     train   516  25.7% 8.4%   3.06  -8.1%
+validation   208   9.2% 8.6%   1.06  -7.1%
+holdout: development - predictions stop at the end of the validation segment: the test and forward outcomes were not read
+execution mode: vectorized_legacy
+
+rank IC 0.0333 (IR 0.09, t 0.55, hit rate 50.7%); turnover 31.51x a year; generalisation score 0.35
+  ! In-sample Sharpe 3.06 falls to 1.06 out of sample: the model fits its training data better than it predicts.
+  ! The information coefficient is negative in 50% of the refits: the edge is unstable.
+  ! 46 features on 8,392 rows: with that many inputs a flexible model can fit noise; prefer regularised or simpler models.
+
+saved to /tmp/pytest-of-root/pytest-980/popen-gw0/cli50/ml/experiments/20261204-041331-7cefb9 (report.html, report.json, predictions, positions, returns, model)
+------------------------------ Captured log setup ------------------------------
+INFO     src.backtest.engine:engine.py:243 base                         obs=1295 net CAGR=+1.26% vol=3.50% Sharpe=+0.36 turnover=5.4x/yr costs=38bp/yr
+INFO     src.backtest.engine:engine.py:243 base_in_sample               obs=1295 net CAGR=+11.26% vol=5.38% Sharpe=+1.94 turnover=14.4x/yr costs=101bp/yr
+----------------------------- Captured stdout call -----------------------------
+2026-12-04 04:13:33 | INFO    | src.backtest.engine          | neighbour-00                 obs=1295 net CAGR=+1.42% vol=4.08% Sharpe=+0.35 turnover=6.8x/yr costs=48bp/yr
+2026-12-04 04:13:34 | INFO    | src.backtest.engine          | neighbour-00_in_sample       obs=1295 net CAGR=+12.88% vol=6.39% Sharpe=+1.86 turnover=17.0x/yr costs=119bp/yr
+2026-12-04 04:13:34 | INFO    | src.backtest.engine          | neighbour-01                 obs=1295 net CAGR=+1.26% vol=3.50% Sharpe=+0.36 turnover=5.4x/yr costs=38bp/yr
+2026-12-04 04:13:34 | INFO    | src.backtest.engine          | neighbour-01_in_sample       obs=1295 net CAGR=+11.26% vol=5.38% Sharpe=+1.94 turnover=14.4x/yr costs=101bp/yr
+2026-12-04 04:13:35 | INFO    | src.backtest.engine          | neighbour-02                 obs=1295 net CAGR=+1.38% vol=2.88% Sharpe=+0.47 turnover=4.3x/yr costs=30bp/yr
+2026-12-04 04:13:35 | INFO    | src.backtest.engine          | neighbour-02_in_sample       obs=1295 net CAGR=+8.73% vol=4.51% Sharpe=+1.81 turnover=11.6x/yr costs=81bp/yr
+2026-12-04 04:13:36 | INFO    | src.backtest.engine          | delay-0                      obs=1295 net CAGR=+1.26% vol=3.50% Sharpe=+0.36 turnover=5.4x/yr costs=38bp/yr
+2026-12-04 04:13:36 | INFO    | src.backtest.engine          | delay-0_in_sample            obs=1295 net CAGR=+11.26% vol=5.38% Sharpe=+1.94 turnover=14.4x/yr costs=101bp/yr
+2026-12-04 04:13:37 | INFO    | src.backtest.engine          | delay-1                      obs=1295 net CAGR=+1.25% vol=3.54% Sharpe=+0.36 turnover=5.5x/yr costs=38bp/yr
+2026-12-04 04:13:37 | INFO    | src.backtest.engine          | delay-1_in_sample            obs=1295 net CAGR=+10.19% vol=5.39% Sharpe=+1.76 turnover=14.5x/yr costs=101bp/yr
+------------------------------ Captured log call -------------------------------
+INFO     src.backtest.engine:engine.py:243 neighbour-00                 obs=1295 net CAGR=+1.42% vol=4.08% Sharpe=+0.35 turnover=6.8x/yr costs=48bp/yr
+INFO     src.backtest.engine:engine.py:243 neighbour-00_in_sample       obs=1295 net CAGR=+12.88% vol=6.39% Sharpe=+1.86 turnover=17.0x/yr costs=119bp/yr
+INFO     src.backtest.engine:engine.py:243 neighbour-01                 obs=1295 net CAGR=+1.26% vol=3.50% Sharpe=+0.36 turnover=5.4x/yr costs=38bp/yr
+INFO     src.backtest.engine:engine.py:243 neighbour-01_in_sample       obs=1295 net CAGR=+11.26% vol=5.38% Sharpe=+1.94 turnover=14.4x/yr costs=101bp/yr
+INFO     src.backtest.engine:engine.py:243 neighbour-02                 obs=1295 net CAGR=+1.38% vol=2.88% Sharpe=+0.47 turnover=4.3x/yr costs=30bp/yr
+INFO     src.backtest.engine:engine.py:243 neighbour-02_in_sample       obs=1295 net CAGR=+8.73% vol=4.51% Sharpe=+1.81 turnover=11.6x/yr costs=81bp/yr
+INFO     src.backtest.engine:engine.py:243 delay-0                      obs=1295 net CAGR=+1.26% vol=3.50% Sharpe=+0.36 turnover=5.4x/yr costs=38bp/yr
+INFO     src.backtest.engine:engine.py:243 delay-0_in_sample            obs=1295 net CAGR=+11.26% vol=5.38% Sharpe=+1.94 turnover=14.4x/yr costs=101bp/yr
+INFO     src.backtest.engine:engine.py:243 delay-1                      obs=1295 net CAGR=+1.25% vol=3.54% Sharpe=+0.36 turnover=5.5x/yr costs=38bp/yr
+INFO     src.backtest.engine:engine.py:243 delay-1_in_sample            obs=1295 net CAGR=+10.19% vol=5.39% Sharpe=+1.76 turnover=14.5x/yr costs=101bp/yr
+=============================== warnings summary ===============================
+tests/test_ml_simplicity.py::test_identical_candidates_tie_on_performance_and_the_simpler_is_chosen_without_error
+  /home/user/quant_for_finance_python/src/probability/resampling.py:102: RuntimeWarning: invalid value encountered in divide
+    rho = acov / acov[0]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_ml_statistical_cli.py::test_diagnostics_print_three_sharpe_intervals_matched_benchmarks_and_the_policy_items
+1 failed, 206 passed, 12 skipped, 1 warning in 492.80s (0:08:12)
