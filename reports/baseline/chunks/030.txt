@@ -1,0 +1,22 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 41%]
+.......................................................................s [ 83%]
+................ss..........                                             [100%]
+=============================== warnings summary ===============================
+tests/test_ml_statistical_inference.py::test_a_paired_difference_uses_the_same_resampled_blocks_and_records_what_it_aligned
+tests/test_ml_statistical_inference.py::test_a_paired_difference_uses_the_same_resampled_blocks_and_records_what_it_aligned
+  /home/user/quant_for_finance_python/src/probability/resampling.py:102: RuntimeWarning: invalid value encountered in divide
+    rho = acov / acov[0]
+
+tests/test_network_api.py::test_compare_on_platform_data_is_labelled_historical_and_reports_capacity
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.118e-04
+    warnings.warn(
+
+tests/test_network_api.py::test_audit_endpoint_passes_for_every_construction
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.107e-04
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+169 passed, 3 skipped, 4 warnings in 951.86s (0:15:51)

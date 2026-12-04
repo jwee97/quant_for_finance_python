@@ -1,0 +1,13 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 42%]
+........................................................................ [ 84%]
+..........................                                               [100%]
+=============================== warnings summary ===============================
+tests/test_options_strategies_exact.py::test_a_filter_that_is_never_on_trades_nothing_and_one_that_is_always_on_waits_only_for_its_window
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_nanfunctions_impl.py:1396: RuntimeWarning: All-NaN slice encountered
+    return _nanquantile_unchecked(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+170 passed, 1 warning in 238.68s (0:03:58)

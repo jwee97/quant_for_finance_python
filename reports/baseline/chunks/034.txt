@@ -1,0 +1,14 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 29%]
+........................................................................ [ 58%]
+........................................................................ [ 87%]
+................................                                         [100%]
+=============================== warnings summary ===============================
+tests/test_portfolio_robust.py::test_a_hub_or_an_impossible_cap_is_refused_with_the_reason
+  /home/user/quant_for_finance_python/src/equity/qp.py:295: RuntimeWarning: overflow encountered in matmul
+    obj = float(0.5 * x_out @ P @ x_out + q @ x_out)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+248 passed, 1 warning in 268.05s (0:04:28)

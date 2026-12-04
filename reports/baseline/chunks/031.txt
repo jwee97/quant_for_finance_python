@@ -1,0 +1,32 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 51%]
+.....................................................................    [100%]
+=============================== warnings summary ===============================
+tests/test_network_graphs.py::test_tvgl_with_no_fusion_equals_independent_glasso_per_block
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -7.987e-05
+    warnings.warn(
+
+tests/test_network_graphs.py::test_tvgl_with_no_fusion_equals_independent_glasso_per_block
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -9.364e-07
+    warnings.warn(
+
+tests/test_network_graphs.py::test_tvgl_with_no_fusion_equals_independent_glasso_per_block
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: 1.028e-06
+    warnings.warn(
+
+tests/test_network_graphs.py::test_tvgl_with_huge_fusion_equals_one_pooled_glasso_and_never_beats_the_optimum
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -4.060e-03
+    warnings.warn(
+
+tests/test_network_sim_compare.py::test_harness_graph_reversion_world_gives_every_reversal_strategy_positive_gross_ic_but_costs_eat_it
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.169e-04
+    warnings.warn(
+
+tests/test_network_sim_compare.py::test_harness_graph_reversion_world_gives_every_reversal_strategy_positive_gross_ic_but_costs_eat_it
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: 2.014e-04
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+141 passed, 1 skipped, 6 warnings in 72.29s (0:01:12)

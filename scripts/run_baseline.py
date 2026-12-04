@@ -72,7 +72,7 @@ def main() -> int:
         if name in done:
             continue
         t0 = time.time()
-        cmd = [sys.executable, "-m", "pytest", *g, "-q", "-p", "no:cacheprovider", "-n", str(a.workers), "-o", "addopts=", "-x", "--maxfail=50"]
+        cmd = [sys.executable, "-m", "pytest", *g, "-q", "-p", "no:cacheprovider", "-n", str(a.workers), "--dist", "loadfile", "-o", "addopts=", "-x", "--maxfail=50"]
         cmd = [c for c in cmd if c != "-x"]
         p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         text = p.stdout + p.stderr

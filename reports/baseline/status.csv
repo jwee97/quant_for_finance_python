@@ -28,4 +28,9 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 026,12,0,394,0,0,6,25,tests/test_ml_multiseed.py,tests/test_ml_phase1.py
 027,12,0,188,0,0,0,83,tests/test_ml_phase4.py,tests/test_ml_ranker_groups.py
 028,12,0,78,0,0,21,30,tests/test_ml_regime_evaluation.py,tests/test_ml_rl_events.py
-029,12,1,206,1,0,12,552,tests/test_ml_search.py,tests/test_ml_statistical_eligibility.py
+030,12,0,169,0,0,3,954,tests/test_ml_statistical_inference.py,tests/test_network_api.py
+031,12,0,141,0,0,1,75,tests/test_network_factors.py,tests/test_online_model.py
+032,12,0,170,0,0,0,241,tests/test_ops.py,tests/test_ou_pairs.py
+033,12,0,198,0,0,1,65,tests/test_pde.py,tests/test_portfolio.py
+034,12,0,248,0,0,0,270,tests/test_portfolio_allocation.py,tests/test_positioning_explain.py
+035,12,0,220,0,0,0,108,tests/test_power.py,tests/test_regime_fixes.py
