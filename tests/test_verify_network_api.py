@@ -227,3 +227,13 @@ def test_platform_source_reads_only_the_bundled_prices_not_experiment_state(app)
 def test_the_bundled_universe_does_not_contain_the_holdout_names_and_the_catalog_lists_only_bundle_tickers(app):
     c = app.extra_get[P + "catalog"]({})
     assert not ({"NVDA", "MU"} & set(c["platform_tickers"]))
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT (low): an integer as_of means a different row on different routes: on /graph it indexes the residual frame, on /signals it indexes the frame AFTER the leading all-NaN residual rows were dropped (so as_of=449 is date index[449 + ts_window] there); dates are unambiguous")
+def test_integer_as_of_denotes_the_same_row_on_graph_and_signals(app):
+    rng = np.random.default_rng(4)
+    x = rng.normal(0, 0.01, (700, 8)).tolist()
+    common = {"source": "user", "returns": x, "residual_model": "ts", "ts_window": 120, "window": 100}
+    g = post(app, "graph", {**common, "type": "correlation", "as_of": 449})
+    s = post(app, "signals", {**common, "as_of": 449, "history": 60})
+    assert g["window_end"] == s["as_of"]
