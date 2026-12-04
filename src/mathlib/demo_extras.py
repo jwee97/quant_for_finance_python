@@ -37,6 +37,8 @@ def hazard(p):
         out["tables"].append(table("Cox proportional hazards", ["Covariate", "Coefficient", "Std. error", "Hazard ratio", "p-value"] + (["True coefficient"] if truth is not None else []),
                                    [[names[i], float(f["beta"][i]), float(f["se"][i]), float(f["hazard_ratio"][i]), float(f["p_value"][i])] + ([float(truth[i])] if truth is not None else []) for i in range(len(names))]))
         out["summary"].append({"label": "Likelihood-ratio test p-value (all coefficients zero)", "value": f["lr_p"]})
+        if f["warnings"]:
+            out["warnings"] = list(f["warnings"])
         if truth is not None:
             out["checks"].append(check("Largest standardised coefficient error (in standard errors)", 0.0, float(np.max(np.abs(f["beta"] - truth) / f["se"])), 3.5))
     return out
@@ -49,9 +51,12 @@ def hazard(p):
         ["aalen1978", "kaplan1958"], "S17.8.06")
 def competing(p):
     if p["x"]:
-        t, c = np.array(p["x"]), np.array(p["y"]).astype(int)
+        t, c = np.array(p["x"]), np.array(p["y"], float)
         if len(t) != len(c) or len(t) < 10:
             raise ValueError("durations and cause codes need the same length (at least 10)")
+        if np.any(c < 0) or np.any(c != np.round(c)):
+            raise ValueError("cause codes must be whole numbers: 0 for censored, 1, 2, ... for the causes (fractional or negative codes are not truncated)")
+        c = c.astype(int)
         src, l1, l2 = "user_file", None, None
     else:
         t, c = sv.simulate_competing(p["n"], p["lam1"], p["lam2"], p["censor"], p["seed"])
@@ -242,7 +247,7 @@ def cvar(p):
 
 @method("optimisation", "chance", "Chance constraints (Gaussian)", "A portfolio maximising expected return subject to P(loss > L) <= eps under Gaussian returns, against the closed form for one risky asset and a Monte Carlo check of the constraint.",
         [num("mu", "Mean return of the risky asset", 0.0005, -0.01, 0.01), num("sigma", "Volatility of the risky asset", 0.02, 0.002, 0.2), num("limit", "Loss limit L", 0.03, 0.002, 0.5), num("eps", "Allowed probability of exceeding L", 0.05, 0.001, 0.4), integer("seed", "Seed", 0, 0, 10 ** 6)],
-        ["Single risky asset plus cash at zero return: the constraint -w mu + z_{1-eps} w sigma <= L gives w* = L/(z sigma - mu), capped at 1; with mu <= 0 expected return cannot be improved by risk, so w* = 0. The constraint holds exactly for Gaussian returns; real returns have fatter tails, so the true probability of exceeding L is larger (shown against Student-t draws).", SYN],
+        ["Degenerate cases are stated, not solved numerically: a mean return <= 0 means risk cannot raise the expected return, so the optimum is all cash (w = 0; at mu = exactly 0 every feasible weight ties and cash is reported); a tiny positive mean is solved on a rescaled objective. Single risky asset plus cash at zero return: the constraint -w mu + z_{1-eps} w sigma <= L gives w* = L/(z sigma - mu), capped at 1; with mu <= 0 expected return cannot be improved by risk, so w* = 0. The constraint holds exactly for Gaussian returns; real returns have fatter tails, so the true probability of exceeding L is larger (shown against Student-t draws).", SYN],
         ["rockafellar2000"], "S17.7.02")
 def chance(p):
     z = norm.ppf(1 - p["eps"])
@@ -257,4 +262,4 @@ def chance(p):
     tt = -w * (p["mu"] + p["sigma"] * r.standard_t(tdf, n) / np.sqrt(tdf / (tdf - 2)))
     return {"summary": [{"label": "Optimal risky weight (solver)", "value": w}, {"label": "Closed form min(1, L/(z sigma - mu))", "value": min(1.0, exact)}, {"label": "P(loss > L), Gaussian (Monte Carlo)", "value": float(np.mean(g > p["limit"]))},
                         {"label": "P(loss > L), Student t (4 d.f.) with the same mean and variance", "value": float(np.mean(tt > p["limit"]))}, {"label": "Expected return", "value": res["expected_return"]}], "tables": [], "charts": [],
-            "checks": [check("Weight against the closed form", min(1.0, exact), w, 1e-4)], "source": "simulated"}
+            "checks": [check("Weight against the closed form", min(1.0, exact), w, 1e-4)], "source": "simulated", "notes": ([res["degenerate"]] if res.get("degenerate") else [])}

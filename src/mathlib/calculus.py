@@ -265,7 +265,9 @@ def mlmc(S0: float, r: float, sigma: float, T: float, K: float, eps: float, payo
         Cl = np.array([2.0 ** l * (1 + (0.5 if l > 0 else 0.0)) for l in ls])
         Ntarget = np.ceil(2 * eps ** -2 * np.sqrt(V / Cl) * np.sum(np.sqrt(V * Cl))).astype(int)
         if spent[0] + float(np.sum(np.maximum(Ntarget - np.array([stats(l)[2] for l in ls]), 0) * 2.0 ** ls)) * 1.5 > 2.5e8:
-            raise ValueError("the requested accuracy needs more work than the request limit allows: raise eps")
+            need = (spent[0] + float(np.sum(np.maximum(Ntarget - np.array([stats(l)[2] for l in ls]), 0) * 2.0 ** ls)) * 1.5)
+            raise ValueError(f"this accuracy needs about {need / 1e6:.0f} million Euler steps for these parameters (the request limit is 250 million; the work grows like 1/eps^2 and with the payoff's variance, which is large for a high volatility, a long maturity or a large spot): "
+                             f"use eps of about {eps * np.sqrt(need / 2.5e8) * 1.1:.3g} or larger (eps is in price units)")
         done = True
         for l in ls:
             extra = int(Ntarget[l] - stats(l)[2])

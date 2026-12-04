@@ -1,0 +1,44 @@
+[
+ {
+  "section": "S17.8",
+  "match": "^Competing risks",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_round2*.py tests/test_mathlib_survival.py tests/test_mathlib_api.py tests/test_mathlib_calculus.py -n 2 -> 121 passed; the two strict xfails were removed because the tests now pass",
+  "limitations": "Typed cause codes are validated (whole, non-negative, at least one event) before any cast; fractional codes are refused. Awaiting re-verification."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Chance constraints",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_round2*.py tests/test_mathlib_survival.py tests/test_mathlib_api.py tests/test_mathlib_calculus.py -n 2 -> 121 passed; the two strict xfails were removed because the tests now pass",
+  "limitations": "Single asset: closed form; several assets: SLSQP on a rescaled objective; non-positive means give all cash (stated as degenerate). Gaussian model only. Awaiting re-verification."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Sensitivity to unobserved",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_round2*.py tests/test_mathlib_survival.py tests/test_mathlib_api.py tests/test_mathlib_calculus.py -n 2 -> 121 passed; the two strict xfails were removed because the tests now pass",
+  "limitations": "e_value checks the confidence limit lies on the null side of the estimate. Awaiting re-verification."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Hazard models",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_round2*.py tests/test_mathlib_survival.py tests/test_mathlib_api.py tests/test_mathlib_calculus.py -n 2 -> 121 passed; the two strict xfails were removed because the tests now pass",
+  "limitations": "Cox perfect/quasi-separation now returns a warning that the estimates are not identified. Awaiting re-verification."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Multilevel Monte Carlo",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_round2*.py tests/test_mathlib_survival.py tests/test_mathlib_api.py tests/test_mathlib_calculus.py -n 2 -> 121 passed; the two strict xfails were removed because the tests now pass",
+  "limitations": "A refused accuracy now reports the estimated work and a suggested eps. Awaiting re-verification."
+ },
+ {
+  "section": "S17.5",
+  "match": "^Reproducing kernel",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_round2*.py tests/test_mathlib_survival.py tests/test_mathlib_api.py tests/test_mathlib_calculus.py -n 2 -> 121 passed; the two strict xfails were removed because the tests now pass",
+  "limitations": "Kernel-ridge assumption text names the fixed centring mean. Awaiting re-verification."
+ }
+]

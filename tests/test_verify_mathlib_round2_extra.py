@@ -36,8 +36,6 @@ def test_chance_constraint_demo_closed_form_follows_the_sign_of_the_mean_and_mat
             assert H({"method": "chance", "params": {"mu": mu, "limit": lim}})["checks"][0]["ok"], (mu, lim)
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL DEFECT (low): the chance-constraint solver (SLSQP, ftol 1e-12) stops at the starting point when the mean return is tiny but positive (mu = 1e-9, L = 0.03: weight 0.5 "
-                   "against the closed form 0.912) and the objective is flat at mu = 0 (weight arbitrary against the demo's 0): the demo's own check is then displayed as failed (honest, but the answer is wrong).")
 def test_chance_constraint_solver_finds_the_closed_form_for_a_tiny_positive_mean():
     out = POST["/api/mathlib/optimisation"]({"method": "chance", "params": {"mu": 1e-9, "limit": 0.03}})
     assert out["checks"][0]["ok"]
