@@ -7,7 +7,7 @@ import importlib
 from . import registry
 from .registry import AREAS, METHODS, ParamError, describe, run, validate  # noqa: F401
 
-DEMO_MODULES = ("demo_infotheory", "demo_transport", "demo_signatures", "demo_dynamics", "demo_calculus", "demo_extras")
+DEMO_MODULES = ("demo_infotheory", "demo_transport", "demo_signatures", "demo_dynamics", "demo_calculus", "demo_extras", "demo_bayes", "demo_optdiff", "demo_evtmv", "demo_forest", "demo_nsde")
 for _name in DEMO_MODULES:
     try:
         importlib.import_module(f"{__package__}.{_name}")
