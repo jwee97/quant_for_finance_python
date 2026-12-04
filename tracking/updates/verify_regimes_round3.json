@@ -1,0 +1,207 @@
+[
+ {
+  "section": "S09",
+  "match": "^Strictly distinguish real-time filtered",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/models/regime_hmm.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md",
+   "src/models/regime_sim.py"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG2",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regime_hmm.py",
+   "tests/test_regime_policy.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_round3.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "/hmm: filtered.realtime is False for every model (hmm, sticky, hsmm, tvtp) and fit_fraction (0.4, 0.6, 1.0); with fit_fraction < 1 realtime_status starts 'partial', realtime_from equals the fit-window end and fit_window.out_of_sample_from, rows_before_realtime_from_are_realtime is false and the note names the fitting window; with 1.0 realtime_status is 'none' and realtime_from is null; rows before a cut in the out-of-sample part are bit-identical when later data are rewritten. A gate on the path-level flag now trades nothing in-sample. Browser: the chart badge reads 'Filtered: real-time only from the out-of-sample start' (partial) or 'Filtered with parameters fitted on the whole series (not real-time)', the line is split into 'Filtered, inside the fitting window (not real-time)' and 'Filtered (real-time)', and no plain 'Filtered (real-time)' badge remains on that chart. Earlier fixes (smc/switching calibration window, learned-hazard filtered mixture, causal TVTP covariate) and the RegimePath/LookAheadError contract re-verified. The fixer's edit of two of my assertions (realtime True -> False) is the correct contract. Round 3 on the merged tip 8d6a144: python -m pytest tests/test_verify_regimes_{bocpd,hmm,smc,breaks,policy,api,round2,round3}.py -q -o addopts='' -n 2: 865 passed, 0 xfailed (the 5 round-2 strict xfails for the Gaussian row normalisation now pass; the enumeration battery for all hazards and priors passes to 1e-10); tests/test_verify_regimes_round3.py: 27 passed (Gaussian rows vs a 60-digit mpmath recursion at outliers 1e3..1e140 to 1e-9; /hmm contract for hmm, sticky, hsmm, tvtp at fit_fraction 0.4/0.6/1.0); the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 163 passed; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 of 24 passed, the one failure (an element-missing timeout, a different test each time) passed on every re-run.",
+  "limitations": "Rows before calibration.realtime_from in /smc and /switching and the in-window rows of /hmm are flagged in the payload but sit inside series labelled probability_kind='filtered' (acceptable: the flag, the note and the split legend say which rows are real-time). Plain arrays bypass the realtime check by design. NOTE: the fixer's edit of tests/test_verify_regimes_api.py accidentally turned the assertion `oos['fit_window']['out_of_sample_from'] == 200` into part of a comment; it is restored in test_the_restored_out_of_sample_start_assertion_of_round_1. Empirical n/a: synthetic and offline-illustration evidence only. Intermittent UI race (not isolated, not specific to this card's logic): in about 4 of ~12 full browser runs one test timed out waiting for [data-role=rb-results] (a different test each time, including the author's own) and passed on re-run; my hypothesis is that the host Market Regime Lab page calls draw(), which does root.replaceChildren(), a second time and wipes the card and its results; not confirmed.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Bayesian online changepoint detection",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_round3.py",
+   "tests/test_verify_regimes_smc.py",
+   "tests/test_webapp_regimes_browser.py"
+  ],
+  "evidence": "The recursion changed (maximum subtracted before adding hazard terms): my enumeration battery (Student-t with a new NIG prior, Gaussian known variance, d=3 multivariate; constant, Weibull and tabulated hazards; every prefix row, evidence, E[r], MAP) still equals brute force to 1e-10; Gaussian rows now equal a 60-digit mpmath recursion at outliers 1e3, 1e8, 1e20, 1e50, 1e100, 1e140 (rows normalised, five steps after the outlier too); rows are normalised and cp_prob, short-run mass and E[r] stay in range at 1e8, 1e100, 1e153, 1e200; Student-t rows normalised to 1e200 or a clean FloatingPointError. Round 3 on the merged tip 8d6a144: python -m pytest tests/test_verify_regimes_{bocpd,hmm,smc,breaks,policy,api,round2,round3}.py -q -o addopts='' -n 2: 865 passed, 0 xfailed (the 5 round-2 strict xfails for the Gaussian row normalisation now pass; the enumeration battery for all hazards and priors passes to 1e-10); tests/test_verify_regimes_round3.py: 27 passed (Gaussian rows vs a 60-digit mpmath recursion at outliers 1e3..1e140 to 1e-9; /hmm contract for hmm, sticky, hsmm, tvtp at fit_fraction 0.4/0.6/1.0); the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 163 passed; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 of 24 passed, the one failure (an element-missing timeout, a different test each time) passed on every re-run.",
+  "limitations": "The Gaussian-known-variance model beyond |x| ~ 1e150 (the cap) returns a normalised but FLAT run-length row at the outlier's step (exact arithmetic would put the mass on the largest-variance run); the module does not refuse such values (the API refuses |x| > 1e100; the particle filter refuses them in the library). Below the cap rows are exact (checked against a 60-digit recursion up to 1e140). Default alarm rule has low power for subtle changes (documented). Empirical n/a: synthetic and offline-illustration evidence only. Intermittent UI race (not isolated, not specific to this card's logic): in about 4 of ~12 full browser runs one test timed out waiting for [data-role=rb-results] (a different test each time, including the author's own) and passed on re-run; my hypothesis is that the host Market Regime Lab page calls draw(), which does root.replaceChildren(), a second time and wipes the card and its results; not confirmed.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Multivariate changepoint detection",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1, RG15",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_round3.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Shared recursion re-verified: d=3 NIW enumeration with constant and Weibull hazards equals brute force (1e-9) after the change; API matrix validation and correlation-only detection tests pass. Round 3 on the merged tip 8d6a144: python -m pytest tests/test_verify_regimes_{bocpd,hmm,smc,breaks,policy,api,round2,round3}.py -q -o addopts='' -n 2: 865 passed, 0 xfailed (the 5 round-2 strict xfails for the Gaussian row normalisation now pass; the enumeration battery for all hazards and priors passes to 1e-10); tests/test_verify_regimes_round3.py: 27 passed (Gaussian rows vs a 60-digit mpmath recursion at outliers 1e3..1e140 to 1e-9; /hmm contract for hmm, sticky, hsmm, tvtp at fit_fraction 0.4/0.6/1.0); the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 163 passed; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 of 24 passed, the one failure (an element-missing timeout, a different test each time) passed on every re-run.",
+  "limitations": "Same alarm-power caveat as the BOCPD row. Only a matrix or 2-6 offline tickers are accepted. Empirical n/a: synthetic and offline-illustration evidence only. Intermittent UI race (not isolated, not specific to this card's logic): in about 4 of ~12 full browser runs one test timed out waiting for [data-role=rb-results] (a different test each time, including the author's own) and passed on re-run; my hypothesis is that the host Market Regime Lab page calls draw(), which does root.replaceChildren(), a second time and wipes the card and its results; not confirmed.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Student-t predictive models",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1, RG15",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_round3.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Predictive density vs scipy, closed-form marginal, numerical double integral and enumeration with new priors re-run on the changed recursion: all pass. Round 3 on the merged tip 8d6a144: python -m pytest tests/test_verify_regimes_{bocpd,hmm,smc,breaks,policy,api,round2,round3}.py -q -o addopts='' -n 2: 865 passed, 0 xfailed (the 5 round-2 strict xfails for the Gaussian row normalisation now pass; the enumeration battery for all hazards and priors passes to 1e-10); tests/test_verify_regimes_round3.py: 27 passed (Gaussian rows vs a 60-digit mpmath recursion at outliers 1e3..1e140 to 1e-9; /hmm contract for hmm, sticky, hsmm, tvtp at fit_fraction 0.4/0.6/1.0); the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 163 passed; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 of 24 passed, the one failure (an element-missing timeout, a different test each time) passed on every re-run.",
+  "limitations": "Predictives assume iid observations within a run. Empirical n/a: synthetic and offline-illustration evidence only. Intermittent UI race (not isolated, not specific to this card's logic): in about 4 of ~12 full browser runs one test timed out waiting for [data-role=rb-results] (a different test each time, including the author's own) and passed on re-run; my hypothesis is that the host Market Regime Lab page calls draw(), which does root.replaceChildren(), a second time and wipes the card and its results; not confirmed.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Hazard function estimation",
+  "files": [
+   "src/models/regime_bayes.py",
+   "src/models/regime_sim.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/static/regime_bayes.js",
+   "docs/bayesian_regimes.md"
+  ],
+  "references": "RESEARCH_REGISTRY.md RG1",
+  "status": "Verified",
+  "tests": [
+   "tests/test_regime_bayes.py",
+   "tests/test_regime_fixes.py",
+   "tests/test_regime_sim.py",
+   "tests/test_regimes_api.py",
+   "tests/test_regimes_api_fixes.py",
+   "tests/test_verify_regimes_api.py",
+   "tests/test_verify_regimes_bocpd.py",
+   "tests/test_verify_regimes_breaks.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_verify_regimes_hmm.py",
+   "tests/test_verify_regimes_policy.py",
+   "tests/test_verify_regimes_round2.py",
+   "tests/test_verify_regimes_round3.py",
+   "tests/test_verify_regimes_smc.py"
+  ],
+  "evidence": "Learned-hazard grid mixture re-checked against my enumeration (constant and Weibull grids, every output row, predictive density) after the recursion change: passes; all outputs bit-identical under future rewriting. Round 3 on the merged tip 8d6a144: python -m pytest tests/test_verify_regimes_{bocpd,hmm,smc,breaks,policy,api,round2,round3}.py -q -o addopts='' -n 2: 865 passed, 0 xfailed (the 5 round-2 strict xfails for the Gaussian row normalisation now pass; the enumeration battery for all hazards and priors passes to 1e-10); tests/test_verify_regimes_round3.py: 27 passed (Gaussian rows vs a 60-digit mpmath recursion at outliers 1e3..1e140 to 1e-9; /hmm contract for hmm, sticky, hsmm, tvtp at fit_fraction 0.4/0.6/1.0); the author's and fixer's suites (test_regime_{bayes,hmm,smc,breaks,policy,sim,integration,fixes}.py, test_regimes_api.py, test_regimes_api_fixes.py): 163 passed; python -m pytest tests/test_webapp_regimes_browser.py tests/test_verify_regimes_browser.py -q -o addopts='': 23 of 24 passed, the one failure (an element-missing timeout, a different test each time) passed on every re-run.",
+  "limitations": "Only `best` and the per-hazard log-marginal column are hindsight (flagged). The hazard grid is finite. Empirical n/a: synthetic and offline-illustration evidence only. Intermittent UI race (not isolated, not specific to this card's logic): in about 4 of ~12 full browser runs one test timed out waiting for [data-role=rb-results] (a different test each time, including the author's own) and passed on re-run; my hypothesis is that the host Market Regime Lab page calls draw(), which does root.replaceChildren(), a second time and wipes the card and its results; not confirmed.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

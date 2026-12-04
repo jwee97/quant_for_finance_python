@@ -149,3 +149,26 @@ def test_experiment_source_never_offers_a_protected_segment(browser, live):  # n
     values = pg.locator(CARD + "select[data-key=segment] option").evaluate_all("els => els.map(e => e.value)")
     assert values == ["validation", "train"] and not any("test" in o.lower() or "forward" in o.lower() for o in opts)
     pg.close()
+
+
+def test_hmm_legend_and_badge_split_real_time_from_in_sample_rows(browser, live):  # noqa: F811
+    """Round 3: with a partly fitted path the chart badge says real-time only from the out-of-sample start and the line is split; a whole-sample fit is labelled not real-time everywhere."""
+    pg = _open(browser, live)
+    pg.select_option(CARD + "select[data-key=mode]", "hmm")
+    pg.select_option(CARD + "select[data-key=source]", "values")
+    pg.fill(CARD + "textarea[data-key=values]", _series())
+    pg.select_option(CARD + "select[data-key=fitFraction]", "0.6")
+    text = _go(pg)
+    assert pg.locator("[data-role=rb-results] .banner.err").count() == 0, text[:300]
+    assert pg.locator("[data-role=kind-filtered_partial]").count() >= 1
+    for needle in ("Filtered: real-time only from the out-of-sample start", "Filtered, inside the fitting window (not real-time)", "Filtered (real-time)", "Smoothed (retrospective, not tradeable)"):
+        assert needle in text, needle
+    # the card must not call a partly fitted path plainly "Filtered (real-time)" in its badge
+    assert pg.locator("[data-role=rb-filtered-smoothed] [data-role=kind-filtered]").count() == 0
+    pg.select_option(CARD + "select[data-key=fitFraction]", "1")
+    text = _go(pg)
+    assert pg.locator("[data-role=kind-filtered_insample]").count() >= 1 and "Filtered with parameters fitted on the whole series (not real-time)" in text
+    assert "Filtered, parameters fitted on the whole series (not real-time)" in text
+    assert pg.locator("[data-role=rb-filtered-smoothed] [data-role=kind-filtered]").count() == 0
+    assert not pg.problems, pg.problems
+    pg.close()
