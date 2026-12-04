@@ -225,8 +225,12 @@ def test_platform_source_reads_only_the_bundled_prices_not_experiment_state(app)
 
 
 def test_the_bundled_universe_does_not_contain_the_holdout_names_and_the_catalog_lists_only_bundle_tickers(app):
+    from src.utils.config import load_config
+
     c = app.extra_get[P + "catalog"]({})
     assert not ({"NVDA", "MU"} & set(c["platform_tickers"]))
+    real = {a["ticker"] for a in load_config().universe["assets"]}                                # the platform's own configured universe (15 ETFs), which the platform source reads from
+    assert len(real) == 15 and not ({"NVDA", "MU"} & real)
 
 
 @pytest.mark.xfail(strict=True, reason="DEFECT (low): an integer as_of means a different row on different routes: on /graph it indexes the residual frame, on /signals it indexes the frame AFTER the leading all-NaN residual rows were dropped (so as_of=449 is date index[449 + ts_window] there); dates are unambiguous")
@@ -237,3 +241,12 @@ def test_integer_as_of_denotes_the_same_row_on_graph_and_signals(app):
     g = post(app, "graph", {**common, "type": "correlation", "as_of": 449})
     s = post(app, "signals", {**common, "as_of": 449, "history": 60})
     assert g["window_end"] == s["as_of"]
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT (medium): requests inside the documented caps are answered synchronously but take far longer than a few seconds (measured alone on 1 CPU: residuals 4000x30 with the audit 14 s; ts or cross-sectional residuals with step 1 76-79 s; filtered TVGL at 80 blocks 78 s; strategy_scores audit at 4000x30 > 90 s; compare at the row budget 15-32 s; recovery glasso_stable 10-18 s). The brief: anything longer must be a job")
+def test_a_request_at_the_documented_caps_answers_in_seconds_or_is_a_job(app):
+    import time
+
+    t = time.time()
+    out = app.extra_post[P + "residuals"]({"source": "simulated", "n_obs": 4000, "n_assets": 30, "residual_model": "ts", "audit": True})
+    assert "job" in out or time.time() - t < 8.0, time.time() - t

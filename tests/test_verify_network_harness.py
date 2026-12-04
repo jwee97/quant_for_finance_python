@@ -280,3 +280,29 @@ def test_network_residual_choice_ts_runs_and_the_partial_graph_density_warning_e
     out = cp.run_harness(s["returns"], None, ["linear_factor", "net_partial_conditional"], cfg)
     assert out["notes"]["partial_graph"]["method"] == "ols"
     assert out["rows"]["net_partial_conditional"]["n_obs"] > 400
+
+
+def test_capacity_curve_equals_an_independent_square_root_impact_computation_and_excludes_the_linear_cost(world):
+    """Square-root law cost per day = sum_i |dw_i| * sigma_i * sqrt(|dw_i| * AUM / ADV_i) (c = 1), sigma = trailing 60-day sd (>= 30 obs). Recomputed here and compared with the harness's curve. NOTE recorded by the
+    last assertion: the curve starts from the GROSS return and does not deduct the 5 bp linear cost, so a strategy whose NET Sharpe is negative can still report a 'capacity'."""
+    s, cfg, out = world
+    R = s["returns"]
+    adv = pd.DataFrame(5e6, index=R.index, columns=R.columns)
+    o = cp.run_harness(R, None, ["pca_residual"], cfg, adv=adv)
+    cap = o["rows"]["pca_residual"]["capacity"]
+    w = o["weights"]["pca_residual"]
+    held = w                                                                                  # held book (decided close of t - lag)
+    trades = held.diff().abs().fillna(0.0)
+    trades.iloc[0] = held.iloc[0].abs()
+    sigma = R.rolling(60, min_periods=30).std(ddof=1)
+    gross = (held.shift(1) * R).sum(axis=1)
+    for aum in (1e6, 1e8, 1e9):
+        cost = (trades * (sigma * np.sqrt(trades * aum / adv)).fillna(0.0)).sum(axis=1)
+        net = (gross - cost).reindex(o["streams"].index).fillna(0.0)
+        # the harness evaluates on the engine's own gross series; agree to a few percent in Sharpe
+        ref = net.mean() / net.std(ddof=1) * np.sqrt(252)
+        assert cap["curve"][str(float(aum))] == pytest.approx(ref, abs=0.06, rel=0.06), aum
+    cost = (trades * (sigma * np.sqrt(trades * 1e6 / adv)).fillna(0.0)).sum(axis=1)
+    with_linear = (gross - cost - cfg.cost_bps * 1e-4 * trades.sum(axis=1)).reindex(o["streams"].index).fillna(0.0)
+    sh_linear = with_linear.mean() / with_linear.std(ddof=1) * np.sqrt(252)
+    assert cap["curve"]["1000000.0"] > sh_linear + 0.5                                      # the harness curve does not deduct the 5 bp linear cost (it would be much lower if it did)
