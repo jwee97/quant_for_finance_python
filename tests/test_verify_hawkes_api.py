@@ -201,10 +201,9 @@ def test_integer_and_number_fields_are_strictly_typed(app, field, val):
 
 
 def test_the_api_can_simulate_or_fit_a_state_dependent_model(app):
-    import inspect
-
-    from src.webapp import microstructure_api as m
-
-    src = inspect.getsource(m.MicrostructureApi._scenario) + inspect.getsource(m.MicrostructureApi._fit_opts)
-    accepted = [k for k in ("state", "states", "state_edges", "regime") if f'"{k}"' in src]
-    assert accepted, "no state-related setting is accepted by the scenario or fit parsers"
+    """Functional replacement of the original source-grep check: an alternating-regime scenario is simulated with its truth and fitted per regime (the planted-regime recovery over many seeds is in test_verify_hawkes_round2.py)."""
+    sc = {**HAWKES, "D": 1, "mu": [0.5], "alpha": [[0.15]], "T": 300.0, "state_period": 20.0, "state_alpha_scale": 3.5}
+    sim = post(app, "simulate", {"scenario": sc})
+    assert sim["info"]["states"] == 2 and sim["info"]["true_per_state_branching_ratio"] == pytest.approx([0.15, 0.525])
+    out = post(app, "fit", {"scenario": sc, "use_state": True, "std_errors": False, "max_branching": None})
+    assert out["states"]["Z"] == 2 and out["states"]["alpha_by_state"][1][0][0] > out["states"]["alpha_by_state"][0][0][0]
