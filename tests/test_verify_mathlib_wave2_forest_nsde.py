@@ -89,16 +89,19 @@ def test_interval_coverage_under_the_stated_limits_measured_with_wilson_interval
     assert np.all(pr["upper"] > pr["lower"]) and np.all(np.isfinite(pr["se"]))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low-medium, documentation): the module and the page call the intervals 'approximately valid for smooth effects away from the edges'; for the smooth effect 1 + x1 at interior points the "
-                   "nominal 95 % intervals cover about 82 % (30 datasets x 7 points: 172 of 210, Wilson 0.76-0.87); coverage at single points falls to 0.73. The intervals are under-dispersed, not approximately valid.")
-def test_nominal_95_percent_intervals_cover_at_least_90_percent_for_a_smooth_interior_effect():
+def test_plain_default_interval_is_documented_as_under_covering_not_as_approximately_valid():
+    """Round 3: the round-1 xfail asserted that the DEFAULT plain interval covers at least 90 % (the claim the documentation made). The fixer withdrew that claim and documents 83.6 % (Wilson 0.80-0.87) for the plain interval
+    with the conservative `widen` option; the measured coverage is checked in test_verify_mathlib_wave2_round3.py. Here: the withdrawn claim is gone from the module and the page, and the plain interval still under-covers."""
+    import src.mathlib.causalforest as cfm
+    doc = cfm.__doc__
+    assert "approximately* valid" not in doc and "83.6" in doc and "NOT approximately valid" in " ".join(catalog.METHODS["causal.forest"]["assumptions"])
     g = np.zeros((7, 4)); g[:, 0] = np.linspace(-0.6, 0.6, 7)
     hits = []
-    for rep in range(16):
-        X, y, w = _data(1500, 500 + rep, SMOOTH)
+    for rep in range(12):
+        X, y, w = _data(1500, 700 + rep, SMOOTH)
         pr = CausalForest(160, seed=rep, min_leaf=8).fit(X, y, w).predict(g)
         hits.append((pr["lower"] <= SMOOTH(g)) & (SMOOTH(g) <= pr["upper"]))
-    assert np.mean(hits) >= 0.90
+    assert np.mean(hits) < 0.90
 
 
 def test_forest_demo_labels_typed_data_with_the_unconfoundedness_warning_and_simulated_data_as_simulated():

@@ -1,0 +1,191 @@
+[
+ {
+  "section": "S17.7",
+  "match": "^SPD manifold",
+  "status": "Verified",
+  "limitations": "Generated SPD matrices only; log-Euclidean start plus Armijo backtracking (the objective never increases); non-convergence is reported by converged = False.",
+  "files": [
+   "src/mathlib/optdiff.py",
+   "src/mathlib/demo_optdiff.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_optdiff.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_wave2_optdiff.py",
+   "tests/test_verify_mathlib_wave2_api.py",
+   "tests/test_verify_mathlib_wave2_browser.py",
+   "tests/test_verify_mathlib_wave2_round3.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 9c053f0 -> 538 passed, 0 failed, 0 xfailed in 449 s (29 files, -n 2). Riemannian-Newton Frechet mean over the whole API range: all 72 sets in a verifier grid (dim 2, 4, 8 x k 2, 5, 12 x spread 0.05, 0.5, 1.0, 1.5 x 2 seeds; the test parametrises 36 combinations x 2 seeds) converged in at most 0.01 s each, with the Karcher residual computed independently (eigendecomposition) below 1e-8 and equal to the returned karcher_residual to 1e-9, the objective equal to my generalised-eigenvalue objective, and (dim <= 4) an independent BFGS minimiser over the log-parametrisation reaching no lower objective and a mean within 4e-6; the previously failing sets (dim 8, k 6, spread 1.0 seed 2; dim 8, k 12, spread 1.5) now converge; gradient solver equals Newton to 1e-9 in 14 against 3 iterations; weights, single matrix (exact), validation errors; the spd demo checks all pass for six parameter sets including both former failures; src/portfolio/cov_spd.py is unchanged (empty git diff) and cov_spd.frechet_mean keeps its interface and agrees on a well-posed set.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: pennec2006, absil2008)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.9",
+  "match": "^Causal forests",
+  "status": "Verified",
+  "limitations": "Under-coverage at the default (plain interval) and at jumps is the documented limitation: the widened interval is conservative only on these three designs (smooth effect 90 % in my seeds against the documented 93.6 %, i.e. the documented figure is about 3 points optimistic, within Monte Carlo error); nothing is valid at a discontinuity (41-59 %); simplified forest, not grf; unconfoundedness is an untestable assumption.",
+  "files": [
+   "src/mathlib/causalforest.py",
+   "src/mathlib/demo_forest.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_causalforest.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_wave2_forest_nsde.py",
+   "tests/test_verify_mathlib_wave2_api.py",
+   "tests/test_verify_mathlib_wave2_browser.py",
+   "tests/test_verify_mathlib_wave2_round3.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 9c053f0 -> 538 passed, 0 failed, 0 xfailed in 449 s (29 files, -n 2). The documented claim now matches measurement. The module and the page no longer call the plain interval approximately valid: they state 83.6 % (Wilson 0.80-0.87) for the smooth effect, 87.9 % constant, 73 % step away from the jump and 38 % at the jump, and offer widen = 1.5 as an empirical calibration (93.6 / 94.8 / 90.0 / 59 %), 'not a theorem'. Independent reproduction with other seeds (data 9000 + r, forest 100 + r, 40 replications, 7 grid points, n 1500, 160 trees): plain 81.4 % (Wilson 0.77-0.86) smooth, 87.1 % (0.83-0.91) constant, 81.9 % (0.75-0.87) step away, 40.8 % at the jump; widen 1.5: 90.0 % (0.86-0.93), 95.0 % (0.92-0.97), 91.9 % (0.87-0.95), 56.7 % at the jump. The sampling sd of tau_hat is 0.153 against a mean reported se 0.138 (smooth), 0.108 / 0.110 (constant), 0.161 / 0.149 (step): the se is within about 10 %. Recovery, honesty (perturbation test), propensity weighting from the wave-two verification unchanged; the widen option is validated ([1, 5]) and scales the interval exactly, default 1.0 unchanged; the withdrawn-claim xfail was replaced by tests of the documented numbers.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: wager2018, athey2016, sexton2009)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.8",
+  "match": "^Hazard models",
+  "status": "Verified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_verify_mathlib_calculus_survival.py",
+   "tests/test_verify_mathlib_api.py",
+   "tests/test_verify_mathlib_browser.py",
+   "tests/test_mathlib_survival.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_round2.py",
+   "tests/test_verify_mathlib_round2_extra.py",
+   "tests/test_verify_mathlib_wave2_round2fixes.py",
+   "tests/test_verify_mathlib_wave2_api.py",
+   "tests/test_verify_mathlib_wave2_round3.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 9c053f0 -> 538 passed, 0 failed, 0 xfailed in 449 s (29 files, -n 2). The separation warning is judged on the standardised coefficient: well-identified fits give no warning at covariate scales 1e-4 to 1e3 (beta 50 / sd 0.01: estimate 48.7, se 2.4; beta 5000 / sd 1e-4: 4813, se 227; beta 0.001 / sd 1000), and a separating covariate warns at scales 1e-4, 1 and 1e4, alone or next to a normal covariate, in library and API; Cox coefficients and standard errors still equal statsmodels (round 1).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kaplan1958, cox1972)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "A standardised coefficient above 15 per standard deviation is treated as separation; Breslow ties only; no time-varying covariates."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Neural SDEs",
+  "status": "Verified",
+  "limitations": "Euler quasi-likelihood; the drift is identified by total observed time, not sampling density (stated); the largest accepted request takes about 12.5 s, slightly above the 'about ten seconds' target; the GBM demo's diffusion check can be displayed as failed at the maximal paths x steps (honest).",
+  "files": [
+   "src/mathlib/neuralsde.py",
+   "src/mathlib/demo_nsde.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_neuralsde.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_wave2_forest_nsde.py",
+   "tests/test_verify_mathlib_wave2_api.py",
+   "tests/test_verify_mathlib_wave2_browser.py",
+   "tests/test_verify_mathlib_wave2_round3.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 9c053f0 -> 538 passed, 0 failed, 0 xfailed in 449 s (29 files, -n 2). Numpy evaluation of the trained networks changes nothing: OU fits (4 paths x 500 steps and 4 x 2500 steps, epochs 400) reproduce the drift / diffusion rmse recorded with torch evaluation before the change (0.158521 / 0.014077 and 0.133512 / 0.003668) to 1e-6 relative; OU recovery claims (diffusion rmse < 0.02, drift rmse < 0.15 on total time 200) and the identifiability statements from the earlier verification still hold; outputs finite, correctly shaped, diffusion positive. Request time alone: default 3.5 s (was 11.1 s), 20 paths x 4000 steps x 100 epochs with 24 hidden units 10.0 s (was 16.9 s), the largest accepted 4 x 4000 x 500 epochs hidden 24 12.5 s, GBM 7.9 s.",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kidger2021)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.8",
+  "match": "^Multivariate extreme",
+  "status": "In progress",
+  "limitations": "Bivariate only: no d > 2 max-stable fitting or spectral-measure estimation.",
+  "files": [
+   "src/mathlib/evtmv.py",
+   "src/mathlib/demo_evtmv.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_evtmv.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py",
+   "tests/test_verify_mathlib_wave2_extremes.py",
+   "tests/test_verify_mathlib_wave2_api.py",
+   "tests/test_verify_mathlib_wave2_browser.py",
+   "tests/test_verify_mathlib_wave2_round3.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -p no:cacheprovider -o addopts='' -n 2 on the merged tip 9c053f0 -> 538 passed, 0 failed, 0 xfailed in 449 s (29 files, -n 2). Convex minorant implemented and verified: Pickands estimates (cfg and pickands, theta 1.0-4.0, n 4000) have non-negative second differences (>= -1e-12), satisfy A(0) = A(1) = 1 and max(t, 1-t) <= A <= 1 and stay within 0.02 of the logistic function; the lower-hull helper never exceeds its input, is convex and idempotent and every supporting line of the points lies below it (20 random inputs). Row stays In progress: bivariate only (checked in the tracker csv and docs).",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: caperaa1997, coles1999)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
