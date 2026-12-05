@@ -193,3 +193,18 @@ def test_the_gaussian_chance_constraint_matches_the_closed_form_for_one_risky_as
     assert two["var_limit_lhs"] <= 0.02 + 1e-7 and two["weights"].min() >= -1e-9 and two["weights"].sum() <= 1 + 1e-9
     with pytest.raises(ValueError):
         sv.gaussian_chance_portfolio([0.001], [[0.0004]], -1.0, 0.05)
+
+
+def test_the_cox_separation_warning_follows_the_standardised_coefficient_not_the_raw_size():
+    r = np.random.default_rng(5)
+    n = 3000
+    xs = 0.01 * r.standard_normal(n)                                                              # a covariate in small units: beta = 50 per unit is 0.5 per standard deviation
+    T = -np.log(r.uniform(size=n)) / np.exp(50.0 * xs)
+    C = r.uniform(0, 3, n)
+    f = sv.cox_ph(np.minimum(T, C), (T <= C).astype(int), xs[:, None])
+    assert abs(f["beta"][0] - 50.0) < 4 * f["se"][0] and f["warnings"] == []
+    f2 = sv.cox_ph(np.minimum(T, C), (T <= C).astype(int), 1e3 * xs[:, None])                     # the same data in large units: beta = 0.05 per unit, still no warning
+    assert f2["warnings"] == []
+    t = np.sort(r.uniform(1, 2, 200))                                                             # separation: the covariate orders the event times exactly
+    f3 = sv.cox_ph(t, np.ones(200, int), (-t)[:, None])
+    assert f3["warnings"] and "not identified" in f3["warnings"][0]

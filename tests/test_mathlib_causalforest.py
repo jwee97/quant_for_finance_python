@@ -117,3 +117,28 @@ def test_inputs_are_validated_and_propensities_are_used():
     f = CausalForest(100, seed=2).fit(X2, y2, w2, propensity=np.full(2000, 0.3))
     pr = f.predict(np.array([[0.5, 0, 0, 0], [-0.5, 0, 0, 0]]))
     assert pr["tau"][0] > pr["tau"][1] + 1.0
+
+
+def test_widen_scales_the_interval_around_the_same_estimate_and_is_validated():
+    X, y, w = _data(600, 3, SMOOTH)
+    g = _grid()[:3]
+    a = CausalForest(40, seed=1).fit(X, y, w).predict(g)
+    b = CausalForest(40, seed=1, widen=1.5).fit(X, y, w).predict(g)
+    assert np.allclose(a["tau"], b["tau"]) and np.allclose(a["se"], b["se"]) and a["widen"] == 1.0 and b["widen"] == 1.5
+    assert np.allclose(b["upper"] - b["lower"], 1.5 * (a["upper"] - a["lower"])) and np.allclose(a["upper"] - a["lower"], 2 * 1.96 * a["se"])
+    for bad in (0.9, 5.5):
+        with pytest.raises(ValueError):
+            CausalForest(40, widen=bad)
+
+
+def test_the_committed_coverage_simulation_supports_the_numbers_quoted_on_the_page():
+    import json
+    import os
+    res = {r["effect"]: r for r in json.load(open(os.path.join(os.path.dirname(__file__), "..", "reports", "causal_forest_coverage.json")))["results"]}
+    cov = lambda e, k: res[e]["coverage"][k]  # noqa: E731
+    assert res["smooth"]["reps"] >= 60 and res["smooth"]["n"] == 1500 and res["smooth"]["trees"] == 160
+    assert cov("smooth", "all@1.0")["wilson"][1] < 0.9                                          # the plain interval is demonstrably below nominal for the smooth effect (and the page says so)
+    assert cov("constant", "all@1.0")["wilson"][1] < 0.93 and cov("step", "away_from_jump@1.0")["coverage"] < 0.8
+    assert cov("step", "step_at_jump@1.5")["coverage"] < 0.7                                    # no widening repairs a jump
+    assert cov("smooth", "all@1.5")["coverage"] >= 0.92 and cov("constant", "all@1.5")["coverage"] >= 0.92 and cov("step", "away_from_jump@1.5")["coverage"] >= 0.88
+    assert all(cov(e, k)["coverage"] <= cov(e, k.replace("@1.0", "@2.0"))["coverage"] for e in res for k in res[e]["coverage"] if k.endswith("@1.0"))

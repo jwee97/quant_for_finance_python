@@ -175,3 +175,53 @@ def test_riemannian_frechet_mean_equals_the_existing_implementation_and_the_comm
     D = [np.diag(r.uniform(0.5, 3, 3)) for _ in range(4)]                                           # commuting matrices: exp of the mean of the logs
     assert np.allclose(od.spd_frechet_mean_rgd(D)["mean"], np.diag(np.exp(np.mean([np.log(np.diag(d)) for d in D], axis=0))), atol=1e-9)
     assert od.spd_frechet_mean_rgd([mats[0]])["mean"] == pytest.approx(mats[0])
+
+
+def _dispersed(dim, k, spread, seed):
+    r = np.random.default_rng(seed)
+    base = r.standard_normal((dim, dim)); base = base @ base.T / dim + 0.5 * np.eye(dim)
+    out = []
+    for _ in range(k):
+        S = r.standard_normal((dim, dim)) * spread
+        out.append(cov_spd.powm_spd(base, 0.5) @ cov_spd.expm_sym((S + S.T) / 2) @ cov_spd.powm_spd(base, 0.5))
+    return out
+
+
+def test_the_frechet_mean_newton_iteration_converges_over_the_whole_api_range_and_reports_the_karcher_residual():
+    for dim, k, spread, seed in ((8, 6, 1.0, 2), (8, 12, 1.5, 0), (8, 12, 1.5, 9), (2, 12, 1.5, 3), (5, 2, 1.5, 4), (8, 12, 0.05, 5)):
+        res = od.spd_frechet_mean_rgd(_dispersed(dim, k, spread, seed))
+        assert res["converged"] and res["karcher_residual"] < 1e-9 and res["iterations"] <= 15 and res["solver"] == "newton", (dim, k, spread, seed)
+    mats = _dispersed(6, 7, 1.2, 8)
+    w = np.array([3.0, 1, 0, 2, 1, 1, 4])
+    res = od.spd_frechet_mean_rgd(mats, weights=w)                                              # weighted, one zero weight
+    logm = lambda M: (lambda lam, V: (V * np.log(lam)) @ V.T)(*np.linalg.eigh(M))  # noqa: E731
+    Xmh = cov_spd.powm_spd(res["mean"], -0.5)
+    assert np.linalg.norm(sum(wi * logm(Xmh @ M @ Xmh) for wi, M in zip(w / w.sum(), mats))) < 1e-9
+    assert res["objective"] <= sum(wi * cov_spd.airm_distance(mats[0], M) ** 2 for wi, M in zip(w / w.sum(), mats))
+
+
+def test_the_gradient_solver_is_slow_for_dispersed_sets_and_says_so():
+    mats = _dispersed(8, 12, 1.5, 0)
+    g = od.spd_frechet_mean_rgd(mats, solver="gradient", n_iter=30)
+    assert not g["converged"] and g["karcher_residual"] > 1e-11                                  # the unit-step fixed point is slow for dispersed sets: reported, not hidden
+    n = od.spd_frechet_mean_rgd(mats)
+    assert n["objective"] <= g["objective"] * (1 + 1e-9)
+    easy = od.spd_frechet_mean_rgd(_dispersed(3, 4, 0.3, 1), solver="gradient")
+    assert easy["converged"] and np.allclose(easy["mean"], od.spd_frechet_mean_rgd(_dispersed(3, 4, 0.3, 1))["mean"], atol=1e-8)
+    with pytest.raises(ValueError):
+        od.spd_frechet_mean_rgd(mats, solver="other")
+    with pytest.raises(ValueError):
+        od.spd_frechet_mean_rgd(mats, weights=[1.0, 2.0])
+    with pytest.raises(ValueError):
+        od.spd_frechet_mean_rgd([])
+
+
+def test_the_spd_demo_converges_at_the_maxima_of_its_range_and_flags_a_reference_that_does_not():
+    from src.mathlib import catalog, registry                                                  # noqa: F401
+    out = registry.run("optimisation.spd", {"dim": 8, "k": 12, "spread": 1.5, "seed": 0})
+    flags = {s["label"]: s["value"] for s in out["summary"]}
+    assert flags["Converged"] == "True" and flags["cov_spd.frechet_mean converged"] in ("True", "False") and all(c["ok"] for c in out["checks"])
+    if flags["cov_spd.frechet_mean converged"] == "False":
+        assert out["notes"] and "did not converge" in out["notes"][0] and len(out["checks"]) == 3
+    else:
+        assert len(out["checks"]) == 4
