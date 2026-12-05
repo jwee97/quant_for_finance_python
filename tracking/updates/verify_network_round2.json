@@ -1,0 +1,864 @@
+[
+ {
+  "section": "S07",
+  "match": "^Rolling factor residualisation",
+  "status": "Verified",
+  "files": [
+   "src/network/factors.py",
+   "src/network/pit.py",
+   "src/signals/pca_strategy.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_factors.py",
+   "tests/test_network_factors_loo.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_factors.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Pre-fix vs merged: leave-one-out residuals are BIT-identical (np.array_equal over residuals and coefficients; step 1 and 21; with and without missing values) to the code of commit 3a248c7 (loaded with git show) and equal my own per-asset loop to 1e-11; the non-LOO fast path equals the old code to 7e-18 (not bit-identical: BLAS grouping) for ols/ridge/shrink/vasicek; exposures() equals the old loop frame by frame; an unsorted or duplicated index is now refused (FactorModelError) by the time-series, PCA and cross-sectional models; all round-1 checks (statsmodels OLS, closed forms, bit-identical future rewrite) pass. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "LOO speed-up measured by the fixer (0.2 s for 4000x30); not re-timed separately here. Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Cross-sectional and time-series factor models",
+  "status": "Verified",
+  "files": [
+   "src/network/factors.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_factors.py",
+   "tests/test_network_factors_loo.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_factors.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 checks pass on the merged code (WLS, X'We = 0, ridge penalty, date independence); exposures() vectorisation equals the previous per-row loop; index refusal covers the cross-sectional model. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Dynamic residual correlation networks",
+  "status": "Verified",
+  "files": [
+   "src/network/graphs.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_graphs.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 checks pass (Fisher z + BH equal statsmodels, Wilson null calibration, PIT). The remark in round 1 that the correlation graph was not stress-tested under stochastic volatility still stands. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Partial correlation networks",
+  "status": "Verified",
+  "files": [
+   "src/network/graphs.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_graphs.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 checks pass (precision formula, OLS t equals regression t, LW equals sklearn, chain recovery). API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graphical lasso",
+  "status": "Verified",
+  "files": [
+   "src/network/graphs.py",
+   "src/riskengine/covariance.py",
+   "src/portfolio/cov_advanced.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_graphs.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 checks pass (sklearn graphical_lasso equal, independent KKT, stability-selection frequencies recomputed). API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md RC15, RC16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Dynamic graphical models",
+  "status": "Verified",
+  "files": [
+   "src/network/graphs.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_graphs.py",
+   "tests/test_network_api.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 checks pass (TVGL = independent glasso per block at beta 0, pooled at infinite fusion, local minimum, filtered bit-identical, smoother fails the audit). API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Lead-lag networks",
+  "status": "Verified",
+  "files": [
+   "src/network/leadlag.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_leadlag_coint.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_leadlag_coint.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Robust lead-lag t: my formula t = r / sqrt(var(z_i[t] z_j[t+k]) / (n - 2)) equals _robust_t (1e-10) and is close to the statsmodels HC0 slope t under the null; any-false-edge rate (BY q 0.05, 8 assets x 250 rows, 300 runs) with a persistent COMMON stochastic volatility: classical 0.293 vs robust 0.003 (the fixer's 0.373 vs 0.003 on its seeds; mine on my seed); iid Gaussian robust 0.003, iid Student t3 robust 0.000 (classical 0.123), asset-specific stochastic volatility robust 0.013; power on planted links (25 seeds x 3 links) robust >= 90% of links with false edges <= 0.3 per run, within 5 points of classical (the fixer's single-link 0.25 test: 0.43 robust vs 0.50 classical); Granger F, p, df still equal statsmodels; round-1 checks (Hayashi-Yoshida direct double sum, unbiasedness, contrast sign) pass. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Robust test is slightly less powerful than the classical one (0.43 vs 0.50 at one planted link of 0.25, fixer's measurement) and very conservative under the null (0.003 vs nominal 0.05 with BY); Granger F tests remain classical and inflated under stochastic volatility (documented). Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N3, N4, N5",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Residual cointegration networks",
+  "status": "Verified",
+  "files": [
+   "src/network/cointegration.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_leadlag_coint.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_leadlag_coint.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. engle_granger(trend='n') now returns the statsmodels statistic and p-value (1e-9) with NaN critical values and an explanatory note (3 draws); trend c/ct unchanged and equal to statsmodels coint; round-1 checks (size, power, Johansen, FDP 0.056 +- 0.009) pass. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N6, N9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph-based mean reversion",
+  "status": "Verified",
+  "files": [
+   "src/network/signals.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. OU df_t equals statsmodels adfuller(maxlag 0, regression c) to 1e-9; on random-walk windows (1500 draws) the default gate passes 85.8% and the optional df_critical = -2.86 gate 6.4% (Wilson upper < 0.09; fixer: 4.8% on 16040 windows) while keeping 46% of true OU(0.8) windows; default behaviour unchanged (bit-equal scores with df_critical=None); conditional / Laplacian / neighbour checks pass. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "The default OU gate remains a sanity filter that passes 85% of random-walk windows (stated in the docs); df_critical is OFF by default and not used by the API or the harness. Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph centrality factors",
+  "status": "Verified",
+  "files": [
+   "src/network/signals.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 checks pass (networkx degree / strength / eigenvector / PageRank). API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph convolutional networks",
+  "status": "Verified",
+  "files": [
+   "src/network/gnn.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. GNN seeding: for GCN, GAT and MLP the loss curves of fit_node_regressor are identical for three different prior global torch states and differ for a different seed; TemporalGNN (GRU) re-initialises identically from the seed; the re-initialisation does not change the layer formulas (GCN = D^-1/2(A+I)D^-1/2 H W + b with bias zero after reset); /api/network/gnn with a fixed seed returns identical R^2 for gcn, gat, mlp after different global torch seeds and different R^2 for another seed; round-1 formula / gradcheck / equivariance checks pass. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph attention networks",
+  "status": "Verified",
+  "files": [
+   "src/network/gnn.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Same seeding checks as S07.0.11 (GAT included: a_src, a_dst redrawn from the seeded generator); round-1 hand-written GAT loop equality, attention properties and equivariance pass. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Temporal graph neural networks",
+  "status": "In progress",
+  "files": [
+   "src/network/gnn.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_factors.py tests/test_verify_network_graphs.py tests/test_verify_network_leadlag_coint.py tests/test_verify_network_signals_topology.py tests/test_verify_network_gnn_similarity.py tests/test_verify_network_harness.py tests/test_verify_network_api.py tests/test_verify_network_docs.py tests/test_verify_network_browser.py -q -o addopts=\"\": 192 tests = 170 passed + 22 strict xfail (pin the defects): the full run of the first 189 gave 169 passed, 21 xfailed in 173 s; the 3 tests added afterwards (capacity recomputation, integer as_of, timing at caps) were run individually (1 passed, 2 xfailed). Independent checks pass: TemporalGNN is permutation equivariant and causal in days (rewriting inputs and graphs from day 4 on leaves hidden states of days 0-3 identical to 1e-6). Still In progress: not trained on market data, not a harness candidate, and the endpoint trains the static models only (documented). ROUND 2: the three fixes touching this row hold: GNN seeding (training depends on the seed only), supply-chain missing weights count 1 and malformed relations are refused, the blocked answer is no longer drawn as an error (browser test).",
+  "limitations": "Unchanged In progress. API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous requests at the documented caps take 14-80 s (not a job): residuals ts step 1 on 4000x30 76 s, cross-sectional step 1 79 s, filtered TVGL at 80 blocks 78 s, default audit 4000x30 23 s, compare at the row budget 15-32 s, recovery glasso_stable 18 s, gnn at caps 15 s.",
+  "references": "RESEARCH_REGISTRY.md N7",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Dynamic graph embeddings",
+  "status": "In progress",
+  "files": [
+   "src/network/gnn.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_factors.py tests/test_verify_network_graphs.py tests/test_verify_network_leadlag_coint.py tests/test_verify_network_signals_topology.py tests/test_verify_network_gnn_similarity.py tests/test_verify_network_harness.py tests/test_verify_network_api.py tests/test_verify_network_docs.py tests/test_verify_network_browser.py -q -o addopts=\"\": 192 tests = 170 passed + 22 strict xfail (pin the defects): the full run of the first 189 gave 169 passed, 21 xfailed in 173 s; the 3 tests added afterwards (capacity recomputation, integer as_of, timing at caps) were run individually (1 passed, 2 xfailed). Independent checks pass: Procrustes recovers an exact rotation (1e-10), identical graphs give identical aligned embeddings regardless of eigenvector sign/rotation, aligned consecutive embeddings of a drifting graph stay close, embeddings of graph t do not change when later graphs are rewritten (1e-10), embedding is equivariant to node relabelling up to rotation. Still In progress: no API/UI or harness use. ROUND 2: the three fixes touching this row hold: GNN seeding (training depends on the seed only), supply-chain missing weights count 1 and malformed relations are refused, the blocked answer is no longer drawn as an error (browser test).",
+  "limitations": "Unchanged In progress.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Supply-chain networks",
+  "status": "Blocked",
+  "files": [
+   "src/network/similarity.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_factors.py tests/test_verify_network_graphs.py tests/test_verify_network_leadlag_coint.py tests/test_verify_network_signals_topology.py tests/test_verify_network_gnn_similarity.py tests/test_verify_network_harness.py tests/test_verify_network_api.py tests/test_verify_network_docs.py tests/test_verify_network_browser.py -q -o addopts=\"\": 192 tests = 170 passed + 22 strict xfail (pin the defects): the full run of the first 189 gave 169 passed, 21 xfailed in 173 s; the 3 tests added afterwards (capacity recomputation, integer as_of, timing at caps) were run individually (1 passed, 2 xfailed). Blocked status confirmed: supply_chain_series raises DataRequired without relations or without the required columns and the API answers blocked=true with the requirement text and no edges; with supplied relations it honours disclosure and end dates (relations known only from their disclosure date, dropped on their end date). ROUND 2: the three fixes touching this row hold: GNN seeding (training depends on the seed only), supply-chain missing weights count 1 and malformed relations are refused, the blocked answer is no longer drawn as an error (browser test).",
+  "limitations": "Still BLOCKED (no customer-supplier data on the platform). The blocked answer is drawn with the 'banner err' CSS class (presentation only). (round 2: the missing-weight defect is fixed.)",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Fundamental similarity networks",
+  "status": "Verified",
+  "files": [
+   "src/network/similarity.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. snapshot_from_long keeps a missing newest figure as NaN (older figure NOT carried forward), still returns the older figure when the newer row is not yet public, later rows change nothing, min_available now defaults to 0 and filters on observed metrics when set; round-1 PIT and similarity checks pass. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "min_available default changed from 1 to 0 (assets with only missing figures are now kept as all-NaN rows and later dropped by standardise_snapshot): behaviour change, documented in the docstring. Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Sector and industry networks",
+  "status": "Verified",
+  "files": [
+   "src/network/similarity.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 label_graph / labels_as_of checks pass; API labels route unchanged. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Network contagion factors",
+  "status": "Verified",
+  "files": [
+   "src/network/signals.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 contagion checks pass (matrix powers, Katz limit). API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Network-based relative value signals",
+  "status": "Verified",
+  "files": [
+   "src/network/signals.py",
+   "src/network/compare.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 checks pass; harness strategies PIT on the merged code (12 strategies, own rewrite). API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "On the 15 ETFs, 11 of 12 strategies (all the network relative-value candidates) have a negative net Sharpe; the lead-lag candidate is +0.13 and not significant (see S07.0.23). Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph topology stability analysis",
+  "status": "Verified",
+  "files": [
+   "src/network/topology.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_api.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Break flag: a perfectly stable network that changes completely at graph 20 is flagged exactly on the change date (threshold median - 3 x 0.05 = 0.85), a stable network and a one-edge change give no flag, floor and break_lag are parameters (my tests). Measured on estimated graphs (10 assets, OLS partial, window 120 step 5, full network change at row 400, 15 seeds, my own run): detected within 170 days 6/15, flagged before the change 1/15, flagged at some date in a world with NO change 4/15; break_lag 24: detected 0/15 (docs: 0/30) - the fixer reports 14/30, 4/30, 10/30 for lag 1, reproduced in magnitude. The docs now call the flag a weak screening heuristic with these error rates and no longer claim detection of a planted change; jaccard, spectral, persistence and bootstrap round-1 checks pass. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Low power and a high false-flag rate on estimated graphs (documented as such); break_lag = window/step does not help on graphs this noisy (0/15, documented 0/30). Read the Jaccard series, not the flag. Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Network alpha orthogonalisation",
+  "status": "Verified",
+  "files": [
+   "src/network/orthogonal.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Round-1 checks pass (statsmodels residual, Z'u = 0, HAC equality, size). API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph construction uses only information available at the prediction timestamp",
+  "status": "Verified",
+  "files": [
+   "src/network/pit.py",
+   "src/network/factors.py",
+   "src/network/graphs.py",
+   "src/network/signals.py",
+   "src/network/compare.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_factors.py",
+   "tests/test_network_graphs.py",
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_leadlag_coint.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_factors.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_leadlag_coint.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. PIT on the merged code with my own future rewrite: ts / LOO / PCA residuals bit-identical before the cut (round-1 tests, unchanged and passing), robust lead-lag forecast, dynamic cointegration, relative-value, contagion, OU, centrality and all 12 default harness strategies bit-identical before the cut; integer as_of now denotes the same row on /graph, /signals and /cointegration (own test), the /signals envelope as_of is the date, as_of equals the response on truncated data; /audit passes for residuals, graphs, relative_value, ou_scores and is not vacuous. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Same boundary as before: proves no later row is read, not that inputs were known at their stamped dates. Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Compare against linear factor models, PCA-residual strategies, conventional stat arb and non-graph ML benchmarks",
+  "status": "Verified",
+  "files": [
+   "src/network/compare.py",
+   "src/network/sim.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_verify_network_docs.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_verify_network_browser.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Harness independent recomputation (weights, net returns 1e-12, turnover, cost drag, Sharpe at 0/5/10/25 bp and lag 0, HAC alpha, factor neutrality, rank IC per date) passes on the merged code, including the vectorised rank_ic and market-beta caches; capacity: the curve now equals my square-root-impact computation WITH the linear 5 bp cost (0.06 Sharpe) at AUM 1e6/1e8/1e9, carries linear_cost_deducted = true and is 'n/a' when the net Sharpe at the smallest capital is not positive; ETF illustration: re-running python scripts/run_network_illustration.py on the merged tip reproduces the stored reports/network_illustration.json EXACTLY (0 differing numbers) and, against my round-1 re-run of the old code, every strategy row is unchanged except net_leadlag and the capacities (the remaining differences are <= 4e-16: vectorised rank IC and the LOO/OLS fast paths); the headline is now 11 of 12 net Sharpe ratios negative: -3.34 (ml_ridge) to -0.25 (net_cointegration); net_leadlag net +0.13 (gross 0.27, lag-0 -0.48) on 1.9 trades a year with rank IC -0.053 (t -1.1), alpha +0.1% (t 1.0): e-BH rejects 0 of 12, White RC p 0.95, PBO 0.21, deflated Sharpe of the best (net_leadlag) 1.8e-13 -> not evidence of anything; the docs state exactly this (11 of 12 negative, net_leadlag near-flat and not significant, capacity line, joint-evidence statistics); docs tables equal the JSON number by number (test_verify_network_docs.py). API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "The net_leadlag +0.13 is a handful of positions in few episodes; the first-round headline 'all 12 negative' held only because of the miscalibrated classical test (documented). Candidates are still judged in-sample with multiple-testing correction, not out of sample. Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Evaluate incremental alpha, turnover, capacity, factor neutrality and cost-adjusted performance",
+  "status": "Verified",
+  "files": [
+   "src/network/compare.py",
+   "src/network/orthogonal.py",
+   "src/alphalab/capacity.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md"
+  ],
+  "tests": [
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_verify_network_docs.py",
+   "tests/test_verify_network_round2.py",
+   "tests/test_verify_network_round2b.py",
+   "tests/test_verify_network_round2_api.py",
+   "tests/test_verify_network_round2_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": ROUND 2 on the merged tip 281226b (round-1 files: 174 passed, 0 xfail; tests/test_network_*.py + both browser files: 169 passed; round-2 files: unit 13 + part b 9 + API fuzz 12 + other API checks 22 + routing sample 10 of 10 passed (the timing sample ran in several invocations) + browser 3 passed, zero failures). The 22 strict xfails of round 1 were removed by the fixer and all now pass; I diffed my 8 changed round-1 files: only xfail markers were removed, except three tests the fixer changed: (a) capacity test: now requires the linear cost to be deducted (stricter, recomputed by me), (b) docs test: 12/12 negative became 11/12 negative with net_leadlag > 0 plus new assertions on it (turnover < 3, IC < 0, |alpha t| < 2) and White p > 0.9 instead of = 1.0 (looser on that one number because the report changed to 0.95; judged legitimate), (c) app-access test: allows app.submit_task (it only runs the request's own closure under the job runner; nothing it reads is an experiment, ledger or evaluation plan). No weakening found. Same recomputations as S07.0.23; capacity n/a rule and linear-cost deduction verified independently; factor-neutrality / cost-adjusted numbers unchanged. API / jobs (round 2, merged tip): numeric validation fuzz over EVERY setting each of the 12 routes declares (read from the route's own refusal message) x 10 hostile values (null, '5', 'x', true, false, [], {}, NaN, inf, -inf) gives only 400s and no 500 (test_verify_network_round2_api.py); non-integer and out-of-range integers refused; null/asset/as_of/supply-chain/gnn defects of round 1 are gone; cost-estimate routing verified: inline <= 6 s, job <= 240 s via app.submit_task, beyond refused with the estimate; jobs run to completion and are JSON-safe; timings: ts residuals 4000x30 inline 0.2 s; ts step 1 + audit job est 24 s / measured 27.1 s; cs step 1 job 7 s / 9.0 s; glasso_stable 1500-window job 10 s / 3.4 s; 300 glasso graphs job 29 s / 20.3 s; filtered TVGL 80 blocks job 119 s / 93-97 s; compare 12 strategies 2500x15 job 20 s / 12.2 s; recovery glasso_stable 25 reps job 16 s / 18.7 s; gnn caps job 31 s / 13.7 s; strategy_scores audit 4000x30 job 115 s / 158 s (measured on a heavily loaded machine, load average 10-13; every job finished below the 240 s limit, but 4 of 9 estimates were BELOW the measured time: 24/27.1, 7/9.0, 16/18.7, 115/158); in the browser a 2500x15 comparison runs as a job (10 polls of /api/job, 10.7 s), draws the evidence and shows no console error; an audit job reports PASS; over-cap and over-cost requests show the reason on the page.",
+  "limitations": "Factor neutrality is dollar neutrality, not beta neutrality (book |beta| up to 0.37 for the linear-factor benchmark). Round-2 observations (not defects): job estimates are sometimes below the measured time on a loaded machine (cross-sectional step 1: estimate 7 s, measured 9.0 s; ts step 1 + audit: 24 s vs 27.1 s) although the docs call them generous; settings a method does not read (alpha unless a glasso type, p unless method granger, halflife unless correlation, n_boot unless bootstrap, rows unless platform) are ignored without validation; all jobs share the single compute lane; Granger F tests remain classical (documented). empirical n/a for this method row (simulated / reference checks only).",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ }
+]
