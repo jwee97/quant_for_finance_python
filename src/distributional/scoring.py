@@ -172,6 +172,21 @@ def interval_score(lower, upper, y, alpha: float) -> np.ndarray:
     return (hi - lo) + (2.0 / alpha) * np.maximum(lo - y, 0.0) + (2.0 / alpha) * np.maximum(y - hi, 0.0)
 
 
+def tw_crps_samples(samples, y, threshold: float, side: str = "lower", fair: bool = True) -> np.ndarray:
+    """Threshold-weighted CRPS of an ensemble with the chaining function ``v(x) = min(x, t)`` (``side='lower'``: only the lower tail below ``t`` matters) or ``max(x, t)`` (``'upper'``):
+    ``E|v(X) - v(y)| - 1/2 E|v(X) - v(X')|`` (Gneiting and Ranjan 2011 for the weight function ``1{x <= t}``; the chaining form of Allen 2023 is proper for any increasing ``v``). It scores a forecast ONLY on
+    what it says below (above) the threshold: a forecast that is excellent in the body and wrong in the tail is not rewarded by it. Equals the CRPS when ``t`` is beyond every draw and outcome."""
+    if side not in ("lower", "upper"):
+        raise ValueError("side must be lower or upper")
+    x = np.atleast_2d(np.asarray(samples, dtype=float))
+    y = as_vector(y, "y")
+    if x.shape[0] != len(y) or x.shape[1] < 2 or not np.isfinite(x).all() or not math.isfinite(threshold):
+        raise ValueError("samples must be a finite (m, n >= 2) array with one row per outcome, and the threshold finite")
+    if side == "lower":
+        return _fs.crps(np.minimum(x, threshold), np.minimum(y, threshold), fair=fair)
+    return _fs.crps(np.maximum(x, threshold), np.maximum(y, threshold), fair=fair)
+
+
 # ----------------------------------------------------------------------------------------------------------------------------------------------------------------- log scores
 def log_score_normal(y, mu, sigma) -> np.ndarray:
     y = as_vector(y, "y")
