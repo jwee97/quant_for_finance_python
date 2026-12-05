@@ -32,9 +32,12 @@ def _leaf_effect(y, w, e) -> float:
 
 
 class CausalForest:
-    def __init__(self, n_trees: int = 200, group_size: int = 4, min_leaf: int = 8, mtry: int | None = None, n_thresholds: int = 8, max_depth: int = 8, seed: int = 0):
+    def __init__(self, n_trees: int = 200, group_size: int = 4, min_leaf: int = 8, mtry: int | None = None, n_thresholds: int = 8, max_depth: int = 8, seed: int = 0, widen: float = 1.0):
         if n_trees < 40 or group_size < 2 or n_trees < 10 * group_size or min_leaf < 2 or n_thresholds < 2:
             raise ValueError("n_trees >= 40 and at least 10 groups of group_size >= 2 trees; min_leaf >= 2; n_thresholds >= 2")
+        if not (1.0 <= widen <= 5.0):
+            raise ValueError("widen must lie in [1, 5] (1 = the interval of the bootstrap-of-little-bags standard error)")
+        self.widen = float(widen)
         self.L = group_size
         self.G = n_trees // group_size
         self.B = self.G * group_size
@@ -146,7 +149,7 @@ class CausalForest:
             var = between - np.nan_to_num(w_term)
             floor = 0.05 * between
             var = np.where(np.isfinite(var), np.maximum(var, floor), np.nan)
-            out.update({"variance": var, "se": np.sqrt(var), "lower": tau - 1.96 * np.sqrt(var), "upper": tau + 1.96 * np.sqrt(var), "between_group_variance": between, "within_group_term": np.nan_to_num(w_term)})
+            out.update({"variance": var, "se": np.sqrt(var), "lower": tau - 1.96 * self.widen * np.sqrt(var), "upper": tau + 1.96 * self.widen * np.sqrt(var), "widen": self.widen, "between_group_variance": between, "within_group_term": np.nan_to_num(w_term)})
         return out
 
     def importance(self) -> np.ndarray:
