@@ -97,7 +97,7 @@ third-order identification are not implemented.
   variance, intensity-aware (variance from the fitted current intensity, reservation shifted by the expected impact of the forecast net flow). Parameters of the intensity model are fitted on an independent simulated
   sample. In the Poisson/no-impact limit its fill count matches the existing time-stepped simulator (test). Paired differences with standard errors on common random numbers; the intensity-aware rule
   reduced inventory and wealth variance and *lowered* mean wealth (fewer fills): a risk/return trade in a synthetic world, **not a profit claim**.
-* **Execution timing** (`execution_timing_study`): TWAP against `avoid_intensity` (smaller slices when total intensity is forecast high) and `accelerate_adverse` (larger slices before forecast sell pressure), in four
+* **Execution timing** (`execution_timing_study`): TWAP against `avoid_intensity` (smaller slices when total intensity is forecast high), `accelerate_adverse` (larger slices before forecast sell pressure) and the exact discrete Almgren-Chriss schedule as a benchmark, in four
   scenarios that separate *depletion* (impact multiplied when the book is hit faster) from *information* (flow moves the price). The TWAP arm equals `execution.implementation_shortfall` (test). Unequal slices pay a convexity
   penalty (visible in the placebo), so a rule must earn more than that. In the 1000-path study (section 8) **neither rule beat TWAP in any scenario**; relative to each other, avoiding intensity is cheaper where the
   channel is depletion and accelerating is cheaper where it is information, as the mechanisms suggest, but the gaps are small. 'Avoid toxic flow' is not a free lunch.
@@ -138,59 +138,28 @@ So the plain fit reports a branching ratio of about 0.47 for data that contain n
 | 400 | 150 | -0.007 | 0.046 | 95% [90, 97] |
 | 1600 | 150 | +0.001 | 0.021 | 96% [92, 98] |
 
-**Market making** (`market_making_study`): Avellaneda-Stoikov quotes (`market_making.as_quotes`) against Hawkes-driven flow whose orders move the mid by `iota`; policies: naive AS, AS with the unconditional flow
-  variance, intensity-aware (variance from the fitted current intensity, reservation shifted by the expected impact of the forecast net flow). Parameters of the intensity model are fitted on an independent simulated
-  sample. In the Poisson/no-impact limit its fill count matches the existing time-stepped simulator (test). Paired differences with standard errors on common random numbers; the intensity-aware rule
-  reduced inventory and wealth variance and *lowered* mean wealth (fewer fills): a risk/return trade in a synthetic world, **not a profit claim**.
-* **Execution timing** (`execution_timing_study`): TWAP against `avoid_intensity` (smaller slices when total intensity is forecast high) and `accelerate_adverse` (larger slices before forecast sell pressure), in four
-  scenarios that separate *depletion* (impact multiplied when the book is hit faster) from *information* (flow moves the price). The TWAP arm equals `execution.implementation_shortfall` (test). Unequal slices pay a convexity
-  penalty (visible in the placebo), so a rule must earn more than that. In the 1000-path study (section 8) **neither rule beat TWAP in any scenario**; relative to each other, avoiding intensity is cheaper where the
-  channel is depletion and accelerating is cheaper where it is information, as the mechanisms suggest, but the gaps are small. 'Avoid toxic flow' is not a free lunch.
-* **Adapters**: `trades_to_events` (existing tick/Lee-Ready rules, size marks), `lob_frame_to_events` (`simulate_lob`), `intensity_order_flow_table` (causal intensity joined with `ofi`, signed volume, mid change, spread, `kyle_lambda`,
-  `vpin`), `intensity_scaled_impact` (scales `engine.costs.ImpactModel`). The zero-intelligence book (constant-rate limit and market orders, book-size-driven cancellation) shows no own-type excitation for limit and market
-  orders; its fitted cross terms reflect state dependence, which a stationary Hawkes model without the book state can only express as excitation.
-
-## 7. Limitations
-
-No event-level data on the platform (all calibration Blocked); exponential kernels for forecasts and strategy studies; power-law fits are slow and `eta`/`c` weakly identified; single regime for the power law; marks independent
-of the past; the factor must be observable; the elastic-net stability step is heuristic; Wald intervals are asymptotic and invalid at the boundary; the strategy studies are stylised worlds with assumed impact and prove nothing about profit;
-the liquidity-shock and count-forecast evaluations use few origins (capped for speed).
-
-## 8. Larger precomputed studies
-
-`python scripts/run_microstructure_studies.py` (seed 2026, 648 s) writes `reports/microstructure_hawkes_studies.json`. All **synthetic**. Numbers as measured:
-
-**Spurious cross-excitation** (2 components, T = 600, one common log-Gaussian factor, sd 0.8, loadings 1.0 and 0.7; mean off-diagonal branching coefficient; LR test of "no cross-excitation" at 5%, rejection rate with Wilson 95% interval):
-
-| Data | Fitted model | Off-diagonal branching | Self-excitation | Rejections |
-|---|---|---|---|---|
-| no excitation at all (20 replications) | plain Hawkes | **0.219** (sd 0.034) | 0.237 | 20/20 [84%, 100%] |
-| | factor-adjusted, true factor observed | 0.024 (sd 0.032) | 0.012 | 2/20 = 10% [3%, 30%] |
-| | factor-adjusted, causal proxy | 0.161 (sd 0.035) | 0.172 | 20/20 [84%, 100%] |
-| | Cox benchmark vs adjusted Hawkes (mean BIC) | 1858.6 vs 1882.2 (Cox preferred) | | |
-| | homogeneous-Poisson control, plain fit | 0.043 | | 0/20 [0%, 16%] |
-| true edge 0 -> 1 of 0.30 (12 replications; true mean off-diagonal 0.15) | plain | 0.341 | | 12/12 |
-| | adjusted, oracle | 0.146 | | 12/12; adjusted Hawkes BIC 1751.8 beats Cox 1777.5 |
-| 3 components, no excitation (10) | plain / oracle / proxy | 0.168 / 0.025 / 0.137 | | 10/10, 0/10, 10/10 |
-
-So the plain fit reports a branching ratio of about 0.47 for data that contain no excitation; observing the factor removes essentially all of it; a causal proxy built from another event stream removes only about a quarter.
-
-**Parameter recovery** (univariate, true mu 0.5, alpha 0.4, beta 5, 30 replications per size): alpha bias -0.011 / -0.016 / +0.005 and RMSE 0.095 / 0.057 / 0.016 at T = 100 / 400 / 1600; Wald coverage 97% / 90% / 100%
-(Wilson intervals [83, 99], [74, 97], [89, 100]).
-
 **Market making** (300 paths, T = 40, common random numbers): mean wealth 16.88 (naive AS), 16.49 (unconditional-variance AS), 15.97 (intensity-aware); mean |inventory| 1.43 / 1.26 / 1.16. Intensity-aware minus unconditional: wealth
 -0.52 (se 0.12), mean |inventory| -0.098 (0.010), wealth variance -3.9 (1.7). The intensity-aware rule trades lower inventory risk for lower expected wealth in this synthetic world: no profit claim.
 
-**Execution timing** (1000 paths; shortfall per share, rule minus TWAP, with standard errors; TWAP shortfall about 0.11-0.18):
+**Execution timing** (1000 paths; shortfall per share, rule minus TWAP, with standard errors; TWAP shortfall 0.11-0.18, standard deviation about 1.0-1.4 per share; exact no-flow expected TWAP shortfall 0.12375):
 
-| Scenario | avoid intensity | accelerate into sell pressure |
-|---|---|---|
-| placebo (flow carries no information, no depletion) | +0.0060 (0.0019) | +0.0099 (0.0017) |
-| depletion only | +0.0010 (0.0019) | +0.0328 (0.0024) |
-| information only | +0.0055 (0.0027) | +0.0016 (0.0026) |
-| both | +0.0006 (0.0027) | +0.0245 (0.0030) |
+| Scenario | avoid intensity | accelerate into sell pressure | discrete Almgren-Chriss (lambda 3e-4, non-adaptive) |
+|---|---|---|---|
+| placebo (flow carries no information, no depletion) | +0.0060 (0.0019) | +0.0099 (0.0017) | +0.0006 (0.0022), sd 0.918 vs 0.978 |
+| depletion only | +0.0010 (0.0019) | +0.0328 (0.0024) | +0.0006 (0.0022) |
+| information only | +0.0055 (0.0027) | +0.0016 (0.0026) | +0.0018 (0.0034), sd 1.351 vs 1.443 |
+| both | +0.0006 (0.0027) | +0.0245 (0.0030) | +0.0019 (0.0034) |
 
-Positive = costlier than TWAP: no rule gained significantly in any scenario.
+Positive = costlier than TWAP: no rule gained significantly in any scenario; the discrete Almgren-Chriss schedule matches TWAP's mean cost within noise and has a 6% lower standard deviation, as risk aversion intends.
+
+**Correction after independent verification (S11 "Execution timing").** The verifier showed that `src/microstructure/execution.py` (i) overstated the expected cost of a schedule by `0.5 gamma sum n_k^2` (its formula used the
+continuous-limit permanent impact `0.5 gamma X^2`, but its own simulator, and the exact expectation, give `0.5 gamma (X^2 - sum n_k^2)`: 4.0% at N = 5 in the verifier's example) and (ii) built the schedule from the continuous
+`kappa` and `eta` rather than the discrete `kappa` and `eta~ = eta - gamma tau / 2` (a first-order error in `tau` when `gamma > 0`). Both are fixed: `expected_cost_and_variance` returns the exact value by default (the legacy value
+stays available as `expected_cost_continuous_limit` or with `exact_permanent=False`), and `almgren_chriss_schedule(..., gamma=..., discrete=True)` returns the exact discrete optimum by calling the implementation verified in
+`src/execution_sim/impact.py` (one implementation, tested against an independent linear solve). The default schedule stays the continuous approximation for backward compatibility (one verifier test pins its convergence order). **What
+changes in the studies above: nothing.** `execution_timing_study` never used either formula: it simulates the shortfall path by path with the same origin-based permanent impact, so its numbers are identical after the fix (the table was regenerated:
+the TWAP, avoid-intensity and accelerate columns reproduce to the digit). A new test checks that the simulated placebo TWAP mean equals the exact corrected cost (0.12375 per share, within four standard errors), which the
+old formula would have overstated. The earlier conclusion (no flow-timing rule beats TWAP in any scenario) is unchanged; the discrete Almgren-Chriss column is new.
 
 **Multi-seed studies** (committed in the same script): cancellation `kappa` over 8 seeds and the order-book network over 8 seeds are summarised in section 6; the per-seed values are in the JSON
 (`cancellation_multi_seed`, `order_book_network_multi_seed`), as are the size studies (`lr_test_size_under_poisson`, `time_rescaling_size_and_power`).

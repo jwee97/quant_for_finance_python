@@ -210,10 +210,6 @@ def test_module_simulator_is_exactly_the_origin_based_cost_pathwise(N):
     assert np.abs(det - want).max() < 1e-6 * want
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT M1 (medium; existing module, previously verified rows S11 'execution timing'): src/microstructure/execution.expected_cost_and_variance returns 0.5 gamma X^2 + eta sum n_k^2/tau "
-                   "but the module's OWN simulator (implementation_shortfall: price after trade k includes the permanent impact of trades 1..k, trade k+1 is sold at it) has the exact expectation "
-                   "0.5 gamma (X^2 - sum n^2) + eta sum n^2/tau = formula - (gamma/2) sum n_k^2 (verified path by path, noise removed: test_module_simulator_is_exactly_the_origin_based_cost_pathwise). "
-                   "The formula overstates the expected cost by (gamma/2) sum n^2: 253.6 on 6322 (4.0%) at N=5 with X=1e5, T=5, gamma=2.5e-7, eta=2.5e-6; it vanishes as tau -> 0 only.")
 def test_module_expected_cost_formula_equals_the_cost_of_its_own_simulator():
     X, T, sigma, gamma, eta, lam, N = 1e5, 5.0, 0.3, 2.5e-7, 2.5e-6, 1e-6, 5
     sch = me.almgren_chriss_schedule(X, T, N, sigma, eta, lam)

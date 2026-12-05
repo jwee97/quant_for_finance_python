@@ -513,14 +513,15 @@ def market_making_study(n_paths: int = 100, T: float = 40.0, dt: float = 0.1, ga
 
 
 def execution_timing_study(n_paths: int = 150, T: float = 20.0, n_slices: int = 20, shares: float = 100.0, eta: float = 0.02, gamma_perm: float = 0.0005, seed: int = 0, fit_T: float = 300.0,
-                           world: FlowWorld | None = None, sensitivity: float = 1.0, lo: float = 0.25, hi: float = 4.0, depletion: float = 1.0) -> dict:
+                           world: FlowWorld | None = None, sensitivity: float = 1.0, lo: float = 0.25, hi: float = 4.0, depletion: float = 1.0, risk_aversion: float = 3e-4) -> dict:
     """Sell ``shares`` over ``n_slices`` equal slices of ``[0, T]`` and compare, on common random numbers, three rules that decide the size of each slice from the fitted Hawkes forecast made at the slice
     start (events strictly before it):
 
     * ``twap``: equal slices;
     * ``avoid_intensity``: size proportional to ``clip((lambda_bar_total / lambda_hat_total)^s, lo, hi)`` -- trade less while the *total* market-order intensity is forecast to be high (low predicted
       toxic/competing flow), more when it is calm;
-    * ``accelerate_adverse``: size proportional to ``clip((lambda_hat_sell / lambda_bar_sell)^s, lo, hi)`` -- trade MORE ahead of forecast sell pressure (the opposite reaction).
+    * ``accelerate_adverse``: size proportional to ``clip((lambda_hat_sell / lambda_bar_sell)^s, lo, hi)`` -- trade MORE ahead of forecast sell pressure (the opposite reaction);
+    * ``ac_discrete``: the exact discrete-time Almgren-Chriss schedule (``eta~ = eta - gamma tau / 2``, discrete ``kappa``; non-adaptive, risk aversion ``risk_aversion``) as a benchmark that does not use the flow forecast.
 
     The last slice always completes the order.  **Two channels** make intensity matter in the synthetic world and the study isolates them in four scenarios: *depletion* (the temporary impact of our
     slice is multiplied by ``1 + depletion * max(realised total intensity / mean - 1, 0)`` -- a hit book costs more) and *information* (every market order moves the mid by ``iota`` in its direction, so
@@ -535,7 +536,10 @@ def execution_timing_study(n_paths: int = 150, T: float = 20.0, n_slices: int = 
     grid = np.arange(n_slices) * tau
     Wy, w1 = expected_counts_operator(p_hat, tau, np.ones(2), p_hat.mu[0], 0)
     scenarios = {"placebo": (0.0, 0.0), "depletion_only": (0.0, depletion), "information_only": (w.iota, 0.0), "both": (w.iota, depletion)}
-    policies = ("twap", "avoid_intensity", "accelerate_adverse")
+    policies = ("twap", "avoid_intensity", "accelerate_adverse", "ac_discrete")
+    from .execution import almgren_chriss_schedule
+
+    ac_trades = almgren_chriss_schedule(shares, T, n_slices, w.sigma, eta, risk_aversion, gamma=gamma_perm, discrete=True)["trade"].to_numpy()[1:]
     res = {}
     for label, (iota, dep) in scenarios.items():
         sf = {k: np.zeros(n_paths) for k in policies}
@@ -556,6 +560,8 @@ def execution_timing_study(n_paths: int = 150, T: float = 20.0, n_slices: int = 
                         x = remaining
                     elif name == "twap":
                         x = remaining / (n_slices - s)
+                    elif name == "ac_discrete":
+                        x = min(remaining, float(ac_trades[s]))
                     elif name == "avoid_intensity":
                         x = min(remaining, float(np.clip((lam_bar.sum() / max(f_tot[s], 1e-9)) ** sensitivity, lo, hi)) * remaining / (n_slices - s))
                     else:
@@ -566,12 +572,13 @@ def execution_timing_study(n_paths: int = 150, T: float = 20.0, n_slices: int = 
                     S = S + w.sigma * math.sqrt(tau) * zz[s] + iota * (n_b[s] - n_s[s]) - gamma_perm * x
                 sf[name][r] = (shares * w.s0 - proceeds) / shares
         entry = {k: {"mean_shortfall": float(v.mean()), "sd": float(v.std(ddof=1))} for k, v in sf.items()}
-        for k in ("avoid_intensity", "accelerate_adverse"):
+        for k in ("avoid_intensity", "accelerate_adverse", "ac_discrete"):
             d = sf[k] - sf["twap"]
             entry[k]["minus_twap"] = {"mean": float(d.mean()), "se": float(d.std(ddof=1) / math.sqrt(n_paths)), "share_paths_cheaper": float((d < 0).mean())}
         entry["iota"], entry["depletion"] = iota, dep
         res[label] = entry
-    return {"label": "simulated", "n_paths": n_paths, "n_slices": n_slices, "T": T, "shares": shares, "design": {"eta": eta, "gamma_perm": gamma_perm, "sensitivity": sensitivity, "clip": [lo, hi], "iota": w.iota, "depletion": depletion},
+    return {"label": "simulated", "n_paths": n_paths, "n_slices": n_slices, "T": T, "shares": shares, "design": {"eta": eta, "gamma_perm": gamma_perm, "sensitivity": sensitivity, "clip": [lo, hi], "iota": w.iota, "depletion": depletion, "risk_aversion": risk_aversion},
+            "exact_twap_expected_shortfall_without_flow": (0.5 * gamma_perm * (shares ** 2 - shares ** 2 / n_slices) + eta * shares ** 2 / T) / shares,
             "fitted_branching_ratio": float(spectral_radius(branching_matrix(p_hat))), "scenarios": res,
             "notes": ["shortfall = (shares * arrival mid - proceeds) / shares: positive is a cost; lower is better; negative differences favour the rule over TWAP",
                       "unequal slices pay a convexity penalty on the temporary impact (the placebo shows it), so a rule must earn more than that",

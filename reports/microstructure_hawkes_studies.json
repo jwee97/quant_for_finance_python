@@ -1,7 +1,7 @@
 {
- "command": "python scripts/run_microstructure_studies.py --only spurious",
+ "command": "python scripts/run_microstructure_studies.py --only strategies",
  "seed": 2026,
- "seconds": 1703.3,
+ "seconds": 1716.9,
  "studies": {
   "spurious_no_excitation": {
    "label": "simulated",
@@ -610,8 +610,10 @@
      4.0
     ],
     "iota": 0.15,
-    "depletion": 1.0
+    "depletion": 1.0,
+    "risk_aversion": 0.0003
    },
+   "exact_twap_expected_shortfall_without_flow": 0.12375,
    "fitted_branching_ratio": 0.5772978981006798,
    "scenarios": {
     "placebo": {
@@ -635,6 +637,15 @@
        "mean": 0.009888950955064027,
        "se": 0.0017073541547147492,
        "share_paths_cheaper": 0.418
+      }
+     },
+     "ac_discrete": {
+      "mean_shortfall": 0.14600191067024337,
+      "sd": 0.9181699646581017,
+      "minus_twap": {
+       "mean": 0.0005540793142459359,
+       "se": 0.0022246203130525705,
+       "share_paths_cheaper": 0.504
       }
      },
      "iota": 0.0,
@@ -663,6 +674,15 @@
        "share_paths_cheaper": 0.312
       }
      },
+     "ac_discrete": {
+      "mean_shortfall": 0.1844081506833467,
+      "sd": 0.9184327348810695,
+      "minus_twap": {
+       "mean": 0.0006207168030186405,
+       "se": 0.0022287135163444344,
+       "share_paths_cheaper": 0.508
+      }
+     },
      "iota": 0.0,
      "depletion": 1.0
     },
@@ -689,6 +709,15 @@
        "share_paths_cheaper": 0.494
       }
      },
+     "ac_discrete": {
+      "mean_shortfall": 0.11040629754391679,
+      "sd": 1.3505565575086653,
+      "minus_twap": {
+       "mean": 0.00183596618791946,
+       "se": 0.003396994827327905,
+       "share_paths_cheaper": 0.5
+      }
+     },
      "iota": 0.15,
      "depletion": 0.0
     },
@@ -713,6 +742,15 @@
        "mean": 0.024513157486578546,
        "se": 0.0029606413044067094,
        "share_paths_cheaper": 0.405
+      }
+     },
+     "ac_discrete": {
+      "mean_shortfall": 0.1488125375570202,
+      "sd": 1.349120063801622,
+      "minus_twap": {
+       "mean": 0.001902603676692925,
+       "se": 0.003407219160677429,
+       "share_paths_cheaper": 0.498
       }
      },
      "iota": 0.15,
