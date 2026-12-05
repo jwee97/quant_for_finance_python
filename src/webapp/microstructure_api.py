@@ -93,6 +93,8 @@ def _int(body: dict, key: str, default, lo: int, hi: int) -> int:
 
 def _arr(body, key, default=None, n=None, lo=None, hi=None, positive=False):
     v = body.get(key, default)
+    if v is None and key in body:
+        raise ApiError(f"{key} must not be null: leave it out to use the default")
     if v is None:
         return None
     if _is_number(v):
@@ -180,7 +182,7 @@ class MicrostructureApi:
             raise ApiError("kernel must be exp or power")
         mu = _arr(sc, "mu", [0.5] * D, D, 1e-6, 1e4, positive=True)
         al = _arr(sc, "alpha", None, None, 0.0, 50.0)
-        al = np.diag(np.full(D, 0.4)) if al is None else al.reshape(D, D) if al.size == D * D else np.full((D, D), float(al)) if al.size == 1 else None
+        al = np.diag(np.full(D, 0.4)) if al is None else al.reshape(D, D) if al.size == D * D else np.full((D, D), float(al.ravel()[0])) if al.size == 1 else None
         if al is None:
             raise ApiError("alpha must be a D x D matrix (or a scalar)")
         kw = {}

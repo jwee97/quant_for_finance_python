@@ -282,8 +282,6 @@ def test_the_stored_studies_report_is_consistent_with_the_numbers_the_docs_quote
     assert [r["T"] for r in rec] == [100.0, 400.0, 1600.0] and all(r["n_rep"] >= 140 for r in rec)
 
 
-@pytest.mark.xfail(strict=True, reason="API-15 (regression introduced by the fix): the documented scalar alpha (any single number, e.g. 0.3, 0, 1 or [[1]]) now crashes with TypeError 'only 0-dimensional arrays can be converted to Python scalars' "
-                                       "(HTTP 500): _arr wraps a number into a 1-element list and the scalar branch calls float() on a 1-d array (NumPy >= 2). Matrices, as the UI sends them, are unaffected.")
 @pytest.mark.parametrize("alpha", [0.3, 0, [[0.3]]])
 def test_the_documented_scalar_alpha_is_accepted_or_refused_never_a_500(app, alpha):
     try:
@@ -293,6 +291,5 @@ def test_the_documented_scalar_alpha_is_accepted_or_refused_never_a_500(app, alp
         pass
 
 
-@pytest.mark.xfail(strict=True, reason="API-16: mu = null passes _arr as None and reaches HawkesParams.simple with a 4-element alpha -> ValueError (HTTP 500) when D = 2")
 def test_null_mu_is_an_apierror(app):
     refused(app, "simulate", {"scenario": {**HAWKES, "mu": None}})

@@ -1,0 +1,25 @@
+[
+ {
+  "section": "S11",
+  "match": "^Event simulation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/microstructure/hawkes.py, src/microstructure/hawkes_sim.py, src/microstructure/hawkes_diag.py, src/microstructure/hawkes_apps.py, src/webapp/microstructure_api.py, src/webapp/static/microstructure.js, docs/hawkes_microstructure.md, scripts/run_microstructure_studies.py, reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_hawkes.py, tests/test_hawkes_apps.py, tests/test_microstructure_api.py, tests/test_webapp_microstructure_browser.py, tests/test_verify_hawkes_likelihood.py, tests/test_verify_hawkes_simulation.py, tests/test_verify_hawkes_estimation.py, tests/test_verify_hawkes_apps.py, tests/test_verify_hawkes_api.py, tests/test_verify_hawkes_browser.py, tests/test_verify_hawkes_round2.py"
+  ],
+  "evidence": "verifier round 2 found API-15 (scalar alpha TypeError); lead fixed it in src/webapp/microstructure_api.py (float(al.ravel()[0])) and null mu now 400; pytest tests/test_verify_hawkes_round2.py tests/test_microstructure_api.py: 55 passed, 1 xfailed (API-14, theory_mean_intensity for slowly alternating regimes is the fast-switching value, pinned). Not re-verified independently.",
+  "limitations": "API-14: reported theory_mean_intensity for alternating-regime scenarios is the occupancy-weighted (fast-switching) value, 11% low for slow switching; docstring claim is backwards. Awaiting independent re-verification.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
