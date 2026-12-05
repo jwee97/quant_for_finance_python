@@ -41,3 +41,9 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 039,12,0,315,0,0,0,61,tests/test_scenarios_report.py,tests/test_signal_transform_exact.py
 040,12,0,449,0,0,0,427,tests/test_signalbook.py,tests/test_systematic_exact.py
 041,12,0,170,0,0,0,65,tests/test_trackers.py,tests/test_var_cvar_exact.py
+042,12,0,214,0,0,0,227,tests/test_vendor_libs.py,tests/test_verify_mathlib_infotheory.py
+043,12,0,292,0,0,0,159,tests/test_verify_mathlib_round2.py,tests/test_verify_network_signals_topology.py
+044,12,0,934,0,0,0,150,tests/test_verify_regimes_api.py,tests/test_walk_forward_exact.py
+045,12,1,205,1,0,0,275,tests/test_webapp.py,tests/test_webapp_datalayer_browser.py
+046,12,0,173,0,0,0,268,tests/test_webapp_finzdata.py,tests/test_webapp_mathlib_browser.py
+047,12,1,63,2,0,2,141,tests/test_webapp_microstructure_browser.py,tests/test_webapp_models_browser.py

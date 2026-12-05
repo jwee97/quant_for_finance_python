@@ -1,0 +1,34 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 30%]
+........................................................................ [ 38%]
+........................................................................ [ 46%]
+........................................................................ [ 53%]
+........................................................................ [ 61%]
+........................................................................ [ 69%]
+........................................................................ [ 77%]
+........................................................................ [ 84%]
+........................................................................ [ 92%]
+......................................................................   [100%]
+=============================== warnings summary ===============================
+tests/test_verify_regimes_hmm.py::test_fit_on_constant_and_tiny_inputs_fails_cleanly_or_returns_finite
+tests/test_verify_regimes_hmm.py::test_fit_on_constant_and_tiny_inputs_fails_cleanly_or_returns_finite
+tests/test_verify_regimes_hmm.py::test_fit_on_constant_and_tiny_inputs_fails_cleanly_or_returns_finite
+tests/test_verify_regimes_hmm.py::test_fit_on_constant_and_tiny_inputs_fails_cleanly_or_returns_finite
+  /usr/local/lib/python3.11/dist-packages/sklearn/base.py:1403: ConvergenceWarning: Number of distinct clusters (1) found smaller than n_clusters (2). Possibly due to duplicate points in X.
+    return fit_method(estimator, *args, **kwargs)
+
+tests/test_verify_regimes_hmm.py::test_geometric_censored_mle_is_closed_form_and_weibull_mle_is_at_least_as_good_as_a_grid
+  /home/user/quant_for_finance_python/tests/test_verify_regimes_hmm.py:425: RuntimeWarning: divide by zero encountered in log
+    return np.where(ev, np.log(np.maximum(S(d - 1) - S(d), 1e-300)), np.log(S(d - 1))).sum()
+
+tests/test_verify_regimes_round2.py::test_student_t_run_length_rows_stay_normalised_for_huge_outliers[1e+200]
+  /home/user/quant_for_finance_python/src/models/regime_bayes.py:269: RuntimeWarning: overflow encountered in square
+    z = (x - self.mu) ** 2 / (nu * scale2)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+934 passed, 6 warnings in 148.41s (0:02:28)

@@ -1,0 +1,151 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 22%]
+................................................................x....... [ 45%]
+..x.......x................x......x.................x..........xxxxxxxxx [ 68%]
+xx...x.....x.....x...x.........x........................................ [ 91%]
+..........................                                               [100%]
+=============================== warnings summary ===============================
+tests/test_verify_mathlib_round2.py::test_dependence_test_with_multivariate_inputs_a_constant_series_and_the_new_size_limits
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_function_base_impl.py:3023: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+tests/test_verify_mathlib_round2.py::test_dependence_test_with_multivariate_inputs_a_constant_series_and_the_new_size_limits
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_function_base_impl.py:3024: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[None, :]
+
+tests/test_verify_network_api.py: 12 warnings
+  /usr/local/lib/python3.11/dist-packages/numpy/_core/_methods.py:49: RuntimeWarning: overflow encountered in reduce
+    return umr_sum(a, axis, dtype, out, keepdims, initial, where)
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[residuals]
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[graph]
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[dynamic]
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[leadlag]
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[cointegration]
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[signals]
+  /usr/local/lib/python3.11/dist-packages/numpy/_core/fromnumeric.py:83: RuntimeWarning: overflow encountered in reduce
+    return ufunc.reduce(obj, axis, dtype, out, **passkwargs)
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[residuals]
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_function_base_impl.py:576: RuntimeWarning: Mean of empty slice
+    avg = a.mean(axis, **keepdims_kw)
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[residuals]
+  /usr/local/lib/python3.11/dist-packages/numpy/_core/_methods.py:134: RuntimeWarning: invalid value encountered in divide
+    ret = um.true_divide(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[residuals]
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_function_base_impl.py:3015: RuntimeWarning: Degrees of freedom <= 0 for slice
+    c = cov(x, y, rowvar, dtype=dtype)
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[residuals]
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_function_base_impl.py:2888: RuntimeWarning: divide by zero encountered in divide
+    c *= np.true_divide(1, fact)
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[residuals]
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_function_base_impl.py:2888: RuntimeWarning: invalid value encountered in multiply
+    c *= np.true_divide(1, fact)
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[residuals]
+  /home/user/quant_for_finance_python/src/webapp/network_api.py:325: RuntimeWarning: Mean of empty slice
+    cr = np.nanmean(np.abs(np.corrcoef(r.dropna().to_numpy(), rowvar=False)[off]))
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -2.131e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -2.347e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.307e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: 2.224e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: 1.739e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: 2.965e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: 1.357e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -2.631e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.754e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -3.715e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.531e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -2.180e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.066e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -2.793e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.572e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -3.424e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -2.966e-04
+    warnings.warn(
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /home/user/quant_for_finance_python/src/network/orthogonal.py:93: RuntimeWarning: invalid value encountered in divide
+    t = coef / se
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /home/user/quant_for_finance_python/src/stats/inference.py:167: RuntimeWarning: invalid value encountered in scalar divide
+    sr = mu / sd
+
+tests/test_verify_network_api.py::test_garbage_bodies_never_cause_a_server_error_only_a_validation_error[compare]
+  /home/user/quant_for_finance_python/src/stats/inference.py:111: RuntimeWarning: invalid value encountered in scalar divide
+    sr = mu / sd
+
+tests/test_verify_network_harness.py::test_candidates_are_judged_on_data_the_selection_did_not_see_is_NOT_the_design_and_the_harness_says_so
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.048e-04
+    warnings.warn(
+
+tests/test_verify_network_harness.py::test_candidates_are_judged_on_data_the_selection_did_not_see_is_NOT_the_design_and_the_harness_says_so
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: -1.045e-04
+    warnings.warn(
+
+tests/test_verify_network_harness.py::test_null_world_the_evidence_block_does_not_reject_and_a_planted_alpha_candidate_is_found
+  /usr/local/lib/python3.11/dist-packages/sklearn/covariance/_graph_lasso.py:197: ConvergenceWarning: graphical_lasso: did not converge after 500 iteration: dual gap: 2.923e-04
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+292 passed, 22 xfailed, 52 warnings in 156.94s (0:02:36)
