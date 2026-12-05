@@ -255,7 +255,7 @@ def energy_score(samples, y, fair: bool = True, weights=None) -> np.ndarray:
 
 def variogram_score(samples, y, p: float = 0.5, fair: bool = True) -> np.ndarray:
     """Variogram score of order ``p`` (Scheuerer and Hamill 2015): ``sum_{i<j} (|y_i - y_j|^p - mean_k |x_{k,i} - x_{k,j}|^p)^2``, sensitive to the dependence between the coordinates, which the
-    energy score barely sees. Proper for the class of forecasts with finite moments of order ``2p``; ``fair`` subtracts the sampling variance term so it does not depend on the number of draws."""
+    energy score barely sees. Proper (not strictly proper, and blind to a constant bias, per the literature) for forecasts with finite moments of order ``2p``; ``fair`` subtracts the sampling variance term so it does not depend on the number of draws."""
     x, y = _samples3(samples, y)
     if not 0.0 < p <= 2.0:
         raise ValueError("p must be in (0, 2]")

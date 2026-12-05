@@ -200,6 +200,17 @@ class DistributionalApi:
         r = _vec(body, "returns", 600, pl.MAX_ROWS)
         return r, "user_file", f"your {len(r)} returns (taken as daily log returns)", None, None
 
+    def _check_source(self, body: dict) -> None:
+        """Cheap validation of the data source BEFORE the cost estimate, so that a bad ticker or a malformed list is a 400 at once and not an error inside a background job."""
+        src = _choice(body, "source", SOURCES, "simulated")
+        if src == "platform":
+            tickers = list(self.app.builder.default_bundle().prices.columns)
+            t = body.get("ticker", tickers[0])
+            if not isinstance(t, str) or t not in tickers:
+                raise ApiError(f"ticker must be one of {tickers}")
+        elif src == "user":
+            _vec(body, "returns", 600, pl.MAX_ROWS)
+
     @staticmethod
     def _env(kind: str, data: dict, part: str, notes=None, warnings=None, as_of=None) -> dict:
         body = dict(data)
@@ -325,6 +336,7 @@ class DistributionalApi:
                 "refit_every": _num(body, "refit_every", 25, 1, 500, integer=True), "stride": _num(body, "stride", None, 1, 250, integer=True), "seed": _num(body, "seed", 0, 0, 10 ** 6, integer=True)}
 
     def _est_walkforward(self, body):
+        self._check_source(body)
         a = self._wf_args(body)
         n = {"simulated": _num(body, "n_obs", 2400, 600, pl.MAX_ROWS, integer=True), "platform": _num(body, "rows", 2400, 600, pl.MAX_ROWS, integer=True), "user": _nlist(body, "returns", 1000)}[_choice(body, "source", SOURCES, "simulated")]
         _num(body, "nu", 6.0, 2.5, 60.0)
@@ -394,7 +406,7 @@ class DistributionalApi:
             desc, part, shift = f"your {len(y)} outcomes and point forecasts", "user_file", None
         res, series = {}, {}
         n = len(y)
-        step = max(1, n // 800)
+        step = max(1, math.ceil(n / 800))
         roll = 100
         for m in methods:
             r = cf.online_conformal(y, mid, alpha, m, "abs", window=window, min_calibration=min_cal, delay=delay, gamma=gamma, decay=decay)
@@ -454,7 +466,7 @@ class DistributionalApi:
 
     # ------------------------------------------------------------------------------------------------------------------------------------------------------ tail
     def _est_tail(self, body):
-        _choice(body, "source", SOURCES, "simulated")
+        self._check_source(body)
         return 0.5 + 2e-4 * _num(body, "n_train", 4000, 500, 20000, integer=True)
 
     def _run_tail(self, body):
@@ -504,7 +516,7 @@ class DistributionalApi:
 
     # ------------------------------------------------------------------------------------------------------------------------------------------------------ joint
     def _est_joint(self, body):
-        _choice(body, "source", SOURCES, "simulated")
+        self._check_source(body)
         return 0.6 + _num(body, "n_origins", 16, 4, jt.MAX_ORIGINS, integer=True) * (0.02 + 0.00004 * _num(body, "n_paths", 1500, 200, 8000, integer=True)) + 0.7 * math.ceil(_num(body, "n_origins", 16, 4, jt.MAX_ORIGINS, integer=True) / _num(body, "refit_every", 8, 1, 60, integer=True))
 
     def _run_joint(self, body):
@@ -533,7 +545,14 @@ class DistributionalApi:
 
     # ------------------------------------------------------------------------------------------------------------------------------------------------------ multivariate
     def _est_multivariate(self, body):
-        _choice(body, "source", SOURCES, "simulated")
+        src = _choice(body, "source", SOURCES, "simulated")
+        if src == "platform":
+            cols = list(self.app.builder.default_bundle().prices.columns)
+            tk = body.get("tickers", cols[:10])
+            if not isinstance(tk, list) or not 3 <= len(tk) <= 15 or not all(isinstance(t, str) and t in cols for t in tk) or len(set(tk)) != len(tk):
+                raise ApiError(f"tickers must be 3 to 15 distinct names from {cols}")
+        elif src == "user":
+            _matrix(body, "returns", (60, 6000), (3, 15))
         d = _num(body, "dimension", 10, 3, 30, integer=True)
         mo = _num(body, "max_origins", 300, 50, 600, integer=True)
         return 0.4 + mo * (0.0015 + 4e-5 * d * d) * 3.0
@@ -650,6 +669,7 @@ class DistributionalApi:
 
     # ------------------------------------------------------------------------------------------------------------------------------------------------------ audit
     def _est_audit(self, body):
+        self._check_source(body)
         a = self._wf_args(body)
         n = {"simulated": _num(body, "n_obs", 2000, 600, 4000, integer=True), "platform": _num(body, "rows", 2000, 600, 4000, integer=True), "user": _nlist(body, "returns", 1000)}[_choice(body, "source", SOURCES, "simulated")]
         _num(body, "cut", None, 300, 7000, integer=True)

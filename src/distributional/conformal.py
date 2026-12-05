@@ -11,7 +11,7 @@ Time series are not exchangeable, so the guarantee does not hold and the module 
 ``method='weighted'``                    the same with weights ``rho^age`` (non-exchangeable conformal prediction, Barber, Candes, Ramdas and Tibshirani 2023: its coverage gap is bounded by the total variation between
                                          recent and old scores' distributions, which is not known; the decay trades bias against variance).
 ``method='aci'``                         adaptive conformal inference (Gibbs and Candes 2021): ``alpha_{t+1} = alpha_t + gamma (alpha - err_t)``. For ANY sequence of outcomes the long-run average error obeys
-                                         ``|mean(err) - alpha| <= (max(alpha_1, 1 - alpha_1) + gamma) / (gamma T)`` (their Proposition 4.1) provided the interval is the whole line when ``alpha_t <= 0`` and empty when
+                                         ``|mean(err) - alpha| <= (max(alpha_1, 1 - alpha_1) + gamma) / (gamma T)`` (the proposition number is not verified; the bound is checked numerically here) provided the interval is the whole line when ``alpha_t <= 0`` and empty when
                                          ``alpha_t >= 1``, as implemented here. That is a guarantee about the AVERAGE over time: coverage during a particular regime, or conditional on the features, is not guaranteed
                                          and the tests show it failing for a stretch after a shift. The bound is checked numerically on adversarial sequences.
 

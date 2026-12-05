@@ -46,7 +46,7 @@ def test_catalog_lists_models_worlds_limits_and_references(app):
     c = _safe(app.extra_get[P + "catalog"]({}))
     assert {"linear_qr", "quantile_gbm", "dboost_normal", "mdn", "pnn_t", "bayes_linear", "cde_kde"} <= {m["id"] for m in c["models"]}
     assert {w["id"] for w in c["worlds"]} == {"hetero", "student", "bimodal", "regime", "noise"}
-    assert c["limits"]["rows"] == 8000 and "NGBoost is not installed" in " ".join(m["label"] for m in c["models"]) and any("SYNTHETIC" in n for n in c["notes"])
+    assert c["limits"]["rows"] == 8000 and "NGBoost not installed" in " ".join(m["label"] for m in c["models"]) and any("SYNTHETIC" in n for n in c["notes"])
 
 
 def test_score_simulated_oracle_is_calibrated_and_a_narrow_forecast_is_caught(app):
