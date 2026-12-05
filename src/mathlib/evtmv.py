@@ -111,6 +111,22 @@ def chi_chibar(u, v, q: float = 0.95, upper: bool = True) -> dict:
     return {"chi": float(2 - np.log(c) / np.log(q)), "chibar": float(2 * np.log(1 - q) / np.log(s) - 1), "q": q, "joint_exceedances": int(round(s * len(U)))}
 
 
+def _convex_minorant(t, a) -> np.ndarray:
+    """Greatest convex minorant of the points (t, a) (t increasing): the lower convex hull by the monotone-chain scan, evaluated back on ``t`` by linear interpolation. It never exceeds ``a`` and is convex."""
+    t, a = np.asarray(t, float), np.asarray(a, float)
+    order = np.argsort(t)
+    hull = []
+    for i in order:
+        while len(hull) >= 2:
+            (t1, a1), (t2, a2) = (t[hull[-2]], a[hull[-2]]), (t[hull[-1]], a[hull[-1]])
+            if (a2 - a1) * (t[i] - t1) >= (a[i] - a1) * (t2 - t1):                   # the middle point lies on or above the chord: not on the lower hull
+                hull.pop()
+            else:
+                break
+        hull.append(i)
+    return np.interp(t, t[hull], a[hull])
+
+
 def pickands_function(u, v, t_grid=None, method: str = "cfg") -> dict:
     """Pickands dependence function estimated from rank pseudo-observations (see the module notes). ``method`` is 'cfg' (Capera-Fougeres-Genest) or 'pickands' (the exponential-rate form); the result is the estimate on the grid
     with the endpoint constraints A(0) = A(1) = 1 imposed and the convex minorant enforced so that max(t, 1-t) <= A <= 1."""
@@ -126,6 +142,7 @@ def pickands_function(u, v, t_grid=None, method: str = "cfg") -> dict:
     if method not in ("cfg", "pickands"):
         raise ValueError("method must be 'cfg' or 'pickands'")
     A = np.clip(A, np.maximum(t, 1 - t), 1.0)
+    A = np.clip(_convex_minorant(t, A), np.maximum(t, 1 - t), 1.0)
     return {"t": t, "A": A, "lambda_upper": float(2 * (1 - np.interp(0.5, t, A))), "extremal_coefficient": float(2 * np.interp(0.5, t, A)), "method": method}
 
 

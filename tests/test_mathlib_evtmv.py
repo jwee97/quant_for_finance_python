@@ -93,3 +93,17 @@ def test_conditional_extremes_distinguishes_asymptotic_dependence_from_independe
         ev.fit_conditional_extremes(C[:100, 0], C[:100, 1])
     with pytest.raises(ValueError):
         ev.gumbel_copula_sample(0.5, 10)
+
+
+def test_the_pickands_estimate_is_convex_between_the_bounds_and_the_convex_minorant_is_the_greatest_one():
+    C = ev.gumbel_copula_sample(1.5, 3000, 7)
+    t = np.linspace(0, 1, 101)
+    for method in ("cfg", "pickands"):
+        A = ev.pickands_function(C[:, 0], C[:, 1], t, method)["A"]
+        assert np.all(np.diff(A, 2) >= -1e-10) and np.all(A >= np.maximum(t, 1 - t) - 1e-12) and np.all(A <= 1 + 1e-12) and A[0] == 1.0 and A[-1] == 1.0
+    a = np.array([1.0, 0.9, 0.95, 0.7, 0.9, 0.85, 1.0])                                           # a non-convex sequence
+    tt = np.linspace(0, 1, 7)
+    m = ev._convex_minorant(tt, a)
+    assert np.all(m <= a + 1e-12) and np.all(np.diff(m, 2) >= -1e-12)
+    assert np.allclose(m, [1.0, 0.9, 0.8, 0.7, 0.775, 0.85, 1.0])                                  # the lower convex hull worked out by hand
+    assert np.allclose(ev._convex_minorant(tt, np.maximum(tt, 1 - tt)), np.maximum(tt, 1 - tt))      # a convex input is unchanged

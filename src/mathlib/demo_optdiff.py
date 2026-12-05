@@ -95,7 +95,7 @@ def riemannian(p):
 @method("optimisation", "spd", "SPD manifold: Frechet mean of covariance matrices", "The affine-invariant Frechet mean of several covariance matrices by Riemannian gradient descent, against the platform's cov_spd.frechet_mean, with the arithmetic mean for contrast and the congruence invariance of the distance.",
         [integer("dim", "Dimension", 4, 2, 8), integer("k", "Number of matrices", 5, 2, 12), num("spread", "Dispersion of the matrices (log scale)", 0.5, 0.05, 1.5), integer("seed", "Seed", 0, 0, 10 ** 6)],
         [SYN, "The Frechet mean minimises the weighted sum of squared affine-invariant distances; it is the geometric mean (it equals exp of the mean of the logs when the matrices commute) and, unlike the arithmetic mean, is invariant to a change of basis A -> B A B' and has determinant equal to the geometric mean of the determinants.",
-         "Gradient descent with unit steps converges for matrices not too far apart in the metric; very dispersed sets would need damping (the existing implementation has the same limitation)."], ["pennec2006", "absil2008"], "S17.7.12")
+         "The mean is found by a Riemannian Newton iteration (closed-form Hessian of the squared-distance objective, Armijo backtracking, started at the log-Euclidean mean): quadratic convergence, and the result reports a converged flag and the Karcher residual. The platform's existing cov_spd.frechet_mean uses unit steps without damping and does not converge (converged = False) on the more dispersed sets of this range; the page then says so and does not compare with it (the Karcher condition is the check)."], ["pennec2006", "absil2008"], "S17.7.12")
 def spd(p):
     r = np.random.default_rng(p["seed"])
     d = p["dim"]
@@ -111,9 +111,13 @@ def spd(p):
     B = r.standard_normal((d, d)) + 2 * np.eye(d)
     inv_err = abs(cov_spd.airm_distance(B @ mats[0] @ B.T, B @ mats[1] @ B.T) - cov_spd.airm_distance(mats[0], mats[1]))
     logdet_gap = abs(np.linalg.slogdet(mine["mean"])[1] - np.mean([np.linalg.slogdet(M)[1] for M in mats]))
-    return {"summary": [{"label": "Iterations", "value": mine["iterations"]}, {"label": "Sum of squared distances at the Frechet mean", "value": mine["objective"]},
+    checks = [check("Karcher condition at the Frechet mean: norm of the mean of log(X^-1/2 A X^-1/2) (zero at the mean)", 0.0, float(mine["karcher_residual"]), 1e-9)]
+    if ref["converged"]:
+        checks.append(check("Frechet mean against cov_spd.frechet_mean (largest entry difference)", 0.0, float(np.max(np.abs(mine["mean"] - ref["mean"]))), 1e-8 * max(1.0, float(np.max(np.abs(ref["mean"]))))))
+    checks += [check("Congruence invariance of the distance", 0.0, float(inv_err), 1e-8 * max(1.0, cov_spd.airm_distance(mats[0], mats[1]))),
+               check("det of the Frechet mean = geometric mean of the determinants (log scale)", 0.0, float(logdet_gap), 1e-6)]
+    notes = [] if ref["converged"] else ["cov_spd.frechet_mean did not converge on this set (unit steps without damping, 200 iterations, gradient norm %.3g): it is not used as a reference here." % ref["gradient_norm"]]
+    return {"summary": [{"label": "Iterations", "value": mine["iterations"]}, {"label": "Converged", "value": str(mine["converged"])}, {"label": "Karcher residual", "value": mine["karcher_residual"]}, {"label": "cov_spd.frechet_mean converged", "value": str(ref["converged"])}, {"label": "Sum of squared distances at the Frechet mean", "value": mine["objective"]},
                         {"label": "Sum of squared distances at the arithmetic mean", "value": float(sum(cov_spd.airm_distance(arith, M) ** 2 for M in mats) / len(mats))}, {"label": "log det of the Frechet mean minus mean of the log dets", "value": float(logdet_gap)}],
             "tables": [], "charts": [],
-            "checks": [check("Frechet mean against cov_spd.frechet_mean (largest entry difference)", 0.0, float(np.max(np.abs(mine["mean"] - ref["mean"]))), 1e-8 * max(1.0, float(np.max(np.abs(ref["mean"]))))),
-                       check("Congruence invariance of the distance", 0.0, float(inv_err), 1e-8 * max(1.0, cov_spd.airm_distance(mats[0], mats[1]))),
-                       check("det of the Frechet mean = geometric mean of the determinants (log scale)", 0.0, float(logdet_gap), 1e-6)], "source": "simulated"}
+            "checks": checks, "notes": notes, "source": "simulated"}

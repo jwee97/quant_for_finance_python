@@ -1,0 +1,159 @@
+bringing up nodes...
+bringing up nodes...
+
+..........................................................FF............ [ 61%]
+......................F.......................                           [100%]
+=================================== FAILURES ===================================
+___________________ test_the_gradient_views_survive_a_reload ___________________
+[gw1] linux -- Python 3.11.18 /usr/local/bin/python
+
+pg = <Page url='http://127.0.0.1:44801/#/ml'>
+
+    def test_the_gradient_views_survive_a_reload(pg):
+>       _open_run(pg, "finished-run")
+
+tests/test_webapp_training_browser.py:181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_webapp_training_browser.py:145: in _open_run
+    pg.wait_for_selector("#ml-training-detail .trtabs button", timeout=30_000)
+/usr/local/lib/python3.11/dist-packages/playwright/sync_api/_generated.py:21403: in wait_for_selector
+    self._sync(
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/page.py:464: in wait_for_selector
+    return await self._main_frame.wait_for_selector(
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/frame.py:418: in wait_for_selector
+    result = await self._channel.waitForSelector(
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl.utils.zones.Zone object at 0x7f816067c6d0>
+func = <function ChannelOwner._wrap_api_call.<locals>.finish.<locals>.<lambda> at 0x7f816058c360>
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -> R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+>           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("#ml-training-detail .trtabs button") to be visible
+
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/utils/zones.py:58: TimeoutError
+____ test_a_run_without_diagnostics_says_so_instead_of_drawing_empty_charts ____
+[gw1] linux -- Python 3.11.18 /usr/local/bin/python
+
+pg = <Page url='http://127.0.0.1:44801/#/ml'>
+
+    def test_a_run_without_diagnostics_says_so_instead_of_drawing_empty_charts(pg):
+        _open_run(pg, "broken-run")
+        _tab(pg, "gradient")
+        pg.wait_for_selector("#ml-training-view .hint", timeout=30_000)
+>       assert "Gradient diagnostics" in pg.inner_text("#ml-training-view") or "no gradient" in pg.inner_text("#ml-training-view").lower() or pg.locator("#ml-training-view svg").count() >= 1
+E       AssertionError: assert ('Gradient diagnostics' in 'Reading the gradient diagnostics…' or 'no gradient' in 'reading the gradient diagnostics…' or 0 >= 1)
+E        +  where 'Reading the gradient diagnostics…' = inner_text('#ml-training-view')
+E        +    where inner_text = <Page url='http://127.0.0.1:44801/#/ml'>.inner_text
+E        +  and   'reading the gradient diagnostics…' = <built-in method lower of str object at 0x7f81601bc810>()
+E        +    where <built-in method lower of str object at 0x7f81601bc810> = 'Reading the gradient diagnostics…'.lower
+E        +      where 'Reading the gradient diagnostics…' = inner_text('#ml-training-view')
+E        +        where inner_text = <Page url='http://127.0.0.1:44801/#/ml'>.inner_text
+E        +  and   0 = count()
+E        +    where count = <Locator frame=<Frame name= url='http://127.0.0.1:44801/#/ml'> selector='#ml-training-view svg'>.count
+E        +      where <Locator frame=<Frame name= url='http://127.0.0.1:44801/#/ml'> selector='#ml-training-view svg'> = locator('#ml-training-view svg')
+E        +        where locator = <Page url='http://127.0.0.1:44801/#/ml'>.locator
+
+tests/test_webapp_training_browser.py:196: AssertionError
+___________________ test_a_form_that_cannot_run_is_not_sent ____________________
+[gw0] linux -- Python 3.11.18 /usr/local/bin/python
+
+ws = <Page url='http://127.0.0.1:33111/#/ml'>
+
+    def test_a_form_that_cannot_run_is_not_sent(ws):
+        ws.click("#tab-ml")
+        ws.wait_for_selector("#ml .panel")
+        _mode(ws, "ml", "train")
+        _wait_until(ws, "!document.querySelector('#ml .runbar .guard') || !/Loading/.test(document.querySelector('#ml .runbar .guard').textContent)")      # the lab's list of models and settings arrives a moment after the tab opens (the first request imports the model libraries)
+        _open_all(ws, "ml")
+        boxes = ws.locator("#ml details:has(summary:text-is('3. Data')) input[data-value]")
+        assert boxes.count() >= 7
+        _wait_until(ws, "!document.querySelector('#ml .runbar button.primary').disabled", timeout=30.0)            # on a busy machine the form settles a moment after it opens
+        for i in range(boxes.count()):
+            _open_all(ws, "ml")                                                                      # a late redraw of the panel (seen on a busy machine) shuts the sections again
+>           boxes.nth(i).uncheck()
+
+tests/test_webapp_workspaces_browser.py:595: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.11/dist-packages/playwright/sync_api/_generated.py:13582: in uncheck
+    self._sync(
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/locator.py:912: in uncheck
+    return await self._frame.uncheck(
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/frame.py:1150: in uncheck
+    await self._channel.uncheck(
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl.utils.zones.Zone object at 0x7f88f03b5b90>
+func = <function ChannelOwner._wrap_api_call.<locals>.finish.<locals>.<lambda> at 0x7f88e5667ce0>
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -> R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+>           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Locator.uncheck: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("#ml details:has(summary:text-is('3. Data')) input[data-value]").nth(3)
+E               - locator resolved to <input type="checkbox" data-value="volatility"/>
+E             - attempting click action
+E               - waiting for element to be visible, enabled and stable
+E               - element is not stable
+E             - retrying click action
+E               2 × waiting for element to be visible, enabled and stable
+E               - element was detached from the DOM, retrying
+E                 - locator resolved to <input type="checkbox" data-value="volatility"/>
+E               - attempting click action
+E                 - waiting for element to be visible, enabled and stable
+E                 - element is not visible
+E               - retrying click action
+E                 - waiting for element to be visible, enabled and stable
+E                 - element is not visible
+E               - retrying click action
+E                 - waiting 20ms
+E                 - waiting for element to be visible, enabled and stable
+E                 - element is not visible
+E               - retrying click action
+E                 - waiting 100ms
+E                 - waiting for element to be visible, enabled and stable
+E                 - element is not visible
+E               - retrying click action
+E                 - waiting 100ms
+E               57 × waiting for element to be visible, enabled and stable
+E                  - element is not visible
+E                - retrying click action
+E                  - waiting 500ms
+
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/utils/zones.py:58: TimeoutError
+=============================== warnings summary ===============================
+tests/test_webapp_workspaces_browser.py::test_the_options_backtest_varies_a_setting_runs_every_strategy_and_waits_for_a_rich_premium
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_nanfunctions_impl.py:1396: RuntimeWarning: All-NaN slice encountered
+    return _nanquantile_unchecked(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_webapp_training_browser.py::test_the_gradient_views_survive_a_reload
+FAILED tests/test_webapp_training_browser.py::test_a_run_without_diagnostics_says_so_instead_of_drawing_empty_charts
+FAILED tests/test_webapp_workspaces_browser.py::test_a_form_that_cannot_run_is_not_sent
+3 failed, 115 passed, 1 warning in 412.80s (0:06:52)

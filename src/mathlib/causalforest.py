@@ -1,4 +1,4 @@
-"""A simplified honest causal forest for heterogeneous treatment effects (MASTER_SPEC 17.9), with infinitesimal-jackknife confidence intervals.
+"""A simplified honest causal forest for heterogeneous treatment effects (MASTER_SPEC 17.9), with bootstrap-of-little-bags standard errors and conservatively widened intervals.
 
 Model and assumptions: Y_i = mu(X_i) + W_i tau(X_i) + e_i with a binary treatment W. The conditional average treatment effect tau(x) = E[Y(1) - Y(0) | X = x] is identified under **unconfoundedness** (W independent of the
 potential outcomes given X) and **overlap** (0 < e(x) < 1). With a randomised treatment this holds by design; in observational data it is an assumption the forest cannot test, and an estimate of tau(x) is then an
@@ -13,8 +13,13 @@ Algorithm (following the *design* of Athey and Imbens 2016 and Wager and Athey 2
 * leaf effects are re-estimated on the estimation half (inverse-propensity-weighted difference of means); a leaf with no treated or no control unit there gives no estimate and the tree is skipped for points falling in it;
 * tau_hat(x) is the average of all tree predictions. Variance by the **bootstrap of little bags** (Sexton and Laake 2009, as used for causal forests): the variance of the group means psi_g around their average
   estimates the variance of the half-sample forest plus the within-group Monte-Carlo noise, so V = Var_g(psi_g) - mean_g(Var_trees_in_g)/L, and since half-sampling is delete-n/2 the variance of the full-sample
-  forest is V times s/(n-s) = 1. Intervals are tau_hat +- 1.96 sqrt(V). They are *approximately* valid for a smooth tau away from the boundary of the covariate space; the tests measure their coverage by simulation and
-  it is below the nominal level near discontinuities of tau and at the edges: do not read them as exact. (An infinitesimal-jackknife variance was tried first and rejected: with a few hundred trees its Monte-Carlo noise exceeds the signal.)
+  forest is V times s/(n-s) = 1. ``se`` is the square root of V.
+  **Coverage, measured** (scripts/causal_forest_coverage.py, 60 replications, n = 1500, 160 trees, 7 interior points, committed output reports/causal_forest_coverage.json): the plain interval tau_hat +- 1.96 se
+  covers a nominal 95 % in only 83.6 % of cases for the smooth effect 1 + x1 (Wilson 0.80-0.87), 87.9 % for a constant effect and 73 % at the interior points of a step effect (38 % at the three grid points nearest the jump):
+  the standard error is about right (it matches the sampling sd of tau_hat) but the forest estimate is biased towards a smoother function (shrinkage of the slope: about 0.1 at the ends of the grid, i.e. 0.8 standard errors), and the plain
+  interval ignores that bias. ``CausalForest(..., widen=w)`` offers a **conservative** interval tau_hat +- 1.96 * w * se; w = 1.5 (the factor the demo and the page use) measured 93.6 % (smooth), 94.8 % (constant) and 90.0 % (step away from the jump) and still
+  only 59 % at the jump itself. The factor is an empirical calibration on these three designs, not a theorem: it does not give valid coverage in general, never at discontinuities and is not guaranteed for other designs or sample sizes.
+  The library default is ``widen = 1`` (the plain interval, so that existing results are unchanged). (An infinitesimal-jackknife variance was tried first and rejected: with a few hundred trees its Monte-Carlo noise exceeds the signal.)
 """
 
 from __future__ import annotations
@@ -32,9 +37,12 @@ def _leaf_effect(y, w, e) -> float:
 
 
 class CausalForest:
-    def __init__(self, n_trees: int = 200, group_size: int = 4, min_leaf: int = 8, mtry: int | None = None, n_thresholds: int = 8, max_depth: int = 8, seed: int = 0):
+    def __init__(self, n_trees: int = 200, group_size: int = 4, min_leaf: int = 8, mtry: int | None = None, n_thresholds: int = 8, max_depth: int = 8, seed: int = 0, widen: float = 1.0):
         if n_trees < 40 or group_size < 2 or n_trees < 10 * group_size or min_leaf < 2 or n_thresholds < 2:
             raise ValueError("n_trees >= 40 and at least 10 groups of group_size >= 2 trees; min_leaf >= 2; n_thresholds >= 2")
+        if not (1.0 <= widen <= 5.0):
+            raise ValueError("widen must lie in [1, 5] (1 = the plain interval of the bootstrap-of-little-bags standard error, the default; 1.5 = the conservative interval measured in scripts/causal_forest_coverage.py)")
+        self.widen = float(widen)
         self.L = group_size
         self.G = n_trees // group_size
         self.B = self.G * group_size
@@ -146,7 +154,7 @@ class CausalForest:
             var = between - np.nan_to_num(w_term)
             floor = 0.05 * between
             var = np.where(np.isfinite(var), np.maximum(var, floor), np.nan)
-            out.update({"variance": var, "se": np.sqrt(var), "lower": tau - 1.96 * np.sqrt(var), "upper": tau + 1.96 * np.sqrt(var), "between_group_variance": between, "within_group_term": np.nan_to_num(w_term)})
+            out.update({"variance": var, "se": np.sqrt(var), "lower": tau - 1.96 * self.widen * np.sqrt(var), "upper": tau + 1.96 * self.widen * np.sqrt(var), "widen": self.widen, "between_group_variance": between, "within_group_term": np.nan_to_num(w_term)})
         return out
 
     def importance(self) -> np.ndarray:

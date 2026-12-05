@@ -48,3 +48,5 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 046,12,0,173,0,0,0,268,tests/test_webapp_finzdata.py,tests/test_webapp_mathlib_browser.py
 047,12,1,63,2,0,2,141,tests/test_webapp_microstructure_browser.py,tests/test_webapp_models_browser.py
 048,12,1,79,2,0,2,1128,tests/test_webapp_ml_models_browser.py,tests/test_webapp_research_integration_browser.py
+049,12,1,115,3,0,0,415,tests/test_webapp_research_pages_browser.py,tests/test_yahoo_futures.py
+050,12,1,117,1,1,0,457,tests/test_webapp_research_pages_browser.py,tests/test_yahoo_futures.py
