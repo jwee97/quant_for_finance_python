@@ -1,0 +1,25 @@
+[
+ {
+  "section": "S11",
+  "match": "^Execution timing",
+  "status": "Failed verification",
+  "files": [
+   "src/microstructure/hawkes.py, src/microstructure/hawkes_sim.py, src/microstructure/hawkes_diag.py, src/microstructure/hawkes_apps.py, src/webapp/microstructure_api.py, src/webapp/static/microstructure.js, docs/hawkes_microstructure.md"
+  ],
+  "tests": [
+   "tests/test_hawkes.py, tests/test_hawkes_apps.py, tests/test_microstructure_api.py, tests/test_webapp_microstructure_browser.py, tests/test_verify_hawkes_likelihood.py, tests/test_verify_hawkes_simulation.py, tests/test_verify_hawkes_estimation.py, tests/test_verify_hawkes_apps.py, tests/test_verify_hawkes_api.py, tests/test_verify_hawkes_browser.py"
+  ],
+  "evidence": "Found by the S19 independent verifier (tests/test_verify_execsim_impact.py strict xfails M1/M2): src/microstructure/execution.py expected_cost_and_variance omits -(gamma/2) sum n^2 (path-by-path proof: X=1e5,T=5,sigma=0.3,gamma=2.5e-7,eta=2.5e-6,lambda=1e-6,N=5: formula 6322 vs true 6069, a 4% overstatement) and the schedule uses the continuous kappa and eta instead of the discrete kappa and eta-tilde (0.24% of X at N=5 in those parameters). The earlier S11 verification did not catch this.",
+  "limitations": "Almgren-Chriss discretisation errors in the Hawkes execution-timing app (M1 expected cost, M2 schedule). The exact discrete optimum is available in src/execution_sim/impact.py (verified). Negative strategy results (no rule beats TWAP) are not affected qualitatively but the TWAP/optimal cost comparison must be recomputed. Fix pending.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
