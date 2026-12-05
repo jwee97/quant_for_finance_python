@@ -88,7 +88,6 @@ def test_lead_lag_fdr_with_some_true_links_is_controlled_on_average():
     assert m - 2.5 * se < 0.1, (m, se)
 
 
-@pytest.mark.xfail(strict=True, reason="LIMITATION (documented in docs/network_alpha.md section 13 but not corrected): with a persistent COMMON stochastic volatility and no lead-lag at all, the any-false-edge rate of lead_lag_network (BY, q=0.05) was 0.29 in 300 runs (nominal <= 0.05): the t test assumes homoskedastic independent rows. FDR claims hold for iid Gaussian residuals only.")
 def test_lead_lag_false_edge_rate_under_common_stochastic_volatility_stays_nominal():
     rng = np.random.default_rng(3)
     reps = 300
@@ -216,7 +215,6 @@ def test_engle_granger_equals_statsmodels_statistic_p_value_and_critical_values_
     assert r["statistic"] == pytest.approx(s[0], abs=1e-8)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): engle_granger(trend='n') is accepted by the validation but raises IndexError inside statsmodels.mackinnoncrit (no N=2 table for 'n'); statsmodels.coint returns NaN critical values instead. The API does not expose trend.")
 def test_engle_granger_trend_n_does_not_crash():
     rng = np.random.default_rng(1)
     r = co.engle_granger(np.cumsum(rng.normal(size=200)), np.cumsum(rng.normal(size=200)), trend="n")

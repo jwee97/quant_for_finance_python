@@ -79,18 +79,19 @@ def etf_group_levels(config=None) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ fundamentals
-def snapshot_from_long(long: pd.DataFrame, day, metrics: list | None = None, id_col: str = "security_id", min_available: int = 1) -> pd.DataFrame:
+def snapshot_from_long(long: pd.DataFrame, day, metrics: list | None = None, id_col: str = "security_id", min_available: int = 0) -> pd.DataFrame:
     """Assets x metrics as known on ``day`` from a long table with columns ``security_id, metric_code, value, period_end, available_at`` (``fundamentals.pitstore.frame`` / ``PitStore.as_of`` output): only rows
-    with ``available_at <= day``; per asset and metric the value of the latest ``period_end`` (ties: the latest ``available_at``)."""
+    with ``available_at <= day``; per asset and metric the row of the latest ``period_end`` (ties: the latest ``available_at``) **including a missing value**: if the newest figure is missing the cell is NaN,
+    never the older period's figure presented as current. ``min_available`` drops assets with fewer observed metrics (default 0: keep every asset that has any row)."""
     need = {id_col, "metric_code", "value", "period_end", "available_at"}
     if not need <= set(long.columns):
         raise GraphError(f"the long table needs the columns {sorted(need)}")
     d = long[long["available_at"] <= pd.Timestamp(day)]
     if metrics:
         d = d[d["metric_code"].isin(metrics)]
-    d = d.sort_values(["period_end", "available_at"]).groupby([id_col, "metric_code"], as_index=False).last()
+    d = d.sort_values(["period_end", "available_at"]).groupby([id_col, "metric_code"], as_index=False).tail(1)            # the newest ROW, whatever its value
     wide = d.pivot(index=id_col, columns="metric_code", values="value")
-    return wide[wide.notna().sum(axis=1) >= min_available]
+    return wide[wide.notna().sum(axis=1) >= min_available] if min_available > 0 else wide
 
 
 def standardise_snapshot(snapshot: pd.DataFrame, winsor: float = 3.0, min_metrics: int = 3) -> pd.DataFrame:
@@ -172,8 +173,18 @@ def supply_chain_series(relations: pd.DataFrame | None, names: list, dates) -> G
     if not need <= set(relations.columns):
         raise DataRequired(f"the relations table needs the columns {sorted(need)}. " + SUPPLY_CHAIN_REQUIREMENT)
     rel = relations.copy()
-    rel["disclosed_at"] = pd.to_datetime(rel["disclosed_at"])
-    rel["weight"] = rel["weight"].astype(float) if "weight" in rel else 1.0
+    try:
+        rel["disclosed_at"] = pd.to_datetime(rel["disclosed_at"])
+    except (ValueError, TypeError):
+        raise GraphError("disclosed_at must be a date") from None
+    try:
+        rel["weight"] = rel["weight"].astype(float).fillna(1.0) if "weight" in rel else 1.0               # a relation without a stated size counts 1
+    except (TypeError, ValueError):
+        raise GraphError("weight must be a number") from None
+    if not np.isfinite(rel["weight"]).all() or (rel["weight"] < 0).any():
+        raise GraphError("weights must be finite and non-negative")
+    if rel["disclosed_at"].isna().any():
+        raise GraphError("every relation needs a valid disclosed_at date")
     ended = pd.to_datetime(rel["ended_at"]) if "ended_at" in rel else pd.Series(pd.NaT, index=rel.index)
     pos = {n: i for i, n in enumerate(names)}
     graphs, kept = [], []

@@ -122,12 +122,17 @@ def ou_fit_window(X: np.ndarray, dt: float = 1.0 / ANN) -> dict:
     ok = (b > 0) & (b < 1)
     bb = np.where(ok, b, np.nan)
     kappa = -np.log(bb) / dt
-    return {"kappa": kappa, "m": a / (1.0 - bb), "sigma_eq": np.sqrt(s2 / (1.0 - bb ** 2)), "b": b, "half_life_periods": -np.log(2.0) / np.log(bb)}
+    df_t = np.where(sxx > 0, (b - 1.0) / np.sqrt(s2 / np.where(sxx > 0, sxx, 1.0)), np.nan)          # Dickey-Fuller t of the window (b - 1 over its standard error)
+    return {"kappa": kappa, "m": a / (1.0 - bb), "sigma_eq": np.sqrt(s2 / (1.0 - bb ** 2)), "b": b, "half_life_periods": -np.log(2.0) / np.log(bb), "df_t": df_t}
 
 
-def ou_scores(residuals: pd.DataFrame, window: int = 60, min_half_life: float = 1.0, max_half_life: float = 30.0, kappa_min_periods: float | None = None) -> dict:
+def ou_scores(residuals: pd.DataFrame, window: int = 60, min_half_life: float = 1.0, max_half_life: float = 30.0, df_critical: float | None = None) -> dict:
     """OU s-scores per date and asset (see the module docstring) on the cumulative residual within each trailing window. Returns ``s_score`` (positive: above its mean, expected to fall), ``kappa`` and
-    ``half_life`` (periods). The signal convention is ``-s_score``."""
+    ``half_life`` (periods). The signal convention is ``-s_score``.
+
+    The reversion gate is a SANITY filter, not a test: ``b`` in (0, 1) and a half-life in range pass about 86% of windows of a pure random walk (measured by ``scripts/measure_network_diagnostics.py``).
+    ``df_critical`` (e.g. -2.86, the 5% Dickey-Fuller value for a series with a constant; the Engle-Granger value -3.4 is the right one for a regression residual) additionally requires the window's
+    Dickey-Fuller t (``df_t``) to be below it; the pass rate on random walks then falls to about the test's size."""
     if window < 30:
         raise GraphError("window >= 30")
     arr = residuals.to_numpy(float)
@@ -142,6 +147,8 @@ def ou_scores(residuals: pd.DataFrame, window: int = 60, min_half_life: float = 
         f = ou_fit_window(X)
         half = f["half_life_periods"]
         valid = (half >= min_half_life) & (half <= max_half_life)
+        if df_critical is not None:
+            valid = valid & (f["df_t"] < df_critical)
         sc = (X[-1] - f["m"]) / f["sigma_eq"]
         cols = np.flatnonzero(good)
         s_score[t, cols] = np.where(valid, sc, np.nan)

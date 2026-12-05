@@ -267,7 +267,6 @@ def test_constant_asset_and_duplicated_factor_do_not_crash_and_do_not_produce_in
     assert np.abs(out["A0"].iloc[100:]).max() < 1e-12                                   # the constant is fitted exactly
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): rolling_ts_residuals accepts an index that is not strictly increasing; point in time is defined by row order, so a shuffled index silently re-defines before/after")
 def test_unsorted_or_duplicated_index_is_refused_because_point_in_time_depends_on_order():
     """Point-in-time = row order. An unsorted index silently re-defines 'before'."""
     R, F, _ = _world(18)

@@ -63,9 +63,14 @@ def engle_granger(y, x, trend: str = "c", maxlag: int | None = 0, autolag: str |
         adf = adfuller(resid, maxlag=maxlag, regression="n", autolag=autolag, result_object=False)
         stat, n_used = float(adf[0]), int(adf[3])
     p = float(mackinnonp(stat, regression=trend, N=2))
-    crit = mackinnoncrit(N=2, regression=trend, nobs=n_used)
+    try:
+        crit = mackinnoncrit(N=2, regression=trend, nobs=n_used)
+        crit_note = None
+    except (IndexError, KeyError, ValueError):                                              # MacKinnon tabulates no N = 2 critical values without a constant: critical values NaN
+        crit = (float("nan"),) * 3
+        crit_note = "no critical values are tabulated for trend 'n' with two series"
     slope = float(coef[1] if trend != "n" else coef[0])
-    return {"statistic": stat, "p_value": p, "critical_values": {"1%": float(crit[0]), "5%": float(crit[1]), "10%": float(crit[2])}, "hedge": slope, "half_life": _half_life(resid), "n": len(y)}
+    return {"statistic": stat, "p_value": p, "critical_values": {"1%": float(crit[0]), "5%": float(crit[1]), "10%": float(crit[2])}, "hedge": slope, "half_life": _half_life(resid), "n": len(y), "critical_values_note": crit_note}
 
 
 def johansen_pair(a, b, det_order: int = 0, k_ar_diff: int = 1, level: float = 0.95) -> dict:

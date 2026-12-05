@@ -121,17 +121,33 @@ def bootstrap_edge_stability(x, builder, names=None, n_boot: int = 50, block: in
             "n_edges_ever_selected": int((f > 0).sum()), "n_edges_stable_0.8": int((f >= 0.8).sum())}
 
 
-def topology_report(series: GraphSeries, spectral_k: int = 3, break_z: float = 3.0) -> dict:
+BREAK_SCALE_FLOOR = 0.05                  # the robust sd of the consecutive Jaccards is never taken below this (a documented epsilon): with a perfectly stable network it is exactly 0 and the rule would be off
+
+
+def topology_report(series: GraphSeries, spectral_k: int = 3, break_z: float = 3.0, break_lag: int = 1, break_scale_floor: float = BREAK_SCALE_FLOOR) -> dict:
+    """Stability report of a graph series.
+
+    Break flag: the Jaccard similarity between graph ``t`` and graph ``t - break_lag`` (default 1: consecutive graphs) is flagged when it is below ``median - break_z * max(robust_sd, break_scale_floor)``, with the
+    robust sd ``1.4826 * MAD``. The floor (0.05) fixes the case of a perfectly stable network, where the robust sd is exactly 0: the earlier rule was then switched off and a complete change of network
+    was never flagged. On overlapping-window graphs consecutive graphs share most of their rows, so a change shows as a slide, not a jump, and the flag has low power; ``break_lag`` of about ``window / step``
+    compares graphs that share no rows. The date is that of the later graph. Power and false-flag rates on ESTIMATED graphs are measured by ``scripts/measure_network_diagnostics.py`` and quoted in
+    the documentation: the flag is a screening heuristic, not a test."""
     if len(series.graphs) < 3:
         raise GraphError("at least three graphs are needed")
     j1 = jaccard_series(series, 1)
     dens = pd.Series([g.density for g in series.graphs], index=series.dates, name="density")
     null = pd.Series([expected_jaccard_random(0.5 * (dens.iloc[i] + dens.iloc[i + 1])) for i in range(len(dens) - 1)], index=j1.index, name="random_graph_jaccard")
     spec = spectral_stability(series, spectral_k)
-    med = float(j1.median())
-    mad = float((j1 - med).abs().median() * 1.4826)
-    breaks = j1[(j1 < med - break_z * mad)] if mad > 0 else j1.iloc[:0]
+    lag = int(break_lag)
+    if lag < 1 or lag > len(series.graphs) - 2:
+        raise GraphError("break_lag must be between 1 and the number of graphs minus 2")
+    jl = (j1 if lag == 1 else jaccard_series(series, lag)).dropna()
+    med = float(jl.median()) if len(jl) else float("nan")
+    mad = float((jl - med).abs().median() * 1.4826) if len(jl) else 0.0
+    threshold = med - break_z * max(mad, break_scale_floor)
+    breaks = jl[jl < threshold]
     pers = edge_persistence(series)
     return {"dates": series.dates, "density": dens, "jaccard_lag1": j1, "jaccard_random_expectation": null, "mean_jaccard": float(j1.mean()), "mean_random_jaccard": float(null.mean()),
             "jaccard_excess_over_random": float((j1 - null).mean()), "spectral": spec, "persistence": {k: v for k, v in pers.items() if np.isscalar(v)}, "edge_frequency": pers["frequency"],
-            "break_dates": [str(d.date()) for d in breaks.index], "break_rule": f"consecutive Jaccard below median - {break_z} robust sd"}
+            "break_dates": [str(d.date()) for d in breaks.index], "break_lag": lag, "break_threshold": threshold,
+            "break_rule": f"Jaccard between graphs {lag} step(s) apart below median - {break_z:g} x max(robust sd, {break_scale_floor:g})"}

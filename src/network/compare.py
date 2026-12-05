@@ -340,15 +340,22 @@ def _cost_curve(res) -> dict:
     return {str(float(l)): float(v) for l, v in zip(levels, cs["net_sharpe"])}
 
 
-def _capacity(result, returns: pd.DataFrame, adv: pd.DataFrame | None, grid=(1e5, 1e6, 1e7, 1e8, 1e9)) -> dict:
+def _capacity(result, returns: pd.DataFrame, adv: pd.DataFrame | None, linear_bps: float, grid=(1e5, 1e6, 1e7, 1e8, 1e9)) -> dict:
+    """Capacity from the platform's impact curve (``alphalab.capacity``): net Sharpe of the GROSS return stream after the LINEAR cost (``linear_bps`` per unit turnover, the same as the backtest) AND the square-root
+    market-impact cost at each capital in ``grid``; the capacity is the capital at which that Sharpe falls to half its value at the smallest capital. A strategy whose Sharpe at the smallest capital is not
+    positive has NO capacity (``'n/a'``): capital cannot make a losing strategy work."""
     if adv is None:
         return {"capacity": "n/a", "reason": "no average daily volume supplied: capacity needs volumes (the platform's ETF files hold them; simulated data do not)"}
     from ..alphalab import capacity as cap
 
     sigma = returns.rolling(60, min_periods=30).std(ddof=1)
-    curve = cap.capacity_curve(result.gross_returns, result.trades, grid, sigma, adv.reindex_like(result.trades))
+    curve = cap.capacity_curve(result.gross_returns, result.trades, grid, sigma, adv.reindex_like(result.trades), linear_bps=linear_bps)
     c = cap.capacity(curve)
-    return {"capacity": c["capacity"], "sharpe_at_start": c.get("sharpe_at_start"), "curve": {str(k): float(v) for k, v in curve["sharpe"].items()}, "reason": "square-root impact model (Grinold and Kahn), c = 1"}
+    start = c.get("sharpe_at_start")
+    reason = "net Sharpe after the linear cost and square-root impact (c = 1); capacity = capital at half the Sharpe of the smallest capital (1e5)"
+    if c["capacity"] == "n/a":
+        reason = f"net Sharpe at the smallest capital is not positive ({start if start is None else round(float(start), 2)}): no capacity. " + reason
+    return {"capacity": c["capacity"], "sharpe_at_start": start, "curve": {str(k): float(v) for k, v in curve["sharpe"].items()}, "reason": reason, "linear_cost_deducted": True}
 
 
 def run_harness(returns: pd.DataFrame, factors: pd.DataFrame | None = None, strategies=None, cfg: HarnessConfig | None = None, adv: pd.DataFrame | None = None, built: dict | None = None) -> dict:
@@ -374,7 +381,7 @@ def run_harness(returns: pd.DataFrame, factors: pd.DataFrame | None = None, stra
         rows[name] = {"label": LABELS[name], "family": "network" if name.startswith("net_") else "benchmark", "n_obs": int(len(net)), "net_sharpe": summ.get("sharpe"), "gross_sharpe": summ.get("gross_sharpe"),
                       "net_ann_return": summ.get("ann_return_arith"), "ann_vol": summ.get("ann_vol"), "max_drawdown": summ.get("max_drawdown"), "annual_turnover": float(res.turnover.mean() * 252),
                       "cost_drag_ann": float(res.costs.mean() * 252), "net_sharpe_lag0": res0.summary().get("sharpe"), "rank_ic_next_day": _hac_mean(ic1, cfg.hac_lag), "rank_ic_at_execution_lag": _hac_mean(ic2, cfg.hac_lag),
-                      "factor_neutrality": _factor_neutrality(net, res.weights, returns, fac, cfg), "capacity": _capacity(res, returns, adv), "cost_sensitivity": _cost_curve(res)}
+                      "factor_neutrality": _factor_neutrality(net, res.weights, returns, fac, cfg), "capacity": _capacity(res, returns, adv, cfg.cost_bps), "cost_sensitivity": _cost_curve(res)}
     bench = [s for s in BENCHMARKS if s in streams]
     for name in streams:
         if name.startswith("net_") and bench:

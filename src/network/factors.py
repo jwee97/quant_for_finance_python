@@ -59,6 +59,8 @@ def _frame(x, name: str) -> pd.DataFrame:
         x = x.to_frame()
     if not isinstance(x, pd.DataFrame):
         raise FactorModelError(f"{name} must be a DataFrame")
+    if not x.index.is_monotonic_increasing or x.index.has_duplicates:
+        raise FactorModelError(f"the index of {name} must be strictly increasing: point in time is defined by row order, and an unsorted or duplicated index would silently redefine 'before' and 'after'")
     return x.astype(float)
 
 
@@ -102,6 +104,12 @@ def _fit_block(Yw: np.ndarray, Fw: np.ndarray, estimator: str, ridge: float, shr
     B = np.full((K + 1, N), np.nan)
     ok_f = np.isfinite(Fw).all(axis=1)
     mask = np.isfinite(Yw) & ok_f[:, None]
+    if mask.all() and n >= max(min_obs, K + 3):                                              # the usual case: nothing missing, one group
+        X = np.column_stack([np.ones(n), Fw])
+        Bg = _solve(X, Yw, ridge if estimator == "ridge" else 0.0)
+        if estimator in ("shrink", "vasicek") and N >= 3:
+            Bg = _shrink_slopes(Bg, X, Yw, estimator, shrink)
+        return Bg, np.isfinite(Bg).all(axis=0)
     patterns, inverse = np.unique(mask, axis=1, return_inverse=True)
     inverse = np.asarray(inverse).reshape(-1)
     for g in range(patterns.shape[1]):
@@ -151,7 +159,15 @@ def rolling_ts_residuals(returns: pd.DataFrame, factors: pd.DataFrame, window: i
         tot, cnt = np.nansum(y, axis=1), np.isfinite(y).sum(axis=1).astype(float)
         if not np.allclose(f[:, k0], np.where(cnt > 0, tot / np.maximum(cnt, 1), np.nan), atol=1e-12, equal_nan=True):
             raise FactorModelError(f"the factor {loo_column!r} must be the equal-weight mean of the returns to be replaced by a leave-one-out mean")
-        loo = (k0, tot, cnt)
+        fin = np.isfinite(y)
+        fjs = []                                                                          # the factor matrix of each asset: column k0 is the mean of the OTHER assets (built once, not per block)
+        for j in range(N):
+            fj = f.copy()
+            own = np.where(fin[:, j], y[:, j], 0.0)
+            left = cnt - fin[:, j]
+            fj[:, k0] = np.where(left > 0, (tot - own) / np.maximum(left, 1), np.nan)
+            fjs.append(fj)
+        loo = (k0, tot, cnt, fjs)
     for s in range(window, n, step):
         e = min(s + step, n)
         if loo is None:
@@ -159,12 +175,9 @@ def rolling_ts_residuals(returns: pd.DataFrame, factors: pd.DataFrame, window: i
             X = np.column_stack([np.ones(e - s), f[s:e]])
             res[s:e] = y[s:e] - X @ B
         else:
-            k0, tot, cnt = loo
             B = np.full((K + 1, N), np.nan)
             for j in range(N):
-                fj = f.copy()
-                own = np.where(np.isfinite(y[:, j]), y[:, j], 0.0)
-                fj[:, k0] = np.where(cnt - np.isfinite(y[:, j]) > 0, (tot - own) / np.maximum(cnt - np.isfinite(y[:, j]), 1), np.nan)
+                fj = loo[3][j]
                 Bj, _ = _fit_block(y[s - window:s, j:j + 1], fj[s - window:s], estimator, ridge, shrink, min_obs)
                 B[:, j] = Bj[:, 0]
                 res[s:e, j] = y[s:e, j] - np.column_stack([np.ones(e - s), fj[s:e]]) @ Bj[:, 0]
