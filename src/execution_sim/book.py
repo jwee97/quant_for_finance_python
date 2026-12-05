@@ -243,6 +243,7 @@ class ZIFlow:
         self.bg: list[int] = []                                       # ids of the flow's resting orders, for O(1) uniform cancellation
         self.pos: dict[int, int] = {}
         book.on_remove = self._drop
+        self.last_cancel: tuple | None = None                          # (side, price, size) of the latest cancelled order, for observers of level-2 changes
         m = params.mid0
         for off in (1, 2, 3):
             for _ in range(params.initial_depth):
@@ -288,6 +289,8 @@ class ZIFlow:
                 kind = "limit_sell"
         elif u < tot_limit + rate_cancel:
             oid = self.bg[int(rng.integers(len(self.bg)))]
+            gone = b.orders[oid]
+            self.last_cancel = (gone.side, gone.price, gone.size)
             b.cancel(oid)
             self._drop(oid)
             kind = "cancel"
@@ -389,6 +392,7 @@ class ExecutionSimulator:
         self.retain = (latency.data + latency.jitter * 20.0 + 1.0) if retain is None else retain
         self.trades: list[Trade] = []
         self.n_events = 0
+        self.observer = None                                      # optional fn(sim, kind, trades) called after each exogenous event
         self._snap()
 
     # -- time ---------------------------------------------------------------------------------------------------------------------------------------
@@ -533,6 +537,8 @@ class ExecutionSimulator:
                 self.t = nxt_bg
                 _kind, trades = self.flow.event(self.t)
                 self._apply(trades)
+                if self.observer:
+                    self.observer(self, _kind, trades)
             self.n_events += 1
             self._snap()
 
