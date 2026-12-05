@@ -171,7 +171,7 @@ class ProbabilisticNN(_Base):
         loss = lambda out, yy: self._nll(torch, yy, *self._heads(torch, out))
         self._train(torch, net, loss, self.std_(X), (y - self.ym_) / self.ys_, extra)
         self.net_, self.p_, self.n_train_ = net, X.shape[1], len(y)
-        self.nu_ = float(2.0 + math.exp(float(self.log_nu2_))) if self.family == "student_t" else None
+        self.nu_ = float(2.0 + math.exp(float(self.log_nu2_.detach()))) if self.family == "student_t" else None
         return self
 
     def _raw(self, X, train_mode: bool = False):

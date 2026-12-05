@@ -66,7 +66,7 @@ def test_the_score_tab_scores_a_forecast_and_catches_a_narrow_one(browser, live)
     assert src.get_attribute("data-source") == "simulated" and "SIMULATED" in src.text_content() and "not a market" in src.text_content()
     assert pg.locator("[data-role=dist-scoreboard]").count() == 1 and pg.locator("[data-role=dist-results] svg").count() >= 1
     pg.select_option(f"{CARD} select[data-key=forecast]", "too_narrow")
-    text = _run(pg, "too narrow")
+    text = _run(pg, "PIT: forecasts too narrow")
     assert "PIT: forecasts too narrow" in text
     assert not pg.problems, pg.problems
     pg.close()
@@ -165,8 +165,9 @@ def test_a_long_request_runs_as_a_background_job_and_the_page_draws_the_result(b
     pg.check(f"{CARD} [data-key=models] input[value=quantile_gbm]")
     pg.uncheck(f"{CARD} input[data-key=evidence]")
     pg.click(f"{CARD} [data-role=dist-run]")
-    pg.wait_for_function("document.querySelector('[data-role=dist-status]').textContent.includes('background job') || !!document.querySelector('[data-role=dist-results] [data-role=dist-models]')", timeout=60000)
+    _wait_until(pg, "(document.querySelector('[data-role=dist-status]').textContent.includes('background job') && (window.__sawJob = true)) || !!window.__sawJob || !!document.querySelector('[data-role=dist-results] [data-role=dist-models]')", timeout=60.0)
     _wait_until(pg, "!!document.querySelector('[data-role=dist-results] [data-role=dist-models]') || !!document.querySelector('[data-role=dist-results] .banner.err')", timeout=300.0)
     assert pg.locator("[data-role=dist-results] [data-role=dist-models]").count() == 1
+    assert pg.evaluate("!!window.__sawJob"), "the request was answered synchronously: it should have been a background job"
     assert not pg.problems, pg.problems
     pg.close()

@@ -112,7 +112,7 @@ def test_conformal_route_reports_the_aci_bound_and_the_post_shift_misses(app):
 def test_ensemble_pooling_shows_the_overdispersed_pool_and_the_uncertainty_job_runs(app):
     r = post(app, "ensemble", {"kind": "pooling", "n": 6000, "seed": 1})
     f = r["forecasters"]
-    assert r["source"] == "simulated" and f["linear_pool"]["pit_variance"] < f["member_1"]["pit_variance"] and f["linear_pool"]["coverage_90"] > 0.93 and f["ideal"]["crps"] < f["linear_pool"]["crps"]
+    assert r["method_kind"] == "pooling" and r["source"] == "simulated" and f["linear_pool"]["pit_variance"] < f["member_1"]["pit_variance"] and f["linear_pool"]["coverage_90"] > 0.93 and f["ideal"]["crps"] < f["linear_pool"]["crps"]
     u = result(app, "ensemble", {"kind": "uncertainty", "n_train": 600, "n_members": 4, "epochs": 40})
     assert u["summary"]["epistemic_outside"] > u["summary"]["epistemic_inside"] and len(u["grid"]) == 60
 
@@ -137,7 +137,7 @@ def test_joint_and_multivariate_routes(app):
 
 def test_bayes_routes(app):
     sbc = post(app, "bayes", {"kind": "sbc", "n_rep": 120, "n": 25, "p": 2})
-    assert sbc["min_p_value"] > 1e-3 and "ranks" in sbc["reading"]
+    assert sbc["method_kind"] == "sbc" and sbc["min_p_value"] > 1e-3 and "ranks" in sbc["reading"]
     ppc = post(app, "bayes", {"kind": "ppc", "misfit": "heteroskedastic", "n": 400})
     assert ppc["statistics"]["heteroskedasticity_in_x0"]["flag"] is True
     ok = post(app, "bayes", {"kind": "ppc", "misfit": "none", "n": 400})
@@ -148,9 +148,9 @@ def test_bayes_routes(app):
 
 def test_portfolio_routes_report_the_gaussian_null_and_the_changed_decision(app):
     g = result(app, "portfolio", {"kind": "study", "world": "gaussian", "n_train": 2000, "n_rep": 6})
-    assert g["source"] == "simulated" and abs(g["utility_minus_point_ce"]["mean"]) < 1e-4 and "cvar" not in g["books"]
+    assert g["method_kind"] == "study" and g["source"] == "simulated" and abs(g["utility_minus_point_ce"]["mean"]) < 1e-4 and "cvar" not in g["books"]
     d = post(app, "portfolio", {"kind": "decision", "margins": [{"family": "normal", "mean": 0.012, "sd": 0.05}, {"family": "crash", "crash": "skew"}, {"family": "normal", "mean": 0.006, "sd": 0.03}], "n_scenarios": 6000})
-    assert d["source"] == "user_file" and d["decision_differs_from_point_forecast"] is True and abs(sum(d["books"]["utility"]) - 1) < 1e-6
+    assert d["method_kind"] == "decision" and d["source"] == "user_file" and d["decision_differs_from_point_forecast"] is True and abs(sum(d["books"]["utility"]) - 1) < 1e-6
     with pytest.raises(ApiError):
         post(app, "portfolio", {"kind": "decision", "margins": [{"family": "normal"}]})
     with pytest.raises(ApiError):

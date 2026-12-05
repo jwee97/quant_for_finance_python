@@ -186,7 +186,7 @@
     },
     ensemble(out, r) {
       provenance(out, r); for (const x of r.reading || []) h("p", "", out, x);
-      if (r.kind === "pooling") {
+      if (r.method_kind === "pooling") {
         const names = Object.keys(r.forecasters);
         table(out, "Members, pools and the ideal forecaster (second half of the sample)", [{ label: "Forecaster", get: (m) => m }, { label: "CRPS", num: true, get: (m) => num(r.forecasters[m].crps, 4) }, { label: "Log score", num: true, get: (m) => (r.forecasters[m].log_score === null ? "n/a" : num(r.forecasters[m].log_score, 3)) }, { label: "PIT variance (uniform: 0.0833)", num: true, get: (m) => num(r.forecasters[m].pit_variance, 4) }, { label: "PIT KS p", num: true, get: (m) => pv(r.forecasters[m].pit_ks_p) }, { label: "90% coverage", num: true, get: (m) => pct(r.forecasters[m].coverage_90) }], names, "dist-pools");
         h("p", "hint", out, `Beta-transformed pool parameters: a = ${num(r.blp.a, 2)}, b = ${num(r.blp.b, 2)} (above 1: sharpening the over-dispersed pool).`);
@@ -217,14 +217,14 @@
     },
     bayes(out, r) {
       provenance(out, r); h("p", "", out, r.reading || "");
-      if (r.kind === "sbc") table(out, `Rank uniformity of the true parameters (${r.n_rep} replications)`, [{ label: "Parameter", get: (k) => k }, { label: "Chi-square", num: true, get: (k) => num(r.parameters[k].chi2, 2) }, { label: "p", num: true, get: (k) => pv(r.parameters[k].p_value) }], Object.keys(r.parameters), "dist-sbc");
-      else if (r.kind === "ppc") table(out, `Posterior-predictive checks (planted misfit: ${r.misfit_planted})`, [{ label: "Statistic", get: (k) => k }, { label: "Observed", num: true, get: (k) => num(r.statistics[k].observed, 4) }, { label: "Replicated mean", num: true, get: (k) => num(r.statistics[k].replicated_mean, 4) }, { label: "Bayesian p", num: true, get: (k) => num(r.statistics[k].p_value, 3) }, { label: "Flag", get: (k) => (r.statistics[k].flag ? "MISFIT" : "") }], Object.keys(r.statistics), "dist-ppc");
+      if (r.method_kind === "sbc") table(out, `Rank uniformity of the true parameters (${r.n_rep} replications)`, [{ label: "Parameter", get: (k) => k }, { label: "Chi-square", num: true, get: (k) => num(r.parameters[k].chi2, 2) }, { label: "p", num: true, get: (k) => pv(r.parameters[k].p_value) }], Object.keys(r.parameters), "dist-sbc");
+      else if (r.method_kind === "ppc") table(out, `Posterior-predictive checks (planted misfit: ${r.misfit_planted})`, [{ label: "Statistic", get: (k) => k }, { label: "Observed", num: true, get: (k) => num(r.statistics[k].observed, 4) }, { label: "Replicated mean", num: true, get: (k) => num(r.statistics[k].replicated_mean, 4) }, { label: "Bayesian p", num: true, get: (k) => num(r.statistics[k].p_value, 3) }, { label: "Flag", get: (k) => (r.statistics[k].flag ? "MISFIT" : "") }], Object.keys(r.statistics), "dist-ppc");
       else table(out, "Predictive variance by distance from the data", [{ label: "Point", get: (i) => ["at the centre", "3 sd out", "6 sd out"][i] }, { label: "Aleatoric", num: true, get: (i) => num(r.aleatoric[i], 4) }, { label: "Epistemic", num: true, get: (i) => num(r.epistemic[i], 4) }], [0, 1, 2], "dist-decompose");
       foot(out, r);
     },
     portfolio(out, r) {
       provenance(out, r); for (const x of r.reading || []) h("p", "", out, x);
-      if (r.kind === "study") {
+      if (r.method_kind === "study") {
         const bk = Object.keys(r.books);
         table(out, `Books evaluated on the TRUE law (${r.n_rep} replications of ${r.n_train} observations)`, [{ label: "Book", get: (k) => k }, { label: "Mean", num: true, get: (k) => num(r.books[k].mean, 4) }, { label: "Std", num: true, get: (k) => num(r.books[k].std, 4) }, { label: "CVaR 95% of loss", num: true, get: (k) => num(r.books[k].cvar, 4) }, { label: "Worst 0.1%", num: true, get: (k) => num(r.books[k]["worst_0.1pct"], 3) }, { label: "CRRA certainty equivalent", num: true, get: (k) => num(r.books[k].crra_certainty_equivalent, 5) }, { label: "Mean weights", get: (k) => r.books[k].mean_weights.map((w) => w.toFixed(2)).join(" / ") }], bk, "dist-books");
         const d = r.utility_minus_point_ce; h("p", "hint", out, `Utility book minus point-forecast book, certainty equivalent: ${num(d.mean, 6)} (standard error ${num(d.se, 6)}; the utility book was better in ${pct(d.share_replications_utility_better, 0)} of replications). A difference within a couple of standard errors is not an established gain.`);
