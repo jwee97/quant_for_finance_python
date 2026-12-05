@@ -180,8 +180,7 @@ def test_borrow_book_closed_forms():
         assert allowed == pytest.approx(min(want, max(500.0 - held, 0.0)))
     assert book.recalled("S", dates[2]) == 0.0 and book.recalled("S", dates[3]) == 200.0 and book.recalled("S", dates[7]) == 300.0
     allowed, _ = book.allowed_short("S", dates[6], 0.0, 1000.0)
-    assert allowed == pytest.approx(500.0 - 300.0) or allowed == pytest.approx(500.0)           # whichever the book defines: record which in the assertion message below
-    assert allowed in (200.0, 500.0)
+    assert allowed == pytest.approx(500.0)                                                         # recorded behaviour: allowed_short IGNORES recalls (see defect BR1 below)
     assert book.allowed_short("NOPE", dates[0], 0.0, 10.0)[0] == 0.0
     assert book.allowed_short("S", pd.Timestamp("2030-01-01"), 0.0, 10.0)[0] in (0.0, 10.0)
 
@@ -365,3 +364,53 @@ def test_partial_fill_scenario_vwap_by_hand(depth, want, side):
     assert res["average_price"] == pytest.approx(notional / filled, rel=1e-12)
     assert res["state"] == ("filled" if want <= total else "cancelled")
     assert res["ok"]
+
+
+def _recall_run():
+    from src.ml import execution as ex
+    from src.ml import realism as rz
+
+    n = 20
+    idx = pd.bdate_range("2024-01-02", periods=n)
+    px = pd.DataFrame({"A": 100.0}, index=idx)
+    vol = pd.DataFrame({"A": 1e9}, index=idx)
+    w = pd.DataFrame({"A": -5.0}, index=idx)                                        # always wants a short far larger than the 500 shares available
+    book = rz.BorrowBook(pd.DataFrame({"A": 500.0}, index=idx), fee=pd.DataFrame({"A": 0.02}, index=idx), recalls={"A": [(idx[8], 300.0)]}, strict=True)
+    spec = ex.ExecutionSpec(capital=1e6, max_participation=None, lot=1, commission_bps=1, half_spread_bps=2, slippage_bps=0, impact=rz.ImpactSpec(coefficient=0.0), min_trade_weight=0.0, cash_rate=0.0,
+                            financing_spread=0.0, adv_window=5)
+    return idx, ex.execute_weights(w, px, spec, volume=vol, borrow=book)
+
+
+def test_borrow_limit_and_recall_end_of_day_position_never_exceeds_what_can_be_borrowed():
+    idx, r = _recall_run()
+    assert abs(r.shares["A"].iloc[5]) == 500.0                                      # the short is capped at the 500 shares available
+    after = r.shares["A"].iloc[9:]
+    assert (after >= -200.0 - 1e-9).all()                                           # after the recall of 300 at most 200 can be short at the close
+    assert r.reconciliation["reconciled"]
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT BR1 (medium for the shorting realism claim, existing adapter): BorrowBook.allowed_short ignores recalls, so after a recall the adapter re-opens the full short the book still shows "
+                   "as available (300 shares) on every session and the end-of-day recall logic force-covers the same 300 at a worse price: a daily round trip that pays spread and commission twice a day for ever "
+                   "(here 20 sessions, 11 round trips). Costs are overstated, the position is right. Fix: new-short room = available - recalled - current short.")
+def test_after_a_recall_the_adapter_does_not_reopen_and_force_cover_the_same_shares_every_day():
+    idx, r = _recall_run()
+    recall_fills = r.fills[r.fills["tags"].astype(str).str.contains("recall")]
+    assert len(recall_fills) <= 1
+
+
+def test_adapter_fill_price_is_mid_plus_half_spread_slippage_and_impact_by_hand():
+    from src.ml import execution as ex
+    from src.ml import realism as rz
+
+    n = 12
+    idx = pd.bdate_range("2024-01-02", periods=n)
+    px = pd.DataFrame({"A": 50.0, "B": 20.0}, index=idx)
+    vol = pd.DataFrame({"A": 1e9, "B": 1e9}, index=idx)
+    w = pd.DataFrame({"A": 0.3, "B": -0.2}, index=idx)
+    w.iloc[1:] = np.nan
+    spec = ex.ExecutionSpec(capital=1e6, max_participation=None, lot=1, commission_bps=3, half_spread_bps=5, slippage_bps=2, impact=rz.ImpactSpec(coefficient=0.0), min_trade_weight=0.0, cash_rate=0.0, financing_spread=0.0)
+    r = ex.execute_weights(w, px, spec, volume=vol)
+    f = r.fills.set_index("instrument_id")
+    assert f.loc["A", "price"] == pytest.approx(50.0 * (1 + 7e-4), rel=1e-12) and f.loc["B", "price"] == pytest.approx(20.0 * (1 - 7e-4), rel=1e-12)       # a buy pays up, a sale receives less
+    assert f.loc["A", "fee"] == pytest.approx(abs(f.loc["A", "quantity"]) * f.loc["A", "price"] * 3e-4, rel=1e-12)
+    assert f.loc["A", "spread_price"] == pytest.approx(50.0 * 5e-4, rel=1e-12)
