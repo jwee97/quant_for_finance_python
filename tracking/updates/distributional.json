@@ -1,0 +1,543 @@
+[
+ {
+  "section": "S10",
+  "match": "^Quantile regression\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/quantile.py",
+   "src/distributional/predictive.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_quantile.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Linear in the features; levels fitted separately and repaired by sorting (crossing rate reported); no density or mean, so no log score and an approximate (level-grid) CRPS; at most 6000 rows for the exact LP. Gains over the volatility-scaled normal on ETF returns are NOT established (docs section 12).",
+  "references": "RESEARCH_REGISTRY.md DF4, DF5",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Quantile gradient boosting\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/quantile.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_quantile.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Boosting of the pinball loss is not consistent at a fixed number of rounds; no density; approximate CRPS; LightGBM and scikit-learn engines checked against each other only for quality.",
+  "references": "RESEARCH_REGISTRY.md DF4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Distributional boosting\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Own natural-gradient implementation of a normal / Student t (fixed nu) location-scale family; NGBoost itself is NOT installed and was not used or replicated; trees only; early stopping on a chronological validation tail.",
+  "references": "RESEARCH_REGISTRY.md DF6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Mixture density networks\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_neural.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Small tanh networks, one thread, seeded; results move with the seed; Gaussian components only; recovery shown on simulated mixtures, not on markets.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Probabilistic neural networks\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_neural.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Normal or Student t head with nu learned (weakly identified: 2.5 to 8 for a truth of 4); dropout sampling is an approximation to a Bayesian posterior.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Bayesian predictive distributions\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Conjugate normal-inverse-gamma linear regression only (no MCMC, no hierarchical or dynamic model); posterior-predictive p-values are conservative.",
+  "references": "RESEARCH_REGISTRY.md DF16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Joint return-volatility forecasts\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/joint.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_joint.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "One GJR-GARCH(1,1)-t mechanism (a joint law that is a consequence of that model, not a fitted copula); realised volatility is the root mean square of DAILY returns (no intraday data on the platform); with few origins the energy-score gain of the joint structure over independent margins is within noise.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Multivariate distribution forecasting\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/multivariate.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_joint.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Gaussian / Student t with sample, Ledoit-Wolf or EWMA covariance; horizon scaling assumes independent days; no multivariate volatility dynamics, no copulas beyond the Gaussian in the portfolio module.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Conditional density estimation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Nearest-neighbour kernel estimator: curse of dimensionality (effective neighbours reported); bandwidths by validation log score; the MDN is the second conditional density estimator.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Adaptive conformal prediction\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "The existing ml.calibration implementation was checked unchanged (bound on adversarial sequences, nominal coverage on exchangeable data) and a second implementation with CQR / scaled scores added. The guarantee is the LONG-RUN average miscoverage, not coverage in a regime: after a 3x variance shift ACI still misses far more than 10% for a stretch (tested and reported). The proposition number of the bound was not verified.",
+  "references": "RESEARCH_REGISTRY.md DF7, DF8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Time-series-aware conformal methods\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Rolling split and decay-weighted conformal have NO finite-sample guarantee on a time series (stated in every payload); delay rule tested point-in-time; weighted conformal tracks a drifting scale better than a long uniform window only when the drift is slow.",
+  "references": "RESEARCH_REGISTRY.md DF9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Forecast interval calibration\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/scoring.py",
+   "src/distributional/conformal.py",
+   "src/distributional/report.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_scoring.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Calibration diagnostics assume independent forecasts (stride thins overlapping horizons; HAC removes most but not all of the size distortion); PIT recalibration assumes a stable miscalibration; no calibration claim for any market series.",
+  "references": "RESEARCH_REGISTRY.md DF1, DF10, DF15, DF16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Distributional ensembles\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/ensemble.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "The linear pool of calibrated, differently informed forecasts is over-dispersed (demonstrated by simulation) and the quantile average is too, a little less; the beta-transformed pool repairs most of it, not all; weights are fitted on earlier forecasts only by the caller. Simulated world only.",
+  "references": "RESEARCH_REGISTRY.md DF12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Aleatoric and epistemic uncertainty\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/ensemble.py",
+   "src/distributional/density.py",
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "A bootstrap ensemble of NEURAL members shows epistemic uncertainty outside the data; an ensemble of trees extrapolates flat and does not (reported in the studies); the split is the law of total variance, an approximation to a Bayesian posterior; known-noise simulation only.",
+  "references": "RESEARCH_REGISTRY.md DF13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Tail-aware prediction\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/tail.py",
+   "src/probability/evt.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Generalised Pareto fitted to the exceedances of standardised residuals (reuses probability.evt); at n = 1000 it is no better than the empirical quantile; levels below 1/n are extrapolations; the shortfall test is a low-power screening test.",
+  "references": "RESEARCH_REGISTRY.md DF11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Distributional portfolio optimisation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/portfolio.py",
+   "src/ml/portfolio_alloc.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_portfolio.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Long-only, fully invested books only; scenarios from margins through a Gaussian copula (no tail dependence); the CVaR book is a different risk preference, not like-for-like with mean-variance. Simulated-truth finding: the distribution changes the decision materially only for a severe crash asset (1% x -45%) with enough data (6000 observations); for a mild crash and for Gaussian assets there is no detectable gain, and with 1000 observations it is not established.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Evaluate with CRPS, pinball loss",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/scoring.py",
+   "src/distributional/report.py",
+   "src/distributional/evidence.py",
+   "src/forecast/scoring.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_scoring.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_pipeline.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "Economic utility and net portfolio performance are evaluated only in the simulated-truth portfolio study (no costs there; no historical net performance claim). Existing forecast.scoring checked unchanged; energy score, variogram score, Berkowitz, conditional coverage, Mincer-Zarnowitz, threshold-weighted CRPS added.",
+  "references": "RESEARCH_REGISTRY.md DF1, DF2, DF3, DF14, DF15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Feed distributions and uncertainty into the portfolio decision engine",
+  "status": "In progress",
+  "files": [
+   "src/distributional/portfolio.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_portfolio.py",
+   "tests/test_distributional_api.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -o addopts=\"\": 266 passed in 365.57s (scoring 58, quantile 18, density 23, neural 20, joint and multivariate 16, conformal 17, checks of the existing scoring/conformal code 10, ensemble and tail 17, portfolio 19, pipeline and evidence 15, API 44, browser 9). Numbers in docs/distributional_forecasting.md section 12: python scripts/run_distributional_studies.py -> reports/distributional_studies.json.",
+  "limitations": "NOT wired into the experiment allocation pipeline: the distributional books call ml.portfolio_alloc's CVaR linear programme and Limits object from a function and an API route, but the pipeline's forecast_kind 'distribution' still reads only the mean and ml.portfolio_alloc.run is unchanged (existing behaviour preserved by design). Uncertainty enters through pooled margins. Remaining: an optional distribution input to allocation.run and its experiment configuration.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

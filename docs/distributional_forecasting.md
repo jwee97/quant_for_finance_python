@@ -108,6 +108,60 @@ cut to be **bit-identical** (largest difference 0 in the tests); a feature that 
 volatility, fitted by maximum likelihood) is measured on the exact CRPS when both forecasts have one and on a common 19-level approximation otherwise. `evidence.compare_scores` wraps the anytime-valid comparison
 of `validation.sequential` on score differences clipped to a bound declared before the first forecast, and states the clipping.
 
+## 12. Numerical findings (every number is produced by `scripts/run_distributional_studies.py`; seeds fixed there)
+
+**Models against the known truth** (2000 training and 2000 test rows, seed 0; excess CRPS over the oracle, 90% coverage; `quantile` models compare with the oracle's CRPS computed from the same levels):
+
+| world | oracle CRPS | constant normal | linear QR | quantile GBM | cond. KDE | dboost normal / t | MDN | PNN normal / t | Bayes linear |
+|---|---|---|---|---|---|---|---|---|---|
+| hetero | 0.613 | +17.2% | +1.0% | +1.6% | +3.1% | +2.3% / +2.0% | +0.7% | +0.5% / +0.5% | +7.1% |
+| student | 0.562 | +10.8% | +0.3% | +1.2% | +2.9% | +1.7% / +1.1% | +0.8% | +1.0% / +0.4% | +6.2% |
+| bimodal | 0.892 | +8.7% | +0.2% | +0.7% | +2.0% | +5.7% / +6.2% | +0.3% | +5.8% / +5.5% | +5.3% |
+| regime | 0.545 | +25.8% | +4.7% | +1.1% | +1.3% | +3.9% / +2.9% | +0.3% | +2.9% / +2.2% | +6.3% |
+| noise | 0.551 | 0.0% | +0.2% | +0.5% | +1.7% | +0.1% / +0.4% | +0.2% | +0.1% / +0.1% | +0.1% |
+
+Readings: in the two-mode world every unimodal parametric head (boosting, PNN, Bayes, constant) is 5 to 9% above the oracle and its 90% interval over-covers (97 to 100%); only the mixture network, the
+kernel density and the quantile models follow the shape. In the NULL world no model beats the unconditional normal (the conditional KDE is 1.7% worse: the price of fitting neighbours' noise). The PIT KS
+test rejects the unimodal heads in `bimodal` and `regime` and passes the right-family heads in `hetero` and `student` (`dboost_normal` fails it in `student`, `dboost_t` passes).
+
+**Pooling** (n = 8000, seed 1; members each calibrated, PIT variance 0.082 against the uniform 0.0833): the linear pool has PIT variance 0.061 (KS p 1e-18), 90% coverage 96.3% (over-dispersed); the quantile
+average 0.069 and 94.6%; the beta-transformed pool 0.081 and 90.6% (fitted a = 1.49, b = 1.51); CRPS: members 0.789, linear pool 0.700, quantile average 0.686, beta pool 0.686, ideal 0.554. Pooling improves the CRPS
+while hurting calibration.
+
+**Uncertainty** (6 members; true noise variance inside the data 0.0913): neural ensemble, n = 400: aleatoric 0.100, epistemic 0.0027 inside and 0.0325 outside the training range; n = 3000: aleatoric 0.0918, epistemic
+0.0007 inside and 0.0097 outside. A bootstrap ensemble of TREES (own boosting) shows epistemic 0.0081 inside and 0.0050 outside at n = 400 (0.0017 and 0.0033 at n = 3000): trees extrapolate flat, so it
+**does not flag the extrapolation**, which the neural ensemble does (12 and 13 times larger outside).
+
+**Conformal after a 3x variance shift at day 2000** (n = 4000, alpha = 0.1, window 500): misses in the first 50 days after the shift: rolling split 68%, weighted (decay 0.99) 50%, ACI (gamma = 0.005) 46%;
+first 200 days: 45%, 21%, 16.5%; last 1000 days: 10.8%, 9.7%, 10.2%. ACI's whole-sample miss rate equals 0.100 (gap 0.0 against a bound of 0.046). The guarantee is the average, not the stretch after the shift.
+
+**Tails** (unit-variance t with 4 degrees of freedom, 30 seeds; mean and RMSE of `log(estimate / truth)` at the 0.5% and 0.1% quantiles): n = 1000: EVT -0.011 / 0.157, Gaussian -0.344 / 0.376, empirical -0.065 / 0.166;
+n = 2500: EVT 0.007 / 0.112, Gaussian -0.346 / 0.372, empirical -0.009 / 0.133; n = 8000: EVT 0.006 / 0.052, Gaussian -0.360 / 0.384, empirical 0.002 / 0.075. The Gaussian understates the extreme quantile by
+about 30%; EVT is better than the empirical quantile by 5 to 30% in RMSE, and at n = 1000 only marginally.
+
+**Decisions from distributions** (certainty equivalent of a CRRA-5 investor, evaluated on 100000 draws of the TRUE law, 12 replications; utility book minus point (mean-variance) book): Gaussian world:
+-4.5e-6 (se 3.1e-6) at n = 1000 and -4.3e-7 (se 7.7e-7) at 6000: no difference. Mild crash asset (2% x -20%, mean and variance matched): 3.6e-5 (se 5.9e-5) and 8.9e-6 (se 1.1e-5): not detectable.
+Severe crash asset (1% x -45%): 6.1e-4 (se 3.8e-4, better in 50% of replications) at n = 1000, 5.6e-4 (se 1.4e-4, better in all 12) at n = 6000; the utility book holds 0.34 of the crash asset against
+0.49 for the point book (oracle 0.32) and its worst 0.1% outcome is -18.3% against -25.7%. The distribution matters only for a severe tail AND enough data to estimate it.
+
+**One-step walk-forward in a simulated GARCH-t world** (3200 days, 1199 origins every 2 days, oracle known; CRPS / log score): constant normal 0.4945 / 1.335; volatility-scaled normal 0.4897 / 1.314;
+dboost t 0.4871 / 1.269; linear QR 0.4744 on the 19-level approximation (compared with the baseline's on the same approximation: skill +0.7%, DM p 0.005); Bayesian linear 0.4939; PNN normal 0.4913;
+oracle 0.4843 / 1.258. The room above the baseline is 1.1% in CRPS in this world and only the t booster and the quantile regression take part of it.
+
+**Historical walk-forward on the platform's bundled daily ETF prices** (HISTORICAL, last 5000 days to 2026-09-21, first forecast after 1000 training days, refit every 40 origins, no tuning on the outcome; skill is the
+CRPS gain over the volatility-scaled normal, Diebold-Mariano p unadjusted; `bayes_linear`, whose constant noise is too wide, is 10 to 19% worse everywhere):
+
+| series, horizon | origins | linear QR | dboost normal | dboost t | PNN t | historical quantiles |
+|---|---|---|---|---|---|---|
+| SPY, 5 days | 798 | +2.6% (p 1e-4) | -0.2% | +0.7% (p 0.40) | +1.6% (p 0.015) | -2.5% |
+| TLT, 5 days | 798 | -0.3% | -0.2% | -0.1% | -0.3% | -1.2% |
+| GLD, 5 days | 798 | -0.5% | -1.7% (p 0.007) | -0.2% | -2.1% (p 0.013) | -0.7% |
+| SPY, 21 days | 189 | +1.9% (p 0.20) | -5.4% (p 4e-4) | -2.9% | +1.4% (p 0.25) | -1.9% |
+
+This is a **mostly negative result**: of 28 model-series pairs against the baseline, two (SPY 5-day linear QR and PNN-t) are positive at an unadjusted 5%; with 28 tests that is about what chance gives, the
+SPY series is one sample, and no multiple-testing correction, cost or prospective check is applied. Simply scaling by volatility is worth 1 to 6.5% in CRPS over an unconditional normal on every series (the real
+gain is the volatility, as in the simulation); the flexible distributional models add at most a few per cent on one series. No claim of an edge is made.
+
 ## 13. Limitations (not hidden)
 
 * Everything is implemented and **not independently verified**; the simulations are synthetic; the ETF results are one historical sample, not prospective evidence.
