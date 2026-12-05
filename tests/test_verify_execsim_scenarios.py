@@ -131,6 +131,7 @@ def test_adapter_financing_and_borrow_on_a_flat_price_book():
     px = pd.DataFrame({"A": 100.0}, index=idx)
     vol = pd.DataFrame({"A": 1e9}, index=idx)
     w = pd.DataFrame({"A": 1.5}, index=idx)
+    w.iloc[1:] = np.nan                                                               # one decision only: no re-sizing to the shrinking equity
     r_cash, spread, cap = 0.03, 0.02, 1e6
     spec = ex.ExecutionSpec(capital=cap, max_participation=None, lot=1, commission_bps=0, half_spread_bps=0, slippage_bps=0, impact=rz.ImpactSpec(coefficient=0.0), min_trade_weight=0.0, cash_rate=r_cash,
                             financing_spread=spread, adv_window=5, sizing="decision_close")
@@ -150,8 +151,9 @@ def test_adapter_financing_and_borrow_on_a_flat_price_book():
 
     dates = idx
     avail = pd.DataFrame({"A": [1e9] * n}, index=dates)
-    book = BorrowBook(avail, strict=False)
+    book = BorrowBook(avail, fee=pd.DataFrame({"A": [0.04] * n}, index=dates), strict=True)
     short = pd.DataFrame({"A": -1.0}, index=idx)
+    short.iloc[1:] = np.nan
     res2 = ex.execute_weights(short, px, spec, volume=vol, borrow=book)
     fee_rate = book.rate("A", idx[5])
     assert np.isfinite(fee_rate)
