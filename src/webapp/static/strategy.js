@@ -16,7 +16,11 @@
                   CLOSE_LONG: ["down", "--neg", "Sell (close long)"], TRIM_LONG: ["down", "--neg", "Reduce long"], OPEN_SHORT: ["down", "--s5", "Short (open short)"], ADD_SHORT: ["down", "--s5", "Add to short"], FLIP_TO_SHORT: ["down", "--s5", "Sell and short"] };
   const STOPS = new Set(["STOP_LOSS", "TAKE_PROFIT", "TIME_EXIT"]);
 
-  async function draw() {
+  async function draw() {                                                                                    // the execution-realism card (execution_realism.js) is mounted under whatever the page drew, in every state
+    try { await drawPage(); } finally { if (Q.executionRealism) Q.executionRealism(root); }
+  }
+
+  async function drawPage() {
     root.replaceChildren();
     const head = h("div", "head", root), l = h("div", "", head); h("h2", "", l, "ML Strategy Explorer");
     h("p", "sub", l, "What the model predicted, when the policy bought and sold, how big it went, why, and whether the decisions earned anything after costs. The prediction, the decision and the execution are three different things and are shown apart.");
