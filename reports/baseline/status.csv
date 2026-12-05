@@ -47,3 +47,4 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 045,12,1,205,1,0,0,275,tests/test_webapp.py,tests/test_webapp_datalayer_browser.py
 046,12,0,173,0,0,0,268,tests/test_webapp_finzdata.py,tests/test_webapp_mathlib_browser.py
 047,12,1,63,2,0,2,141,tests/test_webapp_microstructure_browser.py,tests/test_webapp_models_browser.py
+048,12,1,79,2,0,2,1128,tests/test_webapp_ml_models_browser.py,tests/test_webapp_research_integration_browser.py
