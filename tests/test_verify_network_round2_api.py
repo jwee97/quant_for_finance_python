@@ -55,7 +55,9 @@ BASE = {
 BAD = [None, "5", "x", True, False, [], {}, float("nan"), float("inf"), -float("inf")]
 NUMERIC = {"n_obs", "n_assets", "n_factors", "density", "strength", "kappa", "nu", "seed", "ts_window", "ts_step", "window", "step", "q", "min_abs", "halflife", "alpha", "threshold", "n_subsamples", "block", "lam", "beta",
            "lookback_blocks", "n_boot", "max_lag", "p", "horizon", "vol_window", "contagion_alpha", "hops", "history", "theta", "rho", "n_ticks", "n_fine", "n_rep", "cost_bps", "signal_lag", "k", "clusters", "n_dates", "epochs",
-           "hidden", "noise", "rows", "ridge", "shrink", "cut"}
+           "hidden", "noise", "ridge", "shrink", "cut"}                                                                      # ``rows`` is read only for source=platform (checked separately)
+CONTEXT = {"alpha": {"type": "glasso"}, "p": {"method": "granger"}, "threshold": {"type": "glasso_stable"}, "n_subsamples": {"type": "glasso_stable"}, "halflife": {"type": "correlation"}, "block": {"type": "tvgl_filtered"},
+           "lam": {"type": "tvgl_filtered"}, "beta": {"type": "tvgl_filtered"}, "lookback_blocks": {"type": "tvgl_filtered"}, "ridge": {"estimator": "ridge"}, "shrink": {"estimator": "shrink"}, "n_boot": {"bootstrap": True}}            # a setting that only some methods read
 OPTIONAL = {"halflife", "alpha", "kappa"}                                                                           # None means 'use the default' here
 
 
@@ -70,7 +72,10 @@ def test_every_declared_numeric_setting_refuses_null_strings_booleans_containers
     leaked, accepted = [], []
     for key in allowed:
         for bad in BAD:
-            body = {**BASE[route], key: bad}
+            ctx = {k: v for k, v in CONTEXT.get(key, {}).items() if k in allowed}
+            if route == "signals" and key in ("lam", "beta", "block", "lookback_blocks"):
+                ctx = {}
+            body = {**BASE[route], **ctx, key: bad}
             try:
                 out = _call(app, route, body)
                 json.dumps(out, allow_nan=False)
@@ -84,6 +89,14 @@ def test_every_declared_numeric_setting_refuses_null_strings_booleans_containers
                 leaked.append((key, repr(bad), f"{type(error).__name__}: {str(error)[:70]}"))
     assert not leaked, leaked
     assert not accepted, accepted
+
+
+def test_platform_rows_setting_is_validated_when_it_is_used(app):
+    base = {"source": "platform", "tickers": [f"A{i:02d}" for i in range(8)], "ts_window": 100, "window": 60}
+    for bad in (None, "5", "x", True, [], {}, float("nan"), 12.5, 10 ** 7, -3):
+        with pytest.raises(ApiError):
+            _call(app, "graph", {**base, "rows": bad})
+    assert _call(app, "graph", {**base, "rows": 400})["source"] == "platform"
 
 
 @pytest.mark.parametrize("route", ["residuals", "graph", "dynamic", "signals", "compare", "audit"])
