@@ -1,0 +1,782 @@
+[
+ {
+  "section": "S07",
+  "match": "^Rolling factor residualisation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/factors.py",
+   "src/network/pit.py",
+   "src/signals/pca_strategy.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_factors.py",
+   "tests/test_network_factors_loo.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_factors.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: rolling_ts_residuals with the leave-one-out market is about 40 times faster (a fast path without missing values, factor matrices built once); the coefficients and residuals are unchanged (the existing tests pass); a non-increasing or duplicated index is now refused; TsResult.exposures() was vectorised. The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Low (strict xfail): an index that is not strictly increasing is accepted silently, and point in time is defined by row order. empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Cross-sectional and time-series factor models",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/factors.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_factors.py",
+   "tests/test_network_factors_loo.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_factors.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: same changes as rolling factor residualisation (cross_sectional_residuals now also refuses an unsorted index; exposures() vectorised). The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous requests at the documented caps take 14-80 s (not a job): residuals ts step 1 on 4000x30 76 s, cros",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Dynamic residual correlation networks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/graphs.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_graphs.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "Backend functions of this row are unchanged; its API layer changed after the verification (strict numeric validation: null, strings, booleans and fractions for integers are refused; the cost model and background jobs: a request estimated at more than 6 s is answered with a job; as_of is a row of the full residual frame on every route) and its UI card now polls jobs, so the API and UI layers need re-verification.Re-verification needed. Prior limitations: p-values assume independent homoskedastic rows (documented); see S07.0.07 for the measured effect of persistent common volatility on the analogous lead-lag test (the correlation graph was not separately stress-tested for it). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); inte",
+  "references": "RESEARCH_REGISTRY.md N3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Partial correlation networks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/graphs.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_graphs.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "Backend functions of this row are unchanged; its API layer changed after the verification (strict numeric validation: null, strings, booleans and fractions for integers are refused; the cost model and background jobs: a request estimated at more than 6 s is answered with a job; as_of is a row of the full residual frame on every route) and its UI card now polls jobs, so the API and UI layers need re-verification.Re-verification needed. Prior limitations: empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous requests at the documented caps take 14-80 s (not a job): residuals ts step 1 on 4000x30 76 s, cros",
+  "references": "RESEARCH_REGISTRY.md N3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graphical lasso",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/graphs.py",
+   "src/riskengine/covariance.py",
+   "src/portfolio/cov_advanced.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_graphs.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "Backend functions of this row are unchanged; its API layer changed after the verification (strict numeric validation: null, strings, booleans and fractions for integers are refused; the cost model and background jobs: a request estimated at more than 6 s is answered with a job; as_of is a row of the full residual frame on every route) and its UI card now polls jobs, so the API and UI layers need re-verification.Re-verification needed. Prior limitations: Stability-selection subsamples are random, not blocks (documented). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous requests at the documented caps",
+  "references": "RESEARCH_REGISTRY.md RC15, RC16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Dynamic graphical models",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/graphs.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_graphs.py",
+   "tests/test_network_api.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "Backend functions of this row are unchanged; its API layer changed after the verification (strict numeric validation: null, strings, booleans and fractions for integers are refused; the cost model and background jobs: a request estimated at more than 6 s is answered with a job; as_of is a row of the full residual frame on every route) and its UI card now polls jobs, so the API and UI layers need re-verification.Re-verification needed. Prior limitations: ADMM to tolerance 1e-8 only on small problems here; objective optimality is local-perturbation evidence, not a certificate. empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph a",
+  "references": "RESEARCH_REGISTRY.md N2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Lead-lag networks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/leadlag.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_leadlag_coint.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_leadlag_coint.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: lead_lag_network uses a heteroskedasticity-robust (White-type) t statistic by default (robust=False gives the classical one); measured any-false-edge rate with a persistent common stochastic volatility 0.373 classical against 0.003 robust (300 runs each, scripts/measure_network_diagnostics.py); the harness lead-lag candidate changed accordingly. Granger F tests remain classical. The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Quantified limitation (strict xfail; documented as 'p-values optimistic'): with a persistent COMMON stochastic volatility and no lead-lag the any-false-edge rate of BY q = 0.05 was 0.29 (300 runs), so the FDR statement holds for iid Gaussian residuals only. The contrast is a normalised variant of Hoffmann-Rosenbaum-Yoshida (documented). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_v",
+  "references": "RESEARCH_REGISTRY.md N3, N4, N5",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Residual cointegration networks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/cointegration.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_leadlag_coint.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_leadlag_coint.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: engle_granger(trend='n') returns a p-value with NaN critical values and a note instead of an IndexError. The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Low (strict xfail): engle_granger(trend='n') raises IndexError inside statsmodels.mackinnoncrit (not exposed by the API). Mean FDP slightly above nominal in a world with shared stochastic trends (positive dependence, within ~1.2 s.e.). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeEr",
+  "references": "RESEARCH_REGISTRY.md N6, N9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph-based mean reversion",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/signals.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: ou_fit_window returns the Dickey-Fuller t; ou_scores takes an optional df_critical gate (default off) and its unused kappa_min_periods argument was removed; the reversion gate passes 84.6% of random-walk windows (documented). The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Observation: the OU reversion gate (0 < b < 1, half-life <= 30 over a 60-day window) is passed by 86% of windows of a pure random walk (Dickey-Fuller bias), so it does not screen out non-reverting residuals; the documented kappa bias is the same effect. Positive score = long is a hypothesis, not a result. empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explic",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph centrality factors",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/signals.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "Backend functions of this row are unchanged; its API layer changed after the verification (strict numeric validation: null, strings, booleans and fractions for integers are refused; the cost model and background jobs: a request estimated at more than 6 s is answered with a job; as_of is a row of the full residual frame on every route) and its UI card now polls jobs, so the API and UI layers need re-verification.Re-verification needed. Prior limitations: empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous requests at the documented caps take 14-80 s (not a job): residuals ts step 1 on 4000x30 76 s, cros",
+  "references": "RESEARCH_REGISTRY.md N9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph convolutional networks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/gnn.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: fit_node_regressor re-initialises the model's parameters from the seed (GCNLayer / GATLayer got reset_parameters), so identical requests train identically whatever the global torch state; the layers' formulas are unchanged. The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Reproducibility defect (low/medium), one-line fix: seed before constructing the model (or construct inside fit). Layers pass the formula checks; GNN is not trained on market data and is not a harness candidate (documented). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); intege",
+  "references": "RESEARCH_REGISTRY.md N7",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph attention networks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/gnn.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: same as the GCN (GATLayer.reset_parameters; seeded re-initialisation). The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Reproducibility defect (low/medium), see S07.0.11. empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous requests at the documented caps take 14-80 s (no",
+  "references": "RESEARCH_REGISTRY.md N8",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Fundamental similarity networks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/similarity.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: snapshot_from_long keeps a missing newest figure as NaN instead of returning the older period's value (default min_available is now 0); supply_chain_series (row .15, still Blocked) defaults a missing weight to 1 and validates weights and dates. The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Low (strict xfail): snapshot_from_long uses groupby.last(), which skips NaN, so when the newest period's value is missing an OLDER period's value is returned as the latest. No fundamentals are bundled: runs on supplied or simulated tables only; empirical n/a. API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous requests at the documented caps take 14-80 s (no",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Sector and industry networks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/similarity.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_gnn_similarity.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "Backend functions of this row are unchanged; its API layer changed after the verification (strict numeric validation: null, strings, booleans and fractions for integers are refused; the cost model and background jobs: a request estimated at more than 6 s is answered with a job; as_of is a row of the full residual frame on every route) and its UI card now polls jobs, so the API and UI layers need re-verification.Re-verification needed. Prior limitations: Static classifications are today's labels, not point in time (documented and shown as a warning). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous r",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Network contagion factors",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/signals.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "Backend functions of this row are unchanged; its API layer changed after the verification (strict numeric validation: null, strings, booleans and fractions for integers are refused; the cost model and background jobs: a request estimated at more than 6 s is answered with a job; as_of is a row of the full residual frame on every route) and its UI card now polls jobs, so the API and UI layers need re-verification.Re-verification needed. Prior limitations: Association with neighbours' shocks, not causal transmission (documented). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous requests at the document",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Network-based relative value signals",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/signals.py",
+   "src/network/compare.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED (harness): rank_ic is vectorised (equal to the Spearman loop, tested), market betas are computed once per run; the lead-lag candidate uses the robust statistic. The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Hypothesis tested by the harness, not a result: on the 15 ETFs no network candidate has positive net Sharpe (see S07.0.23). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph a",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph topology stability analysis",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/topology.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_api.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: topology_report's break flag has a documented scale floor (BREAK_SCALE_FLOOR = 0.05) so a complete change of a perfectly stable network is flagged on the date of the change; new break_lag argument. Measured on estimated graphs (30 seeds): detected 14, flagged before the change 4, flagged in a no-change world 10: a weak screening heuristic, documented as such. The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Medium: break detection has low power and an unflagged degenerate case; the flag is a heuristic and should be documented as such or replaced (e.g. by a permutation threshold). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 ",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Network alpha orthogonalisation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/orthogonal.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "Backend functions of this row are unchanged; its API layer changed after the verification (strict numeric validation: null, strings, booleans and fractions for integers are refused; the cost model and background jobs: a request estimated at more than 6 s is answered with a job; as_of is a row of the full residual frame on every route) and its UI card now polls jobs, so the API and UI layers need re-verification.Re-verification needed. Prior limitations: Orthogonality is cross-sectional per date, not a statement about realised factor exposure (documented; measured in the harness factor_neutrality). empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a di",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Graph construction uses only information available at the prediction timestamp",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/pit.py",
+   "src/network/factors.py",
+   "src/network/graphs.py",
+   "src/network/signals.py",
+   "src/network/compare.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_factors.py",
+   "tests/test_network_graphs.py",
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_leadlag_coint.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_factors.py",
+   "tests/test_verify_network_graphs.py",
+   "tests/test_verify_network_signals_topology.py",
+   "tests/test_verify_network_leadlag_coint.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "The audit endpoint is now estimated and may run as a job; /signals no longer counts as_of after the leading residual-free rows. Backend functions of this row are unchanged; its API layer changed after the verification (strict numeric validation: null, strings, booleans and fractions for integers are refused; the cost model and background jobs: a request estimated at more than 6 s is answered with a job; as_of is a row of the full residual frame on every route) and its UI card now polls jobs, so the API and UI layers need re-verification.Re-verification needed. Prior limitations: Proves absence of reading later rows for these constructions on these data shapes; it cannot show inputs were known at their stamped dates (documented). Low: integer as_of means different rows on /graph and /signals (strict xfail); use dates. ml_gbm was not audited. The API audit's strategy_scores construction at 4000x30 takes > 90 s. empirical n/a: methods checked on simulated / planted worlds and against references; no real-data claim is made for this row (the one real-data result, the ETF harness, is the negative one under S07.0.23/24). API (cross-cutting, pinned by strict xfail in test_ver",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Compare against linear factor models, PCA-residual strategies, conventional stat arb and non-graph ML benchmarks",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/compare.py",
+   "src/network/sim.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_verify_network_docs.py",
+   "tests/test_verify_network_api.py",
+   "tests/test_verify_network_browser.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: the harness capacity deducts the linear cost and is 'n/a' for a non-positive net Sharpe at the smallest capital; rank IC vectorised; the lead-lag candidate uses the robust statistic. The ETF illustration was regenerated (reports/network_illustration.json): 11 of 12 strategies have a negative net Sharpe, the 12th (net_leadlag, 1.9 trades a year, negative rank IC, alpha t = 1.0) is +0.13: the earlier 'all 12 negative' headline held only with the miscalibrated test. The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: Candidates are judged on the same sample on which they are compared (multiple-testing correction, DSR/PBO), not on a held-out sample: the harness has no selection step on the evaluation data, the configuration is the default fixed in advance and every score is PIT, but nothing here is out-of-sample or prospective. Capacity (platform square-root curve) is computed on gross returns less impact only (linear 5 bp cost not deducted; matches my recomputation to 0.06 Sharpe) so strategies with negative net Sharpe still report a capacity (e.g. net_orthogonal $236k). The platform API default (all 12 st",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07",
+  "match": "^Evaluate incremental alpha, turnover, capacity, factor neutrality and cost-adjusted performance",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/network/compare.py",
+   "src/network/orthogonal.py",
+   "src/alphalab/capacity.py",
+   "src/webapp/network_api.py",
+   "src/webapp/static/network_lab.js",
+   "docs/network_alpha.md",
+   "src/webapp/network_cost.py",
+   "scripts/calibrate_network_costs.py",
+   "scripts/measure_network_diagnostics.py",
+   "reports/network_diagnostics.json"
+  ],
+  "tests": [
+   "tests/test_network_sim_compare.py",
+   "tests/test_network_signals_topology.py",
+   "tests/test_network_api.py",
+   "tests/test_webapp_network_browser.py",
+   "tests/test_verify_network_harness.py",
+   "tests/test_verify_network_docs.py",
+   "tests/test_network_fixes.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_network_*.py tests/test_network_*.py tests/test_webapp_network_browser.py -q -o addopts=\"\": 343 passed, 354 warnings in 112.11s (0:01:52). All 22 strict xfails of the independent verification were removed because their tests now pass; two verifier tests were changed because they pinned defects or changed facts (capacity excluding the linear cost; the all-negative ETF result; 'submit_task' allowed in the app-access test), see docs/network_alpha.md section 15.",
+  "limitations": "BACKEND CHANGED: capacity now deducts the linear cost and reports n/a for a non-positive net Sharpe (previously six strategies with a negative net Sharpe reported a capacity); factor-neutrality betas cached; see the comparison row. The API and UI layers also changed (strict validation, jobs). Re-verification needed. Prior limitations: See S07.0.23: capacity excludes the linear cost; factor neutrality is dollar-neutral, not beta-neutral (book |beta| up to 0.37 for the linear-factor benchmark on the ETFs). API (cross-cutting, pinned by strict xfail in test_verify_network_api.py): an explicit JSON null for a numeric setting returns HTTP 500 on 9 routes (TypeError); integer settings silently truncate non-integers (12.9 -> 12); integer as_of is a different row on /graph and /signals; synchronous requests at the documented caps take 14-80 s (not a job): residuals ts step 1 on 4000x30 76 s, cross-sectional step 1 79 s, filtered TV",
+  "references": "RESEARCH_REGISTRY.md N1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ }
+]

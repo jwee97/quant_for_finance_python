@@ -260,7 +260,7 @@
   }
   function showSimilarity(out, r) {
     provenance(out, r);
-    if (r.blocked) { const b = h("div", "banner", out, "BLOCKED: " + r.requirement); b.dataset.role = "net-blocked"; b.dataset.status = "blocked";          // not an application error: the data are missing, so it is not drawn as one foot(out, r); return; }
+    if (r.blocked) { const b = h("div", "banner", out, "BLOCKED: " + r.requirement); b.dataset.role = "net-blocked"; b.dataset.status = "blocked"; foot(out, r); return; }                // BLOCKED is not an application error (the data are missing), so it is not drawn with the error class
     h("p", "hint", out, `${r.kind}: ${r.n_edges} edges among ${r.nodes.length} assets (density ${pct(r.density)}).` + (r.planted_cluster_precision !== undefined ? ` Share of edges inside a planted cluster: ${pct(r.planted_cluster_precision)}.` : "") + (r.labels ? " Labels: " + r.labels + "." : ""));
     drawGraph(out, "Network", r.nodes, r.edges);
     centTable(out, r.centrality); foot(out, r);
