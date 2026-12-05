@@ -112,11 +112,15 @@ def crps_mixture_normal(y, weights, means, sigmas) -> np.ndarray:
     if np.any(w < 0) or not np.allclose(w.sum(axis=1), 1.0, atol=1e-8) or np.any(s <= 0):
         raise ValueError("mixture weights must be non-negative and sum to one, scales positive")
     w, mu, s = (np.broadcast_to(v, (len(y), v.shape[1])) for v in (w, mu, s))
-    first = (w * _a(y[:, None] - mu, s ** 2)).sum(axis=1)
-    d = mu[:, :, None] - mu[:, None, :]
-    v2 = s[:, :, None] ** 2 + s[:, None, :] ** 2
-    second = 0.5 * (w[:, :, None] * w[:, None, :] * _a(d, v2)).sum(axis=(1, 2))
-    return first - second
+    out = np.empty(len(y))
+    step = max(1, int(2e6 // max(w.shape[1] ** 2, 1)))                                      # rows per chunk: the K x K pair array is kept near 16 MB
+    for a in range(0, len(y), step):
+        sl = slice(a, a + step)
+        first = (w[sl] * _a(y[sl, None] - mu[sl], s[sl] ** 2)).sum(axis=1)
+        d = mu[sl, :, None] - mu[sl, None, :]
+        v2 = s[sl, :, None] ** 2 + s[sl, None, :] ** 2
+        out[sl] = first - 0.5 * (w[sl, :, None] * w[sl, None, :] * _a(d, v2)).sum(axis=(1, 2))
+    return out
 
 
 def crps_quadrature(cdf: Callable[[np.ndarray], np.ndarray], y: float, lo: float, hi: float, n: int = 20001) -> float:
