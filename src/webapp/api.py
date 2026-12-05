@@ -281,6 +281,8 @@ class App:
 
         from .network_api import NetworkApi; extra_parts.append(NetworkApi(self, ml))
 
+        # slot:execution
+
         # slot:distributional
 
         # slot:systemic

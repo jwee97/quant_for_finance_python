@@ -78,6 +78,8 @@ FILES.update({"data_layer.js": JS})
 
 FILES.update({"network_lab.js": JS})
 
+# slot:execution
+
 # slot:distributional
 
 # slot:systemic
