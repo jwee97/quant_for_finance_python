@@ -34,3 +34,6 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 033,12,0,198,0,0,1,65,tests/test_pde.py,tests/test_portfolio.py
 034,12,0,248,0,0,0,270,tests/test_portfolio_allocation.py,tests/test_positioning_explain.py
 035,12,0,220,0,0,0,108,tests/test_power.py,tests/test_regime_fixes.py
+029,12,0,207,0,0,12,469,tests/test_ml_search.py,tests/test_ml_statistical_eligibility.py
+036,12,0,186,0,0,0,193,tests/test_regime_hmm.py,tests/test_report_consistency.py
+037,12,0,185,0,0,0,108,tests/test_requirements.py,tests/test_resource_constrained_training.py

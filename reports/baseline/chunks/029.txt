@@ -1,0 +1,14 @@
+bringing up nodes...
+bringing up nodes...
+
+....................................................s................... [ 32%]
+.................s....s.s...s...........s.....................s....s.s.. [ 65%]
+.s.............ss....................................................... [ 98%]
+...                                                                      [100%]
+=============================== warnings summary ===============================
+tests/test_ml_simplicity.py::test_identical_candidates_tie_on_performance_and_the_simpler_is_chosen_without_error
+  /home/user/quant_for_finance_python/src/probability/resampling.py:102: RuntimeWarning: invalid value encountered in divide
+    rho = acov / acov[0]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+207 passed, 12 skipped, 1 warning in 465.54s (0:07:45)
