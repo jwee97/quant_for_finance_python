@@ -80,7 +80,7 @@ FILES.update({"network_lab.js": JS})
 
 FILES.update({"execution_realism.js": JS})
 
-# slot:distributional
+FILES.update({"distributional.js": JS})
 
 # slot:systemic
 

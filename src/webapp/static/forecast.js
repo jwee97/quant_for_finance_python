@@ -557,6 +557,7 @@
   }
 
   F.watch = () => { watchRuns(); };
+  for (const part of ["empty", "build"]) { const f = F[part]; F[part] = (root, ...a) => { f(root, ...a); if (Q.distributionalLab) Q.distributionalLab(root); }; }      // the distributional-forecasting card (distributional.js) sits under the page's own results
   Q.registerWorkspace("forecast", F);
   document.getElementById("tab-forecast").addEventListener("click", () => setTimeout(F.watch, 0));
   if (Q.store("tab") === "forecast") setTimeout(F.watch, 400);

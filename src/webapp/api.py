@@ -283,7 +283,8 @@ class App:
 
         from .execution_api import ExecutionApi; extra_parts.append(ExecutionApi(self, ml))
 
-        # slot:distributional
+        from .distributional_api import DistributionalApi; extra_parts.append(DistributionalApi(self, ml))
+
 
         # slot:systemic
 
