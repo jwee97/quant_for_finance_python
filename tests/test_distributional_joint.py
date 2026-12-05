@@ -206,4 +206,6 @@ def test_multivariate_inputs_are_validated():
     with pytest.raises(ValueError):
         mv.walk_forward(R, window=50, models=[("x", "gaussian", "pca")])
     with pytest.raises(ValueError):
-        mv.fit_forecast(np.tile(R[:1], (60, 1)) + 1e-12 * R[:60], "gaussian", "sample")           # numerically singular
+        dep = R[:60].copy()
+        dep[:, 1] = 2.0 * dep[:, 0]                                                                # an exactly dependent column: the covariance is singular
+        mv.fit_forecast(dep, "gaussian", "sample")
