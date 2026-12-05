@@ -37,3 +37,7 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 029,12,0,207,0,0,12,469,tests/test_ml_search.py,tests/test_ml_statistical_eligibility.py
 036,12,0,186,0,0,0,193,tests/test_regime_hmm.py,tests/test_report_consistency.py
 037,12,0,185,0,0,0,108,tests/test_requirements.py,tests/test_resource_constrained_training.py
+038,12,0,150,0,0,0,305,tests/test_resources.py,tests/test_scenarios.py
+039,12,0,315,0,0,0,61,tests/test_scenarios_report.py,tests/test_signal_transform_exact.py
+040,12,0,449,0,0,0,427,tests/test_signalbook.py,tests/test_systematic_exact.py
+041,12,0,170,0,0,0,65,tests/test_trackers.py,tests/test_var_cvar_exact.py

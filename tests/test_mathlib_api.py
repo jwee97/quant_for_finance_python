@@ -161,3 +161,23 @@ def test_i_i_d_permutation_defaults_carry_a_prominent_warning_in_the_reply(app):
     assert out["warnings"] and "i.i.d. permutation" in out["warnings"][0] and "autocorrelation detected" in out["warnings"][0]
     assert not post(app, "dynamics", {"method": "mmd", "params": {"block": 20, "n_perm": 19}})["warnings"]
     assert post(app, "dynamics", {"method": "mmd", "params": {"n_perm": 19}})["warnings"]
+
+
+def test_wave_two_areas_answer_with_their_known_answers_and_labels(app):
+    cat = _safe(app.extra_get[P + "catalog"]({}))
+    assert {"bayes", "extremes", "optimisation", "causal", "calculus"} <= {a["id"] for a in cat["areas"]}
+    ppc = post(app, "bayes", {"method": "ppc", "params": {"data": "student", "n": 500}})
+    row = {r[0]: r for r in ppc["tables"][0]["rows"]}
+    assert row["max"][4] < 0.02 and row["excess_kurtosis"][4] < 0.01 and ppc["source"] == "simulated"
+    vi = post(app, "bayes", {"method": "vi", "params": {}})
+    assert all(c["ok"] for c in vi["checks"])
+    assert all(c["ok"] for c in post(app, "optimisation", {"method": "diffqp", "params": {"loss": "variance"}})["checks"])
+    assert all(c["ok"] for c in post(app, "optimisation", {"method": "adjoint", "params": {"payoff": "asian", "n": 20000}})["checks"])
+    tail = post(app, "extremes", {"method": "tail_dependence", "params": {"family": "gaussian", "rho": 0.7}})
+    assert tail["summary"][0]["value"] == 0.0 and all(c["ok"] for c in tail["checks"])
+    user = post(app, "causal", {"method": "forest", "params": {"x": np.linspace(-1, 1, 500).tolist(), "y": np.random.default_rng(0).standard_normal(500).tolist(), "z": [0, 1] * 250, "trees": 40}})
+    assert user["source"] == "user_file" and user["warnings"] and "unconfounded" in user["warnings"][0]
+    with pytest.raises(ApiError, match="0 or 1"):
+        app.extra_post[P + "causal"]({"method": "forest", "params": {"x": [0.0] * 500, "y": [0.0] * 500, "z": [2] * 500}})
+    with pytest.raises(ApiError, match="transitions x epochs"):
+        app.extra_post[P + "calculus"]({"method": "neural_sde", "params": {"paths": 20, "steps": 4000, "epochs": 500}})

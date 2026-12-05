@@ -1,0 +1,34 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 16%]
+........................................................................ [ 32%]
+........................................................................ [ 48%]
+........................................................................ [ 64%]
+........................................................................ [ 80%]
+........................................................................ [ 96%]
+.................                                                        [100%]
+=============================== warnings summary ===============================
+tests/test_strategy_library_v2.py::test_breakout_ensemble_sits_in_minus_one_to_one_and_is_high_in_a_trend
+tests/test_strategies.py::test_every_library_model_is_causal_and_produces_a_usable_forecast[breakout_ensemble]
+tests/test_strategies.py::test_every_library_model_is_causal_and_produces_a_usable_forecast[breakout_ensemble]
+tests/test_strategies.py::test_every_library_model_is_causal_and_produces_a_usable_forecast[breakout_ensemble]
+  /home/user/quant_for_finance_python/src/strategies/trend.py:136: RuntimeWarning: Mean of empty slice
+    mean = np.nanmean(stack, axis=0)
+
+tests/test_stats.py::test_kpss_matches_statsmodels[c]
+tests/test_stats.py::test_kpss_matches_statsmodels[ct]
+  /home/user/quant_for_finance_python/tests/test_stats.py:284: InterpolationWarning: The test statistic is outside of the range of p-values available in the look-up table. The actual p-value is smaller than the p-value returned.
+    assert kpss_test(x, reg, lags=10).statistic == pytest.approx(kpss(x, regression=reg, nlags=10)[0], abs=1e-9)
+
+tests/test_stats.py::test_kpss_matches_statsmodels[c]
+tests/test_stats.py::test_kpss_matches_statsmodels[ct]
+  /home/user/quant_for_finance_python/tests/test_stats.py:284: InterpolationWarning: The test statistic is outside of the range of p-values available in the look-up table. The actual p-value is greater than the p-value returned.
+    assert kpss_test(x, reg, lags=10).statistic == pytest.approx(kpss(x, regression=reg, nlags=10)[0], abs=1e-9)
+
+tests/test_strategies.py::test_every_library_model_is_causal_and_produces_a_usable_forecast[variance_carry]
+  /usr/local/lib/python3.11/dist-packages/pandas/core/arraylike.py:438: RuntimeWarning: invalid value encountered in log
+    result = getattr(ufunc, method)(*inputs, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+449 passed, 9 warnings in 424.77s (0:07:04)

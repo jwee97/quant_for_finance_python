@@ -115,11 +115,15 @@ def cox_ph(time, event, X, max_iter: int = 50, tol: float = 1e-10) -> dict:
     se = np.sqrt(np.diag(cov))
     z = beta / se
     lr = 2 * (ll - ll0)
+    warnings = []
+    if not np.all(np.isfinite(se)) or np.max(np.abs(beta)) > 15 or np.max(se) > 1e3 or it + 1 >= max_iter:
+        warnings.append("The Cox fit did not converge to finite estimates: the partial likelihood is monotone in at least one coefficient (perfect or quasi-perfect separation: a covariate that orders the event times exactly), "
+                        "so the coefficient and its standard error are not identified; do not read the numbers.")
     ts = np.unique(time[event == 1])
     eta = np.exp(X @ beta)
     base = np.cumsum([event[time == u].sum() / eta[time >= u].sum() for u in ts])
     return {"beta": beta, "se": se, "hazard_ratio": np.exp(beta), "z": z, "p_value": 2 * norm.sf(np.abs(z)), "loglik": ll, "loglik_null": ll0, "lr_stat": float(lr), "lr_p": float(chi2.sf(lr, p)),
-            "iterations": it + 1, "gradient_norm": float(np.abs(g).max()), "baseline_times": ts, "baseline_cumhaz": base, "covariance": cov}
+            "iterations": it + 1, "warnings": warnings, "gradient_norm": float(np.abs(g).max()), "baseline_times": ts, "baseline_cumhaz": base, "covariance": cov}
 
 
 def cox_partial_loglik_bruteforce(beta, time, event, X) -> float:
@@ -180,6 +184,8 @@ def e_value(rr: float, ci_limit: float | None = None) -> dict:
     if ci_limit is not None:
         if ci_limit <= 0:
             raise ValueError("a confidence limit must be positive")
+        if (rr >= 1 and ci_limit > rr) or (rr < 1 and ci_limit < rr):
+            raise ValueError("the confidence limit closest to the null cannot lie beyond the estimate: for a risk ratio above 1 give the lower limit (at most the estimate), below 1 the upper limit (at least the estimate)")
         out["ci_limit"] = float(ci_limit)
         out["e_value_ci"] = 1.0 if (rr >= 1 and ci_limit <= 1) or (rr < 1 and ci_limit >= 1) else float(f(ci_limit))
     return out
@@ -324,13 +330,20 @@ def gaussian_chance_portfolio(mu, cov, loss_limit: float, eps: float, long_only:
     if cov.shape != (n, n) or not 0 < eps < 0.5 or loss_limit <= 0 or np.linalg.eigvalsh(cov).min() < -1e-12:
         raise ValueError("cov must be a PSD n x n matrix; eps in (0, 0.5); the loss limit positive")
     z = norm.ppf(1 - eps)
+    if long_only and mu.max() <= 0:                                           # nothing to gain from risk: all cash (at mu = 0 the objective is flat and every feasible weight ties)
+        return {"weights": np.zeros(n), "expected_return": 0.0, "var_limit_lhs": float(-0.0), "z": float(z), "cash": 1.0, "degenerate": "no asset has a positive mean return: the optimum is all cash (ties at zero mean)"}
+    if n == 1 and long_only:                                                  # closed form: w <= L/(z sigma - mu), w <= 1
+        sd = float(np.sqrt(cov[0, 0]))
+        w1 = 1.0 if z * sd <= mu[0] else min(1.0, loss_limit / (z * sd - mu[0]))
+        return {"weights": np.array([w1]), "expected_return": float(mu[0] * w1), "var_limit_lhs": float(-mu[0] * w1 + z * sd * w1), "z": float(z), "cash": float(1 - w1), "degenerate": None}
+    scale = float(np.max(np.abs(mu))) or 1.0                                   # a rescaled objective: SLSQP's tolerances otherwise stop at the start when the means are tiny
     cons = [{"type": "ineq", "fun": lambda w: loss_limit + mu @ w - z * np.sqrt(w @ cov @ w + 1e-18)}, {"type": "ineq", "fun": lambda w: 1.0 - w.sum()}]
     best = None
     for w0 in (np.full(n, 0.5 / n), np.full(n, 1e-3)):
-        r = minimize(lambda w: -mu @ w, w0, constraints=cons, bounds=[(0, 1) if long_only else (-1, 1)] * n, method="SLSQP", options={"maxiter": 500, "ftol": 1e-12})
+        r = minimize(lambda w: -(mu / scale) @ w, w0, constraints=cons, bounds=[(0, 1) if long_only else (-1, 1)] * n, method="SLSQP", options={"maxiter": 500, "ftol": 1e-12})
         if r.success and (best is None or r.fun < best.fun):
             best = r
     if best is None:
         raise ValueError("the chance-constrained programme did not solve")
     w = best.x
-    return {"weights": w, "expected_return": float(mu @ w), "var_limit_lhs": float(-mu @ w + z * np.sqrt(w @ cov @ w)), "z": float(z), "cash": float(1 - w.sum())}
+    return {"weights": w, "expected_return": float(mu @ w), "var_limit_lhs": float(-mu @ w + z * np.sqrt(w @ cov @ w)), "z": float(z), "cash": float(1 - w.sum()), "degenerate": None}

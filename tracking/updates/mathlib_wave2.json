@@ -1,0 +1,449 @@
+[
+ {
+  "section": "S17.6",
+  "match": "^Particle filters",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Reuses the existing src/models/regime_smc.py filters (unchanged) and compares them with the exact Kalman filter on a linear-Gaussian model; no new filter algorithm.",
+  "files": [
+   "src/mathlib/bayes.py",
+   "src/mathlib/demo_bayes.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_bayes.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: gordon1993)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.6",
+  "match": "^Sequential Monte Carlo",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Tempered SMC sampler with random-walk Metropolis moves (evidence unbiased; efficiency degrades in high dimension and for multimodal targets: not tested).",
+  "files": [
+   "src/mathlib/bayes.py",
+   "src/mathlib/demo_bayes.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_bayes.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: delmoral2006, gordon1993)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.6",
+  "match": "^Variational inference",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Mean-field Gaussian ADVI with a supplied gradient for an unconstrained target; checked only on conjugate Gaussian models (where the optimum is known); no automatic differentiation or constrained-parameter transforms.",
+  "files": [
+   "src/mathlib/bayes.py",
+   "src/mathlib/demo_bayes.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_bayes.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kucukelbir2017)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.6",
+  "match": "^Posterior predictive",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Posterior predictive p-values for an i.i.d. normal model with seven discrepancy statistics; no general model interface.",
+  "files": [
+   "src/mathlib/bayes.py",
+   "src/mathlib/demo_bayes.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_bayes.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: gelman1996)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.7",
+  "match": "^Differentiable optimisation",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Strictly convex QPs with at most 10 inequality constraints solved by active-set enumeration; the gradient is the local derivative on the active set (one-sided at degenerate optima, which are reported); no conic or nonconvex programmes; PyTorch/CVXPYLayers not used.",
+  "files": [
+   "src/mathlib/optdiff.py",
+   "src/mathlib/demo_optdiff.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_optdiff.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: amos2017)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.7",
+  "match": "^Adjoint differentiation",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Hand-written reverse sweep for the Euler scheme of geometric Brownian motion (European and Asian calls), checked against finite differences, Black-Scholes and autograd; not a general automatic-differentiation tape; digital payoffs are not handled.",
+  "files": [
+   "src/mathlib/optdiff.py",
+   "src/mathlib/demo_optdiff.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_optdiff.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: giles2006)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.7",
+  "match": "^Riemannian optimisation",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Gradient descent with a retraction on the sphere and on the SPD manifold; no conjugate-gradient or trust-region methods and no other manifolds.",
+  "files": [
+   "src/mathlib/optdiff.py",
+   "src/mathlib/demo_optdiff.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_optdiff.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: absil2008, pennec2006)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.7",
+  "match": "^SPD manifold",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Affine-invariant Frechet mean and the Gaussian maximum-likelihood covariance by Riemannian gradient descent, reusing src/portfolio/cov_spd.py; no Riemannian covariance regression or classification.",
+  "files": [
+   "src/mathlib/optdiff.py",
+   "src/mathlib/demo_optdiff.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_optdiff.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: pennec2006, absil2008)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.7",
+  "match": "^Mean-field games",
+  "status": "Not started",
+  "limitations": "Not started: no verified closed-form linear-quadratic benchmark was built in this pass."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Mean-field control",
+  "status": "Not started",
+  "limitations": "Not started: no verified closed-form linear-quadratic benchmark was built in this pass."
+ },
+ {
+  "section": "S17.7",
+  "match": "^Strategic execution",
+  "status": "Not started",
+  "limitations": "Not started in this library: Almgren-Chriss style execution exists in src/algo/ (not re-verified here); a strategic (game-theoretic) execution model with a tested closed-form benchmark was not built."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Multivariate extreme",
+  "status": "In progress",
+  "limitations": "Bivariate only: the Pickands dependence function and extremal coefficient of an extreme-value copula; no multivariate (d > 2) max-stable fitting, no spectral-measure or threshold-exceedance (multivariate Pareto) models.",
+  "files": [
+   "src/mathlib/evtmv.py",
+   "src/mathlib/demo_evtmv.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_evtmv.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: caperaa1997, coles1999)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.8",
+  "match": "^Conditional extremes",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Bivariate Heffernan-Tawn fit with a Gaussian working likelihood on Laplace margins; no multivariate extension, no negative-dependence constraints beyond the parameter bounds, no bootstrap intervals; b converges slowly for Gaussian-type dependence (documented).",
+  "files": [
+   "src/mathlib/evtmv.py",
+   "src/mathlib/demo_evtmv.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_evtmv.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: heffernan2004, keef2013)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.8",
+  "match": "^Tail dependence",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Rank-based lambda, chi and chi-bar for pairs; no serial-dependence (extremal index) adjustment of the uncertainty.",
+  "files": [
+   "src/mathlib/evtmv.py",
+   "src/mathlib/demo_evtmv.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_evtmv.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: coles1999, ledford1996)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.9",
+  "match": "^Causal forests",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. A simplified honest forest with a bootstrap-of-little-bags variance (not grf): approximately valid intervals for smooth effects, under-coverage at jumps and at the covariate boundary (measured); binary treatment, constant or known propensity; identification rests on unconfoundedness, which is not tested.",
+  "files": [
+   "src/mathlib/causalforest.py",
+   "src/mathlib/demo_forest.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_causalforest.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: wager2018, athey2016, sexton2009)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.1",
+  "match": "^Neural SDEs",
+  "status": "Implemented — unverified",
+  "limitations": "Mathematical demonstration on generated or typed data (labelled simulated / user_file); no empirical claim; implemented from the cited formulas, not replicated; awaiting independent verification. Drift and diffusion networks fitted by Euler maximum likelihood on regularly sampled one-dimensional paths (not GAN training; no latent state, no jumps); the drift is identified only through the total observed time (documented); verified on Ornstein-Uhlenbeck and geometric Brownian motion.",
+  "files": [
+   "src/mathlib/neuralsde.py",
+   "src/mathlib/demo_nsde.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_neuralsde.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_mathlib_*.py tests/test_verify_mathlib_*.py tests/test_webapp_mathlib_browser.py -n 2 -> see the report for counts; every method answers in <= ~7 s at the maximum of its ranges",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kidger2021)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

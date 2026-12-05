@@ -246,8 +246,6 @@ def test_event_flags_and_cause_codes_are_validated_in_library_and_api_and_valid_
     assert np.allclose(m["beta"], PHReg(t2, X2, status=e2, ties="breslow").fit().params, atol=1e-7)
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL DEFECT (low-medium): survival.competing truncates typed cause codes with astype(int) BEFORE the library's whole-number validation runs, so a code of 1.5 or 2.7 is silently "
-                   "accepted as cause 1 or 2 (0.5 gives a misleading 'no event' message). The library functions reject fractional codes; the demo bypasses that check.")
 def test_fractional_cause_codes_in_typed_data_are_rejected_not_truncated():
     x = np.random.default_rng(0).exponential(1, 40).tolist()
     for codes in ([1.5] * 40, [2.7, 1.0] * 20):
