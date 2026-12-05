@@ -1,0 +1,813 @@
+[
+ {
+  "section": "S19",
+  "match": "^Event-driven backtesting",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/backtest/engine.py",
+   "src/engine/engine.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/execution.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_engine_reconciliation.py",
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenarios.engine_equivalence on 12 runs (2 books x 3 seeds x cost 0/5 bp): event engine = adapter to 7.1e-15 and adapter(sizing at fill) = vectorised engine to 5.9e-15 with frictions off; with a 5 bp cost the vectorised engine differs by 0.8e-5..4.8e-5 of a daily return (cost x turnover x the day's return); plus the new book.py event simulator; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Existing engines reused, not rewritten. Equivalence holds only when the documented sizing assumption is matched. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "layers_default",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Order lifecycle simulation",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/orders.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "book.py lifecycle new -> in_flight -> working -> partial -> filled/cancelled/expired/rejected: legal-transition table, random-run histories checked, filled + cancelled + resting = size for every order (tests/test_execution_sim_book.py); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "The order book has no reaction of other participants. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Partial fills",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/execution.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "market order walking a scripted book: average price = volume-weighted price of the levels taken, filled + cancelled = size; limit order fills only after the queue ahead is consumed (hand-built queue); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Fill sizes in a real market also depend on hidden liquidity, not modelled. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Bid-ask spreads",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/attribution.py",
+   "src/execution_sim/book.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "spread_decomposition: effective = realised + impact exactly (hand case); in the simulated book a market order costs 0.546 ticks (half the 1-tick spread plus depth) at latency 0 (n = 400); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "No recorded bid/ask on the platform to calibrate a spread; the spread is an assumed model parameter or a simulated outcome.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Market impact",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/backtest/impact.py",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/impact.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_impact.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Almgren-Chriss optimum equals an independent linear solve to 1.4e-15 of X; 200k-path simulation reproduces expected cost (z = 0.22 / 0.17) and std; Obizhaeva-Wang discrete optimum 1428.58 vs continuous closed form 1428.57; Kyle lambda 0.2500 vs 0.25; sqrt law by hand; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Impact coefficients are assumed, not calibrated to executions; OW derived and verified numerically, not read from the paper; Kyle only the one-period model. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "RESEARCH_REGISTRY.md X1-X3, X8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Temporary and permanent impact",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/impact.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "shortfall = noise + permanent + temporary exactly path by path (gap 0 to rounding); origin-based split equals gamma/2 (X^2 - sum n^2) + eps sum|n| + eta/tau sum n^2; hand two-step example 24 + 10 + 2600; finding: platform microstructure/execution.py omits -gamma/2 sum n^2 and uses the continuous kappa (0.47% of X at N = 5, 5e-5% at N = 500); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Linear permanent impact only; the permanent part is schedule-independent only in the continuous limit. Parameters assumed. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "RESEARCH_REGISTRY.md X1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Slippage",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/attribution.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "fixed_slippage_price, benchmark_slippage (bp against arrival, VWAP or close) and delay_slippage (expected a x delay, std sigma sqrt(delay), checked against a simulated drifting price) by hand; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Slippage level is an assumption; delay costs expectation only when the signal decays.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Latency assumptions",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/engine.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/execution_sim/studies.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "data / submit / cancel latency with jitter: order trades against the book as it is on arrival, strategy sees the book data-latency ago, cancel can lose a race with a fill (scripted tests); std of a market order's cost 0.148, 0.181, 0.282, 0.418, 0.696 at latencies 0, 5, 20, 60, 200 while the mean stays 0.54-0.59 ticks (n = 400, seed 4); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Latencies are assumed constants, not measured from a live or paper session. The mid of the simulated flow has no drift so delay costs variance only. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Queue position modelling",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/execution_sim/studies.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "exact queue ahead (hand cases); fill probability in a static queue = Poisson tail (Wilson interval); QueueTracker vs exact queue (n = 851, seed 2): pro_rata bias -0.021 [se 0.025], all_ahead -1.148, all_behind +2.855; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Unbiasedness of pro_rata holds because the simulated cancellations are uniform; no real order-by-order data to test it. Queue effects of hidden or iceberg orders and of pro-rata matching venues are not modelled. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Participation constraints",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/participation.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "pov_schedule: 200 random cases never exceed rate, session limit or remainder, lots round down, share of total volume <= rate; known answers [50, 80, 130, 30]; rewriting the future leaves earlier children unchanged; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "The rate is a policy parameter; volume forecasts are inputs. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Volume limits",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/participation.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "session ADV limit binds in pov_schedule (2000 of 10000 requested in the hand case); point-in-time basis 'prior' uses the previous interval only (rewrite-the-future test); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "ADV must be known before the order: the caller supplies it. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Borrow availability",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario borrow_availability: allowed short = min(wanted, available - existing), unknown security refused under strict validation, cumulative recall; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "No securities-lending data on the platform: availability is typed in. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Short-selling costs",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/ledger.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario short_carry: borrow fees = sum |short value| x fee x dt (error 6e-14), equity = capital + short P&L + interest - borrow (error 8e-10); hand case 1000 sh at 50, 2%: 2.7397 a day; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Fee is an assumed constant; no rebate, recall or hard-to-borrow dynamics. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Financing costs",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/ledger.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario short_carry: interest on cash incl. compounding through fees matches the closed form (error 9e-13); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Deposit and borrow rates are assumed constants. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Margin\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/margin.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_margin.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario margin_liquidation: margin-call price P* = (q P0 - capital)/(q (1 - m)) = the first close below it in the event engine (2024-02-07 for the default path); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Percent margins (50% / 25%) are assumed, not a broker schedule; portfolio margin and SPAN not re-verified here. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Liquidation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/lifecycle.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_lifecycle.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario margin_liquidation: forced sale on the first close below P*, account back above maintenance afterwards; a rising path produces no call (the 'a call happened' checks correctly fail); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Liquidation fraction, buffer and penalty are assumptions; no cross-margin or insurance-fund dynamics. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Funding rates\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/ledger.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_fixtures.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario perp_funding: long pays / short collects quantity x multiplier x mark x rate, ledger entries = closed form (3.5e-18); suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Constant funding rate assumed; no venue funding history on the platform; schedule and cap not modelled here. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Futures rolling",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/instruments/futures.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_fixtures.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario futures_roll: the calendar spread is not P&L (equity falls by the two fees only), afterwards the far contract's own move; one roll date from roll_events; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Roll rule (5 days before expiry) and spread are inputs; no traded calendar-spread cost model. All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Options expiry and exercise",
+  "status": "In progress",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/lifecycle.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/ledger.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_lifecycle.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario option_expiry: cash settlement of ITM and OTM calls = start + intrinsic - premium, positions gone, ledger reconciles; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Only the ledger's cash settlement arithmetic is checked here. Exercise requests, physical delivery and early assignment of src/engine/lifecycle.py are NOT re-verified in this work (tests/test_lifecycle.py covers them, not independently verified). All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Settlement\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/settlement.py",
+   "src/instruments/calendars.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "T+n dates across weekends, Memorial Day, Independence Day, Good Friday (hand dates); US equity cycle T+3 / T+2 from 2017-09-05 / T+1 from 2024-05-28 (verified by search of SEC pages); settled + unsettled = trade-date cash on every date of 30 random trades; cash-account buying power by hand; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Rule-based holidays only (no one-off closures); settlement cycles of other asset classes are illustrative; margin accounts not modelled.",
+  "references": "RESEARCH_REGISTRY.md X6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Corporate actions",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/realism.py",
+   "src/research/datalayer.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario corporate_actions: a split leaves equity unchanged, a dividend adds shares x amount, and the reinvested position-value ratio equals the adjust_prices total-return ratio to 1e-9; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Splits and cash dividends only; pay date = ex-date; no tax or withholding; mergers/spin-offs covered by existing tests only.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Exchange-specific trading rules",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/rules.py",
+   "src/instruments/calendars.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "exact-decimal tick rounding by direction, bands rounded inward, lots, minimum notional, sessions (holiday, weekend, 13:29 vs 13:30 UTC), short-sale rule, check_fills finds off-grid / off-session / odd-lot / off-band fills; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Only the base US tick increments were checked against a source (the 2024 half-cent amendment is not included); band, lot, session and short-sale values of the templates are illustrative; early closes and halts not modelled.",
+  "references": "RESEARCH_REGISTRY.md X7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Multi-currency accounting",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/currency.py",
+   "src/ledger/ledger.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_fixtures.py",
+   "tests/test_ml_fx_integration.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario multi_currency: local mark-to-market at the new rate = 100 x 5 x 1.21, translation = 10,000 x 0.11, base return = (1.05)(1.21/1.10) - 1 to 1e-12; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Rates typed in; no conversion spread or FX settlement in this scenario (FXBook covers them elsewhere); live FX fetch never exercised (KNOWN_LIMITATIONS).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Execution quality attribution",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/attribution.py",
+   "src/execution_sim/studies.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "implementation shortfall = delay + market move + execution + opportunity + fees: hand case 62 = 7 + 18 + 5 + 30 + 2, 300 random buys/sells/partial/empty fills sum to rounding, buy/sell mirror, counterfactual split exact; TWAP of 60 units in the simulated book: total 133.7 tick-units = move 71.6 + execution 62.0 + opportunity 0.1; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Market move includes the order's own impact unless a counterfactual path exists (simulation only). Not applied to real fills: the platform has none.",
+  "references": "RESEARCH_REGISTRY.md X4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Do not assume every signal executes at the close",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/backtest/engine.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/assumptions.py",
+   "src/ml/execution.py",
+   "src/research/contracts.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_assumptions.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "registry + checker: same-close and arrival-price fills are 'optimistic' and refused as realistic (require_realistic raises; API refused_as_realistic; page verdict 'NOT REALISTIC'); lag 0 under a later-fill convention read as same-close; the platform's vectorised engine at lag 0 = optimistic, at lag 1 = simplified, the ML adapter with volume = modelled; ExecutionPlan built from an audit and read back; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json)",
+  "limitations": "Classification rests on declared or configured settings; it cannot detect a fill convention a study does not declare. Saved ML experiments are not read (protected segments): audit from their configuration dict. 'Modelled' means every required friction is represented, not that numbers are right.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
