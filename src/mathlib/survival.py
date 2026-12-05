@@ -116,7 +116,8 @@ def cox_ph(time, event, X, max_iter: int = 50, tol: float = 1e-10) -> dict:
     z = beta / se
     lr = 2 * (ll - ll0)
     warnings = []
-    if not np.all(np.isfinite(se)) or np.max(np.abs(beta)) > 15 or np.max(se) > 1e3 or it + 1 >= max_iter:
+    sd = X.std(axis=0)                                                                      # separation is judged on the standardised scale (per standard deviation of each covariate), so that a covariate measured in small units does not trigger it
+    if not np.all(np.isfinite(se)) or np.max(np.abs(beta) * sd) > 15 or np.max(se * sd) > 1e3 or it + 1 >= max_iter:
         warnings.append("The Cox fit did not converge to finite estimates: the partial likelihood is monotone in at least one coefficient (perfect or quasi-perfect separation: a covariate that orders the event times exactly), "
                         "so the coefficient and its standard error are not identified; do not read the numbers.")
     ts = np.unique(time[event == 1])

@@ -97,8 +97,6 @@ def test_cox_separation_gives_a_warning_in_library_and_api_and_an_ordinary_fit_g
     assert not call("survival", "hazard", {}).get("warnings")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): the Cox separation warning fires when |beta| > 15, so a perfectly identified fit with a covariate in small units (true beta 50, estimate 48.7, se 2.4, n = 3000) "
-                   "is reported as 'not identified, do not read the numbers'. The criterion should be relative to the standard error / the covariate scale, not an absolute 15.")
 def test_cox_warning_does_not_fire_for_a_well_identified_large_coefficient_of_a_small_scale_covariate():
     r = np.random.default_rng(5)
     n = 3000

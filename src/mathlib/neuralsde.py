@@ -69,12 +69,16 @@ def fit_neural_sde(paths, dt: float, hidden: int = 24, epochs: int = 500, lr: fl
         trace.append(float(nll.detach()))
     torch.set_num_threads(threads)
 
-    def drift(x):
-        with torch.no_grad():
-            return coefficients(torch.tensor((np.asarray(x, float) - m) / s, dtype=torch.float64)[:, None])[0].numpy()
+    W = {k: v.detach().numpy().copy() for k, v in [("d0w", drift_net[0].weight), ("d0b", drift_net[0].bias), ("d1w", drift_net[2].weight), ("d1b", drift_net[2].bias), ("d2w", drift_net[4].weight), ("d2b", drift_net[4].bias),
+                                                   ("s0w", diff_net[0].weight), ("s0b", diff_net[0].bias), ("s1w", diff_net[2].weight), ("s1b", diff_net[2].bias)]}
+
+    def drift(x):                                                                  # the trained network evaluated in numpy: the simulation calls it once per step, where torch's per-call overhead dominates
+        z = ((np.asarray(x, float) - m) / s)[:, None]
+        h = np.tanh(np.tanh(z @ W["d0w"].T + W["d0b"]) @ W["d1w"].T + W["d1b"])
+        return (h @ W["d2w"].T + W["d2b"])[:, 0]
 
     def diffusion(x):
-        with torch.no_grad():
-            return coefficients(torch.tensor((np.asarray(x, float) - m) / s, dtype=torch.float64)[:, None])[1].numpy()
+        z = ((np.asarray(x, float) - m) / s)[:, None]
+        return np.logaddexp(0.0, (np.tanh(z @ W["s0w"].T + W["s0b"]) @ W["s1w"].T + W["s1b"])[:, 0]) + 1e-6
 
     return {"drift": drift, "diffusion": diffusion, "loss": trace, "n_transitions": int(len(x0)), "x_range": (float(np.quantile(x0, 0.02)), float(np.quantile(x0, 0.98))), "dt": dt, "seed": seed}

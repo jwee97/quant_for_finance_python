@@ -1,0 +1,172 @@
+[
+ {
+  "section": "S17.7",
+  "match": "^SPD manifold",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/optdiff.py",
+   "src/mathlib/demo_optdiff.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_optdiff.py",
+   "tests/test_verify_mathlib_wave2_optdiff.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts='' -n 2 -> 476 passed, 1 xfailed (the causal-forest default-interval coverage test, strict, kept), 0 failed in 325 s; 28 test files; defect fixed: the Frechet mean is a Riemannian Newton iteration with Armijo backtracking and a log-Euclidean start; the verifier's strict xfail (dim 8, k 6, spread 1.0, seed 2) now passes and its marker was removed; 300 random sets over the whole API range (dim 2-8, k 2-12, spread 0.05-1.5) all converged in at most 6 iterations with Karcher residual below 1e-11; the result carries converged and karcher_residual; the demo reports whether cov_spd.frechet_mean converged and only compares with it when it did",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: pennec2006, absil2008)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Generated matrices only. Newton needs the d^2 x d^2 Hessian (d <= 8 here). The existing cov_spd.frechet_mean (unit steps, no damping) still does not converge on dispersed sets (converged = False); it was not changed (backward compatibility)."
+ },
+ {
+  "section": "S17.9",
+  "match": "^Causal forests",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/causalforest.py",
+   "src/mathlib/demo_forest.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_causalforest.py",
+   "tests/test_verify_mathlib_wave2_forest_nsde.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts='' -n 2 -> 476 passed, 1 xfailed (the causal-forest default-interval coverage test, strict, kept), 0 failed in 325 s; 28 test files; claim changed and measured: scripts/causal_forest_coverage.py (60 replications, n 1500, 160 trees, seeds 500 + r, output reports/causal_forest_coverage.json): plain 95% interval covers 83.6% (Wilson 0.80-0.87) for 1 + x1, 87.9% constant, 73% step away from the jump, 38% at the jump; the conservative widen = 1.5 option covers 93.6%, 94.8%, 90.0%, 59%; module, demo page, docs and KNOWN_LIMITATIONS state these numbers; the verifier's strict xfail (default intervals cover >= 90% of 112 point-replications) is NOT removed because the library default stays the plain interval (the other verifier test pins that the default is below nominal: both cannot pass for one default)",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: wager2018, athey2016, sexton2009)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Simplified honest forest, not grf. The plain interval is NOT approximately valid (bias ignored by the standard error); widen = 1.5 is an empirical calibration on three designs, not a guarantee; no remedy at jumps or boundaries; unconfoundedness assumed, not tested."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Hazard models",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/survival.py",
+   "src/mathlib/demo_extras.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_survival.py",
+   "tests/test_verify_mathlib_wave2_round2fixes.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts='' -n 2 -> 476 passed, 1 xfailed (the causal-forest default-interval coverage test, strict, kept), 0 failed in 325 s; 28 test files; defect fixed: the Cox separation warning now uses the standardised coefficient |beta| sd(x) > 15, the standardised standard error se sd(x) > 1e3, non-finite se or non-convergence; the verifier's strict xfail (true beta 50, covariate sd 0.01, estimate 48.7 se 2.4) passes and its marker was removed; a perfectly separated covariate still warns",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: cox1972)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Breslow ties only, no time-varying covariates. The warning is a heuristic on the standardised scale (|beta| sd > 15), not a proof of separation."
+ },
+ {
+  "section": "S17.1",
+  "match": "^Neural SDEs",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/neuralsde.py",
+   "src/mathlib/demo_nsde.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_neuralsde.py",
+   "tests/test_verify_mathlib_wave2_forest_nsde.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts='' -n 2 -> 476 passed, 1 xfailed (the causal-forest default-interval coverage test, strict, kept), 0 failed in 325 s; 28 test files; code changed after verification (learned networks evaluated in numpy during simulation), so the row returns to unverified; default request 2.5-3.7 s (was 11.1 s), largest accepted request about 9.6 s (was 16.9 s) on a loaded single thread; the 8-million transitions x epochs cap is unchanged because the verifier's own timing test requires the 20 x 4000 x 100 epochs request to stay accepted",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: kidger2021)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Euler quasi-likelihood on a regular grid, no latent state or jumps, not GAN-trained; the drift is identified only through the total observed time; the largest accepted request still takes about 10 s."
+ },
+ {
+  "section": "S17.8",
+  "match": "^Multivariate extreme",
+  "status": "In progress",
+  "files": [
+   "src/mathlib/evtmv.py",
+   "src/mathlib/demo_evtmv.py",
+   "src/mathlib/registry.py",
+   "src/mathlib/catalog.py",
+   "src/mathlib/refs.py",
+   "src/webapp/mathlib_api.py",
+   "src/webapp/static/mathlib.js",
+   "docs/mathematical_research_library.md"
+  ],
+  "tests": [
+   "tests/test_mathlib_evtmv.py",
+   "tests/test_verify_mathlib_wave2_extremes.py",
+   "tests/test_mathlib_api.py",
+   "tests/test_webapp_mathlib_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 python -m pytest tests/test_verify_mathlib_*.py tests/test_mathlib_*.py tests/test_webapp_mathlib_browser.py -q -o addopts='' -n 2 -> 476 passed, 1 xfailed (the causal-forest default-interval coverage test, strict, kept), 0 failed in 325 s; 28 test files; docstring defect fixed by implementing the greatest convex minorant (lower convex hull, hand-checked on a non-convex sequence) and clipping to max(t, 1 - t) <= A <= 1; Pickands estimates are convex in the tests",
+  "references": "RESEARCH_REGISTRY.md (mathematical research library section: caperaa1997, coles1999)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Bivariate only: no d > 2 max-stable fitting, no spectral-measure or multivariate Pareto models; row stays In progress."
+ }
+]

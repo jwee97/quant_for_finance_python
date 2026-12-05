@@ -204,9 +204,6 @@ def test_frechet_mean_descent_converges_for_moderately_dispersed_sets():
         assert X["iterations"] < 500 and np.linalg.norm(sum(logm(Xmh @ M @ Xmh) for M in mats) / len(mats)) < 1e-9
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): spd_frechet_mean_rgd takes unit steps with no damping or line search and does not converge for dispersed sets that the API range allows: dim 8, k 6, spread 1.0 "
-                   "(seed 2) ends after the 500-iteration cap with Karcher-condition residual 1.87, and dim 8, k 12, spread 1.5 with residual 8.7 (the reference cov_spd.frechet_mean also fails, converged = False). The result carries "
-                   "no converged flag; the demo reports a non-optimal 'Frechet mean' and only the 'against cov_spd' check shows red. Docstring discloses the limitation, the parameter range does not respect it.")
 def test_frechet_mean_descent_converges_for_the_dispersed_sets_inside_the_advertised_parameter_range():
     mats = _dispersed_spd_set(8, 6, 1.0, 2)
     X = od.spd_frechet_mean_rgd(mats)

@@ -201,20 +201,71 @@ def spd_gaussian_mle(S, n_iter: int = 200, step: float = 1.0, tol: float = 1e-12
     return {"sigma": X, "trace": trace, "iterations": len(trace), "gradient_norm": float(np.linalg.norm(0.5 * (X - S))), "objective": float(obj(X))}
 
 
-def spd_frechet_mean_rgd(matrices, weights=None, n_iter: int = 500, tol: float = 1e-13) -> dict:
-    """Frechet mean of SPD matrices under the affine-invariant metric by Riemannian gradient descent: X <- Exp_X(sum_i w_i Log_X(A_i)) (the gradient of the weighted sum of squared distances is -2 sum w_i Log_X(A_i)).
-    The existing ``cov_spd.frechet_mean`` is the reference in the tests."""
+def _karcher_terms(X, mats, w):
+    """Whitened Karcher gradient T = sum_i w_i log(X^-1/2 A_i X^-1/2), the weighted objective sum_i w_i d(X, A_i)^2 and the Hessian of (1/2) of that objective (an operator on the whitened tangent space, as a d^2 x d^2 matrix)."""
+    d = X.shape[0]
+    Xh, Xmh = cov_spd.powm_spd(X, 0.5), cov_spd.powm_spd(X, -0.5)
+    T = np.zeros((d, d)); f = 0.0; H = np.zeros((d * d, d * d))
+    for wi, M in zip(w, mats):
+        lam, U = np.linalg.eigh(cov_spd._sym(Xmh @ M @ Xmh))
+        lg = np.log(lam)
+        T += wi * (U * lg) @ U.T
+        f += wi * float(np.sum(lg ** 2))
+        x = (lg[:, None] - lg[None, :]) / 2.0
+        with np.errstate(invalid="ignore", divide="ignore"):
+            h = np.where(np.abs(x) < 1e-8, 1.0 + x ** 2 / 3.0, x / np.tanh(x))                 # x coth x: the Hessian of d^2/2 along the pair (i, j) of eigen-directions of log
+        UU = np.kron(U, U)
+        H += wi * (UU * h.reshape(1, -1)) @ UU.T
+    return Xh, cov_spd._sym(T), f, H
+
+
+def spd_frechet_mean_rgd(matrices, weights=None, n_iter: int = 100, tol: float = 1e-11, solver: str = "newton") -> dict:
+    """Frechet (Karcher) mean of SPD matrices under the affine-invariant metric, the minimiser of f(X) = sum_i w_i d(X, A_i)^2 (geodesically convex, so unique).
+
+    ``solver='newton'`` (default): the Riemannian Newton direction V = H^-1 T, with T = sum_i w_i Log_X(A_i) (whitened) and H the Hessian of f/2, whose block for the matrix A_i is diagonal in the eigenbasis of log(X^-1/2 A_i X^-1/2)
+    with entries x coth x, x = (l_j - l_k)/2; the step is X <- X^1/2 exp(t V) X^1/2 with Armijo backtracking on f (t = 1 is accepted near the solution, which gives quadratic convergence). Starting point: the log-Euclidean mean.
+    ``solver='gradient'``: the same with V = T (the unit-step fixed point of the platform's ``cov_spd.frechet_mean``, with Armijo backtracking added); linear convergence, slow for dispersed sets.
+    Returns ``mean``, ``converged`` (Karcher residual below ``tol``), ``karcher_residual`` (the Frobenius norm of T at the returned point, zero at the mean), ``iterations``, ``gradient_norm_trace``, ``objective`` and ``solver``.
+    The line search only ever accepts a decrease of f, so the objective never increases; if the step shrinks below 1e-12 the loop stops with ``converged = False``."""
+    if solver not in ("newton", "gradient"):
+        raise ValueError("solver must be 'newton' or 'gradient'")
     mats = [cov_spd.check_spd(np.asarray(M, float), f"matrix {i}") for i, M in enumerate(matrices)]
     k = len(mats)
-    w = np.full(k, 1.0 / k) if weights is None else np.asarray(weights, float) / np.sum(weights)
-    X = mats[0].copy()
+    if k == 0:
+        raise ValueError("need at least one matrix")
+    w = np.full(k, 1.0 / k) if weights is None else np.asarray(weights, float).ravel()
+    if len(w) != k or np.any(w < 0) or w.sum() <= 0 or not np.all(np.isfinite(w)):
+        raise ValueError("weights must be non-negative, finite, not all zero and match the matrices")
+    w = w / w.sum()
+    X = cov_spd.expm_sym(sum(wi * cov_spd.logm_spd(M) for wi, M in zip(w, mats)))
     trace = []
+    Xh, T, f, H = _karcher_terms(X, mats, w)
+    converged = False
     for _ in range(n_iter):
-        Xh, Xmh = cov_spd.powm_spd(X, 0.5), cov_spd.powm_spd(X, -0.5)
-        T = sum(wi * cov_spd.logm_spd(Xmh @ M @ Xmh) for wi, M in zip(w, mats))               # the mean of the logs in the tangent space at X (whitened)
-        trace.append(float(np.linalg.norm(T)))
-        if np.linalg.norm(T) < tol:
+        g = float(np.linalg.norm(T))
+        trace.append(g)
+        if g < tol:
+            converged = True
             break
-        X = Xh @ cov_spd.expm_sym(T) @ Xh
-        X = (X + X.T) / 2
-    return {"mean": X, "gradient_norm_trace": trace, "iterations": len(trace), "objective": float(sum(wi * cov_spd.airm_distance(X, M) ** 2 for wi, M in zip(w, mats)))}
+        V = cov_spd._sym(np.linalg.solve(H, T.reshape(-1)).reshape(T.shape)) if solver == "newton" else T
+        slope = 2.0 * float(np.sum(T * V))                                                      # minus the directional derivative of f along V (positive: V is a descent direction)
+        t = 1.0
+        while True:
+            Xn = cov_spd._sym(Xh @ cov_spd.expm_sym(t * V) @ Xh)
+            try:
+                Xh2, T2, f2, H2 = _karcher_terms(Xn, mats, w)
+                ok = f2 <= f - 1e-4 * t * slope + 1e-14 * max(1.0, f) or (f2 <= f + 1e-12 * max(1.0, f) and np.linalg.norm(T2) < (1.0 - 1e-4 * t) * g)   # below the rounding noise of f the residual itself decides
+            except (np.linalg.LinAlgError, ValueError):
+                ok = False
+            if ok:
+                break
+            t /= 2.0
+            if t < 1e-12:
+                break
+        if not ok:
+            break
+        X, Xh, T, f, H = Xn, Xh2, T2, f2, H2
+    else:
+        trace.append(float(np.linalg.norm(T)))
+        converged = trace[-1] < tol
+    return {"mean": X, "converged": bool(converged), "karcher_residual": float(np.linalg.norm(T)), "gradient_norm_trace": trace, "iterations": len(trace), "objective": float(sum(wi * cov_spd.airm_distance(X, M) ** 2 for wi, M in zip(w, mats))), "solver": solver}
