@@ -106,15 +106,23 @@ def run_backtest(weights: pd.DataFrame, returns: pd.DataFrame, cost_bps: float =
 
 
 def rank_ic(score: pd.DataFrame, returns: pd.DataFrame, lag: int = 1) -> pd.Series:
-    """Cross-sectional Spearman correlation of the score at ``t`` with the return at ``t + lag`` (``lag = 1``: the next day)."""
-    fwd = returns.shift(-lag)
-    out = {}
-    for d in score.index:
-        s, f = score.loc[d].to_numpy(float), fwd.loc[d].to_numpy(float)
-        ok = np.isfinite(s) & np.isfinite(f)
-        if ok.sum() >= 5 and np.ptp(s[ok]) > 0:
-            out[d] = sps.spearmanr(s[ok], f[ok])[0]
-    return pd.Series(out, dtype=float)
+    """Cross-sectional Spearman correlation of the score at ``t`` with the return at ``t + lag`` (``lag = 1``: the next day), over the assets that have both; a date needs at least 5 and a score with
+    some dispersion. Vectorised: ranks (average ties) of the common assets of each row, then the Pearson correlation of the ranks."""
+    fwd = returns.shift(-lag).reindex(index=score.index, columns=score.columns)
+    s, f = score.to_numpy(float), fwd.to_numpy(float)
+    ok = np.isfinite(s) & np.isfinite(f)
+    sm, fm_ = pd.DataFrame(np.where(ok, s, np.nan), index=score.index), pd.DataFrame(np.where(ok, f, np.nan), index=score.index)
+    rs, rf = sm.rank(axis=1).to_numpy(), fm_.rank(axis=1).to_numpy()
+    n = ok.sum(axis=1)
+    mu_s, mu_f = np.nanmean(np.where(ok, rs, np.nan), axis=1, keepdims=True) if len(rs) else rs, np.nanmean(np.where(ok, rf, np.nan), axis=1, keepdims=True) if len(rf) else rf
+    ds, df = np.where(ok, rs - mu_s, 0.0), np.where(ok, rf - mu_f, 0.0)
+    den = np.sqrt((ds ** 2).sum(axis=1) * (df ** 2).sum(axis=1))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ic = (ds * df).sum(axis=1) / den
+    ptp = np.where(ok, s, np.nan)
+    spread = np.nanmax(ptp, axis=1) - np.nanmin(ptp, axis=1) if s.size else np.zeros(len(s))
+    keep = (n >= 5) & (spread > 0) & np.isfinite(ic)
+    return pd.Series(ic[keep], index=score.index[keep], dtype=float)
 
 
 def _hac_mean(x: pd.Series, lag: int | None = None) -> dict:
@@ -316,18 +324,21 @@ def build_scores(returns: pd.DataFrame, factors: pd.DataFrame, cfg: HarnessConfi
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ evaluation
-def _factor_neutrality(net: pd.Series, weights: pd.DataFrame, returns: pd.DataFrame, factors: pd.DataFrame, cfg: HarnessConfig) -> dict:
+def _market_betas(returns: pd.DataFrame, factors: pd.DataFrame) -> pd.DataFrame:
+    """Trailing 252-day beta of every asset to the first factor, known at each date (computed once per run)."""
+    mk = factors.iloc[:, 0]
+    var = mk.rolling(252, min_periods=126).var()
+    return pd.DataFrame({c: returns[c].rolling(252, min_periods=126).cov(mk) / var for c in returns.columns})
+
+
+def _factor_neutrality(net: pd.Series, weights: pd.DataFrame, betas: pd.DataFrame, factors: pd.DataFrame, cfg: HarnessConfig) -> dict:
     out: dict = {}
     try:
         reg = orth.incremental_alpha(net, factors, cfg.hac_lag)
         out = {"alpha_annualised": reg["alpha_annualised"], "alpha_t": reg["t"], "betas": reg["betas"], "beta_t": reg["beta_t"], "r2": reg["r2"]}
     except Exception as error:                                                          # noqa: BLE001 - reported, not hidden
         out = {"error": str(error)}
-    mk = factors.iloc[:, 0]
-    beta = {}
-    for c in returns.columns:                                                           # trailing 252-day market beta, known at the date
-        beta[c] = returns[c].rolling(252, min_periods=126).cov(mk) / mk.rolling(252, min_periods=126).var()
-    b = pd.DataFrame(beta).reindex(weights.index)
+    b = betas.reindex(weights.index)
     expo = (weights * b).sum(axis=1, min_count=1).dropna()
     out["mean_abs_book_beta"] = float(expo.abs().mean()) if len(expo) else float("nan")
     out["mean_net_exposure"] = float(weights.sum(axis=1).abs().mean())
@@ -340,15 +351,22 @@ def _cost_curve(res) -> dict:
     return {str(float(l)): float(v) for l, v in zip(levels, cs["net_sharpe"])}
 
 
-def _capacity(result, returns: pd.DataFrame, adv: pd.DataFrame | None, grid=(1e5, 1e6, 1e7, 1e8, 1e9)) -> dict:
+def _capacity(result, returns: pd.DataFrame, adv: pd.DataFrame | None, linear_bps: float, grid=(1e5, 1e6, 1e7, 1e8, 1e9)) -> dict:
+    """Capacity from the platform's impact curve (``alphalab.capacity``): net Sharpe of the GROSS return stream after the LINEAR cost (``linear_bps`` per unit turnover, the same as the backtest) AND the square-root
+    market-impact cost at each capital in ``grid``; the capacity is the capital at which that Sharpe falls to half its value at the smallest capital. A strategy whose Sharpe at the smallest capital is not
+    positive has NO capacity (``'n/a'``): capital cannot make a losing strategy work."""
     if adv is None:
         return {"capacity": "n/a", "reason": "no average daily volume supplied: capacity needs volumes (the platform's ETF files hold them; simulated data do not)"}
     from ..alphalab import capacity as cap
 
     sigma = returns.rolling(60, min_periods=30).std(ddof=1)
-    curve = cap.capacity_curve(result.gross_returns, result.trades, grid, sigma, adv.reindex_like(result.trades))
+    curve = cap.capacity_curve(result.gross_returns, result.trades, grid, sigma, adv.reindex_like(result.trades), linear_bps=linear_bps)
     c = cap.capacity(curve)
-    return {"capacity": c["capacity"], "sharpe_at_start": c.get("sharpe_at_start"), "curve": {str(k): float(v) for k, v in curve["sharpe"].items()}, "reason": "square-root impact model (Grinold and Kahn), c = 1"}
+    start = c.get("sharpe_at_start")
+    reason = "net Sharpe after the linear cost and square-root impact (c = 1); capacity = capital at half the Sharpe of the smallest capital (1e5)"
+    if c["capacity"] == "n/a":
+        reason = f"net Sharpe at the smallest capital is not positive ({start if start is None else round(float(start), 2)}): no capacity. " + reason
+    return {"capacity": c["capacity"], "sharpe_at_start": start, "curve": {str(k): float(v) for k, v in curve["sharpe"].items()}, "reason": reason, "linear_cost_deducted": True}
 
 
 def run_harness(returns: pd.DataFrame, factors: pd.DataFrame | None = None, strategies=None, cfg: HarnessConfig | None = None, adv: pd.DataFrame | None = None, built: dict | None = None) -> dict:
@@ -362,6 +380,7 @@ def run_harness(returns: pd.DataFrame, factors: pd.DataFrame | None = None, stra
     b = built or build_scores(returns, fac, cfg, which)
     scores = b["scores"]
     rows, streams, weights_map = {}, {}, {}
+    betas = _market_betas(returns, fac)
     for name, sc in scores.items():
         w = scores_to_weights(sc)
         res = run_backtest(w, returns, cfg.cost_bps, cfg.signal_lag, name)
@@ -374,7 +393,7 @@ def run_harness(returns: pd.DataFrame, factors: pd.DataFrame | None = None, stra
         rows[name] = {"label": LABELS[name], "family": "network" if name.startswith("net_") else "benchmark", "n_obs": int(len(net)), "net_sharpe": summ.get("sharpe"), "gross_sharpe": summ.get("gross_sharpe"),
                       "net_ann_return": summ.get("ann_return_arith"), "ann_vol": summ.get("ann_vol"), "max_drawdown": summ.get("max_drawdown"), "annual_turnover": float(res.turnover.mean() * 252),
                       "cost_drag_ann": float(res.costs.mean() * 252), "net_sharpe_lag0": res0.summary().get("sharpe"), "rank_ic_next_day": _hac_mean(ic1, cfg.hac_lag), "rank_ic_at_execution_lag": _hac_mean(ic2, cfg.hac_lag),
-                      "factor_neutrality": _factor_neutrality(net, res.weights, returns, fac, cfg), "capacity": _capacity(res, returns, adv), "cost_sensitivity": _cost_curve(res)}
+                      "factor_neutrality": _factor_neutrality(net, res.weights, betas, fac, cfg), "capacity": _capacity(res, returns, adv, cfg.cost_bps), "cost_sensitivity": _cost_curve(res)}
     bench = [s for s in BENCHMARKS if s in streams]
     for name in streams:
         if name.startswith("net_") and bench:

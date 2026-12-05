@@ -146,12 +146,14 @@ def test_the_signals_page_keeps_working_with_the_card_mounted_and_tabs_keep_thei
 
 
 def test_a_blocked_supply_chain_answer_is_presented_as_blocked_not_as_an_application_failure(browser, live):  # noqa: F811
-    """The blocked result is rendered with the CSS class of an error banner ('banner err'); check the text says BLOCKED and the page has no script errors. (Presentation note, not a correctness failure.)"""
+    """The blocked result says BLOCKED, is NOT drawn with the error-banner class (the data are missing; the application did not fail: the first version used 'banner err', a presentation defect that also made the
+    test below it wait on the wrong element) and the page has no script errors."""
     pg = _open(browser, live)
     _tab(pg, "similarity")
     pg.select_option(f"{CARD} select[data-key=kind]", "supply_chain")
     pg.click(f"{CARD} [data-role=net-run]")
     pg.wait_for_selector("[data-role=net-blocked]", timeout=60000)
     assert "BLOCKED" in pg.locator("[data-role=net-blocked]").text_content()
+    assert pg.locator("[data-role=net-blocked].err").count() == 0 and pg.locator(f"{CARD} .banner.err").count() == 0
     assert not pg.problems, pg.problems
     pg.close()

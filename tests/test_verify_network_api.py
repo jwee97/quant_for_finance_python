@@ -75,7 +75,6 @@ def test_garbage_bodies_never_cause_a_server_error_only_a_validation_error(app, 
 NULL_ROUTES = ["residuals", "graph", "dynamic", "leadlag", "cointegration", "signals", "compare", "recovery", "audit"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): an explicit JSON null for a numeric setting ({\"n_obs\": null}) makes _num return None, which the route then compares with an int: TypeError, i.e. HTTP 500, on residuals, graph, dynamic, leadlag, cointegration, signals, compare, recovery, audit")
 @pytest.mark.parametrize("route", NULL_ROUTES)
 def test_null_for_a_numeric_setting_is_a_validation_error_not_a_server_error(app, route):
     try:
@@ -86,7 +85,6 @@ def test_null_for_a_numeric_setting_is_a_validation_error_not_a_server_error(app
         pytest.fail(f"{type(error).__name__}: {error}")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): /api/network/signals with a list or object for 'asset' raises TypeError (unhashable) -> HTTP 500 instead of a validation error")
 @pytest.mark.parametrize("asset", [[], {"a": 1}])
 def test_signals_asset_of_unhashable_type_is_a_validation_error(app, asset):
     try:
@@ -120,7 +118,6 @@ def test_dynamic_graph_count_cap_is_enforced(app):
         post(app, "dynamic", {"source": "simulated", "n_obs": 4000, "n_assets": 8, "type": "partial_ols", "window": 40, "step": 5})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): integer settings given as non-integer numbers are silently truncated (n_assets 12.9 -> 12, seed 1.5 -> 1) instead of refused; numeric strings are accepted too (as in the reference sequential API)")
 def test_non_integer_values_for_integer_settings_are_refused(app):
     with pytest.raises(ApiError):
         post(app, "residuals", {"source": "simulated", "n_obs": 400, "n_assets": 12.9, "ts_window": 100})
@@ -158,7 +155,6 @@ def test_supply_chain_is_reported_blocked_with_the_data_requirement_and_nothing_
     assert "SIMULATED" in fund["source_description"] and fund["planted_cluster_precision"] > 0.9
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low/medium): supply-chain relations where only SOME rows carry the optional 'weight' get NaN weights (missing values are not defaulted to 1), which then fails inside the centrality eigen-solver and is reported as an ApiError 'Eigenvalues did not converge'")
 def test_supply_chain_relations_with_the_optional_weight_missing_on_some_rows(app):
     out = post(app, "similarity", {"kind": "supply_chain", "relations": [{"source": "A", "target": "B", "disclosed_at": "2021-01-05", "weight": 2.0}, {"source": "B", "target": "C", "disclosed_at": "2022-01-05"}]})
     assert out["n_edges"] == 2
@@ -186,7 +182,6 @@ def test_residual_endpoint_reports_the_first_valid_date_and_never_a_residual_bef
     assert out["n_residual_rows"] == 600 - 150
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low/medium): /api/network/gnn with a fixed seed is not reproducible (test R^2 0.495 vs 0.491 for two identical requests): the model is built before the seed is applied, so the initial weights depend on the global torch state")
 def test_gnn_endpoint_with_a_fixed_seed_is_reproducible(app):
     import torch
 
@@ -218,7 +213,9 @@ def test_platform_source_reads_only_the_bundled_prices_not_experiment_state(app)
     src = Path(na.__file__).read_text()
     allowed = {"default_bundle", "prices", "volume", "group", "asset_class", "assets"}
     used = set(re.findall(r"self\.app\.(\w+)", src)) | set(re.findall(r"self\._bundle\(\)\.(\w+)", src))
-    assert used <= {"builder", "prices"}, used                                                  # the application object is touched only through its universe builder (bundled prices / volumes / labels)
+    # the application object is touched through its universe builder (bundled prices / volumes / labels) and, since long requests became background jobs, its task runner ``submit_task`` (which reads nothing:
+    # it only runs the request's own closure); no experiment store, ledger or evaluation plan is reachable
+    assert used <= {"builder", "prices", "submit_task"}, used
     # the platform data seen by the route are exactly the bundle's prices (no holdout filter needed because experiments are not read)
     out = post(app, "graph", {"source": "platform", "tickers": [f"A{i:02d}" for i in range(8)], "rows": 500, "window": 100, "ts_window": 150})
     assert out["window_end"] == str(app.builder.default_bundle().prices.index[-1].date())
@@ -233,7 +230,6 @@ def test_the_bundled_universe_does_not_contain_the_holdout_names_and_the_catalog
     assert len(real) == 15 and not ({"NVDA", "MU"} & real)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): an integer as_of means a different row on different routes: on /graph it indexes the residual frame, on /signals it indexes the frame AFTER the leading all-NaN residual rows were dropped (so as_of=449 is date index[449 + ts_window] there); dates are unambiguous")
 def test_integer_as_of_denotes_the_same_row_on_graph_and_signals(app):
     rng = np.random.default_rng(4)
     x = rng.normal(0, 0.01, (700, 8)).tolist()
@@ -243,7 +239,6 @@ def test_integer_as_of_denotes_the_same_row_on_graph_and_signals(app):
     assert g["window_end"] == s["as_of"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): requests inside the documented caps are answered synchronously but take far longer than a few seconds (measured alone on 1 CPU: residuals 4000x30 with the audit 14 s; ts or cross-sectional residuals with step 1 76-79 s; filtered TVGL at 80 blocks 78 s; strategy_scores audit at 4000x30 > 90 s; compare at the row budget 15-32 s; recovery glasso_stable 10-18 s). The brief: anything longer must be a job")
 def test_a_request_at_the_documented_caps_answers_in_seconds_or_is_a_job(app):
     import time
 

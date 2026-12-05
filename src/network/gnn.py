@@ -39,6 +39,10 @@ class GCNLayer(nn.Module):
         self.bias = nn.Parameter(torch.zeros(n_out))
         self.activation = activation
 
+    def reset_parameters(self) -> None:
+        self.lin.reset_parameters()
+        nn.init.zeros_(self.bias)
+
     def forward(self, H: torch.Tensor, A: torch.Tensor) -> torch.Tensor:
         out = gcn_normalise(A) @ self.lin(H) + self.bias
         return F.relu(out) if self.activation else out
@@ -56,6 +60,13 @@ class GATLayer(nn.Module):
         self.bias = nn.Parameter(torch.zeros(n_out))
         self.activation, self.slope = activation, slope
         self.last_attention = None
+
+    def reset_parameters(self) -> None:
+        self.lin.reset_parameters()
+        with torch.no_grad():
+            self.a_src.copy_(torch.randn_like(self.a_src) * 0.1)
+            self.a_dst.copy_(torch.randn_like(self.a_dst) * 0.1)
+            self.bias.zero_()
 
     def attention(self, H: torch.Tensor, A: torch.Tensor) -> torch.Tensor:
         """``(..., heads, N, N)`` attention matrix: row ``i`` sums to one over the neighbourhood of ``i`` (edges of ``A`` plus the self loop), zero elsewhere."""
@@ -120,10 +131,18 @@ class TemporalGNN(nn.Module):
         return self.head(self.hidden_states(X, A)[:, -1]).squeeze(-1)
 
 
+def reinitialise(model: nn.Module) -> None:
+    """Draw every layer's initial parameters again from the CURRENT global generator (call ``torch.manual_seed`` first): the result then depends on the seed and the architecture only."""
+    for m in model.modules():
+        if m is not model and hasattr(m, "reset_parameters"):
+            m.reset_parameters()
+
+
 def fit_node_regressor(model: nn.Module, X: np.ndarray, A: np.ndarray, y: np.ndarray, epochs: int = 150, lr: float = 0.01, weight_decay: float = 1e-4, seed: int = 0, batch: int = 64) -> list:
-    """Train ``model`` (``NodeGNN``) by Adam on mean squared error. ``X``: ``(T, N, F)``, ``y``: ``(T, N)``, ``A``: ``(N, N)``. Deterministic given the seed; CPU, one thread. Returns the loss per epoch."""
-    torch.manual_seed(seed)
+    """Train ``model`` (``NodeGNN``) by Adam on mean squared error. ``X``: ``(T, N, F)``, ``y``: ``(T, N)``, ``A``: ``(N, N)``. Deterministic given the seed (the parameters are RE-INITIALISED from the seed first, so a model built under any global torch state trains identically); CPU, one thread. Returns the loss per epoch."""
     torch.set_num_threads(1)
+    torch.manual_seed(seed)
+    reinitialise(model)                                                                   # the construction's own random weights came from whatever the global generator held: discard them
     Xt, yt, At = torch.tensor(X, dtype=torch.float32), torch.tensor(y, dtype=torch.float32), torch.tensor(A, dtype=torch.float32)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
     g = torch.Generator().manual_seed(seed)

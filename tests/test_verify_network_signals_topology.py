@@ -307,7 +307,6 @@ def test_edge_persistence_run_lengths_equal_direct_counts_and_break_is_flagged_o
     assert pers["mean_density"] > 0
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): topology_report's break flag is disabled when the robust sd of the consecutive Jaccards is exactly 0 (more than half the consecutive graphs identical, e.g. overlapping windows with a small step on a stable network), so a total change of network is never flagged")
 def test_break_is_flagged_when_a_perfectly_stable_network_changes_completely():
     rng = np.random.default_rng(9)
     base, other = sim.random_graph(10, 0.35, rng), sim.random_graph(10, 0.35, rng)

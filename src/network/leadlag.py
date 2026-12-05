@@ -3,7 +3,7 @@
 A directed edge ``i -> j`` says: the past of ``i`` helps to predict ``j`` (association in the sense of prediction, not causation: a common driver that reaches ``i`` before ``j`` produces the same edge).
 
 * ``lagged_cross_correlation``: ``C_k[i, j] = corr(x_i[t], x_j[t + k])``, ``k = 1..K``. ``lead_lag_network`` tests every ordered pair at every lag with the t-test of a correlation
-  (``t = r sqrt((n - 2) / (1 - r^2))``, ``n`` overlapping rows), combines the K lags of a pair by the Sidak rule ``1 - (1 - p_min)^K`` and controls the false discovery rate over the N(N-1) ordered pairs
+  (classical ``t = r sqrt((n - 2) / (1 - r^2))`` with ``robust=False``; by default the White-type ``t = r / se`` with ``se^2 = var(z_i[t] z_j[t+k]) / n``, valid under conditional heteroskedasticity, see ``_robust_t``), combines the K lags of a pair by the Sidak rule ``1 - (1 - p_min)^K`` and controls the false discovery rate over the N(N-1) ordered pairs
   (Benjamini-Yekutieli by default: the pair statistics share assets, so independence cannot be assumed). Use RESIDUALS: raw returns share the market and every pair would be 'significant'.
 * ``granger_f_test``: pairwise Granger-type F test (Granger 1969: the original paper's details are not re-verified here): does adding ``p`` lags of ``x`` to an AR(``p``) of ``y`` reduce the residual sum of
   squares? ``F = ((RSS_r - RSS_u) / p) / (RSS_u / (n - 2p - 1))``. Checked against ``statsmodels.tsa.stattools.grangercausalitytests``. It is a PAIRWISE test: a third asset that drives both produces edges
@@ -66,14 +66,32 @@ def lagged_cross_correlation(x, max_lag: int = 5) -> np.ndarray:
     return out
 
 
-def lead_lag_network(x, names=None, max_lag: int = 3, q: float = 0.05, fdr: str = "by", min_abs: float = 0.0) -> DirectedGraph:
+def _robust_t(a: np.ndarray, max_lag: int) -> np.ndarray:
+    """White-type t statistics of the lagged correlations, ``(K, N, N)``: ``t = r / se`` with ``se^2 = var(z_i[t] z_j[t+k]) / n``, ``z`` the standardised overlapping rows. The product ``z_i[t] z_j[t+k]``
+    has mean ``r`` and, under 'no lead-lag' (a martingale-difference null: the product is conditionally mean zero), is serially uncorrelated EVEN when the volatility is stochastic and common to all assets;
+    its variance is estimated from the data instead of being assumed equal to ``1 - r^2``, so conditional heteroskedasticity no longer inflates the false-edge rate (measured by
+    ``scripts/measure_network_diagnostics.py``). It does not repair a conditional MEAN dependence (that is what an edge is) or serial correlation of the squared products under a non-martingale null."""
+    T, N = a.shape
+    out = np.zeros((max_lag, N, N))
+    for k in range(1, max_lag + 1):
+        u, v = a[:-k], a[k:]
+        n = len(u)
+        uc, vc = u - u.mean(axis=0), v - v.mean(axis=0)
+        z, w = uc / np.maximum(np.sqrt((uc ** 2).mean(axis=0)), 1e-300), vc / np.maximum(np.sqrt((vc ** 2).mean(axis=0)), 1e-300)
+        r = (z.T @ w) / n
+        var = ((z ** 2).T @ (w ** 2)) / n - r ** 2                                            # E[(z w)^2] - r^2
+        out[k - 1] = r / np.sqrt(np.maximum(var, 1e-12) / (n - 2))
+    return out
+
+
+def lead_lag_network(x, names=None, max_lag: int = 3, q: float = 0.05, fdr: str = "by", min_abs: float = 0.0, robust: bool = True) -> DirectedGraph:
     a = np.asarray(x, float)
     C = lagged_cross_correlation(a, max_lag)
     T, N = a.shape
     names = list(names) if names is not None else [f"X{i}" for i in range(N)]
     n = T - np.arange(1, max_lag + 1)
     r = np.clip(np.nan_to_num(C), -0.999999, 0.999999)
-    t = r * np.sqrt((n[:, None, None] - 2) / (1.0 - r ** 2))
+    t = _robust_t(a, max_lag) if robust else r * np.sqrt((n[:, None, None] - 2) / (1.0 - r ** 2))
     p = 2.0 * sps.t.sf(np.abs(t), (n - 2)[:, None, None])
     pmin = p.min(axis=0)
     best = p.argmin(axis=0)
@@ -85,7 +103,7 @@ def lead_lag_network(x, names=None, max_lag: int = 3, q: float = 0.05, fdr: str 
     keep &= np.abs(ridx) >= min_abs
     lags = np.where(keep, best + 1, 0)
     return DirectedGraph(keep, np.where(keep, np.abs(ridx), 0.0), np.where(keep, ridx, 0.0), lags, np.where(off, psid, np.nan), names, "lagged_correlation",
-                         {"max_lag": max_lag, "q": q, "fdr": fdr, "n_ordered_pairs": int(N * (N - 1)), "note": "association, not causation; pairwise; serial correlation of residuals makes p-values optimistic"})
+                         {"max_lag": max_lag, "q": q, "fdr": fdr, "robust": robust, "n_ordered_pairs": int(N * (N - 1)), "note": "association, not causation; pairwise; " + ("heteroskedasticity-robust (White-type) t statistics; " if robust else "classical t statistics: valid for iid homoskedastic rows only (a persistent common stochastic volatility inflates the false-edge rate: see the documentation); ") + "serial correlation of residuals makes p-values optimistic"})
 
 
 def granger_f_test(y, x, p: int = 1) -> dict:

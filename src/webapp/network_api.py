@@ -36,14 +36,17 @@ from ..network import pit, sim
 from ..network import signals as sg
 from ..network import similarity as simi
 from ..network import topology as tp
+from . import network_cost as nc
 from .api import ApiError
 from .payload import clean
 
 MAX_ROWS, MAX_ASSETS, MAX_COINT_ASSETS = 4000, 30, 20
-COMPARE_BUDGET = 330_000                      # rows x assets x strategies
+COMPARE_BUDGET = 460_000                      # rows x assets x strategies: the hard cap (2500 rows x 15 ETFs x 12 strategies fits); a comparison slower than nc.SYNC_SECONDS runs as a job
 GRAPH_TYPES = ("correlation", "partial_ols", "partial_lw", "glasso", "glasso_stable")
 DYN_TYPES = ("correlation", "partial_ols", "partial_lw", "glasso", "tvgl_filtered")
 RES_MODELS = ("ts", "pca", "cs", "none")
+AUDIT_CONSTRUCTIONS = ("residuals", "correlation_graph", "partial_graph", "relative_value", "ou_scores", "leadlag_forecast", "strategy_scores")
+ROUTES = ("residuals", "graph", "dynamic", "leadlag", "asynchronous", "cointegration", "signals", "compare", "recovery", "similarity", "gnn", "audit")
 SCENARIOS = ("network", "spillover", "reversion", "leadlag", "cointegration")
 REFERENCES = {
     "avellaneda_lee": {"ref": "Avellaneda, M. and Lee, J.-H. (2010) Statistical arbitrage in the US equities market, Quantitative Finance 10(7):761-782", "status": "verified (bibliographic record)"},
@@ -71,17 +74,19 @@ def _only(body, allowed: set, path: str) -> None:
 
 
 def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False):
+    """A number in ``[lo, hi]``. An explicit JSON null is refused unless the setting is optional (``default`` None); booleans and strings are not numbers; an integer setting must be a whole number."""
     raw = body.get(key, default)
     if raw is None:
+        if default is not None:
+            raise ApiError(f"{key} must be a number, not null")
         return None
-    if isinstance(raw, bool):
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         raise ApiError(f"{key} must be a number")
-    try:
-        v = float(raw)
-    except (TypeError, ValueError):
-        raise ApiError(f"{key} must be a number") from None
+    v = float(raw)
     if not np.isfinite(v) or not lo <= v <= hi:
         raise ApiError(f"{key} must be between {lo:g} and {hi:g}")
+    if integer and v != int(v):
+        raise ApiError(f"{key} must be a whole number")
     return int(v) if integer else v
 
 
@@ -105,6 +110,22 @@ SOURCE_KEYS = {"source", "tickers", "rows", "returns", "columns", "n_obs", "n_as
 RES_KEYS = {"residual_model", "ts_window", "ts_step", "pca_k", "estimator", "shrink", "ridge", "as_of"}
 
 
+ALLOWED = {
+    "residuals": SOURCE_KEYS | RES_KEYS | {"audit"},
+    "graph": SOURCE_KEYS | RES_KEYS | {"type", "window", "q", "fdr", "min_abs", "alpha", "threshold", "n_subsamples", "halflife", "seed"},
+    "dynamic": SOURCE_KEYS | RES_KEYS | {"type", "window", "step", "q", "fdr", "min_abs", "alpha", "threshold", "n_subsamples", "halflife", "block", "lam", "beta", "lookback_blocks", "bootstrap", "n_boot", "seed"},
+    "leadlag": SOURCE_KEYS | RES_KEYS | {"method", "max_lag", "p", "q", "fdr", "window"},
+    "asynchronous": {"theta", "rho", "n_ticks", "n_fine", "seed", "n_rep"},
+    "cointegration": SOURCE_KEYS | RES_KEYS | {"window", "q", "fdr", "johansen"},
+    "signals": SOURCE_KEYS | RES_KEYS | {"type", "window", "step", "q", "fdr", "min_abs", "alpha", "horizon", "vol_window", "lam", "contagion_alpha", "hops", "asset", "history"},
+    "compare": SOURCE_KEYS | {"strategies", "cost_bps", "signal_lag", "network_residuals", "window", "step", "horizon", "q", "fdr", "pca_k", "n_boot", "seed", "include_gbm"},
+    "recovery": {"method", "n_obs", "n_assets", "density", "strength", "n_rep", "seed", "alpha", "q", "tails", "nu", "kind"},
+    "similarity": {"kind", "source", "levels", "level_weights", "table", "k", "kernel", "relations", "n_assets", "seed", "clusters"},
+    "gnn": {"n_dates", "n_assets", "epochs", "seed", "hidden", "noise", "models"},
+    "audit": SOURCE_KEYS | RES_KEYS | {"construction", "cut", "window"},
+}
+
+
 class Data:
     def __init__(self, returns: pd.DataFrame, factors: pd.DataFrame | None, part: str, description: str, truth: dict | None = None, volume: pd.DataFrame | None = None, groups: dict | None = None):
         self.returns, self.factors, self.part, self.description, self.truth, self.volume, self.groups = returns, factors, part, description, truth or {}, volume, groups or {}
@@ -123,7 +144,172 @@ class NetworkApi:
 
     def post_routes(self) -> dict:
         p = "/api/network/"
-        return {p + n: getattr(self, n) for n in ("residuals", "graph", "dynamic", "leadlag", "asynchronous", "cointegration", "signals", "compare", "recovery", "similarity", "gnn", "audit")}
+        return {p + n: self._route(n) for n in ROUTES}
+
+    # ------------------------------------------------------------------------------------------------------------------------------ cost: answer now, or run as a job
+    def _route(self, name: str):
+        run, est = getattr(self, "_run_" + name), getattr(self, "_est_" + name, None)
+
+        def route(body):
+            if est is None or not isinstance(body, dict):
+                return run(body)
+            _only(body, ALLOWED[name], f"/api/network/{name}")
+            seconds = est(body)                                                                  # validates the numbers that set the size; raises ApiError for a request over a cap
+            return self._go(name, seconds, lambda progress: run(body))
+        return route
+
+    def _go(self, name: str, seconds: float, work):
+        """``work(progress)`` now when its estimated time is at most ``nc.SYNC_SECONDS``, as a background job (``{"job": id}``, polled at ``/api/job/<id>``) up to ``nc.JOB_SECONDS``, else refused."""
+        mode = nc.guard(seconds)
+        if mode == "refuse":
+            raise ApiError(f"that request would take about {seconds:.0f} s (limit {nc.JOB_SECONDS:.0f} s): use fewer rows, assets, graphs or strategies, or a larger step")
+        if mode == "sync":
+            return work(lambda text: None)
+        return self.app.submit_task(f"network: {name} (~{seconds:.0f} s)", work)
+
+    def _sizes(self, body: dict, max_assets: int = MAX_ASSETS) -> tuple:
+        """(rows, assets) of the data a request will use, with the same defaults and bounds as ``_load`` (a malformed source falls back to a nominal size: ``_load`` then raises the real error)."""
+        src = body.get("source", "simulated")
+        if src == "simulated":
+            return _num(body, "n_obs", 1200, 250, MAX_ROWS, integer=True), _num(body, "n_assets", 16, 6, max_assets, integer=True)
+        if src == "platform":
+            b = self._bundle()
+            tickers, ft = body.get("tickers"), body.get("factor_tickers")
+            n = len(tickers) if isinstance(tickers, list) and tickers else len(b.prices.columns)
+            n = max(n - (len(ft) if isinstance(ft, list) else 0), 1)
+            avail = max(len(b.prices) - 1, 150)
+            return min(_num(body, "rows", min(avail, 2500), 150, MAX_ROWS, integer=True), avail), n
+        raw = body.get("returns")
+        if src == "user" and isinstance(raw, list) and raw and isinstance(raw[0], list):
+            return len(raw), len(raw[0])
+        return 1000, 10
+
+    def _res_plan(self, body: dict, rows: int, default_model: str = "ts") -> tuple:
+        """(model, window, step, seconds, valid rows) of the residual stage of a request."""
+        model = _choice(body, "residual_model", RES_MODELS, default_model)
+        window = _num(body, "ts_window", min(252, max(60, rows // 4)), 60, 1000, integer=True)
+        step = _num(body, "ts_step", 21, 1, 252, integer=True)
+        return model, window, step, (0 if model == "none" else window)
+
+    def _base(self, body: dict, max_assets: int = MAX_ASSETS, default_model: str = "ts") -> tuple:
+        rows, n = self._sizes(body, max_assets)
+        scen = body.get("scenario")
+        dm = "none" if scen in ("leadlag", "cointegration") else default_model
+        model, window, step, lost = self._res_plan(body, rows, dm)
+        load = (nc.K["load"] * rows + 1e-7 * rows * n) if body.get("source", "simulated") == "simulated" else 0.05
+        return rows, n, nc.residual_seconds(model, rows, n, window, step), max(rows - lost, 0), model, load
+
+    def _est_residuals(self, body: dict) -> float:
+        rows, n, res, _, model, load = self._base(body)
+        runs = 1 + (nc.K["audit_runs"] - 1 if _bool(body, "audit") and model != "none" else 0)
+        return 0.1 + load + res * runs
+
+    def _est_graph(self, body: dict) -> float:
+        rows, n, res, _, _, load = self._base(body)
+        kind = _choice(body, "type", GRAPH_TYPES, "partial_ols")
+        return 0.1 + load + res + nc.graph_seconds(kind, n, _num(body, "n_subsamples", 30, 10, 60, integer=True)) + 0.3 * (kind == "glasso")
+
+    def _est_dynamic(self, body: dict) -> float:
+        rows, n, res, valid, _, load = self._base(body)
+        kind = _choice(body, "type", DYN_TYPES, "partial_ols")
+        window, step = _num(body, "window", 120, 40, 1000, integer=True), _num(body, "step", 10, 1, 250, integer=True)
+        if kind == "tvgl_filtered":
+            block = _num(body, "block", 40, 20, 250, integer=True)
+            blocks = valid // block
+            if blocks > 80:
+                raise ApiError("too many blocks for a filtered TVGL run: use a larger block or fewer rows")
+            lookback = _num(body, "lookback_blocks", 4, 2, 8, integer=True)
+            return 0.1 + load + res + nc.tvgl_seconds(blocks, lookback, n) + nc.topology_seconds(blocks, n)
+        n_graphs = (valid - window) // step + 1
+        if n_graphs > 300 or (kind == "glasso_stable" and n_graphs > 40):
+            raise ApiError(f"{n_graphs} graphs requested: raise the step (at most 300 graphs, 40 for stability selection)")
+        per = nc.graph_seconds(kind, n)
+        boot = _num(body, "n_boot", 30, 10, 80, integer=True) * per if _bool(body, "bootstrap") else 0.0
+        return 0.1 + load + res + max(n_graphs, 0) * per + nc.topology_seconds(max(n_graphs, 0), n) + boot
+
+    def _est_leadlag(self, body: dict) -> float:
+        rows, n, res, valid, _, load = self._base(body, 20, "ts")
+        w = min(valid, _num(body, "window", 750, 100, 3000, integer=True))
+        if _choice(body, "method", ("lagged_correlation", "granger"), "lagged_correlation") == "granger":
+            return 0.1 + load + res + nc.K["granger_pair_row"] * n * n * w * _num(body, "p", 1, 1, 5, integer=True)
+        return 0.1 + load + res + nc.K["leadlag_row_n2"] * n * n * w * _num(body, "max_lag", 3, 1, 10, integer=True)
+
+    def _est_asynchronous(self, body: dict) -> float:
+        return 0.1 + _num(body, "n_rep", 20, 1, 60, integer=True) * (nc.K["async_tick"] * _num(body, "n_ticks", 2000, 200, 6000, integer=True) + nc.K["async_fine"] * _num(body, "n_fine", 20000, 5000, 40000, integer=True))
+
+    def _est_cointegration(self, body: dict) -> float:
+        rows, n, res, valid, _, load = self._base(body, MAX_COINT_ASSETS)
+        window = _num(body, "window", 252, 60, 1500, integer=True)
+        pairs = n * (n - 1) / 2.0
+        return 0.1 + load + res + nc.K["eg_pair_row"] * window * pairs + (nc.K["johansen_edge"] * 30 if _bool(body, "johansen") else 0.0)
+
+    def _est_signals(self, body: dict) -> float:
+        rows, n, res, valid, _, load = self._base(body)
+        window, hist = _num(body, "window", 120, 40, 600, integer=True), _num(body, "history", 250, 30, 1000, integer=True)
+        sub = min(valid, hist + window + 80)
+        step = _num(body, "step", 5, 1, 60, integer=True)
+        n_graphs = max((sub - window) // step + 1, 1)
+        kind = _choice(body, "type", ("partial_ols", "partial_lw", "glasso", "correlation"), "partial_ols")
+        return (0.1 + load + res + n_graphs * nc.graph_seconds(kind, n) + sub * (3 * (nc.K["rv_row"] + nc.K["rv_row_n3"] * n ** 3) + nc.K["ou_row_asset"] * n * 2) + 4 * nc.K["centrality_graph_n3"] * n ** 3 + nc.topology_seconds(0, n))
+
+    def _est_compare(self, body: dict) -> float:
+        rows, n = self._sizes(body, 20)
+        raw = body.get("strategies")
+        names = [s for s in cp.ALL if s != "ml_gbm"] + (["ml_gbm"] if _bool(body, "include_gbm") else []) if raw is None else (list(dict.fromkeys(raw)) if isinstance(raw, list) and all(isinstance(x, str) and x in cp.ALL for x in raw) else None)
+        if names is None:
+            raise ApiError(f"strategies must be a list of {list(cp.ALL)}")
+        cost = rows * n * len(names)
+        if cost > COMPARE_BUDGET:
+            raise ApiError(f"that comparison would take too long (rows x assets x strategies = {cost:,}, limit {COMPARE_BUDGET:,}): fewer rows, assets or strategies")
+        n_boot = _num(body, "n_boot", 300, 100, 1000, integer=True)
+        return (0.5 + (nc.K["load"] * rows if body.get("source", "simulated") == "simulated" else 0.05) + nc.residual_seconds("ts", rows, n, 252, 21) + nc.residual_seconds("pca", rows, n, 252, 21)
+                + nc.strategy_seconds(names, rows, n) + 0.002 * n_boot * len(names) ** 0.5)
+
+    def _est_recovery(self, body: dict) -> float:
+        kind = _choice(body, "kind", ("partial", "leadlag", "cointegration"), "partial")
+        n_obs, n = _num(body, "n_obs", 800, 150, 3000, integer=True), _num(body, "n_assets", 12, 6, 24, integer=True)
+        n_rep = _num(body, "n_rep", 10, 3, 25, integer=True)
+        if kind == "partial":
+            method = _choice(body, "method", ("ols", "ledoit_wolf", "glasso", "glasso_stable", "correlation"), "ols")
+            if method == "glasso_stable":
+                n_rep = min(n_rep, 8)
+            per = nc.graph_seconds({"ols": "partial_ols", "ledoit_wolf": "partial_lw", "glasso": "glasso", "glasso_stable": "glasso_stable", "correlation": "correlation"}[method], n, 20)
+            per *= 5.0 if method == "glasso" else 1.0                                               # a glasso on a 24-asset sample takes about 0.25 s here
+        elif kind == "leadlag":
+            per = nc.K["leadlag_row_n2"] * n * n * n_obs * 4
+        else:
+            per = nc.K["eg_pair_row"] * min(n_obs, 400) * n * (n - 1) / 2.0
+        return 0.1 + n_rep * (nc.K["load"] * n_obs + 1e-7 * n_obs * n + per + 0.003)
+
+    def _est_similarity(self, body: dict) -> float:
+        return 0.0
+
+    def _est_gnn(self, body: dict) -> float:
+        models = body.get("models") or ["mlp", "gcn", "gat", "gcn_wrong_graph"]
+        n_models = len(models) if isinstance(models, list) else 4
+        return 0.3 + nc.gnn_seconds(n_models, _num(body, "epochs", 80, 10, 150, integer=True), 0.7 * _num(body, "n_dates", 600, 200, 900, integer=True), _num(body, "n_assets", 14, 6, 20, integer=True), _num(body, "hidden", 16, 4, 32, integer=True))
+
+    def _est_audit(self, body: dict) -> float:
+        rows, n, res, valid, _, load = self._base(body, MAX_ASSETS, "ts")
+        what = _choice(body, "construction", AUDIT_CONSTRUCTIONS, "relative_value")
+        window = _num(body, "window", 100, 40, 400, integer=True)
+        n_graphs = max((valid - window) // 10 + 1, 1)
+        if what == "residuals":
+            body_cost = 0.0
+        elif what == "correlation_graph":
+            body_cost = n_graphs * nc.graph_seconds("correlation", n)
+        elif what == "partial_graph":
+            body_cost = n_graphs * nc.graph_seconds("partial_ols", n)
+        elif what == "relative_value":
+            body_cost = n_graphs * nc.graph_seconds("partial_ols", n) + valid * 3 * (nc.K["rv_row"] + nc.K["rv_row_n3"] * n ** 3)
+        elif what == "ou_scores":
+            body_cost = valid * nc.K["ou_row_asset"] * n
+        elif what == "leadlag_forecast":
+            body_cost = valid * 6e-7 * n * n
+        else:
+            names = ["linear_factor", "pca_residual", "pairs", "net_partial_neighbour", "net_partial_conditional", "net_spillover"]
+            body_cost = nc.strategy_seconds(names, rows, n) + nc.residual_seconds("pca", rows, n, 126, 21)
+        return 0.2 + load + (res + body_cost) * nc.K["audit_runs"]
 
     # ------------------------------------------------------------------------------------------------------------------------------ data
     def _bundle(self):
@@ -246,11 +432,16 @@ class NetworkApi:
 
     @staticmethod
     def _pos(index: pd.DatetimeIndex, body: dict, first_valid: int) -> int:
+        """The row of ``as_of`` in ``index`` (the FULL residual frame, on every route): a whole number is a row (negative counts from the end), a string is a date (the last row on or before it)."""
         raw = body.get("as_of")
         if raw is None:
             return len(index) - 1
+        if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
+            raise ApiError("as_of must be a row number or a date")
+        if isinstance(raw, float) and (not np.isfinite(raw) or raw != int(raw)):
+            raise ApiError("as_of must be a whole row number or a date")
         try:
-            pos = int(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) else int(index.searchsorted(pd.Timestamp(str(raw)), side="right") - 1)
+            pos = int(raw) if isinstance(raw, (int, float)) else int(index.searchsorted(pd.Timestamp(raw), side="right") - 1)
         except (ValueError, TypeError):
             raise ApiError("as_of must be a row number or a date") from None
         if pos < 0:
@@ -259,13 +450,13 @@ class NetworkApi:
             raise ApiError(f"as_of is outside the rows with a residual ({index[first_valid].date()} to {index[-1].date()})")
         return pos
 
-    def _envelope(self, kind: str, d: Data | None, out: dict, notes: list, warnings: list | None = None) -> dict:
+    def _envelope(self, kind: str, d: Data | None, out: dict, notes: list, warnings: list | None = None, as_of=None) -> dict:
         part = d.part if d is not None else "simulated"
         body = {**out, "source_description": d.description if d is not None else "simulated", "data_kind": d.data_kind if d is not None else "synthetic"}
         for reserved in ("notes", "warnings", "source", "sources", "kind", "as_of"):
             if reserved in body:
                 body[f"method_{reserved}"] = body.pop(reserved)
-        return clean(common.envelope(kind, body, {"network": part}, warnings or [], None, notes))
+        return clean(common.envelope(kind, body, {"network": part}, warnings or [], as_of, notes))
 
     # ------------------------------------------------------------------------------------------------------------------------------ graph helpers
     @staticmethod
@@ -307,14 +498,15 @@ class NetworkApi:
             tickers = []
         return clean({"sources": ["simulated", "platform", "user"], "platform_tickers": tickers, "scenarios": list(SCENARIOS), "residual_models": list(RES_MODELS), "estimators": list(fm.ESTIMATORS),
                       "graph_types": list(GRAPH_TYPES), "dynamic_types": list(DYN_TYPES), "strategies": [{"name": k, "label": cp.LABELS[k], "family": "network" if k.startswith("net_") else "benchmark"} for k in cp.ALL],
-                      "references": REFERENCES, "blocked": BLOCKED, "limits": {"rows": MAX_ROWS, "assets": MAX_ASSETS, "cointegration_assets": MAX_COINT_ASSETS, "compare_budget": COMPARE_BUDGET},
+                      "references": REFERENCES, "blocked": BLOCKED, "limits": {"rows": MAX_ROWS, "assets": MAX_ASSETS, "cointegration_assets": MAX_COINT_ASSETS, "compare_budget": COMPARE_BUDGET, "sync_seconds": nc.SYNC_SECONDS, "job_seconds": nc.JOB_SECONDS},
                       "defaults": asdict_cfg(),
                       "notes": ["Every network is built from information up to and including its date; the audit tab rewrites the future to prove it for each construction.",
                                 "Simulated results show recovery of a planted structure, not performance on markets. No result here is an alpha claim.",
                                 "The platform holds 15 daily ETFs: a small universe in which network effects are weak and costs matter; stock-level evidence needs a stock panel the platform does not bundle.",
-                                "A prediction-test edge is association, not causation."]})
+                                "A prediction-test edge is association, not causation.",
+                                f"A request estimated at more than {nc.SYNC_SECONDS:g} s runs as a background job (the reply is {{job: id}}, polled at /api/job/<id>; the page does this for you); one estimated at more than {nc.JOB_SECONDS:g} s is refused with the reason."]})
 
-    def residuals(self, body: dict) -> dict:
+    def _run_residuals(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | RES_KEYS | {"audit"}, "/api/network/residuals")
         d = self._load(body, 5)
         res, info, obj = self._residuals(d, body)
@@ -344,7 +536,7 @@ class NetworkApi:
             warnings.append("PCA residuals have a rank-deficient correlation matrix: use glasso / Ledoit-Wolf partial correlations on them, not OLS.")
         return self._envelope("network_residuals", d, out, ["Betas use only rows before each block; the residual of a date uses that date's own return and factors (known at its close)."], warnings)
 
-    def graph(self, body: dict) -> dict:
+    def _run_graph(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | RES_KEYS | {"type", "window", "q", "fdr", "min_abs", "alpha", "threshold", "n_subsamples", "halflife", "seed"}, "/api/network/graph")
         d = self._load(body, 5)
         res, info, _ = self._residuals(d, body)
@@ -365,7 +557,7 @@ class NetworkApi:
             warnings.append("PCA residuals are rank deficient")
         return self._envelope("network_graph", d, out, ["The graph at a date uses the window of residuals ending on that date, nothing later.", "Edge = statistical dependence in the window (conditional dependence for partial correlation); it is not causation."], warnings)
 
-    def dynamic(self, body: dict) -> dict:
+    def _run_dynamic(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | RES_KEYS | {"type", "window", "step", "q", "fdr", "min_abs", "alpha", "threshold", "n_subsamples", "halflife", "block", "lam", "beta", "lookback_blocks", "bootstrap", "n_boot", "seed"}, "/api/network/dynamic")
         d = self._load(body, 5)
         res, info, _ = self._residuals(d, body)
@@ -408,7 +600,7 @@ class NetworkApi:
                  "Jaccard similarity is compared with the value two independent random graphs of the same density would have."]
         return self._envelope("network_dynamic", d, out, notes)
 
-    def leadlag(self, body: dict) -> dict:
+    def _run_leadlag(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | RES_KEYS | {"method", "max_lag", "p", "q", "fdr", "window"}, "/api/network/leadlag")
         d = self._load(body, 4, 20)
         res, info, _ = self._residuals(d, body)
@@ -430,7 +622,7 @@ class NetworkApi:
         return self._envelope("network_leadlag", d, out, ["i -> j: the past of i helps predict j after FDR control over all ordered pairs. Prediction/association, not causation; a common driver reaching i first gives the same edge.",
                                                           "Daily bars that close together are synchronous; for assets with different close times or stale prices part of a lag is non-synchronous trading, not information flow."])
 
-    def asynchronous(self, body: dict) -> dict:
+    def _run_asynchronous(self, body: dict) -> dict:
         _only(body, {"theta", "rho", "n_ticks", "n_fine", "seed", "n_rep"}, "/api/network/asynchronous")
         theta = _num(body, "theta", 0.04, 0.0, 0.2)
         rho = _num(body, "rho", 0.6, -0.95, 0.95)
@@ -465,7 +657,7 @@ class NetworkApi:
                                                                   "The platform holds no tick data: this estimator cannot be applied to the bundled daily prices.", "The contrast is a normalised variant of the published one."],
                               ["Synthetic: no claim about markets."])
 
-    def cointegration(self, body: dict) -> dict:
+    def _run_cointegration(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | RES_KEYS | {"window", "q", "fdr", "johansen"}, "/api/network/cointegration")
         d = self._load(body, 4, MAX_COINT_ASSETS)
         res, info, _ = self._residuals(d, body)
@@ -501,16 +693,22 @@ class NetworkApi:
         return self._envelope("network_cointegration", d, out, ["Cumulative residuals over the window; Engle-Granger with MacKinnon critical values that account for the estimated hedge ratio; both orientations tested (p x 2); FDR over pairs.",
                                                                 "Cointegration in one window is no promise about the next: see the topology tab for how persistent edges are."])
 
-    def signals(self, body: dict) -> dict:
+    def _run_signals(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | RES_KEYS | {"type", "window", "step", "q", "fdr", "min_abs", "alpha", "horizon", "vol_window", "lam", "contagion_alpha", "hops", "asset", "history"}, "/api/network/signals")
+        asset_req = body.get("asset")
+        if asset_req is not None and not isinstance(asset_req, str):
+            raise ApiError("asset must be the name of one asset")
         d = self._load(body, 6)
         res, info, _ = self._residuals(d, body)
         kind = _choice(body, "type", ("partial_ols", "partial_lw", "glasso", "correlation"), "partial_ols")
         window, horizon = _num(body, "window", 120, 40, 600, integer=True), _num(body, "horizon", 5, 1, 63, integer=True)
         hist = _num(body, "history", 250, 30, 1000, integer=True)
-        res = res.dropna(how="all")
-        pos = self._pos(res.index, body, 0) if body.get("as_of") is not None else len(res) - 1
-        sub = res.iloc[max(0, pos - hist - window - 80):pos + 1].dropna(axis=1)
+        if not res.notna().any().any():
+            raise ApiError("no row has a residual: lower the residual window or use more rows")
+        first = int(np.argmax(res.notna().any(axis=1).to_numpy()))
+        pos = self._pos(res.index, body, first)                                                    # a row of the FULL residual frame, as on /graph and /cointegration
+        res = res.iloc[first:pos + 1]
+        sub = res.iloc[max(0, len(res) - 1 - hist - window - 80):].dropna(axis=1)
         if len(sub) < window + 40:
             raise ApiError("too few residual rows before as_of for this window")
         try:
@@ -527,13 +725,13 @@ class NetworkApi:
         table = [{"asset": a, "state": float(state.loc[last, a]) if np.isfinite(state.loc[last, a]) else None, **{f"score_{m}": float(rv[m].loc[last, a]) if np.isfinite(rv[m].loc[last, a]) else None for m in modes},
                   "ou_s_score": float(ou["s_score"].loc[last, a]) if np.isfinite(ou["s_score"].loc[last, a]) else None, "ou_half_life": float(ou["half_life"].loc[last, a]) if np.isfinite(ou["half_life"].loc[last, a]) else None,
                   "contagion": float(cont.loc[last, a]) if np.isfinite(cont.loc[last, a]) else None, **{k: float(v[a]) for k, v in cent.items()}} for a in sub.columns]
-        asset = body.get("asset") if body.get("asset") in sub.columns else sub.columns[0]
+        asset = asset_req if asset_req in sub.columns else sub.columns[0]
         h = sub.index[-min(hist, len(sub)):]
-        out = {"as_of": str(last.date()), "modes": modes, "table": table, "asset": asset, "history": {"dates": [str(x.date()) for x in h], "state": state.loc[h, asset].tolist(), **{f"score_{m}": rv[m].loc[h, asset].tolist() for m in modes},
+        out = {"modes": modes, "table": table, "asset": asset, "history": {"dates": [str(x.date()) for x in h], "state": state.loc[h, asset].tolist(), **{f"score_{m}": rv[m].loc[h, asset].tolist() for m in modes},
                "ou_s_score": ou["s_score"].loc[h, asset].tolist()}, "convention": "score > 0: expected to rise (long); the hypothesis is reversion towards the neighbour-implied level", "graph_density": series.graphs[-1].density, "residuals": info}
-        return self._envelope("network_signals", d, out, ["Scores at a date use the graph stamped on or before it and the state at that date.", "Centrality and contagion are characteristics of the graph / neighbours' shocks, not return forecasts."])
+        return self._envelope("network_signals", d, out, ["Scores at a date use the graph stamped on or before it and the state at that date.", "Centrality and contagion are characteristics of the graph / neighbours' shocks, not return forecasts."], as_of=last)
 
-    def compare(self, body: dict) -> dict:
+    def _run_compare(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | {"strategies", "cost_bps", "signal_lag", "network_residuals", "window", "step", "horizon", "q", "fdr", "pca_k", "n_boot", "seed", "include_gbm"}, "/api/network/compare")
         d = self._load(body, 8, 20)
         raw = body.get("strategies")
@@ -588,7 +786,7 @@ class NetworkApi:
             warnings.append("HISTORICAL backtest on 15 bundled ETFs: small universe, one history, many candidates compared, configuration chosen by you. Not evidence of alpha without the evidence block and a prospective test.")
         return self._envelope("network_compare", d, body_out, ["Capacity needs volumes: shown for platform data, n/a for simulated and pasted returns.", "Each network graph is built on the residuals named in the configuration; benchmarks use their own residual models."], warnings)
 
-    def recovery(self, body: dict) -> dict:
+    def _run_recovery(self, body: dict) -> dict:
         _only(body, {"method", "n_obs", "n_assets", "density", "strength", "n_rep", "seed", "alpha", "q", "tails", "nu", "kind"}, "/api/network/recovery")
         kind = _choice(body, "kind", ("partial", "leadlag", "cointegration"), "partial")
         n_obs = _num(body, "n_obs", 800, 150, 3000, integer=True)
@@ -638,7 +836,7 @@ class NetworkApi:
         return self._envelope("network_recovery", None, {**out, "what": label, "settings": {"n_obs": n_obs, "n_assets": n_assets, "n_rep": n_rep, "q": q, "seed": seed}}, ["SIMULATED: the true network is planted, so precision, recall and AUC are exact. Intervals are over replications (t) and pooled edges (Wilson).",
                                                                                                                                      "Recovery of a planted network says nothing about whether a market network exists or is tradable."], ["Synthetic: no claim about markets."])
 
-    def similarity(self, body: dict) -> dict:
+    def _run_similarity(self, body: dict) -> dict:
         _only(body, {"kind", "source", "levels", "level_weights", "table", "k", "kernel", "relations", "n_assets", "seed", "clusters"}, "/api/network/similarity")
         kind = _choice(body, "kind", ("labels", "fundamental", "supply_chain"), "labels")
         if kind == "labels":
@@ -701,7 +899,7 @@ class NetworkApi:
         except (KeyError, ValueError, TypeError) as error:
             raise ApiError(f"relations must be a list of {{source, target, disclosed_at, weight?}}: {error}") from None
 
-    def gnn(self, body: dict) -> dict:
+    def _run_gnn(self, body: dict) -> dict:
         _only(body, {"n_dates", "n_assets", "epochs", "seed", "hidden", "noise", "models"}, "/api/network/gnn")
         n_dates = _num(body, "n_dates", 600, 200, 900, integer=True)
         n_assets = _num(body, "n_assets", 14, 6, 20, integer=True)
@@ -729,11 +927,10 @@ class NetworkApi:
                               ["SIMULATED task with a known mechanism: a graph model should beat the MLP when the true graph is given and not when the graph is wrong. This shows the layers can use a graph; it is not a market result.",
                                "Temporal GNN and dynamic spectral embeddings are implemented and tested in src/network/gnn.py (see the documentation); this endpoint trains the static models only."], ["Synthetic: no claim about markets."])
 
-    def audit(self, body: dict) -> dict:
+    def _run_audit(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | RES_KEYS | {"construction", "cut", "window"}, "/api/network/audit")
         d = self._load(body, 6)
-        names = ("residuals", "correlation_graph", "partial_graph", "relative_value", "ou_scores", "leadlag_forecast", "strategy_scores")
-        what = _choice(body, "construction", names, "relative_value")
+        what = _choice(body, "construction", AUDIT_CONSTRUCTIONS, "relative_value")
         n = len(d.returns)
         frac = _num(body, "cut", 0.7, 0.4, 0.9)
         cut = d.returns.index[int(n * frac)]

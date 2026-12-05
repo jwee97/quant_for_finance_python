@@ -99,7 +99,11 @@
     const run = h("button", "btn primary", f, "Run"); run.type = "button"; run.dataset.role = "net-run"; const status = h("span", "hint", f, ""); status.dataset.role = "net-status";
     run.addEventListener("click", async () => {
       S.errors[S.tab] = null; status.textContent = "Computing…"; run.disabled = true;
-      try { S.results[S.tab] = await api("/api/network/" + t.path, request(t, fields)); } catch (e) { S.errors[S.tab] = e.message; S.results[S.tab] = null; }
+      try {
+        let r = await api("/api/network/" + t.path, request(t, fields));
+        if (r && r.job) { status.textContent = "This is a longer request: running it as a background job…"; r = await Q.waitJob(r.job, (v) => { status.textContent = `${v.message || "running"} (${Math.round(v.elapsed || 0)} s)`; }, 1000); }      // the server answers a long request with a job to poll
+        S.results[S.tab] = r;
+      } catch (e) { S.errors[S.tab] = e.message; S.results[S.tab] = null; }
       redraw();
     });
   }
@@ -256,7 +260,7 @@
   }
   function showSimilarity(out, r) {
     provenance(out, r);
-    if (r.blocked) { const b = h("div", "banner err", out, "BLOCKED: " + r.requirement); b.dataset.role = "net-blocked"; foot(out, r); return; }
+    if (r.blocked) { const b = h("div", "banner", out, "BLOCKED: " + r.requirement); b.dataset.role = "net-blocked"; b.dataset.status = "blocked"; foot(out, r); return; }                // BLOCKED is not an application error (the data are missing), so it is not drawn with the error class
     h("p", "hint", out, `${r.kind}: ${r.n_edges} edges among ${r.nodes.length} assets (density ${pct(r.density)}).` + (r.planted_cluster_precision !== undefined ? ` Share of edges inside a planted cluster: ${pct(r.planted_cluster_precision)}.` : "") + (r.labels ? " Labels: " + r.labels + "." : ""));
     drawGraph(out, "Network", r.nodes, r.edges);
     centTable(out, r.centrality); foot(out, r);

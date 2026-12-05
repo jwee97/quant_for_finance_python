@@ -171,7 +171,6 @@ def test_gnn_training_is_deterministic_for_a_seed_and_the_true_graph_beats_a_wro
     assert res["true"] > res["wrong"] + 0.05 and res["true"] > 0.3, res
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low/medium): fit_node_regressor(seed=s) is documented 'deterministic given the seed' but the seed is applied AFTER the model was constructed, so the initial weights come from the global torch RNG: two identical calls (same seed) give different losses; /api/network/gnn with a fixed seed is therefore not reproducible")
 def test_fit_node_regressor_with_the_same_seed_is_reproducible_without_seeding_torch_globally():
     task = gnn.simulate_gnn_task(300, 10, 0.25, 0.5, seed=2)
     losses = []
@@ -265,7 +264,6 @@ def test_snapshot_from_long_uses_only_figures_public_on_the_day_and_latest_perio
     pd.testing.assert_frame_equal(a, simi.snapshot_from_long(long2, "2021-03-01"))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): snapshot_from_long uses groupby.last(), which takes the last NON-NULL value per column: when the newest period's value is missing (NaN) the OLDER period's value is returned silently, i.e. a stale figure is presented as the latest")
 def test_snapshot_from_long_does_not_fall_back_to_an_older_period_when_the_latest_value_is_missing():
     long = _long([("A", "pe", 10.0, "2020-12-31", "2021-02-15"), ("A", "pe", np.nan, "2021-03-31", "2021-05-10"), ("B", "pe", 3.0, "2021-03-31", "2021-05-10")])
     snap = simi.snapshot_from_long(long, "2021-06-01")

@@ -46,8 +46,7 @@ inputs were known at their stamped dates (a restated fundamental, a re-classifie
 
 ## 4. Lead-lag and cointegration (S07.0.07, S07.0.08)
 
-* **Lead-lag**: lagged cross-correlations, t tests per ordered pair and lag, Sidak over lags, FDR (BY default) over `N(N-1)` ordered pairs; pairwise Granger F tests **equal to `statsmodels.grangercausalitytests`**. On planted links the
-  network recovers direction and lag (recall > 0.95, lag right > 0.9 over 20 seeds); in the null world any false edge occurs in fewer than 15% of windows.
+* **Lead-lag**: lagged cross-correlations, one test per ordered pair and lag, Sidak over lags, FDR (BY default) over `N(N-1)` ordered pairs. The default test statistic is **heteroskedasticity-robust** (White-type: `t = r / se` with `se^2 = var(z_i[t] z_j[t+k]) / n`); the classical `t = r sqrt((n-2)/(1-r^2))` (`robust=False`) assumes iid homoskedastic rows. Measured by `scripts/measure_network_diagnostics.py` (`reports/network_diagnostics.json`, SYNTHETIC; 8 assets, 250 rows, BY q = 0.05, no lead-lag at all, 300 runs): any-false-edge rate 0.013 (classical) and 0.020 (robust) with iid Gaussian rows; with a persistent COMMON stochastic volatility (log-volatility a random walk with sd 0.15 per day) **0.373 (classical; the independent verification measured 0.29 on its own seed, nominal 0.05) against 0.003 (robust)**. Power against one planted link of 0.25 at lag 2 (60 runs): 0.50 classical, 0.43 robust. The robust statistic repairs conditional heteroskedasticity of a martingale-difference null; it does not repair serial correlation of the squared products or a conditional mean dependence that is not a lead-lag. The pairwise **Granger F tests keep the classical (homoskedastic) variance** and share the weakness: do not rely on their FDR under stochastic volatility. Pairwise Granger F equals `statsmodels.grangercausalitytests`. On planted links the lagged-correlation network recovers direction and lag (recall > 0.95, lag right > 0.9 over 20 seeds).
 * **Asynchronous data**: Hayashi-Yoshida covariation (brute-force agreement to 1e-12; unbiased for asynchronously sampled correlated Brownian motions while previous-tick sampling on a fine grid is biased towards zero by many standard errors)
   and a normalised lead-lag contrast over a grid of shifts (planted lead recovered within 0.011 in at least 17 of 20 runs). **Stated honestly**: the platform holds no tick data, so these run on simulated or supplied arrays only; the contrast is a *normalised variant* of the published one; on daily bars that close together lead-lag is
   a lagged-correlation question, and for assets with different closes part of a lag is non-synchronous trading rather than information flow.
@@ -59,14 +58,15 @@ inputs were known at their stamped dates (a restated fundamental, a re-classifie
 State `s_{i,t}`: cumulative residual over `h` days divided by its own volatility times `sqrt(h)`. Scores (positive = long; the hypothesis, tested by the harness, is reversion towards what the neighbours imply):
 `neighbour` (`row-normalised neighbour average - s`), `laplacian` (`(I + lambda L)^-1 s - s`: constant fields and `lambda=0` give zero, `lambda -> inf` the component mean, the mean is conserved), `conditional`
 (`-sum_j P_ij s_j / P_ii - s_i`: equals the Gaussian conditional expectation given all other assets, checked against `Sigma_{i,-i} Sigma_{-i,-i}^-1 x_{-i}`).
-Ornstein-Uhlenbeck scores: AR(1) fit on the cumulative residual of each window (`kappa = -ln b/dt`, `s = (X - m)/sigma_eq`), equal to `probability.ou.fit_ou` up to the residual-variance divisor; the parameter-recovery test shows the known upward bias of `kappa` in finite samples.
+Ornstein-Uhlenbeck scores: AR(1) fit on the cumulative residual of each window (`kappa = -ln b/dt`, `s = (X - m)/sigma_eq`), equal to `probability.ou.fit_ou` up to the residual-variance divisor; the parameter-recovery test shows the known upward bias of `kappa` in finite samples. **The reversion gate is a sanity filter, not a test**: `b` in (0, 1) with a half-life of 1 to 30 periods is passed by **84.6% of the 60-day windows of a pure random walk** (16040 windows; the verifier measured 86%). The optional `df_critical` gate (Dickey-Fuller t of the window below the value) cuts the pass rate to 4.8% at -2.86 and 1.1% at -3.4 (the Engle-Granger value); it is OFF by default, so an s-score alone is not evidence that the residual reverts.
 Centrality (degree, strength, eigenvector, PageRank) equals networkx. Contagion: `sum_h alpha^{h-1} A^h s` with closed forms checked on a chain and `(I - alpha A)^-1 A s` as the limit.
 Centrality and contagion are characteristics of the graph and of neighbours' shocks, not return forecasts.
 
 ## 6. Topology stability (S07.0.20)
 
-Edge persistence, Jaccard similarity of consecutive edge sets against the random-graph expectation `d/(2-d)` (verified by simulation), normalised-Laplacian spectral distance and leading-subspace overlap, moving-block bootstrap edge
-frequencies, and a break flag. A planted change of network is detected as a Jaccard collapse while the window straddles it; a stable network is more stable than a changing one.
+Edge persistence, Jaccard similarity of consecutive edge sets against the random-graph expectation `d/(2-d)` (verified by simulation), normalised-Laplacian spectral distance and leading-subspace overlap, moving-block bootstrap edge frequencies, and a break flag.
+
+**Break flag**: the Jaccard similarity of graph `t` and graph `t - break_lag` (default 1) is flagged when below `median - 3 max(robust sd, 0.05)` (robust sd = 1.4826 MAD). The floor 0.05 (`BREAK_SCALE_FLOOR`) repairs the case in which more than half of the consecutive graphs are identical (a perfectly stable network: robust sd exactly 0), where the earlier rule was switched off and a complete change of network was never flagged; with the floor a complete change of a perfectly stable network is flagged on exactly the date of the change (tested). On **estimated** graphs the flag is weak. Measured (`scripts/measure_network_diagnostics.py`, SYNTHETIC; a 10-asset partial-correlation network replaced completely at row 400 of 800, graphs of 120 rows every 5 and OLS partial correlations at BH q = 0.05; 30 seeds; 95% Wilson intervals): for consecutive graphs a flag falls in the 170 days after the change in **14/30** seeds (0.30-0.64), a flag falls BEFORE the change in **4/30** (0.05-0.30) and a flag appears in a world in which the network never changes in **10/30** (0.19-0.51). With `break_lag = 24` (graphs a window apart, sharing no rows) the same rule detects 0/30 (false flags before: 0, in a no-change world: 1): it is too conservative to be useful on graphs this noisy. The flag is a screening heuristic with low power and a high false-flag rate on estimated graphs, not a test; read the Jaccard series and its random-graph expectation instead.
 
 ## 7. Orthogonalisation and incremental alpha (S07.0.21)
 
@@ -78,7 +78,7 @@ with Newey-West errors (size near 5% in simulation).
 `network.compare.run_harness`: benchmarks (linear-factor residual reversal; PCA-residual reversal; conventional pairs; non-graph ridge on the asset's own features, optionally boosted trees) and network candidates (correlation / partial-correlation neighbour,
 Laplacian and conditional scores, neighbour spillover, lead-lag forecast, cointegrated pairs, and the conditional score orthogonalised against the PCA baseline). Scores -> dollar-neutral unit-gross weights -> the platform's `BacktestEngine` (weights decided at the close of `t` are
 held from `t + signal_lag`; linear costs per unit turnover). Reported per strategy: net and gross Sharpe, the sensitivity to cost level and to the execution lag, turnover, cost drag, rank IC with HAC t, incremental alpha against the four benchmark streams,
-factor neutrality (HAC regression on the factor streams, mean absolute book beta), capacity (the platform's square-root impact curve when volumes are supplied; `n/a` otherwise), and `validation.evidence_engine.candidate_evidence` over **all** candidates
+factor neutrality (HAC regression on the factor streams, mean absolute book beta), capacity (the platform's square-root impact curve, `alphalab.capacity`, on the GROSS return stream with the LINEAR cost (the backtest's `cost_bps` per unit turnover) AND the square-root market impact deducted; the capacity is the capital at which that Sharpe halves relative to the smallest capital of the grid (1e5), and a strategy whose net Sharpe at the smallest capital is not positive has capacity `n/a`, as has any strategy without volumes), and `validation.evidence_engine.candidate_evidence` over **all** candidates
 (sequential e-BH, White reality check, Hansen SPA, HAC with BH, deflated Sharpe of the best, PBO) so that selection among them is accounted for. The execution lag matters: with the platform's default of one day, short-horizon reversal strategies lose much of their edge.
 
 ## 9. Graph neural layers (S07.0.11-S07.0.14)
@@ -98,14 +98,15 @@ GCN with a wrong graph (`/api/network/gnn`). **Not done**: no GNN is trained on 
 (See section 12 for the illustration numbers.)
 * The residual factor model decides everything downstream: with only the market removed, a second common factor stays in the residuals, the partial-correlation graph becomes nearly complete (density 1.0 against a planted 0.2) and the network signals mostly re-measure that factor. The harness warns when mean density exceeds 0.8.
 * Graphs estimated on PCA residuals recovered a planted neighbour-spillover mechanism poorly (rank-IC -0.007 against 0.118 with the true graph and 0.122 with a graph estimated on residuals of the true factors; seed 1, 16 assets, 1800 days); on a planted graph-reversion world the conditional score on PCA residuals had positive IC and the largest net Sharpe among network candidates, but the non-graph ridge on the asset's own features did better still (it captures the own-deviation part of the planted mechanism).
-* In the null world (network of correlations, no predictability) sequential e-BH over all candidates rejects none and the White reality check does not reject (p = 0.98 with PCA residuals), but a naive per-candidate rank-IC t statistic is not a test: the linear-factor reversal shows t = -2.2 (a *negative* IC) among 12 candidates. In the planted worlds the rank IC sees the planted candidate (spillover world: t = 6.4 for the neighbour-spillover score with true-factor residuals); after 5 bp costs at one-day execution lag nearly every strategy has a negative net Sharpe because daily rebalancing turnover is 120-325 times a year. Even in the planted worlds, sequential e-BH over all candidates rejects none at 5% (net returns are small against the declared bounds); the White reality check does reject in the graph-reversion world (p < 0.001).
+* In the null world (network of correlations, no predictability) sequential e-BH over all candidates rejects none and the White reality check does not reject (p = 1.00 with PCA residuals), but a naive per-candidate rank-IC t statistic is not a test: the linear-factor reversal shows t = -2.2 (a *negative* IC) among 12 candidates. In the planted worlds the rank IC sees the planted candidate (spillover world: t = 6.4 for the neighbour-spillover score with true-factor residuals); after 5 bp costs at one-day execution lag nearly every strategy has a negative net Sharpe because daily rebalancing turnover is 120-325 times a year. Even in the planted worlds, sequential e-BH over all candidates rejects none at 5% (net returns are small against the declared bounds); the White reality check does reject in the graph-reversion world (p < 0.001).
 * The statistical power to recover a *weak* planted partial-correlation network with 120-day windows is low (density 4% found against 20% planted at q = 0.05 BH), which limits any strategy built on short-window partial-correlation graphs.
+* **Diagnostics measured by `scripts/measure_network_diagnostics.py` (`reports/network_diagnostics.json`, SYNTHETIC).** (a) With a persistent common stochastic volatility and no lead-lag at all, the classical lead-lag test's any-false-edge rate (BY, q = 0.05) is **0.37** against 0.05 nominal (the verifier saw 0.29 on another seed); the heteroskedasticity-robust default gives 0.003; with iid rows both are near or below nominal (0.013 / 0.020). The Granger F tests are still classical. (b) The topology break flag on estimated graphs detects a complete network change in 14/30 seeds, flags before the change in 4/30 and in a no-change world in 10/30: a weak screening heuristic. (c) The Ornstein-Uhlenbeck reversion gate passes 85% of random-walk windows: it is not a test (the optional Dickey-Fuller gate passes 4.8%).
 
 ## 12. Illustration on the bundled data (HISTORICAL, 15 ETFs) and on simulations
 
-See `reports/network_illustration.json` (produced by `python scripts/run_network_illustration.py`; harness defaults, nothing tuned) and the table that was copied here at the time of writing:
+See `reports/network_illustration.json` (produced by `python scripts/run_network_illustration.py`; harness defaults, nothing tuned) and the tables that were copied here when it was last regenerated (after the verification fixes: the lead-lag network now uses the robust test statistic and the capacity deducts the linear cost; every other strategy row is unchanged from the first run (checked number by number: 1203 numbers; the only differences are the `net_leadlag` row, the six capacities and the joint-evidence statistics that include `net_leadlag`: White reality check, deflated Sharpe, PBO, best candidate)):
 
-**Bundled ETFs (HISTORICAL)**: 15 ETFs, 2007-04-12 to 2026-09-21 (4892 days), harness defaults (PCA residuals with k = 3, graphical-lasso partial correlations, 5 bp, one-day execution lag, 5 bp per unit turnover). Capacity (platform square-root impact curve, volumes from the bundled files): linear_factor $771,309, pca_residual $117,474, pairs $205,991, net_partial_conditional $171,623, net_cointegration $1,000,897, net_orthogonal $236,309.
+**Bundled ETFs (HISTORICAL)**: 15 ETFs, 2007-04-12 to 2026-09-21 (4892 days), harness defaults (PCA residuals with k = 3, graphical-lasso partial correlations, 5 bp, one-day execution lag, 5 bp per unit turnover). Capacity (platform square-root impact curve with the linear cost deducted, volumes from the bundled files; a strategy whose net Sharpe at the smallest capital (100,000) is not positive has no capacity): net_leadlag $577,626; n/a for the other 11.
 
 | Strategy | Net Sharpe | Gross Sharpe | Net Sharpe, lag 0 | Turnover / yr | Rank IC (t) | Alpha vs benchmarks, ann. (t) |
 |---|---|---|---|---|---|---|
@@ -118,13 +119,13 @@ See `reports/network_illustration.json` (produced by `python scripts/run_network
 | net_partial_laplacian | -1.56 | 0.00 | -1.31 | 151 | 0.0049 (1.3) | -0.7% (-1.2) |
 | net_spillover | -3.15 | -0.19 | -3.10 | 325 | 0.0060 (1.4) | -12.9% (-8.4) |
 | net_partial_conditional | -1.44 | 0.27 | -1.26 | 153 | 0.0077 (2.3) | 0.3% (0.4) |
-| net_leadlag | -1.19 | -0.06 | -1.03 | 78 | 0.0091 (1.2) | -4.4% (-4.8) |
+| net_leadlag | 0.13 | 0.27 | -0.48 | 2 | -0.0530 (-1.1) | 0.1% (1.0) |
 | net_cointegration | -0.25 | 0.22 | -0.28 | 31 | 0.0001 (0.0) | -1.2% (-1.6) |
 | net_orthogonal | -1.39 | 0.42 | -1.58 | 168 | 0.0044 (1.2) | -5.0% (-3.7) |
 
-Evidence over all 12 candidates (4890 aligned days): sequential e-BH rejected **0** at FDR 5%; White reality check p = 1.000; best by mean net return: net_cointegration (deflated-Sharpe probability 0.000); PBO (CSCV) 0.02.
+Evidence over all 12 candidates (4890 aligned days): sequential e-BH rejected **0** at FDR 5%; White reality check p = 0.950; best by mean net return: net_leadlag (deflated-Sharpe probability 0.000); PBO (CSCV) 0.21.
 
-Reading: all twelve strategies have a negative net Sharpe after costs (-0.25 to -3.34); the gross Sharpe ratios are small (at most 0.42), turnover is 150-325 times a year, and no network candidate has positive incremental alpha against the benchmarks (the conditional-neighbour score's alpha is +0.3% with t = 0.4; the others are negative). This is a **negative result** on this universe and configuration, not evidence about stock-level networks.
+Reading: 11 of 12 strategies have a negative net Sharpe after costs (the worst -3.34); the gross Sharpe ratios are small (at most 0.42) and turnover is 150-325 times a year for all but two. The exception is **net_leadlag**: net Sharpe +0.13 (gross 0.27) at the one-day lag, -0.48 when trading the signal's own close, on a book that trades 1.9 times a year, with a NEGATIVE rank IC (-0.053, t = -1.1) and incremental alpha +0.1% (t = 1.0): a handful of positions in a few episodes, indistinguishable from noise (sequential e-BH rejects none, White reality check p = 0.95). With the classical lead-lag test (before the robust statistic became the default) this candidate traded 78 times a year with a net Sharpe of -1.19: the headline 'every strategy is negative' of the first version of this report held only because of the miscalibrated test. No network candidate has a positive and significant incremental alpha against the benchmarks (the conditional-neighbour score's alpha is +0.3% with t = 0.4; most others are negative). This is a **negative result** on this universe and configuration, not evidence about stock-level networks.
 
 **Simulated null world: network of correlations, nothing predictable (PCA residuals)** (SYNTHETIC; SIMULATED (synthetic): planted partial-correlation network and no predictability; network residuals: pca)
 
@@ -139,11 +140,11 @@ Reading: all twelve strategies have a negative net Sharpe after costs (-0.25 to 
 | net_partial_laplacian | -1.78 | -0.06 | -2.05 | 125 | -0.0039 (-0.6) | -0.5% (-0.8) |
 | net_spillover | -3.68 | -0.18 | -3.68 | 276 | 0.0088 (1.4) | -13.6% (-8.5) |
 | net_partial_conditional | -1.87 | -0.02 | -1.99 | 126 | 0.0000 (0.0) | -0.3% (-0.7) |
-| net_leadlag | 0.04 | 0.41 | -0.39 | 4 | nan (nan) | -0.0% (-0.3) |
+| net_leadlag | -0.09 | 0.24 | -0.49 | 2 | nan (nan) | -0.0% (-0.4) |
 | net_cointegration | nan | nan | nan | 0 | nan (nan) | 0.0% (nan) |
 | net_orthogonal | -2.07 | -0.16 | -1.89 | 139 | -0.0062 (-1.0) | -7.8% (-5.8) |
 
-Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **0** at FDR 5%; White reality check p = 0.980; best by mean net return: net_leadlag (deflated-Sharpe probability 0.000); PBO (CSCV) 0.40.
+Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **0** at FDR 5%; White reality check p = 1.000; best by mean net return: net_cointegration (deflated-Sharpe probability n/a, the best candidate never trades and its stream is flat); PBO (CSCV) 0.40.
 
 **Simulated spillover world (kappa 0.3), residuals of the TRUE factors (oracle)** (SYNTHETIC; SIMULATED (synthetic): planted partial-correlation network with graph spillover kappa=0.3; network residuals: ts; true factors given (oracle))
 
@@ -158,11 +159,11 @@ Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **
 | net_partial_laplacian | -1.05 | 0.09 | -0.68 | 123 | 0.0101 (1.5) | -0.1% (-0.0) |
 | net_spillover | -1.68 | 0.67 | -0.01 | 233 | 0.0496 (6.4) | -8.7% (-4.6) |
 | net_partial_conditional | -2.69 | -1.09 | -2.42 | 130 | -0.0138 (-1.9) | -1.8% (-2.2) |
-| net_leadlag | -1.05 | 0.35 | 0.35 | 139 | 0.0349 (4.5) | -5.8% (-2.7) |
+| net_leadlag | -0.95 | 0.32 | 0.64 | 126 | 0.0423 (5.0) | -5.6% (-2.5) |
 | net_cointegration | 0.45 | 0.50 | 0.35 | 2 | 0.0551 (1.0) | 0.6% (1.1) |
 | net_orthogonal | -2.51 | -1.24 | -1.73 | 133 | -0.0030 (-0.4) | -7.4% (-5.5) |
 
-Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **0** at FDR 5%; White reality check p = 0.943; best by mean net return: net_cointegration (deflated-Sharpe probability 0.001); PBO (CSCV) 0.13.
+Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **0** at FDR 5%; White reality check p = 0.943; best by mean net return: net_cointegration (deflated-Sharpe probability 0.001); PBO (CSCV) 0.11.
 
 **Simulated spillover world (kappa 0.3), PCA residuals** (SYNTHETIC; SIMULATED (synthetic): planted partial-correlation network with graph spillover kappa=0.3; network residuals: pca)
 
@@ -177,11 +178,11 @@ Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **
 | net_partial_laplacian | -1.92 | -0.31 | -2.39 | 121 | -0.0154 (-2.4) | -0.5% (-0.8) |
 | net_spillover | -3.66 | -0.33 | -3.85 | 270 | -0.0010 (-0.2) | -15.2% (-8.6) |
 | net_partial_conditional | -2.05 | -0.26 | -2.25 | 126 | -0.0064 (-1.0) | -0.8% (-1.4) |
-| net_leadlag | -0.55 | 0.25 | -0.04 | 65 | 0.0243 (1.7) | -2.2% (-1.1) |
+| net_leadlag | 0.16 | 0.87 | 0.13 | 49 | 0.0314 (1.9) | 1.0% (0.6) |
 | net_cointegration | 0.06 | 0.16 | 0.03 | 1 | nan (nan) | 0.0% (0.1) |
 | net_orthogonal | -1.88 | -0.01 | -1.10 | 137 | 0.0097 (1.5) | -7.6% (-5.0) |
 
-Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **0** at FDR 5%; White reality check p = 0.990; best by mean net return: net_cointegration (deflated-Sharpe probability 0.000); PBO (CSCV) 0.47.
+Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **0** at FDR 5%; White reality check p = 0.947; best by mean net return: net_leadlag (deflated-Sharpe probability 0.000); PBO (CSCV) 0.24.
 
 **Simulated graph-reversion world (kappa 0.08), PCA residuals** (SYNTHETIC; SIMULATED (synthetic): planted partial-correlation network with graph reversion kappa=0.08; network residuals: pca)
 
@@ -196,12 +197,11 @@ Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **
 | net_partial_laplacian | 0.20 | 2.08 | 0.31 | 136 | 0.0377 (6.0) | -1.0% (-1.7) |
 | net_spillover | -3.46 | 0.06 | -3.36 | 282 | 0.0098 (1.6) | -13.7% (-8.8) |
 | net_partial_conditional | 0.55 | 2.56 | 0.83 | 139 | 0.0429 (7.0) | 0.1% (0.2) |
-| net_leadlag | -0.01 | 0.23 | 0.14 | 3 | nan (nan) | -0.0% (-0.1) |
+| net_leadlag | -0.19 | 0.06 | -0.07 | 2 | nan (nan) | -0.1% (-0.8) |
 | net_cointegration | 0.96 | 1.67 | 1.13 | 63 | 0.0432 (5.6) | 2.1% (1.4) |
 | net_orthogonal | -1.27 | 0.81 | -1.15 | 151 | 0.0120 (2.1) | -4.6% (-3.8) |
 
 Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **0** at FDR 5%; White reality check p = 0.000; best by mean net return: ml_ridge (deflated-Sharpe probability 0.195); PBO (CSCV) 0.01.
-
 
 ## 13. Limitations
 
@@ -212,6 +212,10 @@ Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **
 * The harness executes at the platform's one-day lag by default; with lag 0 (trading the signal's own close) results are shown as a sensitivity and are optimistic.
 * GNN layers are minimal dense implementations validated on a simulated mechanism; the platform's `ml.graph` GCN/GAT models (static graph from training correlations and sector labels) are a separate, older path and were not re-verified here.
 * No prospective evidence exists; nothing here has been run on a protected holdout; the NVDA/MU holdout was not touched.
+
+* Pairwise Granger F tests use the classical homoskedastic variance (the lead-lag network's t statistics are robust by default; the F tests are not): under stochastic volatility their false-edge rate is inflated like the classical lead-lag test's.
+* Request times are ESTIMATED from the size (`src/webapp/network_cost.py`, constants from `scripts/calibrate_network_costs.py`, generous by design); on a much slower machine a request estimated as synchronous may take longer, and a job runs on the platform's single compute lane, behind other jobs.
+* The break flag, the OU reversion gate and the robust lead-lag statistic are heuristics or approximations with the measured error rates quoted above; none replaces an out-of-sample test.
 
 ## 14. References (status of verification)
 
@@ -227,4 +231,15 @@ Evidence over all 12 candidates (1798 aligned days): sequential e-BH rejected **
 | MacKinnon (2010), QED Working Paper 1227 | cointegration critical values (through statsmodels) | record verified; response-surface coefficients not re-derived |
 | Kipf and Welling (2017), ICLR, arXiv:1609.02907 | GCN layer | record verified |
 | Velickovic et al. (2018), ICLR, arXiv:1710.10903 | GAT layer | record verified |
-| Engle and Granger (1987) *Econometrica* 55(2); Johansen (1991) *Econometrica* 59(6); Granger (1969) *Econometrica* 37(3); Benjamini and Hochberg (1995) *JRSS B* 57(1); Fisher z; PageRank (Page, Brin et al. 1998) | classical methods | **not verified** (cited from memory; implemented from standard definitions and checked against statsmodels / networkx where available) |
+| Engle and Granger (1987) *Econometrica* 55(2):251-276; Johansen (1991) *Econometrica* 59(6):1551-1580; Granger (1969) *Econometrica* 37(3):424-438; Benjamini and Hochberg (1995) *JRSS B* 57(1):289-300; Page, Brin, Motwani and Winograd (1999), Stanford InfoLab Technical Report 1999-66 | classical methods | bibliographic records verified by the independent verification pass; implementations checked against statsmodels / networkx, not against the papers' tables. The Fisher z-transform was not looked up |
+
+## 15. Request cost, background jobs and the independent verification
+
+**Cost model.** Each route estimates its running time from the request's size (`src/webapp/network_cost.py`; constants measured with `scripts/calibrate_network_costs.py`, which also prints the estimate beside the measured time of whole requests with `--check`). An estimate of at most 6 s is answered in the request; up to 240 s the server answers
+`{"job": id}` and runs the request through `app.submit_task` (the Signals-page card polls `/api/job/<id>` with `Q.waitJob` and draws the result; errors of the job reach the page as its message); beyond 240 s the request is refused with the reason. Hard caps that depend on a computed quantity (more than 300 graphs, more than 80 TVGL blocks, rows x assets x strategies above 460,000) are refused up front, never as a job.
+Measured on the development machine (one CPU thread; after the leave-one-out residuals were made about 40 times faster): time-series residuals of 4000 days x 30 assets 0.2 s per run (3.7 s at step 1, 0.8 s with the audit), cross-sectional step 1 4.3 s, 300 glasso graphs 11 s (job), filtered TVGL at 80 blocks 34 s (job), the audit of the strategy scores at 4000 x 30 82 s (job),
+the default comparison of 12 strategies on 2500 rows x 15 assets 8.8 s (job), 25 stability-selection recovery replications 6 s, the GNN at its caps 9.5 s (job).
+
+**Defects found by the independent verification and fixed** (each has a regression test in `tests/test_network_fixes.py` and the strict xfail that pinned it was removed only because it now passes): explicit JSON null and non-integer numbers for numeric settings (HTTP 500 / silent truncation) now refused with a 400, strings and booleans are not numbers; `asset` must be a name; an integer `as_of` is a row of the full residual frame on every route
+(`/signals` used to count after the leading residual-free rows) and the envelope's `as_of` of `/signals` is the date; supply-chain relations with a missing weight count 1 and malformed weights or dates are refused; `fit_node_regressor` re-initialises the model from its seed (the API's GNN is reproducible whatever the global torch state); `snapshot_from_long` keeps a missing newest figure as NaN instead of returning the older period's;
+`engle_granger(trend="n")` returns a p-value with NaN critical values and a note; a non-increasing or duplicated index is refused by every residual model; the topology break flag has a scale floor; the lead-lag test is heteroskedasticity-robust by default; the harness capacity deducts the linear cost and is `n/a` for a non-positive net Sharpe (the first version reported capacities for six strategies with a negative net Sharpe: the illustration was regenerated; its capacity line, the `net_leadlag` rows and the joint-evidence statistics (White reality check, deflated Sharpe, PBO, best candidate) changed, every other strategy row reproduced exactly, so the ETF headline is now 11 of 12 strategies with a negative net Sharpe, the 12th being a near-flat lead-lag book that is not significant); the blocked supply-chain answer is no longer drawn as an error; `reports/network_illustration.json` stores arrays as lists.

@@ -131,3 +131,21 @@ def test_audit_tab_passes_and_a_bad_request_is_reported_on_the_page(browser, liv
     assert "between" in pg.locator(f"{CARD} .banner.err").text_content()
     assert all("400" in p for p in pg.problems), pg.problems                                      # the refused request is the only console complaint
     pg.close()
+
+
+def test_a_long_request_is_run_as_a_background_job_and_the_page_shows_its_result(browser, live):  # noqa: F811
+    """The default comparison of all 12 strategies on 2500 rows of 15 assets is estimated at more than the synchronous limit: the server answers with a job, the page polls it and then draws the result."""
+    pg = _open(browser, live)
+    _tab(pg, "compare")
+    pg.fill(f"{CARD} input[data-key=n_obs]", "2500")
+    pg.fill(f"{CARD} input[data-key=n_assets]", "15")
+    pg.fill(f"{CARD} input[data-key=n_boot]", "100")
+    for name in ("net_orthogonal", "net_cointegration", "net_partial_laplacian", "net_corr_neighbour"):
+        pg.check(f"{CARD} [data-key=strategies] input[value={name}]")
+    seen = []
+    pg.on("request", lambda r: seen.append(r.url) if "/api/job/" in r.url else None)
+    text = _run(pg, "Benchmarks and network candidates after costs", timeout=300.0)
+    assert "Evidence over all candidates" in text and "Cumulative net return" in text
+    assert seen, "the page never polled a job: the request was answered synchronously"
+    assert not pg.problems, pg.problems
+    pg.close()

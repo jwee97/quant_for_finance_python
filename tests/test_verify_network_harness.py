@@ -282,9 +282,10 @@ def test_network_residual_choice_ts_runs_and_the_partial_graph_density_warning_e
     assert out["rows"]["net_partial_conditional"]["n_obs"] > 400
 
 
-def test_capacity_curve_equals_an_independent_square_root_impact_computation_and_excludes_the_linear_cost(world):
-    """Square-root law cost per day = sum_i |dw_i| * sigma_i * sqrt(|dw_i| * AUM / ADV_i) (c = 1), sigma = trailing 60-day sd (>= 30 obs). Recomputed here and compared with the harness's curve. NOTE recorded by the
-    last assertion: the curve starts from the GROSS return and does not deduct the 5 bp linear cost, so a strategy whose NET Sharpe is negative can still report a 'capacity'."""
+def test_capacity_curve_equals_an_independent_square_root_impact_computation_and_deducts_the_linear_cost(world):
+    """Square-root law cost per day = sum_i |dw_i| * sigma_i * sqrt(|dw_i| * AUM / ADV_i) (c = 1), sigma = trailing 60-day sd (>= 30 obs), PLUS the linear cost (cfg.cost_bps per unit turnover), the cost the
+    backtest itself charges. Recomputed here and compared with the harness's curve. (The first version of this test pinned the DEFECT that the curve started from the gross return without the linear cost, so
+    that a strategy with a negative net Sharpe could still report a capacity; the defect is fixed, and the test now requires the linear cost to be deducted.)"""
     s, cfg, out = world
     R = s["returns"]
     adv = pd.DataFrame(5e6, index=R.index, columns=R.columns)
@@ -296,13 +297,13 @@ def test_capacity_curve_equals_an_independent_square_root_impact_computation_and
     trades.iloc[0] = held.iloc[0].abs()
     sigma = R.rolling(60, min_periods=30).std(ddof=1)
     gross = (held.shift(1) * R).sum(axis=1)
+    assert cap["linear_cost_deducted"] is True
     for aum in (1e6, 1e8, 1e9):
-        cost = (trades * (sigma * np.sqrt(trades * aum / adv)).fillna(0.0)).sum(axis=1)
+        cost = (trades * (sigma * np.sqrt(trades * aum / adv)).fillna(0.0)).sum(axis=1) + cfg.cost_bps * 1e-4 * trades.sum(axis=1)
         net = (gross - cost).reindex(o["streams"].index).fillna(0.0)
         # the harness evaluates on the engine's own gross series; agree to a few percent in Sharpe
         ref = net.mean() / net.std(ddof=1) * np.sqrt(252)
         assert cap["curve"][str(float(aum))] == pytest.approx(ref, abs=0.06, rel=0.06), aum
-    cost = (trades * (sigma * np.sqrt(trades * 1e6 / adv)).fillna(0.0)).sum(axis=1)
-    with_linear = (gross - cost - cfg.cost_bps * 1e-4 * trades.sum(axis=1)).reindex(o["streams"].index).fillna(0.0)
-    sh_linear = with_linear.mean() / with_linear.std(ddof=1) * np.sqrt(252)
-    assert cap["curve"]["1000000.0"] > sh_linear + 0.5                                      # the harness curve does not deduct the 5 bp linear cost (it would be much lower if it did)
+    # a strategy whose net Sharpe is not positive at the smallest capital has no capacity
+    if o["rows"]["pca_residual"]["net_sharpe"] <= 0:
+        assert cap["capacity"] == "n/a" and "not positive" in cap["reason"]
