@@ -1,0 +1,852 @@
+[
+ {
+  "section": "S19",
+  "match": "^Event-driven backtesting",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/backtest/engine.py",
+   "src/engine/engine.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/execution.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_engine_reconciliation.py",
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Own books (seeds 101,102,103,106; 3-8 assets, gross 0.6-2.5, long-short and long-only): max |daily return difference| vectorised vs adapter(sizing at fill) 3.1e-15..7.3e-15, event vs adapter(sizing at decision) 2.4e-15..4.0e-15 (the 7e-15 claim reproduces) [test_frictionless_engines_agree_to_rounding]; equity re-derived from fills = reported to 1e-12; fills at the NEXT close; signal lag applied once by hand. BUT on tables where a name's target repeats on consecutive rows (held signals, constant weights, or a small book with one long and one short name under per-day gross normalisation) the adapter(fill_time) differs from the vectorised daily-rebalance engine by 2.3e-4..4.1e-4 of a daily return (seeds 104,105,107): defect E1, strict xfail. Also the event-engine reader of the assumption registry ignores fill_policy (A6).",
+  "limitations": "DEFECT E1 (low-medium): with sizing='fill_time' the adapter submits an order only if target - position != 0 at the DECISION close; a repeated target row leaves a zero gap, so no re-balance at the next fill, unlike the vectorised engine (rebalance daily). The documented equivalence 'adapter (sizing at fill) = vectorised engine to 5.9e-15' holds only for tables whose consecutive rows differ. Fix: make the order depend on the gap at the fill (or document the condition and test it). empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Order lifecycle simulation",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/orders.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "book.LEGAL and ml.realism.OrderBook: random play with latency, jitter, cancels and time in force on 6 seeds (25 orders each): every history uses legal transitions, filled+cancelled+resting = size, fills sum to filled, no fill before arrival, no trade through a limit [test_lifecycle_histories_use_only_legal_transitions_and_identity_holds_under_random_play]; illegal moves refused in both tables; cancel in flight can lose the race; expiry. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "Limitations: B1 (clock rewinds if run_until is given an earlier time; not reachable from the API) and B2 (no self-trade prevention) are pinned/recorded in tests. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Partial fills",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/execution.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Depth walking against hand VWAPs (4 books), marketable limit rests the remainder, market order bigger than the book cancels the rest (never assumed done), adapter orders: filled <= quantity, fills sum per order, participation cap vs prior ADV on 5 settings (rate 0.2..0.01, lots 1..100), float-lot trap (0.3/0.1) [tests: test_depth_walking..., test_adapter_accounting_and_limits, test_partial_fill_scenario_vwap_by_hand]. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "Without a volume table the adapter trades unlimited and says so in its limitations (documented, audit says simplified). empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Bid-ask spreads",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/attribution.py",
+   "src/execution_sim/book.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Adapter fill = mid * (1 +/- (half-spread + slippage) bps) by hand (A buy 50 -> 50.035, B sale 20 -> 19.986) and fee = |q| p bps; spread_decomposition effective = realised + impact on 500 random trades (gap < 1e-12) and by hand; the zero-intelligence flow's mean spread 1.003 ticks vs lob.py 1.004 [test_flow_mean_spread_and_touch_agree_with_the_platform_lob_simulator]. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "The spread is an assumed constant, not calibrated. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Market impact",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/backtest/impact.py",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/impact.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_impact.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Almgren-Chriss: optimum = my independent quadratic program (expected shortfall built from the process definition, finite-difference gradient and Hessian) to < 1e-6 of X on 7 parameter sets; ac_cost = definition for random and non-monotone schedules; optimum beats 300 perturbations and TWAP; frontier monotone; my own simulation (120k paths) within 4 se. Obizhaeva-Wang: explicit block-book dynamics reproduce the cost; 1428.58 (N=400) and 1428.57 (continuous) derived by me; even 1599.7, block 5000. Kyle: lambda = sigma_v/(2 sigma_u), beta = sigma_u/sigma_v, profit sigma_u sigma_v/2 derived by hand and by simulation (slope 0.25, profit 1.0). BUT ow_optimal with rho = 0 (allowed by validation and by the API range) raises LinAlgError 'Singular matrix' (defect O1, strict xfail). Existing src/microstructure/execution.py defects M1/M2 confirmed (not part of this row).",
+  "limitations": "DEFECT O1 (low): ow_optimal / the API accept rho = 0 but np.linalg.solve fails on the all-ones matrix (400 'Singular matrix'); every split costs X^2/(2q) there. Not applied to S11: the confirmed defects M1 (expected_cost_and_variance omits -(gamma/2) sum n^2, 4% of cost at N=5) and M2 (continuous kappa and eta instead of the discrete ones) in src/microstructure/execution.py are reported to the lead for a decision on the S11 'Execution timing' row. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md X1-X3, X8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Temporary and permanent impact",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/impact.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "permanent + temporary_fixed + temporary_linear = expected cost to 1e-14 on random schedules, permanent = gamma sum_k n_k sum_{j<k} n_j from the definition, paper form (eta~) equal to the origin-based split, pathwise identity of simulate_ac < 1e-6, my own simulation agrees within 4 se [test_cost_split_sums_and_matches_definition_for_random_schedules, test_simulation_with_my_own_price_process_matches_the_formulas]. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "The split is 'by origin' (earlier trades move later prices); schedule-independent only in the continuous limit (stated in the docs). Parameters assumed. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md X1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Slippage",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/attribution.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "fixed_slippage_price, benchmark_slippage (sign convention for buys and sells), delay_slippage (drift x delay, sigma sqrt(delay)) by hand; adapter slippage and half-spread enter the fill price exactly as by hand. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "Slippage is an assumed constant; delay slippage has expectation zero unless the signal decays (stated). empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Latency assumptions",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/engine.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/execution_sim/studies.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Data latency: view() returns the touch as it was data seconds ago and a decision records the delayed mid; submit and cancel latency (cancel can lose the race); rewriting the future (a 40-order blast and a 100-lot sweep at t=60) leaves every trade, own fill and order history before t=60 identical [test_rewriting_the_future_leaves_the_past_unchanged_including_own_fills]; exact reproducibility by seed. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "B1 (the clock can be moved backwards by run_until with an earlier time) is library-only. Chunked run_until(T1); run_until(T2) gives a different but valid path than run_until(T2) (fresh waiting time). Latencies are assumed. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Queue position modelling",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/execution_sim/studies.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Exact queue: a buy at the back of 10 ahead fills max(0, min(size, sell - ahead)) for 6 cases; later order behind earlier; matching engine equals my naive reference engine on 8 random sequences of 600 operations (trades, ids, sizes, book); QueueTracker models by hand; estimators ordered all_ahead < pro_rata ~ 0 < all_behind (n=250 runs). python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "pro_rata is unbiased only because the simulated cancellations are uniform; real cancellations are not and no order-by-order data exist. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Participation constraints",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/participation.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "pov_schedule equals my naive loop on 10 random instances (rates 0.01..0.5, lots 1..100, total/others, concurrent/prior, ADV limit); our share of total volume never exceeds the rate, lots round down, children + unfilled = Q; rewriting every volume after interval k leaves children 0..k unchanged for both bases [test_participation_prior_basis_and_point_in_time_rewrite_of_the_future]. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "'concurrent' follows the volume as it prints within the interval (documented). empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Volume limits",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/costs.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/participation.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Session limit max_adv_share x adv respected on random instances; adapter fills <= rate x prior ADV and rewriting the fill-session volumes by x1000 leaves earlier fills unchanged [test_adapter_prior_volume_only_no_peeking_at_fill_day_volume]; a NaN ADV blocks the trade. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "The adapter does not cap a fill by the realised volume of its own session (point-in-time ADV only, by design). empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Borrow availability",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "BorrowBook closed forms (availability - existing short, cumulative recalls, unknown security refused, strict) verified; the adapter caps the short at the 500 available shares. BUT after a recall allowed_short ignores it, so the adapter re-opens the short and force-covers it every session (11 round trips in 20 sessions) [test_after_a_recall_the_adapter_does_not_reopen..., strict xfail BR1].",
+  "limitations": "DEFECT BR1 (medium for shorting realism): BorrowBook.allowed_short ignores recalls; with a recall of 300 of 500 shares the adapter sells 300 short every day and the end-of-day recall logic covers 300 at a worse price, paying spread and commission twice daily. Costs overstated, position right. Fix: room = available - recalled - current short. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Short-selling costs",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/ledger.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "short_carry scenario against my own recursion (3 parameter sets incl. fee 50%/yr, rate 20%): borrow total, interest total and final equity equal to 1e-9; adapter: a short with a 4% borrow fee on a flat price equals my cash recursion to 1e-12 (accrual actual/252 in the adapter, actual/365 in the ledger scenario). python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "No rebate, recall or locate fee dynamics beyond the typed table; the day count differs between the adapter (252) and the ledger scenario (365), both stated. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Financing costs",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/ledger.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "A 1.5x long on a flat price: equity after 30 sessions = my recursion of financing at (cash rate + spread)/252 on negative cash, interest on positive cash, to 1e-12 [test_adapter_financing_and_borrow_on_a_flat_price_book]; ledger interest in short_carry. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "Rates are typed constants; no broker schedule. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Margin\\.",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/margin.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_margin.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Engine run on 4 breach cases (leverage 1.3-1.99, maintenance 0.25-0.40, drift -2%..-10% a day): first forced sale on the first close below my P* = (q P1 - capital)/(q (1 - m)), quantity = the configured fraction, price = mark x (1 - penalty), equity identity to 1e-12. BUT the scenario reports ok=False when no breach is expected (leverage 1.9, drift -0.02, 10 days; any non-negative drift): defect S1.",
+  "limitations": "DEFECT S1 (low-medium): scenarios.margin_liquidation hard-codes that a margin call must occur; inputs inside the API range (e.g. leverage 1.9, drift -0.02, days 10) give ok=False and 'at least one check FAILED' although the engine correctly does nothing. Fix: expect no call when no close is below P*. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Liquidation\\.",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/lifecycle.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_lifecycle.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "As for Margin: the engine's forced sale quantity, price and day match my closed form on 4 cases; same false failure of the scenario when no breach is expected (S1).",
+  "limitations": "DEFECT S1 (see Margin). The engine liquidates a fixed fraction per step; whether repeated steps restore maintenance in long breaches was checked only to the first step. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Funding rates\\.",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/ledger.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_fixtures.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "funding_payment sign and scale by hand (long pays when positive, short receives, negative rate reverses); ledger funding entries on a random mark/rate path equal my sum to 1e-12; scenario ok for rates -1%, 0, +1% over 200 days. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "Funding uses the previous interval's mark and a typed rate; no venue schedule or cap. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Futures rolling",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/instruments/futures.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_fixtures.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Roll closed form (equity falls by two fees, then earns the far contract's move) holds on 3 parameter sets to 1e-8. BUT contracts 7, fee 3.3, spread 0 reports ok=False because the check compares a ~1e6-equity difference at absolute 1e-12 (S2).",
+  "limitations": "DEFECT S2 (low): scenarios.futures_roll uses an absolute tolerance of 1e-12 on a difference of two ~1e6 equities: contracts=7, fee=3.3, spread=0 is off by ~1e-10 and the scenario says 'FAILED' for a correct ledger. The engine's automatic roll (managed_chains) is not exercised by the scenario. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Options expiry and exercise",
+  "status": "In progress",
+  "files": [
+   "docs/execution_realism.md",
+   "src/engine/lifecycle.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/ledger.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_lifecycle.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "scenario option_expiry: cash settlement of ITM and OTM calls = start + intrinsic - premium, positions gone, ledger reconciles; suite: python -m pytest tests/test_execution_sim_assumptions.py tests/test_execution_sim_book.py tests/test_execution_sim_costs.py tests/test_execution_sim_rules_scenarios.py tests/test_execution_sim_api.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 228 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py (reports/execution_realism_studies.json) Verifier: ledger cash settlement of long and short calls/puts checked by hand (test_option_expiry_cash_settlement, test_option_expiry_put_and_short_signs_by_hand); the exercise and assignment workflows of the event engine were NOT verified, so the row stays In progress.",
+  "limitations": "Only the ledger's cash settlement arithmetic is checked here. Exercise requests, physical delivery and early assignment of src/engine/lifecycle.py are NOT re-verified in this work (tests/test_lifecycle.py covers them, not independently verified). All inputs are SIMULATED or typed; no calibration to a market, no claim of alpha.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Settlement\\.",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/settlement.py",
+   "src/instruments/calendars.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Cycle dates T+2 from 2017-09-05 and T+1 from 2024-05-28 verified by search of SEC sources; business-day arithmetic (Friday, July 4, Good Friday, Juneteenth, weekends) by hand; settled + unsettled = trade-date cash on 30 random books (1e-6); buying power by hand. BUT NSCC/DTC provide no settlement on Columbus Day and Veterans Day (equity market open, banks closed): a trade on Friday 2024-10-11 settles Tuesday 2024-10-15, the module says Monday 2024-10-14 [strict xfail ST1].",
+  "limitations": "DEFECT ST1 (low-medium): settlement uses the NYSE-style trading calendar; recurring bank-holiday closures of the settlement system are missing although the docs call the US equity cycle verified and mention only one-off closures. (Rollover inferred from DTCC notices that say no delivery or settlement services on those days; the exact rollover rule was not read.) empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md X6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Corporate actions",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/realism.py",
+   "src/research/datalayer.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Split leaves equity unchanged, dividend adds shares x amount, reinvested position ratio = the total-return ratio of adjust_prices = my own wealth recursion on 4 parameter sets (split 1.5-4, dividend 0-3) to 1e-9; direct apply_action test. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "Split and cash dividend only; the dividend arrives on the ex-date (no pay date, no tax). empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Exchange-specific trading rules",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/rules.py",
+   "src/instruments/calendars.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Rule 612 base ticks (0.01 from 1.00, 0.0001 below, confirmed by the SEC FAQ via search) in exact decimals incl. 0.1+0.2 and the table boundary; rounding directions on 500 random prices; bands rounded inward; lots, max size, min notional, banned short, alternative uptick rule, sessions incl. DST, holiday and weekend; check_fills finds the violations of a backtest. BUT the API route /api/execsim/rules answers a fill price of 1e308 with decimal.InvalidOperation (a 500, not an ApiError) [strict xfail R1]; all other fields of all routes survive 20 garbage values.",
+  "limitations": "DEFECT R1 (low-medium): no upper cap on a fill price in the rules route; 1e308 raises decimal.InvalidOperation. Rule templates other than the base US increments are illustrative; the 2024 half-cent amendment is not included (its compliance date has been revised by SEC orders). empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md X7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Multi-currency accounting",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ledger/currency.py",
+   "src/ledger/ledger.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_ml_execution_fixtures.py",
+   "tests/test_ml_fx_integration.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "Local gain at the new rate and translation of the opening balance equal my closed form on 3 parameter sets (including EUR cash different from the stock's cost). BUT multi_currency(p1=100) (unchanged local price) or fx1 == fx0 raises KeyError 'mtm' / 'fx_translation' (the API answers 400 \"'mtm'\") [strict xfail S3].",
+  "limitations": "DEFECT S3 (low): the scenario indexes the pnl category unconditionally; the ledger books no entry when nothing moved. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Execution quality attribution",
+  "status": "Verified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/attribution.py",
+   "src/execution_sim/studies.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_costs.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "implementation_shortfall: 480 random orders (buys, sells, partial, empty): total = Perold's textbook form (cost vs decision price on executed shares + opportunity + fees) to 1e-10 and the five parts sum to it with gap < 1e-9; each part equals my formula; counterfactual split exact; sell side sign; hand example 62 = 7+18+5+30+2; invalid inputs refused; API route sums and refuses overfill. python -m pytest tests/test_verify_execsim_*.py -q -o addopts='' -p no:cacheprovider -> 368 passed, 27 xfailed (strict xfails pin defects A1-A6, E1, S1-S3, BR1, B1, M1, M2, O1, ST1, R1) in 27 s; author's suites: python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts='' -n 2 -> 228 passed in 35 s (re-run by the verifier)",
+  "limitations": "The market-move part contains the order's own impact unless a counterfactual path is supplied (stated). Perold's paper full text not read. empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md X4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Do not assume every signal executes at the close",
+  "status": "Failed verification",
+  "files": [
+   "docs/execution_realism.md",
+   "src/backtest/engine.py",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/assumptions.py",
+   "src/ml/execution.py",
+   "src/research/contracts.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_assumptions.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "same_close / arrival fills and a lag below the convention's minimum are refused as realistic in all combinations (160 library cases, API); lag-0 vectorised engine and delay-0 adapter are optimistic; calibrated without full evidence is demoted. BUT (A1) status 'data' needs no provenance and reaches 'calibrated'; (A6) from_engine_config ignores EngineConfig.fill_policy: with fill_policy='latency', latency='0s' the event engine fills at the decision close (verified by running it) yet the audit says next_close and 'modelled'/realistic; also library-level A2 (placeholder evidence 'none'/blank passes), A3 (NaN lag passes), A4/A5 (string evidence / lag raise AttributeError/TypeError) [strict xfails].",
+  "limitations": "DEFECTS A1 (medium) status 'data' counts as strong without evidence; A6 (medium) from_engine_config hard-codes next_close/lag 1; A2 (low) presence-only evidence check; A3 (low, library) NaN lag passes; A4/A5 (low, library) wrong exception types. The API refuses NaN and strings. Explicit null for lag_sessions is accepted as 'lag unknown' and an obtainable convention then passes (documented). empirical n/a: the platform has no executions, quotes, securities-lending, funding or order-by-order data; every number is synthetic or typed-in and no calibration or market claim is made or supported.",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
