@@ -186,18 +186,23 @@ class MixtureNormal(Predictive):
         return sc.crps_mixture_normal(y, self.w, self.mu, self.s)
 
     def quantile(self, levels):
-        """Quantiles by bisection on the mixture CDF (vectorised over rows)."""
+        """Quantiles by bisection on the mixture CDF, vectorised over rows AND levels (chunked so the ``rows x components x levels`` array stays small)."""
         lv = _levels(levels)
-        lo = (self.mu - 12 * self.s).min(axis=1)
-        hi = (self.mu + 12 * self.s).max(axis=1)
-        out = np.empty((len(self), len(lv)))
-        for k, p in enumerate(lv):
-            a, b = lo.copy(), hi.copy()
-            for _ in range(80):
-                mid = 0.5 * (a + b)
-                below = self.cdf(mid) < p
-                a, b = np.where(below, mid, a), np.where(below, b, mid)
-            out[:, k] = 0.5 * (a + b)
+        L = len(lv)
+        lo0 = (self.mu - 12 * self.s).min(axis=1)
+        hi0 = (self.mu + 12 * self.s).max(axis=1)
+        out = np.empty((len(self), L))
+        step = max(1, int(4e6 // max(self.w.shape[1] * L, 1)))
+        for a in range(0, len(self), step):
+            sl = slice(a, a + step)
+            w, mu, s = self.w[sl, :, None], self.mu[sl, :, None], self.s[sl, :, None]
+            lo, hi = np.repeat(lo0[sl, None], L, axis=1), np.repeat(hi0[sl, None], L, axis=1)
+            for _ in range(70):
+                mid = 0.5 * (lo + hi)
+                cdf = (w * stats.norm.cdf((mid[:, None, :] - mu) / s)).sum(axis=1)
+                below = cdf < lv[None, :]
+                lo, hi = np.where(below, mid, lo), np.where(below, hi, mid)
+            out[sl] = 0.5 * (lo + hi)
         return out
 
     def sample(self, n, seed=0):
