@@ -291,3 +291,26 @@ def test_latency_raises_the_dispersion_of_the_cost_of_a_market_order_and_not_its
 def test_a_market_order_costs_about_half_the_spread_plus_what_it_walks():
     r = market_order_study(n_rep=200, size=1, seed=3)
     assert 0.45 < r["cost_vs_arrival_mid_ticks"]["mean"] < 0.6 and r["share_not_fully_filled"] == 0.0
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- point in time
+def test_nothing_after_a_time_changes_what_the_simulation_and_the_strategy_saw_up_to_it():
+    """Rewrite the future: two runs with the same seed that differ only in what our strategy does AFTER t = 30 have the same book, the same view and the same trade tape at t = 30."""
+    def run(after):
+        sim = ExecutionSimulator(latency=Latency(data=0.5, submit=0.3), seed=21)
+        seen = {}
+
+        def look(s):
+            seen["view"] = s.view()
+            seen["book"] = (s.book.best_bid, s.book.best_ask, tuple(s.book.depth(BID, 4)), tuple(s.book.depth(ASK, 4)))
+            seen["tape"] = [(t.t, t.price, t.size) for t in s.trades]
+            seen["events"] = s.n_events
+        sim.wake(30.0, look)
+        sim.wake(31.0, lambda s: after(s))
+        sim.run_until(60.0)
+        return seen, sim
+    a, sa = run(lambda s: s.submit(BID, 7, "market"))
+    b, sb = run(lambda s: s.submit(ASK, 3, "limit", price=s.book.best_ask - 1))
+    c, sc = run(lambda s: None)
+    assert a == b == c
+    assert sa.orders and sb.orders and not sc.orders                                          # the futures differ (our orders), the past does not
