@@ -281,7 +281,7 @@ class App:
 
         from .network_api import NetworkApi; extra_parts.append(NetworkApi(self, ml))
 
-        # slot:execution
+        from .execution_api import ExecutionApi; extra_parts.append(ExecutionApi(self, ml))
 
         # slot:distributional
 

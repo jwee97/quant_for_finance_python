@@ -78,7 +78,7 @@ FILES.update({"data_layer.js": JS})
 
 FILES.update({"network_lab.js": JS})
 
-# slot:execution
+FILES.update({"execution_realism.js": JS})
 
 # slot:distributional
 

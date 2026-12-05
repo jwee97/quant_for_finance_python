@@ -133,3 +133,43 @@ def queue_estimator_study(n_rep: int = 200, horizon: float = 8.0, params: ZIPara
             err[m].append(t.ahead - truth)
     res = {m: {**_mean_ci(e), "rmse": float(np.sqrt(np.mean(np.square(e)))) if e else float("nan")} for m, e in err.items()}
     return {"n_used": used, "n_rep": n_rep, "bias_estimate_minus_truth": res, "label": "SIMULATED: the truth is the exact queue of the simulated book; real level-2 data has no such truth", "seed": seed}
+
+
+def parent_order_study(n_rep: int = 50, quantity: int = 60, n_slices: int = 6, interval: float = 5.0, side: int = BID, latency: Latency = Latency(), params: ZIParams = ZIParams(),
+                       warmup: float = 50.0, seed: int = 0, fee_per_unit: float = 0.0) -> dict:
+    """A parent order of ``quantity`` units executed as ``n_slices`` equal market child orders, one every ``interval`` (a TWAP), in the simulated book; its implementation shortfall against the true mid at the
+    decision with the exact five-part split of ``attribution.implementation_shortfall`` (prices in ticks). Decision price = the true mid when the first child is decided; arrival price = the true mid when
+    the first child reaches the venue; end price = the true mid ``interval`` after the last child. ``fee_per_unit`` is in ticks. The market-move term here includes the order's own mechanical impact."""
+    from .attribution import ParentOrder, implementation_shortfall
+
+    per = quantity // n_slices
+    rows, detail = [], None
+    for r in range(n_rep):
+        sim = ExecutionSimulator(params, latency, seed=seed * 1_000_003 + r)
+        sim.run_until(warmup)
+        kids, mids = [], {}
+
+        def send(s, kids=kids):
+            kids.append(s.submit(side, per, "market"))
+        t_dec = sim.t
+        for k in range(n_slices):
+            sim.wake(t_dec + k * interval, send)
+        sim.wake(t_dec, lambda s, m=mids: m.setdefault("decision", s.book.mid()))
+        sim.wake(t_dec + latency.submit, lambda s, m=mids: m.setdefault("arrival", s.book.mid()))
+        t_end = t_dec + n_slices * interval
+        sim.wake(t_end, lambda s, m=mids: m.setdefault("end", s.book.mid()))
+        sim.run_until(t_end + latency.submit + latency.jitter * 10 + 1.0)
+        sim.check()
+        fills = [f for o in kids for f in o.fills]
+        if not fills or not all(k in mids for k in ("decision", "arrival", "end")):
+            continue
+        order = ParentOrder(side, float(per * n_slices), mids["decision"], mids["arrival"], mids["end"], fee_per_unit * sum(f.size for f in fills))
+        res = implementation_shortfall(order, [f.size for f in fills], [f.price for f in fills], [f.mid_before for f in fills])
+        rows.append(res)
+        if detail is None:
+            detail = {"fills": [{"t": f.t, "price": f.price, "size": f.size, "mid_before": f.mid_before} for f in fills], "decision": mids["decision"], "arrival": mids["arrival"], "end": mids["end"],
+                      "result": {k: res[k] for k in ("total", "parts", "gap", "fill_rate")}}
+    keys = ["delay", "market_move", "execution", "opportunity", "fees"]
+    parts = {k: _mean_ci([r["parts"][k] for r in rows]) for k in keys}
+    return {"n_rep": n_rep, "n_used": len(rows), "total_ticks": _mean_ci([r["total"] for r in rows]), "parts_ticks": parts, "max_identity_gap": float(max([abs(r["gap"]) for r in rows] or [0.0])),
+            "fill_rate": _mean_ci([r["fill_rate"] for r in rows]), "example": detail, "label": "SIMULATED: ticks of the simulated book; the market-move term includes the order's own mechanical impact (no counterfactual path)", "seed": seed}
