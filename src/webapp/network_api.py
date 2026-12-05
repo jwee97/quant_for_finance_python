@@ -498,12 +498,13 @@ class NetworkApi:
             tickers = []
         return clean({"sources": ["simulated", "platform", "user"], "platform_tickers": tickers, "scenarios": list(SCENARIOS), "residual_models": list(RES_MODELS), "estimators": list(fm.ESTIMATORS),
                       "graph_types": list(GRAPH_TYPES), "dynamic_types": list(DYN_TYPES), "strategies": [{"name": k, "label": cp.LABELS[k], "family": "network" if k.startswith("net_") else "benchmark"} for k in cp.ALL],
-                      "references": REFERENCES, "blocked": BLOCKED, "limits": {"rows": MAX_ROWS, "assets": MAX_ASSETS, "cointegration_assets": MAX_COINT_ASSETS, "compare_budget": COMPARE_BUDGET},
+                      "references": REFERENCES, "blocked": BLOCKED, "limits": {"rows": MAX_ROWS, "assets": MAX_ASSETS, "cointegration_assets": MAX_COINT_ASSETS, "compare_budget": COMPARE_BUDGET, "sync_seconds": nc.SYNC_SECONDS, "job_seconds": nc.JOB_SECONDS},
                       "defaults": asdict_cfg(),
                       "notes": ["Every network is built from information up to and including its date; the audit tab rewrites the future to prove it for each construction.",
                                 "Simulated results show recovery of a planted structure, not performance on markets. No result here is an alpha claim.",
                                 "The platform holds 15 daily ETFs: a small universe in which network effects are weak and costs matter; stock-level evidence needs a stock panel the platform does not bundle.",
-                                "A prediction-test edge is association, not causation."]})
+                                "A prediction-test edge is association, not causation.",
+                                f"A request estimated at more than {nc.SYNC_SECONDS:g} s runs as a background job (the reply is {{job: id}}, polled at /api/job/<id>; the page does this for you); one estimated at more than {nc.JOB_SECONDS:g} s is refused with the reason."]})
 
     def _run_residuals(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | RES_KEYS | {"audit"}, "/api/network/residuals")
