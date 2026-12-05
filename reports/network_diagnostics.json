@@ -1,0 +1,105 @@
+{
+ "label": "SYNTHETIC: measured on simulated data",
+ "topology_break_flag": {
+  "consecutive_graphs": {
+   "n_seeds": 30,
+   "detected": 14,
+   "detected_ci": [
+    0.302,
+    0.639
+   ],
+   "false_before": 4,
+   "false_before_ci": [
+    0.053,
+    0.297
+   ],
+   "flag_without_change": 10,
+   "flag_without_change_ci": [
+    0.192,
+    0.512
+   ]
+  },
+  "graphs_a_window_apart": {
+   "n_seeds": 30,
+   "detected": 0,
+   "detected_ci": [
+    -0.0,
+    0.114
+   ],
+   "false_before": 0,
+   "false_before_ci": [
+    -0.0,
+    0.114
+   ],
+   "flag_without_change": 1,
+   "flag_without_change_ci": [
+    0.006,
+    0.167
+   ]
+  }
+ },
+ "lead_lag_false_edges": {
+  "any_false_edge/iid/classical": {
+   "rate": 0.013,
+   "ci": [
+    0.005,
+    0.034
+   ],
+   "reps": 300
+  },
+  "any_false_edge/iid/robust": {
+   "rate": 0.02,
+   "ci": [
+    0.009,
+    0.043
+   ],
+   "reps": 300
+  },
+  "any_false_edge/common_stochastic_volatility/classical": {
+   "rate": 0.373,
+   "ci": [
+    0.321,
+    0.429
+   ],
+   "reps": 300
+  },
+  "any_false_edge/common_stochastic_volatility/robust": {
+   "rate": 0.003,
+   "ci": [
+    0.001,
+    0.019
+   ],
+   "reps": 300
+  },
+  "power_one_link_0.25/classical": {
+   "rate": 0.5,
+   "ci": [
+    0.404,
+    0.596
+   ],
+   "reps": 100
+  },
+  "power_one_link_0.25/robust": {
+   "rate": 0.43,
+   "ci": [
+    0.337,
+    0.528
+   ],
+   "reps": 100
+  }
+ },
+ "ou_reversion_gate_on_random_walks": {
+  "sanity_gate_only": {
+   "pass_rate": 0.846,
+   "windows": 16040
+  },
+  "with_dickey_fuller_-2.86": {
+   "pass_rate": 0.048,
+   "windows": 16040
+  },
+  "with_dickey_fuller_-3.4": {
+   "pass_rate": 0.011,
+   "windows": 16040
+  }
+ }
+}

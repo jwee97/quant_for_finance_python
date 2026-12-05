@@ -75,19 +75,22 @@ def test_documented_evidence_lines_equal_the_json():
 
 
 def test_documented_capacities_equal_the_json_and_the_negative_etf_result_holds():
+    """Changed with the capacity fix (the first version asserted that capacities were reported for six strategies with a NEGATIVE net Sharpe, recording the defect that the capacity curve started from the gross
+    return without the linear cost): the curve now deducts the linear cost and a strategy whose net Sharpe at the smallest capital is not positive has capacity 'n/a'."""
     caps = dict(re.findall(r"(\w+) \$([\d,]+)", DOC[DOC.index("Capacity (platform"):DOC.index("| Strategy")]))
     rows = REP["platform_etfs"]["rows"]
     for name, v in caps.items():
         assert rows[name]["capacity"] == pytest.approx(float(v.replace(",", "")), abs=1.0), name
-    assert len(caps) == 6
     net = {k: r["net_sharpe"] for k, r in rows.items()}
     assert len(net) == 12 and all(v < 0 for v in net.values())
     assert min(net.values()) == pytest.approx(-3.34, abs=0.01) and max(net.values()) == pytest.approx(-0.25, abs=0.01)
     assert max(r["gross_sharpe"] for r in rows.values()) == pytest.approx(0.42, abs=0.01)
     assert REP["platform_etfs"]["e_bh_rejected"] == 0 and REP["platform_etfs"]["white_rc_p"] == pytest.approx(1.0)
-    # the capacity of a strategy whose NET Sharpe is negative is reported (it is computed on gross returns less impact only): note recorded, not asserted as a defect
-    neg_with_cap = [k for k in caps if net[k] < 0]
-    assert neg_with_cap == list(caps)
+    # a strategy with a negative NET Sharpe has no capacity, and the documentation says so
+    for k, r in rows.items():
+        assert r["capacity"] == "n/a" or (isinstance(r["capacity"], (int, float)) and net[k] > 0), k
+    assert set(caps) == {k for k, r in rows.items() if isinstance(r["capacity"], (int, float))}
+    assert "n/a" in DOC[DOC.index("Capacity (platform"):DOC.index("| Strategy")]
 
 
 def test_factor_neutrality_is_reported_and_not_perfect_in_the_illustration():

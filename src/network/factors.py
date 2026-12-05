@@ -51,7 +51,10 @@ class TsResult:
         """``{date: assets x factors}`` for the dates with a residual, usable as the exposures of ``cross_sectional_residuals``."""
         idx = self.residuals.index
         first = self.fit_positions[0]
-        return {idx[p]: self.betas_at(p) for p in range(first, len(idx))}
+        pos = np.asarray(self.fit_positions)
+        block = np.searchsorted(pos, np.arange(first, len(idx)), side="right") - 1                       # the block whose coefficients are in force on each row
+        frames = {b: pd.DataFrame(self.coefficients[b, 1:, :].T, index=self.assets, columns=self.factor_names) for b in np.unique(block)}
+        return {idx[first + k]: frames[b] for k, b in enumerate(block)}
 
 
 def _frame(x, name: str) -> pd.DataFrame:

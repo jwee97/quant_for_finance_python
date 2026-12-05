@@ -25,6 +25,27 @@ from src.network import sim  # noqa: E402
 from src.utils.config import load_config  # noqa: E402
 
 
+def jsonable(v):
+    """Plain JSON: numpy arrays become lists, numpy scalars numbers, NaN / infinity null; anything else unknown is an error (nothing is silently turned into a string)."""
+    if isinstance(v, dict):
+        return {str(k): jsonable(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [jsonable(x) for x in v]
+    if isinstance(v, np.ndarray):
+        return jsonable(v.tolist())
+    if isinstance(v, (np.bool_, bool)):
+        return bool(v)
+    if isinstance(v, (np.integer, int)):
+        return int(v)
+    if isinstance(v, (np.floating, float)):
+        return float(v) if np.isfinite(v) else None
+    if v is None or isinstance(v, str):
+        return v
+    if isinstance(v, (pd.Timestamp,)):
+        return str(v.date())
+    raise TypeError(f"cannot serialise {type(v).__name__}")
+
+
 def summarise(out: dict) -> dict:
     rows = {}
     for k, r in out["rows"].items():
@@ -56,7 +77,7 @@ def main() -> None:
             result["simulated"][f"{name}/{resid}"] = {"label": s["label"] + f"; network residuals: {resid}" + ("; true factors given (oracle)" if resid == "ts" else ""), **summarise(o)}
     out_path = ROOT / "reports" / "network_illustration.json"
     out_path.parent.mkdir(exist_ok=True)
-    out_path.write_text(json.dumps(result, indent=1, default=lambda v: None if isinstance(v, float) and not np.isfinite(v) else (float(v) if isinstance(v, (np.floating, np.integer)) else str(v))))
+    out_path.write_text(json.dumps(jsonable(result), indent=1))
     print("wrote", out_path)
 
 
