@@ -1,0 +1,472 @@
+{
+ "seeds": "stated per study",
+ "label": "SIMULATED; not calibrated to any market",
+ "engine_equivalence_max_daily_return_gaps": {
+  "long_only/seed3/cost0": {
+   "vectorised_vs_adapter": 5.780098621954721e-15,
+   "event_vs_adapter": 7.105427357601002e-15,
+   "ok": true
+  },
+  "long_only/seed3/cost5": {
+   "vectorised_vs_adapter": 2.147994034815831e-05,
+   "event_vs_adapter": 5.10702591327572e-15,
+   "ok": true
+  },
+  "long_only/seed7/cost0": {
+   "vectorised_vs_adapter": 3.1624008967057193e-15,
+   "event_vs_adapter": 3.552713678800501e-15,
+   "ok": true
+  },
+  "long_only/seed7/cost5": {
+   "vectorised_vs_adapter": 7.701016339780806e-06,
+   "event_vs_adapter": 3.552713678800501e-15,
+   "ok": true
+  },
+  "long_only/seed11/cost0": {
+   "vectorised_vs_adapter": 4.28129753871076e-15,
+   "event_vs_adapter": 4.218847493575595e-15,
+   "ok": true
+  },
+  "long_only/seed11/cost5": {
+   "vectorised_vs_adapter": 1.2677287179744395e-05,
+   "event_vs_adapter": 4.9960036108132044e-15,
+   "ok": true
+  },
+  "long_short/seed3/cost0": {
+   "vectorised_vs_adapter": 5.85198122599051e-15,
+   "event_vs_adapter": 6.661338147750939e-15,
+   "ok": true
+  },
+  "long_short/seed3/cost5": {
+   "vectorised_vs_adapter": 1.984897084900128e-05,
+   "event_vs_adapter": 5.551115123125783e-15,
+   "ok": true
+  },
+  "long_short/seed7/cost0": {
+   "vectorised_vs_adapter": 5.891120924417237e-15,
+   "event_vs_adapter": 2.7755575615628914e-15,
+   "ok": true
+  },
+  "long_short/seed7/cost5": {
+   "vectorised_vs_adapter": 1.2876932436247344e-05,
+   "event_vs_adapter": 3.3306690738754696e-15,
+   "ok": true
+  },
+  "long_short/seed11/cost0": {
+   "vectorised_vs_adapter": 5.630912403020716e-15,
+   "event_vs_adapter": 4.218847493575595e-15,
+   "ok": true
+  },
+  "long_short/seed11/cost5": {
+   "vectorised_vs_adapter": 4.747971667139195e-05,
+   "event_vs_adapter": 3.1086244689504383e-15,
+   "ok": true
+  }
+ },
+ "scenarios": {
+  "partial_fills": {
+   "ok": true,
+   "max_abs_error": 0.0
+  },
+  "borrow_availability": {
+   "ok": true,
+   "max_abs_error": 0.0
+  },
+  "short_carry": {
+   "ok": true,
+   "max_abs_error": 8.149072527885437e-10
+  },
+  "margin_liquidation": {
+   "ok": true,
+   "max_abs_error": 0.0
+  },
+  "perp_funding": {
+   "ok": true,
+   "max_abs_error": 3.469446951953614e-18
+  },
+  "futures_roll": {
+   "ok": true,
+   "max_abs_error": 0.0
+  },
+  "option_expiry": {
+   "ok": true,
+   "max_abs_error": 0.0
+  },
+  "corporate_actions": {
+   "ok": true,
+   "max_abs_error": 0.0
+  },
+  "multi_currency": {
+   "ok": true,
+   "max_abs_error": 1.1368683772161603e-12
+  }
+ },
+ "queue_estimators_seed2_n1000": {
+  "n_used": 851,
+  "n_rep": 1000,
+  "bias_estimate_minus_truth": {
+   "pro_rata": {
+    "mean": -0.02129573733737632,
+    "se": 0.02545579350320227,
+    "lower": -0.07118909260365276,
+    "upper": 0.028597617928900126,
+    "n": 851,
+    "rmse": 0.7424630077483769
+   },
+   "all_ahead": {
+    "mean": -1.1480611045828437,
+    "se": 0.037280623512808676,
+    "lower": -1.2211311266679488,
+    "upper": -1.0749910824977387,
+    "n": 851,
+    "rmse": 1.5809530214191043
+   },
+   "all_behind": {
+    "mean": 2.855464159811986,
+    "se": 0.06610788474188077,
+    "lower": 2.7258927057178997,
+    "upper": 2.985035613906072,
+    "n": 851,
+    "rmse": 3.445052993679443
+   }
+  },
+  "label": "SIMULATED: the truth is the exact queue of the simulated book; real level-2 data has no such truth",
+  "seed": 2
+ },
+ "passive_fill_probability_seed1_n1000": {
+  "horizon_2": {
+   "p": 0.002,
+   "lower": 0.000548632102457155,
+   "upper": 0.007262958889587807
+  },
+  "horizon_5": {
+   "p": 0.035,
+   "lower": 0.025272112485012703,
+   "upper": 0.0482869032003305
+  },
+  "horizon_20": {
+   "p": 0.774,
+   "lower": 0.7470571078650102,
+   "upper": 0.7988457517096478
+  },
+  "horizon_60": {
+   "p": 0.979,
+   "lower": 0.9681094652438844,
+   "upper": 0.9862243659103536
+  }
+ },
+ "passive_horizon20_seed1": {
+  "time_to_first_fill": {
+   "mean": 12.731719674980415,
+   "se": 0.1554922738663598,
+   "lower": 12.426954818202349,
+   "upper": 13.03648453175848,
+   "n": 774
+  },
+  "queue_ahead_on_arrival": {
+   "mean": 9.888,
+   "se": 0.13577883447685024,
+   "lower": 9.621873484425373,
+   "upper": 10.154126515574626,
+   "n": 1000
+  },
+  "mid_after_minus_fill_price_ticks": {
+   "mean": 0.5083979328165374,
+   "se": 0.004870951390474594,
+   "lower": 0.49885086809120727,
+   "upper": 0.5179449975418676,
+   "n": 774
+  }
+ },
+ "latency_sweep_seed4_n400": [
+  {
+   "latency": 0.0,
+   "mean_cost_vs_arrival": {
+    "mean": 0.5457500000000007,
+    "se": 0.007422437280837647,
+    "lower": 0.531202022929559,
+    "upper": 0.5602979770704425,
+    "n": 400
+   },
+   "std_cost_vs_arrival": 0.14844874561675295,
+   "market_move_before_arrival": {
+    "mean": 0.0,
+    "se": 0.0,
+    "lower": 0.0,
+    "upper": 0.0,
+    "n": 400
+   },
+   "paid_at_the_book": {
+    "mean": 0.5457500000000007,
+    "se": 0.007422437280837647,
+    "lower": 0.531202022929559,
+    "upper": 0.5602979770704425,
+    "n": 400
+   }
+  },
+  {
+   "latency": 5.0,
+   "mean_cost_vs_arrival": {
+    "mean": 0.5437500000000017,
+    "se": 0.009033623838146055,
+    "lower": 0.5260440972772354,
+    "upper": 0.561455902722768,
+    "n": 400
+   },
+   "std_cost_vs_arrival": 0.1806724767629211,
+   "market_move_before_arrival": {
+    "mean": -0.0075,
+    "se": 0.0068448158309335465,
+    "lower": -0.02091583902862975,
+    "upper": 0.0059158390286297505,
+    "n": 400
+   },
+   "paid_at_the_book": {
+    "mean": 0.5512500000000017,
+    "se": 0.007811763749769028,
+    "lower": 0.5359389430504544,
+    "upper": 0.566561056949549,
+    "n": 400
+   }
+  },
+  {
+   "latency": 20.0,
+   "mean_cost_vs_arrival": {
+    "mean": 0.5502500000000009,
+    "se": 0.0140933103720562,
+    "lower": 0.5226271116707708,
+    "upper": 0.577872888329231,
+    "n": 400
+   },
+   "std_cost_vs_arrival": 0.281866207441124,
+   "market_move_before_arrival": {
+    "mean": 0.0025,
+    "se": 0.013594904507624486,
+    "lower": -0.024146012834943994,
+    "upper": 0.02914601283494399,
+    "n": 400
+   },
+   "paid_at_the_book": {
+    "mean": 0.547750000000001,
+    "se": 0.007550156017574944,
+    "lower": 0.5329516942055541,
+    "upper": 0.5625483057944478,
+    "n": 400
+   }
+  },
+  {
+   "latency": 60.0,
+   "mean_cost_vs_arrival": {
+    "mean": 0.5847500000000011,
+    "se": 0.02087631781141991,
+    "lower": 0.543832417089618,
+    "upper": 0.6256675829103842,
+    "n": 400
+   },
+   "std_cost_vs_arrival": 0.4175263562283982,
+   "market_move_before_arrival": {
+    "mean": 0.04,
+    "se": 0.02084673754248884,
+    "lower": -0.0008596055832781266,
+    "upper": 0.08085960558327812,
+    "n": 400
+   },
+   "paid_at_the_book": {
+    "mean": 0.5447500000000011,
+    "se": 0.007267264035826336,
+    "lower": 0.5305061624897814,
+    "upper": 0.5589938375102207,
+    "n": 400
+   }
+  },
+  {
+   "latency": 200.0,
+   "mean_cost_vs_arrival": {
+    "mean": 0.5427500000000017,
+    "se": 0.03477991806346381,
+    "lower": 0.4745813605956127,
+    "upper": 0.6109186394043908,
+    "n": 400
+   },
+   "std_cost_vs_arrival": 0.6955983612692762,
+   "market_move_before_arrival": {
+    "mean": 0.01125,
+    "se": 0.03429374938479559,
+    "lower": -0.055965748794199355,
+    "upper": 0.07846574879419935,
+    "n": 400
+   },
+   "paid_at_the_book": {
+    "mean": 0.5315000000000017,
+    "se": 0.005731623134802221,
+    "lower": 0.5202660186557894,
+    "upper": 0.5427339813442141,
+    "n": 400
+   }
+  }
+ ],
+ "parent_order_twap_seed1_n200": {
+  "0.0": {
+   "n_rep": 200,
+   "n_used": 200,
+   "total_ticks": {
+    "mean": 133.65,
+    "se": 2.7012885441942283,
+    "lower": 128.35547445337932,
+    "upper": 138.9445255466207,
+    "n": 200
+   },
+   "parts_ticks": {
+    "delay": {
+     "mean": 0.0,
+     "se": 0.0,
+     "lower": 0.0,
+     "upper": 0.0,
+     "n": 200
+    },
+    "market_move": {
+     "mean": 71.5725,
+     "se": 2.702984107273081,
+     "lower": 66.27465114974477,
+     "upper": 76.87034885025524,
+     "n": 200
+    },
+    "execution": {
+     "mean": 61.9825,
+     "se": 0.7463510690966474,
+     "lower": 60.51965190457057,
+     "upper": 63.44534809542943,
+     "n": 200
+    },
+    "opportunity": {
+     "mean": 0.095,
+     "se": 0.05913849684465462,
+     "lower": -0.020911453815523062,
+     "upper": 0.21091145381552306,
+     "n": 200
+    },
+    "fees": {
+     "mean": 0.0,
+     "se": 0.0,
+     "lower": 0.0,
+     "upper": 0.0,
+     "n": 200
+    }
+   },
+   "max_identity_gap": 0.0,
+   "fill_rate": {
+    "mean": 0.9996666666666667,
+    "se": 0.00020326755670582792,
+    "lower": 0.9992682622555232,
+    "upper": 1.00006507107781,
+    "n": 200
+   },
+   "label": "SIMULATED: ticks of the simulated book; the market-move term includes the order's own mechanical impact (no counterfactual path)",
+   "seed": 1
+  },
+  "5.0": {
+   "n_rep": 200,
+   "n_used": 200,
+   "total_ticks": {
+    "mean": 132.2825,
+    "se": 2.6347541375957433,
+    "lower": 127.11838189031235,
+    "upper": 137.44661810968765,
+    "n": 200
+   },
+   "parts_ticks": {
+    "delay": {
+     "mean": 0.0,
+     "se": 0.5626570132619554,
+     "lower": -1.1028077459934325,
+     "upper": 1.1028077459934325,
+     "n": 200
+    },
+    "market_move": {
+     "mean": 70.7575,
+     "se": 2.556013152337958,
+     "lower": 65.7477142214176,
+     "upper": 75.76728577858239,
+     "n": 200
+    },
+    "execution": {
+     "mean": 61.33,
+     "se": 0.8948726082100307,
+     "lower": 59.57604968790834,
+     "upper": 63.08395031209166,
+     "n": 200
+    },
+    "opportunity": {
+     "mean": 0.195,
+     "se": 0.13463098645023291,
+     "lower": -0.06887673344245648,
+     "upper": 0.4588767334424565,
+     "n": 200
+    },
+    "fees": {
+     "mean": 0.0,
+     "se": 0.0,
+     "lower": 0.0,
+     "upper": 0.0,
+     "n": 200
+    }
+   },
+   "max_identity_gap": 0.0,
+   "fill_rate": {
+    "mean": 0.99925,
+    "se": 0.00043083126382546517,
+    "lower": 0.998405570722902,
+    "upper": 1.000094429277098,
+    "n": 200
+   },
+   "label": "SIMULATED: ticks of the simulated book; the market-move term includes the order's own mechanical impact (no counterfactual path)",
+   "seed": 1
+  }
+ },
+ "almgren_chriss_seed7_200k_paths": {
+  "optimal": {
+   "exact_expected_cost": 12514.461654667006,
+   "simulated_mean": 12531.276413947297,
+   "se": 78.29625407922829,
+   "z": 0.21475815769264966,
+   "exact_std": 35054.35848690486,
+   "simulated_std": 35015.14930094993,
+   "objective": 13743.269703595444,
+   "permanent": 1186.5258018396582,
+   "temporary": 11327.935852827348,
+   "pathwise_identity_gap": 7.73070496506989e-09
+  },
+  "twap": {
+   "exact_expected_cost": 12437.5,
+   "simulated_mean": 12451.260261059972,
+   "se": 83.25843801888999,
+   "z": 0.1652716696036208,
+   "exact_std": 37274.32091936753,
+   "simulated_std": 37234.30542213819,
+   "objective": 13826.875,
+   "permanent": 1187.5,
+   "temporary": 11250.0,
+   "pathwise_identity_gap": 8.312781574204564e-09
+  },
+  "closed_form_vs_linear_solve_max_gap_over_X": 1.382431946694851e-15
+ },
+ "platform_continuous_schedule_vs_exact_discrete_max_gap_over_X": {
+  "5": 0.004747081726707911,
+  "50": 5.1227242644527e-05,
+  "500": 5.125996272545307e-07
+ },
+ "obizhaeva_wang_X1e5_T1_q1e6_rho5": {
+  "discrete_cost": 1428.5847150520253,
+  "continuous_closed_form_cost": 1428.5714285714287,
+  "even_slices_cost": 1599.6845582692733,
+  "single_block_cost": 5000.0
+ },
+ "kyle_seed3_2e6": {
+  "slope": 0.2500071557467314,
+  "se": 0.00017685635225557554,
+  "lambda": 0.25,
+  "insider_profit": 0.9996072019942875,
+  "insider_profit_theory": 1.0
+ },
+ "runtime_seconds": 116.6897463798523
+}
