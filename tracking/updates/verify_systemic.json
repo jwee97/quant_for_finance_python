@@ -1,0 +1,707 @@
+[
+ {
+  "section": "S12",
+  "match": "^Overlapping portfolio networks",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/firesale.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_verify_systemic_firesale.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). Overlap matrices checked by hand (identical = 1, disjoint = 0, 50% case, cosine, holder Herfindahl, co-holding = sum_i A_i w_ij w_il / sum A_i); B built by explicit loops over institutions equals amplification_matrix to 1e-12 on 10 random systems; B has real non-negative eigenvalues and shares its non-zero spectrum with the institution matrix T.",
+  "limitations": "Descriptive overlap measures; no real holdings data. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Fire-sale externalities",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/firesale.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_verify_systemic_firesale.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). Sales S_i = -(L_i-1) A_i rho_i re-derived from the leverage identity and the first-round return r0 - impact recomputed with loops (1e-12, 10 random systems); linear rounds converge to (I-B)^-1 r0 only when rho(B) < 1; the nonlinear greatest fixed point equals an independent undamped monotone iteration (12 random multi-asset systems, with and without margin sensitivity, 1e-8); the homogeneous equilibrium equals scalar root finding on the clearing equation written from first principles and the insolvent branch P = Ps/(1+Ps N V/D) holds above B* = (Ps-(1-m))/(Ps m) (5 parameter sets); B* < 1 and the price crosses 1-m exactly at B*.",
+  "limitations": "Linear price impact, passive pro-rata sellers, no recovery; re-derived from the mechanism, not a replication of Greenwood-Landier-Thesmar. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Endogenous market impact",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/firesale.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_verify_systemic_firesale.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). Smaller root of B0 phi x^2 - (1-B0) x + x0 = 0 satisfies x = x0 + B0 (1+phi x) x to 1e-12 and equals the monotone iteration (x0 up to 0.999 x0*); critical shock (1-B0)^2/(4 B0 phi) confirmed: beyond it the quadratic has no root and the iteration diverges; square-root impact closed form satisfies x = x0 + k sqrt(x); two-asset system is a fixed point of x = x0 + diag(1+phi x) B x.",
+  "limitations": "Stylised functional forms (B linear in the drop, square-root impact); not calibrated. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Funding liquidity risk",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/funding.py",
+   "src/systemic/firesale.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_verify_systemic_firesale.py",
+   "tests/test_verify_systemic_funding.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). funding_vs_market: all six runs equal the closed-form solution of the linear clearing equation (S(P) = V[P(1-1/m') + (1-m)/m'], 1e-9), a funding shock forces sales with no price move, a thinner market alone moves nothing, the interaction is positive and equals both - fund - market + base; d ln B/d ln m = -1/(1-m) and d ln B/d ln D = -1 confirmed by finite differences; margin_sensitivity deepens the fall (spiral test).",
+  "limitations": "Stylised reduced form of the margin / depth mechanism, not the Brunnermeier-Pedersen model; no funding data on the platform. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Market liquidity risk",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/liquidity.py",
+   "src/algo/liquidation.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_verify_systemic_liquidity.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). horizon_with_limits: haircut halves capacity (2.0 days), per-position limits, impact budget p solves spread/2 + eta sigma p^beta = budget to 1e-12 and equals the platform liquidation_profile spread+temporary bps for a one-day position, budget at or below the half-spread gives unsellable (infinite horizon, value reported); lvar_endogenous single-asset cost equals slices x eta sigma (q/V)^beta + spread/2 + permanent impact from first principles (1e-12) and a volume haircut lengthens the schedule and raises cost and risk.",
+  "limitations": "Impact parameters are the platform's ASSUMED defaults; permanent impact is not capped by the budget (documented). empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY13, SY17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Margin spirals",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/firesale.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_verify_systemic_firesale.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). margin_spiral path converges to the closed form Ps(1-B)/(1-B Ps) with geometric error ratio B Ps (checked to 1e-6 over 11 rounds); equilibrium_price equals the closed form; margin sensitivity kappa=2 lowers the equilibrium price (funding channel).",
+  "limitations": "Identical holders in the closed forms; sequential vs clearing timing differ with no fixed sign (reported by the implementer, reproduced here). empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Forced liquidation",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/funding.py",
+   "src/systemic/agents.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_verify_systemic_funding.py",
+   "tests/test_verify_systemic_agents_scenario.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). forced_liquidation: the explicit sale (debt falls by s(1-pen), collateral by (1-h)(V-s)) restores (1-h)(V-s) = D - s(1-pen) exactly for 4 cases and equals brentq on that equation (1e-10); 99% of the sale leaves a breach; pen >= h makes each sale widen the shortfall (verified by explicit substitution) and is reported infeasible with the lender's loss; selling everything cannot cover the debt -> reported. The agent simulation's forced sales conserve units and cash (see S12.0.18).",
+  "limitations": "Penalty and haircut are hypothetical inputs; the event engine's own liquidation rule (half the position per step) is reused, not re-verified. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Collateral constraints",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/funding.py",
+   "src/execution_sim/scenarios.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_verify_systemic_funding.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). margin_call_price equals the margin-call price of the EVENT ENGINE (src.execution_sim.scenarios.margin_liquidation) for 5 parameter sets that differ from the implementer's (leverage 1.2-1.95, maintenance 20-40%, drift -1% to -5%), to 1e-9; the engine's first margin call falls on the first close below my P* (date compared), all engine checks pass; collateral_state: uniform fall to call = 1 - D/cap holds with equality, per-asset fall, LTV, breach case.",
+  "limitations": "Haircuts hypothetical; the platform's ledger margin schedules are not exposed. Note: the engine scenario's p_star and margin_call_price are two copies of the same algebra; the independent evidence is the engine's behavioural call date. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Cash-flow stress",
+  "status": "Failed verification",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/funding.py",
+   "src/cashflow/redemption.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_verify_systemic_funding.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). Accounting identities hold on 30 random funds and both policies (demand = paid + shortfall, cash balance, assets conserved: < 1e-6 of the book); single-asset first principles: the gross sale g solving g(1-s/2-eta sig (g/adv)^beta) = need equals the waterfall's (1e-9) with its cost; the daily capacity cap, volume haircut and shortfall flag work; liquid_first sells the liquid asset first with the exact cost; redemption_event equals redemption_cost. DEFECT (strict xfail test_pro_rata_policy_sells_in_proportion_to_position_value_when_no_capacity_binds): policy 'pro_rata' sells a common fraction of each position's DAILY CAPACITY min(held, participation x ADV), not of its value: two equal positions with ADV 1:100 are sold 1:2 and the total cost is 85.0 instead of 145.2 for value-proportional selling; the platform's own pro_rata policy (src/cashflow) sells equal dollars.",
+  "limitations": "Labelling/semantics defect (medium): rename the policy ('capacity_pro_rata') or sell in proportion to value, then re-verify. Permanent impact ignored; volume and spreads are typed inputs. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Cross-asset contagion",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/firesale.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_verify_systemic_firesale.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). A shock to asset 0 never reaches asset 1 when holders are disjoint (|total_1| < 1e-9) and does through one common holder (first round and nonlinear equilibrium both negative); two symmetric assets: the common-mode eigenvalue c/(2D) and antisymmetric 0 (1e-12).",
+  "limitations": "Linear transmission through holdings only; no information or flight-to-quality channel. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Network stress propagation",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/clearing.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_verify_systemic_clearing.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). Eisenberg-Noe greatest clearing vector equals an independent LINEAR PROGRAMME (max sum p, p <= pbar, p <= e + A'p) on 40 random networks (1e-7), is a fixed point of p = min(pbar, e + A'p), defaulters pay their assets exactly, solvent nodes pay in full; chain waves labelled [1,2,3,0]; Rogers-Veraart: closed form on a chain for 5 (alpha, beta) pairs, 15 random networks are fixed points of the RV map and lower than the EN vector; closed cycle without outside assets has greatest [5,5] and least [0,0] (report says not unique), outside liabilities make it unique; Glasserman-Young inequality sum_{j in D} w_j <= beta_i (x_i - w_i) holds on 120 random solvent networks x 3 shock sizes with defaults taken from the LP vector (0 violations); the star example's thresholds (contagion index 40, default iff shock > 80) re-derived by hand.",
+  "limitations": "Single maturity, pro rata, no seniority; GY probability theorems not implemented. The star is labelled 'the paper's example as reconstructed': I could not verify that it is the paper's example (not read), only that its numbers are right. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY5, SY6, SY7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^CoVaR",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/measures.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_verify_systemic_measures.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). Quantile regression equals the exact check-loss minimiser by enumeration of all 2-point lines (3 quantiles) and is no worse than statsmodels QuantReg; covar_normal solves P(Y<=CoVaR|X=VaR)=q by the direct conditional cdf (3 worlds) and DeltaCoVaR = rho sd_y z_q; covar_student solves it by QUADRATURE of the bivariate t density (nu 3, 5, 10; 1e-8); covar_exceed_normal gives P(Y<=c|X<=VaR)=q by quadrature; empirical band CoVaR matches the closed form on 1.2m draws and the fraction below it lies in a 3-sigma Wilson interval; the documented fat-tail understatement recomputed from scratch: truth from the conditional t, mean of 14 fits -> relative bias between -0.5 and -0.85 (documented -68%); the normal world is unbiased within 4 s.e. (30 fits); state variables exact in a noise-free model; rolling CoVaR is bit-identical on and before a cut after the future is rewritten (empirical and quantreg).",
+  "limitations": "Low (strict xfail test_a_small_bootstrap_count_is_either_refused_up_front_or_answered): n_boot 1-9 passes the range check but bootstrap_covar then refuses with 'the bootstrap failed on most resamples' (threshold max(10, n_boot//2)); use n_boot 0 or >= 10. CoVaR is an association, not causation; linear quantile regression is biased in fat tails (documented and reproduced). empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Marginal Expected Shortfall",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/measures.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_verify_systemic_measures.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). mes_normal equals -E[Y;X<=z_q]/q by quadrature (1e-10) and the empirical MES on 1m draws is within 4 s.e.; mes_student equals the quadrature of rho sd_y x f_nu(x) (nu 3, 4.5, 8; 1e-8); the bootstrap s.e. is seed-reproducible and within 35% of the iid sampling sd over 300 fresh samples.",
+  "limitations": "SES of the paper not implemented; association not causation. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^SRISK where required inputs are available",
+  "status": "Failed verification",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/measures.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_verify_systemic_measures.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). SRISK = kD - (1-k)W(1-LRMES) equals its quasi-leverage form, aggregate sums positive parts only (no netting), validation of inputs; LRMES: exact_normal equals the closed form of footnote 1 of Brownlees-Engle (ESRB WP 37 text, read) to 1e-12 and a fresh 3m-draw Monte Carlo of the arithmetic loss (4 s.e.); eq. (4) equals the expected h-period LOG loss (MC, 4 s.e.), so it exceeds the arithmetic LRMES for every h, C tested (Jensen). DEFECTS: (1) lrmes_static_normal returns NaN when the decline is beyond ~38 sd (phi/Phi underflow; h=1, C=40%, sd_m 1%): strict xfail test_lrmes_static_is_finite_when_the_market_decline_is_many_standard_deviations_away (a log-space Mills ratio is finite); (2) docs/systemic_risk.md, RESEARCH_REGISTRY.md SY3 and the API limitation say the paper's remark that eq. (4) 'has a negative approximation error' is 'NOT confirmed' / 'the approximation is not conservative here': the paper text (ESRB WP 37, section 2) says 'formula (4) has a negative approximation error and should be used for short horizon prediction only'; with error = exact - approximation this is exactly what is measured (0.398 - 0.521 < 0), so there is NO discrepancy with the paper, and an overstated LRMES overstates SRISK, i.e. is conservative; the 0.521-vs-0.398 gap is log versus arithmetic loss (verified).",
+  "limitations": "Docs/registry misstatement about the paper (fix the text) and a NaN underflow (fix with logpdf - logcdf), then re-verify. Inputs user-supplied; LRMES iid, not GARCH-DCC. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Reverse stress testing",
+  "status": "Failed verification",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/stress.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_verify_systemic_stress.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). Linear closed form s* = -L Sigma w/(w'Sigma w): loss exact, Mahalanobis = L/sqrt(w'Sigma w), Lagrange stationarity s = lam Sigma w, no random feasible shock is shorter (10 random covariances up to condition 30), singular covariance stays in range and a riskless book is refused. Delta-gamma (independent ray search over directions, exact radius per direction + Nelder-Mead refinement): 14 random indefinite cases agree (and unreachable losses are refused), rescaling invariance, hard case g=0 along the most concave direction = sqrt(2L/|h|), bounds respected, positive-gamma books refused. DEFECT (S12.0.15, high for short-gamma books): in a 150-draw adversarial search (deltas spanning 1e-8..1e5, indefinite gamma) 9 draws returned a Mahalanobis distance 2-30x too large: reverse_stress_quadratic returns the secular-equation stationary point even when its own SLSQP run found a much shorter shock (picks `secular` whenever it exists), and the secular scan misses the root next to the pole 1/h_min when the gradient in the most concave direction is tiny (delta 1e-9: reported 5.000, true 2.808). Frozen cases: 2-factor 1.77 reported vs 0.406, 3-factor 3.57 vs 0.214; an explicit shock with the stated loss and the smaller norm exists (strict xfail test_frozen_short_gamma_cases_headline_is_the_global_minimum, test_delta_gamma_near_hard_case_tiny_gradient_returns_the_global_minimum). The reply shows both values and the gap in `agreement`, but the headline and `shock` are wrong; the docs claim the smallest-norm stationary point 'is the global minimum and agrees with the solver and an independent ray search'.",
+  "limitations": "Fix: take the better of the secular and numeric solutions (and refine the root scan near poles), then re-verify. Gaussian elliptical shocks; plausibility says nothing about fat tails. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Liquidity-adjusted VaR and ES",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/liquidity.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_verify_systemic_liquidity.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). lvar_exogenous equals VaR + sum |V_i|/2 (mu_i + z sd_i) with sqrt-T scaling on the return risk only; spread_correlation < 1 equals the alpha-quantile of the cost in a 2m-draw Monte Carlo of equicorrelated spreads (0.2%), its cost ES equals the simulated tail mean (0.3%), and LES upper bound >= the simulated ES of (return loss + spread cost); lvar_endogenous single-asset cost and timing risk equal first-principles slices and the Almgren-Chriss variance sigma^2 sum x_k^2 (1e-12), the quantile is z x sd, haircut and vol_multiplier act as documented; validation of inputs and MAX_DAYS refusal before allocation.",
+  "limitations": "Parametric normal VaR/ES; spread moments are assumed (no bid/ask history); LES is labelled an upper bound. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY13, SY17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Endogenous correlation under stress",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/stress.py",
+   "src/systemic/firesale.py",
+   "src/portfolio/cov_advanced.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_verify_systemic_stress.py",
+   "tests/test_verify_systemic_firesale.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). truncated_correlation_normal equals the correlation from quadrature of the truncated moments (4 (rho, q) pairs, 1e-9); conditional_correlation tail value matches the Gaussian null within 4 s.e. on a constant-correlation world; forbes_rigobon_adjust recovers the low-volatility correlation EXACTLY from the high-volatility window moments (3 variance ratios, 1e-12); Student-t copula joint tail equals scipy's multivariate t cdf (0.2%) and a 3m-draw Monte Carlo at 1% (4 s.e.), the Gaussian equals mvn cdf, and the t conditional tail at q = 1e-6 approaches the tail-dependence coefficient lambda (12%); regime mixture correlation equals a 2m-draw simulation of the mixture and the law of total covariance; induced_covariance equals (I-B)^-1 S0 (I-B)^-T and is PSD (uncorrelated fundamentals become correlated).",
+  "limitations": "Forbes-Rigobon assumptions are the one-factor model's (paper text not read by the implementer; the formula is verified algebraically here). Not demonstrated on real data. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY16, SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Multi-agent liquidation simulation",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/agents.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_agents_scenario.py",
+   "tests/test_verify_systemic_agents_scenario.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). An independent explicit-loop re-implementation of the documented rules reproduces the simulation's final prices (1e-9) in clearing and sequential modes on 10 random heterogeneous populations (maintenance gaps, sizes, concentrations; 3-24 agents, 1-4 assets); conservation recomputed from the returned state: units (agents + market maker) and cash to 1e-12; homogeneous clearing equals Ps(1-B)/(1-B Ps) and the aggregate solver (1e-9); no breach -> no trade; sequential differs from clearing and is milder at B = 0.75; seeded populations reproducible; invalid input and size caps refused.",
+  "limitations": "Passive agents, linear impact, no recovery or information; sequential vs clearing differences have no fixed sign (documented). empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Counterparty exposure propagation",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/clearing.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_verify_systemic_clearing.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). Furfine cascade: hand-run chain (rounds [4,3,2,1]) and 60 random networks equal an independent re-implementation; DebtRank-style propagation: hand chain h = [1, 0.5, 0.25], 2-cycle saturates at 1 without double counting, bounded in [0,1], monotone in the initial distress (25 random networks), debtrank >= 0; input validation.",
+  "limitations": "The DebtRank-style algorithm is DEFINED in this repository and is correctly labelled as not checked against Battiston et al.; verified here as the documented definition only. Exposures are typed. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY14, SY15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Portfolio liquidation horizon estimation",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/liquidity.py",
+   "src/algo/liquidation.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_verify_systemic_liquidity.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). horizon_exact equals bisection on F(t) = sum min(x_i, r_i t) written independently on 40 random books (1e-9, incl. zero positions and no-volume positions -> inf) and the platform's liquidation_horizon agrees with it on 100 random books (< 1e-9); the documented gap is reproduced (liquidation_horizon accepts participation 5.0, horizon_exact refuses it); edge cases (no volume, shares > reachable, one position x/(p adv), NaN, negative ADV).",
+  "limitations": "Constant-rate parallel liquidation, no cross-position impact; existing function unchanged. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Integrate existing margin, liquidation, cash-flow, stress and execution components",
+  "status": "Failed verification",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/scenario.py",
+   "src/webapp/systemic_api.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_systemic_agents_scenario.py",
+   "tests/test_verify_systemic_agents_scenario.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_measures.py tests/test_verify_systemic_clearing.py tests/test_verify_systemic_firesale.py tests/test_verify_systemic_stress.py tests/test_verify_systemic_liquidity.py tests/test_verify_systemic_funding.py tests/test_verify_systemic_agents_scenario.py tests/test_verify_systemic_api.py tests/test_verify_systemic_studies.py tests/test_verify_systemic_browser.py -q -o addopts=\"\": 579 tests = 570 passed + 9 strict xfail (pin the defects) in 82 s; the implementer's own 275 tests (tests/test_systemic_*.py + tests/test_webapp_systemic_browser.py) also pass (275 passed, 47 s); tests/test_scenarios.py + tests/test_scenarios_report.py + the existing Scenarios-tab browser test pass with the card hook (39 passed). Labelling contract verified: every parameter hypothetical by default (3 structural), is_prediction always False, require_calibrated raises for any hypothetical driver, calibrated_inputs only when all 18 outcome drivers carry complete evidence (still not a forecast), each of the 4 evidence fields x 5 blank forms downgrades with a 'DOWNGRADED' note, evidence for shock/structure ignored, strict numbers, reproducibility, components consistent (agents vs aggregate solver 1e-8, engine margin-call price equal, cash-flow identities, haircut cannot lower endogenous LVaR), calibrate_returns equals sample sd / mean correlation and uses no rows beyond those given. DEFECTS (honest labelling): (1) POST /api/systemic/scenario with calibrate_from_platform=true and the user's own vol_daily = 0.1 reports vol_daily CALIBRATED with the platform's evidence although the estimate is 0.0115 (evidence.setdefault is applied even when the value was supplied): strict xfail test_calibration_from_platform_prices_does_not_relabel_a_value_the_user_chose; the UI sends the user's edited values with the checkbox so the same mislabel is reachable from the card; (2) evidence_ok accepts any non-empty value (booleans, numbers): {'source': True, 'data_window': 1, 'method': 1, 'error': False} marks a parameter calibrated (strict xfail test_evidence_records_must_be_descriptive_strings); the status is self-asserted and never checked against the value.",
+  "limitations": "Fix: attach platform evidence only to values the platform produced (or drop the user's value), require string evidence fields; then re-verify. Only volatility and correlation can be calibrated from platform data; everything else is hypothetical unless the user supplies evidence. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; the row is verified as a MECHANISM against closed forms, independent re-implementations and fresh Monte Carlo (simulated), not as a model of any market or crisis; no claim of empirical validation is made or supported.",
+  "references": "RESEARCH_REGISTRY.md SY17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
