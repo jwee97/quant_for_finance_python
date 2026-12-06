@@ -82,7 +82,7 @@ FILES.update({"execution_realism.js": JS})
 
 FILES.update({"distributional.js": JS})
 
-# slot:systemic
+FILES.update({"systemic.js": JS})
 
 # slot:options
 

@@ -286,7 +286,7 @@ class App:
         from .distributional_api import DistributionalApi; extra_parts.append(DistributionalApi(self, ml))
 
 
-        # slot:systemic
+        from .systemic_api import SystemicApi; extra_parts.append(SystemicApi(self, ml))
 
         # slot:options
 

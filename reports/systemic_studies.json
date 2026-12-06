@@ -1,0 +1,130 @@
+{
+ "covar_normal": {
+  "truth_covar": -0.046055901554641246,
+  "truth_delta": -0.01973824352341768,
+  "mean_quantreg_covar": -0.04613764192208221,
+  "mean_quantreg_delta": -0.019965491406998978,
+  "se_delta": 0.00021257607910455732
+ },
+ "covar_student": {
+  "truth_delta": -0.11017654991740297,
+  "mean_quantreg_delta": -0.03509313292647472,
+  "relative_bias": -0.6814827388152624
+ },
+ "covar_events": {
+  "band_covar": -0.04618328532047096,
+  "band_delta": -0.019985862316779165,
+  "exceed_covar": -0.052338754841642146,
+  "exceed_truth": -0.05219726669432035
+ },
+ "mes": {
+  "truth": 0.028877979305103954,
+  "empirical": 0.0287686974421102,
+  "student_truth": 0.038434444825138456
+ },
+ "lrmes": {
+  "exact": 0.39781826433161405,
+  "simulated": 0.3968826478783857,
+  "simulated_se": 0.0016553301106343524,
+  "equation_4": 0.5208867436471084,
+  "n_accepted": 3663
+ },
+ "srisk": {
+  "srisk": 26.0,
+  "srisk_leverage_form": 26.0,
+  "quasi_leverage": 10.0,
+  "shortfall": 26.0,
+  "in_shortfall": true
+ },
+ "truncation": {
+  "closed_form": 0.268459435448268,
+  "sample": 0.26646443387268426,
+  "unconditional": 0.6
+ },
+ "copula": {
+  "ratios": [
+   1.3894794291201096,
+   2.2233016920521296,
+   4.856196277246558
+  ],
+  "student_tail_dependence": 0.2531699951003227
+ },
+ "reverse_stress": {
+  "linear_mahalanobis": 3.713906763541037,
+  "quadratic_secular": 2.1362422767761777,
+  "quadratic_numeric": 2.1362422767761764,
+  "plausibility_radius": 0.10210377994149106
+ },
+ "horizon": {
+  "max_relative_gap_300_random_books": 5.4998242511851584e-14
+ },
+ "fire_sale": {
+  "B": 0.75,
+  "closed_form_price": 0.8260869565217388,
+  "equilibrium_price": 0.826086956522328,
+  "linear_return": -0.2,
+  "nonlinear_return": -0.1739130434782612,
+  "solvency_B_star_for_2pct_shock": 0.9387755102040816
+ },
+ "clearing_vs_sequential": {
+  "4000": {
+   "clearing_price": 0.8260869565217965,
+   "sequential_price": 0.8712131996171599,
+   "clearing_insolvent": 0,
+   "sequential_insolvent": 0
+  },
+  "2800": {
+   "clearing_price": 0.7093333333333365,
+   "sequential_price": 0.7862858221255813,
+   "clearing_insolvent": 10,
+   "sequential_insolvent": 0
+  },
+  "1500": {
+   "clearing_price": 0.581632653061226,
+   "sequential_price": 0.47775496608440854,
+   "clearing_insolvent": 10,
+   "sequential_insolvent": 0
+  }
+ },
+ "agents": {
+  "max_price_difference_to_aggregate_solver": 2.9753977059954195e-13,
+  "spectral_radius": 0.5690457088675398,
+  "units_conservation_error": 2.8982090606936035e-16,
+  "cash_conservation_error": 1.4483156298632931e-16
+ },
+ "endogenous": {
+  "drop": 0.13819660112501053,
+  "linear_drop": 0.1,
+  "critical_shock": 0.0625
+ },
+ "network": {
+  "chain_payments": [
+   4.0,
+   4.0,
+   0.0
+  ],
+  "cycle_greatest": [
+   5.0,
+   5.0
+  ],
+  "cycle_least": [
+   0.0,
+   0.0
+  ],
+  "gy_contagion_index": 40.0,
+  "gy_defaults_at_shock_79": 0,
+  "gy_defaults_at_shock_81": 4
+ },
+ "gy_random": {
+  "networks_checked": 600,
+  "with_contagion_defaults": 284,
+  "inequality_violations": 0
+ },
+ "scenario_default": {
+  "claim_level": "hypothetical",
+  "n_hypothetical": 18,
+  "spectral_radius": 0.34231421869072776,
+  "engine_p_star": 60.517717844409475,
+  "closed_form_p_star": 60.517717844409475
+ }
+}
