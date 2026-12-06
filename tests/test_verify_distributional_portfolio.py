@@ -179,7 +179,9 @@ def test_oracle_book_is_an_estimate_from_20000_draws_and_a_1m_draw_oracle_domina
     r = pf.compare_point_and_distribution("skew", n_train=3000, n_rep=4, seed=7, n_truth=100000, include_cvar=False)
     draw, _ = pf.true_sampler("skew")
     big = draw(1_500_000, np.random.default_rng(99))
-    w = pf.utility_book(big, "crra", 5.0)["weights"]
+    u = pf.utility("crra", 5.0)
+    res = optimize.minimize(lambda x: -u(big @ x).mean(), np.full(3, 1 / 3), method="SLSQP", bounds=[(0, 1)] * 3, constraints=[{"type": "eq", "fun": lambda x: x.sum() - 1}], options={"ftol": 1e-13})
+    w = res.x
     ev = draw(400_000, np.random.default_rng(1234))
     ce = lambda wt: pf.book_metrics(wt, ev, 0.95, 5.0)["crra_certainty_equivalent"]
     assert ce(w) >= ce(np.array(r["books"]["utility"]["mean_weights"])) - 2e-5
