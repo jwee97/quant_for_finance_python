@@ -113,7 +113,7 @@ def _vec(body: dict, key: str, lo: int = 20, hi: int = MAX_VECTOR, required: boo
 
 def _names(body: dict, key: str, options, default) -> list:
     raw = body.get(key, default)
-    if not isinstance(raw, list) or not raw or len(set(raw)) != len(raw) or not all(isinstance(m, str) and m in options for m in raw):
+    if not isinstance(raw, list) or not raw or not all(isinstance(m, str) and m in options for m in raw) or len(set(raw)) != len(raw):        # types first: set() of a list entry would raise TypeError
         raise ApiError(f"{key} must be a non-empty list of distinct names from {list(options)}")
     return list(raw)
 
@@ -151,12 +151,30 @@ class DistributionalApi:
 
         def route(body):
             _only(body, ALLOWED[name], f"/api/distribution/{name}")
+            self._no_stray_data(name, body)
             try:
                 seconds = est(body)
                 return self._go(name, seconds, lambda progress: self._safe(run, body))
             except (ValueError, np.linalg.LinAlgError, OverflowError, ZeroDivisionError, MemoryError) as e:
                 raise ApiError(str(e)) from None
         return route
+
+    @staticmethod
+    def _no_stray_data(name: str, body: dict) -> None:
+        """Data you supply must be used: a request that carries your numbers (or a ticker) while its ``source`` says otherwise is refused rather than answered from simulated data."""
+        if "source" not in ALLOWED[name]:
+            return
+        src = body.get("source", "simulated")
+        if not isinstance(src, str):
+            return                                                                                  # the source check itself reports it
+        if src != "user":
+            stray = [k for k in ("returns", "y", "mu", "sigma", "mid") if k in body and k in ALLOWED[name]]
+            if stray:
+                raise ApiError(f"{stray[0]} is data of yours, but source is {src!r}: set source to 'user' to use it (it would otherwise be ignored and a simulated series used)")
+        if src != "platform":
+            stray = [k for k in ("ticker", "tickers", "rows") if k in body and k in ALLOWED[name]]
+            if stray:
+                raise ApiError(f"{stray[0]} applies to source 'platform' only, but source is {src!r}: it would be ignored")
 
     @staticmethod
     def _safe(run, body):
@@ -593,14 +611,14 @@ class DistributionalApi:
     def _est_bayes(self, body):
         kind = _choice(body, "kind", ("sbc", "ppc", "decompose"), "sbc")
         if kind == "sbc":
-            return 0.2 + 2.5e-3 * _num(body, "n_rep", 300, 50, 1000, integer=True)
+            return 0.2 + _num(body, "n_rep", 300, 50, 1000, integer=True) * (2.5e-3 + 3e-6 * _num(body, "n", 30, 10, 1000, integer=True))
         return 0.2
 
     def _run_bayes(self, body):
         kind = _choice(body, "kind", ("sbc", "ppc", "decompose"), "sbc")
         seed = _num(body, "seed", 0, 0, 10 ** 6, integer=True)
         if kind == "sbc":
-            r = dn.simulation_based_calibration(_num(body, "n_rep", 300, 50, 1000, integer=True), _num(body, "n", 30, 10, 200, integer=True), _num(body, "p", 2, 1, 5, integer=True), 99, seed)
+            r = dn.simulation_based_calibration(_num(body, "n_rep", 300, 50, 1000, integer=True), _num(body, "n", 30, 10, 1000, integer=True), _num(body, "p", 2, 1, 5, integer=True), 99, seed)
             r["reading"] = "ranks of the true parameters among 99 posterior draws are uniform when the posterior is computed correctly (chi-square p per parameter)"
             return self._env("distribution_bayes", {"kind": kind, **r, "source_description": "SIMULATED: parameters drawn from the prior, data from the model, posterior fitted"}, "simulated", ["A test of the implementation, not of any market model."])
         n, p = _num(body, "n", 300, 30, 3000, integer=True), _num(body, "p", 2, 1, 5, integer=True)
@@ -675,7 +693,7 @@ class DistributionalApi:
         _num(body, "cut", None, 300, 7000, integer=True)
         _num(body, "nu", 6.0, 2.5, 60.0)
         stride = a["stride"] or a["horizon"]
-        return 2.0 * pl.estimate_seconds(a["models"], n, a["horizon"], stride, a["refit_every"], a["min_train"]) + 0.3
+        return 3.0 * pl.estimate_seconds(a["models"], n, a["horizon"], stride, a["refit_every"], a["min_train"]) + 0.3
 
     def _run_audit(self, body):
         r, part, desc, _, as_of = self._returns(body, 2000)

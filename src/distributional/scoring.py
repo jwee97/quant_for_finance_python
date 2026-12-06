@@ -7,7 +7,7 @@ Scores
 ------
 ``crps_normal``, ``crps_student_t``, ``crps_mixture_normal``   closed forms (Gneiting and Raftery 2007; Grimit et al. 2006 for mixtures); ``crps_quadrature`` is the independent numerical check
                                                             ``CRPS(F, y) = integral (F(x) - 1{x >= y})^2 dx``; ``crps_samples`` is the (fair, Ferro 2014) ensemble form reused from ``src.forecast.scoring``;
-                                                            ``crps_quantiles`` approximates ``2 * integral_0^1 pinball_tau d tau`` from a finite set of quantile levels (an approximation: it
+                                                            ``crps_quantiles`` approximates ``2 * integral_0^1 pinball_tau d tau`` from a finite set of quantile levels (error of either sign depending on the grid: see its docstring) (an approximation: it
                                                             ignores the tails beyond the outer levels, and says so in its docstring and in the payloads that use it).
 ``pinball``, ``interval_score``                              quantile loss ``(1{y < q} - tau)(q - y)`` and the interval score of Gneiting and Raftery (2007, eq. 43).
 ``log_score_*``                                              negative log predictive density (a *local* proper rule: it needs the density, and punishes a tail that is too thin without limit).
@@ -156,7 +156,9 @@ def pinball(levels, quantiles, y) -> np.ndarray:
 
 def crps_quantiles(levels, quantiles, y) -> np.ndarray:
     """Approximate CRPS from quantile forecasts: ``2 * sum_k w_k pinball_k`` with mid-point weights ``w_k`` on ``[0, 1]`` (``CRPS = 2 integral_0^1 pinball_tau d tau``).
-    An APPROXIMATION: the tails beyond the outer levels are weighted as if the outer quantile held there, and the rule is exact only as the grid becomes dense."""
+    An APPROXIMATION: the tails beyond the outer levels are weighted as if the outer quantile held there, and the rule is exact only as the grid becomes dense. The SIGN of its error depends on the grid
+    (true quantiles of N(0, 1) against N(0, 1) outcomes, exact CRPS 0.5648): 5 levels (0.05 ... 0.95) -3.0%, 7 levels -1.7%, 9 levels (0.1 ... 0.9) +4.7%, 19 levels (0.05 ... 0.95) +1.4%, 39 levels +0.4%, 99 levels
+    +0.01%. It is therefore never compared with an exact CRPS: comparisons put both forecasts on the same grid."""
     lv = as_vector(levels, "levels")
     return 2.0 * (pinball(lv, quantiles, y) * _quantile_weights(lv)).sum(axis=1)
 
@@ -284,7 +286,7 @@ def pit_student_t(y, mu, sigma, nu: float) -> np.ndarray:
 def pit_mixture_normal(y, weights, means, sigmas) -> np.ndarray:
     y = as_vector(y, "y")
     w, mu, s = (np.broadcast_to(np.atleast_2d(np.asarray(v, dtype=float)), (len(y), np.atleast_2d(v).shape[1])) for v in (weights, means, sigmas))
-    return (w * stats.norm.cdf((y[:, None] - mu) / s)).sum(axis=1)
+    return np.clip((w * special.ndtr((y[:, None] - mu) / s)).sum(axis=1), 0.0, 1.0)                   # a sum of 60 terms can reach 1 + 2e-16: a CDF is clipped into [0, 1]
 
 
 def pit_samples(samples, y) -> np.ndarray:
@@ -458,7 +460,7 @@ def _hac_cov(X: np.ndarray, resid: np.ndarray, lag: int) -> np.ndarray:
 
 def mincer_zarnowitz(y, forecast, lag: int = 0) -> dict:
     """``y_t = a + b f_t + e_t`` with a Newey-West covariance (``lag``: for forecasts of an ``h``-step overlapping horizon the product of regressor and error has memory up to ``h - 1`` in each factor, so the Bartlett window needs a lag of about ``2 (h - 1)``: in the
-    tests ``lag = h - 1`` still over-rejects a true hypothesis (11% at a nominal 5%) and ``2 (h - 1)`` does not) and the Wald test of ``(a, b) = (0, 1)``. A forecast with ``b`` well below 1 is over-confident
+    with 1000 replications and nominal 5%: the naive variance rejects a TRUE hypothesis 49% of the time (n = 800; 48% at n = 2500), lag ``h - 1`` = 4 still 13.7%, lag ``2 (h - 1)`` = 8 about 9%: HAC removes most of the distortion, not all of it) and the Wald test of ``(a, b) = (0, 1)``. A forecast with ``b`` well below 1 is over-confident
     about its own variation (the usual finding for return forecasts); ``b`` above 1 is under-confident. The test is of the MEAN forecast only: see ``dynamic_quantile_test`` for quantiles."""
     y, f = as_vector(y, "y", min_len=20), as_vector(forecast, "forecast", min_len=20)
     if len(y) != len(f):

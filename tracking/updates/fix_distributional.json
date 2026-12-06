@@ -1,0 +1,369 @@
+[
+ {
+  "section": "S10",
+  "match": "^Mixture density networks\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_neural.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "Fixes after the independent verification (docs/distributional_forecasting.md section 14). Re-run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py tests/test_ml_calibration_scores.py tests/test_forecast_api.py tests/test_webapp_forecast_browser.py tests/test_probabilistic.py -q -o addopts='' in several runs: 214 passed (author suites api, density, joint, neural, pipeline, portfolio, quantile, plus verifier models/portfolio/historical), 331 passed + 1 strict xfail (verifier scoring, pit, ensemble_tail, models, portfolio, historical; author conformal, existing, scoring, ensemble_tail; tests/test_distributional_fixes.py), 152 passed (verifier api and conformal, forecast api, forecast browser, probabilistic, ml calibration scores), 13 passed (both distributional browser files, after the evidence tab got a client-side required check), 60 passed (pit, ml calibration and fixes re-run after the delay = 0 compatibility change). The one remaining xfail is the verifier's test of the old, wrong claim that the level-grid CRPS is lower than the exact one. Numbers: python scripts/run_distributional_studies.py --only uncertainty conformal_shift_seeds mz_size crps_grid. Status: Verified earlier; its source changed in the fix round (CDF clip, ACI lag, decomposition ddof), so it needs re-verification.",
+  "limitations": "Gaussian components only; results move with the seed. FIXED in the fix round: MixtureNormal.cdf / pit_mixture_normal are clipped to [0, 1]. Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced and no claim of an edge is made. Awaiting re-verification.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Bayesian predictive distributions\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "Fixes after the independent verification (docs/distributional_forecasting.md section 14). Re-run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py tests/test_ml_calibration_scores.py tests/test_forecast_api.py tests/test_webapp_forecast_browser.py tests/test_probabilistic.py -q -o addopts='' in several runs: 214 passed (author suites api, density, joint, neural, pipeline, portfolio, quantile, plus verifier models/portfolio/historical), 331 passed + 1 strict xfail (verifier scoring, pit, ensemble_tail, models, portfolio, historical; author conformal, existing, scoring, ensemble_tail; tests/test_distributional_fixes.py), 152 passed (verifier api and conformal, forecast api, forecast browser, probabilistic, ml calibration scores), 13 passed (both distributional browser files, after the evidence tab got a client-side required check), 60 passed (pit, ml calibration and fixes re-run after the delay = 0 compatibility change). The one remaining xfail is the verifier's test of the old, wrong claim that the level-grid CRPS is lower than the exact one. Numbers: python scripts/run_distributional_studies.py --only uncertainty conformal_shift_seeds mz_size crps_grid. Status: Failed verification; defects fixed in source and awaiting a second independent verification.",
+  "limitations": "FIXED, awaiting re-verification: the Bayes tab now runs with its own defaults (sbc n in 10..1000, cost estimate follows n) and a nested list in a name list is a 400, not a 500. UI layer left 'no' until the verifier confirms (the tab runs with its defaults in tests/test_verify_distributional_browser.py).",
+  "references": "RESEARCH_REGISTRY.md DF16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Conditional density estimation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "Fixes after the independent verification (docs/distributional_forecasting.md section 14). Re-run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py tests/test_ml_calibration_scores.py tests/test_forecast_api.py tests/test_webapp_forecast_browser.py tests/test_probabilistic.py -q -o addopts='' in several runs: 214 passed (author suites api, density, joint, neural, pipeline, portfolio, quantile, plus verifier models/portfolio/historical), 331 passed + 1 strict xfail (verifier scoring, pit, ensemble_tail, models, portfolio, historical; author conformal, existing, scoring, ensemble_tail; tests/test_distributional_fixes.py), 152 passed (verifier api and conformal, forecast api, forecast browser, probabilistic, ml calibration scores), 13 passed (both distributional browser files, after the evidence tab got a client-side required check), 60 passed (pit, ml calibration and fixes re-run after the delay = 0 compatibility change). The one remaining xfail is the verifier's test of the old, wrong claim that the level-grid CRPS is lower than the exact one. Numbers: python scripts/run_distributional_studies.py --only uncertainty conformal_shift_seeds mz_size crps_grid. Status: Failed verification; defects fixed in source and awaiting a second independent verification.",
+  "limitations": "FIXED, awaiting re-verification: the mixture CDF / PIT are clipped to [0, 1] so a walk-forward with conditional KDE no longer aborts after a volatility jump (regression test in tests/test_distributional_fixes.py).",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Adaptive conformal prediction\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_ml_calibration_scores.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "Fixes after the independent verification (docs/distributional_forecasting.md section 14). Re-run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py tests/test_ml_calibration_scores.py tests/test_forecast_api.py tests/test_webapp_forecast_browser.py tests/test_probabilistic.py -q -o addopts='' in several runs: 214 passed (author suites api, density, joint, neural, pipeline, portfolio, quantile, plus verifier models/portfolio/historical), 331 passed + 1 strict xfail (verifier scoring, pit, ensemble_tail, models, portfolio, historical; author conformal, existing, scoring, ensemble_tail; tests/test_distributional_fixes.py), 152 passed (verifier api and conformal, forecast api, forecast browser, probabilistic, ml calibration scores), 13 passed (both distributional browser files, after the evidence tab got a client-side required check), 60 passed (pit, ml calibration and fixes re-run after the delay = 0 compatibility change). The one remaining xfail is the verifier's test of the old, wrong claim that the level-grid CRPS is lower than the exact one. Numbers: python scripts/run_distributional_studies.py --only uncertainty conformal_shift_seeds mz_size crps_grid. Status: Failed verification; defects fixed in source and awaiting a second independent verification.",
+  "limitations": "FIXED, awaiting re-verification: (1) ACI with delay > 1 now updates the level only with errors whose outcomes are known (row t - delay), in distributional.conformal.online_conformal and ml.calibration.adaptive_conformal; delay = 1 is bit-identical to the old recursion and delay = 0 keeps its old one-row lag; (2) adaptive_conformal returns the empty set when alpha_t >= 1 and the whole line when alpha_t <= 0 (Gibbs and Candes Proposition 4.1 convention, read in the arXiv text), so the stated bound holds for zero-residual sequences; the bound for delay d > 1, ((max(a1, 1 - a1) + (d + 1) gamma) / gamma + d) / T, is the author's own derivation checked on adversarial sequences, NOT from the paper. The existing module IS changed in this round (src/ml/calibration.py).",
+  "references": "RESEARCH_REGISTRY.md DF7, DF8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Time-series-aware conformal methods\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "Fixes after the independent verification (docs/distributional_forecasting.md section 14). Re-run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py tests/test_ml_calibration_scores.py tests/test_forecast_api.py tests/test_webapp_forecast_browser.py tests/test_probabilistic.py -q -o addopts='' in several runs: 214 passed (author suites api, density, joint, neural, pipeline, portfolio, quantile, plus verifier models/portfolio/historical), 331 passed + 1 strict xfail (verifier scoring, pit, ensemble_tail, models, portfolio, historical; author conformal, existing, scoring, ensemble_tail; tests/test_distributional_fixes.py), 152 passed (verifier api and conformal, forecast api, forecast browser, probabilistic, ml calibration scores), 13 passed (both distributional browser files, after the evidence tab got a client-side required check), 60 passed (pit, ml calibration and fixes re-run after the delay = 0 compatibility change). The one remaining xfail is the verifier's test of the old, wrong claim that the level-grid CRPS is lower than the exact one. Numbers: python scripts/run_distributional_studies.py --only uncertainty conformal_shift_seeds mz_size crps_grid. Status: Verified earlier; its source changed in the fix round (CDF clip, ACI lag, decomposition ddof), so it needs re-verification.",
+  "limitations": "No finite-sample guarantee for split/weighted on a time series (stated by the payloads). Docs now report the 30-seed means for the variance shift (58/41/42% misses in the first 50 days, single path 68/50/46%). ACI delay > 1 is point-in-time after this round. Awaiting re-verification of the changed conformal.py.",
+  "references": "RESEARCH_REGISTRY.md DF9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Forecast interval calibration\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/scoring.py",
+   "src/distributional/conformal.py",
+   "src/distributional/report.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_scoring.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "Fixes after the independent verification (docs/distributional_forecasting.md section 14). Re-run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py tests/test_ml_calibration_scores.py tests/test_forecast_api.py tests/test_webapp_forecast_browser.py tests/test_probabilistic.py -q -o addopts='' in several runs: 214 passed (author suites api, density, joint, neural, pipeline, portfolio, quantile, plus verifier models/portfolio/historical), 331 passed + 1 strict xfail (verifier scoring, pit, ensemble_tail, models, portfolio, historical; author conformal, existing, scoring, ensemble_tail; tests/test_distributional_fixes.py), 152 passed (verifier api and conformal, forecast api, forecast browser, probabilistic, ml calibration scores), 13 passed (both distributional browser files, after the evidence tab got a client-side required check), 60 passed (pit, ml calibration and fixes re-run after the delay = 0 compatibility change). The one remaining xfail is the verifier's test of the old, wrong claim that the level-grid CRPS is lower than the exact one. Numbers: python scripts/run_distributional_studies.py --only uncertainty conformal_shift_seeds mz_size crps_grid. Status: Verified earlier; its source changed in the fix round (CDF clip, ACI lag, decomposition ddof), so it needs re-verification.",
+  "limitations": "Docs corrected: naive Mincer-Zarnowitz size 49% (1000 replications, n = 800; the verifier's 51.6% at its settings), HAC lag 8 about 9%, lag 4 13.7%; Christoffersen is mildly oversized in finite samples; HAC removes most, not all, of the distortion. Empirical layer n/a (simulated worlds with a known truth). Awaiting re-verification because conformal.py and scoring.py changed.",
+  "references": "RESEARCH_REGISTRY.md DF1, DF10, DF15, DF16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Distributional ensembles\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/ensemble.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "Fixes after the independent verification (docs/distributional_forecasting.md section 14). Re-run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py tests/test_ml_calibration_scores.py tests/test_forecast_api.py tests/test_webapp_forecast_browser.py tests/test_probabilistic.py -q -o addopts='' in several runs: 214 passed (author suites api, density, joint, neural, pipeline, portfolio, quantile, plus verifier models/portfolio/historical), 331 passed + 1 strict xfail (verifier scoring, pit, ensemble_tail, models, portfolio, historical; author conformal, existing, scoring, ensemble_tail; tests/test_distributional_fixes.py), 152 passed (verifier api and conformal, forecast api, forecast browser, probabilistic, ml calibration scores), 13 passed (both distributional browser files, after the evidence tab got a client-side required check), 60 passed (pit, ml calibration and fixes re-run after the delay = 0 compatibility change). The one remaining xfail is the verifier's test of the old, wrong claim that the level-grid CRPS is lower than the exact one. Numbers: python scripts/run_distributional_studies.py --only uncertainty conformal_shift_seeds mz_size crps_grid. Status: Verified earlier; its source changed in the fix round (CDF clip, ACI lag, decomposition ddof), so it needs re-verification.",
+  "limitations": "Simulated world only; weights are fitted in-sample by optimise_weights (the caller must use earlier forecasts). The pooled CDF is now clipped to [0, 1]; name lists are type-checked. Awaiting re-verification.",
+  "references": "RESEARCH_REGISTRY.md DF12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Aleatoric and epistemic uncertainty\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/ensemble.py",
+   "src/distributional/density.py",
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "Fixes after the independent verification (docs/distributional_forecasting.md section 14). Re-run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py tests/test_ml_calibration_scores.py tests/test_forecast_api.py tests/test_webapp_forecast_browser.py tests/test_probabilistic.py -q -o addopts='' in several runs: 214 passed (author suites api, density, joint, neural, pipeline, portfolio, quantile, plus verifier models/portfolio/historical), 331 passed + 1 strict xfail (verifier scoring, pit, ensemble_tail, models, portfolio, historical; author conformal, existing, scoring, ensemble_tail; tests/test_distributional_fixes.py), 152 passed (verifier api and conformal, forecast api, forecast browser, probabilistic, ml calibration scores), 13 passed (both distributional browser files, after the evidence tab got a client-side required check), 60 passed (pit, ml calibration and fixes re-run after the delay = 0 compatibility change). The one remaining xfail is the verifier's test of the old, wrong claim that the level-grid CRPS is lower than the exact one. Numbers: python scripts/run_distributional_studies.py --only uncertainty conformal_shift_seeds mz_size crps_grid. Status: Verified earlier; its source changed in the fix round (CDF clip, ACI lag, decomposition ddof), so it needs re-verification.",
+  "limitations": "FIXED, awaiting re-verification: decompose_uncertainty returns epistemic as the population variance of the member means so that total = aleatoric + epistemic is exactly the variance of the equal-weight pool (tested), and reports epistemic_unbiased (ddof = 1, M / (M - 1) times larger) and total_unbiased separately; the docs' epistemic numbers are the unbiased ones, labelled. The conjugate Bayesian decomposition is exact.",
+  "references": "RESEARCH_REGISTRY.md DF13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Evaluate with CRPS, pinball loss",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/scoring.py",
+   "src/distributional/report.py",
+   "src/distributional/evidence.py",
+   "src/forecast/scoring.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_pipeline.py",
+   "tests/test_distributional_scoring.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "Fixes after the independent verification (docs/distributional_forecasting.md section 14). Re-run: OMP_NUM_THREADS=1 python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py tests/test_ml_calibration_scores.py tests/test_forecast_api.py tests/test_webapp_forecast_browser.py tests/test_probabilistic.py -q -o addopts='' in several runs: 214 passed (author suites api, density, joint, neural, pipeline, portfolio, quantile, plus verifier models/portfolio/historical), 331 passed + 1 strict xfail (verifier scoring, pit, ensemble_tail, models, portfolio, historical; author conformal, existing, scoring, ensemble_tail; tests/test_distributional_fixes.py), 152 passed (verifier api and conformal, forecast api, forecast browser, probabilistic, ml calibration scores), 13 passed (both distributional browser files, after the evidence tab got a client-side required check), 60 passed (pit, ml calibration and fixes re-run after the delay = 0 compatibility change). The one remaining xfail is the verifier's test of the old, wrong claim that the level-grid CRPS is lower than the exact one. Numbers: python scripts/run_distributional_studies.py --only uncertainty conformal_shift_seeds mz_size crps_grid. Status: Failed verification; defects fixed in source and awaiting a second independent verification.",
+  "limitations": "Part (a) fixed (see S10.0.09), part (c) fixed as documentation (the sign of the level-grid CRPS error depends on the grid, numbers from the crps_grid study; the verifier's xfail of the old claim remains, correctly), and the point-in-time audit now catches a late-ending label for any cut (two cuts rewritten, cuts_checked returned). NOT fixed: (b) net portfolio performance of a distribution-driven book is not evaluated (only the simulated-truth certainty equivalent without costs); this is scope, not a defect, and is stated in docs section 13.",
+  "references": "RESEARCH_REGISTRY.md DF1, DF2, DF3, DF14, DF15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

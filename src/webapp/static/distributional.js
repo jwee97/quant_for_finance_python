@@ -44,7 +44,7 @@
     portfolio: { label: "Portfolio decisions", path: "portfolio", noSource: true, fields: [["kind", "Study", "select", "study", [["study", "Point forecast vs whole distribution (simulated truth)"], ["decision", "Books for forecast distributions I give"]], ""], ["world", "Simulated world", "select", "skew", [["gaussian", "Gaussian (the null)"], ["mild_skew", "Mild crash asset (2% x -20%)"], ["skew", "Severe crash asset (1% x -45%)"]], "", (v) => (v.kind || "study") === "study"], ["n_train", "Training observations", "number", "3000", null, "", (v) => (v.kind || "study") === "study"], ["n_rep", "Replications", "number", "10", null, "", (v) => (v.kind || "study") === "study"], ["include_cvar", "Also the CVaR book", "check", false, null, "", (v) => (v.kind || "study") === "study"],
       ["margins", "Margins (JSON: a list of {family: normal|student_t|crash, mean, sd, nu, crash})", "json", '[{"family":"normal","mean":0.012,"sd":0.05},{"family":"crash","crash":"skew"},{"family":"normal","mean":0.006,"sd":0.03}]', null, "", (v) => v.kind === "decision"], ["rho", "Equicorrelation of the copula (blank: independent)", "number", "", null, "", (v) => v.kind === "decision"], ["risk_aversion", "Risk aversion (CRRA)", "number", "5", null, ""], ["seed", "Seed", "number", "0", null, ""]] },
     audit: { label: "Point-in-time audit", path: "audit", fields: [["source", "Data", "select", "simulated", SOURCE, ""], ["n_obs", "Simulated days", "number", "2000", null, "", (v) => isSim(v)], ["horizon", "Horizon (days)", "number", "5", null, ""], ["models", "Models", "multi", ["constant_normal", "vol_scaled_normal", "linear_qr", "dboost_normal", "bayes_linear"], WF_MODELS, ""], ["min_train", "First training window", "number", "750", null, ""], ["refit_every", "Refit every (origins)", "number", "40", null, ""], ["cut", "Rewrite everything after day", "number", "", null, "Blank: 70% of the series"], ["ticker", "Platform ticker (blank = first)", "text", "", null, "", (v) => v.source === "platform"], ["returns", "Daily log returns", "list", "", null, "", (v) => v.source === "user"], ["seed", "Seed", "number", "0", null, ""]] },
-    evidence: { label: "Sequential evidence", path: "evidence", noSource: true, fields: [["score_a", "Scores of forecaster A (lower is better), one per forecast", "list", "", null, ""], ["score_b", "Scores of forecaster B on the same targets", "list", "", null, ""], ["bound", "Declared bound on |A - B| (blank: from the data, NOT anytime-valid)", "number", "", null, ""], ["alpha", "Level", "number", "0.05", null, ""]] },
+    evidence: { label: "Sequential evidence", path: "evidence", noSource: true, required: ["score_a", "score_b"], fields: [["score_a", "Scores of forecaster A (lower is better), one per forecast", "list", "", null, ""], ["score_b", "Scores of forecaster B on the same targets", "list", "", null, ""], ["bound", "Declared bound on |A - B| (blank: from the data, NOT anytime-valid)", "number", "", null, ""], ["alpha", "Level", "number", "0.05", null, ""]] },
   };
   const ORDER = ["score", "propriety", "worlds", "walkforward", "conformal", "ensemble", "tail", "joint", "multivariate", "bayes", "portfolio", "audit", "evidence"];
   const S = { tab: "score", cat: null, catError: "", results: {}, errors: {}, vals: {} };
@@ -114,6 +114,7 @@
       if (kind === "number") { const n = Number(x); if (!isFinite(n)) throw new Error(`${key} must be a number`); body[key] = n; continue; }
       body[key] = x;
     }
+    for (const k of t.required || []) if (!(k in body)) throw new Error(`${k} is required: paste one score per forecast (nothing was sent)`);   // refused here, so an empty form is not a failed request in the console
     return body;
   }
 
@@ -236,7 +237,7 @@
     },
     audit(out, r) {
       provenance(out, r);
-      const b = h("div", "banner " + (r.passed ? "ok" : "err"), out, r.passed ? `Point-in-time audit passed: rewriting every return after day ${r.cut_effective} changed no forecast issued up to it (${r.origins_compared} origins compared, largest difference ${r.max_abs_difference}).` : `Point-in-time audit FAILED: largest difference ${r.max_abs_difference} over ${r.origins_compared} origins.`); b.dataset.role = "dist-audit"; foot(out, r);
+      const b = h("div", "banner " + (r.passed ? "ok" : "err"), out, r.passed ? `Point-in-time audit passed: rewriting every return after day ${(r.cuts_checked || [r.cut_effective]).join(" and after day ")} changed no forecast issued up to the cut (${r.origins_compared} origins compared, largest difference ${r.max_abs_difference}).` : `Point-in-time audit FAILED: largest difference ${r.max_abs_difference} over ${r.origins_compared} origins.`); b.dataset.role = "dist-audit"; foot(out, r);
     },
     evidence(out, r) {
       provenance(out, r);

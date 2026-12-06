@@ -185,39 +185,53 @@ def rolling_split_conformal(pred: pd.Series, y: pd.Series, *, alpha: float = 0.1
 
 
 def adaptive_conformal(pred: pd.Series, y: pd.Series, *, alpha: float = 0.1, gamma: float = 0.01, window: int = 250, min_calibration: int = 50, delay: int = 1) -> dict:
-    """Adaptive Conformal Inference. The level used on day ``t`` is ``alpha_t``; after the outcome, ``alpha_{t+1} = alpha_t + gamma (alpha - err_t)`` where ``err_t`` is 1 if the interval missed. The interval is
-    ``pred +- q_t`` with ``q_t`` the ``1 - alpha_t`` conformal quantile of the recent residuals (infinite when ``alpha_t <= 0``, empty when ``alpha_t >= 1``). Guarantee: over ``T`` forecasts the average
-    miscoverage differs from ``alpha`` by at most ``(max(alpha_1, 1 - alpha_1) + gamma) / (gamma T)``, for any sequence of outcomes."""
+    """Adaptive Conformal Inference. The level used on row ``t`` is ``alpha_t``; the interval is ``pred +- q_t`` with ``q_t`` the ``1 - alpha_t`` conformal quantile of the recent residuals, the WHOLE LINE when
+    ``alpha_t <= 0`` and the EMPTY SET when ``alpha_t >= 1`` (the convention of Gibbs and Candes 2021: ``alpha_t < 0`` gives an infinite quantile and no error, ``alpha_t > 1`` a ``-infinity`` quantile and an error).
+    ``alpha_{t+1} = alpha_t + gamma (alpha - err_s)`` where ``err_s`` is 1 if the interval of row ``s`` missed, and the error used on row ``t`` is that of row ``s = t - delay``: the OUTCOME of row ``s`` is known
+    only ``delay`` rows later, so a multi-step forecast must not learn from an outcome that has not happened yet (point in time). ``delay = 1`` (one-step forecasts) is the original recursion exactly; ``delay = 0`` (the calibration window includes the row's own outcome: NOT point in time, kept for comparison) updates the level with a one-row lag, as before.
+
+    Guarantee (Proposition 4.1 of Gibbs and Candes, which holds for ``delay = 1``): over ``T`` forecasts the average miscoverage differs from ``alpha`` by at most
+    ``(max(alpha_1, 1 - alpha_1) + gamma) / (gamma T)`` for ANY sequence. For ``delay = d > 1`` the same argument with ``d`` pending updates (own derivation, not from the paper, checked on adversarial sequences) gives
+    ``((max(alpha_1, 1 - alpha_1) + (d + 1) gamma) / gamma + d) / T``. Rows with an empty or whole-line interval are left out of the ``scores`` (their interval has no finite width) and counted in ``n_empty`` and
+    ``n_whole_line``; ``average_miscoverage`` counts every row."""
+    if not (isinstance(delay, int) and delay >= 0):
+        raise ValueError("delay must be a whole number of at least 0")
+    lag = max(delay, 1)                                                                            # the level can only learn from a row after it: delay = 0 (own outcome in the calibration window, not point in time) keeps the one-row lag it always had
     resid = (y - pred).abs()
     a_t = alpha
     lo = pd.Series(np.nan, index=pred.index)
     hi = pd.Series(np.nan, index=pred.index)
     err = pd.Series(np.nan, index=pred.index)
     levels = pd.Series(np.nan, index=pred.index)
+    n_empty = n_whole = 0
     for i in range(len(pred)):
         if not np.isfinite(pred.iloc[i]):
             continue
         hist = resid.iloc[max(0, i - delay - window + 1): max(0, i - delay + 1)].dropna().to_numpy()
         if len(hist) < min_calibration:
             continue
+        j = i - lag                                                                                # the newest row whose outcome is known now
+        if j >= 0 and np.isfinite(err.iloc[j]):
+            a_t = a_t + gamma * (alpha - err.iloc[j])
         levels.iloc[i] = a_t
         if a_t <= 0:
-            q = float("inf")
+            lo.iloc[i], hi.iloc[i] = -np.inf, np.inf                                                # the whole line
+            n_whole += 1
         elif a_t >= 1:
-            q = 0.0
+            lo.iloc[i], hi.iloc[i] = np.inf, -np.inf                                                # the empty set
+            n_empty += 1
         else:
             q = _conformal_quantile(hist, a_t)
-        lo.iloc[i], hi.iloc[i] = pred.iloc[i] - q, pred.iloc[i] + q
+            lo.iloc[i], hi.iloc[i] = pred.iloc[i] - q, pred.iloc[i] + q
         if np.isfinite(y.iloc[i]):
-            miss = float(not (lo.iloc[i] <= y.iloc[i] <= hi.iloc[i]))
-            err.iloc[i] = miss
-            a_t = a_t + gamma * (alpha - miss)
+            err.iloc[i] = float(not (lo.iloc[i] <= y.iloc[i] <= hi.iloc[i]))
     used = err.dropna()
     T = len(used)
-    bound = (max(alpha, 1.0 - alpha) + gamma) / (gamma * T) if T else float("nan")
+    base = max(alpha, 1.0 - alpha)
+    bound = ((base + gamma) / (gamma * T) if lag == 1 else ((base + (lag + 1) * gamma) / gamma + lag) / T) if T else float("nan")
     return {"method": "adaptive conformal inference", "guarantee": f"long-run average miscoverage within {bound:.4f} of alpha over {T} forecasts, for any sequence; not conditional coverage",
-            "alpha": alpha, "gamma": gamma, "window": window, "lower": lo, "upper": hi, "levels": levels, "average_miscoverage": float(used.mean()) if T else float("nan"), "bound": bound, "n": int(T),
-            "scores": interval_scores(lo.to_numpy(), hi.to_numpy(), y.to_numpy(), alpha)}
+            "alpha": alpha, "gamma": gamma, "window": window, "delay": delay, "lower": lo, "upper": hi, "levels": levels, "average_miscoverage": float(used.mean()) if T else float("nan"), "bound": bound, "n": int(T),
+            "n_empty": n_empty, "n_whole_line": n_whole, "scores": interval_scores(lo.to_numpy(), hi.to_numpy(), y.to_numpy(), alpha)}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ a stored predictive distribution

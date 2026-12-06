@@ -53,8 +53,6 @@ def test_every_allowed_key_of_every_route_survives_weird_values_without_a_non_ap
     worst = 0.0
     for key in sorted(ALLOWED[route]):
         for bad in WEIRD:
-            if (route, key) in UNHASHABLE_LIST_KEYS and bad == [[1, 2]]:
-                continue                                                  # pinned by the strict xfail below
             t0 = time.time()
             try:
                 out = fn({**BASE[route], key: bad})
@@ -67,8 +65,6 @@ def test_every_allowed_key_of_every_route_survives_weird_values_without_a_non_ap
     assert n_calls >= 10 * len(ALLOWED[route])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): a models / methods list that holds a list (e.g. {'models': [[1, 2]]}) makes distributional_api._names raise TypeError: unhashable type: 'list' (len(set(raw))) "
-                   "instead of an ApiError; found by fuzzing worlds, walkforward, audit (models) and conformal (methods); over HTTP this is a 500. A type check before the set() fixes it.")
 @pytest.mark.parametrize("route,key", sorted(UNHASHABLE_LIST_KEYS))
 def test_unhashable_element_in_a_name_list_is_a_400(app, route, key):
     with pytest.raises(ApiError):

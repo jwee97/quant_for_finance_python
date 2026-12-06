@@ -20,8 +20,6 @@ def _run_any(pg, timeout=240.0):
     return pg.locator("[data-role=dist-results]").text_content(), (err.first.text_content() if err.count() else None)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low-medium, UI/API default mismatch): the Bayesian tab's default kind is simulation-based calibration with a default Rows value of 300, but the sbc route accepts n in 10..200 (default 30), "
-                   "so pressing Run on the Bayesian tab with its own defaults is refused: 'n must be between 10 and 200'. Every other tab runs with its defaults.")
 def test_all_13_tabs_open_and_run_with_defaults_without_console_errors(browser, live):  # noqa: F811
     pg = _open(browser, live)
     assert pg.locator(f"{CARD} button[data-tab]").count() == 13

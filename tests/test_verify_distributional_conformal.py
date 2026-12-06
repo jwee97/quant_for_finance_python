@@ -142,9 +142,6 @@ def test_existing_ml_aci_bound_holds_on_adversarial_sequences(kind):
     assert abs(r["average_miscoverage"] - 0.1) <= r["bound"] + 1e-12
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low-medium, PRE-EXISTING code the workstream claims was 'checked unchanged'): ml.calibration.adaptive_conformal returns the point interval pred +- 0 when alpha_t >= 1 (its docstring says EMPTY); "
-                   "with zero residuals it never misses, alpha_t grows without bound and the average miscoverage is 0.0 against alpha = 0.1 and a stated bound of 0.031 at T = 3000: the 'for any sequence' guarantee is false. "
-                   "The new conformal.online_conformal uses the empty set and respects the bound.")
 def test_existing_ml_aci_perfect_forecast_violates_the_documented_any_sequence_bound():
     """ml.calibration.adaptive_conformal: the docstring says the interval is EMPTY when alpha_t >= 1, but the code uses q = 0 (a point interval pred +- 0).
     For y == pred exactly (zero residuals) the point interval never misses, alpha_t grows without limit and the average miscoverage is 0, which is 0.1 away from alpha: the stated
@@ -177,10 +174,6 @@ def test_intervals_use_only_outcomes_older_than_the_delay(method):
     assert base["lower"][t0] == chg["lower"][t0] and base["upper"][t0] == chg["upper"][t0]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, point-in-time): with delay > 1 the ACI level alpha_t is updated with the miss indicator of the INTERVAL OF THE PREVIOUS ROW err[t-1] "
-                   "(a_t = a_t + gamma (alpha - err[t])) immediately, although the outcome of row t-1 is not known at row t when the outcomes are delay > 1 periods old (multi-step forecasts). "
-                   "The interval at row t therefore depends on y[t-1], y[t-2], ..., y[t-delay+1], which the same function refuses to use for the calibration scores. "
-                   "Same behaviour in ml.calibration.adaptive_conformal. Only delay = 1 (one-step) is point-in-time for ACI.")
 def test_aci_with_delay_uses_no_outcome_younger_than_the_delay():
     rng = np.random.default_rng(31)
     n, delay = 400, 5

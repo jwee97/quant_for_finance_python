@@ -5,7 +5,7 @@ Code: `src/distributional/` (backend: `scoring`, `predictive`, `sim`, `quantile`
 `tests/test_distributional_*.py` and `tests/test_webapp_distributional_browser.py`, and `scripts/run_distributional_studies.py` -> `reports/distributional_studies.json`, which produces every number quoted below
 (seeds are fixed in the script).
 
-**Status of everything below: implemented, not independently verified.** Simulated results are SYNTHETIC: they show a method behaving when its assumptions hold or fail, with the true distribution known.
+**Status: implemented; 13 of the 17 rows were independently verified (see VERIFICATION_REPORT.md) and the defects the verifier found in the other four are fixed here and await re-verification (section 14).** Simulated results are SYNTHETIC: they show a method behaving when its assumptions hold or fail, with the true distribution known.
 Historical results (section 12) are walk-forward forecasts of the platform's bundled daily ETF prices and are *prediction*, not causation, and no claim of alpha. A good score is not an edge.
 
 ## 1. What a distributional forecast is, and how it is judged
@@ -16,8 +16,8 @@ distribution scores best, so a forecaster cannot gain by shading a statement. Lo
 * **CRPS** `integral (F(x) - 1{x >= y})^2 dx = E|X - y| - 1/2 E|X - X'|`. Closed forms: normal `sigma [z(2 Phi(z) - 1) + 2 phi(z) - 1/sqrt(pi)]`; Student t (`nu > 1`); Gaussian mixture
   `sum_i w_i A(y - mu_i, s_i^2) - 1/2 sum_ij w_i w_j A(mu_i - mu_j, s_i^2 + s_j^2)`, `A(m, s^2) = m(2 Phi(m/s) - 1) + 2 s phi(m/s)`. Each is checked against independent Simpson quadrature of the definition
   (to 1e-7 for the normal and the mixture). The ensemble form is the *fair* one of Ferro (2014) (reused from `forecast.scoring`): its bias is checked at an ensemble of 8 draws (fair form unbiased, plain form
-  too high by more than 0.02). From quantiles: `2 sum_k w_k pinball_k` with mid-point weights on `[0, 1]` — an APPROXIMATION that ignores the tails beyond the outer levels; it is **lower** than the exact CRPS
-  and so is never compared with an exact CRPS (the pipeline compares quantile-only models on a common 19-level approximation, and the world study compares them with the oracle computed the same way).
+  too high by more than 0.02). From quantiles: `2 sum_k w_k pinball_k` with mid-point weights on `[0, 1]` — an APPROXIMATION that ignores the tails beyond the outer levels; the SIGN of its error depends on the grid (`crps_grid` study; N(0, 1) forecast of N(0, 1) outcomes, exact CRPS 0.5648: 5 levels -3.0%, 7 levels -1.7%, 9 levels 0.1 to 0.9 +4.7%, 19 levels +1.4%, 39 levels +0.4%, 99 levels +0.01%; an earlier version of this page said it is always lower: that was wrong for the 19-level grid the pipeline uses)
+  and so it is never compared with an exact CRPS (the pipeline compares quantile-only models on a common 19-level approximation, and the world study compares them with the oracle computed the same way).
 * **Pinball loss**, **interval score** `(u - l) + (2/alpha)(l - y)+ + (2/alpha)(y - u)+`, **log score** (needs a density: quantile forecasts have none and say so), **energy score**
   `E||X - y|| - 1/2 E||X - X'||` (= CRPS in one dimension; checked against a brute-force double loop; proper in every dimension but blind to a wrong correlation), the **variogram score** (Scheuerer and Hamill 2015;
   proper, not strictly proper) as the complement for dependence, and the **threshold-weighted CRPS** `E|v(X) - v(y)| - 1/2 E|v(X) - v(X')|` with `v(x) = min(x, t)` for the lower tail.
@@ -27,8 +27,8 @@ distribution scores best, so a forecaster cannot gain by shading a statement. Lo
   (2001) likelihood ratio on `Phi^{-1}(PIT)` (exact Gaussian AR(1) against mean 0, variance 1, no autocorrelation, chi-square 3), Kupiec (unconditional coverage), Christoffersen (independence, and with Kupiec the
   conditional coverage, chi-square 2), the dynamic quantile test of Engle and Manganelli (2004), and the Mincer-Zarnowitz regression `y = a + b f` with a Newey-West covariance and the Wald test of `(a, b) = (0, 1)`.
   Their *sizes* are checked by simulation through Wilson intervals (KS, Berkowitz, Kupiec, Christoffersen, conditional coverage, DQ at a nominal 5% are not contradicted). **Assumption:** independent forecasts;
-  overlapping horizons are thinned by `stride`. Finding (pinned in a test): with 5-step overlapping targets the naive Mincer-Zarnowitz Wald test rejects a TRUE hypothesis 58% of the time at a nominal 5%;
-  a Newey-West lag of `2(h - 1)` brings it to about 9% (lag `h - 1` leaves 11%): HAC removes most of the distortion, not all of it.
+  overlapping horizons are thinned by `stride`. Finding (pinned in a test): with 5-step overlapping targets the naive Mincer-Zarnowitz Wald test rejects a TRUE hypothesis 49% of the time at a nominal 5% (1000 replications, n = 800; 48% at n = 2500; the 200-replication check in the tests sees 45-56%, an independent
+  verification 51.6%); a Newey-West lag of `2(h - 1)` = 8 brings it to 9% and lag `h - 1` = 4 leaves 13.7%: HAC removes most of the distortion, not all of it (an earlier version of this page said 58% and 11%: those were different sample sizes and 200-300 replications).
 
 ## 2. One interface and simulated worlds with a known truth
 
@@ -76,7 +76,7 @@ weighted (Barber et al. 2023: weights `rho^age`, the test point's weight at infi
 
 * Split conformal on exchangeable data has coverage exactly `ceil((n + 1)(1 - alpha)) / (n + 1)` (0.9 at `n = 99`): 6000 trials, Wilson interval contains 0.9.
 * ACI: `|mean(err) - alpha| <= (max(alpha_1, 1 - alpha_1) + gamma) / (gamma T)` for ANY sequence (the interval is the whole line when `alpha_t <= 0` and empty when `alpha_t >= 1`): checked on six sequences
-  including all-huge and alternating ones, at three step sizes. **This is a long-run average**: see section 12 for the misses right after a shift. The proposition number in Gibbs and Candes is not verified.
+  including all-huge and alternating ones, at three step sizes. **This is a long-run average**: see section 12 for the misses right after a shift. Proposition 4.1 and the empty-set / whole-line convention were verified in the arXiv text. With a delay `d > 1` (multi-step forecasts) the level is updated only with errors whose outcomes are known (row `t - d`, a point-in-time rule) and the bound becomes `((max(a1, 1-a1) + (d+1) gamma)/gamma + d)/T` (own derivation, checked on adversarial sequences, not from the paper). The platform's existing `ml.calibration.adaptive_conformal` was corrected the same way (it used the previous row's error at any delay, and a point interval instead of the empty set when `alpha_t >= 1`, which falsified its stated bound for a perfect forecast).
 * Time-series conformal has **no** guarantee (split, weighted); the payload says so.
 
 ## 8. Ensembles (S10.0.13) and uncertainty (S10.0.14)
@@ -128,12 +128,13 @@ test rejects the unimodal heads in `bimodal` and `regime` and passes the right-f
 average 0.069 and 94.6%; the beta-transformed pool 0.081 and 90.6% (fitted a = 1.49, b = 1.51); CRPS: members 0.789, linear pool 0.700, quantile average 0.686, beta pool 0.686, ideal 0.554. Pooling improves the CRPS
 while hurting calibration.
 
-**Uncertainty** (6 members; true noise variance inside the data 0.0913): neural ensemble, n = 400: aleatoric 0.100, epistemic 0.0027 inside and 0.0325 outside the training range; n = 3000: aleatoric 0.0918, epistemic
+**Uncertainty** (6 members; true noise variance inside the data 0.0913; epistemic is the UNBIASED variance of the member means, ddof = 1, `epistemic_unbiased`; the population version that sums to the pool variance is 5/6 of it, e.g. 0.0022 and 0.0271 for the first case, both in the report): neural ensemble, n = 400: aleatoric 0.100, epistemic 0.0027 inside and 0.0325 outside the training range; n = 3000: aleatoric 0.0918, epistemic
 0.0007 inside and 0.0097 outside. A bootstrap ensemble of TREES (own boosting) shows epistemic 0.0081 inside and 0.0050 outside at n = 400 (0.0017 and 0.0033 at n = 3000): trees extrapolate flat, so it
 **does not flag the extrapolation**, which the neural ensemble does (12 and 13 times larger outside).
 
-**Conformal after a 3x variance shift at day 2000** (n = 4000, alpha = 0.1, window 500): misses in the first 50 days after the shift: rolling split 68%, weighted (decay 0.99) 50%, ACI (gamma = 0.005) 46%;
-first 200 days: 45%, 21%, 16.5%; last 1000 days: 10.8%, 9.7%, 10.2%. ACI's whole-sample miss rate equals 0.100 (gap 0.0 against a bound of 0.046). The guarantee is the average, not the stretch after the shift.
+**Conformal after a 3x variance shift at day 2000** (alpha = 0.1, window 500). Single path (seed 4): misses in the first 50 days: rolling split 68%, weighted 50%, ACI (gamma = 0.005) 46%. **That single path does not generalise:** over 30 seeds (`conformal_shift_seeds`;
+seeds 1000-1029) the mean first-50-day miss rates are split 58% (sd 7.6%), weighted 41% (sd 4.7%), ACI 42% (sd 5.2%), i.e. ACI is no better than the decay-weighted method, and both beat plain rolling split by about 17 points; over
+the first 200 days: 42%, 21%, 17%. Last 1000 days of the single path: 10.8%, 9.7%, 10.2%. ACI's whole-sample miss rate equals 0.100 (gap 0.0 against a bound of 0.046). The guarantee is the average, not the stretch after the shift.
 
 **Tails** (unit-variance t with 4 degrees of freedom, 30 seeds; mean and RMSE of `log(estimate / truth)` at the 0.5% and 0.1% quantiles): n = 1000: EVT -0.011 / 0.157, Gaussian -0.344 / 0.376, empirical -0.065 / 0.166;
 n = 2500: EVT 0.007 / 0.112, Gaussian -0.346 / 0.372, empirical -0.009 / 0.133; n = 8000: EVT 0.006 / 0.052, Gaussian -0.360 / 0.384, empirical 0.002 / 0.075. The Gaussian understates the extreme quantile by
@@ -168,5 +169,24 @@ gain is the volatility, as in the simulation); the flexible distributional model
 * NGBoost is not installed (own implementation). Neural results move with the seed. The quantile-only models have no density and an approximate CRPS.
 * The Gaussian copula has no tail dependence; the multivariate forecasts have no volatility dynamics; the joint model is a single GJR-GARCH mechanism.
 * Conformal guarantees: exchangeability for split; long-run average for ACI; none for weighted / rolling.
+* The distributional portfolio is evaluated only through a simulated-truth certainty equivalent without costs; the net performance of a distribution-driven book on historical data is not evaluated.
 * S10.0.18 is not wired into the experiment allocation pipeline. Distributional forecasts are not used by the ML experiment runner. The protected test and forward segments and the NVDA/MU holdout are never read.
-* References: see `RESEARCH_REGISTRY.md` (DF1-DF22): 16 records verified by web search on 2026-12-05, the rest marked NOT verified.
+* References: see `RESEARCH_REGISTRY.md` (DF1-DF22): 20 records verified by web search on 2026-12-05/06, the rest marked NOT verified.
+
+## 14. Findings of the independent verification and what was done about them
+
+The verifier (`tests/test_verify_distributional_*.py`, `VERIFICATION_REPORT.md`) marked 13 of the 17 rows Verified and 4 Failed (S10.0.06, S10.0.09, S10.0.10, S10.0.17). Each defect below was reproduced by a failing strict-xfail test, fixed in the source (no test was weakened; each xfail marker was removed only when its test passes), and covered by a regression test in `tests/test_distributional_fixes.py`. The four rows are back to "Implemented — unverified" and await a second independent verification; the rows whose code changed (S10.0.04, .11, .12, .13, .14) are set back the same way.
+
+| Defect | Fix |
+|---|---|
+| Mixture CDF / PIT outside [0, 1] (rounding of a sum of 60 normal CDFs), and the conditional-KDE walk-forward aborting on the resulting PIT | `pit_mixture_normal` and the pooled CDF are clipped to [0, 1]; the walk-forward scores a series whose later returns are ten times noisier |
+| ACI with a delay `d > 1` updated its level with an outcome that had not happened yet (not point in time), in `distributional.conformal.online_conformal` and in the platform's `ml.calibration.adaptive_conformal` | the level is updated with the error of row `t - d`; `d = 1` reproduces the old recursion bit for bit (tested); the bound for `d > 1` is `((max(a1, 1 - a1) + (d + 1) gamma) / gamma + d) / T` (own derivation, checked on adversarial sequences, not from the paper); `d = 0` (own outcome in the calibration window, not point in time) keeps its old one-row lag |
+| `adaptive_conformal` returned a point interval when `alpha_t >= 1`, contradicting its documented empty set and falsifying the stated bound for a perfect forecast | Proposition 4.1 of Gibbs and Candes was read in the arXiv text: `alpha_t < 0` gives the whole line with no error, `alpha_t > 1` the empty set with an error. Now the whole line / empty set, counted in `n_whole_line` / `n_empty` |
+| Bayes tab defaults violated the tab's own cap on `n` (HTTP 400 on the default request) | the cap is 10 to 1000 with the cost estimate matching it; the default request runs |
+| `_names` raised a TypeError (HTTP 500) on a nested list | type-checked first: HTTP 400 |
+| `decompose_uncertainty`: `epistemic` used `ddof = 1` while `total = aleatoric + epistemic` is claimed to be the variance of the pool | `epistemic` is the population variance of the member means (so `total` is exactly the pool variance, tested against the pool), and `epistemic_unbiased` (ddof 1, a factor `M / (M - 1)` larger) and `total_unbiased` are reported separately |
+| `crps_quantiles` documentation said the level-grid CRPS is lower than the exact one | the sign depends on the grid (N(0, 1): 5 levels -3.0%, 9 levels +4.7%, 19 levels +1.4%, 99 levels +0.01%, `crps_grid` study); docstring and section 1 corrected. The verifier's xfail for the old claim stays, correctly, because it tests the claim that was wrong |
+| The point-in-time audit missed a label ending one day late unless the cut sat on a refit block start | the audit rewrites the future after two cuts: the requested one and the first origin of its refit block; it returns `cuts_checked` and `cut_effective`, and the verifier's test that pinned the blind spot now asserts that all five mid-block cuts are caught |
+| `source = "simulated"` silently ignored supplied `y`, `mu`, `sigma`, `returns`, `mid`, and `source = "user"` or `"simulated"` ignored `ticker(s)` and `rows` | refused with a message naming the source (HTTP 400) |
+
+Documentation corrections: the shift study of section 12 is now reported over 30 seeds (the single path of seed 4 was not representative); the naive Mincer-Zarnowitz size at overlapping 5-step horizons is 49% (1000 replications, n = 800) against the verifier's 51.6% at its own settings, and the earlier "58%" mixed two sample sizes. All new numbers are produced by `scripts/run_distributional_studies.py` (`conformal_shift_seeds`, `mz_size`). Four references (Christoffersen 1998, Mincer and Zarnowitz 1969, Bishop 1994, Gal and Ghahramani 2016) were verified by web search and upgraded in `RESEARCH_REGISTRY.md`.

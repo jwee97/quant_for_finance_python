@@ -294,7 +294,7 @@ def test_mincer_zarnowitz_recovers_the_slope_and_flags_an_overconfident_forecast
 
 
 def test_mincer_zarnowitz_hac_variance_controls_the_size_under_overlap():
-    """5-step overlapping sums: the naive Wald test over-rejects the TRUE hypothesis (a, b) = (0, 1); the Newey-West test with lag 2(h-1) = 8 removes most of the distortion but not all of it (measured: 58% naive and 9% HAC at n = 800, nominal 5%; lag h-1 = 4 leaves 11%)."""
+    """5-step overlapping sums: the naive Wald test over-rejects the TRUE hypothesis (a, b) = (0, 1); the Newey-West test with lag 2(h-1) = 8 removes most of the distortion but not all of it (`scripts/run_distributional_studies.py` mz_size, 1000 replications: naive 49% at n = 800 and 48% at n = 2500; lag 4: 13.7%; lag 8: 9%; the 200-replication run in this test saw about 45-56% naive)."""
     rng = np.random.default_rng(19)
     reps, rej_naive, rej_hac = 200, 0, 0
     for _ in range(reps):

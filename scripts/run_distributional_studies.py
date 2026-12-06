@@ -5,6 +5,7 @@ Studies (all seeds are fixed in this file; SIMULATED unless stated):
 ``worlds``        every model against the oracle in each simulated world (n_train = n_test = 2000, seed 0)
 ``pooling``       linear pool vs quantile average vs beta-transformed pool (n = 8000, seed 1)
 ``uncertainty``   aleatoric / epistemic decomposition of a neural ensemble (n = 400 and 3000) and of a bootstrap TREE ensemble (extrapolates flat)
+``crps_grid``     error of the level-grid CRPS against the exact CRPS for 5 to 199 levels (N(0, 1))
 ``conformal``     rolling split / weighted / adaptive conformal after a 3x variance shift (n = 4000, shift at 2000)
 ``tails``         error of the 0.5% and 0.1% quantile of EVT, the Gaussian and the empirical quantile (30 seeds, n = 1000, 2500, 8000)
 ``portfolio``     point forecast vs distribution in the Gaussian, mild-skew and severe-skew worlds (n = 1000 and 6000, 12 replications)
@@ -68,7 +69,21 @@ def uncertainty():
         X, y = world(n, 1)
         for name, factory in (("neural", lambda: nn.ProbabilisticNN(epochs=80, seed=3, hidden=(24, 24))), ("trees", lambda: dn.DistributionalBoosting("normal", n_estimators=100, max_depth=3, seed=3))):
             d = en.decompose_uncertainty(en.bootstrap_ensemble(factory, X, y, xs[:, None], n_members=6, seed=2))
-            out[f"{name}_n{n}"] = {"aleatoric_inside": float(d["aleatoric"][:40].mean()), "true_noise_inside": float(((0.15 + 0.25 * (xs[:40] > 0)) ** 2).mean()), "epistemic_inside": float(d["epistemic"][:40].mean()), "epistemic_outside": float(d["epistemic"][40:].mean())}
+            out[f"{name}_n{n}"] = {"aleatoric_inside": float(d["aleatoric"][:40].mean()), "true_noise_inside": float(((0.15 + 0.25 * (xs[:40] > 0)) ** 2).mean()), "epistemic_inside": float(d["epistemic"][:40].mean()), "epistemic_outside": float(d["epistemic"][40:].mean()), "epistemic_unbiased_inside": float(d["epistemic_unbiased"][:40].mean()), "epistemic_unbiased_outside": float(d["epistemic_unbiased"][40:].mean())}
+    return out
+
+
+def crps_grid():
+    """Error of the level-grid CRPS approximation (``scoring.crps_quantiles``) against the exact CRPS of N(0, 1) forecasts of N(0, 1) outcomes (200000 draws, seed 0): the sign depends on the grid."""
+    from scipy import stats
+    y = np.random.default_rng(0).standard_normal(200000)
+    exact = float(sc.crps_normal(y, 0.0, 1.0).mean())
+    grids = {"5": np.array([0.05, 0.25, 0.5, 0.75, 0.95]), "7": np.array([0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95]), "9": np.linspace(0.1, 0.9, 9), "19": np.linspace(0.05, 0.95, 19), "39": np.linspace(0.025, 0.975, 39),
+             "99": (np.arange(99) + 0.5) / 99, "199": np.linspace(0.005, 0.995, 199)}
+    out = {"exact": exact}
+    for k, lv in grids.items():
+        a = float(sc.crps_quantiles(lv, np.tile(stats.norm.ppf(lv), (len(y), 1)), y).mean())
+        out[k] = {"approx": a, "relative_error_percent": 100.0 * (a - exact) / exact}
     return out
 
 
@@ -79,6 +94,33 @@ def conformal():
     for m, kw in (("split", {}), ("weighted", {"decay": 0.99}), ("aci", {"gamma": 0.005})):
         r = cf.online_conformal(y, np.zeros(4000), 0.1, m, window=500, **kw)
         out[m] = {"coverage": r["coverage"], "miss_first_50_after_shift": float(np.nanmean(r["miss"][2000:2050])), "miss_first_200_after_shift": float(np.nanmean(r["miss"][2000:2200])), "miss_last_1000": float(np.nanmean(r["miss"][3000:])), **({"aci_bound": r["aci_bound"], "aci_gap": r["aci_gap"]} if m == "aci" else {})}
+    return out
+
+
+def conformal_shift_seeds():
+    """The first-50-day miss rate after a 3x variance shift, averaged over 30 seeds (the single-seed `conformal` study above is one path)."""
+    res = {"split": [], "weighted": [], "aci": []}
+    for sd in range(30):
+        y = np.where(np.arange(4000) < 2000, 1.0, 3.0) * np.random.default_rng(1000 + sd).standard_normal(4000)
+        for m, kw in (("split", {}), ("weighted", {"decay": 0.99}), ("aci", {"gamma": 0.005})):
+            r = cf.online_conformal(y, np.zeros(4000), 0.1, m, window=500, **kw)
+            res[m].append((float(np.nanmean(r["miss"][2000:2050])), float(np.nanmean(r["miss"][2000:2200]))))
+    return {m: {"first50_mean": float(np.mean([a for a, _ in v])), "first50_sd": float(np.std([a for a, _ in v])), "first200_mean": float(np.mean([b for _, b in v])), "n_seeds": 30} for m, v in res.items()}
+
+
+def mz_size():
+    """Rejection rate of the TRUE hypothesis (a, b) = (0, 1) by the Mincer-Zarnowitz Wald test under 5-step overlapping targets, nominal 5%: naive variance and Newey-West lags 4 and 8; 1000 replications."""
+    out = {}
+    for n in (800, 2500):
+        rng = np.random.default_rng(19)
+        rej = {0: 0, 4: 0, 8: 0}
+        reps = 1000
+        for _ in range(reps):
+            f = np.convolve(rng.standard_normal(n + 4), np.ones(5), "valid")[:n]
+            y = f + np.convolve(rng.standard_normal(n + 4), np.ones(5), "valid")[:n]
+            for lag in rej:
+                rej[lag] += sc.mincer_zarnowitz(y, f, lag)["p_value"] < 0.05
+        out[f"n{n}"] = {"reps": reps, **{f"lag{k}": v / reps for k, v in rej.items()}}
     return out
 
 
@@ -129,7 +171,7 @@ def historical():
     return out
 
 
-STUDIES = {"propriety": propriety, "worlds": worlds, "pooling": pooling, "uncertainty": uncertainty, "conformal": conformal, "tails": tails, "portfolio": portfolio, "garch": garch, "historical": historical}
+STUDIES = {"propriety": propriety, "worlds": worlds, "pooling": pooling, "uncertainty": uncertainty, "conformal": conformal, "conformal_shift_seeds": conformal_shift_seeds, "crps_grid": crps_grid, "mz_size": mz_size, "tails": tails, "portfolio": portfolio, "garch": garch, "historical": historical}
 
 
 def main():

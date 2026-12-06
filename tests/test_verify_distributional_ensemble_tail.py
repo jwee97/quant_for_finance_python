@@ -125,9 +125,6 @@ def test_optimise_weights_finds_the_better_member_and_is_on_the_simplex():
 
 
 # ------------------------------------------------------------------------------------------------------------ uncertainty decomposition
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): ensemble.decompose_uncertainty is documented as the law of total variance (aleatoric + epistemic = variance of the pooled ensemble) but the epistemic term uses ddof=1, "
-                   "so total = mean(var_k) + M/(M-1) var_pop(mean_k) exceeds the variance of the equally weighted linear pool of the same members (here 3.45 vs 3.00 for M=5). "
-                   "The unbiased variant is a defensible estimator of the spread of a bootstrap ensemble, but the 'total' is then not the predictive variance of the pool and the docstring ('population variance ... with ddof=1') is self-contradictory.")
 def test_decompose_uncertainty_total_equals_pool_variance_law_of_total_variance():
     """The docstring says 'the law of total variance': then aleatoric + epistemic must equal the variance of the equally weighted linear pool of the members."""
     rng = np.random.default_rng(8)
@@ -141,13 +138,14 @@ def test_decompose_uncertainty_total_equals_pool_variance_law_of_total_variance(
     assert np.allclose(d["total"], pool.std() ** 2, rtol=1e-9)
 
 
-def test_decompose_uncertainty_total_is_ensemble_variance_with_ddof_one_is_documented_only_in_passing():
+def test_decompose_uncertainty_epistemic_is_the_population_variance_and_the_unbiased_one_is_separate():
     rng = np.random.default_rng(8)
     M = 3
     mus = rng.standard_normal((M, 4))
     members = [Normal(mus[k], np.ones(4)) for k in range(M)]
     d = en.decompose_uncertainty(members)
-    assert np.allclose(d["epistemic"], mus.var(0, ddof=1))            # what the code does (unbiased estimator of the member-mean variance)
+    assert np.allclose(d["epistemic"], mus.var(0, ddof=0))            # exact law of total variance for the pool (this test used to pin ddof=1, the defect fixed in the decomposition)
+    assert np.allclose(d["epistemic_unbiased"], mus.var(0, ddof=1)) and np.allclose(d["total_unbiased"], d["aleatoric"] + d["epistemic_unbiased"])
 
 
 def test_bayes_decomposition_equals_ensemble_decomposition_of_posterior_draws():
