@@ -27,7 +27,7 @@ def _forecast_arrays(res, m, k):
     return np.concatenate(out)
 
 
-@pytest.mark.parametrize("model", [pytest.param(m, marks=pytest.mark.xfail(strict=True, reason="walk_forward crashes on the rewritten series: PIT of the KDE mixture is 1.0000000000000002 (see test_mixture_cdf_never_exceeds_one)")) if m == "cde_kde" else m for m in ALL])
+@pytest.mark.parametrize("model", ALL)
 def test_every_model_family_is_bit_identical_when_the_future_is_rewritten(model):
     r = _series()
     base = pl.walk_forward(r, models=(model,), keep_forecasts=True, seed=3, **KW)
@@ -135,7 +135,7 @@ def test_audit_passes_for_clean_pipeline_on_every_cut_position():
 def test_audit_sensitivity_to_a_label_that_ends_one_day_late(monkeypatch):
     """A label leak: targets y[s] built from r[s+2 .. s+h+1] (one day later than claimed). The pipeline's row selection then trains on labels that end at first + 1.
     The audit rewrites the future after the cut origin; the leak influences only the fit made AT a block start whose first origin equals the cut origin. Count how many cuts
-    the audit catches: it should catch it for a cut that falls on a block start; for the others the audit reports 'passed' (a false negative)."""
+    the audit catches: it caught it only for a cut on a block start (false negatives elsewhere, fixed: the audit now also rewrites after the block's first origin)."""
     r = _series(900, seed=9)
     real_t = pl.targets
 
@@ -155,7 +155,7 @@ def test_audit_sensitivity_to_a_label_that_ends_one_day_late(monkeypatch):
     caught_mid = [pl.audit(r, cut=int(c), **kw)["passed"] is False for c in mid]
     print("label-leak caught at block-start cuts:", caught_on_start, "mid-block cuts:", caught_mid)
     assert all(caught_on_start)
-    assert not any(caught_mid)              # documents the audit's blind spot: it cannot see a label leak unless the cut sits on a refit origin
+    assert all(caught_mid)                  # was `not any(...)`, which pinned the audit's blind spot (a label leak was invisible unless the cut sat on a refit origin); the audit now also rewrites after the first origin of the cut's refit block
 
 
 @pytest.mark.parametrize("model", ["mdn", "pnn_t", "dboost_t", "cde_kde", "quantile_gbm"])
@@ -188,9 +188,6 @@ def test_dm_p_values_are_not_multiplicity_adjusted_and_labelled_so_in_the_docs()
     assert "unadjusted" in doc and "No claim of an edge" in doc or "no claim of an edge" in doc.lower()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, robustness): MixtureNormal.cdf / scoring.pit_mixture_normal sum w_k Phi(.) without clipping: with 60 components the sum is 1.0000000000000002 for an outcome far in the upper tail "
-                   "(266 of 2000 random mixtures). pit_histogram then raises 'PIT values must lie in [0, 1]', so pipeline.walk_forward with the conditional-KDE model ABORTS (verified: seed 3, series rewritten "
-                   "after an origin, 10x noise) instead of scoring; through the API this is a 400 on a legitimate series. A clip to [0, 1] in pit_mixture_normal fixes it.")
 def test_mixture_cdf_never_exceeds_one():
     from src.distributional.predictive import MixtureNormal
 

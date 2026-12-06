@@ -96,12 +96,13 @@ def test_the_decomposition_is_the_law_of_total_variance_exactly():
     rng = np.random.default_rng(5)
     means, var = rng.standard_normal((5, 7)), rng.uniform(0.5, 2.0, (5, 7))
     d = en.decompose_uncertainty([(means[i], var[i]) for i in range(5)])
-    assert np.allclose(d["aleatoric"], var.mean(axis=0)) and np.allclose(d["epistemic"], means.var(axis=0, ddof=1)) and np.allclose(d["total"], d["aleatoric"] + d["epistemic"])
+    assert np.allclose(d["aleatoric"], var.mean(axis=0)) and np.allclose(d["epistemic"], means.var(axis=0)) and np.allclose(d["epistemic_unbiased"], means.var(axis=0, ddof=1))
+    assert np.allclose(d["total"], d["aleatoric"] + d["epistemic"]) and np.allclose(d["total_unbiased"], d["aleatoric"] + d["epistemic_unbiased"])
     assert np.allclose(d["epistemic_share"], d["epistemic"] / d["total"])
     # an equal-weight mixture of the members has exactly this variance (population version of the same identity)
     mix = MixtureNormal(np.full((7, 5), 0.2), means.T, np.sqrt(var).T)
     pop = en.decompose_uncertainty([(means[i], var[i]) for i in range(5)])
-    assert np.allclose(mix.std() ** 2, pop["aleatoric"] + means.var(axis=0, ddof=0))
+    assert np.allclose(mix.std() ** 2, pop["total"])                                                              # exact: the variance of the equal-weight pool
 
 
 def _noise_world(n, seed, lo=-2.0, hi=2.0):
@@ -152,7 +153,7 @@ def test_the_bootstrap_ensemble_matches_the_analytic_bayesian_epistemic_variance
             return Normal(np.column_stack([np.ones(len(Xn)), Xn]) @ self.b, np.ones(len(Xn)))
 
     d = en.decompose_uncertainty(en.bootstrap_ensemble(OLS, X, y, xs, n_members=30, seed=7))
-    assert np.allclose(d["epistemic"], exact, rtol=0.6)                                                         # 30 members: a variance estimate with ~26% relative standard error
+    assert np.allclose(d["epistemic_unbiased"], exact, rtol=0.6)                                              # the unbiased estimator is the one that estimates the posterior variance                                                         # 30 members: a variance estimate with ~26% relative standard error
     assert d["epistemic"][2] > 5 * d["epistemic"][0]
 
 

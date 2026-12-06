@@ -255,29 +255,35 @@ def walk_forward(returns, horizon: int = 5, models=("constant_normal", "vol_scal
 
 
 def audit(returns, cut: int, models=("constant_normal", "vol_scaled_normal", "linear_qr", "dboost_normal", "bayes_linear"), seed: int = 0, **kw) -> dict:
-    """Point-in-time audit: run ``walk_forward``, move the cut back to the last ORIGIN at or before ``cut`` (so that an origin sits exactly on the cut and a feature that reads even one day ahead is exposed),
-    rewrite every return after it with independent noise ten times the scale, run again, and require identical forecast summaries (mean, std, 5% and 95% quantiles) at every origin up to the cut: a
-    forecast issued on day ``t`` may depend on nothing after ``t``. Reports the number of origins compared and the largest difference."""
+    """Point-in-time audit: run ``walk_forward``; then, for each of TWO cuts, rewrite every return after the cut with independent noise ten times the scale, run again, and require identical forecast summaries
+    (mean, std, 5% and 95% quantiles) at every origin up to the cut: a forecast issued on day ``t`` may depend on nothing after ``t``. The cuts are (1) the last ORIGIN at or before ``cut`` (so that an origin
+    sits exactly on the cut and a feature that reads even one day ahead is exposed) and (2) the first origin of the refit block that contains it, because a model fitted at a block's first origin ``t0`` is used by
+    every origin of the block and a training label that ended one day late (``t0 + 1``) shows up only if the rewrite starts exactly at ``t0``. Reports the number of origins compared and the largest difference."""
     r = sc.as_vector(returns, "returns", min_len=500)
     if not (isinstance(cut, int) and 300 < cut < len(r) - 40):
         raise ValueError("cut must be a whole number inside the series, leaving room on both sides")
     a = walk_forward(r, models=models, seed=seed, **kw)
-    on_grid = [o for o in a["origins"] if o <= cut]
+    origins = list(a["origins"])
+    on_grid = [i for i, o in enumerate(origins) if o <= cut]
     if not on_grid:
         raise ValueError("no forecast origin falls before the cut: move the cut later or shorten min_train")
-    cut_eff = int(on_grid[-1])
-    r2 = r.copy()
-    r2[cut_eff + 1:] = np.random.default_rng(seed + 99).standard_normal(len(r) - cut_eff - 1) * (10.0 * r.std())
-    b = walk_forward(r2, models=models, seed=seed, **kw)
-    sa, sb = dict(a["summaries"]), dict(b["summaries"])
-    compared, worst = 0, 0.0
-    for t in sa:
-        if t <= cut_eff and t in sb:
-            compared += 1
-            for m in sa[t]:
-                worst = max(worst, float(np.max(np.abs(np.array(sa[t][m]) - np.array(sb[t][m])))))
-    return {"cut": cut, "cut_effective": cut_eff, "origins_compared": compared, "max_abs_difference": worst, "passed": bool(compared > 0 and worst == 0.0), "models": list(models),
-            "note": "every return after the cut was replaced by noise ten times as large; forecasts issued at origins up to the cut must not move (their targets, which end after the cut, are not compared)"}
+    i_cut = on_grid[-1]
+    refit = int(kw.get("refit_every", 20))
+    cut_points = sorted({int(origins[i_cut]), int(origins[(i_cut // refit) * refit])})
+    sa = dict(a["summaries"])
+    compared_total, worst = 0, 0.0
+    for c in cut_points:
+        r2 = r.copy()
+        r2[c + 1:] = np.random.default_rng(seed + 99).standard_normal(len(r) - c - 1) * (10.0 * r.std())
+        b = walk_forward(r2, models=models, seed=seed, **kw)
+        sb = dict(b["summaries"])
+        for t in sa:
+            if t <= c and t in sb:
+                compared_total += 1
+                for m in sa[t]:
+                    worst = max(worst, float(np.max(np.abs(np.array(sa[t][m]) - np.array(sb[t][m])))))
+    return {"cut": cut, "cut_effective": cut_points[-1], "cuts_checked": cut_points, "origins_compared": compared_total, "max_abs_difference": worst, "passed": bool(compared_total > 0 and worst == 0.0), "models": list(models),
+            "note": "everything after each cut was replaced by noise ten times as large; forecasts issued at origins up to the cut must not move (their targets, which end after the cut, are not compared)"}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------------------------ cross-sectional evaluation on a simulated world

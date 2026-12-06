@@ -11,7 +11,7 @@ Time series are not exchangeable, so the guarantee does not hold and the module 
 ``method='weighted'``                    the same with weights ``rho^age`` (non-exchangeable conformal prediction, Barber, Candes, Ramdas and Tibshirani 2023: its coverage gap is bounded by the total variation between
                                          recent and old scores' distributions, which is not known; the decay trades bias against variance).
 ``method='aci'``                         adaptive conformal inference (Gibbs and Candes 2021): ``alpha_{t+1} = alpha_t + gamma (alpha - err_t)``. For ANY sequence of outcomes the long-run average error obeys
-                                         ``|mean(err) - alpha| <= (max(alpha_1, 1 - alpha_1) + gamma) / (gamma T)`` (the proposition number is not verified; the bound is checked numerically here) provided the interval is the whole line when ``alpha_t <= 0`` and empty when
+                                         ``|mean(err) - alpha| <= (max(alpha_1, 1 - alpha_1) + gamma) / (gamma T)`` (Proposition 4.1, verified in the paper's text on arXiv; for a delay above one the bound below is our own extension) provided the interval is the whole line when ``alpha_t <= 0`` and empty when
                                          ``alpha_t >= 1``, as implemented here. That is a guarantee about the AVERAGE over time: coverage during a particular regime, or conditional on the features, is not guaranteed
                                          and the tests show it failing for a stretch after a shift. The bound is checked numerically on adversarial sequences.
 
@@ -123,12 +123,13 @@ def online_conformal(y, mid=None, alpha: float = 0.1, method: str = "split", sco
             w = decay ** np.arange(len(hist) - 1, -1, -1)
             q = conformal_quantile(hist, alpha, w)
         else:
+            j = t - delay                                                                      # the newest row whose outcome is known at this origin: a multi-step forecast must not learn from a younger one
+            if j >= 0 and not np.isnan(err[j]):
+                a_t = a_t + gamma * (alpha - err[j])
             a_path[t] = a_t
             q = float("inf") if a_t <= 0 else (float("-inf") if a_t >= 1 else conformal_quantile(hist, a_t))
         L[t], H[t] = _interval(score, q, mid[t], scale[t], lo[t], hi[t])
         err[t] = float(not (L[t] <= y[t] <= H[t]))
-        if method == "aci":
-            a_t = a_t + gamma * (alpha - err[t])
     ok = ~np.isnan(err)
     T = int(ok.sum())
     out = {"method": method, "score": score, "alpha": alpha, "n": T, "lower": L, "upper": H, "miss": err, "alpha_path": a_path}
@@ -138,11 +139,12 @@ def online_conformal(y, mid=None, alpha: float = 0.1, method: str = "split", sco
         out.update({"coverage": k / T, "coverage_interval": list(sc.wilson(k, T)), "mean_width": float((H - L)[fin].mean()) if fin.any() else float("nan"), "n_infinite": int((ok & np.isposinf(H - L)).sum()),
                     "n_empty": int((ok & (H < L)).sum())})
     if method == "aci" and T:
-        bound = (max(a1, 1.0 - a1) + gamma) / (gamma * T)
+        bound = (max(a1, 1.0 - a1) + gamma) / (gamma * T) if delay == 1 else ((max(a1, 1.0 - a1) + (delay + 1) * gamma) / gamma + delay) / T
         out["aci_bound"] = float(bound)
         out["aci_gap"] = float(abs(err[ok].mean() - alpha))
         out["aci_bound_met"] = bool(out["aci_gap"] <= bound + 1e-12)
-        out["guarantee"] = f"the long-run average miscoverage is within {bound:.4f} of alpha for any sequence of outcomes; it says nothing about coverage in a given regime or given the features"
+        out["guarantee"] = (f"the long-run average miscoverage is within {bound:.4f} of alpha for any sequence of outcomes; it says nothing about coverage in a given regime or given the features"
+                            + ("" if delay == 1 else f" (delay {delay}: the bound is our own extension of the paper's, which assumes the outcome is known before the next forecast)"))
     elif method == "weighted":
         out["guarantee"] = "none for a time series; the decay trades bias against variance and the coverage gap depends on how fast the score distribution moves"
     else:

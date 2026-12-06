@@ -93,7 +93,7 @@ class _PooledCDF(Predictive):
         return len(self.preds[0])
 
     def cdf(self, y):
-        return sum(wk * p.cdf(y) for wk, p in zip(self.w, self.preds))
+        return np.clip(sum(wk * p.cdf(y) for wk, p in zip(self.w, self.preds)), 0.0, 1.0)
 
     def logpdf(self, y):
         from scipy.special import logsumexp
@@ -245,16 +245,20 @@ def pooling_experiment(n: int = 6000, seed: int = 0) -> dict:
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------------------------ uncertainty decomposition
 def decompose_uncertainty(members) -> dict:
-    """Law of total variance over an ensemble of ``Predictive`` objects (or of ``(mean, variance)`` arrays): ``aleatoric = mean_k var_k``, ``epistemic = var_k(mean_k)`` (population variance over members with ``ddof=1``),
-    ``total = aleatoric + epistemic`` and the epistemic share."""
+    """Law of total variance over ``M`` ensemble members (``Predictive`` objects, or ``(mean, variance)`` arrays), EXACT for the equally weighted LINEAR POOL of the members:
+    ``Var(pool) = mean_k var_k + (1/M) sum_k (m_k - mean m)^2``, returned as ``total = aleatoric + epistemic`` with ``aleatoric = mean_k var_k`` and ``epistemic`` the POPULATION variance of the member means
+    (``ddof = 0``). ``epistemic_unbiased`` is the same with ``ddof = 1`` (larger by ``M / (M - 1)``): the right estimator when the members are ``M`` random draws of a predictor whose variance is wanted
+    (bootstrap or Bayesian comparisons); then ``total_unbiased = aleatoric + epistemic_unbiased`` is NOT the variance of the pool. ``epistemic_share = epistemic / total``."""
     if not isinstance(members, (list, tuple)) or len(members) < 2:
         raise ValueError("an ensemble needs at least two members")
     means = np.array([m.mean() if isinstance(m, Predictive) else np.asarray(m[0], dtype=float) for m in members])
     var = np.array([m.std() ** 2 if isinstance(m, Predictive) else np.asarray(m[1], dtype=float) for m in members])
     if means.shape != var.shape or not (np.isfinite(means).all() and np.isfinite(var).all()) or np.any(var < 0):
         raise ValueError("members must give finite means and non-negative variances for the same rows")
-    ale, epi = var.mean(axis=0), means.var(axis=0, ddof=1)
-    return {"aleatoric": ale, "epistemic": epi, "total": ale + epi, "epistemic_share": epi / np.maximum(ale + epi, 1e-300), "mean": means.mean(axis=0), "n_members": len(members)}
+    ale, epi, epi_u = var.mean(axis=0), means.var(axis=0, ddof=0), means.var(axis=0, ddof=1)
+    total = ale + epi
+    return {"aleatoric": ale, "epistemic": epi, "epistemic_unbiased": epi_u, "total": total, "total_unbiased": ale + epi_u, "epistemic_share": epi / np.maximum(total, 1e-300), "mean": means.mean(axis=0),
+            "n_members": len(members)}
 
 
 def bootstrap_ensemble(factory, X, y, X_pred, n_members: int = 8, seed: int = 0, block: int = 1) -> list:
