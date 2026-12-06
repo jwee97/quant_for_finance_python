@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from scipy import optimize, stats
+from scipy import integrate, optimize, stats
 
 from .measures import SystemicError
 
@@ -91,20 +91,27 @@ def reverse_stress_quadratic(cov, delta, gamma, loss: float, bounds=None, n_star
             den = 1.0 - mu * h
             return float(np.sum(mu * gt ** 2 / den + 0.5 * h * mu ** 2 * gt ** 2 / den ** 2)) + L
 
-        poles = np.sort(1.0 / h[np.abs(h) > 1e-14]) if np.any(np.abs(h) > 1e-14) else np.array([])
-        scale = max(1.0, float(np.abs(poles).max()) if len(poles) else 1.0, L / max(np.linalg.norm(g), 1e-12))
-        edges = np.concatenate([[-1e4 * scale], poles, [1e4 * scale]])
+        hmax = float(np.abs(h).max())
+        poles = np.sort(1.0 / h[np.abs(h) > 1e-14 * max(hmax, 1e-300)]) if hmax > 0 else np.array([])
+        unit = 1.0 / hmax if hmax > 0 else max(L / max(np.linalg.norm(g), 1e-300), 1.0)                 # the natural scale of the multiplier
+        tau = np.sinh(np.linspace(math.asinh(1e-9), math.asinh(1e9), 6001))
+        pieces = []                                                                                    # (grid, is it free of poles inside?) one grid per interval between poles
+        if len(poles) == 0:
+            pieces.append(np.concatenate([-unit * tau[::-1], [0.0], unit * tau]))
+        else:
+            pieces.append(poles[0] - unit * tau[::-1])
+            for a_, b_ in zip(poles[:-1], poles[1:]):
+                pieces.append(0.5 * (a_ + b_) + 0.5 * (b_ - a_) * np.tanh(np.linspace(-9.0, 9.0, 3001)))
+            pieces.append(poles[-1] + unit * tau)
         cands = []
-        for a, b in zip(edges[:-1], edges[1:]):
-            if b - a < 1e-12:
-                continue
-            lo, hi = a + 1e-9 * (b - a), b - 1e-9 * (b - a)
-            grid = np.linspace(lo, hi, 4001)
-            den = 1.0 - grid[:, None] * h[None, :]
-            vals = (grid[:, None] * gt[None, :] ** 2 / den + 0.5 * h[None, :] * grid[:, None] ** 2 * gt[None, :] ** 2 / den ** 2).sum(axis=1) + L
-            for i in np.where(np.sign(vals[:-1]) * np.sign(vals[1:]) < 0)[0]:
+        for grid in pieces:
+            with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                den = 1.0 - grid[:, None] * h[None, :]
+                vals = (grid[:, None] * gt[None, :] ** 2 / den + 0.5 * h[None, :] * grid[:, None] ** 2 * gt[None, :] ** 2 / den ** 2).sum(axis=1) + L
+            ok = np.isfinite(vals)
+            for i in np.where(ok[:-1] & ok[1:] & (np.sign(vals[:-1]) * np.sign(vals[1:]) < 0))[0]:
                 try:
-                    cands.append(optimize.brentq(f, grid[i], grid[i + 1], xtol=1e-14, rtol=1e-13))
+                    cands.append(optimize.brentq(f, grid[i], grid[i + 1], xtol=1e-300, rtol=1e-14, maxiter=500))
                 except ValueError:
                     pass
         sols = []
@@ -200,18 +207,18 @@ def forbes_rigobon_adjust(rho_conditional: float, variance_ratio: float) -> floa
 
 def copula_joint_tail(rho: float, nu: float, qs=(0.05, 0.01, 0.001)) -> dict:
     """``P(U <= q, V <= q)`` under the Gaussian copula and the Student t copula (degrees of freedom ``nu``) with the same correlation ``rho``, their ratio, and the t copula's lower tail dependence
-    coefficient (the Gaussian's is 0). Independence gives ``q^2``. Both are CDFs of ``scipy.stats``."""
+    coefficient (the Gaussian's is 0). Independence gives ``q^2``. Computed by one-dimensional quadrature of the conditional distribution."""
     if not -1 < rho < 1 or not nu > 2 or nu > 1000:
         raise SystemicError("rho must be in (-1, 1) and nu in (2, 1000]")
-    cov = [[1.0, rho], [rho, 1.0]]
-    mv = stats.multivariate_normal(mean=[0, 0], cov=cov)
-    mt = stats.multivariate_t(loc=[0, 0], shape=cov, df=nu)
     rows = []
     for q in qs:
         if not 0 < q < 0.5:
             raise SystemicError("each q must be in (0, 0.5)")
         zg, zt = float(stats.norm.ppf(q)), float(stats.t.ppf(q, nu))
-        pg, pt = float(mv.cdf([zg, zg])), float(mt.cdf([zt, zt]))
+        # P(U <= q, V <= q) = integral over x below the quantile of f(x) P(V <= quantile | X = x): one-dimensional and accurate in the far tail (scipy's multivariate CDF routines lose absolute accuracy there)
+        s1 = math.sqrt(1 - rho * rho)
+        pg = integrate.quad(lambda x: stats.norm.pdf(x) * stats.norm.cdf((zg - rho * x) / s1), -np.inf, zg, epsabs=0, epsrel=1e-10, limit=400)[0]
+        pt = integrate.quad(lambda x: stats.t.pdf(x, nu) * stats.t.cdf((zt - rho * x) / math.sqrt((nu + x * x) * (1 - rho * rho) / (nu + 1)), nu + 1), -np.inf, zt, epsabs=0, epsrel=1e-10, limit=400)[0]
         rows.append({"q": q, "gaussian": pg, "student": pt, "ratio": pt / pg if pg > 0 else float("inf"), "independent": q * q, "gaussian_conditional": pg / q, "student_conditional": pt / q})
     lam = float(2 * stats.t.cdf(-math.sqrt((nu + 1) * (1 - rho) / (1 + rho)), nu + 1))
     return {"rho": rho, "nu": nu, "rows": rows, "student_lower_tail_dependence": lam, "gaussian_lower_tail_dependence": 0.0}
