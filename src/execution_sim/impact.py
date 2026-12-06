@@ -175,11 +175,17 @@ def ow_optimal(X: float, T: float, n: int, q: float, rho: float) -> dict:
     if X <= 0 or T <= 0 or n < 1 or q <= 0 or rho < 0:
         raise ValueError("X, T, q > 0, n >= 1, rho >= 0")
     t = np.linspace(0.0, T, n + 1)
+    cont_block = X / (rho * T + 2.0)
+    if rho * T < 1e-6:                                                  # no resilience: E is all ones (singular) and EVERY split of X costs X^2 / (2q); the program is the continuous one, a half at each end
+        x = np.zeros(n + 1)
+        x[0] += X / 2.0
+        x[-1] += X / 2.0
+        return {"times": t, "shares": x, "cost": X ** 2 / (2.0 * q), "ones_Einv_ones": 1.0, "closed_form_S": 1.0, "degenerate": "rho = 0: every split of X has the same cost; the continuous-time program is returned",
+                "continuous": {"initial_block": cont_block, "final_block": cont_block, "rate": rho * X / (rho * T + 2.0), "cost": X ** 2 / (q * (rho * T + 2.0))}}
     E = np.exp(-rho * np.abs(t[:, None] - t[None, :]))
     w = np.linalg.solve(E, np.ones(n + 1))
     S = float(w.sum())
     x = X * w / S
-    cont_block = X / (rho * T + 2.0)
     return {"times": t, "shares": x, "cost": X ** 2 / (2.0 * q * S), "ones_Einv_ones": S, "closed_form_S": 1.0 + n * np.tanh(rho * T / (2.0 * n)),
             "continuous": {"initial_block": cont_block, "final_block": cont_block, "rate": rho * X / (rho * T + 2.0), "cost": X ** 2 / (q * (rho * T + 2.0))}}
 

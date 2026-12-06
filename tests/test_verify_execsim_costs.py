@@ -337,10 +337,6 @@ def test_settlement_dates_by_calendar_arithmetic():
             st.settlement_date("2024-06-03", bad)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT ST1 (low-medium; limitation only partly disclosed): settlement uses the NYSE-style TRADING calendar, but NSCC/DTC provide no settlement on Columbus Day and Veterans Day "
-                   "(federal bank holidays on which the equity market is OPEN; DTCC important notices for 2025-10-13 and 2025-11-11 say so, found by search). A US equity trade on Friday 2024-10-11 at T+1 "
-                   "therefore settles on Tuesday 2024-10-15 (Columbus Day Monday 14th is skipped), but the module returns Monday 2024-10-14. The docs list only one-off closures as missing; these are recurring and "
-                   "systematic. (The rollover rule was inferred from 'no settlement services that day'; the exact notice for the rollover was not read.)")
 @pytest.mark.parametrize("trade,expected", [("2024-10-11", "2024-10-15"), ("2024-11-08", "2024-11-12")])
 def test_us_equity_settlement_skips_bank_holidays_when_the_market_is_open(trade, expected):
     assert str(st.settlement_date(trade, 1, "US").date()) == expected

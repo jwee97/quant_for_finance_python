@@ -3,6 +3,10 @@
 A trade made on date ``T`` settles ``n`` business days later (``T+n``) on the settlement calendar of its market; until then the cash (or the securities) is in transit. The platform's ledger books cash on
 the TRADE date; this module is the report of what was still unsettled on any date, and the buying power of a CASH account that may spend only settled money.
 
+* **The settlement calendar is not the trading calendar.** ``"US"`` here is the US EQUITY SETTLEMENT calendar: the NYSE-style trading holidays PLUS Columbus Day (second Monday of October) and Veterans Day
+  (11 November), on which the equity market is open but NSCC and DTC are open WITHOUT providing settlement services (VERIFIED in DTCC's published holiday schedules and important notices of 2016, 2020, 2023 and
+  2025 found by search; the rule for earlier years and the observance of Veterans Day when it falls on a weekend are NOT verified: a Sunday date is taken on the Monday and a Saturday one is ignored, the
+  Federal Reserve convention). So a trade on Friday 2024-10-11 at T+1 settles on Tuesday 2024-10-15. ``"US_TRADING"`` is the trading calendar. Other names are the platform's calendars.
 * :func:`settlement_date`: ``add_business_days`` on the calendar (``src/instruments/calendars.py``): a Friday trade at ``T+1`` settles on Monday, a trade before a holiday skips it.
 * :data:`CYCLES`: effective-dated cycles. VERIFIED by search against SEC sources: US equities moved from T+3 to T+2 for trades on or after 2017-09-05 and to T+1 from 2024-05-28 (Rule 15c6-1). The earlier T+3
   start year is not used (sources disagree). The other entries are ILLUSTRATIVE conventions to be replaced by the venue's rule: US Treasuries T+1, FX spot T+2, futures and crypto T+0 (daily variation margin
@@ -15,11 +19,13 @@ the TRADE date; this module is the report of what was still unsettled on any dat
 
 from __future__ import annotations
 
+import datetime as dt
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import pandas as pd
 
-from ..instruments.calendars import get_calendar
+from ..instruments.calendars import TradingCalendar, get_calendar, nth_weekday
 
 # asset class -> ((effective from, business days), ...) ascending
 CYCLES: dict[str, tuple] = {
@@ -31,6 +37,29 @@ CYCLES: dict[str, tuple] = {
 }
 SOURCES = {"us_equity": "verified (SEC Rule 15c6-1 amendments: T+2 from 2017-09-05, T+1 from 2024-05-28); the T+3 era start is not used",
            "us_treasury": "illustrative", "fx_spot": "illustrative (USD/CAD and some pairs settle T+1)", "futures": "illustrative (margin is settled daily)", "crypto": "illustrative (on-chain or exchange-internal settlement)"}
+
+
+@lru_cache(maxsize=None)
+def _us_settlement_calendar() -> TradingCalendar:
+    base = get_calendar("US")
+    extra: set[dt.date] = set()
+    for year in range(1990, 2101):
+        extra.add(nth_weekday(year, 10, 0, 2))                                     # Columbus Day
+        v = dt.date(year, 11, 11)                                                  # Veterans Day: Sunday -> Monday; Saturday: no closure (Federal Reserve convention, not verified)
+        if v.weekday() < 5:
+            extra.add(v)
+        elif v.weekday() == 6:
+            extra.add(v + dt.timedelta(days=1))
+    return TradingCalendar(name="US", extra_holidays=frozenset(extra), session=base.session)
+
+
+def settlement_calendar(name: str = "US") -> TradingCalendar:
+    """The calendar a settlement date is counted on (see the module docstring): ``US`` is the equity settlement calendar, ``US_TRADING`` the trading one, anything else a platform calendar."""
+    if name == "US":
+        return _us_settlement_calendar()
+    if name == "US_TRADING":
+        return get_calendar("US")
+    return get_calendar(name)
 
 
 def settlement_lag(asset_class: str, trade_date) -> int:
@@ -49,7 +78,7 @@ def settlement_date(trade_date, lag: int, calendar: str = "US") -> pd.Timestamp:
     """``trade_date`` plus ``lag`` business days on ``calendar`` (a trade date that is not a business day settles from the next business day)."""
     if not isinstance(lag, int) or isinstance(lag, bool) or lag < 0:
         raise ValueError("lag must be a non-negative integer")
-    cal = get_calendar(calendar)
+    cal = settlement_calendar(calendar)
     d = cal.next_business_day(pd.Timestamp(trade_date).normalize(), include_self=True)
     return cal.add_business_days(d, lag) if lag else d
 

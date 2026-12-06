@@ -314,3 +314,54 @@ def test_nothing_after_a_time_changes_what_the_simulation_and_the_strategy_saw_u
     c, sc = run(lambda s: None)
     assert a == b == c
     assert sa.orders and sb.orders and not sc.orders                                          # the futures differ (our orders), the past does not
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- clock and self-trade prevention
+def test_the_clock_never_runs_backwards_and_events_due_now_are_still_processed():
+    sim = make_sim(Latency())
+    o = sim.submit(BID, 5, "market")                                                    # zero latency: it arrives at the current time
+    sim.run_until(0.0)
+    assert o.state == "filled" and sim.t == 0.0
+    sim.run_until(10.0)
+    sim.run_until(5.0)
+    assert sim.t == 10.0
+    with pytest.raises(BookError):
+        sim.run_until(float("nan"))
+
+
+def own_book(mode):
+    sim = ExecutionSimulator(ZIParams(), Latency(), flow=False, self_trade=mode)
+    sim.book.add_limit(ASK, 105, 10, "bg", 0.0)
+    return sim
+
+
+def test_self_trade_prevention_cancels_the_resting_or_the_incoming_own_order_and_the_default_allows_it():
+    # default: our own sell rests at 101 and our own buy hits it: a self-trade (a wash, both fills are ours)
+    sim = own_book("allow")
+    sell = sim.submit(ASK, 4, "limit", price=101)
+    sim.run_until(1.0)
+    buy = sim.submit(BID, 4, "market")
+    sim.run_until(2.0)
+    assert sell.state == "filled" and buy.state == "filled" and sell.fills[0].liquidity == "maker" and buy.fills[0].price == 101
+    # cancel_resting: the resting own sell is cancelled, the buy goes on to the next liquidity
+    sim = own_book("cancel_resting")
+    sell = sim.submit(ASK, 4, "limit", price=101)
+    sim.run_until(1.0)
+    buy = sim.submit(BID, 4, "market")
+    sim.run_until(2.0)
+    assert sell.state == "cancelled" and sell.filled == 0 and sell.cancelled_size == 4 and "self-trade" in sell.reason
+    assert buy.state == "filled" and buy.fills[0].price == 105
+    sim.check()
+    # cancel_taker: the incoming own order is cancelled and the resting one stays
+    sim = own_book("cancel_taker")
+    sell = sim.submit(ASK, 4, "limit", price=101)
+    sim.run_until(1.0)
+    buy = sim.submit(BID, 4, "market")
+    sim.run_until(2.0)
+    assert buy.state == "cancelled" and buy.filled == 0 and buy.cancelled_size == 4 and sell.state == "working" and sim.book.level_size(ASK, 101) == 4
+    lim = sim.submit(BID, 6, "limit", price=102)                                         # a marketable limit: nothing rests crossing the book
+    sim.run_until(3.0)
+    assert lim.state == "cancelled" and lim.id not in sim.book.orders
+    sim.check()
+    with pytest.raises(ValueError):
+        ExecutionSimulator(self_trade="sometimes")

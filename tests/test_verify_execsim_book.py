@@ -463,8 +463,6 @@ def test_pro_rata_estimator_bias_against_the_exact_queue_small_study():
     assert abs(bias["pro_rata"]["mean"]) < 4 * max(bias["pro_rata"]["se"], 0.05)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT B1 (low): run_until(t_end) with t_end earlier than the current clock sets self.t = t_end, i.e. the simulation clock runs BACKWARDS (after run_until(10), run_until(5) leaves t = 5); later "
-                   "events and snapshots are then time-stamped before events already recorded, and view() (which reads the snapshot deque in order) becomes inconsistent. It should be a no-op or an error.")
 def test_the_clock_never_runs_backwards():
     sim = ExecutionSimulator(ZIParams(), Latency(), seed=1)
     sim.run_until(10.0)

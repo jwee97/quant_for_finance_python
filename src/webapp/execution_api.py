@@ -84,7 +84,7 @@ LIMITATIONS = [
     "Option exercise and assignment workflows of the event engine are not re-verified here (ledger settlement arithmetic is).",
 ]
 SCENARIO_PARAMS = {
-    "engine_equivalence": {"n": ("int", 30, 250, 60), "seed": ("int", 0, 10 ** 6, 3), "kind": ("choice", ("long_only", "long_short"), "long_short"), "cost_bps": ("float", 0.0, 50.0, 0.0)},
+    "engine_equivalence": {"n": ("int", 30, 250, 60), "seed": ("int", 0, 10 ** 6, 3), "kind": ("choice", ("long_only", "long_short"), "long_short"), "cost_bps": ("float", 0.0, 50.0, 0.0), "hold": ("int", 1, 10, 3)},
     "partial_fills": {"want": ("int", 1, 1000, 120), "side": ("choice", (1, -1), 1)},
     "borrow_availability": {"available": ("float", 0.0, 1e7, 600.0), "wanted": ("float", 1.0, 1e7, 1000.0), "existing_short": ("float", 0.0, 1e7, 100.0)},
     "short_carry": {"quantity": ("float", 1.0, 1e5, 1000.0), "p0": ("float", 1.0, 1e4, 50.0), "vol": ("float", 0.0, 0.1, 0.015), "days": ("int", 2, 500, 60), "borrow_fee": ("float", 0.0, 1.0, 0.02), "deposit_rate": ("float", 0.0, 0.5, 0.03), "seed": ("int", 0, 10 ** 6, 0)},
@@ -480,8 +480,11 @@ class ExecutionApi:
             for f in items:
                 if not isinstance(f, dict) or set(f) - {"ts", "quantity", "price", "ref_price"}:
                     raise ApiError("each fill is an object with ts, quantity, price, ref_price")
-                rows.append({"ts": _ts(f.get("ts"), "ts"), "quantity": _numbers([f.get("quantity")], "quantity")[0], "price": _numbers([f.get("price")], "price", True)[0],
-                             "ref_price": _numbers([f["ref_price"]], "ref_price", True)[0] if f.get("ref_price") is not None else float("nan")})
+                q, px = _numbers([f.get("quantity")], "quantity")[0], _numbers([f.get("price")], "price", True)[0]
+                rp = _numbers([f["ref_price"]], "ref_price", True)[0] if f.get("ref_price") is not None else float("nan")
+                if abs(q) > 1e12 or px > 1e9 or (rp == rp and rp > 1e9):
+                    raise ApiError("a fill's quantity is at most 1e12 in size and its prices at most 1e9")
+                rows.append({"ts": _ts(f.get("ts"), "ts"), "quantity": q, "price": px, "ref_price": rp})
             v = rl.check_fills(rules, pd.DataFrame(rows, columns=["ts", "quantity", "price", "ref_price"])) if rows else pd.DataFrame(columns=["index", "code", "text"])
             out["fills"] = {"checked": len(rows), "violations": v.to_dict("records")}
         return self._env("execsim_rules", out, "user_file", ["templates are illustrative except the base US tick increments"], ["a price is on the grid when it is a whole number of ticks in exact decimal arithmetic"])
@@ -490,7 +493,7 @@ class ExecutionApi:
     def _run_settlement(self, body: dict) -> dict:
         _only(body, {"asset_class", "trade_date", "calendar", "lag", "trades", "on"}, "/api/execsim/settlement")
         ac = _choice(body, "asset_class", tuple(stl.CYCLES), "us_equity")
-        cal = _choice(body, "calendar", ("US", "TARGET", "GBLO", "WEEKDAY", "24x7", "US+TARGET"), "US")
+        cal = _choice(body, "calendar", ("US", "US_TRADING", "TARGET", "GBLO", "WEEKDAY", "24x7", "US+TARGET"), "US")
         td = _ts(body.get("trade_date", "2024-07-03"), "trade_date")
         lag = _num(body, "lag", None, 0, 10, integer=True, nullable=True)
         lag_used = stl.settlement_lag(ac, td) if lag is None else lag
