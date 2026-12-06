@@ -823,3 +823,8 @@ ul.conclusions li.c-established { border-left-color: var(--pos); }
 ul.conclusions li.c-not-established { border-left-color: var(--neg); }
 ul.conclusions li.c-caution { border-left-color: var(--warn, var(--s4)); }
 ul.conclusions .vicon { display: inline-block; width: 1.4em; font-weight: 700; }
+
+/* the research data layer card's form must fit a phone: grid cells may shrink below their inputs' default width */
+[data-role=datalayer-card] .params > label { min-width: 0; }
+[data-role=datalayer-card] .params input, [data-role=datalayer-card] .params select, [data-role=datalayer-card] .params textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 480px) { [data-role=datalayer-card] .params { grid-template-columns: 1fr; } }
