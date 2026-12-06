@@ -86,3 +86,21 @@ def test_existing_forecast_page_still_renders_its_own_controls_after_the_forecas
     assert pg.locator(CARD).count() == 1
     assert not pg.problems, pg.problems
     pg.close()
+
+
+def test_round2_bayes_tab_defaults_run_and_the_empty_evidence_tab_sends_nothing(browser, live):  # noqa: F811
+    pg = _open(browser, live)
+    seen = []
+    pg.on("request", lambda r: seen.append(r.url) if "/api/distribution/" in r.url else None)
+    pg.on("response", lambda r: seen.append((r.url, r.status)) if "/api/distribution/bayes" in r.url or "/api/job/" in r.url else None)
+    _tab(pg, "bayes")
+    text, err = _run_any(pg, timeout=240.0)
+    assert err is None, err
+    assert any(isinstance(s, tuple) and s[1] == 200 and "bayes" in s[0] for s in seen) or any(isinstance(s, tuple) and "/api/job/" in s[0] for s in seen), seen
+    seen.clear()
+    _tab(pg, "evidence")
+    text, err = _run_any(pg)
+    assert err is not None and "nothing was sent" in err
+    assert not [s for s in seen if "evidence" in (s if isinstance(s, str) else s[0])], seen         # refused client-side: no request reached the server
+    assert not pg.problems, pg.problems                                                           # and no failed-request console error
+    pg.close()
