@@ -301,18 +301,17 @@ def test_impact_route_reproduces_the_closed_forms(api):
     assert r["schedules"]["optimal"]["exact"]["objective"] <= r["schedules"]["twap"]["exact"]["objective"] + 1e-9
 
 
-def test_ow_route_with_rho_zero_is_a_clean_error(api):
-    with pytest.raises(ApiError):
-        call(api, "impact", {"model": "ow", "rho": 0.0})                                       # DEFECT O1 reaches the API as a 400 'Singular matrix' (documented there)
+def test_ow_route_with_rho_zero_returns_the_no_resilience_limit(api):
+    r = call(api, "impact", {"model": "ow", "rho": 0.0, "X": 1e5, "q": 1e6})                  # defect O1 (a 400 'Singular matrix') is fixed: every split costs X^2 / 2q
+    assert r["cost"] == pytest.approx(1e5 ** 2 / (2 * 1e6)) and r["cost_single_block"] == pytest.approx(r["cost"])
 
 
 def test_scenario_route_reports_failing_checks_as_warnings_not_errors(api):
     r = call(api, "scenario", {"name": "margin_liquidation", "params": {"leverage": 1.9, "drift": -0.02, "days": 10}})
-    assert r["ok"] is False and r["warnings"]                                                   # DEFECT S1 visible at the API: a quiet market is reported as a failed check
+    assert r["ok"] is True and not r["warnings"] and r["margin_calls"] == 0                    # defect S1 is fixed: a quiet market with no margin call is a correct outcome
     r = call(api, "scenario", {"name": "multi_currency", "params": {"p1": 105.0}})
     assert r["ok"]
-    with pytest.raises(ApiError):
-        call(api, "scenario", {"name": "multi_currency", "params": {"p1": 100.0}})            # DEFECT S3: KeyError 'mtm' becomes a 400 with the message "'mtm'"
+    assert call(api, "scenario", {"name": "multi_currency", "params": {"p1": 100.0}})["ok"]  # defect S3 is fixed: no price change books no entry and is not an error
 
 
 def test_settlement_route_matches_calendar_arithmetic(api):
