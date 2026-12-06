@@ -1,0 +1,705 @@
+[
+ {
+  "section": "S10",
+  "match": "^Quantile regression\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/quantile.py",
+   "src/distributional/predictive.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_quantile.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_models.py: LP coefficients and pinball loss vs statsmodels QuantReg at tau 0.05/0.5/0.9 (never worse in loss, coefficients within 0.06), no-regressor case equals the sample-quantile loss and satisfies the subgradient condition, crossing repair equals sort of raw quantiles, 10% / 50% / 90% quantiles recovered in the simulated hetero world within 0.35 mean abs error and 5 points of coverage; tests/test_verify_distributional_historical.py reproduces SPY 5-day linear-QR skill with fresh code (statsmodels, own features, own CRPS).",
+  "limitations": "A single-level model cannot interpolate (QuantileSet.quantile raises 'one level cannot be interpolated'; the API uses several levels). Linear in the features; no density; approximate level-grid CRPS (see S10.0.17 for the sign of its bias). Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF4, DF5",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Quantile gradient boosting\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/quantile.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_quantile.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_models.py: boosted 10/50/90% quantiles recovered in the hetero world (mean abs error < 0.3, coverage within 5 points of nominal); LightGBM engine agrees with scikit-learn within 5% CRPS (test skipped if lightgbm absent); input refusals.",
+  "limitations": "Quantile boosting is not consistent at a fixed number of rounds; no density; approximate CRPS. Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Distributional boosting\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_models.py: analytic NLL gradients equal central finite differences (<1e-6) for normal, t(5), t(3); Fisher information re-estimated by Monte Carlo of the score (2e6 draws) matches 1/sigma^2, 2 (normal) and (nu+1)/((nu+3)sigma^2), 2nu/(nu+3) (t) and is diagonal; the negative natural gradients equal -g/I; parameter recovery in hetero (corr(mu) > 0.9, corr(log sigma) > 0.85, CRPS excess < 6%, 90% coverage within 4 points); t beats normal on heavy tails; seeded determinism.",
+  "limitations": "Own implementation, NGBoost not used or replicated; trees only; early stopping on a chronological tail (no refit). Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Mixture density networks\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_neural.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_models.py: torch loss equals the numpy log score of the same mixture (rel 1e-10); recovery of a conditional bimodal mixture (log score within 0.05 of the oracle, sorted means within 0.2, one component worse by > 0.3); fixed seed gives bit-identical outputs after arbitrary prior torch state (manual_seed, rand, set_num_threads) for MDN and PNN (normal, t, dropout) and different seeds differ; numpy global RNG untouched.",
+  "limitations": "Gaussian components only; results move with the seed. Library default n_components=3: MixtureNormal.cdf can exceed 1 by one ulp for K >= 3 (3.3% of forecasts with the outcome beyond every component), see S10.0.09 / S10.0.17; the API and the pipeline use K=2 where it never occurred in 200000 draws. Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Probabilistic neural networks\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_neural.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_models.py: Student-t PNN learns nu in (2.5, 8.5) for a truth of 4 and its scale tracks the true scale (corr of logs > 0.85); MC-dropout predictions reproducible under seed and independent of global torch state, deterministic predict restored to eval mode; refusals of bad settings; tests/test_verify_distributional_pit.py: walk-forward of pnn_t/mdn is reproducible after unrelated torch use.",
+  "limitations": "nu weakly identified; dropout is an approximation to a posterior. Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Bayesian predictive distributions\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; Backend verified: tests/test_verify_distributional_models.py predictive t (location, scale, df=2a_n) equals an independent Gelman et al. closed form and integrates to 1; Monte Carlo of the posterior (400000 draws) matches the predictive quantiles; aleatoric + epistemic equals the predictive variance exactly and the epistemic term equals the Monte Carlo variance of the mean over the posterior; own SBC with a planted 10x-too-tight prior is rejected (p < 1e-3), library SBC passes; the 80% prior-predictive interval has exact coverage (Wilson 99%). UI FAILS: tests/test_verify_distributional_browser.py (strict xfail) - running the Bayesian tab with its own defaults is refused with 'n must be between 10 and 200'.",
+  "limitations": "DEFECT (low-medium, UI/API default mismatch): the Bayesian tab's default Rows is 300 and kind is sbc, but the sbc route accepts n in 10..200 (default 30); every other tab runs with its defaults. Fix: default 30 for sbc (or hide n for sbc). Backend otherwise verified. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Joint return-volatility forecasts\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/joint.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_joint.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_models.py: the GJR oracle joint law has negative corr(R, log V) (leverage); paths_to_plane equals the direct formula; joint.walk_forward forecast at each origin <= the cut is identical when later returns are rewritten; overlapping origins and short series refused.",
+  "limitations": "One GJR-GARCH-t mechanism; realised volatility from daily returns; I did not re-verify the energy-score gain of the joint structure over independent margins (within noise with few origins per the docs). Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Multivariate distribution forecasting\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/multivariate.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_joint.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_models.py: mvt/mvn log densities equal scipy.stats multivariate_t / multivariate_normal; EM recovers nu (5 +- 1.2), scatter (0.12) and mean on 6000 draws; Mahalanobis PIT is uniform (KS p > 0.001) for the Gaussian and the t; the t sampler's covariance equals scatter x nu/(nu-2); horizon scaling; a dimension-1, exactly dependent or lam=0.3 request is refused; walk-forward log scores identical when later rows are rewritten.",
+  "limitations": "No multivariate volatility dynamics; horizon scaling assumes independent days. Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Conditional density estimation\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; Estimator verified: tests/test_verify_distributional_models.py conditional KDE log density and CDF equal a direct Nadaraya-Watson computation (rel 1e-9), integrates to 1, selection uses only the training tail, k > n handled. FAILS in the pipeline: tests/test_verify_distributional_pit.py::test_mixture_cdf_never_exceeds_one (strict xfail) and the cde_kde case of test_every_model_family_is_bit_identical_when_the_future_is_rewritten (strict xfail): pipeline.walk_forward(models=('cde_kde',), seed=3) on a series whose later returns are 10x noisier ABORTS with ValueError 'PIT values must lie in [0, 1]'.",
+  "limitations": "DEFECT (medium, robustness): MixtureNormal.cdf / scoring.pit_mixture_normal do not clip: with 60 components the CDF is 1.0000000000000002 for an outcome beyond every component (13% of such forecasts at K=60; 3.3% at K=3; 0 at K=2), pit_histogram refuses it and the whole walk-forward (and the API request) fails on a legitimate series after a volatility jump. One-line fix (clip to [0, 1]).",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Adaptive conformal prediction\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; Verified: tests/test_verify_distributional_conformal.py new ACI bound holds on 6 adversarial sequences x 3 step sizes; split / scaled / CQR coverage equals ceil((n+1)(1-a))/(n+1) (Wilson 99%, n = 29 and 99, 3000 trials each); weighted quantile equals an independent Barber et al. definition; existing ml.calibration.adaptive_conformal bound holds on iid, alternating, exploding, always-outlier, block sequences. FAILS (two strict xfails): (1) ACI with delay > 1 updates alpha_t with err[t-1] although that outcome is not yet known (look-ahead); (2) the PRE-EXISTING ml.calibration.adaptive_conformal returns the point interval pred +- 0 (docstring says empty) when alpha_t >= 1: with y == pred the average miscoverage is 0.0 against alpha 0.1 and a stated bound of 0.031 at T = 3000.",
+  "limitations": "DEFECTS: (1, medium) online_conformal(method='aci', delay>1) and ml.calibration.adaptive_conformal(delay>1) use outcomes younger than the delay through the alpha_t recursion, so multi-step ACI is not point-in-time; only delay = 1 is. (2, low-medium) the 'any sequence' bound of ml.calibration.adaptive_conformal is false for degenerate zero-residual sequences because q = 0 is used instead of the empty set (the new conformal.py is correct). The existing module was NOT changed by the workstream (git diff 4123a1c clean). The claim 'checked unchanged' therefore holds only for the sequences the author tried. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF7, DF8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Time-series-aware conformal methods\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_conformal.py: split and weighted intervals at row t are unchanged when outcomes younger than the delay are rewritten (delay 5); existing rolling_split_conformal delay rule likewise; weighted quantile = independent Barber et al. definition; stationary iid coverage within 2 points for split/weighted/aci; variance-shift study replicated over 30 seeds (first-50-day miss: split 58%, weighted 41%, ACI 42%; the single-seed 68/50/46 in the docs is one path, and ACI is not better than weighted on average).",
+  "limitations": "No finite-sample guarantee for split/weighted on a time series (stated by the payloads). The docs' single-seed variance-shift figures (68/50/46%) are one realisation; the 30-seed means are 58/41/42%. ACI with delay > 1 is not point-in-time: see S10.0.10. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Forecast interval calibration\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/scoring.py",
+   "src/distributional/conformal.py",
+   "src/distributional/report.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_scoring.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_scoring.py: Kupiec and Christoffersen equal textbook formulas (1e-10), Berkowitz LR equals an independent exact Gaussian AR(1) MLE (rel 1e-4), DQ and Christoffersen have power > 0.8 against clustered hits, Berkowitz/KS power > 0.8 against bias and narrowness and Berkowitz detects autocorrelation that KS cannot, size at nominal 5% not contradicted for KS, Berkowitz, Kupiec, DQ (Wilson 99%, 1500 trials); Christoffersen / conditional coverage are mildly liberal (5-6.8% at n = 400..1000; practical bound 3.5-7.5%); Mincer-Zarnowitz equals statsmodels OLS-HAC (coefficients and Newey-West SE to 1e-8); 5-step overlap design: naive Wald 51.6% (800 reps) vs the documented 58%, lag 4 12.9%, lag 8 9.75% (documented 11%, 9%); PITRecalibrator and calibrate_intervals repair a wide / narrow forecast out of sample.",
+  "limitations": "The documented 58% naive size is 3.5 se above the verifier's 51.6% (the author used 200 replications); qualitative claim confirmed. Christoffersen is mildly oversized in finite samples. HAC removes most, not all, of the distortion. Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF1, DF10, DF15, DF16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Distributional ensembles\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/ensemble.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_ensemble_tail.py: linear pool CDF/density/variance equal brute-force mixtures; Vincentization equals the quantile average analytically; pooling experiment (n = 8000, seed 1): PIT variance of the linear pool 0.0606 (own computation equals the library's to 1e-6), quantile average 0.0692, beta pool 0.0810, members 0.0824 and ideal 0.0815 against the uniform 0.0833, 90% coverage 96.3 / 94.6 / 90.5%, CRPS 0.700 / 0.686 / 0.686 vs members 0.789 and ideal 0.554 - all documented numbers reproduced; the linear pool is over-dispersed in all of 10 further seeds; BetaLinearPool fits (1, 1) for a calibrated member; optimise_weights finds the better member.",
+  "limitations": "Simulated world only; weights are fitted in-sample by optimise_weights (the caller must use earlier forecasts). API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Aleatoric and epistemic uncertainty\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/ensemble.py",
+   "src/distributional/density.py",
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_ensemble_tail.py: BayesianLinear.decompose equals Monte Carlo of the posterior (aleatoric rel 3%, epistemic rel 6%) and sums to the predictive variance; MC-dropout decomposition runs, sums and is positive; bootstrap_ensemble seeded. One strict xfail (low): decompose_uncertainty uses ddof=1 so total != variance of the equal-weight linear pool (3.45 vs 3.00 for M = 5).",
+  "limitations": "DEFECT (low): ensemble.decompose_uncertainty is documented as the law of total variance but uses the unbiased (ddof=1) variance of the member means, so aleatoric + epistemic exceeds the variance of the pooled ensemble by M/(M-1) times the epistemic term; the docstring is self-contradictory. The conjugate Bayesian decomposition is exact. Not re-verified: the docs' neural-vs-tree epistemic numbers beyond the script rerun (identical).",
+  "references": "RESEARCH_REGISTRY.md DF13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Tail-aware prediction\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/tail.py",
+   "src/probability/evt.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_ensemble_tail.py: probability.evt.fit_gpd agrees with scipy genpareto.fit (xi within 0.02, scale within 3%); ConditionalEVT quantile equals the analytic GPD formula, empirical inside, within 15% of the true t(4) 0.5% quantile; GPD expected shortfall within 15% of the analytic t ES; Gaussian understates the 0.5% / 0.1% quantiles by a factor 0.70 on average (30 seeds, n = 2500): the ~30% claim holds; RMSE of log ratio EVT 0.113 vs empirical 0.128 at n = 2500 (60 seeds); tail_backtest Kupiec size < 9% and it rejects a Gaussian tail for t(4) outcomes.",
+  "limitations": "Levels below 1/n are extrapolations; at n = 1000 EVT is only marginally better than the empirical quantile (author's figure, not re-run beyond the script rerun). Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Distributional portfolio optimisation\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/portfolio.py",
+   "src/ml/portfolio_alloc.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_portfolio.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_portfolio.py: cvar_book optimum >= best of a 0.01 simplex grid on the fractional Rockafellar-Uryasev objective (and within 5e-4); mean_variance_book equals an independent SLSQP (2e-3); utility_book >= grid optimum for CRRA 5, log, exponential and the certainty equivalent satisfies u(CE) = EU; Gaussian copula preserves the margins (KS), Spearman = (6/pi) asin(r/2) and has less lower-tail dependence than a t copula; crash worlds match mean 0.012 / sd 0.05 exactly and crash probability 1%. Claim reproduced with fresh seeds (12 replications each): severe crash, n = 6000, utility minus point certainty equivalent 3.2e-4 to 9.3e-4 (3.0-5.4 se) for seeds 11-15 and > 2 se for seeds 201-203, positive in 8 of 8 (utility book better in 83-100% of replications for seeds 11-15); n = 1000: 4.9e-4 to 1.0e-3 (1.5-2.1 se per seed, positive in 5 of 5; pooled about 4 se), so 'not established at n = 1000' is conservative; Gaussian worlds no difference (|t| < 3.5); ml.portfolio_alloc / calibration / forecast.scoring / probability.evt / ml.contracts byte-identical to commit 4123a1c.",
+  "limitations": "Long-only fully invested; Gaussian-copula scenarios; the study's 'oracle' book is optimised on 20000 draws and is itself noisy (a 1.5-million-draw oracle dominates every book); the CVaR book is a different preference from mean-variance. Empirical layer n/a: validation is against simulated worlds with a known truth; the historical ETF walk-forward was independently reproduced (SPY 5-day linear QR CRPS skill +2.639% vs 2.642% published, unadjusted DM p 1.0e-4 vs 0.98e-4; one of 28 model-series tests, only SPY QR and PNN-t positive at unadjusted 5%, PNN-t not significant under Bonferroni) and no claim of an edge is made. API: a name list holding a list, e.g. {'models': [[1, 2]]}, raises TypeError (HTTP 500) in worlds, walkforward, audit and conformal (methods): strict xfail tests/test_verify_distributional_api.py::test_unhashable_element_in_a_name_list_is_a_400.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Evaluate with CRPS, pinball loss",
+  "status": "Failed verification",
+  "files": [
+   "src/distributional/scoring.py",
+   "src/distributional/report.py",
+   "src/distributional/evidence.py",
+   "src/forecast/scoring.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_pipeline.py",
+   "tests/test_distributional_scoring.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; Verified: CRPS normal / t / mixture vs adaptive quadrature (1e-8), ensemble CRPS sort formula = pairwise formula and fair form unbiased, pinball / interval / energy / variogram / tw-CRPS equal brute force, propriety by Monte Carlo (true scale minimises CRPS, log, pinball, interval; improper control minimised at 0.8), PIT / Berkowitz / Kupiec / Christoffersen / MZ (see S10.0.12). FAILS: (a) PIT diagnostics abort for mixture forecasts whose CDF rounds above 1 (strict xfail test_mixture_cdf_never_exceeds_one); (b) 'net portfolio performance' is not evaluated anywhere (no costs, no net-of-cost book); (c) docs state the level-grid CRPS is LOWER than the exact CRPS: on the 19-level grid the pipeline uses it is HIGHER by +0.0080 (+1.4%) for a N(0,1) forecast (strict xfail in tests/test_verify_distributional_scoring.py; comparisons unaffected because both sides use the same grid).",
+  "limitations": "DEFECTS: (a, medium) see S10.0.09; (b, scope) net portfolio performance of a distribution-driven book is not evaluated (only the simulated-truth certainty equivalent without costs); (c, low) the documented direction of the level-grid CRPS bias is wrong for the 19-level grid (it flips with the grid: 5, 7, 9 levels are lower by 1-3%).",
+  "references": "RESEARCH_REGISTRY.md DF1, DF2, DF3, DF14, DF15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Feed distributions and uncertainty into the portfolio decision engine",
+  "status": "In progress",
+  "files": [
+   "src/distributional/portfolio.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_portfolio.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py -q -p no:cacheprovider -o addopts='' (verifier suite, 262 tests collected; see per-row evidence); author's suites re-run: tests/test_distributional_{scoring,quantile,density,neural,joint,conformal,existing,ensemble_tail,portfolio,pipeline}.py all passed, tests/test_webapp_distributional_browser.py 9 passed, tests/test_webapp_forecast_browser.py + test_forecast_api.py + test_forecast_scoring.py all passed; python scripts/run_distributional_studies.py re-run: 1112 numbers compared with the committed reports/distributional_studies.json, 1072 identical (<=1e-9), the 40 that differ are fit_seconds timings only; every number of the docs section-12 world table (50 cells) matches the JSON; tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions: the tracker row is In progress / Not started; ml.portfolio_alloc (byte-identical to 4123a1c) treats forecast_kind 'distribution' exactly like 'return' (mean only) and never imports the distributional package; the distributional books reach the allocator only through its LP and Limits object from distributional.portfolio. Status left In progress.",
+  "limitations": "Not wired into the experiment allocation pipeline: forecast_kind='distribution' still reads only the mean; allocation run() unchanged; no scenario input to the ML allocation.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]
