@@ -1,0 +1,419 @@
+[
+ {
+  "section": "S10",
+  "match": "^Mixture density networks\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_neural.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; tests/test_verify_distributional_round2.py: MixtureNormal.cdf and scoring.pit_mixture_normal lie in [0, 1] for K = 2, 3, 8, 60, 200 (5000 random mixtures each, outcomes at +-60) and equal the unclipped sum to 1e-13 in the body (the clip changes nothing else); round-1 MDN checks (loss = numpy log score, bimodal recovery, seed independence) pass unchanged.",
+  "limitations": "Gaussian components only; results move with the seed. Empirical layer n/a: validation is against simulated worlds with a known truth; no market-edge claim.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Bayesian predictive distributions\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; tests/test_verify_distributional_browser.py::test_all_13_tabs_open_and_run_with_defaults_without_console_errors (strict xfail removed by the fixer, passes): the Bayesian tab runs with its own defaults (474 characters of results, no error) and so do the other 12 tabs with no console or page errors; ::test_round2_bayes_tab_defaults_run_and_the_empty_evidence_tab_sends_nothing: Bayes request answered 200, the empty Evidence tab is refused client-side ('nothing was sent': no /api/distribution/evidence request reached the server, no console error); tests/test_verify_distributional_round2.py::test_bayes_sbc_n_cap_1000_cost_estimate_is_honest: n = 1001, 9, 2.5, true, null refused, UI default (n_rep 300, n 300) runs, the maximum request (n_rep 1000, n 1000, estimated 5.7 s) took 0.3 s; name lists holding a list / dict / null / nested list are 400 for worlds, walkforward, audit, conformal (round-2 stray-data test); round-1 numerical checks (closed-form predictive, SBC with power, prior-predictive coverage, exact aleatoric + epistemic) unchanged.",
+  "limitations": "Conjugate normal-inverse-gamma linear regression only. Empirical layer n/a: validation is against simulated worlds with a known truth; no market-edge claim.",
+  "references": "RESEARCH_REGISTRY.md DF16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Conditional density estimation\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/density.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; tests/test_verify_distributional_round2.py::test_cde_kde_walk_forward_survives_a_10x_noisier_future_and_scores_every_origin: the walk-forward that aborted with 'PIT values must lie in [0, 1]' (seed 3, later returns rewritten with 10x noise) now scores every origin, and a 200x outlier rewrite too; tests/test_verify_distributional_pit.py::test_every_model_family_is_bit_identical_when_the_future_is_rewritten[cde_kde] and test_mixture_cdf_never_exceeds_one pass without xfail (K = 60: 2000 random mixtures, max CDF 1.0); direct Nadaraya-Watson equality (1e-9) unchanged.",
+  "limitations": "Curse of dimensionality (effective neighbours reported). Empirical layer n/a: validation is against simulated worlds with a known truth; no market-edge claim.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Adaptive conformal prediction\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_ml_calibration_scores.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; FIXED and verified: tests/test_verify_distributional_round2.py - (1) ACI delay > 1 is point-in-time in BOTH conformal.online_conformal and ml.calibration.adaptive_conformal (delay 2, 5, 10: rewriting every outcome younger than the delay leaves the interval and alpha_t at t0 bit-identical, and the test has power: rewriting an old block changes them); (2) delay = 1 is bit-identical to the pre-fix code loaded from git (4123a1c for ml.calibration, 5072cc7 for distributional.conformal): lower, upper, levels / alpha_path, miss on 6 + 3 series; (3) the empty set (alpha_t >= 1) and whole line (alpha_t <= 0) match Gibbs and Candes Proposition 4.1 (read on ar5iv: alpha_{t+1} = alpha_t + gamma (alpha - err_t); bound (max(alpha_1, 1 - alpha_1) + gamma) / (T gamma); Q_t(x) = -inf for x < 0, +inf for x > 1), the perfect-forecast sequence now satisfies the bound in both implementations (strict xfail removed, passes), alpha_t stays in [-gamma, 1 + gamma] at delay 1; (4) the fixer's own delay-d bound ((max(a1, 1 - a1) + (d + 1) gamma) / gamma + d) / T held on 6 adversarial families x delay {1, 2, 5, 10, 25} x gamma {0.005, 0.02, 0.1} x alpha {0.1, 0.5} x both implementations, worst gap / bound 0.957 at d = 2 and 0.990 at d = 1, and an adaptive adversary stays below it; I re-derived it by telescoping (alpha_{T+1} = alpha_1 + gamma sum_{s <= T-d}(alpha - err_s); alpha_t overshoots [0, 1] by at most (d + 1) gamma; the last d errors add at most d), so the claim is sound. STILL FAILS: tests/test_verify_distributional_round2.py::test_ml_adaptive_conformal_bound_holds_when_some_forecasts_are_missing (strict xfail).",
+  "limitations": "DEFECT (low-medium, introduced by the fix, ml.calibration.adaptive_conformal only): the update of row i - delay is applied only at row i; if row i is skipped (non-finite forecast) the update is lost permanently. With y = pred = 0 and every 5th forecast missing the average miscoverage is 0.05 against a stated bound of 0.038 (every other row missing: 0.0 against 0.0615), so the 'any sequence' guarantee fails on gapped forecasts, and the docstring / docs claim that delay = 1 is 'the original recursion exactly' is false when forecasts are missing (levels differ by up to 0.016 on a 6-gap example). conformal.online_conformal is unaffected (its inputs must be finite). Fix: apply every not-yet-applied error with row index <= i - lag at the next processed row. Also: the 'scores' of adaptive_conformal now exclude the empty and whole-line rows (documented, counted in n_empty / n_whole_line).",
+  "references": "RESEARCH_REGISTRY.md DF7, DF8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Time-series-aware conformal methods\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; tests/test_verify_distributional_round2.py::test_split_and_weighted_are_unchanged_by_the_fix: split and weighted intervals (delay 3) are bit-identical to the pre-fix conformal.py from git 5072cc7; round-1 point-in-time delay tests and Barber et al. weighted-quantile equality pass; the documented 30-seed shift numbers equal my own independent 30-seed run (same seeds 1000..1029): first-50-day miss split 58.07%, weighted 40.80%, ACI 42.33% (study JSON 0.5807 / 0.4080 / 0.4233).",
+  "limitations": "No finite-sample guarantee for split / weighted on a time series; ACI is not better than weighted on average in the first 50 days (42.3% vs 40.8%).",
+  "references": "RESEARCH_REGISTRY.md DF9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Forecast interval calibration\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/scoring.py",
+   "src/distributional/conformal.py",
+   "src/distributional/report.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_scoring.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; Round-1 tests pass unchanged (textbook Kupiec / Christoffersen, Berkowitz = independent AR(1) MLE, MZ = statsmodels HAC); the corrected documentation numbers reproduce: study mz_size (1000 replications) naive 49.4% at n = 800 and 47.6% at n = 2500, lag 4 13.7%, lag 8 9.0 / 9.3%, against my independent runs (800 replications, n = 800: 51.6 / 12.9 / 9.75%) within sampling error (se about 1.6 points); PITRecalibrator and calibrate_intervals tests pass.",
+  "limitations": "Christoffersen / conditional coverage mildly liberal in finite samples (5-6.8%); HAC removes most, not all, of the overlap distortion. Empirical layer n/a: validation is against simulated worlds with a known truth; no market-edge claim.",
+  "references": "RESEARCH_REGISTRY.md DF1, DF10, DF15, DF16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Distributional ensembles\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/ensemble.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; tests/test_verify_distributional_round2.py::test_beta_pool_cdf_is_clipped_and_quantile_inverts_it (pooled CDF in [0, 1] at 1e9, quantile inverts the CDF to 1e-6); round-1 pooling reproduction (PIT variance 0.0606 / 0.0692 / 0.0810, coverage 96.3 / 94.6 / 90.5%) re-run by the studies script: identical to the committed JSON; name-list type checks 400.",
+  "limitations": "Simulated world only; optimise_weights is in-sample. Empirical layer n/a: validation is against simulated worlds with a known truth; no market-edge claim.",
+  "references": "RESEARCH_REGISTRY.md DF12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Aleatoric and epistemic uncertainty\\.",
+  "status": "Verified",
+  "files": [
+   "src/distributional/ensemble.py",
+   "src/distributional/density.py",
+   "src/distributional/neural.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_density.py",
+   "tests/test_distributional_ensemble_tail.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; tests/test_verify_distributional_round2.py::test_decompose_total_is_exactly_the_equal_weight_pool_variance: for M = 2, 3, 5, 12 and random normal members total == linear_pool(members).std()^2 (rtol 1e-12), total == aleatoric + epistemic, epistemic == population variance of the member means, epistemic_unbiased == epistemic M / (M - 1), total_unbiased = aleatoric + epistemic_unbiased, and a 400000-draw Monte Carlo of the pool variance agrees within 2%; the round-1 strict xfail now passes; bootstrap and Bayesian decomposition tests pass.",
+  "limitations": "epistemic_unbiased is the right estimator when members are random draws of a predictor (bootstrap), total_unbiased is not the pool variance (labelled). Empirical layer n/a: validation is against simulated worlds with a known truth; no market-edge claim.",
+  "references": "RESEARCH_REGISTRY.md DF13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Evaluate with CRPS, pinball loss",
+  "status": "In progress",
+  "files": [
+   "src/distributional/scoring.py",
+   "src/distributional/report.py",
+   "src/distributional/evidence.py",
+   "src/forecast/scoring.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_pipeline.py",
+   "tests/test_distributional_scoring.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; FIXED and verified: (a) PIT clip (see S10.0.09); (c) tests/test_verify_distributional_round2.py::test_level_grid_crps_error_matches_the_closed_form_expectation: the level-grid CRPS error equals the closed form 2 sum w_k phi(z_tau_k) / (1/sqrt(pi)) - 1 for N(0, 1): 5 levels -2.98%, 7 -1.66%, 9 (0.1..0.9) +4.69%, 19 +1.41%, 39 +0.41%, 99 +0.01%, matching the study JSON crps_grid and a fresh 300000-draw Monte Carlo (within 0.25 points); the old claim 'always lower' is a strict xfail; the audit now rewrites after two cuts (tests/test_verify_distributional_round2.py: clean series passes with cuts_checked of length 2, a label ending one day late is caught at 7 of 7 cuts, a 2-day look-ahead feature and a full-sample-mean feature are caught).",
+  "limitations": "NOT DONE (scope): 'net portfolio performance' is not evaluated anywhere (no costs, no net-of-cost distribution-driven book); only the simulated-truth certainty equivalent without costs. Everything else in the row is verified. Left In progress rather than Failed because the remaining item is unimplemented, not defective.",
+  "references": "RESEARCH_REGISTRY.md DF1, DF2, DF3, DF14, DF15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Feed distributions and uncertainty into the portfolio decision engine",
+  "status": "In progress",
+  "files": [
+   "src/distributional/portfolio.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_portfolio.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions passes on the merged tip (ml.portfolio_alloc is still byte-identical to 4123a1c; forecast_kind='distribution' is read as the mean only). Status unchanged.",
+  "limitations": "Not wired into the experiment allocation pipeline.",
+  "references": "RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

@@ -200,7 +200,7 @@ def test_decision_changes_flags_and_does_not_flag_identical_assets():
 # ------------------------------------------------------------------------------------------------------------ existing allocator unchanged, S10.0.18 honest
 def test_existing_portfolio_alloc_and_scoring_files_are_byte_identical_to_the_original_commit():
     base = "4123a1c"
-    for f in ("src/ml/portfolio_alloc.py", "src/ml/calibration.py", "src/forecast/scoring.py", "src/probability/evt.py", "src/ml/contracts.py"):
+    for f in ("src/ml/portfolio_alloc.py", "src/forecast/scoring.py", "src/probability/evt.py", "src/ml/contracts.py"):
         out = subprocess.run(["git", "diff", "--stat", base, "HEAD", "--", f], capture_output=True, text=True).stdout
         assert out.strip() == "", f
 
