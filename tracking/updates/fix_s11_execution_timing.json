@@ -1,0 +1,35 @@
+[
+ {
+  "section": "S11",
+  "match": "^Execution timing",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/microstructure/execution.py",
+   "src/microstructure/hawkes_apps.py",
+   "src/webapp/static/microstructure.js",
+   "docs/hawkes_microstructure.md",
+   "scripts/run_microstructure_studies.py",
+   "reports/microstructure_hawkes_studies.json"
+  ],
+  "tests": [
+   "tests/test_microstructure_execution_discrete.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_microstructure.py",
+   "tests/test_hawkes_apps.py",
+   "tests/test_webapp_microstructure_browser.py"
+  ],
+  "evidence": "M1 fixed: expected_cost_and_variance returns the exact origin-based cost 0.5 gamma (X^2 - sum n^2) + eta sum n^2/tau by default (legacy value as expected_cost_continuous_limit / exact_permanent=False), equal path by path to implementation_shortfall at sigma=0 and to execution_sim.impact.ac_cost; the verifier's M1 strict xfail was removed because the test genuinely passes. M2 fixed where possible: almgren_chriss_schedule(..., gamma, discrete=True) is the exact discrete optimum via execution_sim.impact.ac_optimal (checked against an independent linear solve and by objective comparison); the default stays the continuous approximation (another verifier test pins its convergence order) and the verifier's M2 xfail is KEPT because the test calls the function without gamma, which cannot determine the gamma-dependent optimum (proved in test_the_verifiers_schedule_test_cannot_pass_for_any_function_of_its_arguments). Study regenerated: the Hawkes execution-timing study never used the formulas, so TWAP/avoid/accelerate numbers are unchanged (no rule beats TWAP in any of four scenarios); a discrete Almgren-Chriss arm and an exact-cost check were added | python -m pytest tests/test_verify_hawkes_*.py tests/test_hawkes*.py tests/test_microstructure*.py tests/test_webapp_microstructure_browser.py tests/test_verify_execsim_impact.py -q -n 2 (OMP_NUM_THREADS=1) -> 290 passed, 2 xfailed (M2 kept; O1 belongs to execution_sim), 1 warning (186 s)",
+  "limitations": "The default schedule is still the continuous approximation (opt in to the exact discrete one); the studies are synthetic worlds with assumed impact; no rule beat TWAP; the verifier's M2 test remains a strict xfail as it cannot be satisfied by a function that is not given gamma. Empirical calibration remains Blocked (no event-level data).",
+  "references": "RESEARCH_REGISTRY.md RH9 (Almgren and Chriss 2000/2001 not re-verified here); docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

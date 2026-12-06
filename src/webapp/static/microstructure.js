@@ -222,7 +222,8 @@
     tag(out, r);
     const rows = Object.entries(r.scenarios).map(([k, v]) => [k, v]);
     Q.simpleTable(out, [{ label: "Scenario", get: (x) => x[0].replace(/_/g, " ") }, { label: "TWAP shortfall", num: true, get: (x) => num(x[1].twap.mean_shortfall, 4) }, { label: "Avoid intensity minus TWAP", num: true, get: (x) => `${num(x[1].avoid_intensity.minus_twap.mean, 4)} ± ${num(x[1].avoid_intensity.minus_twap.se, 4)}` },
-      { label: "Accelerate into adverse flow minus TWAP", num: true, get: (x) => `${num(x[1].accelerate_adverse.minus_twap.mean, 4)} ± ${num(x[1].accelerate_adverse.minus_twap.se, 4)}` }], rows);
+      { label: "Accelerate into adverse flow minus TWAP", num: true, get: (x) => `${num(x[1].accelerate_adverse.minus_twap.mean, 4)} ± ${num(x[1].accelerate_adverse.minus_twap.se, 4)}` },
+      { label: "Discrete Almgren-Chriss minus TWAP", num: true, get: (x) => (x[1].ac_discrete ? `${num(x[1].ac_discrete.minus_twap.mean, 4)} ± ${num(x[1].ac_discrete.minus_twap.se, 4)}` : "n/a") }], rows);
     h("p", "hint", out, "Shortfall in price units per share; negative differences favour the rule. The placebo scenario carries no information in the flow: a rule that gains there is exploiting noise.");
   }
 

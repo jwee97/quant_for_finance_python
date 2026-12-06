@@ -222,3 +222,12 @@ def test_intensity_scaled_impact_adapter_scales_the_existing_model_only_above_av
     assert ha.intensity_scaled_impact(ImpactModel(kind="none"), 3.0).kind == "none"
     with pytest.raises(ValueError):
         ha.intensity_scaled_impact(base, -1.0)
+
+
+def test_execution_study_twap_matches_the_exact_origin_based_expected_cost_and_has_a_discrete_ac_benchmark():
+    r = ha.execution_timing_study(n_paths=600, seed=7)
+    pl = r["scenarios"]["placebo"]
+    exact = r["exact_twap_expected_shortfall_without_flow"]
+    assert abs(pl["twap"]["mean_shortfall"] - exact) < 4 * pl["twap"]["sd"] / np.sqrt(600)
+    ac = pl["ac_discrete"]
+    assert ac["sd"] < pl["twap"]["sd"] and ac["minus_twap"]["mean"] > -4 * ac["minus_twap"]["se"]            # front-loading cuts risk and (convexity) costs more on average than the even schedule when there is no drift

@@ -181,8 +181,10 @@ def test_almgren_chriss_shapes_cost_and_risk():
     assert f["expected_cost"].is_monotonic_increasing and f["std_cost"].is_monotonic_decreasing
     cost_twap = ex.expected_cost_and_variance(twap, sigma, eta)
     assert cost_twap["expected_cost"] == pytest.approx(eta * X ** 2 / T)                    # eta sum n_k^2 / tau with n_k = X/N: eta X^2 / T
-    perm = ex.expected_cost_and_variance(twap, sigma, eta, gamma=1e-7)
+    perm = ex.expected_cost_and_variance(twap, sigma, eta, gamma=1e-7, exact_permanent=False)       # the legacy continuous-limit value is still available behind the flag
     assert perm["expected_cost"] == pytest.approx(cost_twap["expected_cost"] + 0.5 * 1e-7 * X ** 2)
+    exact = ex.expected_cost_and_variance(twap, sigma, eta, gamma=1e-7)                              # the default is the exact origin-based value: 0.5 gamma (X^2 - sum n^2) + eta sum n^2 / tau
+    assert exact["expected_cost"] == pytest.approx(cost_twap["expected_cost"] + 0.5 * 1e-7 * (X ** 2 - n * (X / n) ** 2)) and exact["expected_cost_continuous_limit"] == pytest.approx(perm["expected_cost"])
 
 
 def test_simulated_shortfall_matches_the_closed_form_and_vwap_follows_volume():
