@@ -44,13 +44,13 @@ import numpy as np
 
 from .measures import SystemicError
 
-MAX_N, MAX_M = 400, 200
+MAX_N, MAX_M = 2000, 200
 
 
 def _mat(h, name="holdings") -> np.ndarray:
     a = np.asarray(h, dtype=float)
-    if a.ndim != 2 or not (1 <= a.shape[0] <= MAX_N and 1 <= a.shape[1] <= MAX_M) or not np.all(np.isfinite(a)) or np.any(a < 0):
-        raise SystemicError(f"{name} must be a finite non-negative matrix with 1 to {MAX_N} institutions (rows) and 1 to {MAX_M} assets (columns)")
+    if a.ndim != 2 or not (1 <= a.shape[0] <= MAX_N and 1 <= a.shape[1] <= MAX_M and a.size <= 100_000) or not np.all(np.isfinite(a)) or np.any(a < 0):
+        raise SystemicError(f"{name} must be a finite non-negative matrix with 1 to {MAX_N} institutions (rows) and 1 to {MAX_M} assets (columns), at most 100,000 entries")
     if np.any(a.sum(axis=1) <= 0):
         raise SystemicError(f"every institution needs a positive total of {name}")
     return a
