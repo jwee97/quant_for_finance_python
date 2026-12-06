@@ -225,7 +225,7 @@ class ExecutionApi:
     # ------------------------------------------------------------------------------------------------------------------------------ audit
     def _run_audit(self, body: dict) -> dict:
         _only(body, {"source", "fill_convention", "lag_sessions", "components", "context", "data_status", "signal_lag", "cost_bps", "has_shorts", "convention", "delay", "half_spread_bps", "commission_bps", "slippage_bps",
-                     "max_participation", "has_volume", "impact_coefficient", "max_participation_engine", "impact_kind", "liquidity"}, "/api/execsim/audit")
+                     "max_participation", "has_volume", "impact_coefficient", "max_participation_engine", "impact_kind", "liquidity", "fill_policy", "latency", "bar_interval"}, "/api/execsim/audit")
         src = _choice(body, "source", ("declared", "vectorized", "adapter", "event_engine"), "declared")
         data_status = body.get("data_status")
         if data_status is not None and (not isinstance(data_status, str) or len(data_status) > 80):
@@ -267,7 +267,8 @@ class ExecutionApi:
             mp = _num(body, "max_participation_engine", None, 1e-4, 1.0, nullable=True)
             costs = CostSchedule().set("equity", commission=CommissionModel(bps=_num(body, "commission_bps", 0.0, 0.0, 1000.0)), spread=SpreadModel(fallback_bps=_num(body, "half_spread_bps", 1.0, 0.0, 1000.0)),
                                        slippage=SlippageModel(bps=_num(body, "slippage_bps", 0.0, 0.0, 1000.0)), impact=ImpactModel(kind=_choice(body, "impact_kind", ("none", "sqrt", "linear"), "none")))
-            rep = asm.from_engine_config(EngineConfig(), costs, LiquidityModel(max_participation=mp), shorts)
+            cfg = EngineConfig(fill_policy=_choice(body, "fill_policy", ("next_event", "latency"), "next_event"), latency=_str(body, "latency", "0s", 20))
+            rep = asm.from_engine_config(cfg, costs, LiquidityModel(max_participation=mp), shorts, bar_interval=_str(body, "bar_interval", "1D", 20))
             origin = "platform"
         r = rep.to_dict()
         warnings = r.pop("warnings")

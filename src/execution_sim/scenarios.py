@@ -286,7 +286,7 @@ def multi_currency(shares: float = 100.0, p0: float = 100.0, p1: float = 105.0, 
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ S19.0.01: the event engine against the vectorised engine
-def engine_equivalence(n: int = 60, seed: int = 3, kind: str = "long_short", cost_bps: float = 0.0) -> dict:
+def _engine_gaps(n: int, seed: int, kind: str, cost_bps: float, hold: int) -> dict:
     """The platform's three backtesting engines on the SAME decisions with the frictions switched off (and, optionally, the same linear cost): the vectorised engine (``src/backtest/engine.py``, the
     authoritative research engine), the event-driven engine (``src/engine/engine.py``) and the realistic adapter (``src/ml/execution.py``). With sizing at the fill the adapter must equal the vectorised
     engine, with sizing at the decision the adapter must equal the event engine, each to rounding. The maximum absolute difference of daily returns is reported, never a tolerance chosen after the fact."""
@@ -307,6 +307,8 @@ def engine_equivalence(n: int = 60, seed: int = 3, kind: str = "long_short", cos
     else:
         w = pd.DataFrame(rng.normal(0.0, 0.4, size=(n, 3)), index=idx, columns=px.columns)
         w = w.sub(w.mean(axis=1), axis=0)
+    if hold > 1:                                                                        # a held signal re-asserted every row: the target repeats for `hold` rows
+        w = w.iloc[(np.arange(n) // hold) * hold].set_axis(idx)
     w.iloc[:warm] = np.nan
     reg = InstrumentRegistry([Instrument(instrument_id=i, asset_class="equity", instrument_type="equity", currency="USD", calendar="WEEKDAY", lot_size=lot) for i in px.columns])
 
@@ -333,14 +335,28 @@ def engine_equivalence(n: int = 60, seed: int = 3, kind: str = "long_short", cos
     gap = lambda a, b: float((a.reindex(days) - b.reindex(days)).abs().max())          # noqa: E731
     g_vec = gap(at_fill.returns, vec.net_returns)
     g_evt = gap(eq.pct_change(), at_decision.returns)
+    return {"hold": hold, "gap_vectorised_vs_adapter": g_vec, "gap_event_vs_adapter": g_evt, "reconciled": [bool(at_decision.reconciliation["reconciled"]), bool(event.reconciliation.ok)], "days": int(len(days))}
+
+
+def engine_equivalence(n: int = 60, seed: int = 3, kind: str = "long_short", cost_bps: float = 0.0, hold: int = 3) -> dict:
+    """The platform's three backtesting engines on the SAME decisions with the frictions switched off (and, optionally, the same linear cost): the vectorised engine (``src/backtest/engine.py``, the
+    authoritative research engine), the event-driven engine (``src/engine/engine.py``) and the realistic adapter (``src/ml/execution.py``). With sizing at the fill the adapter must equal the vectorised
+    engine, with sizing at the decision the adapter must equal the event engine, each to rounding. Two target tables are run: one whose rows all differ and one whose rows repeat ``hold`` times (a held signal
+    re-asserted every row: the vectorised engine re-balances such a book to its target every day, and so must the adapter). The maximum absolute difference of daily returns is reported, never a tolerance
+    chosen after the fact."""
+    runs = [_engine_gaps(n, seed, kind, cost_bps, 1)] + ([_engine_gaps(n, seed, kind, cost_bps, hold)] if hold > 1 else [])
     tol = 1e-12 if cost_bps == 0.0 else 5e-4                                          # a cost per dollar traded is charged on the day's equity in the ledger and on the previous close's in the vectorised engine: cost x turnover x the day's return
-    checks = [check("adapter (sizing at the fill) = vectorised engine: max |daily return difference|", 0.0, g_vec, tol, False),
-              check("event engine = adapter (sizing at the decision): max |daily return difference|", 0.0, g_evt, 1e-12 if cost_bps == 0.0 else 1e-10, False),
-              check("the adapter's ledger reconciles", 1.0, float(at_decision.reconciliation["reconciled"]), 0.0, False),
-              check("the event engine's ledger reconciles", 1.0, float(event.reconciliation.ok), 0.0, False)]
+    tol_evt = 1e-12 if cost_bps == 0.0 else 1e-10
+    checks = []
+    for r in runs:
+        tag = "rows all differ" if r["hold"] == 1 else f"rows repeat {r['hold']} times"
+        checks += [check(f"adapter (sizing at the fill) = vectorised engine, {tag}: max |daily return difference|", 0.0, r["gap_vectorised_vs_adapter"], tol, False),
+                   check(f"event engine = adapter (sizing at the decision), {tag}: max |daily return difference|", 0.0, r["gap_event_vs_adapter"], tol_evt, False),
+                   check(f"the adapter's ledger reconciles, {tag}", 1.0, float(r["reconciled"][0]), 0.0, False), check(f"the event engine's ledger reconciles, {tag}", 1.0, float(r["reconciled"][1]), 0.0, False)]
     return _result("engine_equivalence", "S19.0.01", ["src/backtest/engine.py (authoritative vectorised engine)", "src/engine/engine.py (event-driven)", "src/ml/execution.py (realistic adapter)"],
                    ["simulated prices (geometric random walks, seed given); frictions off (cost 0) or the same linear commission", "each pair agrees only when its own sizing assumption is matched (see tests/test_engine_reconciliation.py)"], checks,
-                   extra={"max_gap_vectorised_vs_adapter": g_vec, "max_gap_event_vs_adapter": g_evt, "days_compared": int(len(days))})
+                   extra={"max_gap_vectorised_vs_adapter": max(r["gap_vectorised_vs_adapter"] for r in runs), "max_gap_event_vs_adapter": max(r["gap_event_vs_adapter"] for r in runs), "days_compared": runs[0]["days"],
+                          "by_table": runs})
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ S19.0.03: partial fills against a scripted book

@@ -180,7 +180,7 @@ def test_borrow_book_closed_forms():
         assert allowed == pytest.approx(min(want, max(500.0 - held, 0.0)))
     assert book.recalled("S", dates[2]) == 0.0 and book.recalled("S", dates[3]) == 200.0 and book.recalled("S", dates[7]) == 300.0
     allowed, _ = book.allowed_short("S", dates[6], 0.0, 1000.0)
-    assert allowed == pytest.approx(500.0)                                                         # recorded behaviour: allowed_short IGNORES recalls (see defect BR1 below)
+    assert allowed == pytest.approx(200.0)                                                         # 500 available less the 300 recalled by that date (defect BR1: allowed_short used to ignore recalls)
     assert book.allowed_short("NOPE", dates[0], 0.0, 10.0)[0] == 0.0
     assert book.allowed_short("S", pd.Timestamp("2030-01-01"), 0.0, 10.0)[0] in (0.0, 10.0)
 
@@ -389,9 +389,6 @@ def test_borrow_limit_and_recall_end_of_day_position_never_exceeds_what_can_be_b
     assert r.reconciliation["reconciled"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT BR1 (medium for the shorting realism claim, existing adapter): BorrowBook.allowed_short ignores recalls, so after a recall the adapter re-opens the full short the book still shows "
-                   "as available (300 shares) on every session and the end-of-day recall logic force-covers the same 300 at a worse price: a daily round trip that pays spread and commission twice a day for ever "
-                   "(here 20 sessions, 11 round trips). Costs are overstated, the position is right. Fix: new-short room = available - recalled - current short.")
 def test_after_a_recall_the_adapter_does_not_reopen_and_force_cover_the_same_shares_every_day():
     idx, r = _recall_run()
     recall_fills = r.fills[r.fills["tags"].astype(str).str.contains("recall")]

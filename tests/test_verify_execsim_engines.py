@@ -93,14 +93,10 @@ def test_frictionless_engines_agree_to_rounding(world):
     g_vec = float((at_fill.returns.reindex(days) - vec.net_returns.reindex(days)).abs().max())
     g_evt = float((eq.pct_change().reindex(days) - at_dec.returns.reindex(days)).abs().max())
     print(f"seed {seed}: vectorised vs adapter(fill-time) {g_vec:.2e}; event vs adapter(decision) {g_evt:.2e}")
-    if seed not in REPEATED:
-        assert g_vec < 5e-14
+    assert g_vec < 5e-14                                                      # also on repeated rows since defect E1 was fixed
     assert g_evt < 5e-14                                                      # the event engine and the adapter (sizing at the decision) agree even on repeated rows
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT E1 (low-medium): with sizing='fill_time' the adapter decides whether to submit an order by comparing the target with the position at the DECISION close; when the table row repeats and the "
-                   "position was just sized at that same close the gap is exactly 0, no order is sent, and the book is not re-balanced back to target at the next fill (the vectorised engine with rebalance='daily' does). "
-                   "The documented equivalence 'adapter (sizing at the fill) = vectorised engine' therefore holds only for tables whose consecutive rows differ: 6e-4 of a daily return on a held-signal table (seed 104).")
 @pytest.mark.parametrize("seed", sorted(REPEATED))
 def test_equivalence_with_vectorised_engine_also_for_repeated_target_rows(seed):
     kw = dict(BOOKS)[seed]

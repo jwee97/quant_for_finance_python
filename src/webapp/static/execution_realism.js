@@ -108,12 +108,13 @@
       const grid = h("div", "params", box); grid.dataset.role = "exec-components";
       const defaults = { spread: "assumed", fees: "assumed", impact: "assumed", slippage: "assumed", participation: "assumed" };
       for (const c of S.cat.components) control(grid, "audit", ["c_" + c.id, c.label + " (" + c.row + ")", "select", defaults[c.id] || "not_modelled", STATUS, "Needs, to calibrate: " + c.needs]);
+      control(row, "audit", ["evidence", "Evidence for the components marked From data or Calibrated, as JSON: {\"source\", \"date\"} for data; {\"sample\", \"date\", \"method\", \"error\"} for calibrated", "area", "", null, "Without meaningful evidence such a component is reported as an ASSUMPTION"]);
       for (const [k, lab] of [["has_shorts", "The book holds shorts"], ["has_leverage", "It uses leverage"], ["has_futures", "It trades futures"], ["has_options", "It trades options"], ["has_perpetuals", "It trades perpetuals"], ["multi_currency", "It holds several currencies"], ["has_dividends_or_splits", "It holds names with dividends or splits"]]) control(row, "audit", ["x_" + k, lab, "check", false, null, ""]);
     } else if (src === "vectorized") { control(row, "audit", ["signal_lag", "Signal lag (sessions)", "number", "1", null, "0 = the decision trades at the close that produced it"]); control(row, "audit", ["cost_bps", "Linear cost (bp one way)", "number", "10", null, ""]); control(row, "audit", ["has_shorts", "The book holds shorts", "check", false, null, ""]); }
     else if (src === "adapter") {
       for (const f of [["convention", "Convention", "select", "next_close", [["next_close", "Next close"], ["next_open", "Next open"], ["same_close_auction", "Same close (auction)"]], ""], ["delay", "Delay (sessions)", "number", "1", null, ""], ["half_spread_bps", "Half spread (bp)", "number", "2", null, ""],
         ["commission_bps", "Commission (bp)", "number", "1", null, ""], ["slippage_bps", "Slippage (bp)", "number", "1", null, ""], ["max_participation", "Participation limit (blank = none)", "number", "0.1", null, ""], ["has_volume", "Volume data available", "check", true, null, ""]]) control(row, "audit", f);
-    } else { for (const f of [["commission_bps", "Commission (bp)", "number", "0", null, ""], ["half_spread_bps", "Fallback spread (bp)", "number", "1", null, ""], ["slippage_bps", "Slippage (bp)", "number", "0", null, ""], ["impact_kind", "Impact", "select", "none", [["none", "None"], ["sqrt", "Square root"], ["linear", "Linear"]], ""], ["max_participation_engine", "Participation limit (blank = none)", "number", "", null, ""]]) control(row, "audit", f); }
+    } else { for (const f of [["fill_policy", "Fill policy", "select", "next_event", [["next_event", "Next event (first data after the decision)"], ["latency", "Latency (the market as then known)"]], ""], ["latency", "Latency (e.g. 0s, 30min, 1D)", "text", "0s", null, "A latency shorter than a bar fills at the decision close"], ["commission_bps", "Commission (bp)", "number", "0", null, ""], ["half_spread_bps", "Fallback spread (bp)", "number", "1", null, ""], ["slippage_bps", "Slippage (bp)", "number", "0", null, ""], ["impact_kind", "Impact", "select", "none", [["none", "None"], ["sqrt", "Square root"], ["linear", "Linear"]], ""], ["max_participation_engine", "Participation limit (blank = none)", "number", "", null, ""]]) control(row, "audit", f); }
     control(row, "audit", ["data_status", "Data status (e.g. synthetic)", "text", "", null, ""]);
   }
   function scenarioForm(row, v) {
@@ -133,11 +134,12 @@
       if (v.data_status) body.data_status = v.data_status;
       if (src === "declared") {
         body.fill_convention = v.fill_convention || "next_close"; body.lag_sessions = numv("lag_sessions");
-        body.components = S.cat.components.map((c) => ({ component: c.id, status: v["c_" + c.id] || "not_modelled" })).filter((c) => c.status !== "not_modelled");
+        let ev = null; if (String(v.evidence || "").trim()) { try { ev = JSON.parse(v.evidence); } catch (e) { throw new Error("evidence is not valid JSON"); } }
+        body.components = S.cat.components.map((c) => ({ component: c.id, status: v["c_" + c.id] || "not_modelled" })).filter((c) => c.status !== "not_modelled").map((c) => (ev && ["data", "calibrated"].includes(c.status) ? { ...c, evidence: ev } : c));
         body.context = {}; for (const k of Object.keys(S.cat.required.context)) body.context[k] = !!v["x_" + k];
       } else if (src === "vectorized") { body.signal_lag = numv("signal_lag"); body.cost_bps = numv("cost_bps"); body.has_shorts = !!v.has_shorts; }
       else if (src === "adapter") { for (const k of ["delay", "half_spread_bps", "commission_bps", "slippage_bps"]) body[k] = numv(k); body.convention = v.convention || "next_close"; body.has_volume = v.has_volume !== false; if (String(v.max_participation ?? "0.1") !== "") body.max_participation = numv("max_participation"); else body.max_participation = null; }
-      else { for (const k of ["commission_bps", "half_spread_bps", "slippage_bps"]) body[k] = numv(k); body.impact_kind = v.impact_kind || "none"; if (String(v.max_participation_engine ?? "") !== "") body.max_participation_engine = numv("max_participation_engine"); }
+      else { for (const k of ["commission_bps", "half_spread_bps", "slippage_bps"]) body[k] = numv(k); body.fill_policy = v.fill_policy || "next_event"; body.latency = String(v.latency || "0s"); body.impact_kind = v.impact_kind || "none"; if (String(v.max_participation_engine ?? "") !== "") body.max_participation_engine = numv("max_participation_engine"); }
       return ["audit", body];
     }
     if (S.tab === "scenario") {

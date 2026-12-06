@@ -65,7 +65,6 @@ def test_a_hostile_string_echoed_in_an_error_is_not_executed(browser, live):  # 
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A1 in the UI: four required components set to 'From data' with no provenance give the verdict CALIBRATED on the page (data-level=calibrated).")
 def test_declared_study_with_data_status_is_labelled_on_the_page(browser, live):  # noqa: F811
     """UI view of defect A1: the declared-study table offers 'From data' and the verdict then reads CALIBRATED with no provenance (recorded, not asserted as correct)."""
     pg = _open(browser, live)
