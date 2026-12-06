@@ -144,7 +144,7 @@ Details:
 * No empirical validation against any historical crisis (no institution-level data): empirical layers are `n/a` or Blocked, not complete.
 * Fire-sale and agent models: linear price impact, passive pro rata sellers, no recovery, no information, no strategic behaviour; the sequential/clearing difference shows how much the timing convention matters.
 * The reverse stress test is Gaussian elliptical; CoVaR by linear quantile regression is biased in fat-tailed worlds; empirical CoVaR uses few tail observations.
-* SRISK inputs are typed; LRMES is iid, not GARCH-DCC; the approximation (4) is not conservative here.
+* SRISK inputs are typed; LRMES is iid, not GARCH-DCC; the paper's static approximation (4) overstates the exact LRMES (consistent with the paper's remark of a negative approximation error), which is conservative for SRISK.
 * Glasserman–Young probability theorems, the Greenwood–Landier–Thesmar vulnerability index, the Duarte–Eisenbach index, SES and the Cifuentes–Ferrucci–Shin model are not implemented.
 * Eisenberg–Noe: single maturity, no seniority; DebtRank-style propagation is not the paper's algorithm.
 * The existing `liquidation_horizon` is unchanged (it does not validate participation above one).
