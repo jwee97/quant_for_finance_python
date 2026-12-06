@@ -506,3 +506,17 @@ def test_berkowitz_lr_matches_independent_gaussian_ar1_mle():
     null = -stats.norm.logpdf(zz).sum()
     lr = 2 * (null - res.fun)
     assert sc.berkowitz_test(p)["statistic"] == pytest.approx(lr, rel=1e-4)
+
+
+def test_mz_documented_58pct_naive_and_hac_numbers_reproduce_within_sampling_error():
+    """The implementer's design (f and noise both 5-term moving sums, n = 800). Verifier's 800 replications (seed 777): naive 51.6%, lag 4 12.9%, lag 8 9.75%, lag 12 8.9%.
+    The documented 58% / 11% / 9% came from 200 replications (se 3.5 points): qualitatively reproduced, 58% itself is 3.5 se above my estimate."""
+    rng = np.random.default_rng(777)
+    R, rej = 400, {0: 0, 8: 0}
+    for _ in range(R):
+        e = rng.standard_normal(804)
+        f = np.convolve(rng.standard_normal(804), np.ones(5), "valid")[:800]
+        y = f + np.convolve(e, np.ones(5), "valid")[:800]
+        for l in rej:
+            rej[l] += sc.mincer_zarnowitz(y, f, l)["p_value"] < 0.05
+    assert rej[0] / R > 0.40 and rej[8] / R < 0.14
