@@ -1,0 +1,749 @@
+[
+ {
+  "section": "S12",
+  "match": "^Overlapping portfolio networks",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/firesale.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "firesale.overlap_matrices (min-overlap, cosine, co-holding, holder concentration) and the amplification / spillover matrices B and T from the same weights; tests: identical and disjoint portfolios, B and T share their non-zero spectrum, B has real non-negative eigenvalues; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Overlap measures are descriptive; no real holdings data. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "R: RESEARCH_REGISTRY.md SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Fire-sale externalities",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/firesale.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_agents_scenario.py",
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "linear fire-sale model: S = -(L-1) A rho restores leverage exactly (tested), first round r0 + B r0 equals the explicit price impact, fixed point (I-B)^-1 r0 equals the limit of 400 rounds and a direct solve, rate = spectral radius; nonlinear equilibrium equals the homogeneous closed form to 1e-10 and the agent simulation to 3e-13; nonlinear = linear to O(r0^2); solvency threshold B* (0.939 for a 2% shock) found analytically and by the solver; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Linear price impact, passive pro rata sellers, no recovery, no strategic behaviour; re-derived from the GLT mechanism, not replicated; the GLT vulnerability index and Duarte-Eisenbach index are not implemented. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "RESEARCH_REGISTRY.md SY9, SY10",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Endogenous market impact",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/firesale.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "endogenous_impact_single closed form (quadratic with discriminant: tipping point at (1-B0)^2/(4 B0 phi)) checked against its own fixed-point equation and Picard iteration; divergence beyond the tipping shock confirmed; sqrt-impact closed form vs iteration; multi-asset system reduces to the linear one at phi = 0; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "Stylised functional forms (B rising linearly with the drop; square-root impact); no calibration. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "RESEARCH_REGISTRY.md SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Funding liquidity risk",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/funding.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "funding.funding_vs_market baseline equals the closed form; a margin rise forces sales without a price move; elasticity d ln B / d ln m = -1/(1-m) by finite difference; margins rising with the drop (equilibrium margin_sensitivity) deepen the fall monotonically; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "Stylised reduced form of the Brunnermeier-Pedersen mechanism, not their model; no funding data on the platform. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "RESEARCH_REGISTRY.md SY12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Market liquidity risk",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/algo/liquidation.py",
+   "src/systemic/__init__.py",
+   "src/systemic/liquidity.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "market depth in firesale (B inversely proportional to depth, tested) and stressed volume / impact in liquidity.lvar_endogenous and horizon_with_limits (days double when volume halves; impact budget spent exactly); reuses src/algo/liquidation.py; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "Impact parameters are the platform's ASSUMED defaults; no depth or volume data on the platform. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "RESEARCH_REGISTRY.md SY13, SY17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Margin spirals",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/firesale.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_agents_scenario.py",
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "margin_spiral: the path P_{k+1} = P^s(1 - S(P_k)/D) converges to the closed-form price with contraction ratio B P^s (checked to 1e-6), stable iff B < 1; B > 1 gives the insolvent-branch price in closed form; funding channel via margin_sensitivity; agents: sequential vs clearing spiral reported (milder at B 0.75 and 1.07, harsher at B 2); python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Identical holders in the closed forms; the sequential/clearing timing difference has no fixed sign (reported). SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "RESEARCH_REGISTRY.md SY12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Forced liquidation",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/algo/liquidation.py",
+   "src/systemic/__init__.py",
+   "src/systemic/funding.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_agents_scenario.py",
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "funding.forced_liquidation: s* = (D - (1-h)V)/(h - penalty) restores the constraint with equality (tested), infeasible regimes (penalty >= haircut, sale > value) and lender loss; the event engine's margin_liquidation scenario reached through engine_crosscheck (call price equal to 1e-9 for three parameter sets); agents: insolvency and lender loss accounting; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "Penalty and haircut are hypothetical inputs; the engine's own liquidation rule (half the position per step) is reused, not re-verified here. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "—",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Collateral constraints",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/funding.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "funding.collateral_state (excess, LTV, uniform fall to a call, equality at the trigger) and margin_call_price equal to the event engine's p_star via src/execution_sim/scenarios.margin_liquidation; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "Haircuts are hypothetical; the platform's ledger MarginModel schedules are not exposed here.",
+  "references": "—",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Cash-flow stress",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/funding.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "funding.cashflow_waterfall: identities (demand = paid + shortfall, cash balance, assets conserved) hold to 1e-6 on 24 random funds under two sale policies; hand example; sale cost equals the platform temporary-impact formula; redemption_event reuses src/cashflow/redemption.py with identical numbers; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "Permanent impact ignored in the waterfall; volume and spreads are typed inputs. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "—",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Cross-asset contagion",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/firesale.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "assets linked through common holders: B off-diagonal; two-asset symmetric closed form (eigenvalue c/(2D) and 0, asset 1 and 2 totals) checked; firesale induced_covariance (uncorrelated fundamentals become correlated; Monte Carlo agreement); python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "Linear transmission through holdings only; no information or flight-to-quality channel. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "RESEARCH_REGISTRY.md SY9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Network stress propagation",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/clearing.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "Eisenberg-Noe / Rogers-Veraart clearing by the fictitious default algorithm vs monotone iteration on 200 random networks (1e-15), hand-solved chain with waves, uniqueness conditions and the closed-cycle counterexample, bankruptcy-cost closed form, Glasserman-Young Proposition 1 inequality on 600 random networks (284 with contagion defaults, 0 violations) and on the paper's star example reconstructed from its text; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Single maturity, pro rata, no seniority; GY probability theorems not implemented; the star example is reconstructed from the paper's text; no real network data. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "RESEARCH_REGISTRY.md SY5, SY6, SY7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^CoVaR",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/measures.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "quantile regression LP vs statsmodels and check-loss optimality; closed forms (bivariate normal, Student t, exceedance event) vs estimators: 40-seed mean of DeltaCoVaR -0.01997 (s.e. 0.00021) vs truth -0.01974, band estimator on 1.5M draws within 1.7e-3; point-in-time rolling CoVaR (future rewritten, earlier values unchanged); NEGATIVE: linear quantile regression understates DeltaCoVaR by 68% in a Student t (nu 3, q 1%) world; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Association not causation; linear quantile regression is biased under fat tails; empirical versions use few tail observations; state-variable regression supported but not exercised on real data. No empirical validation against real institutions or crises: the platform holds no institution-level data (empirical layer not done).",
+  "references": "RESEARCH_REGISTRY.md SY1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Marginal Expected Shortfall",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/measures.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "MES closed forms (normal, Student t) vs quadrature and 1.5M-draw simulations; tail-mean identity; seeded bootstrap; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Systemic expected shortfall (SES) of the paper not implemented. No empirical validation against real institutions or crises: the platform holds no institution-level data (empirical layer not done).",
+  "references": "RESEARCH_REGISTRY.md SY2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^SRISK where required inputs are available",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/measures.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "SRISK = kD - (1-k)W(1-LRMES): hand value 26, equal to its leverage form; aggregate over positive parts only, shares sum to 1; LRMES exact (closed form) vs 3M-draw simulation within its s.e.; eq. (4) equals the expected log loss (simulation) and EXCEEDS the exact arithmetic LRMES (0.521 vs 0.398), contradicting the paper's remark about the sign of its error; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Inputs (market capitalisation, debt, k, decline) are USER-SUPPLIED: the platform has total_debt in the fundamentals metrics but no market-capitalisation feed wired here; LRMES is iid, not the paper's GARCH-DCC; No empirical validation against real institutions or crises: the platform holds no institution-level data (empirical layer not done).",
+  "references": "RESEARCH_REGISTRY.md SY3, SY4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Reverse stress testing",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/stress.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "linear closed form (loss achieved exactly, no closer shock among 500 random ones, singular covariance, one-factor hand value) = SLSQP to 1e-7; delta-gamma secular equation = SLSQP = independent 20,001-direction ray search (2.136 vs 2.136); the first version of the secular scan missed the global minimum and was fixed; bounds and unreachable-loss refusal; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "Gaussian elliptical shocks; the plausibility numbers say nothing about fat tails or regime changes; covariance and exposures are inputs. No empirical validation against real institutions or crises: the platform holds no institution-level data (empirical layer not done).",
+  "references": "—",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Liquidity-adjusted VaR and ES",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/liquidity.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "Bangia-style exogenous LVaR vs hand computation (additive spread cost, correlation assumption, sqrt-time); endogenous LVaR single-asset closed form vs the platform liquidation_profile cost and the Almgren-Chriss variance to 1e-12; volume haircut raises cost and horizon; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "Parametric normal VaR/ES; LES is an upper bound; spread moments and impact parameters are ASSUMED (no bid/ask history on the platform). No empirical validation against real institutions or crises: the platform holds no institution-level data (empirical layer not done).",
+  "references": "RESEARCH_REGISTRY.md SY13, SY17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Endogenous correlation under stress",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/stress.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_firesale.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "truncation closed form (0.6 -> 0.268 in the worst 5%) vs 4M-draw sample (0.2665), selection-bias null with Fisher-z excess (none in a constant-correlation world, large when planted); Student t copula joint tail 1.39 / 2.22 / 4.86 times the Gaussian by quadrature and tail dependence 0.253; regime-mixture correlation vs simulation (reuses src/portfolio/cov_advanced.py); Forbes-Rigobon formula vs simulation; fire-sale induced covariance; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Forbes-Rigobon assumptions are those of the one-factor model (paper text not read); no real-data demonstration of endogenous correlation. No empirical validation against real institutions or crises: the platform holds no institution-level data (empirical layer not done).",
+  "references": "RESEARCH_REGISTRY.md SY16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Multi-agent liquidation simulation",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/algo/liquidation.py",
+   "src/systemic/__init__.py",
+   "src/systemic/agents.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_agents_scenario.py",
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "agents.simulate: conservation of units and cash to 1e-16 in both modes over 8 seeded populations; homogeneous clearing run = mean-field closed form to 1e-9; heterogeneous clearing run = the independent aggregate solver to 3e-13; seeds reproducible; hysteresis, insolvency, lender loss, caps refused before allocation; large populations run as a job; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Passive heterogeneous agents, linear impact, no recovery or information; sequential and clearing timings differ without a fixed sign. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "—",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Counterparty exposure propagation",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/systemic/__init__.py",
+   "src/systemic/clearing.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "furfine_cascade: chain thresholds, rounds, strict inequality, lgd scaling, monotone in the initial set and capital (80 random networks), single-failure table; debtrank: chain closed form (1, 0.75, 0.5625), saturation, monotonicity, cycle bounded; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8)",
+  "limitations": "The DebtRank-style propagation is defined in this repository and NOT checked against the paper's algorithm; exposures are typed. SIMULATED illustration of a mechanism, not a prediction; parameters are hypothetical.",
+  "references": "RESEARCH_REGISTRY.md SY14, SY15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Portfolio liquidation horizon estimation",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/algo/liquidation.py",
+   "src/systemic/__init__.py",
+   "src/systemic/liquidity.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "EXISTING src/algo/liquidation.liquidation_horizon VERIFIED against the exact piecewise-linear inverse and an independent bisection on 300 random books (largest relative gap 5.5e-14), hand-solved three-position example, scale invariance, monotonicity, infinite horizon for unsellable positions; documented gap: it accepts participation above 100% (not changed); NEW: horizon_exact, horizon_with_limits (participation limits, stressed volume, impact budget spent exactly), compare_with_existing_horizon; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Constant-rate parallel liquidation without cross-position impact; the existing function is unchanged (backward compatibility). No empirical validation against real institutions or crises: the platform holds no institution-level data (empirical layer not done).",
+  "references": "RESEARCH_REGISTRY.md SY13, SY17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Integrate existing margin, liquidation, cash-flow, stress and execution components",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/systemic_risk.md",
+   "scripts/run_systemic_studies.py",
+   "src/algo/liquidation.py",
+   "src/systemic/__init__.py",
+   "src/systemic/scenario.py",
+   "src/webapp/static/systemic.js",
+   "src/webapp/systemic_api.py",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/scenarios.js"
+  ],
+  "tests": [
+   "tests/test_systemic_agents_scenario.py",
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "scenario.run wires fire sale, agents, collateral (with the event-engine cross-check, call price equal to 1e-9), liquidity (src/algo/liquidation) and cash flow (src/cashflow cost model); every parameter is calibrated (with source, data window, method, error) or hypothetical; incomplete evidence is downgraded; a hypothetical scenario is refused as a forecast by require_calibrated; vol and correlation can be calibrated from the bundled prices with standard errors; is_prediction is always false; python -m pytest tests/test_systemic_measures.py tests/test_systemic_liquidity_stress.py tests/test_systemic_firesale.py tests/test_systemic_funding_clearing.py tests/test_systemic_agents_scenario.py tests/test_systemic_api.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\": 275 passed (measures 36, liquidity_stress 38, firesale 28, funding_clearing 45, agents_scenario 24, api 96, browser 8); numbers of docs/systemic_risk.md reproduced by python scripts/run_systemic_studies.py (reports/systemic_studies.json; seeds in the script; compared by a test)",
+  "limitations": "Only volatility and correlation can be calibrated from platform data; depth, haircuts, margins and balance sheets are hypothetical unless the user supplies evidence; components share parameters but are separate models. No empirical validation against real institutions or crises: the platform holds no institution-level data (empirical layer not done).",
+  "references": "RESEARCH_REGISTRY.md SY1-SY18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

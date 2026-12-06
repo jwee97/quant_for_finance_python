@@ -71,7 +71,8 @@
 
   Q.systemicRisk = (root) => {
     if (!root || root.querySelector("[data-role=sys-card]")) return;
-    const card = h("div", "card", root); card.dataset.role = "sys-card"; card.style.marginTop = "20px";
+    const card = h("div", "card", root); card.dataset.role = "sys-card"; card.style.marginTop = "20px"; card.style.gridColumn = "1 / -1";           // the lab page is a two-column grid: the card spans both
+    const pn = root.querySelector(":scope > .panel"); if (pn) { pn.style.position = "static"; pn.style.maxHeight = "none"; }                          // a sticky setup panel would slide over the card below it
     h("h3", "", card, "Liquidity contagion and systemic risk");
     h("p", "note", card, "Systemic-risk measures (CoVaR, MES, SRISK), liquidity-adjusted risk and the liquidation horizon, reverse stress tests, fire sales, margin spirals, interbank clearing, an agent-based liquidation simulation, collateral and cash-flow stress, "
       + "and an integration scenario that labels every parameter calibrated or hypothetical. A simulated cascade illustrates a mechanism; it is not a prediction, and a scenario with hypothetical parameters is never a forecast.");
