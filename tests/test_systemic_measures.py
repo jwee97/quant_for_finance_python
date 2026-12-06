@@ -189,7 +189,7 @@ def test_exact_lrmes_matches_simulation_within_its_standard_error():
 
 def test_static_equation_4_is_the_expected_log_loss_and_can_exceed_the_exact_arithmetic_lrmes():
     """Equation (4) of Brownlees and Engle equals -E[log firm h-return | market h-return < log(1 - C)] for iid normal daily log returns (checked by simulation); the arithmetic LRMES is lower by Jensen:
-    a finding reported in the docs, in contrast with the paper's remark about the sign of the approximation error."""
+    consistent with the paper's remark that (4) has a negative approximation error (exact minus approximation)."""
     sd_m, sd_i, rho, h, C = 0.015, 0.02, 0.7, 126, 0.40
     eq4 = m.lrmes_static_normal(sd_m, sd_i, rho, h, C)
     rng = np.random.default_rng(1)

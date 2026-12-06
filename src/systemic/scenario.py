@@ -70,7 +70,20 @@ class HypotheticalScenarioError(ValueError):
 
 
 def evidence_ok(ev) -> bool:
-    return isinstance(ev, dict) and all(k in ev and ev[k] not in (None, "", [], {}) and (not isinstance(ev[k], str) or ev[k].strip()) for k in EVIDENCE_KEYS)
+    """A structured evidence record: ``source``, ``data_window`` and ``method`` are non-empty descriptive STRINGS and ``error`` a non-empty string or a finite non-negative number (a standard error, an
+    interval width or a fit error). Booleans, numbers in place of descriptions and empty values are not evidence. The record is self-reported: the status is never checked against the data it cites."""
+    if not isinstance(ev, dict):
+        return False
+    for k in ("source", "data_window", "method"):
+        v = ev.get(k)
+        if not isinstance(v, str) or not v.strip():
+            return False
+    err = ev.get("error")
+    if isinstance(err, bool):
+        return False
+    if isinstance(err, str):
+        return bool(err.strip())
+    return isinstance(err, (int, float)) and math.isfinite(err) and err >= 0
 
 
 def calibrate_returns(returns, names=None, window_label: str = "") -> dict:

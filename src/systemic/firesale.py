@@ -85,7 +85,9 @@ def overlap_matrices(holdings) -> dict:
     H = _mat(holdings)
     A = H.sum(axis=1)
     W = H / A[:, None]
-    mn = np.array([[np.minimum(W[i], W[k]).sum() for k in range(len(W))] for i in range(len(W))])
+    mn = np.empty((len(W), len(W)))
+    for i in range(len(W)):                                                                    # one vectorised row at a time: n x n x m numbers never exist at once
+        mn[i] = np.minimum(W[i][None, :], W).sum(axis=1)
     nrm = np.linalg.norm(W, axis=1)
     cos = (W @ W.T) / np.outer(nrm, nrm)
     co = (W * A[:, None]).T @ W / A.sum()

@@ -253,7 +253,6 @@ def test_lrmes_static_is_exact_log_loss_so_it_dominates_for_every_horizon_and_ma
     assert ms.lrmes_static_normal(0.01, 0.02, 0.6, 1, 0.02) == pytest.approx(ms.lrmes_exact_normal(0.01, 0.02, 0.6, 1, 0.02), rel=0.05)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: lrmes_static_normal computes phi(c/s)/Phi(c/s) directly; beyond about 38 standard deviations both underflow and the result is NaN (h=1, C=0.4, sd_m=1%); the log-space Mills ratio is finite")
 def test_lrmes_static_is_finite_when_the_market_decline_is_many_standard_deviations_away():
     sm, si, rho, h, C = 0.01, 0.02, 0.6, 1, 0.4
     c = math.log(1 - C)

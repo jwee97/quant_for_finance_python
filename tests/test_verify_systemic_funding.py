@@ -143,7 +143,6 @@ def test_waterfall_liquid_first_sells_the_most_liquid_position_first_and_costs_l
     assert lf["total_cost"] == pytest.approx(g * ETA * 0.01 * (g / 1e8) ** BETA, rel=1e-9)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (labelling): cashflow_waterfall policy 'pro_rata' sells a common fraction of each position's DAILY CAPACITY min(held, participation x ADV), not of its value: two equal positions with 1:100 ADV are sold 1:2 (cost 85.0 vs 145.2 for value-proportional); the platform's own pro_rata policy and the docs' wording mean proportional to holdings")
 def test_pro_rata_policy_sells_in_proportion_to_position_value_when_no_capacity_binds():
     """The platform's own 'pro_rata' policy (src/cashflow) sells in proportion to holdings. Two equal-value positions, ample capacity: equal dollars from each."""
     v, adv, sig = np.array([1e6, 1e6]), np.array([1e6, 1e8]), np.array([0.02, 0.02])

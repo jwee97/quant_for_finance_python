@@ -30,8 +30,9 @@ Returns convention: a loss is a negative return; `q` is the lower-tail probabili
   CoVaR is an *association* between tail returns, not a causal effect of one institution on the system.
 * **MES** (Acharya et al. 2017): `MES = -E[R_i | R_m <= VaR_q(R_m)]`; normal `-mu + rho sd phi(z_q)/q`; Student t `E[Z; Z <= c] = -f_nu(c)(nu + c^2)/(nu - 1)`; bootstrap standard errors.
 * **SRISK** (Brownlees and Engle 2017): `SRISK = k D - (1-k) W (1 - LRMES)`; the aggregate sums the *positive* parts (a surplus is not netted). `LRMES` here is the iid-return value: exact for normal log returns
-  (`-E[exp(R_i) - 1 | R_m <= log(1 - C)]` in closed form), by simulation (the paper's equation (3)), or the paper's static approximation (4). **Equation (4) is the expected h-period LOG loss: in our check it exceeds the exact arithmetic LRMES (0.521 against 0.398)**,
-  whereas the paper remarks that it has a negative approximation error; we report the numbers we measure. The inputs (market capitalisation, debt, `k`, the 40% decline) are **user-supplied**: the platform's fundamentals store holds `total_debt`
+  (`-E[exp(R_i) - 1 | R_m <= log(1 - C)]` in closed form), by simulation (the paper's equation (3)), or the paper's static approximation (4). **Equation (4) is the expected h-period LOG loss: in our check it exceeds the exact arithmetic LRMES (0.521 against 0.398)**.
+  This is CONSISTENT with the paper (ESRB WP 37), which says formula (4) "has a negative approximation error and should be used for short horizon prediction only": with error = exact - approximation, a negative error means the approximation is
+  too high. An overstated LRMES overstates SRISK, i.e. it errs on the conservative side; the effect grows with the horizon. (An earlier draft of these docs called this a discrepancy with the paper: it was a misreading of the sign.) The inputs (market capitalisation, debt, `k`, the 40% decline) are **user-supplied**: the platform's fundamentals store holds `total_debt`
   (`src/fundamentals/metrics.py`) but no point-in-time market-capitalisation feed is wired to this card, so the row is "where the inputs are available" and they are typed in.
 
 ## 2. Liquidity-adjusted VaR / ES and the liquidation horizon (`liquidity.py`)
@@ -48,8 +49,10 @@ Returns convention: a loss is a negative return; `q` is the lower-tail probabili
 
 * **Reverse stress:** the minimum-Mahalanobis shock that produces a loss `L`. Linear exposures: `s* = -L Sigma w/(w' Sigma w)`, distance `L/sqrt(w' Sigma w)`, valid for singular `Sigma`; the numerical solver (SLSQP) agrees to 1e-7.
   Delta-gamma: stationary points `u = mu (I - mu H)^{-1} g` in whitened coordinates, `mu` from a scalar equation scanned between the poles `1/h_j`; the smallest-norm stationary point is the global minimum and agrees with the solver
-  and with an independent ray search. (The first version of the root scan used a coarse grid and **missed the global minimum** — found by the ray-search test and fixed; the scan is now scaled by `1/max|h|`.) With bounds on the shocks only
-  the solver is available. Plausibility `P(chi2 >= d^2)` is a Gaussian statement: it says nothing about fat tails or regime changes.
+  and with an independent ray search. Two defects were found and fixed: the first root scan used a coarse grid and missed the global minimum (ray-search test); the second, found by the independent verification, missed the root that lies
+  *next to the pole* `1/h_min` when the linear exposure in the most concave direction is tiny (the root sits at a distance of order `g_p^2` from the pole, below floating-point spacing of `mu`; reported 2-30x too large for near delta-neutral
+  short-gamma books). The scan now also works in the coordinate `t = 1 - mu h_p` in which the pole is exact (`den_k = ((h_p - h_k) + t h_k)/h_p`) on log-spaced grids from 1e-60 to 1e2 on both sides of every pole, rejects brackets that merely straddle another pole, and **the reply's headline is
+  the smaller of the secular and solver solutions** (`selected` says which; `agreement` is their gap, 4e-16 on the frozen cases). With bounds on the shocks only the solver is available. Plausibility `P(chi2 >= d^2)` is a Gaussian statement: it says nothing about fat tails or regime changes.
 * **Correlation under stress** separates three effects: (1) *selection bias*: conditioning on a tail of X lowers the measured correlation even when the correlation is constant (closed form
   `rho r/sqrt(rho^2 r^2 + 1 - rho^2)`, `r^2` the truncated variance ratio): 0.6 becomes 0.268 in the worst 5%; a "stress correlation" must be compared with this null, not with the unconditional value; (2) *tail dependence*: the Student t copula's joint
   tail is 1.4, 2.2 and 4.9 times the Gaussian's at 5%, 1% and 0.1% (computed by one-dimensional quadrature, accurate where `scipy`'s multivariate CDF is not); (3) *regime mixtures* (law of total covariance). The fire-sale channel is in section 4.
@@ -69,7 +72,7 @@ Homogeneous case: `B = N V (1/m - 1)/D`, price `P = P^s (1 - B)/(1 - B P^s)`; tw
 * **Endogenous impact:** if the amplification rises with the drop, `B(x) = B0 (1 + phi x)`, the total drop solves `B0 phi x^2 - (1 - B0) x + x0 = 0`; it exists only for `x0 <= (1-B0)^2/(4 B0 phi)`: a **tipping point** (iteration confirms divergence beyond it).
 * **Induced covariance:** `(I-B)^{-1} Sigma0 (I-B)^{-T}`: uncorrelated fundamentals become correlated through common selling.
 * **Collateral and forced liquidation:** call price `P* = D/((1-h)q)`; the sale restoring the constraint is `(D - (1-h)V)/(h - penalty)`, feasible only when the haircut exceeds the penalty; otherwise the lender's loss is reported.
-* **Cash-flow waterfall:** cash first, then sales capped at `participation x (1 - haircut) x ADV`, at the platform's temporary-impact cost; identities (demand = paid + shortfall, cash balance, assets conserved) are in every reply.
+* **Cash-flow waterfall:** cash first, then sales capped at `participation x (1 - haircut) x ADV` per position, at the platform's temporary-impact cost. `pro_rata` sells the same SHARE OF EACH POSITION'S VALUE (as `src/cashflow` does: equal dollars from equal positions) and a position whose daily capacity binds is capped, the rest being made up by the others (an earlier version sold a common share of the daily capacity instead, selling 1:2 from two equal positions with ADV 1:100); identities (demand = paid + shortfall, cash balance, assets conserved) are in every reply.
 
 ## 5. Interbank networks and counterparty exposure (`clearing.py`)
 
@@ -85,7 +88,7 @@ for B = 0.75 and B = 1.07 and harsher for B = 2 (table). Prices do not recover a
 
 ## 7. The integration scenario (`scenario.py`)
 
-Every parameter has a status. `calibrated` needs evidence with non-empty `source`, `data_window`, `method`, `error`; an incomplete record is *downgraded* to hypothetical and says so; the shock is hypothetical by construction; structural settings (counts, seed) are neither. The platform can calibrate volatility and correlation
+Every parameter has a status. `calibrated` needs evidence with non-empty `source`, `data_window`, `method`, `error`; the record must be structured (`source`, `data_window`, `method` non-empty strings, `error` a non-empty string or a finite non-negative number: booleans and numbers in place of descriptions are refused); an incomplete record is *downgraded* to hypothetical and says so; the status is self-reported and is never checked against the data it cites; with `calibrate_from_platform` the platform's evidence is attached only to the platform's own estimate: a value you type that differs from it stays hypothetical (the reply lists `overridden_by_user`); the shock is hypothetical by construction; structural settings (counts, seed) are neither. The platform can calibrate volatility and correlation
 from its bundled daily prices (with standard errors) and does so on request. `claim_level` is `hypothetical` whenever any outcome-driving parameter is hypothetical; even with all calibrated it is `calibrated_inputs`, a conditional simulation,
 and `is_prediction` is always false. `require_calibrated` raises for a hypothetical scenario used as a forecast. The scenario runs the fire-sale, agent, collateral, liquidity and cash-flow components and the event-engine cross-check.
 
@@ -125,11 +128,18 @@ Generated by `python scripts/run_systemic_studies.py` (all seeded and simulated;
 
 ## API and UI
 
-`GET /api/systemic/catalog`; `POST /api/systemic/{measure, liquidity, stress, firesale, clearing, agents, collateral, scenario}`. Bodies are strictly typed (no booleans, strings or nulls as numbers; unknown keys refused), requests are costed first and refused above 240 s
+`GET /api/systemic/catalog`; `POST /api/systemic/{measure, liquidity, stress, firesale, clearing, agents, collateral, scenario}`. Bodies are strictly typed (no booleans, strings or nulls as numbers; unknown keys refused; `n_boot` is 0 or at least 2, 200 or more being advisable), requests are costed first and refused above 240 s
 or run as a job above 6 s, no request returns HTTP 500 on garbage (fuzzed), JSON has no NaN. The card has eight tabs (risk measures, liquidity, stress and correlation, fire sales and spirals, interbank network, agent-based liquidation, collateral and cash flow,
 integration scenario with the parameter table and an evidence box); sources are labelled SIMULATED, HISTORICAL (platform prices) or user numbers.
 
 ## Limitations (also in the tracker)
+
+KNOWN_LIMITATIONS-ready text: *Systemic risk (S12; `docs/systemic_risk.md`): all results are simulated or typed-input illustrations of mechanisms, never predictions; no empirical validation against any institution or crisis (no institution-level data on the platform); calibration labels are self-reported
+(evidence is a structured record, not checked against data) and only volatility and correlation can be calibrated from platform prices; linear quantile-regression CoVaR is biased in fat-tailed worlds (-68% on DeltaCoVaR at nu 3, q 1%); SRISK inputs are typed, LRMES is iid, and the paper's static approximation (4) overstates the exact LRMES (as the paper says), i.e. conservatively;
+the reverse stress test is Gaussian elliptical; the fire-sale and agent models are linear-impact, passive, and their sequential versus clearing timings differ without a fixed sign; the DebtRank-style propagation is not the paper's algorithm; the Glasserman-Young probability theorems, the Greenwood-Landier-Thesmar vulnerability index, the Duarte-Eisenbach index and SES are not implemented;
+the existing `liquidation_horizon` does not validate participation above 100% (unchanged).*
+
+Details:
 
 * No empirical validation against any historical crisis (no institution-level data): empirical layers are `n/a` or Blocked, not complete.
 * Fire-sale and agent models: linear price impact, passive pro rata sellers, no recovery, no information, no strategic behaviour; the sequential/clearing difference shows how much the timing convention matters.

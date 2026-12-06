@@ -118,6 +118,42 @@ def reverse_stress_quadratic(cov, delta, gamma, loss: float, bounds=None, n_star
         for mu in cands:
             u = Q @ (mu * gt / (1.0 - mu * h))
             sols.append((float(u @ u), u, mu))
+        # Refinement next to every pole. When the linear exposure along an eigen-direction is tiny, the root lies at a distance ~ gt_p^2 from the pole 1/h_p, far below the resolution of the grid above (and
+        # below floating-point spacing in mu). Work in the coordinate t = 1 - mu h_p, in which the pole itself is exact: den_k = ((h_p - h_k) + t h_k)/h_p, mu = (1 - t)/h_p, den_p = t.
+        seen = set()
+        for p_idx in np.where(np.abs(h) > 1e-14 * max(hmax, 1e-300))[0]:
+            key = float(f"{h[p_idx]:.10e}")
+            if key in seen:
+                continue
+            seen.add(key)
+            hp = float(h[p_idx])
+            for side in (-1.0, 1.0):
+                t = side * np.logspace(-60, 2, 1500)
+                if side < 0:
+                    t = t[::-1]
+                mu_t = (1.0 - t) / hp
+                with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                    den = ((hp - h)[None, :] + t[:, None] * h[None, :]) / hp
+                    vals = (mu_t[:, None] * gt[None, :] ** 2 / den + 0.5 * h[None, :] * mu_t[:, None] ** 2 * gt[None, :] ** 2 / den ** 2).sum(axis=1) + L
+
+                def ft(tv, hp=hp):
+                    mu_ = (1.0 - tv) / hp
+                    d_ = ((hp - h) + tv * h) / hp
+                    return float(np.sum(mu_ * gt ** 2 / d_ + 0.5 * h * mu_ ** 2 * gt ** 2 / d_ ** 2)) + L
+
+                ok = np.isfinite(vals)
+                for i in np.where(ok[:-1] & ok[1:] & (np.sign(vals[:-1]) * np.sign(vals[1:]) < 0))[0]:
+                    try:
+                        tv = optimize.brentq(ft, t[i], t[i + 1], xtol=1e-300, rtol=1e-14, maxiter=500)
+                    except ValueError:
+                        continue
+                    mu_ = (1.0 - tv) / hp
+                    d_ = ((hp - h) + tv * h) / hp
+                    if np.any(d_ == 0):
+                        continue
+                    u = Q @ (mu_ * gt / d_)
+                    if abs(-pnl(u) - L) < 1e-7 * max(1.0, L):                                            # a bracket across another pole converges to that pole, not to a root: reject it
+                        sols.append((float(u @ u), u, mu_))
         if sols:
             sols.sort(key=lambda t: t[0])
             u = sols[0][1]
@@ -147,7 +183,9 @@ def reverse_stress_quadratic(cov, delta, gamma, loss: float, bounds=None, n_star
         raise SystemicError("no shock within the stated limits produces that loss (or the solver did not converge): lower the loss target or relax the bounds")
     out["numeric"] = {"mahalanobis": math.sqrt(2 * float(best.fun)), "shock": Lw @ best.x, "loss_achieved": -pnl(best.x),
                       "bounds_active": bool(bounds is not None and np.any(np.abs(Lw @ best.x) > np.asarray(bounds) * (1 - 1e-6)))}
-    pick = out["secular"] if out.get("secular") else out["numeric"]
+    cands_pick = [("numeric", out["numeric"])] + ([("secular", out["secular"])] if out.get("secular") else [])
+    sel, pick = min(cands_pick, key=lambda c: c[1]["mahalanobis"])                                          # the better (smaller) of the two valid solutions: each satisfies the loss equation
+    out["selected"] = sel
     out["shock"], out["mahalanobis"], out["loss_achieved"] = pick["shock"], pick["mahalanobis"], pick["loss_achieved"]
     out["plausibility_radius"] = float(stats.chi2.sf(out["mahalanobis"] ** 2, df=k))
     out["agreement"] = None if not out.get("secular") else abs(out["secular"]["mahalanobis"] - out["numeric"]["mahalanobis"])

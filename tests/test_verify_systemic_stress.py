@@ -157,8 +157,6 @@ def test_delta_gamma_near_hard_case_moderate_gradient_matches_ray_search(eps):
     assert out["mahalanobis"] == pytest.approx(ref, rel=1e-5)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: with a linear exposure of 1e-9..1e-6 in the most concave direction the secular scan misses the root next to the pole 1/h_min and reports a LOCAL stationary point (Mahalanobis 5.000) "
-                                       "as the global minimum (true 2.808, found by the SLSQP run and by the ray search); `pick` prefers the secular value and only reports the 2.19 'agreement' gap")
 @pytest.mark.parametrize("eps", [1e-9, 1e-6])
 def test_delta_gamma_near_hard_case_tiny_gradient_returns_the_global_minimum(eps):
     S = np.diag([1e-4, 4e-4])
@@ -170,10 +168,11 @@ def test_delta_gamma_near_hard_case_tiny_gradient_returns_the_global_minimum(eps
 
 
 def test_delta_gamma_headline_is_never_worse_than_the_numeric_solver_it_reports_beside():
-    """Even where the secular scan misses the global minimum the reply carries both values and an `agreement` gap: a consumer can detect it (documented behaviour, checked here)."""
+    """After the fix of the pole refinement: for the near delta-neutral book the secular root next to the pole is found, the two solutions agree, and the headline is the smaller of the two."""
     S = np.diag([1e-4, 4e-4])
     out = st.reverse_stress_quadratic(S, np.array([1e-9, 3e3]), np.diag([-2e6, -1e5]), 800.0)
-    assert out["agreement"] is not None and out["agreement"] > 1.0 and out["numeric"]["mahalanobis"] < out["secular"]["mahalanobis"]
+    assert out["agreement"] is not None and out["agreement"] < 1e-6
+    assert out["mahalanobis"] <= min(out["numeric"]["mahalanobis"], out["secular"]["mahalanobis"]) * (1 + 1e-12) and out["selected"] in ("secular", "numeric")
 
 
 def test_delta_gamma_positive_gamma_has_larger_distance_than_linear_and_unreachable_loss_is_refused():
@@ -315,11 +314,9 @@ def test_frozen_short_gamma_cases_have_a_feasible_shock_much_closer_than_the_rep
     s = np.array(out["numeric"]["shock"])
     assert -(d @ s + 0.5 * s @ G @ s) == pytest.approx(L, rel=1e-6)
     assert math.sqrt(s @ np.linalg.solve(S, s)) == pytest.approx(ref, rel=1e-3)
-    assert out["numeric"]["mahalanobis"] < 0.5 * out["secular"]["mahalanobis"]              # the secular value that is reported as the headline is more than twice too large
+    assert out["secular"]["mahalanobis"] == pytest.approx(out["numeric"]["mahalanobis"], rel=1e-6)      # fixed: the secular route finds the root next to the pole and agrees with the solver
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S12.0.15): the headline `mahalanobis`/`shock` of reverse_stress_quadratic is the secular-equation stationary point even when the numeric solver found a much smaller one: the 'global minimum' claim of the docs fails "
-                                       "for near delta-neutral short-gamma books (n2: 1.77 reported vs 0.406; n3: 3.57 vs 0.214)")
 @pytest.mark.parametrize("key", ["n3", "n2"])
 def test_frozen_short_gamma_cases_headline_is_the_global_minimum(key):
     c = FROZEN[key]

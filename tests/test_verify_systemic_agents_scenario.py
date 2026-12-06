@@ -242,7 +242,5 @@ def test_calibrate_returns_estimates_and_standard_errors_from_data_and_no_future
         sc.calibrate_returns(np.full((100, 3), np.nan))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (labelling): evidence_ok accepts any non-empty value, including booleans and numbers, so {'source': True, 'data_window': 1, 'method': 1, 'error': False} turns a hypothetical parameter into 'calibrated'; "
-                                       "the status is self-asserted, never checked against the value (see the API test for the platform-calibration variant)")
 def test_evidence_records_must_be_descriptive_strings():
     assert not sc.evidence_ok({"source": True, "data_window": 1, "method": 1, "error": False})

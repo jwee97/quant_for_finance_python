@@ -26,7 +26,7 @@
   "exact": 0.39781826433161405,
   "simulated": 0.3968826478783857,
   "simulated_se": 0.0016553301106343524,
-  "equation_4": 0.5208867436471084,
+  "equation_4": 0.520886743647109,
   "n_accepted": 3663
  },
  "srisk": {
@@ -51,9 +51,9 @@
  },
  "reverse_stress": {
   "linear_mahalanobis": 3.713906763541037,
-  "quadratic_secular": 2.1362422767761777,
+  "quadratic_secular": 2.1362422767761764,
   "quadratic_numeric": 2.1362422767761764,
-  "plausibility_radius": 0.10210377994149106
+  "plausibility_radius": 0.10210377994149136
  },
  "horizon": {
   "max_relative_gap_300_random_books": 5.4998242511851584e-14

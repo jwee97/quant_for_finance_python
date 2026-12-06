@@ -198,7 +198,6 @@ def test_a_long_request_is_a_job_not_a_blocked_request(app):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ labelling, honesty
-@pytest.mark.xfail(strict=True, reason="DEFECT (honest labelling, S12.0.21): with calibrate_from_platform the platform evidence is attached by evidence.setdefault even when the user supplied a different value (vol_daily 0.1 vs the estimate 0.0115): the user's number is reported CALIBRATED")
 def test_calibration_from_platform_prices_does_not_relabel_a_value_the_user_chose(app):
     """A user-chosen vol_daily must stay 'hypothetical (value chosen by the user)'; the platform's estimate is evidence for the platform's number, not for a different one."""
     r = _safe(call(app, "scenario", {"values": {"vol_daily": 0.1}, "calibrate_from_platform": True, "include_engine": False}))
@@ -240,9 +239,9 @@ def test_lrmes_underflow_never_reaches_json_as_nan(app):
     """lrmes_static_normal returns NaN beyond ~38 sd (a defect, see test_verify_systemic_measures): through the API it must still be a refusal and never NaN in a reply."""
     with pytest.raises(ApiError):
         call(app, "measure", {"kind": "lrmes", "sd_m": 0.0005, "sd_i": 0.01, "rho": 0.5, "h": 1, "decline": 0.4, "n_sim": 1000})
-    with pytest.raises(ApiError) as e:
-        call(app, "measure", {"kind": "srisk", "lrmes_method": "static_normal", "sd_m": 0.01, "h": 1, "decline": 0.4, "firms": [{"name": "C", "equity": 50, "debt": 800, "sd_i": 0.02, "rho": 0.7}]})
-    assert str(e.value)
+    # after the log-space Mills ratio fix the static approximation is finite here (and saturates at the cap of 1): a valid reply with no NaN, no longer a refusal
+    r = _safe(call(app, "measure", {"kind": "srisk", "lrmes_method": "static_normal", "sd_m": 0.01, "h": 1, "decline": 0.4, "firms": [{"name": "C", "equity": 50, "debt": 800, "sd_i": 0.02, "rho": 0.7}]}))
+    assert 0.0 <= r["result"]["rows"][0]["lrmes"] <= 1.0
 
 
 def test_source_labels_distinguish_simulated_historical_and_user_numbers(app):
@@ -280,7 +279,6 @@ def test_catalog_rows_parameters_references_and_no_overclaim(app):
     assert any("No empirical validation" in x for x in c["limitations"])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor): n_boot between 1 and 9 is accepted by the range check (0..200) but bootstrap_covar then refuses with 'the bootstrap failed on most resamples' although every resample worked (the threshold max(10, n_boot//2) exceeds n_boot)")
 def test_a_small_bootstrap_count_is_either_refused_up_front_or_answered(app):
     r = call(app, "measure", {"kind": "covar", "n_obs": 300, "method": "empirical_band", "n_boot": 5, "seed": 1})
     assert "bootstrap" in r["estimates"]

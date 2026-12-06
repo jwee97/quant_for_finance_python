@@ -19,7 +19,7 @@ Marginal Expected Shortfall (Acharya, Pedersen, Philippon, Richardson 2017): ``M
 
 SRISK (Brownlees and Engle 2017): ``SRISK_i = k D_i - (1 - k) W_i (1 - LRMES_i)`` (negative = a capital surplus; the aggregate sums the positive parts), with ``D`` book debt, ``W`` market capitalisation,
 ``k`` the prudential capital ratio and ``LRMES`` the expected multi-period equity loss given a market decline beyond ``C``. ``lrmes_*`` follow the paper's equations (3) (simulation) and (4) (static normal
-approximation, which the paper says has a NEGATIVE approximation error and is for short horizons). The balance-sheet inputs are USER-SUPPLIED; ``k`` and the decline ``C`` are regulatory conventions
+approximation, which the paper says has a negative approximation error, exact minus approximation, so it OVERstates; it is for short horizons). The balance-sheet inputs are USER-SUPPLIED; ``k`` and the decline ``C`` are regulatory conventions
 (ASSUMED, not estimated). The iid-return LRMES here is NOT the paper's GARCH-DCC model.
 
 Implemented from the formulas of the papers, not replicated (no published number is reproduced); see RESEARCH_REGISTRY.md.
@@ -132,6 +132,8 @@ def bootstrap_covar(x, y, q: float, method: str, n_boot: int, seed: int, block: 
     """Moving-block bootstrap (block 1 = i.i.d. pairs) percentile interval for CoVaR and DeltaCoVaR. The pairs are resampled jointly, so the dependence between them is kept."""
     x, y = _pair(x, y)
     n = len(x)
+    if isinstance(n_boot, bool) or not isinstance(n_boot, int) or n_boot < 2:
+        raise SystemicError("n_boot must be a whole number of at least 2 (a percentile interval and a standard error need at least two resamples; use 200 or more for a usable interval)")
     if block < 1 or block > n // 2:
         raise SystemicError("block must be between 1 and n/2")
     rng = np.random.default_rng(seed)
@@ -147,7 +149,7 @@ def bootstrap_covar(x, y, q: float, method: str, n_boot: int, seed: int, block: 
             continue
         cv.append(r["covar"])
         dc.append(r["delta_covar"])
-    if len(cv) < max(10, n_boot // 2):
+    if len(cv) < max(2, n_boot // 2):
         raise SystemicError("the bootstrap failed on most resamples")
     a = (1 - level) / 2
     return {"n_boot_ok": len(cv), "block": block, "level": level, "covar": [float(np.quantile(cv, a)), float(np.quantile(cv, 1 - a))], "delta_covar": [float(np.quantile(dc, a)), float(np.quantile(dc, 1 - a))],
@@ -258,11 +260,11 @@ def _lr_check(sd_m, sd_i, rho, h, decline):
 
 def lrmes_static_normal(sd_m: float, sd_i: float, rho: float, h: int, decline: float = 0.40) -> float:
     """The paper's equation (4): ``LRMES = -sqrt(h) beta E[r_m | r_m < c]`` with ``beta = rho sd_i / sd_m``, ``E[r_m | r_m < c] = -sd_m phi(c/sd_m)/Phi(c/sd_m)`` and ``c = log(1 - decline)/sqrt(h)``
-    (daily log returns, zero mean). Brownlees and Engle note it has a NEGATIVE approximation error and suits short horizons: the gap to the exact value is reported by the API."""
+    (daily log returns, zero mean). Brownlees and Engle note it has a negative approximation error (exact minus approximation: it OVERstates, conservatively for SRISK) and should be used for short horizons only. Computed in log space (phi and Phi underflow beyond ~38 sd)."""
     _lr_check(sd_m, sd_i, rho, h, decline)
     c = math.log(1.0 - decline) / math.sqrt(h)
     beta = rho * sd_i / sd_m
-    e_rm = -sd_m * float(stats.norm.pdf(c / sd_m) / stats.norm.cdf(c / sd_m))
+    e_rm = -sd_m * float(math.exp(stats.norm.logpdf(c / sd_m) - stats.norm.logcdf(c / sd_m)))          # the inverse Mills ratio in log space: phi and Phi each underflow beyond ~38 sd
     return float(-math.sqrt(h) * beta * e_rm)
 
 

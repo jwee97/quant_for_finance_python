@@ -82,7 +82,7 @@ LIMITATIONS = [
     "Simulated systemic cascades illustrate mechanisms. They are not predictions, not calibrated to any market, and not evidence about any institution.",
     "The platform holds no market depth, haircut, margin schedule, funding, balance-sheet or bid/ask history: those parameters are HYPOTHETICAL unless you supply evidence. Only volatility and correlation can be calibrated, from the bundled daily prices.",
     "CoVaR and MES are statistical associations in the tail; they say nothing about causation. The quantile-regression CoVaR assumes a linear conditional quantile; the empirical versions use few observations in the tail.",
-    "SRISK inputs (market capitalisation, debt, the prudential ratio k and the market decline) are user-supplied; LRMES here is an iid-return model, not the paper's GARCH-DCC simulation. The paper's closed-form approximation (eq. 4) can OVERstate the exact arithmetic LRMES for long horizons (see the docs).",
+    "SRISK inputs (market capitalisation, debt, the prudential ratio k and the market decline) are user-supplied; LRMES here is an iid-return model, not the paper's GARCH-DCC simulation. The paper's closed-form approximation (eq. 4) OVERstates the exact arithmetic LRMES for long horizons, as the paper itself says (a negative approximation error, for short-horizon use only); an overstated LRMES overstates SRISK (conservative).",
     "The fire-sale model is linear in the impact, one-sided and deterministic; institutions are passive leverage targeters with pro-rata sales and there is no strategic behaviour, no recovery of prices and no information. Sequential and clearing timings give different outcomes.",
     "Eisenberg-Noe clearing assumes pro-rata payment, a single maturity and no seniority; the Glasserman-Young check evaluates a proven inequality and not probabilities of contagion.",
     "The reverse stress test rests on a Gaussian elliptical distribution of factor shocks: its plausibility numbers say nothing about fat tails or regime changes.",
@@ -106,6 +106,14 @@ def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = Fa
     if integer and v != int(v):
         raise ApiError(f"{key} must be a whole number")
     return int(v) if integer else v
+
+
+def _nboot(body: dict) -> int:
+    """0 (no bootstrap) or a whole number from 2 to the cap: one resample has no interval and no standard error; 200 or more is advisable."""
+    n = _num(body, "n_boot", 0, 0, CAPS["n_boot"], integer=True)
+    if n == 1:
+        raise ApiError("n_boot must be 0 (none) or at least 2; use 200 or more for a usable interval")
+    return n
 
 
 def _bool(body: dict, key: str, default: bool = False) -> bool:
@@ -283,14 +291,14 @@ class SystemicApi:
             per = 1.5e-4 * (n / 1000.0) ** 1.7 + 0.01
             if kind == "covar":
                 m = _choice(body, "method", ("quantreg", "empirical_band", "empirical_exceed", "all"), "all")
-                nb = _num(body, "n_boot", 0, 0, CAPS["n_boot"], integer=True)
+                nb = _nboot(body)
                 return per * (1 + nb) * (3.0 if nb else 1.0) if m in ("quantreg", "all") else 0.002 * (1 + nb) + 0.01
             if kind == "rolling_covar":
                 w = _num(body, "window", 250, 100, CAPS["n_obs"], integer=True)
                 step = _num(body, "step", 5, 1, 500, integer=True)
                 windows = max(n - w, 0) // step + 1
                 return windows * (1.5e-4 * (w / 1000.0) ** 1.7 + 0.01) if body.get("method", "empirical") == "quantreg" else windows * 0.002
-            return 0.5 + 0.002 * _num(body, "n_boot", 0, 0, CAPS["n_boot"], integer=True)
+            return 0.5 + 0.002 * _nboot(body)
         if kind == "lrmes":
             return 2e-7 * _num(body, "n_sim", 400000, 1000, 4_000_000, integer=True) * (1 + (_num(body, "h", 126, 1, 2000, integer=True) if body.get("nu") is not None else 0)) + 0.1
         return 0.05
@@ -307,7 +315,7 @@ class SystemicApi:
         seed = _num(body, "seed", 0, 0, 10 ** 6, integer=True)
         warn = ["the estimates are statistical ASSOCIATIONS between tail returns, not causal effects"]
         if kind == "mes":
-            nb = _num(body, "n_boot", 0, 0, CAPS["n_boot"], integer=True)
+            nb = _nboot(body)
             r = ms.mes_empirical(x, y, q, nb, seed, _num(body, "block", 1, 1, 60, integer=True))
             data = {"view": "mes", "description": desc, "result": r, "convention": "x is the CONDITIONING series (the market), y the firm: MES = -E[y | x <= q-quantile of x] (positive = a loss)"}
             if world:
@@ -328,7 +336,7 @@ class SystemicApi:
             out["empirical_band"] = ms.covar_empirical(x, y, q, "band", hw)
         if method in ("empirical_exceed", "all"):
             out["empirical_exceed"] = ms.covar_empirical(x, y, q, "exceed", hw)
-        nb = _num(body, "n_boot", 0, 0, CAPS["n_boot"], integer=True)
+        nb = _nboot(body)
         if nb:
             blk = _num(body, "block", 1, 1, 60, integer=True)
             out["bootstrap"] = {m: ms.bootstrap_covar(x, y, q, "quantreg" if m == "quantreg" else "empirical", nb, seed, blk, **({} if m == "quantreg" else {"condition": "exceed" if m.endswith("exceed") else "band"})) for m in out if m != "bootstrap"}
@@ -532,14 +540,14 @@ class SystemicApi:
         _only(body, self.FS_KEYS, "/api/systemic/firesale")
         s = body.get("system", {})
         if isinstance(s, dict) and "holdings" not in s:
-            n = s.get("n_agents", 40) if isinstance(s.get("n_agents", 40), int) else 40
-            m = s.get("n_assets", 4) if isinstance(s.get("n_assets", 4), int) else 4
+            n = _num(s, "n_agents", 40, 2, CAPS["agents"], integer=True)                                  # validated here, so an out-of-range size is refused instead of being sent to a job
+            m = _num(s, "n_assets", 4, 1, CAPS["assets"], integer=True)
         elif isinstance(s, dict) and isinstance(s.get("holdings"), list) and s["holdings"] and isinstance(s["holdings"][0], list):
             n, m = len(s["holdings"]), len(s["holdings"][0])
         else:
             return 0.05
         kind = body.get("kind", "linear")
-        return 20000 * n * m * 1.2e-8 + 0.05 if kind in ("equilibrium",) else 0.05 + 1e-7 * n * m
+        return 20000 * n * m * 1.2e-8 + 0.05 if kind in ("equilibrium",) else 0.05 + 1e-7 * n * m + 6e-9 * n * n * m
 
     def _run_firesale(self, body: dict) -> dict:
         _only(body, self.FS_KEYS, "/api/systemic/firesale")
@@ -730,10 +738,17 @@ class SystemicApi:
                 raise ApiError(f"tickers must be 2 to 12 of the bundled tickers {cols}")
             sub = frame[tick].dropna().iloc[-_num(body, "rows", 750, 120, 5000, integer=True):]
             calib = sc.calibrate_returns(sub.to_numpy(), window_label=f"{sub.index[0].date()} to {sub.index[-1].date()} ({len(sub)} daily returns of {', '.join(tick)})")
+            overridden = []
             for k in ("vol_daily", "correlation"):
+                if k in values and not (isinstance(values[k], (int, float)) and not isinstance(values[k], bool) and abs(float(values[k]) - calib[k]) <= 1e-6 * max(abs(calib[k]), 1e-12)):
+                    overridden.append(k)                                                                   # the user chose a different number: the platform's evidence is not evidence for it
+                    continue
                 values.setdefault(k, calib[k])
                 evidence.setdefault(k, calib["evidence"][k])
         res = sc.run(values, evidence, _bool(body, "include_engine", True))
         if calib:
             res["calibration"] = {k: calib[k] for k in ("vol_daily", "correlation", "volatilities", "evidence")}
+            res["calibration"]["overridden_by_user"] = overridden
+            if overridden:
+                res["caveats"] = list(res["caveats"]) + [f"{', '.join(overridden)}: you supplied a value different from the platform's estimate, so it stays HYPOTHETICAL (the platform's evidence is for its own estimate)"]
         return self._env("systemic_scenario", res, "simulated", [res["presentation"]["statement"], "the scenario cannot be presented as a forecast"], res["caveats"])

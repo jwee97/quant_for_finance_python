@@ -1,0 +1,114 @@
+[
+ {
+  "section": "S12",
+  "match": "^Reverse stress testing",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_stress.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "FIX of the verifier's finding: reverse_stress_quadratic now refines the secular scan next to every pole in the coordinate t = 1 - mu h_p (log-spaced grids 1e-60..1e2 on both sides, brackets across another pole rejected) and the headline is the smaller of the secular and solver solutions (reply fields `selected`, `agreement`). Verifier cases: tiny-gradient 1e-9/1e-6 now 2.808 = ray search; frozen n2 0.406 and n3 0.214 (were 1.77 and 3.57); agreement 4e-16. The verifier's strict xfails were flipped to normal tests; two tests that encoded the old defective behaviour were rewritten to the corrected behaviour. Author regression tests: tests/test_systemic_fixes.py (eps 1e-12..1e-3 vs an independent ray search; headline never larger than either route on 25 random short-gamma books). Suite: python -m pytest tests/test_systemic_*.py tests/test_verify_systemic_*.py -q -o addopts=\"\"",
+  "limitations": "Gaussian elliptical shocks; plausibility says nothing about fat tails or regime changes; covariance and exposures are inputs; with bounds only the numerical solver is available (no global guarantee). No empirical validation against real institutions or crises (no institution-level data on the platform).",
+  "references": "RESEARCH_REGISTRY.md SY18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Integrate existing margin, liquidation, cash-flow, stress and execution components",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_systemic_agents_scenario.py",
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_verify_systemic_agents_scenario.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "FIX: evidence_ok requires a structured record (source, data_window, method non-empty strings; error a non-empty string or finite non-negative number; booleans and numbers in place of descriptions refused); with calibrate_from_platform the platform evidence is attached only to the platform's own estimate (a user-typed vol_daily 0.1 against the estimate 0.0115 stays hypothetical, reply lists overridden_by_user and a caveat; a retyped identical value stays calibrated); user evidence for a user value is kept. The card sends only edited values, so the checkbox path is covered. Verifier strict xfails flipped to normal tests. Tests: tests/test_systemic_fixes.py, tests/test_verify_systemic_api.py, tests/test_verify_systemic_agents_scenario.py, browser tests.",
+  "limitations": "The calibrated label is self-reported: evidence is a structured record and is never checked against the data it cites; only volatility and correlation can be calibrated from platform data; the rest is hypothetical unless the user supplies evidence. No empirical validation against real institutions or crises (no institution-level data on the platform).",
+  "references": "RESEARCH_REGISTRY.md SY1-SY18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Cash-flow stress",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_funding.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "FIX: cashflow_waterfall policy pro_rata now sells the same share of each position's VALUE held (as src/cashflow pro_rata does), limited by each position's daily capacity min(held, participation x (1 - haircut) x ADV): two equal positions with ADV 1:100 sell equal dollars (cost 145.2 as the verifier computed from first principles, was 85.0 from selling 1:2). Verifier strict xfail flipped to a normal test; identities still hold on 24 random funds. Documented in docs/systemic_risk.md.",
+  "limitations": "Permanent impact ignored in the waterfall; volume and spreads are typed inputs; when a position's capacity binds the pro-rata share is capped and the others make up the rest. No empirical validation against real institutions or crises (no institution-level data on the platform).",
+  "references": "—",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^SRISK where required inputs are available",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_measures.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_webapp_systemic_browser.py"
+  ],
+  "evidence": "FIX: (1) docs, registry SY3, API limitation text and docstrings corrected: Brownlees-Engle eq. (4) 'has a negative approximation error and should be used for short horizon prediction only' (error = exact - approximation), so eq. (4) overstating the exact arithmetic LRMES (0.521 vs 0.398) is CONSISTENT with the paper and conservative for SRISK; the earlier 'discrepancy' was a misreading of the sign; (2) lrmes_static_normal uses the inverse Mills ratio in log space (finite beyond 38 sd; test: h=1, C=40%, sd_m=1% finite and equal to the asymptotic form); the verifier test that expected a refusal in that case now checks a finite reply in [0,1]; (3) bootstrap n_boot: 0 or at least 2 (the threshold bug of the bootstrap count 1..9 fixed, n_boot 1 refused up front); (4) overlap_matrices vectorised by row (2000 x 20 in 0.23 s instead of 6.3 s) and the firesale cost estimate includes the n^2 m term. Verifier strict xfails flipped to normal tests.",
+  "limitations": "SRISK inputs are typed (market capitalisation, debt, k, decline); LRMES is iid, not the paper's GARCH-DCC; eq. (4) overstates LRMES at long horizons (as the paper says), so SRISK from it is conservative. No empirical validation against real institutions or crises (no institution-level data on the platform).",
+  "references": "RESEARCH_REGISTRY.md SY3, SY4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

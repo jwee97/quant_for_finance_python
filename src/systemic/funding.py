@@ -167,9 +167,9 @@ def cashflow_waterfall(values, adv, sigma, demands, cash: float = 0.0, participa
                         sold[j] = hi
                         remaining = 0.0
             else:
-                lo, hi = 0.0, 1.0                                                        # a common fraction f of each position's daily room; net proceeds are increasing in f
+                lo, hi = 0.0, 1.0                                                        # a common fraction f of each position's VALUE held (the platform's pro_rata), limited by its daily room; net proceeds increase in f
                 def net(f):
-                    g = f * room
+                    g = np.minimum(f * held, room)
                     return float((g * (1.0 - spread / 2 - eta * sigma * np.divide(g, adv, out=np.zeros(n), where=adv > 0) ** beta)).sum())
                 if net(1.0) <= rest:
                     sold = room.copy()
@@ -180,7 +180,7 @@ def cashflow_waterfall(values, adv, sigma, demands, cash: float = 0.0, participa
                             lo = mid
                         else:
                             hi = mid
-                    sold = hi * room
+                    sold = np.minimum(hi * held, room)
         costs = sold * (spread / 2 + eta * sigma * np.divide(sold, adv, out=np.zeros(n), where=adv > 0) ** beta)
         proceeds = float((sold - costs).sum())
         held -= sold
