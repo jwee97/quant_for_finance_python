@@ -1,0 +1,539 @@
+[
+ {
+  "section": "S19",
+  "match": "^Event-driven backtesting",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/execution.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "E1 fixed: with sizing='fill_time' (and min_trade_weight 0) the adapter sends a nominal order when the target repeats, re-sized at the fill, so a held weight is re-balanced as the daily-rebalanced vectorised engine does: adapter(fill) = vectorised engine to 8e-15 on the verifier's repeated-row tables (seeds 104, 105, 107); scenarios.engine_equivalence now runs a table with repeated rows too (hold = 3) and all checks pass; with a 5 bp cost the vectorised engine still differs by 0.9e-5..4.7e-5 of a daily return (cost x turnover x the day's return); suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Equivalence holds only when each pair's documented sizing assumption is matched; with a positive min_trade_weight a repeated row stays a no-trade by design. All inputs simulated. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Market impact",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/impact.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "O1 fixed: ow_optimal handles rho = 0 (every split costs X^2/(2q); the continuous-time program, a half at each end, is returned) and is continuous for small rho; the API answers instead of a 400 'Singular matrix'; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "M1/M2 (existing src/microstructure/execution.py, previously Verified rows of section 11) are fixed by their owner separately and are not part of this change. Impact coefficients are assumptions. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Borrow availability",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "BR1 fixed: BorrowBook.allowed_short subtracts the recalls up to the date (room = available - recalled - current short): after a recall of 300 of 500 the adapter no longer re-shorts and force-covers the 300 every session (at most one recall fill in 20 sessions; the verifier's recall run); backward compatible when there are no recalls; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "No securities-lending data on the platform; availability and recalls are typed in. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Margin\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "S1 fixed: margin_liquidation reports 'no margin call, no forced sale' as ok when no close is below P* ((1.9, -0.02, 10 days) and (1.2, +0.01, 30 days) pass); the breach case still checks the first-close-below-P* date; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Percent margins are assumed. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Liquidation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "S1 fixed (same scenario): a quiet market is not reported as a failed liquidation check; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Liquidation parameters are assumptions. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Futures rolling",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "S2 fixed: relative tolerance 1e-9 (floor 1) on the roll's equity differences: contracts 7, fee 3.3, spread 0 passes; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Roll rule and spread are inputs. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Settlement\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/settlement.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "ST1 fixed: a US equity SETTLEMENT calendar distinct from the trading calendar (Columbus Day and Veterans Day: NSCC/DTC open without settlement services, verified in DTCC holiday schedules and notices of 2016, 2020, 2023 and 2025 by search): trade 2024-10-11 at T+1 settles 2024-10-15, 2024-11-08 settles 2024-11-12; 'US_TRADING' keeps the trading calendar; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "The rule for years before those found and the weekend observance of Veterans Day (Sunday -> Monday, Saturday ignored: Federal Reserve convention) are NOT verified; one-off closures not included. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Exchange-specific trading rules",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/rules.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "R1 fixed: prices above 1e12 and sizes above 1e15 are a ValueError in rules.py and the /rules fills are capped (1e9 price, 1e12 size) in the API: no decimal.InvalidOperation; a zero-size row is skipped by check_fills; the verifier's garbage sweep over every field of every route answers only ApiError; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Only the base US tick increments were checked against a source. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Multi-currency accounting",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/scenarios.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_rules_scenarios.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "S3 fixed: multi_currency with p1 == p0 or fx1 == fx0 (no ledger entry) passes with an observed 0 instead of raising KeyError; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Rates are typed in. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Do not assume every signal executes at the close",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/assumptions.py",
+   "src/ml/realism.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_assumptions.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "A1 fixed: 'data' needs evidence (source, date) like 'calibrated' (sample, date, method, error): four required components 'from data' with nothing else are reported as assumed and the claim level is 'modelled' in library, API and page (the page offers an evidence JSON box); A2: blanks, placeholders ('none', 'n/a', 'TBD', ...), non-finite numbers and non-positive samples are not evidence; A3: NaN lag read as 0 with a warning; A4/A5: non-mapping evidence and string lag raise ValueError; A6: from_engine_config reads fill_policy and latency (latency shorter than a bar = same-close, optimistic; verified by the engine run in the verifier's test); the platform readers give run-data provenance for borrow; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Classification rests on declared or configured settings and cannot detect an undeclared fill convention. 'modelled' means every required friction is represented, not that numbers are right. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Order lifecycle simulation",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "book.py changed (B1 clock never runs backwards; B2 optional self-trade prevention cancel_resting / cancel_taker, default allow): lifecycle tests unchanged and passing (59 in the two book files); suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Changed code: independent re-verification pending. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Partial fills",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/ml/execution.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_ml_execution_ledger.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "book.py and the adapter's fill_time path changed (see S19.0.01 and .02): partial-fill tests unchanged and passing; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Changed code: independent re-verification pending. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Latency assumptions",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "book.py changed (run_until no-op for a past time, self-trade prevention option): latency tests unchanged and passing; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Changed code: independent re-verification pending. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S19",
+  "match": "^Queue position modelling",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/execution_realism.md",
+   "src/execution_sim/__init__.py",
+   "src/execution_sim/book.py",
+   "src/webapp/execution_api.py",
+   "src/webapp/static/execution_realism.js"
+  ],
+  "tests": [
+   "tests/test_execution_sim_api.py",
+   "tests/test_execution_sim_book.py",
+   "tests/test_verify_execsim_api.py",
+   "tests/test_verify_execsim_assumptions.py",
+   "tests/test_verify_execsim_book.py",
+   "tests/test_verify_execsim_browser.py",
+   "tests/test_verify_execsim_costs.py",
+   "tests/test_verify_execsim_engines.py",
+   "tests/test_verify_execsim_impact.py",
+   "tests/test_verify_execsim_scenarios.py",
+   "tests/test_webapp_execution_realism_browser.py"
+  ],
+  "evidence": "book.py changed (as above): queue and estimator tests unchanged and passing; suite: python -m pytest tests/test_verify_execsim_*.py -q -o addopts=\"\": 393 passed, 2 xfailed (M1, M2: the existing src/microstructure/execution.py, fixed by its owner separately); python -m pytest tests/test_execution_sim_*.py tests/test_webapp_execution_realism_browser.py -q -o addopts=\"\": 239 passed; python -m pytest tests/test_webapp_strategy_browser.py tests/test_engine_reconciliation.py tests/test_ml_execution_*.py -q -o addopts=\"\": 62 passed; numbers of docs/execution_realism.md reproduced by python scripts/run_execution_realism_studies.py",
+  "limitations": "Changed code: independent re-verification pending. Independent verification pending after this fix (the previous Failed verification / Verified status no longer applies to the changed code).",
+  "references": "docs/execution_realism.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

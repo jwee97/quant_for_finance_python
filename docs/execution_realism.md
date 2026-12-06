@@ -53,10 +53,10 @@ impact, no participation limit, no latency); the ML realistic adapter with its d
 
 ## Engines against each other (S19.0.01)
 
-With frictions off the three engines are the same book to rounding: the maximum absolute difference of daily returns over 12 runs (two books, three seeds) is below 1e-14 between the realistic adapter (sizing at the fill)
+With frictions off the three engines are the same book to rounding: the maximum absolute difference of daily returns over 12 runs (two books, three seeds, each with a table of differing and a table of repeating rows) is below 1e-14 between the realistic adapter (sizing at the fill)
 and the vectorised engine, and between the event engine and the adapter (sizing at the decision). The scenario now also runs a table whose rows REPEAT (a held signal re-asserted every row; the vectorised engine re-balances such a book to its target every day):
 an independent check found that the adapter with sizing at the fill sent no order when the target repeated, so it differed by 2e-4 to 6e-4 of a daily return; the adapter now sends a nominal order that is re-sized at the fill (only with `sizing='fill_time'` and `min_trade_weight = 0`; with a positive minimum a repeated row stays a no-trade by design), and the gap is again below 1e-14. With a 5 bp linear cost the event engine and the adapter still agree to 5e-15, and the vectorised engine differs by
-0.8e-5 to 4.8e-5 of a daily return: the cost is charged on the previous close's equity there and on the day's equity in the ledger (cost x turnover x the day's return), the documented second-order difference.
+0.9e-5 to 4.7e-5 of a daily return: the cost is charged on the previous close's equity there and on the day's equity in the ledger (cost x turnover x the day's return), the documented second-order difference.
 
 ## The simulated order book (S19.0.02, .03, .08, .09)
 
