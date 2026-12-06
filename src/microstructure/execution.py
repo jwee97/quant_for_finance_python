@@ -24,6 +24,9 @@ def almgren_chriss_schedule(X: float, T: float, n: int, sigma: float, eta: float
     """Holdings ``x_k`` (shares still to sell at the start of step ``k``) for ``k = 0 .. n``, and the trades ``n_k = x_{k-1} - x_k``. ``sigma`` is the per-unit-time price volatility, ``eta`` the temporary
     impact coefficient (price per share traded per unit time, so a step of ``tau`` selling ``n_k`` shares pays ``eta n_k / tau`` per share).  Default: the continuous-time solution sampled on the grid.  With
     ``discrete=True`` the exact minimiser of the discrete objective (needs ``gamma``, the permanent impact per share, because ``eta~ = eta - gamma tau / 2`` enters the schedule)."""
+    if gamma and not discrete:
+        import warnings
+        warnings.warn("almgren_chriss_schedule: gamma is used only with discrete=True (the default schedule is the continuous-time approximation and ignores permanent impact); pass discrete=True for the exact discrete minimiser", UserWarning, stacklevel=2)
     if discrete:
         p = ACParams(X=X, T=T, N=n, sigma=sigma, gamma=gamma, eta=eta, eps=0.0, lam=max(lam, 0.0))
         x = ac_optimal(p)

@@ -94,7 +94,7 @@ def test_the_platform_expected_cost_omits_the_permanent_discretisation_term_by_e
     p = params(N=10, gamma=1e-6, eta=1e-5, eps=0.0)
     x = im.twap(p)
     sched = mx.almgren_chriss_schedule(p.X, p.T, p.N, p.sigma, p.eta, 0.0)
-    old = mx.expected_cost_and_variance(sched, p.sigma, p.eta, p.gamma)["expected_cost"]
+    old = mx.expected_cost_and_variance(sched, p.sigma, p.eta, p.gamma, exact_permanent=False)["expected_cost"]      # the legacy value; the default is now the exact origin-based cost (M1 fix)
     n = im.ac_trades(x)
     assert im.ac_cost(p, x)["expected_cost"] - old == pytest.approx(-0.5 * p.gamma * float((n ** 2).sum()), rel=1e-9)
 
