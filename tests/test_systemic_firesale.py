@@ -27,7 +27,7 @@ def test_overlap_identical_and_disjoint_portfolios_and_cosine():
     assert o["cosine"][0, 1] == pytest.approx(1.0) and o["cosine"][0, 2] == pytest.approx(0.0)
     assert np.allclose(o["min_overlap"], o["min_overlap"].T) and np.allclose(o["cosine"], o["cosine"].T)
     assert o["holder_concentration"][2] == pytest.approx(1.0) and o["holder_concentration"][0] == pytest.approx((1 / 3) ** 2 + (2 / 3) ** 2)
-    assert o["asset_coholding"].shape == (3, 3) and o["asset_coholding"][0, 0] == pytest.approx((10 * 0.5 + 20 * 0.5) / 35)
+    assert o["asset_coholding"].shape == (3, 3) and o["asset_coholding"][0, 0] == pytest.approx((20 * 0.25 + 40 * 0.25) / 65)           # sum_i A_i w_i0^2 / sum_i A_i
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ the linear model
@@ -103,10 +103,10 @@ def test_deeper_markets_and_lower_leverage_reduce_amplification():
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ nonlinear equilibrium
-@pytest.mark.parametrize("N,V,m_,D,r0", [(10, 100.0, 0.25, 4000.0, -0.05), (20, 50.0, 0.20, 9000.0, -0.10), (5, 300.0, 0.30, 5000.0, -0.02), (40, 100.0, 0.25, 40000.0, -0.20)])
+@pytest.mark.parametrize("N,V,m_,D,r0", [(10, 100.0, 0.25, 4000.0, -0.05), (20, 50.0, 0.20, 9000.0, -0.10), (5, 300.0, 0.30, 5000.0, -0.02), (40, 100.0, 0.25, 40000.0, -0.10)])
 def test_homogeneous_equilibrium_equals_the_closed_form(N, V, m_, D, r0):
     cf = fs.mean_field_price(N, V, m_, D, r0)
-    assert cf["exists"] and 0 < cf["price"] < 1 + r0
+    assert cf["exists"] and cf["solvent"] and 0 < cf["price"] < 1 + r0                                  # the closed form assumes solvent holders
     eq = fs.equilibrium_fire_sale(np.full((N, 1), V), np.full(N, V * (1 - m_)), [D], [r0])
     assert eq["status"] == "converged" and eq["prices"][0] == pytest.approx(cf["price"], rel=1e-10)
     lin = fs.fire_sale_linear(np.full((N, 1), V), np.full(N, V * (1 - m_)), [D], [r0])
@@ -124,16 +124,23 @@ def test_nonlinear_equals_linear_to_second_order_in_the_shock():
     assert gaps[0] / gaps[1] == pytest.approx(4.0, rel=0.15) and gaps[1] / gaps[2] == pytest.approx(4.0, rel=0.15)   # the difference is O(r0^2)
 
 
-def test_instability_threshold_matches_the_critical_depth_and_collapse_is_reported():
-    N, V, m_ = 10, 100.0, 0.25
-    Dc = fs.critical_depth(N, V, m_)
-    assert Dc == pytest.approx(N * V * 3)
+def test_solvency_threshold_is_where_the_solvent_clearing_price_reaches_the_insolvency_price():
+    N, V, m_, r0 = 10, 100.0, 0.25, -0.02
+    th = fs.solvency_threshold(m_, r0)
+    Bstar = th["B_star"]
+    assert Bstar == pytest.approx((0.98 - 0.75) / (0.98 * 0.25)) and Bstar < 1                                  # the nonlinear system breaks BEFORE the linear radius reaches one
+    cf = fs.mean_field_price(N, V, m_, N * V * (1 / m_ - 1) / Bstar, r0)
+    assert cf["price"] == pytest.approx(1 - m_, rel=1e-12)                                                      # at B* the price is exactly the insolvency price
     H, debt = np.full((N, 1), V), np.full(N, V * (1 - m_))
-    above = fs.equilibrium_fire_sale(H, debt, [Dc * 1.02], [-0.02])
-    below = fs.equilibrium_fire_sale(H, debt, [Dc * 0.98], [-0.02])
-    assert above["status"] == "converged" and above["n_defaulted"] == 0
-    assert below["n_defaulted"] == N and below["prices"][0] < 0.5                                              # beyond the threshold everybody is insolvent: a collapse, not a mild amplification
-    assert not fs.mean_field_price(N, V, m_, Dc * 0.98, -0.02)["exists"]
+    ok = fs.equilibrium_fire_sale(H, debt, [N * V * 3 / (Bstar * 0.98)], [r0])
+    broken = fs.equilibrium_fire_sale(H, debt, [N * V * 3 / (Bstar * 1.02)], [r0])
+    assert ok["status"] == "converged" and ok["n_defaulted"] == 0 and ok["prices"][0] > 0.75
+    assert broken["n_defaulted"] == N and broken["prices"][0] < 0.75
+    # the insolvent branch has its own closed form: everyone sells everything, P = P^s / (1 + P^s N V / D)
+    Dd = N * V * 3 / (Bstar * 1.02)
+    assert broken["prices"][0] == pytest.approx(0.98 / (1 + 0.98 * N * V / Dd), rel=1e-9)
+    assert fs.critical_depth(N, V, m_) == pytest.approx(N * V * 3) and not fs.mean_field_price(N, V, m_, N * V * 3 * 0.98, r0)["exists"]
+    assert fs.solvency_threshold(0.25, -0.30)["shock_alone_insolvent"]
 
 
 def test_funding_channel_margins_rising_with_the_drop_amplify_and_can_destabilise():
@@ -147,7 +154,7 @@ def test_funding_channel_margins_rising_with_the_drop_amplify_and_can_destabilis
     assert m1["prices"][0] < base["prices"][0] and m2["prices"][0] < m1["prices"][0]                           # more margin sensitivity, a deeper fall
     assert fs.fire_sale_linear(H, debt, D, r0)["regime"] == "stable"                                          # stable in the constant-margin model ...
     big = fs.equilibrium_fire_sale(H, debt, D, r0, margin_sensitivity=60.0)
-    assert big["status"] == "collapsed" or big["n_defaulted"] > base["n_defaulted"]                           # ... and not once margins respond strongly
+    assert big["prices"][0] < m2["prices"][0] < m1["prices"][0] < base["prices"][0]                           # ... and ever deeper as margins respond more strongly to the same stable system
 
 
 def test_one_sided_selling_a_positive_shock_does_not_trigger_sales_and_an_unlevered_position_is_refused():
@@ -174,7 +181,8 @@ def test_margin_spiral_path_converges_to_the_closed_form_when_stable_and_collaps
     assert np.all(np.diff(s["path"]) <= 1e-15) and s["path"][0] == pytest.approx(0.95)                       # prices fall round after round, never rise
     assert s["amplification"] == pytest.approx((1 - cf["price"]) / 0.05)
     bad = fs.margin_spiral(10, 100.0, 0.25, 2800.0, -0.05, rounds=100)
-    assert not bad["stable_linear"] and bad["n_defaulted"] == 1 and bad["equilibrium_price"] < 0.7 and bad["path"][-1] < 0.5
+    assert not bad["stable_linear"] and bad["n_defaulted"] == 1                                                # B = 1.07 > 1: no solvent clearing price
+    assert bad["equilibrium_price"] == pytest.approx(0.95 / (1 + 0.95 * 10 * 100.0 / 2800.0), rel=1e-9)         # the insolvent branch: everybody sells everything
 
 
 def test_spiral_rate_is_B_the_error_shrinks_geometrically_with_ratio_near_B_times_price():

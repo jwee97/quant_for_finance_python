@@ -196,10 +196,21 @@ def mean_field_price(N: float, V: float, margin: float, depth: float, r0: float)
 
 
 def critical_depth(N: float, V: float, margin: float) -> float:
-    """The depth below which the homogeneous system is unstable: ``B < 1  <=>  D > N V (1/m - 1)``."""
+    """The depth below which the LINEAR homogeneous system is unstable: ``B < 1  <=>  D > N V (1/m - 1)``. The nonlinear system loses its solvent clearing price EARLIER, see ``solvency_threshold``."""
     if not (N > 0 and V > 0 and 0 < margin < 1):
         raise SystemicError("N, V positive and margin in (0, 1) are required")
     return N * V * (1.0 / margin - 1.0)
+
+
+def solvency_threshold(margin: float, r0: float) -> dict:
+    """The largest amplification ``B`` for which the homogeneous clearing price keeps the holders SOLVENT: the closed-form price ``P = P^s (1 - B)/(1 - B P^s)`` equals the insolvency price ``1 - m`` (equity
+    zero) at ``B* = (P^s - (1 - m))/(P^s m)``, ``P^s = 1 + r0``. Above ``B*`` every holder is insolvent and sells everything (the price is then ``P^s/(1 + P^s N V/D)``). ``B* < 1`` always: the nonlinear
+    system collapses before the linear spectral radius reaches one, the sooner the larger the shock. ``B* = 0`` or less means the shock alone makes them insolvent."""
+    if not (0 < margin < 1 and -1 < r0 < 0):
+        raise SystemicError("margin must be in (0, 1) and r0 in (-1, 0)")
+    Ps = 1.0 + r0
+    b = (Ps - (1.0 - margin)) / (Ps * margin)
+    return {"B_star": max(b, 0.0), "shock_alone_insolvent": bool(Ps <= 1.0 - margin), "depth_factor": None if b <= 0 else 1.0 / b}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- margin spiral
