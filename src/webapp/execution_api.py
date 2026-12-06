@@ -71,7 +71,7 @@ REFERENCES = {
     "obizhaeva_wang": {"ref": "Obizhaeva, A. and Wang, J. Optimal trading strategy and supply/demand dynamics, Journal of Financial Markets 16(1):1-32 (2013)", "status": "verified (bibliographic record by search); the cost of a schedule and the optimum are derived from the block-book model and checked numerically, not read from the paper"},
     "kyle": {"ref": "Kyle, A. Continuous auctions and insider trading, Econometrica 53(6):1315-1335 (1985)", "status": "verified (bibliographic record by search; some listings give the last page as 1336); lambda = sigma_v / (2 sigma_u) of the one-period model checked by simulation"},
     "perold": {"ref": "Perold, A. The implementation shortfall: paper versus reality, Journal of Portfolio Management 14(3):4-9 (1988)", "status": "verified (bibliographic record by search; full text not read)"},
-    "zero_intelligence": {"ref": "Smith, Farmer, Gillemot, Krishnamurthy (2003) Quantitative Finance 3(6):481-514; Cont, Stoikov, Talreja (2010) Operations Research 58(3):549-563", "status": "NOT verified (cited as in src/microstructure/lob.py)"},
+    "zero_intelligence": {"ref": "Smith, Farmer, Gillemot, Krishnamurthy (2003) Quantitative Finance 3(6):481-514; Cont, Stoikov, Talreja (2010) Operations Research 58(3):549-563, DOI 10.1287/opre.1090.0780", "status": "verified (bibliographic records by search); the rates are those of src/microstructure/lob.py, not re-derived"},
     "sec_settlement": {"ref": "SEC Rule 15c6-1 amendments: T+2 compliance date 2017-09-05, T+1 compliance date 2024-05-28", "status": "verified by search of SEC sources"},
     "reg_nms_612": {"ref": "Regulation NMS Rule 612 base minimum pricing increments (0.01 at or above 1.00, 0.0001 below)", "status": "verified by search (the 2024 half-cent amendment is NOT included)"},
     "sqrt_law": {"ref": "the square-root impact law (price concession proportional to sigma sqrt(Q/V))", "status": "NOT verified here (an empirical regularity used with an assumed coefficient)"},
@@ -84,7 +84,7 @@ LIMITATIONS = [
     "Option exercise and assignment workflows of the event engine are not re-verified here (ledger settlement arithmetic is).",
 ]
 SCENARIO_PARAMS = {
-    "engine_equivalence": {"n": ("int", 30, 250, 60), "seed": ("int", 0, 10 ** 6, 3), "kind": ("choice", ("long_only", "long_short"), "long_short"), "cost_bps": ("float", 0.0, 50.0, 0.0)},
+    "engine_equivalence": {"n": ("int", 30, 250, 60), "seed": ("int", 0, 10 ** 6, 3), "kind": ("choice", ("long_only", "long_short"), "long_short"), "cost_bps": ("float", 0.0, 50.0, 0.0), "hold": ("int", 1, 10, 3)},
     "partial_fills": {"want": ("int", 1, 1000, 120), "side": ("choice", (1, -1), 1)},
     "borrow_availability": {"available": ("float", 0.0, 1e7, 600.0), "wanted": ("float", 1.0, 1e7, 1000.0), "existing_short": ("float", 0.0, 1e7, 100.0)},
     "short_carry": {"quantity": ("float", 1.0, 1e5, 1000.0), "p0": ("float", 1.0, 1e4, 50.0), "vol": ("float", 0.0, 0.1, 0.015), "days": ("int", 2, 500, 60), "borrow_fee": ("float", 0.0, 1.0, 0.02), "deposit_rate": ("float", 0.0, 0.5, 0.03), "seed": ("int", 0, 10 ** 6, 0)},
@@ -225,7 +225,7 @@ class ExecutionApi:
     # ------------------------------------------------------------------------------------------------------------------------------ audit
     def _run_audit(self, body: dict) -> dict:
         _only(body, {"source", "fill_convention", "lag_sessions", "components", "context", "data_status", "signal_lag", "cost_bps", "has_shorts", "convention", "delay", "half_spread_bps", "commission_bps", "slippage_bps",
-                     "max_participation", "has_volume", "impact_coefficient", "max_participation_engine", "impact_kind", "liquidity"}, "/api/execsim/audit")
+                     "max_participation", "has_volume", "impact_coefficient", "max_participation_engine", "impact_kind", "liquidity", "fill_policy", "latency", "bar_interval"}, "/api/execsim/audit")
         src = _choice(body, "source", ("declared", "vectorized", "adapter", "event_engine"), "declared")
         data_status = body.get("data_status")
         if data_status is not None and (not isinstance(data_status, str) or len(data_status) > 80):
@@ -267,7 +267,8 @@ class ExecutionApi:
             mp = _num(body, "max_participation_engine", None, 1e-4, 1.0, nullable=True)
             costs = CostSchedule().set("equity", commission=CommissionModel(bps=_num(body, "commission_bps", 0.0, 0.0, 1000.0)), spread=SpreadModel(fallback_bps=_num(body, "half_spread_bps", 1.0, 0.0, 1000.0)),
                                        slippage=SlippageModel(bps=_num(body, "slippage_bps", 0.0, 0.0, 1000.0)), impact=ImpactModel(kind=_choice(body, "impact_kind", ("none", "sqrt", "linear"), "none")))
-            rep = asm.from_engine_config(EngineConfig(), costs, LiquidityModel(max_participation=mp), shorts)
+            cfg = EngineConfig(fill_policy=_choice(body, "fill_policy", ("next_event", "latency"), "next_event"), latency=_str(body, "latency", "0s", 20))
+            rep = asm.from_engine_config(cfg, costs, LiquidityModel(max_participation=mp), shorts, bar_interval=_str(body, "bar_interval", "1D", 20))
             origin = "platform"
         r = rep.to_dict()
         warnings = r.pop("warnings")
@@ -479,8 +480,11 @@ class ExecutionApi:
             for f in items:
                 if not isinstance(f, dict) or set(f) - {"ts", "quantity", "price", "ref_price"}:
                     raise ApiError("each fill is an object with ts, quantity, price, ref_price")
-                rows.append({"ts": _ts(f.get("ts"), "ts"), "quantity": _numbers([f.get("quantity")], "quantity")[0], "price": _numbers([f.get("price")], "price", True)[0],
-                             "ref_price": _numbers([f["ref_price"]], "ref_price", True)[0] if f.get("ref_price") is not None else float("nan")})
+                q, px = _numbers([f.get("quantity")], "quantity")[0], _numbers([f.get("price")], "price", True)[0]
+                rp = _numbers([f["ref_price"]], "ref_price", True)[0] if f.get("ref_price") is not None else float("nan")
+                if abs(q) > 1e12 or px > 1e9 or (rp == rp and rp > 1e9):
+                    raise ApiError("a fill's quantity is at most 1e12 in size and its prices at most 1e9")
+                rows.append({"ts": _ts(f.get("ts"), "ts"), "quantity": q, "price": px, "ref_price": rp})
             v = rl.check_fills(rules, pd.DataFrame(rows, columns=["ts", "quantity", "price", "ref_price"])) if rows else pd.DataFrame(columns=["index", "code", "text"])
             out["fills"] = {"checked": len(rows), "violations": v.to_dict("records")}
         return self._env("execsim_rules", out, "user_file", ["templates are illustrative except the base US tick increments"], ["a price is on the grid when it is a whole number of ticks in exact decimal arithmetic"])
@@ -489,7 +493,7 @@ class ExecutionApi:
     def _run_settlement(self, body: dict) -> dict:
         _only(body, {"asset_class", "trade_date", "calendar", "lag", "trades", "on"}, "/api/execsim/settlement")
         ac = _choice(body, "asset_class", tuple(stl.CYCLES), "us_equity")
-        cal = _choice(body, "calendar", ("US", "TARGET", "GBLO", "WEEKDAY", "24x7", "US+TARGET"), "US")
+        cal = _choice(body, "calendar", ("US", "US_TRADING", "TARGET", "GBLO", "WEEKDAY", "24x7", "US+TARGET"), "US")
         td = _ts(body.get("trade_date", "2024-07-03"), "trade_date")
         lag = _num(body, "lag", None, 0, 10, integer=True, nullable=True)
         lag_used = stl.settlement_lag(ac, td) if lag is None else lag

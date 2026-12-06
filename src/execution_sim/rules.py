@@ -31,8 +31,24 @@ ORDER_TYPES = ("limit", "market")
 CODES = ("TICK", "LOT", "MIN_NOTIONAL", "MAX_SIZE", "BAND", "SESSION", "SHORT_SALE", "PRICE")
 
 
+MAX_PRICE, MAX_QUANTITY = 1e12, 1e15                  # decimal arithmetic is exact only within its precision: a price or size beyond these is refused, not computed
+
+
 def _d(x) -> Decimal:
     return Decimal(repr(float(x))) if not isinstance(x, Decimal) else x
+
+
+def _price(x, name: str = "price") -> float:
+    """A finite positive price no larger than MAX_PRICE (a number, not a bool or string)."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not (0.0 < float(x) <= MAX_PRICE):
+        raise ValueError(f"{name} must be a number in (0, {MAX_PRICE:g}]")
+    return float(x)
+
+
+def _size(x, name: str = "quantity") -> float:
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not (0.0 < float(x) <= MAX_QUANTITY):
+        raise ValueError(f"{name} must be a number in (0, {MAX_QUANTITY:g}]")
+    return float(x)
 
 
 @dataclass(frozen=True)
@@ -84,8 +100,7 @@ TEMPLATES: dict[str, ExchangeRules] = {
 
 def round_to_tick(price, rules: ExchangeRules, direction: str = "nearest") -> float:
     """``direction``: ``down`` (a buy limit), ``up`` (a sell limit) or ``nearest``. Exact decimal arithmetic; the tick used is the one at the ORIGINAL price (a table boundary is not crossed by rounding)."""
-    if not isinstance(price, (int, float)) or isinstance(price, bool) or not float(price) > 0 or float(price) != float(price) or float(price) == float("inf"):
-        raise ValueError("price must be a positive finite number")
+    price = _price(price)
     p = _d(price)
     tk = rules.tick.tick(p)
     q = p / tk
@@ -95,7 +110,7 @@ def round_to_tick(price, rules: ExchangeRules, direction: str = "nearest") -> fl
 
 
 def on_tick(price, rules: ExchangeRules) -> bool:
-    p = _d(price)
+    p = _d(_price(price))
     return (p % rules.tick.tick(p)) == 0
 
 
@@ -103,6 +118,7 @@ def band_limits(ref_price, rules: ExchangeRules) -> tuple[float, float] | None:
     """The lowest and highest valid prices: ``ref (1 -/+ band)`` rounded inward to the grid."""
     if rules.band_pct is None:
         return None
+    ref_price = _price(ref_price, "ref_price")
     lo, hi = _d(ref_price) * (1 - _d(rules.band_pct)), _d(ref_price) * (1 + _d(rules.band_pct))
     tl, th = rules.tick.tick(lo), rules.tick.tick(hi)
     return float((lo / tl).to_integral_value(ROUND_CEILING) * tl), float((hi / th).to_integral_value(ROUND_FLOOR) * th)
@@ -134,6 +150,11 @@ def check_order(rules: ExchangeRules, side: int, quantity: float, price: float |
     rejecting, a banned short) rejects."""
     if side not in (1, -1) or order_type not in ORDER_TYPES or not (isinstance(quantity, (int, float)) and not isinstance(quantity, bool) and quantity > 0):
         raise ValueError("side +1/-1, order_type limit/market, quantity positive")
+    _size(quantity)
+    if price is not None:
+        _price(price)
+    if ref_price is not None:
+        _price(ref_price, "ref_price")
     rej, adj = [], {}
     if order_type == "limit":
         if price is None or not price > 0:
@@ -181,7 +202,9 @@ def check_fills(rules: ExchangeRules, fills: pd.DataFrame, ref_prices: pd.Series
     violation: index, code and text. Checks the grid (a fill at a non-grid price is allowed only if it is a mid or an average: set ``price_is_quote`` False to skip), the band, the session and the lot."""
     rows = []
     for i, r in fills.iterrows():
-        q, px = abs(float(r["quantity"])), float(r["price"])
+        if float(r["quantity"]) == 0.0:
+            continue                                                                       # a zero-size row is not a fill
+        q, px = _size(abs(float(r["quantity"]))), _price(float(r["price"]), "fill price")
         if r.get("price_is_quote", True) and not on_tick(px, rules):
             rows.append({"index": i, "code": "TICK", "text": f"fill price {px} is off the {float(rules.tick.tick(px))} grid"})
         lots = _d(q) / _d(rules.lot_size)

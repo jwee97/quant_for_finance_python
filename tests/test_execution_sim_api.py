@@ -33,7 +33,7 @@ def test_catalog_lists_every_row_the_conventions_references_and_limits(app):
     c = _safe(app.extra_get[P + "catalog"]({}))
     assert c["source"] == "platform" and [r["id"] for r in c["rows"]] == [f"S19.0.{i:02d}" for i in range(1, 26)]
     assert {x["id"] for x in c["conventions"]} >= {"same_close_assumed", "next_open", "next_close", "vwap_window", "arrival_price"}
-    assert c["references"]["almgren_chriss"]["status"].startswith("verified") and c["references"]["zero_intelligence"]["status"].startswith("NOT verified")
+    assert c["references"]["almgren_chriss"]["status"].startswith("verified") and c["references"]["zero_intelligence"]["status"].startswith("verified") and c["references"]["sqrt_law"]["status"].startswith("NOT verified")
     assert set(c["scenarios"]) == {"engine_equivalence", "partial_fills", "borrow_availability", "short_carry", "margin_liquidation", "perp_funding", "futures_roll", "option_expiry", "corporate_actions", "multi_currency"}
     assert c["settlement_cycles"]["us_equity"]["cycle"][-1] == ["2024-05-28", 1] and c["limitations"]
     no_nan(c)

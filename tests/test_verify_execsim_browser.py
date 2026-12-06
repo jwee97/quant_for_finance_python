@@ -41,11 +41,10 @@ def test_backend_refusals_are_shown_on_the_page(browser, live):  # noqa: F811
     assert "n_rep" in _error_text(pg)
     _tab(pg, "impact")
     pg.select_option(f"{CARD} select[data-key=model]", "ow")
-    pg.fill(f"{CARD} input[data-key=rho]", "0")                                          # DEFECT O1: refused with a numerical-library message
+    pg.fill(f"{CARD} input[data-key=rho]", "0")                                          # defect O1 fixed: no resilience is a defined limit, answered with a result
     pg.click(f"{CARD} [data-role=exec-run]")
-    msg = _error_text(pg)
-    assert msg.strip()
-    print("rho = 0 message on the page:", msg)
+    _wait_until(pg, "document.querySelector('[data-role=exec-ow]') !== null || document.querySelector('[data-role=exec-error]') !== null", timeout=60.0)
+    assert pg.locator("[data-role=exec-ow]").count() == 1 and pg.locator("[data-role=exec-error]").count() == 0
     pg.fill(f"{CARD} input[data-key=rho]", "5")
     text = _run(pg, "Obizhaeva", timeout=60.0) if False else None
     assert not pg.problems or all("400" in p or "status" in p.lower() for p in pg.problems), pg.problems
@@ -65,7 +64,6 @@ def test_a_hostile_string_echoed_in_an_error_is_not_executed(browser, live):  # 
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A1 in the UI: four required components set to 'From data' with no provenance give the verdict CALIBRATED on the page (data-level=calibrated).")
 def test_declared_study_with_data_status_is_labelled_on_the_page(browser, live):  # noqa: F811
     """UI view of defect A1: the declared-study table offers 'From data' and the verdict then reads CALIBRATED with no provenance (recorded, not asserted as correct)."""
     pg = _open(browser, live)

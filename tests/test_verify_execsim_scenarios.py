@@ -84,9 +84,6 @@ def test_a_book_that_never_breaches_maintenance_is_not_liquidated_and_the_scenar
     # the scenario's checks assume a breach: a quiet market is reported as FAILED (see the xfail below)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT S1 (low-medium): scenarios.margin_liquidation hard-codes that a margin call must occur ('the forced sale reduces the position' expects 1.0 always, and the P* date check is NaN when no "
-                   "close is below P*). With a drift or a horizon for which the price never reaches P* the engine correctly does nothing, but the scenario and /api/execsim/scenario report ok=False with 'at least "
-                   "one check FAILED'. Allowed API inputs (leverage 1.2-1.99, drift up to +0.01, days from 10) hit this, e.g. leverage 1.9, drift -0.02, 10 days.")
 @pytest.mark.parametrize("lev,drift,days", [(1.9, -0.02, 10), (1.2, 0.01, 30)])
 def test_scenario_margin_liquidation_passes_when_no_breach_is_expected(lev, drift, days):
     assert scn.margin_liquidation(leverage=lev, drift=drift, days=days)["ok"]
@@ -180,7 +177,7 @@ def test_borrow_book_closed_forms():
         assert allowed == pytest.approx(min(want, max(500.0 - held, 0.0)))
     assert book.recalled("S", dates[2]) == 0.0 and book.recalled("S", dates[3]) == 200.0 and book.recalled("S", dates[7]) == 300.0
     allowed, _ = book.allowed_short("S", dates[6], 0.0, 1000.0)
-    assert allowed == pytest.approx(500.0)                                                         # recorded behaviour: allowed_short IGNORES recalls (see defect BR1 below)
+    assert allowed == pytest.approx(200.0)                                                         # 500 available less the 300 recalled by that date (defect BR1: allowed_short used to ignore recalls)
     assert book.allowed_short("NOPE", dates[0], 0.0, 10.0)[0] == 0.0
     assert book.allowed_short("S", pd.Timestamp("2030-01-01"), 0.0, 10.0)[0] in (0.0, 10.0)
 
@@ -236,8 +233,6 @@ def test_futures_roll_closed_form(spread, contracts, fee, far):
     assert len(res["roll_dates"]) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT S2 (low): scenarios.futures_roll compares the equity change of a roll with an ABSOLUTE tolerance of 1e-12 on a difference of two ~1e6 equities: with contracts=7, fee=3.3 and spread 0 the "
-                   "observed -6.6 is off by ~1e-10 and the scenario reports ok=False ('at least one check FAILED') for a correct ledger. API-allowed inputs.")
 def test_futures_roll_scenario_is_not_flaky_at_float_precision():
     assert scn.futures_roll(spread_pts=0.0, contracts=7.0, fee=3.3, far_move=0.0)["ok"]
 
@@ -326,8 +321,6 @@ def test_multi_currency_translation_and_local_gain(shares, p0, p1, fx0, fx1, cas
     assert res["ok"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT S3 (low): scenarios.multi_currency raises KeyError 'mtm' (the API answers 400 \"'mtm'\") when the local price does not change (p1 == p0, an input the API range 1-1000 allows): the "
-                   "ledger books no mtm entry and the scenario indexes the category unconditionally. Same for fx1 == fx0 ('fx_translation').", raises=KeyError)
 @pytest.mark.parametrize("kw", [dict(p1=100.0), dict(fx1=1.10)])
 def test_multi_currency_scenario_handles_no_change(kw):
     assert scn.multi_currency(**kw)["ok"]
@@ -389,9 +382,6 @@ def test_borrow_limit_and_recall_end_of_day_position_never_exceeds_what_can_be_b
     assert r.reconciliation["reconciled"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT BR1 (medium for the shorting realism claim, existing adapter): BorrowBook.allowed_short ignores recalls, so after a recall the adapter re-opens the full short the book still shows "
-                   "as available (300 shares) on every session and the end-of-day recall logic force-covers the same 300 at a worse price: a daily round trip that pays spread and commission twice a day for ever "
-                   "(here 20 sessions, 11 round trips). Costs are overstated, the position is right. Fix: new-short room = available - recalled - current short.")
 def test_after_a_recall_the_adapter_does_not_reopen_and_force_cover_the_same_shares_every_day():
     idx, r = _recall_run()
     recall_fills = r.fills[r.fills["tags"].astype(str).str.contains("recall")]

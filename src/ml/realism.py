@@ -512,8 +512,9 @@ class BorrowBook:
             if self.strict:
                 return 0.0, "no borrow record: a new short is refused under strict validation"
             return wanted, f"no borrow record: scenario fee {self.scenario_fee} assumed"
-        room = max(have - current_short, 0.0)
-        return min(wanted, room), "" if wanted <= room else f"only {room:g} shares can be located"
+        recalled = self.recalled(security_id, date)                                  # shares called back by the lender up to this date are no longer available: without this a recall is undone by the next new short and covered again at the close, every session
+        room = max(have - recalled - current_short, 0.0)
+        return min(wanted, room), "" if wanted <= room else f"only {room:g} shares can be located" + (f" ({recalled:g} recalled)" if recalled else "")
 
     def recalled(self, security_id: str, date) -> float:
         """Shares that must be returned by ``date`` (cumulative recalls on or before it)."""

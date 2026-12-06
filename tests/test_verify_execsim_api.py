@@ -75,8 +75,6 @@ def test_same_close_and_lag_zero_are_refused_whatever_else_is_declared(api):
     assert call(api, "audit", {"source": "adapter", "max_participation": None})["claim_level"] == "modelled"             # no participation cap but the ADV-limit component still counts: documented behaviour
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A1 through the API (medium): five declared components with status 'data' and no evidence or value at all reach claim_level 'calibrated' and refused_as_realistic false "
-                   "(the status 'data' needs no provenance). The same five as 'calibrated' without evidence are demoted to 'assumed'.")
 def test_data_status_without_evidence_is_not_calibrated_through_the_api(api):
     r = call(api, "audit", {"fill_convention": "next_close", "lag_sessions": 1, "components": [{"component": c, "status": "data"} for c in ("spread", "impact", "fees", "participation")]})
     assert r["claim_level"] != "calibrated"
@@ -147,11 +145,9 @@ def with_value(d, path, value):
     return out
 
 
-KNOWN_500 = {"rules": {(("fills", 0, "price"), "InvalidOperation")}}
+KNOWN_500 = {}                                                                         # defect R1 (huge fill price -> InvalidOperation) is fixed
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT R1 (low-medium): /api/execsim/rules accepts a fill price of any finite size (no upper cap, unlike the order price which is capped at 1e9); 1e308 reaches decimal arithmetic in rules.on_tick "
-                   "and raises decimal.InvalidOperation (DivisionImpossible) which is not an ApiError: a 500 for a typed body. Also reachable through rules.check_fills / on_tick / round_to_tick on huge prices.")
 def test_rules_route_huge_fill_price_is_an_api_error(api):
     body = {"template": "us_equity_base", "fills": [{"ts": "2024-07-03 15:00", "quantity": 10.0, "price": 1e308, "ref_price": 50.0}]}
     try:
@@ -305,18 +301,17 @@ def test_impact_route_reproduces_the_closed_forms(api):
     assert r["schedules"]["optimal"]["exact"]["objective"] <= r["schedules"]["twap"]["exact"]["objective"] + 1e-9
 
 
-def test_ow_route_with_rho_zero_is_a_clean_error(api):
-    with pytest.raises(ApiError):
-        call(api, "impact", {"model": "ow", "rho": 0.0})                                       # DEFECT O1 reaches the API as a 400 'Singular matrix' (documented there)
+def test_ow_route_with_rho_zero_returns_the_no_resilience_limit(api):
+    r = call(api, "impact", {"model": "ow", "rho": 0.0, "X": 1e5, "q": 1e6})                  # defect O1 (a 400 'Singular matrix') is fixed: every split costs X^2 / 2q
+    assert r["cost"] == pytest.approx(1e5 ** 2 / (2 * 1e6)) and r["cost_single_block"] == pytest.approx(r["cost"])
 
 
 def test_scenario_route_reports_failing_checks_as_warnings_not_errors(api):
     r = call(api, "scenario", {"name": "margin_liquidation", "params": {"leverage": 1.9, "drift": -0.02, "days": 10}})
-    assert r["ok"] is False and r["warnings"]                                                   # DEFECT S1 visible at the API: a quiet market is reported as a failed check
+    assert r["ok"] is True and not r["warnings"] and r["margin_calls"] == 0                    # defect S1 is fixed: a quiet market with no margin call is a correct outcome
     r = call(api, "scenario", {"name": "multi_currency", "params": {"p1": 105.0}})
     assert r["ok"]
-    with pytest.raises(ApiError):
-        call(api, "scenario", {"name": "multi_currency", "params": {"p1": 100.0}})            # DEFECT S3: KeyError 'mtm' becomes a 400 with the message "'mtm'"
+    assert call(api, "scenario", {"name": "multi_currency", "params": {"p1": 100.0}})["ok"]  # defect S3 is fixed: no price change books no entry and is not an error
 
 
 def test_settlement_route_matches_calendar_arithmetic(api):

@@ -31,6 +31,9 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+import numpy as np
+import pandas as pd
+
 from ..research.contracts import FILL_CONVENTIONS, ContractError, ExecutionPlan
 
 STATUSES = ("calibrated", "data", "assumed", "not_modelled")
@@ -120,13 +123,33 @@ class Setting:
     note: str = ""
 
     def effective_status(self) -> tuple[str, str]:
-        """The status after the evidence rule: ``calibrated`` needs sample, date, method and error, else it is reported as ``assumed``."""
-        if self.status == "calibrated":
-            ev = self.evidence or {}
-            missing = [k for k in ("sample", "date", "method", "error") if ev.get(k) in (None, "")]
-            if missing:
-                return "assumed", f"claimed calibrated but the evidence lacks {missing}: reported as an assumption"
+        """The status after the evidence rule. ``calibrated`` needs a sample, a date, a method and an error; ``data`` needs the source and the date (or period) of the data. Every field must be
+        MEANINGFUL (a blank, a placeholder such as 'none', 'n/a' or 'TBD', or a non-finite number does not count): otherwise the component is reported as ``assumed``. Evidence that is not a mapping is an
+        error."""
+        if self.status not in ("calibrated", "data"):
+            return self.status, ""
+        if self.evidence is not None and not isinstance(self.evidence, Mapping):
+            raise ValueError(f"evidence of {self.component!r} must be a mapping with {EVIDENCE_FIELDS[self.status]}")
+        ev = self.evidence or {}
+        missing = [k for k in EVIDENCE_FIELDS[self.status] if not _meaningful(ev.get(k), k)]
+        if missing:
+            return "assumed", f"claimed {self.status.replace('data', 'from data')} but the evidence lacks meaningful {missing}: reported as an assumption"
         return self.status, ""
+
+
+EVIDENCE_FIELDS = {"calibrated": ("sample", "date", "method", "error"), "data": ("source", "date")}
+PLACEHOLDERS = {"", "none", "n/a", "na", "nan", "null", "tbd", "todo", "unknown", "-", "--", "?", "x", "xx", "..."}
+
+
+def _meaningful(v, key: str) -> bool:
+    """A usable evidence field: a finite number (``error`` may be 0; ``sample`` must be positive) or a string that is not a placeholder."""
+    if v is None or isinstance(v, bool):
+        return False
+    if isinstance(v, (int, float)):
+        return math.isfinite(float(v)) and (float(v) > 0 if key == "sample" else float(v) >= 0 if key == "error" else True)
+    if isinstance(v, pd.Timestamp):
+        return not pd.isna(v)
+    return isinstance(v, str) and v.strip().lower() not in PLACEHOLDERS
 
 
 def _setting(x) -> Setting:
@@ -177,6 +200,13 @@ def audit_assumptions(fill_convention: str, lag_sessions: int | None = None, com
     conv = CONVENTIONS[fill_convention]
     warnings: list[str] = []
     effective = fill_convention
+    if lag_sessions is not None and (isinstance(lag_sessions, str) or not isinstance(lag_sessions, (int, float, np.integer, np.floating))):
+        raise ValueError("lag_sessions must be a number of sessions (or None when it is unknown)")
+    if lag_sessions is not None and float(lag_sessions) == float("inf"):
+        raise ValueError("lag_sessions must be finite")
+    if lag_sessions is not None and float(lag_sessions) != float(lag_sessions):                    # NaN passes every comparison: it is not a lag, so it is read as no lag at all
+        warnings.append("lag_sessions is not a number (NaN): read as a lag of 0")
+        lag_sessions = 0
     if lag_sessions is not None and lag_sessions < conv.min_lag_sessions:
         effective = "same_close_assumed"
         warnings.append(f"the declared convention {fill_convention!r} needs a lag of at least {conv.min_lag_sessions} session(s) but the lag is {lag_sessions}: treated as a same-close fill")
@@ -253,6 +283,11 @@ def _s(component, status, value=None, note="", evidence=None) -> Setting:
     return Setting(component, status, value, evidence, note)
 
 
+def _RUN_DATA(source: str) -> dict:
+    """Evidence for a component the platform object reads from data that was supplied with the run (the object itself, with its own dates, is the provenance)."""
+    return {"source": source, "date": "the dates of the run"}
+
+
 def from_backtest_config(config: Mapping, has_shorts: bool = False, short_carry: bool = False, holding_cost: bool = False) -> AssumptionReport:
     """The vectorised engine (``src/backtest/engine.py``): a lag of ``signal_lag`` sessions and a LINEAR cost per unit of turnover. ``config`` is ``BacktestResult.config`` or the engine's fields."""
     lag = int(config.get("signal_lag", config.get("signal_lag_sessions", 1)))
@@ -263,7 +298,7 @@ def from_backtest_config(config: Mapping, has_shorts: bool = False, short_carry:
              _s("impact", "not_modelled", None, "a linear cost has no size dependence: capacity is not represented"),
              _s("slippage", "assumed", f"{bps} bps (lumped)") if bps else _s("slippage", "not_modelled"),
              _s("participation", "not_modelled"), _s("volume_limit", "not_modelled"), _s("latency", "not_modelled", None, "the lag is in whole sessions"),
-             _s("queue", "not_modelled"), _s("borrow", "data" if short_carry else "not_modelled"), _s("financing", "not_modelled"),
+             _s("queue", "not_modelled"), _s("borrow", "data", evidence=_RUN_DATA("the short-carry frame supplied to the engine")) if short_carry else _s("borrow", "not_modelled"), _s("financing", "not_modelled"),
              _s("margin", "not_modelled"), _s("roll", "assumed" if holding_cost else "not_modelled", "yearly holding cost" if holding_cost else None)]
     return audit_assumptions(conv, lag, comps, {"has_shorts": has_shorts})
 
@@ -284,14 +319,32 @@ def from_execution_spec(spec, has_volume: bool = True, has_borrow: bool = False,
              _s("slippage", "assumed", f"{spec.slippage_bps} bps") if spec.slippage_bps else _s("slippage", "not_modelled"),
              _s("participation", "assumed", f"{spec.max_participation} of the prior average volume") if (spec.max_participation is not None and has_volume) else _s("participation", "not_modelled"),
              _s("volume_limit", "assumed", f"ADV window {spec.adv_window}") if has_volume else _s("volume_limit", "not_modelled"),
-             _s("latency", "assumed", f"{spec.delay} session(s)"), _s("borrow", "data" if has_borrow else "not_modelled"), _s("financing", "assumed", f"cash {spec.cash_rate}, spread {spec.financing_spread}"),
+             _s("latency", "assumed", f"{spec.delay} session(s)"), _s("borrow", "data", evidence=_RUN_DATA("the BorrowBook records supplied to the run")) if has_borrow else _s("borrow", "not_modelled"), _s("financing", "assumed", f"cash {spec.cash_rate}, spread {spec.financing_spread}"),
              _s("margin", "not_modelled"), _s("queue", "not_modelled")]
     return audit_assumptions(conv, int(spec.delay), comps, {"has_shorts": has_shorts, "has_leverage": False})
 
 
-def from_engine_config(config, costs=None, liquidity=None, has_shorts: bool = False) -> AssumptionReport:
-    """The event-driven engine (``src/engine/engine.py``): ``next_event`` fills at the first tradeable event AFTER the decision (never the data the decision used); ``latency`` after a fixed delay."""
-    conv = "next_close"                                                       # on daily bars the first event after a decision is the next bar's price
+def from_engine_config(config, costs=None, liquidity=None, has_shorts: bool = False, bar_interval: str = "1D") -> AssumptionReport:
+    """The event-driven engine (``src/engine/engine.py``), read from its configuration.
+
+    * ``fill_policy = "next_event"``: an order is filled at the first tradeable data event AFTER the decision (on daily bars the next bar's price): ``next_close``, lag 1.
+    * ``fill_policy = "latency"``: the order reaches the market ``latency`` after the decision and fills at the market AS THEN KNOWN. On bars of ``bar_interval`` a latency shorter than the interval fills at the
+      price already known at the decision (verified by running the engine: latency 0 fills at the decision close), i.e. a SAME-CLOSE fill; a latency of at least one interval reaches the next bar."""
+    warnings_: list[str] = []
+    if config.fill_policy == "latency":
+        try:
+            lat, bar = pd.Timedelta(config.latency), pd.Timedelta(bar_interval)
+        except Exception as error:
+            raise ValueError(f"cannot read latency {config.latency!r} / bar interval {bar_interval!r}: {error}") from None
+        if lat < bar:
+            conv, lag = "same_close_assumed", 0
+            warnings_.append(f"fill_policy 'latency' with latency {config.latency} fills at the price known when the order arrives; on {bar_interval} bars that is the decision close unless the latency reaches the next bar: read as a same-close fill")
+        else:
+            conv, lag = "next_close", 1
+    elif config.fill_policy == "next_event":
+        conv, lag = "next_close", 1
+    else:
+        raise ValueError(f"unknown fill_policy {config.fill_policy!r}")
     comps = [_s("latency", "assumed", f"{config.latency} ({config.fill_policy})"), _s("margin", "assumed" if config.margin_check else "not_modelled"),
              _s("liquidation", "assumed" if config.liquidate else "not_modelled", f"{config.liquidation_penalty_bps} bps penalty"), _s("financing", "assumed" if config.accrue else "not_modelled"),
              _s("roll", "assumed" if config.managed_chains != () else "not_modelled"), _s("exercise", "assumed"), _s("corporate_actions", "assumed"), _s("settlement", "not_modelled")]
@@ -303,7 +356,9 @@ def from_engine_config(config, costs=None, liquidity=None, has_shorts: bool = Fa
         comps += [_s("fees", "assumed" if (m["commission"].bps or m["commission"].per_contract or m["commission"].per_order) else "not_modelled"),
                   _s("spread", "assumed" if getattr(m["spread"], "fallback_bps", 0) else "not_modelled"),
                   _s("impact", "assumed" if m["impact"].kind != "none" else "not_modelled"), _s("slippage", "assumed" if getattr(m["slippage"], "bps", 0) else "not_modelled")]
-    return audit_assumptions(conv, 1, comps, {"has_shorts": has_shorts})
+    rep = audit_assumptions(conv, lag, comps, {"has_shorts": has_shorts})
+    rep.warnings.extend(warnings_)
+    return rep
 
 
 class _Probe:

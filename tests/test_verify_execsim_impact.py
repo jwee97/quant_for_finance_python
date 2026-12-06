@@ -349,8 +349,6 @@ def test_kyle_and_sqrt_inputs_are_validated():
             imp.sqrt_impact_bps(**kw)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT O1 (low): ow_optimal accepts rho = 0 (its validation says rho >= 0, and the API range starts at 0) but the matrix E = exp(-rho |t_i - t_j|) is then all ones and np.linalg.solve raises "
-                   "'Singular matrix' (the API answers 400 'Singular matrix'). With no resilience every split of X costs X^2/(2q): the answer is well defined.", raises=np.linalg.LinAlgError)
 def test_ow_optimal_with_no_resilience_is_defined():
     r = imp.ow_optimal(1e5, 1.0, 10, 1e6, 0.0)
     assert r["cost"] == pytest.approx(1e5 ** 2 / (2 * 1e6))

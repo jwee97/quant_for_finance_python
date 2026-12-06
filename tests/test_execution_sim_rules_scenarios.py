@@ -167,7 +167,7 @@ def test_the_margin_call_price_closed_form_and_the_engine_agree_on_the_day():
     assert r["p_star"] == pytest.approx((19000 * p_fill - 1e6) / (19000 * 0.75), rel=1e-9)
     assert r["first_call"] == "2024-02-07"
     gentle = S.margin_liquidation(drift=0.001)                                              # a rising market never calls
-    assert gentle["margin_calls"] == 0 and gentle["liquidation_fills"] == 0 and not gentle["ok"]       # the 'a call happened' checks correctly FAIL: nothing to liquidate
+    assert gentle["margin_calls"] == 0 and gentle["liquidation_fills"] == 0 and gentle["ok"] and gentle["first_call"] is None       # nothing to liquidate is a correct outcome, not a failed check
 
 
 def test_the_event_engine_the_adapter_and_the_vectorised_engine_agree_with_frictions_off_to_rounding():
@@ -216,3 +216,72 @@ def test_funding_sign_and_option_expiry_by_hand():
     assert f["ok"] and f["checks"][0]["expected"] < 0 < f["checks"][1]["expected"]
     o = S.option_expiry(spot=108.0)
     assert o["ok"] and o["checks"][0]["expected"] == pytest.approx(1_000_000 + 2 * 100 * (8 - 5) + 3 * 100 * (0 - 1))
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- fixes after the independent verification
+def test_the_settlement_calendar_skips_columbus_day_and_veterans_day_which_the_trading_calendar_does_not():
+    assert ST.settlement_date("2024-10-11", 1) == pd.Timestamp("2024-10-15")                       # Monday the 14th is Columbus Day: the market is open, NSCC/DTC do not settle
+    assert ST.settlement_date("2024-10-11", 1, "US_TRADING") == pd.Timestamp("2024-10-14")
+    assert ST.settlement_date("2024-11-08", 1) == pd.Timestamp("2024-11-12") and ST.settlement_date("2024-11-08", 1, "US_TRADING") == pd.Timestamp("2024-11-11")
+    assert ST.settlement_date("2025-11-10", 1) == pd.Timestamp("2025-11-12")                       # Veterans Day on Tuesday
+    assert ST.settlement_date("2023-11-10", 1) == pd.Timestamp("2023-11-13")                       # 11 November 2023 was a Saturday: no closure is taken on the Friday
+    assert ST.settlement_date("2021-11-10", 1) == pd.Timestamp("2021-11-12")                        # Thursday the 11th
+    assert not ST.settlement_calendar("US").is_business_day("2024-10-14") and get_trading_open("2024-10-14")
+    assert ST.SettlementBook("US").add("2024-10-11", "USD", -100.0, 1) == pd.Timestamp("2024-10-15")
+
+
+def get_trading_open(day):
+    from src.instruments.calendars import get_calendar
+    return get_calendar("US").is_business_day(day)
+
+
+def test_huge_or_malformed_prices_and_sizes_are_value_errors_not_decimal_overflows():
+    for bad in (1e308, 1e13, float("nan"), float("inf"), -1.0, 0.0, True, "5"):
+        with pytest.raises(ValueError):
+            R.round_to_tick(bad, US)
+        with pytest.raises(ValueError):
+            R.on_tick(bad, US)
+    with pytest.raises(ValueError):
+        R.band_limits(1e308, US)
+    with pytest.raises(ValueError):
+        R.check_order(US, 1, 1e308, 10.0, "limit", ref_price=10.0)
+    with pytest.raises(ValueError):
+        R.check_order(US, 1, 10, 1e308, "limit", ref_price=10.0)
+    huge = pd.DataFrame({"ts": pd.to_datetime(["2024-07-05 15:00"]), "quantity": [10.0], "price": [1e308], "ref_price": [50.0]})
+    with pytest.raises(ValueError):
+        R.check_fills(US, huge)
+    zero = pd.DataFrame({"ts": pd.to_datetime(["2024-07-05 15:00"]), "quantity": [0.0], "price": [10.0], "ref_price": [10.0]})
+    assert R.check_fills(US, zero).empty                                                              # a zero-size row is not a fill
+    assert R.round_to_tick(1e12, US) == 1e12
+
+
+def test_the_no_resilience_limit_of_obizhaeva_wang_is_defined_and_continuous():
+    from src.execution_sim import impact as im
+    r = im.ow_optimal(1e5, 1.0, 10, 1e6, 0.0)
+    assert r["cost"] == pytest.approx(1e5 ** 2 / (2 * 1e6)) and r["cost"] == pytest.approx(r["continuous"]["cost"]) and r["shares"].sum() == pytest.approx(1e5)
+    assert r["shares"][0] == r["shares"][-1] == 5e4 and "degenerate" in r
+    small = im.ow_optimal(1e5, 1.0, 100, 1e6, 1e-4)                                                  # close to the limit: the same cost to O(rho)
+    assert small["cost"] == pytest.approx(r["cost"], rel=1e-4)
+    from src.execution_sim.impact import ow_cost
+    assert ow_cost([0.0, 0.5, 1.0], [3.0, 3.0, 4.0], 1e6, 0.0) == pytest.approx(100.0 / (2 * 1e6))     # without resilience every split costs X^2 / 2q
+
+
+def test_scenarios_report_no_breach_no_change_and_float_noise_correctly():
+    m = S.margin_liquidation(leverage=1.9, drift=-0.02, days=10)
+    assert m["ok"] and m["margin_calls"] == 0 and m["first_call"] is None and any("without a breach" in c["name"] for c in m["checks"])
+    assert S.margin_liquidation(leverage=1.2, drift=0.01, days=30)["ok"]
+    assert S.margin_liquidation()["ok"] and any("first close below" in c["name"] for c in S.margin_liquidation()["checks"])
+    assert S.futures_roll(spread_pts=0.0, contracts=7.0, fee=3.3, far_move=0.0)["ok"]
+    for kw in (dict(p1=100.0), dict(fx1=1.10), dict(p1=100.0, fx1=1.10)):
+        r = S.multi_currency(**kw)
+        assert r["ok"] and r["checks"][0]["observed"] == 0.0 or r["checks"][1]["observed"] == 0.0
+    assert not S.check("x", 1.0, 1.0 + 1e-6, 1e-9)["ok"]                                              # the checks still fail when they should
+
+
+def test_the_engine_equivalence_scenario_runs_a_table_with_repeated_rows_as_well():
+    r = S.engine_equivalence(n=60, seed=5, kind="long_short", hold=3)
+    assert r["ok"] and len(r["by_table"]) == 2 and [t["hold"] for t in r["by_table"]] == [1, 3]
+    assert all(t["gap_vectorised_vs_adapter"] < 1e-12 and t["gap_event_vs_adapter"] < 1e-12 for t in r["by_table"])
+    assert any("rows repeat 3 times" in c["name"] for c in r["checks"])
+    only = S.engine_equivalence(n=60, seed=5, hold=1)
+    assert len(only["by_table"]) == 1

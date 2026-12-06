@@ -110,7 +110,7 @@ def test_empty_study_is_simplified_and_lists_everything_as_not_modelled():
 
 
 def test_every_report_lists_every_assumed_component_as_simulated():
-    comps = [S("spread", "assumed", 2.0), S("impact", "assumed"), S("fees", "data"), S("participation", "calibrated", evidence=GOOD_EVIDENCE), S("latency", "assumed", 3)]
+    comps = [S("spread", "assumed", 2.0), S("impact", "assumed"), S("fees", "data", evidence={"source": "broker fee schedule", "date": "2024-01-31"}), S("participation", "calibrated", evidence=GOOD_EVIDENCE), S("latency", "assumed", 3)]
     r = asm.audit_assumptions("next_close", 1, comps)
     text = " | ".join(r.simulated_assumptions)
     for label in ("Bid-ask spread", "Market impact", "Latency", "Fill convention"):
@@ -152,13 +152,10 @@ def test_calibrated_does_not_override_an_optimistic_convention():
     assert level("same_close_assumed", 0, full("calibrated", GOOD_EVIDENCE)) == ("optimistic", False)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A1 (medium): status 'data' needs no evidence, yet it counts as strong exactly like 'calibrated': five components declared {'status': 'data'} with no source "
-                   "reach the claim level 'calibrated'. The rule 'calibrated requires evidence' is bypassed by relabelling the status.")
 def test_data_status_without_any_provenance_must_not_reach_calibrated():
     assert level("next_close", 1, full("data"))[0] != "calibrated"
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A2 (low): the evidence check is presence only: blank or placeholder strings ('   ', 'none') satisfy sample/date/method/error and the claim reaches 'calibrated'.")
 @pytest.mark.parametrize("filler", ["   ", "none", "n/a", "TBD"])
 def test_placeholder_evidence_must_not_count_as_calibration(filler):
     ev = {"sample": filler, "date": filler, "method": filler, "error": filler}
@@ -166,19 +163,16 @@ def test_placeholder_evidence_must_not_count_as_calibration(filler):
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- lag semantics loopholes
-@pytest.mark.xfail(strict=True, reason="DEFECT A3 (low, library only; the API refuses non-finite numbers): lag_sessions = NaN passes every comparison (nan < 1 is False), so a next_close study with lag NaN is called 'modelled' and realistic.")
 def test_nan_lag_must_not_pass_as_realistic():
     r = asm.audit_assumptions("next_close", float("nan"), full())
     assert not r.realistic_claim_allowed
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A4 (low, library only): evidence that is not a mapping (a string) raises AttributeError from deep inside audit_assumptions instead of the ValueError / ExecutionRealismError of the other malformed inputs.", raises=AttributeError)
 def test_string_evidence_is_a_clean_error():
     with pytest.raises((ValueError, asm.ExecutionRealismError)):
         asm.audit_assumptions("next_close", 1, full("calibrated", "ran a regression"))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A5 (low, library only): a string lag raises TypeError ('<' not supported) instead of a ValueError.", raises=TypeError)
 def test_string_lag_is_a_clean_error():
     with pytest.raises(ValueError):
         asm.audit_assumptions("next_close", "1", full())
@@ -296,9 +290,6 @@ def test_event_engine_default_policy_is_next_close_and_modelled_with_all_frictio
     assert r.claim_level == "modelled" and r.fill["effective"] == "next_close"
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A6 (medium): from_engine_config ignores EngineConfig.fill_policy / latency. With fill_policy='latency' and latency='0s' the event engine fills an order decided at the close at that SAME "
-                   "close price (verified by running the engine, see test_event_engine_latency_zero_really_fills_at_the_decision_close) but the audit hard-codes 'next_close', lag 1, and the study is called 'modelled' and "
-                   "realistic.")
 def test_event_engine_latency_zero_fill_policy_must_not_be_called_realistic():
     from src.engine import EngineConfig, LiquidityModel
 

@@ -262,6 +262,9 @@ def execute_weights(weights: pd.DataFrame, prices: pd.DataFrame, spec: Execution
                     target_w = 0.0
                 tgt = float(np.floor(abs(target_w) * eq / px[a] / spec.lot) * spec.lot * np.sign(target_w))
                 delta = tgt - (ledger.quantity(a) + coming)
+                if delta == 0.0 and spec.sizing == "fill_time" and spec.min_trade_weight == 0.0 and tgt != 0.0:
+                    delta = float(np.sign(tgt)) * spec.lot                            # sized at the fill: the shares to trade are decided THEN, from the equity and price of the fill session, so a target that repeats still needs an order (a nominal one,
+                                                                                    # re-sized to the gap when its lag has elapsed); otherwise a held weight is never re-balanced as the daily-rebalanced vectorized engine does
                 if delta == 0.0 or abs(delta) * px[a] < spec.min_trade_weight * eq:
                     continue
                 o = book.submit(a, float(delta), t)

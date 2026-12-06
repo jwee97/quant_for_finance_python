@@ -43,7 +43,8 @@ def test_missing_required_frictions_cap_the_claim_at_simplified_and_name_what_is
 def test_context_adds_required_components_and_a_short_book_without_borrow_is_not_modelled():
     r = A.audit_assumptions("next_close", 1, FULL, {"has_shorts": True, "multi_currency": True})
     assert "borrow" in r.missing_required and "fx" in r.missing_required and r.claim_level == "simplified"
-    ok = A.audit_assumptions("next_close", 1, FULL + [A.Setting("borrow", "data"), A.Setting("fx", "data")], {"has_shorts": True, "multi_currency": True})
+    ev = {"source": "securities-lending table", "date": "2024-01-31"}
+    ok = A.audit_assumptions("next_close", 1, FULL + [A.Setting("borrow", "data", evidence=ev), A.Setting("fx", "data", evidence=ev)], {"has_shorts": True, "multi_currency": True})
     assert ok.claim_level == "modelled"
 
 
@@ -52,7 +53,8 @@ def test_calibrated_needs_its_evidence_else_it_is_reported_as_an_assumption():
     row = next(c for c in bad.components if c["component"] == "impact")
     assert row["status"] == "assumed" and row["declared_status"] == "calibrated" and any("evidence lacks" in w for w in bad.warnings)
     ev = {"sample": "5000 fills", "date": "2025-01-01", "method": "OLS on sqrt participation", "error": 0.05}
-    allcal = [A.Setting("spread", "data"), A.Setting("fees", "data"), A.Setting("impact", "calibrated", 0.5, evidence=ev), A.Setting("participation", "data")]
+    dev = {"source": "recorded quotes of the venue", "date": "2024-01-31"}
+    allcal = [A.Setting("spread", "data", evidence=dev), A.Setting("fees", "data", evidence=dev), A.Setting("impact", "calibrated", 0.5, evidence=ev), A.Setting("participation", "data", evidence=dev)]
     assert A.audit_assumptions("next_close", 1, allcal).claim_level == "calibrated"
 
 
@@ -130,3 +132,52 @@ def test_a_plan_read_back_gives_the_same_classification():
     assert back.fill["effective"] == "next_open" and back.claim_level == "modelled"
     same = A.plan_from_report(A.audit_assumptions("same_close_assumed", 0, FULL), "p", "d", d, d)
     assert A.from_execution_plan(same).claim_level == "optimistic"
+
+
+def test_data_needs_provenance_like_calibrated_and_placeholders_do_not_count():
+    four = ("spread", "impact", "fees", "participation")
+    bare = A.audit_assumptions("next_close", 1, [A.Setting(c, "data") for c in four])
+    assert bare.claim_level == "modelled" and any("claimed from data" in w for w in bare.warnings) and all(r["status"] == "assumed" for r in bare.components if r["component"] in four)
+    good = A.audit_assumptions("next_close", 1, [A.Setting(c, "data", evidence={"source": "venue quotes", "date": "2024-01"}) for c in four])
+    assert good.claim_level == "calibrated"
+    for filler in ("   ", "none", "N/A", "TBD", "unknown", None, float("nan"), True):
+        assert A.audit_assumptions("next_close", 1, [A.Setting(c, "data", evidence={"source": filler, "date": filler}) for c in four]).claim_level == "modelled", filler
+    for bad_sample in (0, -3, float("inf"), "-"):
+        ev = {"sample": bad_sample, "date": "2024-01", "method": "OLS", "error": 0.1}
+        assert A.audit_assumptions("next_close", 1, [A.Setting(c, "calibrated", evidence=ev) for c in four]).claim_level == "modelled", bad_sample
+    assert A.audit_assumptions("next_close", 1, [A.Setting(c, "calibrated", evidence={"sample": 500, "date": "2024-01", "method": "OLS", "error": 0.0}) for c in four]).claim_level == "calibrated"
+
+
+def test_the_readers_give_provenance_for_the_data_they_read():
+    from src.ml import execution as ex
+    r = A.from_execution_spec(ex.ExecutionSpec(), has_borrow=True, has_shorts=True)
+    assert next(c for c in r.components if c["component"] == "borrow")["status"] == "data" and r.claim_level == "modelled"
+    assert next(c for c in A.from_backtest_config({"signal_lag": 1, "cost_bps": 5}, True, short_carry=True).components if c["component"] == "borrow")["status"] == "data"
+
+
+def test_malformed_lags_and_evidence_are_clean_errors_and_nan_is_not_a_lag():
+    with pytest.raises(ValueError):
+        A.audit_assumptions("next_close", "1", FULL)
+    with pytest.raises(ValueError):
+        A.audit_assumptions("next_close", float("inf"), FULL)
+    with pytest.raises(ValueError):
+        A.audit_assumptions("next_close", 1, [A.Setting("impact", "calibrated", evidence="ran a regression")])
+    r = A.audit_assumptions("next_close", float("nan"), FULL)
+    assert r.claim_level == "optimistic" and any("NaN" in w for w in r.warnings)
+
+
+def test_the_event_engine_fill_policy_and_latency_are_read_from_its_configuration():
+    liq = LiquidityModel(max_participation=0.1)
+    costs = CostSchedule().set("equity", commission=CommissionModel(bps=1.0), spread=SpreadModel(fallback_bps=2.0))
+    nxt = A.from_engine_config(EngineConfig(fill_policy="next_event"), costs, liq)
+    zero = A.from_engine_config(EngineConfig(fill_policy="latency", latency="0s"), costs, liq)
+    short = A.from_engine_config(EngineConfig(fill_policy="latency", latency="2h"), costs, liq)
+    day = A.from_engine_config(EngineConfig(fill_policy="latency", latency="1D"), costs, liq)
+    assert nxt.fill["effective"] == "next_close"
+    assert zero.claim_level == "optimistic" and short.claim_level == "optimistic" and any("same-close" in w for w in zero.warnings)
+    assert day.fill["effective"] == "next_close" and day.lag_sessions == 1
+    assert A.from_engine_config(EngineConfig(fill_policy="latency", latency="3h"), costs, liq, bar_interval="1h").fill["effective"] == "next_close"
+    with pytest.raises(ValueError):
+        A.from_engine_config(EngineConfig(fill_policy="teleport"), costs, liq)
+    with pytest.raises(ValueError):
+        A.from_engine_config(EngineConfig(fill_policy="latency", latency="soon"), costs, liq)

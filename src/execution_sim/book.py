@@ -81,6 +81,8 @@ class LimitOrderBook:
         self._next = 1
         self._best: dict[int, int | None] = {BID: None, ASK: None}
         self.on_remove = None                                         # called with an order id when an order leaves the book (executed in full or cancelled)
+        self.self_trade = "allow"                                     # "allow" (an own order may trade against another own order, as in a book without prevention), "cancel_resting" or "cancel_taker"
+        self.stp: list = []                                           # self-trade-prevention actions of the latest operation: ("resting" | "taker", order id, size cancelled)
 
     # -- views ------------------------------------------------------------------------------------------------------------------------------------
     @property
@@ -140,6 +142,7 @@ class LimitOrderBook:
         """Execute ``size`` against the opposite side (a buyer, ``side = BID``, takes asks) up to ``limit``; returns the trades and the unexecuted size."""
         opp = -side
         trades: list[Trade] = []
+        self.stp = []
         bid0, ask0 = self._best[BID], self._best[ASK]
         while size > 0 and self.levels[opp]:
             price = self._best[opp]
@@ -148,6 +151,15 @@ class LimitOrderBook:
             q = self.levels[opp][price]
             while size > 0 and q:
                 head = q[0]
+                if self.self_trade != "allow" and head.owner == "own" and taker_owner == "own":
+                    if self.self_trade == "cancel_resting":                   # the resting own order is removed, the incoming one goes on
+                        q.popleft()
+                        del self.orders[head.id]
+                        self.stp.append(("resting", head.id, head.size))
+                        continue
+                    self.stp.append(("taker", taker_id, size))                # the incoming own order is cancelled for what is left, nothing rests
+                    size = 0
+                    break
                 take = min(size, head.size)
                 head.size -= take
                 size -= take
@@ -379,8 +391,11 @@ class OwnOrder:
 class ExecutionSimulator:
     """Our orders in a book fed by the exogenous flow, with latency. All times are in the flow's time unit; one run is deterministic given the seed."""
 
-    def __init__(self, params: ZIParams = ZIParams(), latency: Latency = Latency(), seed: int = 0, flow: bool = True, retain: float | None = None):
+    def __init__(self, params: ZIParams = ZIParams(), latency: Latency = Latency(), seed: int = 0, flow: bool = True, retain: float | None = None, self_trade: str = "allow"):
+        if self_trade not in ("allow", "cancel_resting", "cancel_taker"):
+            raise ValueError("self_trade must be allow, cancel_resting or cancel_taker")
         self.book = LimitOrderBook()
+        self.book.self_trade = self_trade
         self.rng = np.random.default_rng(seed)
         self.params, self.latency = params, latency
         self.flow = ZIFlow(self.book, params, self.rng) if flow else None
@@ -483,6 +498,7 @@ class ExecutionSimulator:
         if o.kind == "market":
             trades, left, _ = self.book.add_market(o.side, o.size, "own", self.t, oid=o.id)
             self._apply(trades)
+            self._self_trade_actions()
             if left > 0:
                 o.cancelled_size += left
                 o.reason = "the book had no more liquidity: the rest of the market order is cancelled"
@@ -490,12 +506,22 @@ class ExecutionSimulator:
         else:
             rest, trades, left = self.book.add_limit(o.side, o.price, o.size, "own", self.t, oid=o.id)
             self._apply(trades)
-            if rest is not None:
+            self._self_trade_actions()
+            if rest is not None and o.state in OPEN_STATES:
                 o.queue_ahead_on_arrival = self.book.queue_ahead(o.id)
                 if o.state == "in_flight":
                     self._move(o, "working")
                 if o.expire_at is not None:
                     self._push(o.expire_at, "expire", o.id)
+
+    def _self_trade_actions(self) -> None:
+        """Book the cancellations the venue made to stop an own order trading with another own order."""
+        for kind, oid, size in self.book.stp:
+            o = self.orders[oid]
+            o.cancelled_size += size
+            o.reason = "self-trade prevention: the resting order was cancelled" if kind == "resting" else "self-trade prevention: the incoming order was cancelled for the rest"
+            self._move(o, "cancelled")
+        self.book.stp = []
 
     def _remove(self, o: OwnOrder, state: str, reason: str) -> None:
         r = self.book.cancel(o.id)
@@ -506,6 +532,10 @@ class ExecutionSimulator:
 
     # -- the loop -----------------------------------------------------------------------------------------------------------------------------------
     def run_until(self, t_end: float, max_events: int = 10_000_000) -> None:
+        if not math.isfinite(t_end):
+            raise BookError("t_end must be finite")
+        if t_end < self.t:                                                   # the clock never runs backwards: asking for a time already passed does nothing
+            return
         while True:
             nxt_own = self.heap[0][0] if self.heap else math.inf
             nxt_bg = math.inf

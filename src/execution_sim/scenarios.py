@@ -138,11 +138,16 @@ def margin_liquidation(leverage: float = 1.9, drift: float = -0.02, days: int = 
     liq = fills[fills["tags"].astype(str).str.contains("liquidation")]
     liq_day = pd.Timestamp(liq.iloc[0]["ts"]).normalize() if len(liq) else None
     state = eng.last_margin
-    checks = [check("margin calls recorded", 1.0 if first_call is not None else 0.0, float(eng.diagnostics.get("margin_calls", 0) > 0), 0.0, False),
-              check("the forced sale happens on the first close below P*", float(first_call.value) if first_call is not None else float("nan"), float(liq_day.value) if liq_day is not None else float("nan"), 0.0, False,
-                    f"P* = {p_star:.4f}"),
-              check("the account is back above maintenance after liquidation", 1.0, float(state.equity >= state.maintenance_margin), 0.0, False),
-              check("the forced sale reduces the position", 1.0, float(len(liq) > 0 and float(liq.iloc[0]["quantity"]) < 0), 0.0, False)]
+    breach = first_call is not None
+    checks = [check("margin calls recorded", float(breach), float(eng.diagnostics.get("margin_calls", 0) > 0), 0.0, False, f"P* = {p_star:.4f}"),
+              check("forced sales recorded (a call and a sale happen if and only if a close is below P*)", float(breach), float(len(liq) > 0), 0.0, False)]
+    if breach:
+        checks += [check("the forced sale happens on the first close below P*", float(first_call.value), float(liq_day.value) if liq_day is not None else float("nan"), 0.0, False),
+                   check("the account is back above maintenance after liquidation", 1.0, float(state.equity >= state.maintenance_margin), 0.0, False),
+                   check("the forced sale reduces the position", 1.0, float(len(liq) > 0 and float(liq.iloc[0]["quantity"]) < 0), 0.0, False)]
+    else:
+        checks += [check("without a breach the account stays above maintenance on every close", 1.0, float(state.equity >= state.maintenance_margin), 0.0, False),
+                   check("without a breach the position is never reduced (one fill: the purchase)", 1.0, float(len(fills) == 1), 0.0, False)]
     return _result("margin_liquidation", "S19.0.15 / S19.0.16", ["src/engine/engine.py + lifecycle.py check_margin/_liquidate", "src/ledger/margin.py MarginModel"],
                    ["a deterministic price path (exponential decline); percent margins are ASSUMED (a Reg T-style 50% / 25% of notional), not a broker schedule", "the engine sells half of the position per step at the mark plus a penalty (liquidation_penalty_bps, assumed)"],
                    checks, {"price": px["X"].tolist(), "equity": res.equity_curve.tolist()}, {"p_star": p_star, "first_call": str(first_call.date()) if first_call is not None else None,
@@ -195,8 +200,8 @@ def futures_roll(near_px: float = 4020.0, spread_pts: float = 45.0, contracts: f
     e2 = led.equity()
     chain = [FuturesSpec("ESH", 50.0, 12000.0, 10000.0, "2024-03-15"), FuturesSpec("ESM", 50.0, 12000.0, 10000.0, "2024-06-21")]
     events = roll_events(chain, pd.bdate_range("2024-03-01", "2024-03-20"), roll_days=5)
-    checks = [check("the calendar spread is not P&L: equity falls by the two fees only", -2 * fee, e1 - e0, 1e-12, False),
-              check("afterwards the position earns the far contract's own move", contracts * 50.0 * far_move, e2 - e1, 1e-12),
+    checks = [check("the calendar spread is not P&L: equity falls by the two fees only", -2 * fee, e1 - e0, 1e-9, True, "relative tolerance 1e-9 (floor 1): the difference of two ~1e6 equities carries rounding of ~1e-10"),
+              check("afterwards the position earns the far contract's own move", contracts * 50.0 * far_move, e2 - e1, 1e-9),
               check("one roll between the two contracts in the window", 1.0, float(len(events)), 0.0, False),
               check("ledger reconciles", 0.0, float(not reconcile(led).ok), 0.0, False)]
     return _result("futures_roll", "S19.0.18", ["src/ledger", "src/instruments/futures.py build_chain", "src/ml/realism.py roll_events"], ["the roll rule (5 days before expiry) and the spread are ASSUMED inputs"], checks,
@@ -279,14 +284,15 @@ def multi_currency(shares: float = 100.0, p0: float = 100.0, p1: float = 105.0, 
     cats = led.pnl_by("category")
     local = shares * (p1 - p0) * fx1
     translation = eur_cash * (fx1 - fx0)
-    checks = [check("local mark-to-market at the new rate", local, cats["mtm"], 1e-12), check("currency translation of the opening balance", translation, cats["fx_translation"], 1e-12),
-              check("equity change = local + translation", local + translation, led.equity() - start, 1e-12), check("base return = (1 + local return)(fx1/fx0) - 1", (p1 / p0) * (fx1 / fx0) - 1.0 if eur_cash == shares * p0 else (start + local + translation) / start - 1.0,
-                                                                                                                    led.equity() / start - 1.0, 1e-12), check("ledger reconciles", 0.0, float(not reconcile(led).ok), 0.0, False)]
+    closed_return = (p1 / p0) * (fx1 / fx0) - 1.0 if abs(eur_cash - shares * p0) < 1e-9 else (start + local + translation) / start - 1.0
+    checks = [check("local mark-to-market at the new rate", local, cats.get("mtm", 0.0), 1e-12, True, "0 when the price does not move: the ledger books no entry"), check("currency translation of the opening balance", translation, cats.get("fx_translation", 0.0), 1e-12, True, "0 when the rate does not move"),
+              check("equity change = local + translation", local + translation, led.equity() - start, 1e-12), check("base return = (1 + local return)(fx1/fx0) - 1", closed_return, led.equity() / start - 1.0, 1e-12),
+              check("ledger reconciles", 0.0, float(not reconcile(led).ok), 0.0, False)]
     return _result("multi_currency", "S19.0.23", ["src/ledger/currency.py CurrencyConverter", "src/ledger/ledger.py revalue (fx_translation)"], ["the two rates are typed in; a missing rate raises (tests/test_ml_execution_fixtures.py), a later rate is never used for an earlier fill"], checks)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ S19.0.01: the event engine against the vectorised engine
-def engine_equivalence(n: int = 60, seed: int = 3, kind: str = "long_short", cost_bps: float = 0.0) -> dict:
+def _engine_gaps(n: int, seed: int, kind: str, cost_bps: float, hold: int) -> dict:
     """The platform's three backtesting engines on the SAME decisions with the frictions switched off (and, optionally, the same linear cost): the vectorised engine (``src/backtest/engine.py``, the
     authoritative research engine), the event-driven engine (``src/engine/engine.py``) and the realistic adapter (``src/ml/execution.py``). With sizing at the fill the adapter must equal the vectorised
     engine, with sizing at the decision the adapter must equal the event engine, each to rounding. The maximum absolute difference of daily returns is reported, never a tolerance chosen after the fact."""
@@ -307,6 +313,8 @@ def engine_equivalence(n: int = 60, seed: int = 3, kind: str = "long_short", cos
     else:
         w = pd.DataFrame(rng.normal(0.0, 0.4, size=(n, 3)), index=idx, columns=px.columns)
         w = w.sub(w.mean(axis=1), axis=0)
+    if hold > 1:                                                                        # a held signal re-asserted every row: the target repeats for `hold` rows
+        w = w.iloc[(np.arange(n) // hold) * hold].set_axis(idx)
     w.iloc[:warm] = np.nan
     reg = InstrumentRegistry([Instrument(instrument_id=i, asset_class="equity", instrument_type="equity", currency="USD", calendar="WEEKDAY", lot_size=lot) for i in px.columns])
 
@@ -333,14 +341,28 @@ def engine_equivalence(n: int = 60, seed: int = 3, kind: str = "long_short", cos
     gap = lambda a, b: float((a.reindex(days) - b.reindex(days)).abs().max())          # noqa: E731
     g_vec = gap(at_fill.returns, vec.net_returns)
     g_evt = gap(eq.pct_change(), at_decision.returns)
+    return {"hold": hold, "gap_vectorised_vs_adapter": g_vec, "gap_event_vs_adapter": g_evt, "reconciled": [bool(at_decision.reconciliation["reconciled"]), bool(event.reconciliation.ok)], "days": int(len(days))}
+
+
+def engine_equivalence(n: int = 60, seed: int = 3, kind: str = "long_short", cost_bps: float = 0.0, hold: int = 3) -> dict:
+    """The platform's three backtesting engines on the SAME decisions with the frictions switched off (and, optionally, the same linear cost): the vectorised engine (``src/backtest/engine.py``, the
+    authoritative research engine), the event-driven engine (``src/engine/engine.py``) and the realistic adapter (``src/ml/execution.py``). With sizing at the fill the adapter must equal the vectorised
+    engine, with sizing at the decision the adapter must equal the event engine, each to rounding. Two target tables are run: one whose rows all differ and one whose rows repeat ``hold`` times (a held signal
+    re-asserted every row: the vectorised engine re-balances such a book to its target every day, and so must the adapter). The maximum absolute difference of daily returns is reported, never a tolerance
+    chosen after the fact."""
+    runs = [_engine_gaps(n, seed, kind, cost_bps, 1)] + ([_engine_gaps(n, seed, kind, cost_bps, hold)] if hold > 1 else [])
     tol = 1e-12 if cost_bps == 0.0 else 5e-4                                          # a cost per dollar traded is charged on the day's equity in the ledger and on the previous close's in the vectorised engine: cost x turnover x the day's return
-    checks = [check("adapter (sizing at the fill) = vectorised engine: max |daily return difference|", 0.0, g_vec, tol, False),
-              check("event engine = adapter (sizing at the decision): max |daily return difference|", 0.0, g_evt, 1e-12 if cost_bps == 0.0 else 1e-10, False),
-              check("the adapter's ledger reconciles", 1.0, float(at_decision.reconciliation["reconciled"]), 0.0, False),
-              check("the event engine's ledger reconciles", 1.0, float(event.reconciliation.ok), 0.0, False)]
+    tol_evt = 1e-12 if cost_bps == 0.0 else 1e-10
+    checks = []
+    for r in runs:
+        tag = "rows all differ" if r["hold"] == 1 else f"rows repeat {r['hold']} times"
+        checks += [check(f"adapter (sizing at the fill) = vectorised engine, {tag}: max |daily return difference|", 0.0, r["gap_vectorised_vs_adapter"], tol, False),
+                   check(f"event engine = adapter (sizing at the decision), {tag}: max |daily return difference|", 0.0, r["gap_event_vs_adapter"], tol_evt, False),
+                   check(f"the adapter's ledger reconciles, {tag}", 1.0, float(r["reconciled"][0]), 0.0, False), check(f"the event engine's ledger reconciles, {tag}", 1.0, float(r["reconciled"][1]), 0.0, False)]
     return _result("engine_equivalence", "S19.0.01", ["src/backtest/engine.py (authoritative vectorised engine)", "src/engine/engine.py (event-driven)", "src/ml/execution.py (realistic adapter)"],
                    ["simulated prices (geometric random walks, seed given); frictions off (cost 0) or the same linear commission", "each pair agrees only when its own sizing assumption is matched (see tests/test_engine_reconciliation.py)"], checks,
-                   extra={"max_gap_vectorised_vs_adapter": g_vec, "max_gap_event_vs_adapter": g_evt, "days_compared": int(len(days))})
+                   extra={"max_gap_vectorised_vs_adapter": max(r["gap_vectorised_vs_adapter"] for r in runs), "max_gap_event_vs_adapter": max(r["gap_event_vs_adapter"] for r in runs), "days_compared": runs[0]["days"],
+                          "by_table": runs})
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ S19.0.03: partial fills against a scripted book
