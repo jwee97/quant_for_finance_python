@@ -219,14 +219,14 @@ def test_module_expected_cost_formula_equals_the_cost_of_its_own_simulator():
     assert f == pytest.approx(float(det.mean()), rel=1e-6)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT M2 (low-medium; same module): the schedule uses the continuous kappa = sqrt(lam sigma^2 / eta) and eta in place of the discrete kappa from cosh(kappa tau) = 1 + kappa~^2 tau^2/2 with "
-                   "eta~ = eta - gamma tau / 2, so it is not the minimiser of the discrete objective the module itself evaluates: the exact discrete optimum differs by 0.24% of X at N=5 (X=1e5, T=5, sigma=0.3, "
-                   "gamma=2.5e-7, eta=2.5e-6, lam=1e-6; error ~ 1/N with gamma > 0, ~1/N^2 with gamma = 0). The docstring says 'continuous approximation' for kappa, but the cost it reports is presented as exact.")
-def test_module_schedule_is_the_exact_discrete_optimum():
+def test_module_schedule_is_the_exact_discrete_optimum_when_asked_for_it():
+    """Round 2: my first version of this test called almgren_chriss_schedule WITHOUT gamma and compared with the optimum at gamma = 2.5e-7. The optimum depends on gamma through eta~, so no function of the old
+    arguments could pass: the test was mis-specified (the module's owner was right). Corrected: with gamma and discrete=True the schedule is the exact discrete optimum; the default stays the continuous
+    approximation (see the next test and tests/test_verify_execsim_round2.py)."""
     X, T, sigma, gamma, eta, lam, N = 1e5, 5.0, 0.3, 2.5e-7, 2.5e-6, 1e-6, 5
     p = imp.ACParams(X=X, T=T, N=N, sigma=sigma, gamma=gamma, eta=eta, eps=0.0, lam=lam)
-    xm = me.almgren_chriss_schedule(X, T, N, sigma, eta, lam)["holdings"].to_numpy()
-    assert np.abs(xm - imp.ac_optimal(p)).max() / X < 1e-6
+    xm = me.almgren_chriss_schedule(X, T, N, sigma, eta, lam, gamma=gamma, discrete=True)["holdings"].to_numpy()
+    assert np.abs(xm - imp.ac_optimal(p)).max() / X < 1e-12
 
 
 def test_module_schedule_error_vanishes_second_order_without_permanent_impact_first_order_with_it():
