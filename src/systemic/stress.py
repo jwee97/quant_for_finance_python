@@ -100,7 +100,8 @@ def reverse_stress_quadratic(cov, delta, gamma, loss: float, bounds=None, n_star
                 continue
             lo, hi = a + 1e-9 * (b - a), b - 1e-9 * (b - a)
             grid = np.linspace(lo, hi, 4001)
-            vals = np.array([f(m) for m in grid])
+            den = 1.0 - grid[:, None] * h[None, :]
+            vals = (grid[:, None] * gt[None, :] ** 2 / den + 0.5 * h[None, :] * grid[:, None] ** 2 * gt[None, :] ** 2 / den ** 2).sum(axis=1) + L
             for i in np.where(np.sign(vals[:-1]) * np.sign(vals[1:]) < 0)[0]:
                 try:
                     cands.append(optimize.brentq(f, grid[i], grid[i + 1], xtol=1e-14, rtol=1e-13))

@@ -106,7 +106,7 @@
     button.disabled = true; button.textContent = "Stopping after this generator…";
     try { await api("/api/scenarios/stop", { job: S.job }); } catch (e) { Q.toast(e.message); button.disabled = false; button.textContent = "Stop and show what it has so far"; }
   }
-  S.draw = () => Q.drawLab(S);
+  S.draw = () => { Q.drawLab(S); if (Q.systemicRisk) Q.systemicRisk(Q.$(S.root)); };                // the systemic-risk card (systemic.js) sits under the page's own results; it mounts once per render
   S.empty = (root) => {
     const c = h("div", "card empty", root);
     if (S.busy) {

@@ -27,7 +27,7 @@ import numpy as np
 from . import firesale as fs
 from .measures import SystemicError
 
-MAX_AGENTS, MAX_ASSETS, MAX_ROUNDS = 2000, 20, 500
+MAX_AGENTS, MAX_ASSETS, MAX_ROUNDS, INNER_ITER = 2000, 20, 500, 5000
 
 
 def draw_population(n_agents: int, n_assets: int, seed: int, position: float = 100.0, size_sigma: float = 0.5, margin_low: float = 0.15, margin_high: float = 0.35, maintenance_gap: float = 0.0,
@@ -91,7 +91,7 @@ def simulate(holdings, margin0, depth, shock, maintenance=None, target=None, mod
         if mode == "clearing":
             # clearing price from the ORIGINAL holdings and cash of this round (one execution)
             Pc = P.copy()
-            for _ in range(20000):
+            for _ in range(INNER_ITER):
                 f, V, E = need(Pc, q, cash)
                 sold = (f[:, None] * q * Pc[None, :]).sum(axis=0)
                 Pn = Ps * np.clip(1.0 - (cum + sold) / D, 0.0, None)

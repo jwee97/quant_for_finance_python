@@ -210,7 +210,7 @@ def run(values: dict | None = None, evidence: dict | None = None, include_engine
         out["cashflow"] = {"error": str(e)}
     if include_engine:
         out["engine_crosscheck"] = engine_crosscheck(v["engine_leverage"], v["engine_maintenance"])
-    out["notes"] = ["A simulated systemic cascade illustrates a mechanism; it is not a prediction.",
+    out["caveats"] = ["A simulated systemic cascade illustrates a mechanism; it is not a prediction.",
                     "Parameters marked hypothetical are values somebody chose; the platform holds no depth, haircut, funding or balance-sheet data.",
                     "The fire-sale, agent, collateral, liquidity and cash-flow components share the scenario's parameters but are separate models: their results are not additive."]
     return out
