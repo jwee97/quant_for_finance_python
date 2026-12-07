@@ -14,7 +14,7 @@ from ..mllab import stability as sb
 from ..ops import hpo
 from .alpha_ml_common import Fld, Kind, Result, bars, df_table, kv, line, table, text
 from .api import ApiError
-from .ml_kinds_data import DATA, make_panel, manifest, model_field, models_field, panel_cost, parse_groups, parse_models, result, wf_cost
+from .ml_kinds_data import DATA, make_panel, manifest, model_field, models_field, panel_cost, parse_groups, parse_models, r10k, result, wf_cost
 
 
 def _cum(x) -> np.ndarray:
@@ -260,25 +260,25 @@ def _kinds() -> dict:
     D, mdl = DATA, model_field()
     return {
         "stability": [
-            Kind("features", "Feature stability", ("S14.0.15",), D + [Fld("n_blocks", "Blocks of dates", "int", 5, 3, 8), Fld("concept_shift", "Simulated: flip the signal's sign at 60%", "check", True, show=("source", ["simulated"]))], run_features, lambda p: 1.5 + 4.0 * panel_cost(p), "PSI, mean shift, persistence and IC sign consistency of each feature by block."),
+            Kind("features", "Feature stability", ("S14.0.15",), D + [Fld("n_blocks", "Blocks of dates", "int", 5, 3, 8), Fld("concept_shift", "Simulated: flip the signal's sign at 60%", "check", True, show=("source", ["simulated"]))], run_features, lambda p: 1.0 + 0.6 * r10k(p) + 0.01 * p["n_blocks"] * p["n_features"], "PSI, mean shift, persistence and IC sign consistency of each feature by block."),
             Kind("importance", "Feature importance stability", ("S14.0.16",), D + [mdl, Fld("n_blocks", "Disjoint blocks of dates", "int", 5, 3, 8), Fld("top_k", "Top-k for the overlap", "int", 3, 1, 6), Fld("n_subsamples", "Stability-selection subsamples", "int", 40, 10, 100),
-                 Fld("lasso_alpha", "Lasso penalty (standardised)", "number", 0.03, 1e-4, 1.0), Fld("threshold", "Selection threshold", "number", 0.7, 0.55, 0.99)], run_importance, lambda p: 2.0 + 6.0 * panel_cost(p) * (1 + p["n_subsamples"] / 40.0) * (wf_cost(p["model"]) / 0.15) ** 0.5, "Kendall W and Jaccard of importance across blocks, and stability selection."),
-            Kind("sensitivity", "Sensitivity analysis", ("S14.0.18",), D + [mdl], run_sensitivity, lambda p: 2.0 + 10.0 * panel_cost(p) * wf_cost(p["model"]) / 0.3, "Average derivative and first-order variance share of each input."),
-            Kind("robustness", "Adversarial robustness", ("S14.0.17",), D + [mdl, Fld("eps", "Perturbation sizes (standard deviations)", "nums", [0.0, 0.1, 0.25, 0.5, 1.0], 0.0, 5.0, n_min=2, n_max=8)], run_robustness, lambda p: 2.0 + 12.0 * panel_cost(p) * wf_cost(p["model"]) / 0.3, "IC under worst-case and random perturbations; closed form for linear models."),
+                 Fld("lasso_alpha", "Lasso penalty (standardised)", "number", 0.03, 1e-4, 1.0), Fld("threshold", "Selection threshold", "number", 0.7, 0.55, 0.99)], run_importance, lambda p: 1.0 + 1.2 * r10k(p) * wf_cost(p["model"]) * (1.0 if p["model"] in ("ridge", "lasso", "enet") else 3.0) + 0.04 * r10k(p) * p["n_subsamples"], "Kendall W and Jaccard of importance across blocks, and stability selection."),
+            Kind("sensitivity", "Sensitivity analysis", ("S14.0.18",), D + [mdl], run_sensitivity, lambda p: 1.0 + 1.3 * r10k(p) * wf_cost(p["model"]) + 0.5, "Average derivative and first-order variance share of each input."),
+            Kind("robustness", "Adversarial robustness", ("S14.0.17",), D + [mdl, Fld("eps", "Perturbation sizes (standard deviations)", "nums", [0.0, 0.1, 0.25, 0.5, 1.0], 0.0, 5.0, n_min=2, n_max=8)], run_robustness, lambda p: 1.0 + 1.3 * r10k(p) * wf_cost(p["model"]) + 0.4 * len(p["eps"]) * r10k(p), "IC under worst-case and random perturbations; closed form for linear models."),
         ],
         "training": [
             Kind("hpo", "Hyperparameter optimisation with selection report", ("S14.0.19",), D + [Fld("model", "Model", "select", "ridge", options=["ridge", "gbm", "tree", "mlp"]), Fld("method", "Search", "select", "random", options=["random", "tpe", "grid"]),
-                 Fld("n_trials", "Trials", "int", 12, 4, 40), Fld("search_frac", "Search window (share of dates)", "number", 0.6, 0.4, 0.8)], run_hpo, lambda p: 2.0 + p["n_trials"] * (2.0 + 8.0 * panel_cost(p)) * wf_cost(p["model"]) / 0.3, "Search on an early window with every trial counted, a selection report, and the chosen setting scored on later dates."),
+                 Fld("n_trials", "Trials", "int", 12, 4, 40), Fld("search_frac", "Search window (share of dates)", "number", 0.6, 0.4, 0.8)], run_hpo, lambda p: 2.0 + 1.2 * (p["n_trials"] + 2) * r10k(p) * wf_cost(p["model"]), "Search on an early window with every trial counted, a selection report, and the chosen setting scored on later dates."),
             Kind("nested", "Nested temporal validation", ("S14.0.20",), D + [Fld("groups", "Candidate feature groups (name: f0 | f1 ; other: f3)", "text", "auto", hi=200), Fld("inner_frac", "Inner validation share of each training block", "number", 0.3, 0.15, 0.5)], run_nested,
-                 lambda p: 1.5 + 6.0 * panel_cost(p), "Choice among candidates made on an inner window; the outer test block takes no part."),
-            Kind("repro", "Reproducible experiment tracking (manifest and re-run)", ("S14.0.21",), D + [mdl], run_repro, lambda p: 2.0 + 10.0 * panel_cost(p) * wf_cost(p["model"]) / 0.3, "Request and data hashes, and an independent re-run that must agree exactly."),
+                 lambda p: 1.0 + 0.8 * r10k(p), "Choice among candidates made on an inner window; the outer test block takes no part."),
+            Kind("repro", "Reproducible experiment tracking (manifest and re-run)", ("S14.0.21",), D + [mdl], run_repro, lambda p: 1.0 + 2.6 * r10k(p) * wf_cost(p["model"]), "Request and data hashes, and an independent re-run that must agree exactly."),
             Kind("champion", "Champion versus challenger", ("S14.0.22",), D + [model_field("champion", "ridge", "Champion"), model_field("challenger", "gbm", "Challenger"), Fld("alpha", "Level", "number", 0.05, 0.001, 0.2)], run_champion,
-                 lambda p: 2.0 + 8.0 * panel_cost(p) * (wf_cost(p["champion"]) + wf_cost(p["challenger"])) / 0.3, "Anytime-valid sequential comparison of two models' daily ICs."),
+                 lambda p: 1.5 + 1.3 * r10k(p) * (wf_cost(p["champion"]) + wf_cost(p["challenger"])), "Anytime-valid sequential comparison of two models' daily ICs."),
             Kind("online", "Online learning", ("S14.0.23",), D + [Fld("lams", "Forgetting factors (1 = remember everything)", "nums", [1.0, 0.98, 0.95], 0.5, 1.0, n_min=1, n_max=5), Fld("alpha", "Ridge penalty", "number", 100.0, 0.1, 1e4),
-                 Fld("concept_shift", "Simulated: flip the signal's sign at 55%", "check", True, show=("source", ["simulated"]))], run_online, lambda p: 2.0 + 6.0 * panel_cost(p) * (1 + len(p["lams"])), "Online ridge with forgetting, and Hedge over experts with its regret bound."),
+                 Fld("concept_shift", "Simulated: flip the signal's sign at 55%", "check", True, show=("source", ["simulated"]))], run_online, lambda p: 1.0 + 0.0012 * p["n_days"] * (len(p["lams"]) + 1) + 0.5 * r10k(p), "Online ridge with forgetting, and Hedge over experts with its regret bound."),
             Kind("decay", "Model decay detection", ("S14.0.24",), D + [mdl, Fld("burn_in", "Reference period (ICs)", "int", 120, 60, 400), Fld("delta_sigma", "Drop to detect (sd of the IC)", "number", 1.0, 0.3, 3.0), Fld("arl0", "In-control run length", "number", 1000.0, 50.0, 1000.0),
                  Fld("concept_shift", "Simulated: flip the signal's sign", "check", True, show=("source", ["simulated"])), Fld("shift_at", "Simulated: shift position (share)", "number", 0.65, 0.4, 0.9, show=("source", ["simulated"]))], run_decay,
-                 lambda p: 2.0 + 8.0 * panel_cost(p) * wf_cost(p["model"]) / 0.3 + p["arl0"] / 1000.0, "CUSUM and e-detector on the model's out-of-sample IC."),
+                 lambda p: 1.0 + 1.3 * r10k(p) * wf_cost(p["model"]) + p["arl0"] / 800.0, "CUSUM and e-detector on the model's out-of-sample IC."),
             Kind("continual", "Continual learning", ("S14.0.25",), [Fld("n_tasks", "Tasks", "int", 3, 2, 6), Fld("n_features", "Features", "int", 4, 2, 10), Fld("n", "Rows per task", "int", 400, 100, 2000), Fld("noise", "Noise sd", "number", 0.2, 0.01, 2.0),
                  Fld("lam", "EWC strength", "number", 200.0, 0.0, 1e5), Fld("replay_frac", "Replay share of earlier rows", "number", 0.3, 0.0, 1.0), Fld("seed", "Seed", "int", 0, 0, 10 ** 6)], run_continual, lambda p: 0.5, "Fine-tuning, replay and exact elastic weight consolidation on sequential tasks."),
             Kind("prospective", "Prospective model evaluation (ledger)", ("S14.0.26",), [Fld("horizon", "Label horizon", "int", 5, 1, 21), Fld("action", "Action", "select", "status", options=["commit", "settle_due", "status"]), model_field(), Fld("name", "Model name", "text", "my_model", hi=40), Fld("version", "Version", "text", "1", hi=20)],

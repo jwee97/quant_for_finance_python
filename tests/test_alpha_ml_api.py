@@ -312,3 +312,26 @@ def test_no_nan_or_infinity_ever_reaches_the_payload(app, catalog):
         except ApiError:
             continue
         _safe(r)
+
+
+def test_cost_estimates_are_honest_actual_time_never_exceeds_twice_the_estimate_plus_a_second(app, catalog):
+    import time
+
+    from src.webapp.alpha_lab_api import alpha_routes
+    from src.webapp.alpha_ml_common import validate
+
+    lab = alpha_routes(app)
+    checked = 0
+    for tab, kid, keys in _all_kinds(catalog):
+        kind = lab.index[tab][kid]
+        body = {"kind": kid}
+        if kid == "prospective":
+            body["action"] = "status"
+        params = validate(kind, body)
+        est = kind.est(params)
+        t0 = time.time()
+        lab._reply(tab, kind, params)
+        actual = time.time() - t0
+        assert actual <= 2 * est + 1.0, (tab, kid, actual, est)
+        checked += 1
+    assert checked == 24

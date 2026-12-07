@@ -96,8 +96,17 @@ def result(blocks: list, panel: cm.Panel | None, kind: str, p: dict, reading: st
 
 
 def wf_cost(model: str) -> float:
-    """Seconds per walk-forward of ~10,000 rows (rough; used for honest estimates)."""
-    return {"naive": 0.05, "ridge": 0.15, "lasso": 0.3, "enet": 0.3, "tree": 0.4, "forest": 2.5, "gbm": 1.5, "mlp": 3.0, "rff": 1.2}.get(model, 2.0)
+    """Seconds per 10,000 rows of one purged walk-forward of a model (measured on this code at 30,000 and 150,000 rows, single thread, upper of the two; the estimates built on it carry a margin)."""
+    return {"naive": 0.02, "ridge": 0.07, "lasso": 0.5, "enet": 0.6, "tree": 0.5, "forest": 8.0, "gbm": 0.7, "mlp": 4.0, "rff": 0.5}.get(model, 8.0)
+
+
+def r10k(p: dict) -> float:
+    """Rows of the panel a request builds, in units of 10,000 (the platform's panel is about 8,000 rows on the bundled prices)."""
+    return p["n_assets"] * p["n_days"] / 1e4 if p.get("source", "simulated") == "simulated" else 0.8
+
+
+def names_of(text: str) -> list:
+    return [t for t in text.replace(";", ",").split(",") if t.strip()]
 
 
 def parse_groups(text: str, panel: cm.Panel) -> dict:

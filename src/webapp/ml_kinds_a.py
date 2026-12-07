@@ -14,7 +14,7 @@ from ..mllab import shift as sh
 from ..mllab import uncertainty as un
 from .alpha_ml_common import Fld, Kind, bars, df_table, kv, line, table, text
 from .api import ApiError
-from .ml_kinds_data import DATA, SOURCE, make_panel, model_field, models_field, panel_cost, parse_groups, parse_models, result, wf_cost
+from .ml_kinds_data import DATA, SOURCE, make_panel, model_field, models_field, names_of, panel_cost, parse_groups, parse_models, r10k, result, wf_cost
 
 
 def _cum(x) -> np.ndarray:
@@ -233,11 +233,11 @@ def _kinds() -> dict:
         "ablation": [
             Kind("feature_ablation", "Feature ablation", ("S14.0.01",), D + [mdl, Fld("groups", "Feature groups (name: f0 | f1 ; other: f3)", "text", "auto", hi=200, help="auto: simulated, informative vs noise; platform, returns / volatility / trend"),
                  Fld("permutation", "Also permutation importance", "check", True), Fld("n_boot", "Bootstrap resamples", "int", 100, 20, 300)], run_feature_ablation,
-                 lambda p: 1.0 + 6.0 * nb(p) * (wf_cost(p["model"]) / 0.15 + 3.0) * 0.1 * (3 if p["source"] == "simulated" else 2), "Refit and permutation ablation of feature groups, with intervals."),
-            Kind("model_ablation", "Model ablation", ("S14.0.02",), D + [Fld("preset", "Components to remove", "select", "gbm", options=["gbm", "ridge"])], run_model_ablation, lambda p: 1.0 + 15.0 * nb(p) * (1.0 if p["preset"] == "gbm" else 0.3), "Variants that each drop one component, paired against the full model."),
+                 lambda p: 1.0 + 1.3 * r10k(p) * wf_cost(p["model"]) * 4 + (0.5 * r10k(p) * wf_cost(p["model"]) if p["permutation"] else 0.0), "Refit and permutation ablation of feature groups, with intervals."),
+            Kind("model_ablation", "Model ablation", ("S14.0.02",), D + [Fld("preset", "Components to remove", "select", "gbm", options=["gbm", "ridge"])], run_model_ablation, lambda p: 1.0 + 1.3 * r10k(p) * (1.4 if p["preset"] == "gbm" else 0.4), "Variants that each drop one component, paired against the full model."),
             Kind("ladder", "Linear versus nonlinear benchmarks (the gate)", ("S14.0.04", "S14.0.27"), D + [models_field("naive, ridge, forest, gbm"), Fld("alpha", "Level for the gate (Holm)", "number", 0.05, 0.001, 0.2)], run_ladder,
-                 lambda p: 1.0 + 12.0 * nb(p) * max(len(p["models"].split(",")), 1) * 0.5, "Each model against the best simpler one; complex models must earn their complexity."),
-            Kind("frontier", "Complexity frontier", ("S14.0.03",), D + [Fld("family", "Model family", "select", "ridge", options=list(fr.FAMILIES))], run_frontier, lambda p: 1.0 + 25.0 * nb(p), "In-sample versus out-of-sample IC along a complexity path; the one-standard-error rule."),
+                 lambda p: 1.0 + 1.3 * r10k(p) * sum(wf_cost(m.strip()) for m in names_of(p["models"])), "Each model against the best simpler one; complex models must earn their complexity."),
+            Kind("frontier", "Complexity frontier", ("S14.0.03",), D + [Fld("family", "Model family", "select", "ridge", options=list(fr.FAMILIES))], run_frontier, lambda p: 1.0 + 1.5 * r10k(p) * 6 * wf_cost(p["family"]), "In-sample versus out-of-sample IC along a complexity path; the one-standard-error rule."),
         ],
         "transfer": [
             Kind("cross_market", "Cross-market transfer", ("S14.0.05",), [SOURCE, Fld("similarity", "Simulated: correlation of the two markets' true coefficients", "number", 0.9, -1.0, 1.0, show=("source", ["simulated"])),
@@ -246,20 +246,20 @@ def _kinds() -> dict:
                  Fld("seed", "Seed", "int", 0, 0, 10 ** 6)], run_cross_market, lambda p: 1.5, "Source model fitted on one set of assets, scored on disjoint target assets after a cutoff, against a from-scratch model."),
             Kind("temporal", "Temporal transfer", ("S14.0.06",), D + [mdl, Fld("train_frac", "Fit on the first share of the dates", "number", 0.4, 0.2, 0.7), Fld("window", "Window (dates)", "int", 63, 21, 126), Fld("refit_window", "Refit model's rolling window (dates)", "int", 150, 60, 500),
                  Fld("concept_shift", "Simulated: flip the signal's sign at shift_at", "check", True, show=("source", ["simulated"])), Fld("shift_at", "Simulated: shift position (share)", "number", 0.7, 0.4, 0.9, show=("source", ["simulated"]))], run_temporal,
-                 lambda p: 1.0 + 10.0 * nb(p) * wf_cost(p["model"]) / 0.3, "A model fitted early, applied frozen to later windows, against refits."),
+                 lambda p: 1.0 + 1.6 * r10k(p) * wf_cost(p["model"]), "A model fitted early, applied frozen to later windows, against refits."),
             Kind("domain_adaptation", "Domain adaptation", ("S14.0.07",), [SOURCE, Fld("delta", "Simulated: target mean shift", "number", 1.5, -3.0, 3.0, show=("source", ["simulated"])), Fld("target_sd", "Simulated: target sd", "number", 0.5, 0.2, 2.0, show=("source", ["simulated"])),
                  Fld("horizon", "Platform: label horizon", "int", 5, 1, 21, show=("source", ["platform"])), Fld("seed", "Seed", "int", 0, 0, 10 ** 6)], run_domain_adaptation, lambda p: 2.0, "Importance weighting and CORAL under covariate shift, with the no-shift control."),
             Kind("shift_detection", "Distribution shift detection", ("S14.0.08",), D + [Fld("split_frac", "Reference = dates before this share", "number", 0.6, 0.3, 0.8), Fld("n_perm", "Permutations", "int", 60, 20, 200),
-                 Fld("covariate_shift", "Simulated: shift of every feature's mean after the split", "number", 1.0, 0.0, 3.0, show=("source", ["simulated"]))], run_shift_detection, lambda p: 3.0 + 0.05 * p["n_perm"], "PSI, KS (BH), classifier two-sample test and MMD on the features."),
+                 Fld("covariate_shift", "Simulated: shift of every feature's mean after the split", "number", 1.0, 0.0, 3.0, show=("source", ["simulated"]))], run_shift_detection, lambda p: 2.0 + 0.22 * p["n_perm"], "PSI, KS (BH), classifier two-sample test and MMD on the features."),
         ],
         "evaluation": [
             Kind("regime", "Regime-conditioned evaluation", ("S14.0.09",), D + [mdl, Fld("n_bins", "Bins", "int", 3, 2, 5), Fld("concept_shift", "Simulated: flip the signal's sign at 60% of the sample", "check", False, show=("source", ["simulated"]))], run_regime,
-                 lambda p: 1.0 + 5.0 * nb(p) * wf_cost(p["model"]) / 0.3, "Out-of-sample IC by causal state bin with HAC tests."),
+                 lambda p: 1.0 + 1.3 * r10k(p) * wf_cost(p["model"]), "Out-of-sample IC by causal state bin with HAC tests."),
             Kind("economic", "Economic loss functions and utility-aware training", ("S14.0.10", "S14.0.11"), D + [models_field("naive, ridge, gbm"), Fld("gamma", "Risk aversion", "number", 5.0, 0.5, 50.0), Fld("cost_bps", "Cost (bp per unit of position change)", "number", 10.0, 0.0, 200.0),
-                 Fld("cap", "Position cap", "number", 1.0, 0.1, 10.0), Fld("train_utility", "Also train a linear model for net utility", "check", True)], run_economic, lambda p: 1.5 + 6.0 * nb(p) * max(len(p["models"].split(",")), 1) * 0.5, "MSE, MAE, directional loss and net mean-variance utility side by side; utility training."),
+                 Fld("cap", "Position cap", "number", 1.0, 0.1, 10.0), Fld("train_utility", "Also train a linear model for net utility", "check", True)], run_economic, lambda p: 1.0 + 1.3 * r10k(p) * (sum(wf_cost(m.strip()) for m in names_of(p["models"])) + (3.0 if p["train_utility"] else 0.0)), "MSE, MAE, directional loss and net mean-variance utility side by side; utility training."),
             Kind("calibration", "Uncertainty calibration", ("S14.0.12",), D + [mdl, Fld("level", "Interval level", "number", 0.9, 0.5, 0.99), Fld("window", "Conformal window (dates)", "int", 126, 40, 400), Fld("vol_shock", "Simulated: extra label noise from mid-test on (x)", "number", 2.0, 1.0, 5.0, show=("source", ["simulated"]))],
-                 run_calibration, lambda p: 1.5 + 5.0 * nb(p) * wf_cost(p["model"]) / 0.3, "Coverage with Wilson intervals of static Gaussian and rolling conformal intervals; PIT."),
-            Kind("ensemble", "Model disagreement and ensemble diversity", ("S14.0.13", "S14.0.14"), D + [models_field("ridge, forest, gbm")], run_ensemble, lambda p: 1.5 + 6.0 * nb(p) * max(len(p["models"].split(",")), 1) * 0.6, "Exact ambiguity decomposition, error correlation, disagreement versus error."),
+                 run_calibration, lambda p: 1.5 + 1.3 * r10k(p) * wf_cost(p["model"]) + 0.002 * p["n_days"], "Coverage with Wilson intervals of static Gaussian and rolling conformal intervals; PIT."),
+            Kind("ensemble", "Model disagreement and ensemble diversity", ("S14.0.13", "S14.0.14"), D + [models_field("ridge, forest, gbm")], run_ensemble, lambda p: 1.0 + 1.4 * r10k(p) * sum(wf_cost(m.strip()) for m in names_of(p["models"])), "Exact ambiguity decomposition, error correlation, disagreement versus error."),
         ],
     }
 
