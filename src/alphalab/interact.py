@@ -104,7 +104,7 @@ def factor_timing(factor: pd.Series, state: pd.DataFrame | pd.Series, min_train:
     ``u + 1 <= s`` (returns already realised); the forecast for ``s+1 .. s+refit_every`` uses the state of the day before. ``expected_sign`` (state name -> +1 or -1) imposes the Campbell-Thompson
     sign restriction: a fitted slope of the wrong sign is set to zero. The benchmark forecast is the expanding mean of past returns. The position is the mean-variance holding ``forecast / (risk_aversion * trailing variance)`` (trailing
     variance of returns up to the day before) clipped to ``[-max_position, max_position]``; costs are ``cost_bps`` per unit of position change."""
-    S = state.to_frame("state") if isinstance(state, pd.Series) else state.copy()
+    S = state.to_frame(state.name or "state") if isinstance(state, pd.Series) else state.copy()
     S = S.reindex(factor.index)
     names = list(S.columns)
     r = factor.to_numpy(dtype=float)

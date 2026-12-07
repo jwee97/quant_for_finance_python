@@ -45,10 +45,10 @@ def hmm_filter(loglik: np.ndarray, stay: tuple[float, float]) -> np.ndarray:
 
 
 def simulate_alpha_world(n_assets: int = 60, n_days: int = 1500, betas=(0.04, 0.03, 0.0), phi=(0.9, 0.5, 0.5), sigma: float = 1.0, tau=None, redundant_of: dict | None = None, redundancy_noise: float = 0.3,
-                         regime_betas: dict | None = None, regime_stay=(0.98, 0.98), market_vol: float = 0.0, scale: float = 0.01, start: str = "2012-01-02", seed: int = 0) -> dict:
+                         regime_betas: dict | None = None, regime_stay=(0.98, 0.98), regime_obs_noise: float = 0.7, market_vol: float = 0.0, scale: float = 0.01, start: str = "2012-01-02", seed: int = 0) -> dict:
     """A seeded alpha world. ``betas[k]`` is signal k's loading (``b_k``), ``phi[k]`` its persistence, ``tau[k]`` (optional) the decay time constant of its effect. ``redundant_of={k: j}`` makes signal k a noisy
     copy of signal j (``s_k = s_j + redundancy_noise * e`` re-standardised) with ITS OWN loading ``betas[k]`` still applied to it. ``regime_betas={k: (b_state0, b_state1)}`` switches signal k's loading with a hidden
-    Markov regime (``regime_stay``). Returns ``prices``, ``returns`` (one-period, dated ``t`` = the return earned over (t-1, t]), ``signals`` (known at the close of ``t``, predicting the return of ``t+1``), ``forward`` (the
+    Markov regime (``regime_stay``); ``obs`` is then a noisy observable of the regime known at each date (``state + regime_obs_noise * N(0,1)``: think of a volatility or spread indicator). Returns ``prices``, ``returns`` (one-period, dated ``t`` = the return earned over (t-1, t]), ``signals`` (known at the close of ``t``, predicting the return of ``t+1``), ``forward`` (the
     one-period return after each date) and ``truth``."""
     rng = np.random.default_rng(int(seed))
     K = len(betas)
@@ -90,4 +90,7 @@ def simulate_alpha_world(n_assets: int = 60, n_days: int = 1500, betas=(0.04, 0.
     truth = {"betas": list(map(float, betas)), "phi": list(map(float, phi)), "sigma": float(sigma), "tau": None if tau is None else list(tau), "redundant_of": {str(k): int(v) for k, v in (redundant_of or {}).items()},
              "regime_betas": None if not regime_betas else {str(k): list(v) for k, v in regime_betas.items()}, "population_ic_one_period": [float(b / sb) for b in betas],
              "note": "SYNTHETIC world: the numbers describe the assumptions above, not a market."}
-    return {"prices": prices, "returns": returns, "signals": signals, "forward": forward, "state": pd.Series(state, index=idx, name="regime"), "truth": truth}
+    obs = pd.Series(state + float(regime_obs_noise) * rng.standard_normal(T), index=idx, name="regime_obs")
+    truth["regime_stay"] = list(regime_stay)
+    truth["regime_obs_noise"] = float(regime_obs_noise)
+    return {"prices": prices, "returns": returns, "signals": signals, "forward": forward, "state": pd.Series(state, index=idx, name="regime"), "obs": obs, "truth": truth}
