@@ -47,7 +47,7 @@ def test_catalog_lists_all_28_rows_with_references_limits_and_the_platform_ticke
     assert c["platform_tickers"] == ["A00", "A01", "A02", "A03", "A04"] and c["vogt_example"]["b"] == 0.1331
     assert {"gatheral_jacquier_2014", "hendriks_martini_2019", "bayer_friz_gatheral_2016", "el_euch_rosenbaum_2019", "beiglboeck_henry_labordere_penkner_2013", "kolm_ritter_2019"} <= set(c["references"])
     assert all(("verified" in r["status"]) or ("not" in r["status"].lower()) for r in c["references"].values())
-    assert "not re-read" in c["references"]["bayer_friz_gatheral_2016"]["status"] and "RESTATED" in c["references"]["hendriks_martini_2019"]["status"]
+    assert "abstract level" in c["references"]["bayer_friz_gatheral_2016"]["status"] and "RESTATED" in c["references"]["hendriks_martini_2019"]["status"]
     assert any("SEEDED SYNTHETIC" in x for x in c["limitations"]) and any("bias" in x.lower() for x in c["limitations"]) and len(c["limitations"]) >= 10
 
 

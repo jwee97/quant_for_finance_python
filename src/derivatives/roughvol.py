@@ -314,8 +314,9 @@ class RoughHeston:
         """``E exp(i a X_T)`` with ``X = ln(S_T / F_T)`` (so the characteristic function of the log-forward-moneyness; martingale: value 1 at ``a = -i``)."""
         a = np.atleast_1d(np.asarray(a, dtype=complex))
         h = self.riccati(a, T, n_steps)
-        i1, ip = self._integrals(h, T)
-        return np.exp(self.lam * self.theta * i1 + self.v0 * ip)
+        with np.errstate(all="ignore"):
+            i1, ip = self._integrals(h, T)
+            return np.exp(self.lam * self.theta * i1 + self.v0 * ip)
 
     # ------------------------------------------------------------------------------------------------------------ mean variance
     def mean_variance(self, t):

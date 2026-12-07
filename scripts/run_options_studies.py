@@ -244,7 +244,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "reports" / "options_studies.json"))
     ap.add_argument("--only", default="")
+    ap.add_argument("--markdown", action="store_true", help="print the numbers block of the document from the existing JSON and exit")
     a = ap.parse_args()
+    if a.markdown:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from options_studies_doc import markdown
+        print(markdown(json.loads(Path(a.out).read_text())))
+        raise SystemExit(0)
     res = run([s for s in a.only.split(",") if s] or None)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1, allow_nan=False))
