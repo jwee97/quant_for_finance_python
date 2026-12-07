@@ -480,3 +480,21 @@ def dupire_forward_pde(w_fun, T: float, k_grid=None, n_time: int = 200, y_half_w
         c = solve_banded((1, 1), ab, rhs)
     bs = forward_call(y, w_fun(y, T))
     return {"y": y, "pde": c, "bs": bs, "max_abs_error": float(np.max(np.abs(c - bs)[np.abs(y) <= 1.5])), "n_nan_local_vol": n_nan}
+
+
+# ------------------------------------------------------------------------------------------------------ risk-neutral density
+def breeden_litzenberger(strikes, calls, forward: float = 1.0) -> dict:
+    """Risk-neutral density of the terminal price from call prices by the second difference in the strike (Breeden and Litzenberger 1978): ``q(K) = d^2 C / d K^2`` (undiscounted calls, ``C(K) =
+    E[(S_T - K)^+]``) on the interior strikes of a possibly NON-uniform grid. Returns the density at the interior strikes, the number of NEGATIVE values (each one is a butterfly arbitrage in the quotes)
+    and the Riemann sum of the density against the strike spacing (about the probability mass inside the strike range) and its mean: with noisy quotes the second difference amplifies the noise by
+    ``1 / dK^2``, which is why an extraction should be made from a smoothed, arbitrage-free surface (``surface.risk_neutral_density`` / ``fit_svi_arbfree``) and not from raw quotes."""
+    K = np.asarray(strikes, float)
+    C = np.asarray(calls, float)
+    if K.ndim != 1 or K.shape != C.shape or K.size < 5 or np.any(np.diff(K) <= 0) or not np.all(np.isfinite(C)):
+        raise ValueError("need at least five increasing strikes with one finite call price each")
+    h1, h2 = np.diff(K)[:-1], np.diff(K)[1:]
+    q = 2.0 * (C[:-2] * h2 + C[2:] * h1 - C[1:-1] * (h1 + h2)) / (h1 * h2 * (h1 + h2))        # second derivative on a non-uniform grid
+    Ki = K[1:-1]
+    width = 0.5 * (h1 + h2)
+    return {"strikes": Ki, "density": q, "n_negative": int(np.sum(q < -1e-12)), "min_density": float(q.min()), "mass": float(np.sum(q * width)), "mean": float(np.sum(q * Ki * width)),
+            "forward": float(forward)}

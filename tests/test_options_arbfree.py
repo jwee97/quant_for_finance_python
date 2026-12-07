@@ -5,6 +5,8 @@ closed-form Black-Scholes prices, the identity eSSVI = SSVI with phi = psi / the
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pytest
 from scipy.stats import norm
@@ -276,3 +278,35 @@ def test_dupire_pde_with_flat_local_vol_equals_the_closed_form():
     d1 = (-y + 0.5 * sig ** 2 * T) / (sig * np.sqrt(T))
     exact = norm.cdf(d1) - np.exp(y) * norm.cdf(d1 - sig * np.sqrt(T))
     assert np.max(np.abs(r["pde"] - exact)[np.abs(y) < 1.5]) < 1e-4
+
+
+# ------------------------------------------------------------------------------------------------------ risk-neutral density
+def test_breeden_litzenberger_recovers_the_lognormal_density_and_flags_noise():
+    from scipy.stats import norm as _n
+    sig, T = 0.25, 0.5
+    K = np.linspace(40.0, 200.0, 401)
+    C = bsm_price(100.0, K, T, 0.0, 0.0, sig, True)
+    r = af.breeden_litzenberger(K, C, 100.0)
+    mu, sd = math.log(100.0) - 0.5 * sig ** 2 * T, sig * math.sqrt(T)
+    exact = _n.pdf(np.log(r["strikes"]), mu, sd) / r["strikes"]                       # lognormal density in the price
+    assert np.max(np.abs(r["density"] - exact)) < 2e-5 and r["n_negative"] == 0
+    assert r["mass"] == pytest.approx(1.0, abs=2e-3) and r["mean"] == pytest.approx(100.0, rel=2e-3)
+    rng = np.random.default_rng(0)
+    noisy = af.breeden_litzenberger(K, C + 2e-4 * rng.standard_normal(K.size), 100.0)          # noise of two basis points of a cent... on prices of order 1
+    assert noisy["n_negative"] > 20 and noisy["min_density"] < -1e-3                  # the second difference amplifies it by 1/dK^2: negative 'probabilities'
+    with pytest.raises(ValueError):
+        af.breeden_litzenberger(K[:3], C[:3])
+    with pytest.raises(ValueError):
+        af.breeden_litzenberger(K[::-1], C)
+
+
+def test_surface_density_integrates_to_one_has_forward_mean_and_goes_negative_for_the_vogt_slice():
+    from src.derivatives.surface import risk_neutral_density
+    good = lambda k, T: ssvi_total_variance(k, 0.06, -0.6, 0.8, 0.5)             # noqa: E731
+    d = risk_neutral_density(good, 0.5, np.linspace(-4, 4, 4001))
+    k = d.index.to_numpy()
+    assert np.trapezoid(d.to_numpy(), k) == pytest.approx(1.0, abs=2e-3)
+    assert np.trapezoid(np.exp(k) * d.to_numpy(), k) == pytest.approx(1.0, abs=2e-3)            # the forward is the mean of S_T / F
+    assert d.min() >= -1e-6
+    bad = risk_neutral_density(lambda kk, T: svi_total_variance(kk, *VOGT), 1.0, np.linspace(-2, 2, 2001))
+    assert bad.min() < -5e-5
