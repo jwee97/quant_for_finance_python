@@ -292,6 +292,10 @@ class App:
 
         from .alpha_ml_api import AlphaMlApi; extra_parts.append(AlphaMlApi(self, ml))
 
+        # slot:fundamentals
+
+        # slot:portfolio
+
         for part in extra_parts:
             self.extra_get.update(part.get_routes())
             self.extra_post.update(part.post_routes())

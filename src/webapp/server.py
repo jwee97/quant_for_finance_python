@@ -88,6 +88,10 @@ FILES.update({"options_lab.js": JS})
 
 FILES.update({"alpha_ml.js": JS})
 
+# slot:fundamentals
+
+# slot:portfolio
+
 MAX_BODY = 200_000
 MAX_QUERY_FIELDS = 40
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
