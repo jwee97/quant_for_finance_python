@@ -1,0 +1,1022 @@
+[
+ {
+  "section": "S13",
+  "match": "^Cross\\-sectional\\ and\\ time\\-series\\ IC\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/ic.py",
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Independent checks (tests/test_verify_alpha_ic.py): cross_sectional_ic equals scipy pearsonr/spearmanr date by date to 1e-12 including ties and NaN; time_series_ic equals numpy corrcoef per asset, the pooled within-asset IC equals a manual demeaned computation and the date-block bootstrap interval brackets it; a fixed asset effect gives a large cross-sectional IC and ~0 timing IC while a market-timing signal gives the reverse (cross-sectional Spearman undefined); thin/invalid inputs raise; rewrite-the-future: IC series and lagged ICs up to the cut are bit-identical. API/UI: see S13.0.02. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s. python -m pytest tests/test_alpha_ml_{signal_eval,orthogonal,interact,economics,combine,monitor,discover,lifecycle,dashboard,api,docs}.py (the implementer's alpha tests, run independently at this tip): 102 passed in 148 s. python -m pytest tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py: 72 passed in 239 s (the pre-existing Alpha Lab pages and the phone test over all pages still pass beside the card).",
+  "limitations": "Existing module src/models/regression.py (cross_sectional_ic, 'Existing - unverified' until now) behaves as specified for Spearman and Pearson. MINOR pinned defect (strict xfail test_pearson_ic_of_a_constant_cross_section_is_undefined_not_a_number_near_zero): the Pearson IC of a cross-sectionally CONSTANT signal is rounding noise (~1e-17) instead of NaN because the zero-variance guard is an absolute 1e-14 on the denominator; the default Spearman path returns NaN correctly. Time-series IC t statistics treat n/horizon observations as independent (approximate). empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Rank\\ IC\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_ic.py: rank IC of 120 assets x 600 dates of bivariate normal data with rho 0.3 equals (6/pi) asin(rho/2) within 4 standard errors, Pearson equals rho, an independent per-date Kendall tau equals (2/pi) asin(rho), the report's mean equals the mean of independent scipy spearmanr to 1e-12; invariance to monotone transforms; a wild return per date moves Spearman <0.02 and winsorised Pearson repairs most of the Pearson damage; hac_mean equals statsmodels OLS HAC (Bartlett, no small-sample correction) to 1e-9 for 0, 4, 9 lags. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s. python scripts/run_alpha_ml_studies.py --only alpha --out <scratch>: the 11 alpha studies reproduce reports/alpha_ml_studies.json bit for bit (0 differences, 32 s).",
+  "limitations": "HAC t is approximate in short samples. Constant-cross-section Pearson edge case: see S13.0.01. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^IC\\ information\\ ratio\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_ic.py: IR = mean/sd(ddof=1) exactly; closed form rho sqrt(N-1)/(1-rho^2) reproduced within 6% (N 41, rho 0.1, 4000 dates, independent simulation); se_iid = sqrt((1+IR^2/2)/n) equals the sampling sd of the ratio over 3000 independent draws within 5%; annualisation sqrt(252/h) exact; for overlapping-window ICs (boxcar MA(h-1), h 4) the HAC interval is 1.5x wider than the iid one and covers the true IR in 182/200 = 91% of draws; short series (<20) refused. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Measured limitation: the HAC interval of the IR under-covers mildly (91% [86, 94] at nominal 95% for n = 600, h = 4) because the long-run variance is itself estimated; the block-bootstrap interval is the alternative shown. The closed form is for equicorrelated normals. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Conditional\\ IC\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_ic.py: expanding_bins equals an explicit loop with np.quantile of the strictly past values; a planted state dependence IC_t = 0.02 + 0.03 z(t-1) is recovered (bins ordered, top-minus-bottom t > 5) and the regression slope and Newey-West se equal statsmodels OLS HAC to 1e-6 (with the min_history rule of the docstring); an IC that depends on the FUTURE state is not 'explained' by the lagged state; null false-positive count 8/60 allowed, observed within bound; rewrite-the-future: bins, z-scores and the table up to the cut are bit-identical. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Bins in the first min_history dates are missing (by design); a conditional IC is an association. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^IC\\ decay\\ curves\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/ic.py",
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_ic.py + scratch investigation: lagged_ic equals scipy per-date means and standard errors to 1e-12; fit_decay recovers an exact exponential for tau 0.7, 2, 5, 40 (tau, half-life tau ln2, periods to 90% tau ln10, delay cost 1-exp(-d/tau)); an insignificant first lag gives NaN. THE IMPLEMENTER'S OPEN QUESTION (fitted half-life 9% short for seed 2026, interval not covering the truth, 'cause not established') IS RESOLVED: over 40 independent worlds of the same configuration (80 assets, 2500 dates, iid signal, tau 5) the mean fitted half-life is 3.464 (sd 0.122, sem 0.019) against the truth 3.466, i.e. the estimator is UNBIASED; the seed-2026 world (3.147) is the lowest of 41 worlds, 2.6 sd below the truth, a sampling accident, not a bias; the bootstrap interval has coverage 55/60 = 92% (and >= 19/24 in the committed test; mean width 0.52 = the sampling sd x 3.9). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s. python scripts/run_alpha_ml_studies.py --only alpha --out <scratch>: the 11 alpha studies reproduce reports/alpha_ml_studies.json bit for bit (0 differences, 32 s).",
+  "limitations": "For a PERSISTENT signal the lagged-IC curve is b sum_j w(j) phi^|k-j|, so the fitted 'half-life' mixes signal persistence with alpha decay (tested quantitatively: AR(1) 0.9, tau 2 gives a half-life more than 2x tau ln2); the page says so in a note. On the platform's 15 ETFs the first-lag IC is typically insignificant and the reading prints 'half-life nan periods' (cosmetic: the block note explains). empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ half\\-life\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/ic.py",
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Same evidence as S13.0.05 (half-life = tau ln 2 from the same fit, interval from the block bootstrap over dates, unbiased on 40 worlds, coverage 92%).",
+  "limitations": "Alpha decay time and signal persistence are not separable from lagged ICs alone (see S13.0.05); NaN when the first lag is not significant. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Factor\\ orthogonalisation\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_factors.py: sequential orthogonalisation equals an independent Gram-Schmidt by lstsq on standardised columns (10 dates, 3 signals) with the first signal kept in direction; the output is exactly orthonormal; symmetric equals Z (Z'Z/n)^(-1/2) via scipy.linalg.fractional_matrix_power to 1e-9, is order-free, and is closer to Z in Frobenius norm than Gram-Schmidt and than 20 random rotations; order dependence shown; exact affine copies leave the column missing; thin dates missing; date-by-date (rewriting other dates changes nothing, bit-identical). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Orthogonalised signals are not interpretable as the originals; linear only. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Factor\\ neutralisation\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_factors.py: neutralise equals statsmodels WLS residuals (exposures + intercept + weights) and OLS with sector dummies to 1e-10 on three dates, is exactly orthogonal to every exposure in the weighted inner product and sums to zero within every sector; a signal that is an affine combination of the controls leaves nothing (missing, not noise); exposures not covering a date leave it missing; a contaminating exposure that a common shock moves adds IC swing (sd 1.5x) that neutralising removes; date-by-date point in time.",
+  "limitations": "Linear neutralisation only; exposures must be known at the decision date (the caller's responsibility). empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Marginal\\ alpha\\ contribution\\.$",
+  "status": "Failed verification",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "DEFECT with reproduction (strict xfail tests/test_verify_alpha_factors.py::test_an_exact_duplicate_book_adds_nothing_it_must_not_be_reported_as_a_highly_significant_marginal_alpha): og.marginal_sharpe(DataFrame({'x': x}), Series(1.5 * x)) divides rounding noise by rounding noise (alpha 5e-19, sigma_eps 4e-19) and returns gain_sr2 = 1.46 and t = 76 - a hugely significant marginal alpha for a pure duplicate - while sr2_with_new - sr2_existing is ~6e-6; other multiples (1.0, 2.0, -1.0, 0.7) raise a bare LinAlgError. There is no relative-singularity guard; the row's purpose is to detect exactly such redundancy. EVERYTHING ELSE VERIFIED: the identity SR2(K+1) - SR2(K) = (alpha/sigma_eps)^2 holds to 1e-9 for (T,K) = (60,1),(120,3),(400,5),(30,4) against an independent mu' Sigma^-1 mu; alpha, t, p equal statsmodels OLS (and HAC t with 4 lags to 1e-9); alpha/mean + explained share = 1; leave-one-out marginal_sr2 equals the identity applied to each book on all the others; pure beta adds ~0 (< 6/T), pure alpha adds its own squared Sharpe within 2%; false-positive rate at alpha = 0 within the 99% interval of 5% (400 draws); incremental_ic equals an independent per-date regression + scipy Spearman to 1e-10. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Fix needed: guard for a (numerically) singular combination (relative tolerance on sigma_eps and on the covariance condition) and raise a clear ValueError or return gain 0 / t NaN. In-sample identity only; out of sample the contribution is smaller. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ redundancy\\ detection\\.$",
+  "status": "Failed verification",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "DEFECT with reproduction (strict xfail tests/test_verify_alpha_factors.py::test_effective_number_of_signals_never_exceeds_the_number_of_signals_when_one_is_the_negative_of_another): signals a, b = -a + noise, c independent: redundancy_report flags b redundant (clusters use |corr|) but effective_number = K^2 / sum(C) with SIGNED correlations is 8.99 for 3 signals (the participation ratio, 1.80, is sane). A negative copy carries the same information with the opposite sign, so the 'effective number of distinct signals' must not exceed K; K^2/sum C is the right statistic for RETURN STREAMS (alpha_bets) but not for signals whose sign is arbitrary. VERIFIED: corr equals an independent mean over every 5th date of the scipy Spearman matrix to 1e-10, VIF equals diag(inv(C)) to 1e-8, clusters/redundant find the planted duplicate, effective number 16/(4+2*0.96) = 2.7 for a planted duplicate. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Fix needed: use |C| (or sign-align signals by the sign of their IC) in the effective number, or report only the participation ratio of |C|. Linear/rank dependence only. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Nonlinear\\ factor\\ interactions\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/interact.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_interact.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_factors.py: the Fama-MacBeth coefficients (intercept, a, b, a x b) equal an independent per-date lstsq loop on scipy rank-normalised data to 1e-12; the dependent double-sort spreads (a inside the top and bottom bin of b) equal an independent loop to 1e-12; a planted product term (0.35 a b) is found by both (t > 6 and > 3, sign agreement); additive worlds give a_x_b false positives within the 99% binomial interval (80 worlds); invariance to monotone transforms; on a 9-asset universe with 2 bins (what the API falls back to) size is FM 3% / double sort 6% (150 worlds) and 100% power at 0.5; too few assets raise a clear error; Friedman H^2: additive 0 (1e-9), pure product 1 (within 0.02: sample means), x1+x2+x1x2 -> 1/3 (within 0.06), an uninvolved pair 0, and equal to an independent brute-force implementation to 1e-9 when every row is used. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "On the platform's 9-15 assets the double sort uses 2 bins and is noisy; H^2 describes the FITTED model (a boosting model fits noise interactions too); the number of pairs tried is the reader's multiple-testing burden. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Factor\\ timing\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/interact.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_interact.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_factors.py: OOS R^2 equals 1 - SSE(model)/SSE(expanding mean) recomputed from the returned forecasts to 1e-12; the benchmark at t+1 is the expanding mean of returns to t; net returns equal position x return - |position change| x cost to 1e-14 and positions respect the clip; planted b = 0.2 gives OOS R^2 in (0, 0.0385+0.005) with Clark-West p < 0.01; with NO predictability (70 worlds) the mean OOS R^2 is negative and Clark-West rejects < 12% (nominal 5%); the sign restriction zeroes a wrong-signed slope; short samples refused; REWRITE THE FUTURE: forecasts, positions and net returns up to the cut are bit-identical. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s. python scripts/run_alpha_ml_studies.py --only alpha --out <scratch>: the 11 alpha studies reproduce reports/alpha_ml_studies.json bit for bit (0 differences, 32 s).",
+  "limitations": "Single factor, one or few lagged states; the multi-factor SDF-based timing of the literature is not implemented (stated). Most timing fails out of sample. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM2, AM3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Factor\\ crowding\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/capacity.py",
+   "src/alphalab/crowding.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_economics.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_factors.py: comomentum equals lambda^2/(1+lambda^2) for a crowded winner group (0.5 for lambda 1, 0.8 for lambda 2, 0 for none) within 0.04 and puts it in the right group (a factor on the MIDDLE assets shows in neither; reversing the signal moves it to the losers); point in time (bit-identical up to the cut after rewriting returns and signals); invalid share/short history refused. tests/test_verify_alpha_economics.py: the existing capacity.crowding_report cosine of positions (-1 for a negated book, independent dot product) and the correlation of book returns (1 for a scaled copy); refuses one book.",
+  "limitations": "Idea of Lou and Polk, NOT a replication (labelled everywhere); co-movement cannot tell crowding from a common exposure; noisy with 15 assets. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Signal\\ breadth\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/breadth.py",
+   "src/alphalab/crowding.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_economics.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_economics.py (existing module breadth.py, previously 'Existing - unverified'): effective_cross_section equals the Marchenko-Pastur participation ratio N/(1+N/T) within 3% for iid series (N 50, T 1000), the one-factor closed form N^2/(lambda1^2 + (N-1)(1-rho)^2) within 3% (rho 0.3, N 40, T 20000) and 1 for perfect copies; effective_breadth = N_eff x (252/h) x (1 - rho) with rho equal to an independent mean Spearman autocorrelation to 1e-9; fundamental_law and implied_ic are inverses; transfer_coefficient equals the ratio of information ratios (h'alpha/sqrt(h'Sigma h)) / sqrt(alpha' Sigma^-1 alpha) to 1e-9 and is 1 for h = Sigma^-1 alpha; constrained_transfer (long-only QP) equals scipy L-BFGS-B holdings within 2e-4. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Breadth is an estimate, not a law of nature (stated). empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Effective\\ independent\\ bets\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/breadth.py",
+   "src/alphalab/crowding.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_factors.py: alpha_bets n_effective = K^2/sum(C) exactly, K for independent streams (within 2%), 2 for 4 equicorrelated (0.5) streams (within 3%), 1 for scaled copies (1e-9); participation ratio equals the eigenvalue formula; for equal-IR equal-risk streams n_implied_by_ir equals n_effective to 1e-6 (the derivation ir_eq/mean_ir = K/sqrt(sum C)); Meucci's ENB (portfolio.cov_compare) equals the PCA-entropy definition to 1e-12, K for equal risk contributions of uncorrelated assets and 1 for one asset; short samples refused.",
+  "limitations": "The headline K^2/sum C is the right statistic for RETURN STREAMS (negative correlation is genuine diversification); for signals of arbitrary sign use S13.0.10's participation ratio (see the S13.0.10 defect). empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ capacity\\.$",
+  "status": "Failed verification",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/capacity.py",
+   "src/alphalab/economics.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_economics.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "DEFECT with reproduction (strict xfail tests/test_verify_alpha_economics.py::test_capacity_closed_form_fed_the_books_one_way_turnover_reproduces_the_explicit_impact_cost_of_the_same_trades): run_capacity passes the book's ONE-WAY turnover T (0.5 sum|dw|, from economics.signal_book) to kappa_from_market and capacity_closed_form, whose cost model charges every unit TRADED (both legs). For the same trades the explicit square-root-law cost of the existing capacity.impact_cost is 2*sqrt(2) = 2.83x what the closed form is given (annual cost 0.2016 explicit against 0.0713 closed-form at A = 1e8 for 20 assets each trading 2% of capital per day), so the reported capacity, which scales with the inverse square of the cost, is overstated. VERIFIED: the closed form is exact for its stated model (net(A0) = 0, net(A_floor) = f g, A* against scipy minimize_scalar to 1e-5, profit to 1e-8; 3 parameter sets; dead alpha -> None; invalid refused); kappa_from_market reproduces capacity.impact_cost exactly (1e-9) when T is the TOTAL traded notional; capacity_curve annual return and Sharpe equal the independent formula (1e-9) and the interpolated capacity is within 3% of the independent root; kelly/growth/drawdown-leverage formulas; crowding_report. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Fix needed: pass 2 x one-way turnover (or define T as one-way and charge cost per unit of one-way turnover consistently, relabelling), then re-verify. Capacity rests on an assumed impact coefficient and aggregate ADV: a hypothetical figure. A_floor is silently 0 when the floor is not attainable. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Break\\-even\\ transaction\\ costs\\.$",
+  "status": "Failed verification",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/economics.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_economics.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "DEFECT with reproduction (strict xfail tests/test_verify_alpha_economics.py::test_net_return_at_a_one_way_cost_charges_every_traded_dollar_both_the_purchases_and_the_sales): economics.breakeven_cost charges the cost on the ONE-WAY turnover tau = 0.5 sum|dw| (measured: tau 0.703 against traded notional sum|dw| 1.397 for the same book) while labelling the result 'per unit of notional traded, one way' (API) and calling tau 'the traded notional' (module docstring). A one-way cost is paid on every purchase AND every sale, so a period costs c sum|dw| = 2 c tau; the reported break-even c* = mean(g)/mean(tau) is 2x the one-way break-even it is labelled as, and net return/Sharpe at an assumed cost (also in the dashboard and the promotion policy's cost-margin criterion) is overstated. VERIFIED: c* = ratio of means exactly; grid net return and Sharpe exact; the cost for a target t has net HAC t = 2.0 to 1e-6 (statsmodels); None when the target is unreachable; refusals; the block-bootstrap interval covers the true ratio >= 50/60 times. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Fix needed: either relabel c* as a cost per unit of ONE-WAY turnover (round-trip equivalent) everywhere (API, page, docs, policy) or divide by 2 / charge sum|dw|; then re-verify. Linear costs only. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ turnover\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/economics.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_economics.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_economics.py: signal_book weights are dollar neutral, gross 1, built from the signal of t - lag and earn the return of t (checked against explicit per-date formulas); one-way turnover = 0.5 sum|dw| to 1e-14; for independently simulated AR(1) signals (250 assets x 600 dates) the one-way turnover equals sqrt((1-phi)/2) within 2% for phi 0, 0.5, 0.9 (0.7071, 0.5, 0.2236; measured 0.7051/0.4974/0.2203 in the studies); rank weights lower turnover for a fat-tailed signal; rewrite the future leaves weights, gross returns and turnover up to the cut bit-identical; lag 0 refused. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s. python scripts/run_alpha_ml_studies.py --only alpha --out <scratch>: the 11 alpha studies reproduce reports/alpha_ml_studies.json bit for bit (0 differences, 32 s).",
+  "limitations": "The report's 'AR(1)-implied turnover' and position half-life use the RANK autocorrelation (6/pi) asin(phi/2) in place of phi: +5% and -10% at phi 0.9 (measured 0.2351 vs 0.2236; 5.9 vs 6.6 periods): a small systematic bias, documented here. The module docstring calls the one-way turnover 'the traded notional' (it is half of it): see S13.0.17. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ combination\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_combine.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_combine.py: optimal weights C^-1 rho equal beta (the regression coefficients) exactly in the population, the combined IC equals sqrt(rho' C^-1 rho) = sqrt(beta'C beta/(beta'C beta+1)), no random weight vector beats it (500 draws), IC weighting is strictly worse for correlated signals and equal for uncorrelated ones, the ridge moves weights toward IC weighting; the walk-forward weights at refit dates 250, 271, 460 (horizon 5) equal an independent recomputation from the definition (IC of dates u <= r - h, ic / icir / equal / (C+0.1 I)^-1 mu with C from signals to r) to 1e-10-1e-14 and are held until the next refit; REWRITE THE FUTURE: every weight formed before the cut and the out-of-sample ICs up to the cut are bit-identical; the mean out-of-sample IC of equal / IC / optimal over 6 Gaussian worlds equals the population closed forms within 0.012 and optimal > IC > equal; apply_weights equals the explicit weighted sum of standardised signals; invalid inputs refused. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Weights from a short sample are noisy; negative weights are allowed (an inverted signal). empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Bayesian\\ alpha\\ weighting\\.$",
+  "status": "Failed verification",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_combine.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "TWO DEFECTS with reproductions. (1) strict xfail tests/test_verify_alpha_api.py::test_the_bayesian_analysis_returns_weights_derived_from_the_posterior_means: the 'Bayesian alpha weighting' analysis shows posterior mean ICs, shrinkage, probability of being best and a filter chart but NO weights; combine.bayes_weights is called nowhere (not in the API, the page or walk_forward_combination, whose methods are equal, ic, icir, optimal), so the weighting is never shown and never evaluated out of sample against IC weighting. (2) strict xfail tests/test_verify_alpha_combine.py::test_local_level_filtered_values_do_not_change_when_later_observations_are_rewritten: local_level_filter documents 'filtered only' but its default observation variance is the variance of the WHOLE series, so with state noise (as the API uses it) the filtered mean at t changes when later data change (a look-ahead through a hyper-parameter). VERIFIED: bayes_ic equals an independent normal-normal empirical Bayes (estimate, se, B, posterior mean/sd, p_positive, p_best sums to 1) to 1e-12; shrinkage moves the extremes toward the grand mean; over 250 simulated families the MSE ratio posterior/raw < 0.9, the winner's-curse bias of the best raw estimate is removed by more than half, and the nominal-95% interval covers 88-94.5% (documented under-coverage); local_level_filter equals an independent Kalman recursion (mean and variance) to 1e-12 and is the running mean without state noise; fewer than 3 signals refused. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Fix needed: (1) compute weights from the posterior means (bayes_weights, with the signal correlation) and compare them out of sample with IC weighting in the walk-forward combination and on the page; (2) make the filter's observation variance expanding or user-supplied, then re-verify. EB intervals ignore hyper-parameter uncertainty (measured and disclosed). empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM6",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Regime\\-conditioned\\ alpha\\ weighting\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_combine.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_combine.py: regime_weights at t = 300, 555, 899 equal an independent computation of theta_ks = sum_{u<=t-h} p[u,s] IC[u,k] / sum p[u,s], e = p[t] theta, weights e/sum|e| (and the unconditional base) to 1e-10; REWRITE THE FUTURE: ICs and probabilities after the cut leave every weight up to the cut bit-identical; hmm_filter equals an independent forward algorithm to 1e-10 and its first 200 outputs do not change when later log-likelihoods are rewritten; with an oracle filter the regime IC vectors recover +0.06/-0.06 and the weights take the right sign >80% of the time in 3 worlds; negative control (random probabilities): regime-specific ICs coincide within 0.01; pit_state_labels uses only the past. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s. python scripts/run_alpha_ml_studies.py --only alpha --out <scratch>: the 11 alpha studies reproduce reports/alpha_ml_studies.json bit for bit (0 differences, 32 s) (study a_regime: oracle filter, labelled).",
+  "limitations": "The simulated study uses the TRUE filter parameters (an oracle: its gain is an upper bound, stated on the page); on platform data the regimes are expanding-quantile bins of trailing market volatility (a deterministic stand-in). Association learned from the past. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Signal\\ deterioration\\ monitoring\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/monitor.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_monitor.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_evidence.py: an independent EXACT average run length of the one-sided normal CUSUM from the integral equation (Gauss-Legendre/Nystrom; checked against brute-force simulation and the textbook ARL 930 for k 0.5, h 5) shows calibrate_h meets its target (h for ARL0 150/300/500 -> exact 146.3/301.1/506.1) and Siegmund's approximation is within 1% at the calibrated thresholds (147.5/303.6/510.1; the study's 317 vs 300 was simulation noise of n_sim 1000) and within 12% for other (k, h); cusum_path equals the recursion; the mean detection delay after a one-sigma drop over 120 runs matches the exact out-of-control ARL (8.2 at ARL0 300) within 25%; false alarms within 400 dates follow 1 - exp(-n/ARL0) (a little above because the reference is estimated, as documented) and the e-detector keeps P(alarm by n) <= alpha n; the reference is the burn-in alone (mean/sd to 1e-14); REWRITE THE FUTURE: CUSUM path and e-detector statistic up to the cut bit-identical; thinning and refusals. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s. python scripts/run_alpha_ml_studies.py --only alpha --out <scratch>: the 11 alpha studies reproduce reports/alpha_ml_studies.json bit for bit (0 differences, 32 s).",
+  "limitations": "Run-length guarantees are approximate to the extent the reference mean and sd are estimated; overlapping windows are dependent (thin = horizon). An alarm says the mean IC fell, not why. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Multiple\\-testing\\-adjusted\\ alpha\\ discovery\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/discover.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_discover.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_evidence.py: _holm, _bh, BH and BY equal statsmodels multipletests to 1e-12 for m 2, 7, 30, 61; e-BH equals an explicit implementation in 200 random cases; the discovery table's mean IC, HAC t, two-sided p, Holm, BH, Bonferroni and the effective number of tests equal independent computations; the e-values are valid (mean over 1500 null series < 1 + 3 se; P(e >= 20) <= 5%+2%) and grow for a real signal; ERROR CONTROL (150 families of 30 null signals): unadjusted family-wise error > 0.6 (theory 0.785; the committed study shows 85%), Holm / Bonferroni / BY / e-BH Wilson lower bounds <= 5%; with 5 real signals (120 families) mean FDP of BH, BY, e-BH, Holm <= 7.5%, the naive search's FDP > 0.1, e-BH power <= BH power, BH FWER > Holm's; the Reality Check is not liberal under the null (40 nulls) and rejects with a real signal; a duplicated family has fewer effective tests; signal_library definitions equal explicit formulas and are point in time (bit-identical up to the cut). Reproduced on the real bundle (horizon 5, 14 library signals): counts unadjusted 6, Bonferroni 4, Holm 4, BH 5, BY 4, Sidak-meff 5, e-BH 0, Reality Check p 0.006, effective tests 4.006, HAC t of the top signal equals statsmodels HAC (1e-14). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s. python scripts/run_alpha_ml_studies.py --only alpha --out <scratch>: the 11 alpha studies reproduce reports/alpha_ml_studies.json bit for bit (0 differences, 32 s).",
+  "limitations": "EVIDENCE CORRECTION: the implementer's tracker text says 'Holm's Wilson interval is below 5%'; the committed study shows Holm 6.2% [2.7, 13.8] (5/80): the interval CONTAINS 5%, which is what control at 5% looks like, not 'below 5%'. The effective-number Sidak is a labelled heuristic and is mildly liberal (7.5% [3.5, 15.4] in the study); e-BH is conservative by construction (final e of a bounded, thinned IC series): 0 discoveries on the platform data where Holm finds 4 and BH 5. Corrections cover the family tried in one request only. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM4, AM5",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Prospective\\ alpha\\ validation\\.$",
+  "status": "In progress",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/lifecycle.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_lifecycle.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Mechanics verified, genuine prospective evidence impossible by construction (elapsed time and a live feed are needed), hence 'In progress' stays. tests/test_verify_alpha_evidence.py on a simulated clock in a temporary registry: 60 on-time commitments (evening of the decision date, model built days earlier) are classified prospective and settle from prices; 40 commitments written after the outcomes are replays; counts 60/40, n_used 60 and the mean settled IC equals an independent per-decision scipy rank IC to 1e-9; a ledger of ONLY replays gives eligibility 'insufficient' and prospective_e None; attempts to make a replay count (no model artifact; model built after; data cutoff after; fit cutoff after; late commit) are all classified replay; re-committing the same key with a back-dated clock is a no-op that leaves the replay classification; different content under the key is rejected; an incomplete window (last date; 5-day window with 4 closes) refuses to settle, a complete one settles with the close-to-close return over exactly h sessions (1e-12); a revision needs a reason. API: the platform 'commit' action is always a replay (no model artifact; decision date = last historical date), is idempotent and 'status' shows prospective 0 / replay 1. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "TWO PINNED DEFECTS (strict xfails): (1) lifecycle.commit_signal passes the caller's label_start through: a HISTORICAL decision committed with label_start in the future and a self-declared model_created is classified 'prospective' and can then be settled from prices (a replay that counts); the API does not expose label_start or model_created, so only module callers can do this - the module should refuse a label_start later than the first session after the decision, or derive it. (2) prospective_evidence thins by the horizon the READER passes, not the horizon stored with the commitments: 5-day decisions read with horizon 1 (the API default) are treated as independent (n_used 90 instead of 18), which breaks the e-process's conditional null. No prospective evidence exists and none is claimed; the demonstration ledger is a SIMULATION. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ promotion\\ and\\ retirement\\ criteria\\.$",
+  "status": "Failed verification",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/lifecycle.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_lifecycle.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "TWO DEFECTS with reproductions. (1) strict xfail tests/test_verify_alpha_evidence.py::test_the_record_hash_covers_the_assumed_cost_and_the_planned_capital_that_change_the_decision: the decision record's hash covers policy, evidence and stage but NOT assumed_cost_bps or planned_capital, although both change the decision (cost-margin criterion; capacity criterion and trigger): the same evidence at 5 bp (PROMOTE) and 15 bp (HOLD) carries one hash, defeating 'a later reader can see exactly what was decided on what'. (2) strict xfail tests/test_verify_alpha_api.py::test_manually_typed_lifecycle_evidence_outside_its_logical_domain_is_refused: typed evidence is checked for finiteness only: ic_stability '5', a negative alarm count or a negative turnover are accepted and satisfy their criteria (reproduced: ic_stability 5 with otherwise good evidence returns 'PROMOTE: all 8 criteria for candidate passed'). VERIFIED: every research criterion is required (dropping any one holds, status 'missing'); thresholds are inclusive (t 3.0 promotes, 2.999999 holds; break-even exactly 2 x cost promotes; turnover 60 promotes, 60.01 holds); |t| not sign; NaN is missing evidence; switched-off criteria are skipped; candidate/paper criteria (30 / 60 prospective decisions, e >= 20, alarms, capacity vs planned capital, owner sign-off); each retirement trigger (alarm, redundant, uneconomic, prospective evidence against, capacity) fires alone and overrides a perfect record; missing evidence never retires; retired stays retired; unknown stage refused; the hash is deterministic, order-free and changes with evidence, policy and stage; Policy is frozen. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Fix needed: include assumed_cost_bps and planned_capital in the hash; range-check typed evidence (shares in [0,1], counts >= 0, e-values >= 0). The cost-margin criterion inherits the S13.0.17 convention. Thresholds are conventions, not estimates. empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM4",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Comparative\\ research\\ dashboards\\ integrated\\ with\\ portfolio\\ construction\\ and\\ statistical\\ evidence\\.$",
+  "status": "Failed verification",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/dashboard.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_dashboard.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "tests/test_verify_alpha_evidence.py::test_dashboard_columns_agree_with_independent_computations_and_the_planted_structure_is_visible: on a simulated world with a planted signal, a weaker one, a null one and a noisy copy, mean IC and HAC t equal independent scipy computations, p_holm and e_value equal the discovery module's, marginal_sr2 equals leave_one_out on the books, break-even and turnover equal the economics module's (same dates), the planted copy clusters with its source and has VIF > 2 while the null signal has VIF < 1.5, the long-only IR never exceeds the unconstrained one, long-only IR = TC x unconstrained IR (1e-9), TC in [0, 1], the combination rows exist and are labelled out of sample; fewer than two signals refused. Browser (tests/test_verify_alpha_browser.py): the compare analysis runs on platform data, is labelled HISTORICAL, draws a numeric table, and all 24 analyses fit 390 px in light and dark without element overflow, console errors or contrast < 3. WHY NOT VERIFIED: the dashboard's break_even_bps and net_sharpe_at_cost columns inherit the S13.0.17 cost-convention defect (cost charged on one-way turnover), and the 'portfolio construction' integration is the module's own basic-forecasting-formula + long-only QP on the last date (breadth.constrained_transfer), not the platform's portfolio-construction engine (section 18 is not built). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 135 passed, 12 xfailed (strict) in 204 s.",
+  "limitations": "Re-verify after S13.0.17 is fixed (no other defect found in this row). Descriptive on one sample: full-sample mean IC is used for the last-date alpha (not a point-in-time backtest, and not claimed to be). empirical: n/a - the row makes no empirical claim; results on the bundled ETFs are labelled HISTORICAL illustrations and no alpha is claimed anywhere (verified: every platform reply is labelled, none states a truth); simulated worlds show recovery of what was put in",
+  "references": "R: RESEARCH_REGISTRY.md AM4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
