@@ -38,7 +38,7 @@
     const l = h("label", "f" + (f.type === "text" && (f.hi || 0) > 60 ? " wide" : ""), parent, f.label); if (f.help) l.title = f.help;
     if (f.type === "select") { const s = h("select", "", l); s.dataset.key = f.key; for (const o of f.options) { const op = h("option", "", s, o); op.value = o; if (String(v[f.key]) === String(o)) op.selected = true; } s.addEventListener("change", () => { v[f.key] = s.value; redraw(); }); return; }
     if (f.type === "check") { const i = h("input", "", l); i.type = "checkbox"; i.dataset.key = f.key; i.checked = !!v[f.key]; i.addEventListener("change", () => { v[f.key] = i.checked; redraw(); }); return; }
-    const i = h("input", "", l); i.dataset.key = f.key; i.type = f.type === "number" || f.type === "int" ? "number" : "text"; if (i.type === "number") { i.step = f.type === "int" ? "1" : "any"; } i.value = v[f.key];
+    const i = h("input", "", l); i.dataset.key = f.key; i.type = f.type === "number" || f.type === "int" ? "number" : "text"; if (i.type === "number") { i.step = f.type === "int" ? "1" : "any"; if (f.lo !== undefined && f.lo !== null) i.min = String(f.lo); if (f.hi !== undefined && f.hi !== null) i.max = String(f.hi); } i.value = v[f.key];
     i.addEventListener("input", () => { v[f.key] = i.value; });
   }
   function body(kind, v) {
