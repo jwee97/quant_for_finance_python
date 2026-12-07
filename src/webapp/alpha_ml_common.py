@@ -1,0 +1,294 @@
+"""Shared plumbing of the Alpha Lab and ML Lab expansion endpoints (MASTER_SPEC sections 13 and 14): a declarative request schema that is validated strictly, result blocks the page draws generically, job handling
+for slow requests and the data sources.
+
+Every analysis ("kind") declares its fields once (:class:`Fld`); the same declaration drives the catalogue the page builds its form from and the validation of the request, so the two cannot drift apart.
+Validation is strict: JSON booleans are not numbers, strings are not numbers, ``null`` is refused for a number, unknown keys are refused, every number is finite and inside its declared range, every list has
+a declared length, and caps are checked BEFORE anything is allocated. A request that the estimate says would take longer than ``SYNC_SECONDS`` runs as a background job (``app.submit_task``); one over
+``JOB_SECONDS`` is refused with the estimate.
+
+Sources (echoed in the payload and drawn by the page): ``simulated`` (a seeded synthetic world whose truth is stated: it shows whether a method recovers what was put in, and says nothing about any market),
+``platform`` (the platform's bundled daily prices, HISTORICAL, restricted to the TRAIN and VALIDATION part of the default segment plan: the test and forward segments are protected and never read here) and
+``user_file`` (numbers typed into the request).
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass, field
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+
+from ..assets import common
+from ..ml.splitters import segment_plan
+from .api import ApiError
+from .payload import clean
+
+SYNC_SECONDS, JOB_SECONDS = 6.0, 300.0
+SOURCE_TEXT = {"simulated": "SIMULATED: a seeded synthetic world with a known truth (assumptions stated); not a market",
+               "platform": "HISTORICAL: the platform's bundled daily prices, train and validation segments only (the protected test and forward segments are not read)",
+               "user_file": "Numbers typed into the request"}
+TEXT_RE = re.compile(r"[A-Za-z0-9_ ,.;:+\-/@]*\Z")
+
+
+@dataclass
+class Fld:
+    """One request field. ``type``: ``number``, ``int``, ``select`` (``options``: list of values), ``check``, ``text`` (restricted charset, ``hi`` = max length), ``nums`` (list of numbers: ``n_min``..``n_max`` of
+    them, each in ``lo``..``hi``). ``show``: ``(key, [values])`` (the page shows the field only then; validation still applies)."""
+
+    key: str
+    label: str
+    type: str
+    default: object
+    lo: float | None = None
+    hi: float | None = None
+    options: list | None = None
+    help: str = ""
+    show: tuple | None = None
+    n_min: int = 1
+    n_max: int = 20
+
+    def spec(self) -> dict:
+        d = {"key": self.key, "label": self.label, "type": self.type, "default": self.default, "help": self.help}
+        for k in ("lo", "hi", "options", "show", "n_min", "n_max"):
+            v = getattr(self, k)
+            if v is not None and not (k in ("n_min", "n_max") and self.type != "nums"):
+                d[k] = list(v) if k == "show" else v
+        return d
+
+
+@dataclass
+class Result:
+    blocks: list
+    source: str = "simulated"
+    description: str = ""
+    reading: str = ""
+    warnings: list = field(default_factory=list)
+    notes: list = field(default_factory=list)
+    data: dict = field(default_factory=dict)
+
+
+@dataclass
+class Kind:
+    id: str
+    label: str
+    rows: tuple
+    fields: list
+    run: Callable
+    est: Callable | None = None
+    summary: str = ""
+
+
+# ------------------------------------------------------------------------------------------------------------------ validation
+def check_value(f: Fld, raw):
+    k = f.key
+    if f.type in ("number", "int"):
+        if raw is None:
+            raise ApiError(f"{k} must be a number, not null")
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            raise ApiError(f"{k} must be a number")
+        v = float(raw)
+        if not math.isfinite(v):
+            raise ApiError(f"{k} must be finite")
+        if (f.lo is not None and v < f.lo) or (f.hi is not None and v > f.hi):
+            raise ApiError(f"{k} must be between {f.lo:g} and {f.hi:g}")
+        if f.type == "int":
+            if v != int(v):
+                raise ApiError(f"{k} must be a whole number")
+            return int(v)
+        return v
+    if f.type == "select":
+        if isinstance(raw, bool) or not isinstance(raw, str) or raw not in f.options:
+            raise ApiError(f"{k} must be one of {list(f.options)}")
+        return raw
+    if f.type == "check":
+        if not isinstance(raw, bool):
+            raise ApiError(f"{k} must be true or false")
+        return raw
+    if f.type == "text":
+        if not isinstance(raw, str):
+            raise ApiError(f"{k} must be text")
+        if len(raw) > (f.hi or 200) or not TEXT_RE.match(raw):
+            raise ApiError(f"{k} must be at most {int(f.hi or 200)} characters of letters, digits and , . ; : + - / _ @")
+        return raw
+    if f.type == "nums":
+        if not isinstance(raw, list) or not f.n_min <= len(raw) <= f.n_max:
+            raise ApiError(f"{k} must be a list of {f.n_min} to {f.n_max} numbers")
+        out = []
+        for x in raw:
+            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)):
+                raise ApiError(f"{k} must hold finite numbers")
+            if (f.lo is not None and x < f.lo) or (f.hi is not None and x > f.hi):
+                raise ApiError(f"{k} entries must be between {f.lo:g} and {f.hi:g}")
+            out.append(float(x))
+        return out
+    raise ApiError(f"unknown field type {f.type}")
+
+
+def validate(kind: Kind, body: dict) -> dict:
+    keys = {f.key for f in kind.fields} | {"kind"}
+    extra = set(body) - keys
+    if extra:
+        raise ApiError(f"'{kind.id}' has no setting {sorted(extra)[0]!r}; it takes {sorted(keys - {'kind'})}")
+    out = {}
+    for f in kind.fields:
+        out[f.key] = check_value(f, body[f.key]) if f.key in body else f.default
+    return out
+
+
+def nums_to_list(v) -> list[float]:
+    return list(v)
+
+
+def split_names(text: str, limit: int) -> list[str]:
+    names = [t for t in re.split(r"[\s,;]+", text.strip()) if t]
+    if len(names) > limit:
+        raise ApiError(f"at most {limit} names")
+    return names
+
+
+# ------------------------------------------------------------------------------------------------------------------ result blocks
+def _cell(v, digits=5):
+    if isinstance(v, (bool, np.bool_)):
+        return "yes" if v else "no"
+    if isinstance(v, (int, np.integer)):
+        return int(v)
+    if isinstance(v, (float, np.floating)):
+        return float(v) if math.isfinite(float(v)) else None
+    if isinstance(v, (pd.Timestamp,)):
+        return str(v.date())
+    if v is None:
+        return None
+    if isinstance(v, (tuple, list)) and len(v) <= 6 and all(isinstance(x, (int, float, np.floating, np.integer)) for x in v):
+        return ", ".join("n/a" if not math.isfinite(float(x)) else f"{float(x):.4g}" for x in v)
+    return str(v)
+
+
+def kv(title: str, d: dict, note: str | None = None) -> dict:
+    """A two-column table of a (nested, flattened) dict."""
+    items: list = []
+
+    def walk(o, prefix, depth):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if depth < 3:
+                    walk(v, f"{prefix} / {k}".strip(" /") if prefix else str(k), depth + 1)
+        elif isinstance(o, (pd.Series, pd.DataFrame, np.ndarray)):
+            return
+        else:
+            items.append([prefix.replace("_", " "), _cell(o)])
+
+    walk(d, "", 0)
+    return {"type": "kv", "title": title, "items": items[:120], "note": note}
+
+
+def table(title: str, columns: list[str], rows: list, note: str | None = None, max_rows: int = 200) -> dict:
+    return {"type": "table", "title": title, "columns": list(columns), "rows": [[_cell(c) for c in r] for r in rows[:max_rows]], "note": note, "truncated": len(rows) > max_rows}
+
+
+def df_table(title: str, df: pd.DataFrame, index_label: str = "", note: str | None = None, max_rows: int = 200) -> dict:
+    cols = [index_label or (df.index.name or "")] + [str(c) for c in df.columns]
+    rows = [[str(i) if not isinstance(i, (int, float, np.integer, np.floating)) else i] + list(r) for i, r in zip(df.index, df.to_numpy(dtype=object))]
+    return table(title, cols, rows, note, max_rows)
+
+
+def thin(n: int, cap: int = 400) -> np.ndarray:
+    return np.arange(n) if n <= cap else np.unique(np.linspace(0, n - 1, cap).astype(int))
+
+
+def line(title: str, x, series: dict, xlabel: str = "", note: str | None = None, cap: int = 400) -> dict:
+    x = list(x)
+    ix = thin(len(x), cap)
+    xs = [_cell(x[i]) for i in ix]
+    return {"type": "line", "title": title, "x": xs, "xlabel": xlabel, "series": [{"name": n, "values": [_cell(np.asarray(v, dtype=float)[i]) if len(v) > i else None for i in ix]} for n, v in series.items()], "note": note}
+
+
+def bars(title: str, labels, values, note: str | None = None) -> dict:
+    return {"type": "bars", "title": title, "labels": [str(x) for x in labels][:60], "values": [_cell(float(v)) for v in list(values)[:60]], "note": note}
+
+
+def text(msg: str, level: str = "note") -> dict:
+    return {"type": "text", "text": msg, "level": level}
+
+
+# ------------------------------------------------------------------------------------------------------------------ data
+def platform_prices(app, min_assets: int = 5, min_days: int = 400) -> tuple[pd.DataFrame, dict]:
+    """The bundled prices up to the END of the validation segment of the default segment plan (20% validation, 15% test, 15% forward counted from the end): nothing from the protected test and forward segments."""
+    try:
+        px = app.builder.default_bundle().prices.astype(float)
+    except Exception as error:                                                                    # noqa: BLE001
+        raise ApiError(f"the platform's bundled prices could not be loaded: {error}") from None
+    px = px.dropna(axis=1, thresh=int(0.8 * len(px))).ffill().dropna(how="any")
+    try:
+        plan = segment_plan(px.index, min_train=252)
+    except ValueError as error:
+        raise ApiError(f"the platform's price history is too short to leave the protected test and forward segments untouched ({error}); use a simulated world") from None
+    end = plan.bounds["validation"][1]
+    out = px.iloc[:end]
+    if out.shape[1] < min_assets or len(out) < min_days:
+        raise ApiError(f"the platform's train and validation segments hold {out.shape[1]} assets and {len(out)} days; this analysis needs at least {min_assets} assets and {min_days} days; use a simulated world")
+    info = {"first": str(out.index[0].date()), "last": str(out.index[-1].date()), "n_assets": int(out.shape[1]), "n_days": int(len(out)), "protected_segments_start": str(plan.dates[plan.bounds["test"][0]].date())}
+    return out, info
+
+
+def compound_forward(returns: pd.DataFrame, horizon: int) -> pd.DataFrame:
+    """The return over the ``horizon`` periods AFTER each date (NaN at the end)."""
+    if int(horizon) <= 1:
+        return returns.shift(-1)
+    logr = np.log1p(returns)
+    return np.expm1(logr.rolling(int(horizon)).sum().shift(-int(horizon)))
+
+
+# ------------------------------------------------------------------------------------------------------------------ routes
+class LabRoutes:
+    """Routes ``GET /api/<lab>/catalog`` and ``POST /api/<lab>/<tab>`` for a registry ``tabs: {tab: [Kind, ...]}``."""
+
+    def __init__(self, app, lab: str, title: str, tabs: dict, rows: list, references: dict, limitations: list, limits: dict):
+        self.app, self.lab, self.title, self.tabs, self.rows, self.references, self.limitations, self.limits = app, lab, title, tabs, rows, references, limitations, limits
+        self.index = {t: {k.id: k for k in kinds} for t, kinds in tabs.items()}
+
+    def get_routes(self) -> dict:
+        return {f"/api/{self.lab}/catalog": self.catalog}
+
+    def post_routes(self) -> dict:
+        return {f"/api/{self.lab}/{t}": self._route(t) for t in self.tabs}
+
+    def catalog(self, query=None) -> dict:
+        tabs = {t: [{"id": k.id, "label": k.label, "rows": list(k.rows), "summary": k.summary, "fields": [f.spec() for f in k.fields]} for k in kinds] for t, kinds in self.tabs.items()}
+        data = {"title": self.title, "tabs": tabs, "rows": [{"id": i, "label": label, "status": s, "where": w} for i, label, s, w in self.rows], "references": self.references, "limitations": self.limitations,
+                "limits": {**self.limits, "sync_seconds": SYNC_SECONDS, "job_seconds": JOB_SECONDS}, "source_texts": SOURCE_TEXT}
+        return clean(common.envelope(f"{self.lab}_catalog", data, {"result": "platform"}, None, None, ["Every result names its source: simulated worlds have a known truth; the platform's prices are historical and restricted to the train and validation segments."]))
+
+    def _route(self, tab: str):
+        def route(body):
+            try:
+                if not isinstance(body, dict):
+                    raise ApiError(f"/api/{self.lab}/{tab} takes a JSON object")
+                kid = body.get("kind")
+                if isinstance(kid, bool) or not isinstance(kid, str) or kid not in self.index[tab]:
+                    raise ApiError(f"kind must be one of {list(self.index[tab])}")
+                kind = self.index[tab][kid]
+                params = validate(kind, body)
+                seconds = float(kind.est(params)) if kind.est else 0.5
+                if seconds > JOB_SECONDS:
+                    raise ApiError(f"that request would take about {seconds:.0f} s (limit {JOB_SECONDS:.0f} s): reduce the sizes, replications or bootstraps")
+                if seconds <= SYNC_SECONDS:
+                    return self._reply(tab, kind, params)
+                return self.app.submit_task(f"{self.lab}: {kid} (~{seconds:.0f} s)", lambda progress: self._reply(tab, kind, params))
+            except ApiError:
+                raise
+            except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, FloatingPointError, ImportError, IndexError) as error:
+                raise ApiError(str(error)) from None
+        return route
+
+    def _reply(self, tab: str, kind: Kind, params: dict) -> dict:
+        try:
+            res = kind.run(self.app, params)
+        except ApiError:
+            raise
+        except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, FloatingPointError, ImportError, IndexError) as error:
+            raise ApiError(str(error)) from None
+        data = {"tab": tab, "view": kind.id, "label": kind.label, "rows": list(kind.rows), "description": res.description, "reading": res.reading, "blocks": res.blocks, "params": params, "source_text": SOURCE_TEXT.get(res.source, res.source), **res.data}
+        return clean(common.envelope(f"{self.lab}_{tab}", data, {"result": res.source}, res.warnings, None, res.notes))
