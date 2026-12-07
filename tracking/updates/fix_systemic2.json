@@ -1,0 +1,58 @@
+[
+ {
+  "section": "S12",
+  "match": "^Reverse stress testing",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_systemic_fixes2.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_round2.py",
+   "tests/test_verify_systemic_round2_api.py",
+   "tests/test_verify_systemic_stress.py"
+  ],
+  "evidence": "FIX (round-2 defect): reverse_stress_quadratic no longer raises 'no shock ... produces that loss' when the SLSQP run fails while the secular equation has a solution: it returns the secular solution, sets numeric = null and solver_converged = false (selected = 'secular', agreement = null); the refusal remains only when neither solution exists (checked: long-gamma delta-neutral book; bounds with a failing solver). The secular solution also warm-starts the solver. Verifier cases uniform_gamma_2d (S=[[4e-4,-9e-4],[-9e-4,2.7e-3]], G=-855728.5 I, d=[1e-9,-2.26], L=2474: 1.3859), seed13, seed58 and the 40-draw uniform short-gamma test now pass; strict xfails flipped. Author tests: tests/test_systemic_fixes2.py (forced solver failure by monkeypatch). Suite: python -m pytest tests/test_systemic_*.py tests/test_verify_systemic_*.py -q -o addopts=\"\"",
+  "limitations": "Gaussian elliptical shocks; plausibility says nothing about fat tails or regime changes; the SLSQP solver still does not converge on uniform short-gamma books with a hedged delta (the secular solution is returned and the reply says so); with bounds only the numerical solver is available (no global guarantee). No empirical validation against real institutions or crises (no institution-level data on the platform).",
+  "references": "RESEARCH_REGISTRY.md SY18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^SRISK where required inputs are available",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_systemic_fixes2.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_measures.py",
+   "tests/test_verify_systemic_round2.py",
+   "tests/test_verify_systemic_round2_api.py"
+  ],
+  "evidence": "FIX (round-2 low residuals; code changed in systemic_api._srisk and measures.mes_empirical): (a) a static-approximation LRMES outside [0, 1] is no longer clipped silently: the reply carries lrmes_capped (firm, formula value, value used) and a warning that the value is an expected LOG loss capped for the arithmetic SRISK, which makes SRISK smaller than the uncapped formula; (b) mes_empirical refuses n_boot = 1 (and negatives or non-integers) at module level instead of returning a NaN standard error. Verifier strict xfails flipped (the n_boot test now accepts the refusal its own message allows). Tests: tests/test_systemic_fixes2.py.",
+  "limitations": "SRISK inputs (market capitalisation, debt, k, decline) are typed; LRMES is iid, not the paper's GARCH-DCC; eq. (4) overstates LRMES at long horizons (as the paper says) and is capped at 1 in the route (disclosed). No empirical validation against real institutions or crises (no institution-level data on the platform).",
+  "references": "RESEARCH_REGISTRY.md SY3, SY4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

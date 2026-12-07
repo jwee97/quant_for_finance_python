@@ -226,11 +226,13 @@ def test_bootstrap_semantics_zero_none_one_refused_two_and_up_work():
         assert r["n_boot_ok"] >= max(2, nb // 2) and all(math.isfinite(v) for v in r["covar"] + r["delta_covar"] + [r["covar_se"], r["delta_covar_se"]])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low; not reachable through the API, which refuses n_boot = 1): measures.mes_empirical(..., n_boot=1) returns bootstrap_se = NaN (np.std with ddof=1 of one draw); the n_boot >= 2 rule was applied to bootstrap_covar only")
 def test_mes_bootstrap_with_one_resample_is_not_a_nan_standard_error():
     rng = np.random.default_rng(3)
     z = rng.standard_normal((300, 2))
-    out = ms.mes_empirical(z[:, 0], z[:, 1], 0.05, 1, 1)
+    try:
+        out = ms.mes_empirical(z[:, 0], z[:, 1], 0.05, 1, 1)
+    except ms.SystemicError:
+        return                                                                                              # refused at module level (the fix): the test's own alternative "refused or omitted"
     assert "bootstrap_se" not in out or math.isfinite(out["bootstrap_se"]), "a single resample cannot give a standard error: it must be refused or omitted, not NaN"
 
 
@@ -272,8 +274,6 @@ REFUSED_CASES = {
 }
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S12.0.15, medium; pre-existing): reverse_stress_quadratic refuses ('no shock ... produces that loss') when the SLSQP run does not converge even though the secular scan found the global minimum; "
-                                       "a uniform short-gamma book (G = -c I) with a 1e-9 delta in one direction is refused while delta 0 or 1e-3 works; a shock with the stated loss exists (Mahalanobis 1.3859)")
 @pytest.mark.parametrize("key", sorted(REFUSED_CASES))
 def test_a_failed_numeric_solver_does_not_discard_a_valid_secular_global_minimum(key):
     c = REFUSED_CASES[key]
@@ -282,8 +282,6 @@ def test_a_failed_numeric_solver_does_not_discard_a_valid_secular_global_minimum
     assert out["mahalanobis"] == pytest.approx(ray_search(S, d, G, L, 40_000, 1), rel=1e-4)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S12.0.15, medium-high; pre-existing, exposed now that the secular route is right): for the simplest delta-hedged short-gamma book, G = -c I with a residual delta of 1e-9..1e-3, 25-35% of random draws "
-                                       "(20/80, 28/80) are refused with 'no shock ... produces that loss' although the secular solution (and an independent ray search) give the global minimum")
 def test_uniform_short_gamma_with_a_hedged_delta_is_never_refused():
     rng = np.random.default_rng(11)
     refused = []

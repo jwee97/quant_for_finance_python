@@ -83,6 +83,7 @@ def reverse_stress_quadratic(cov, delta, gamma, loss: float, bounds=None, n_star
     g, H = Lw.T @ d, Lw.T @ ((G + G.T) / 2) @ Lw
     pnl = lambda u: float(g @ u + 0.5 * u @ H @ u)
     out = {"method": "quadratic", "loss_target": L}
+    sec_u = None
     if bounds is None:
         h, Q = np.linalg.eigh(H)
         gt = Q.T @ g
@@ -157,6 +158,7 @@ def reverse_stress_quadratic(cov, delta, gamma, loss: float, bounds=None, n_star
         if sols:
             sols.sort(key=lambda t: t[0])
             u = sols[0][1]
+            sec_u = u
             out["secular"] = {"mahalanobis": math.sqrt(sols[0][0]), "multiplier": sols[0][2], "n_stationary_points": len(sols), "shock": Lw @ u, "loss_achieved": -pnl(u)}
         else:
             out["secular"] = None
@@ -171,7 +173,7 @@ def reverse_stress_quadratic(cov, delta, gamma, loss: float, bounds=None, n_star
             raise SystemicError("bounds must be one positive cap per factor (|shock_i| <= cap_i)")
         cons.append({"type": "ineq", "fun": lambda u, b=b: b - np.abs(Lw @ u)})                  # |s_i| <= b_i (non-smooth at 0, adequate for SLSQP at active bounds)
     best = None
-    starts = [-L * g / max(g @ g, 1e-300)] + [rng.standard_normal(k) * (1.0 + math.sqrt(2 * L)) for _ in range(n_start)]
+    starts = ([sec_u] if sec_u is not None else []) + [-L * g / max(g @ g, 1e-300)] + [rng.standard_normal(k) * (1.0 + math.sqrt(2 * L)) for _ in range(n_start)]       # the secular solution is a warm start of the solver
     for u0 in starts:
         r = optimize.minimize(lambda u: 0.5 * float(u @ u), u0, jac=lambda u: u, constraints=cons, bounds=bnds, method="SLSQP", options={"maxiter": 400, "ftol": 1e-14})
         if r.success and abs(-pnl(r.x) - L) < 1e-7 * max(1.0, L):
@@ -179,16 +181,21 @@ def reverse_stress_quadratic(cov, delta, gamma, loss: float, bounds=None, n_star
                 continue
             if best is None or r.fun < best.fun:
                 best = r
-    if best is None:
+    if best is None and not out.get("secular"):
         raise SystemicError("no shock within the stated limits produces that loss (or the solver did not converge): lower the loss target or relax the bounds")
-    out["numeric"] = {"mahalanobis": math.sqrt(2 * float(best.fun)), "shock": Lw @ best.x, "loss_achieved": -pnl(best.x),
-                      "bounds_active": bool(bounds is not None and np.any(np.abs(Lw @ best.x) > np.asarray(bounds) * (1 - 1e-6)))}
-    cands_pick = [("numeric", out["numeric"])] + ([("secular", out["secular"])] if out.get("secular") else [])
+    if best is None:                                                                                         # the solver failed but the secular equation has a solution: report it, and say the solver did not converge
+        out["numeric"] = None
+        out["solver_converged"] = False
+    else:
+        out["solver_converged"] = True
+        out["numeric"] = {"mahalanobis": math.sqrt(2 * float(best.fun)), "shock": Lw @ best.x, "loss_achieved": -pnl(best.x),
+                          "bounds_active": bool(bounds is not None and np.any(np.abs(Lw @ best.x) > np.asarray(bounds) * (1 - 1e-6)))}
+    cands_pick = ([("numeric", out["numeric"])] if out["numeric"] else []) + ([("secular", out["secular"])] if out.get("secular") else [])
     sel, pick = min(cands_pick, key=lambda c: c[1]["mahalanobis"])                                          # the better (smaller) of the two valid solutions: each satisfies the loss equation
     out["selected"] = sel
     out["shock"], out["mahalanobis"], out["loss_achieved"] = pick["shock"], pick["mahalanobis"], pick["loss_achieved"]
     out["plausibility_radius"] = float(stats.chi2.sf(out["mahalanobis"] ** 2, df=k))
-    out["agreement"] = None if not out.get("secular") else abs(out["secular"]["mahalanobis"] - out["numeric"]["mahalanobis"])
+    out["agreement"] = None if not (out.get("secular") and out["numeric"]) else abs(out["secular"]["mahalanobis"] - out["numeric"]["mahalanobis"])
     return out
 
 

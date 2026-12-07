@@ -237,6 +237,8 @@ def mes_empirical(market, firm, q: float = 0.05, n_boot: int = 0, seed: int = 0,
     if sel.sum() < 5:
         raise SystemicError("fewer than 5 market-tail observations: use more data or a larger q")
     out = {"q": q, "market_var": thr, "mes": float(-f[sel].mean()), "n_tail": int(sel.sum()), "n": len(m), "firm_mean_all": float(f.mean())}
+    if isinstance(n_boot, bool) or not isinstance(n_boot, int) or n_boot < 0 or n_boot == 1:
+        raise SystemicError("n_boot must be 0 (none) or a whole number of at least 2 (a standard error needs two resamples; use 200 or more)")
     if n_boot:
         rng = np.random.default_rng(seed)
         nb = int(math.ceil(len(m) / block))

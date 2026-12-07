@@ -118,8 +118,6 @@ def test_srisk_static_lrmes_equals_the_independent_high_precision_value_where_it
         assert 0 <= ref <= 1.0 and lr == pytest.approx(ref, rel=1e-9), (sm, si, rho, h, C)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): when the static approximation (4), an expected LOG loss, exceeds 1 (e.g. sd_i 3%, rho 0.9, h 1: 1.38; sd_i 8%, h 126: 2.12) the SRISK route silently caps LRMES at 1 with no warning or note; "
-                                       "the value shown is not the formula's, and the cap is an undisclosed choice (a loss above 100% is impossible for an arithmetic return, but the reply must say so)")
 def test_a_capped_static_lrmes_is_disclosed(app):  # noqa: F811
     r = _safe(call(app, "measure", {"kind": "srisk", "lrmes_method": "static_normal", "sd_m": 0.01, "h": 1, "decline": 0.4, "firms": [{"name": "C", "equity": 50, "debt": 800, "sd_i": 0.03, "rho": 0.9}]}))
     assert ms.lrmes_static_normal(0.01, 0.03, 0.9, 1, 0.4) > 1.0 and r["result"]["rows"][0]["lrmes"] == 1.0

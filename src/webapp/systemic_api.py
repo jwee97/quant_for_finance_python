@@ -369,7 +369,7 @@ class SystemicApi:
         raw = body.get("firms")
         if not isinstance(raw, list) or not 1 <= len(raw) <= CAPS["firms"]:
             raise ApiError(f"firms must be a list of 1 to {CAPS['firms']} objects {{name, equity, debt, lrmes}}")
-        firms = []
+        firms, capped = [], []
         for f in raw:
             if not isinstance(f, dict) or set(f) - {"name", "equity", "debt", "lrmes", "sd_i", "rho"}:
                 raise ApiError("each firm is an object with name, equity (market capitalisation), debt and lrmes (or sd_i and rho with the market settings)")
@@ -383,14 +383,19 @@ class SystemicApi:
                     raise ApiError(f"firm {name}: give lrmes, or sd_i and rho (with sd_m, h and decline) to compute it")
                 fn = ms.lrmes_exact_normal if method == "exact_normal" else ms.lrmes_static_normal
                 lr = fn(_num(body, "sd_m", 0.015, 1e-4, 0.2), _num(f, "sd_i", 0.02, 1e-4, 0.3), _num(f, "rho", 0.7, -0.99, 0.99), _num(body, "h", 126, 1, 2000, integer=True), _num(body, "decline", 0.40, 0.02, 0.9))
-                lr = min(max(lr, 0.0), 1.0)
+                raw_lr = float(lr)
+                lr = min(max(raw_lr, 0.0), 1.0)
+                if raw_lr > 1.0 or raw_lr < 0.0:
+                    capped.append({"name": name, "formula_value": raw_lr, "used": lr})
             else:
                 lr = _num({"lrmes": lr}, "lrmes", None, 0.0, 1.0)
             firms.append({"name": name, "equity": _num(f, "equity", None, 1e-9, 1e15), "debt": _num(f, "debt", None, 0.0, 1e15), "lrmes": lr})
         r = ms.srisk_table(firms, k)
-        return self._env("systemic_srisk", {"view": "srisk", "result": r, "inputs_status": "USER-SUPPLIED: market capitalisation, debt, lrmes (or the volatilities and correlation behind it), k and the market decline are not read from the platform",
+        cap_warn = [f"LRMES of {c['name']} CAPPED at {c['used']:g}: the formula gave {c['formula_value']:.4g}, which is an expected LOG loss and so can exceed 100% while an arithmetic loss cannot; SRISK uses the capped value "
+                    f"(for a value above 1 the cap makes SRISK smaller than the uncapped formula would)" for c in capped]
+        return self._env("systemic_srisk", {"view": "srisk", "result": r, "lrmes_capped": capped, "inputs_status": "USER-SUPPLIED: market capitalisation, debt, lrmes (or the volatilities and correlation behind it), k and the market decline are not read from the platform",
                                            "formula": "SRISK = k D - (1 - k) W (1 - LRMES); aggregate = sum of the positive parts"}, "user_file",
-                         ["a negative SRISK is a capital SURPLUS and is not netted against other firms' shortfalls", "SRISK is a conditional expectation under the supplied LRMES: it is not a forecast of a bailout"], None)
+                         cap_warn + ["a negative SRISK is a capital SURPLUS and is not netted against other firms' shortfalls", "SRISK is a conditional expectation under the supplied LRMES: it is not a forecast of a bailout"], None)
 
     # ------------------------------------------------------------------------------------------------------------------------------ liquidity
     LIQ_KEYS = {"kind", "mode", "values", "vols", "correlation", "cov", "spread_mean", "spread_sd", "alpha", "horizon", "spread_quantile", "spread_correlation", "adv", "participation", "adv_haircut", "vol_multiplier",
@@ -464,7 +469,7 @@ class SystemicApi:
             if mode == "linear" and bounds is None:
                 r = st.reverse_stress_linear(cov, w, loss)
                 chk = st.reverse_stress_linear_numeric(cov, w, loss, seed=_num(body, "seed", 0, 0, 10 ** 6, integer=True))
-                r["numeric_check"] = {"mahalanobis": chk["numeric"]["mahalanobis"], "max_abs_shock_difference": float(np.max(np.abs(np.asarray(chk["numeric"]["shock"]) - r["shock"])))}
+                r["numeric_check"] = None if not chk["numeric"] else {"mahalanobis": chk["numeric"]["mahalanobis"], "max_abs_shock_difference": float(np.max(np.abs(np.asarray(chk["numeric"]["shock"]) - r["shock"])))}
             elif mode == "linear":
                 r = st.reverse_stress_linear_numeric(cov, w, loss, bounds, seed=_num(body, "seed", 0, 0, 10 ** 6, integer=True))
             else:
