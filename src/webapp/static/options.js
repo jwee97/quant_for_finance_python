@@ -438,7 +438,7 @@
       backtest: ["Backtest a rolling option strategy", "Sell or buy premium on a schedule on a simulated option market, with the costs and the hedging booked; vary one setting to see how fragile the choice is, or run every strategy side by side. The market pays the premium it was built with, so this checks the machinery."] }[O.mode] || ["Read the chain", "Choose an underlying."];
     Q.labEmpty(root, O, text[0], [text[1]], O.runLabel[O.mode]);
   };
-  O.draw = () => Q.drawLab(O);
+  O.draw = () => { Q.drawLab(O); if (Q.optionsVolLab) Q.optionsVolLab(Q.$(O.root)); };                // the options and volatility lab card (options_lab.js) sits under the page's own results; it mounts once per render
   O.build = (root, d, body) => (window.OptionsStudio && window.OptionsStudio.modes.has(O.mode) ? window.OptionsStudio.build(O, root, d, body) : buildOld(root, d, body));
   const buildOld = (root, d, body) => ({ volsurf: (r, x) => window.VolSurface.view(r, x, { header, nameOf }), saved: (r, x) => window.Experiments.view(r, x, { header, lab: O }), research: (r, x, b) => window.OptionsResearch.research(r, x, { header, nameOf, body: b }), validate: (r, x, b) => window.OptionsResearch.validate(r, x, { header, nameOf, body: b, underlying: O.form.underlying }), overview: buildOverview, chain: buildChain, smile: buildSmile, surface: buildSurface, distribution: buildDistribution, positioning: buildPositioning, fit: buildFit, price: buildPrice, hedge: buildHedge, risk: buildRisk, strategy: buildStrategy, backtest: buildBacktest })[O.mode](root, d, body);
 

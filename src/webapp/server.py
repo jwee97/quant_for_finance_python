@@ -84,7 +84,7 @@ FILES.update({"distributional.js": JS})
 
 FILES.update({"systemic.js": JS})
 
-# slot:options
+FILES.update({"options_lab.js": JS})
 
 # slot:alpha_ml
 
