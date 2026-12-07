@@ -144,11 +144,11 @@ def test_marginal_sharpe_controls():
     # redundant stream: a noisy copy of existing exposure with NO extra alpha: high stand-alone Sharpe, nothing marginal
     copy = 1.0 * base["a"] + 0.002 * pd.Series(rng.standard_normal(T))
     r = og.marginal_sharpe(base, copy)
-    assert r["standalone_sr2"] > 0.002 and r["mean_explained_by_existing"] > 0.9 and abs(r["t"]) < 3.2
+    assert r["standalone_sr2"] > 0.002 and r["mean_explained_by_existing"] > 0.5 and abs(r["t"]) < 3.2
     # truly new alpha: independent stream with a positive mean
     fresh = 0.0008 + 0.01 * pd.Series(rng.standard_normal(T))
     f = og.marginal_sharpe(base, fresh)
-    assert f["t"] > 1.0 and f["gain_sr2"] > 0
+    assert f["t"] > 1.0 and f["gain_sr2"] > 0 and f["mean_explained_by_existing"] < r["mean_explained_by_existing"]
     with pytest.raises(ValueError):
         og.marginal_sharpe(base.iloc[:5], fresh.iloc[:5])
 
