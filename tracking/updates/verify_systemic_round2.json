@@ -1,0 +1,144 @@
+[
+ {
+  "section": "S12",
+  "match": "^Cash-flow stress",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/funding.py",
+   "src/cashflow/redemption.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_round2.py",
+   "tests/test_verify_systemic_round2_api.py",
+   "tests/test_systemic_funding_clearing.py",
+   "tests/test_verify_systemic_funding.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_{measures,clearing,firesale,stress,liquidity,funding,agents_scenario,api,studies,browser,round2,round2_api}.py tests/test_systemic_fixes.py tests/test_systemic_{measures,liquidity_stress,firesale,funding_clearing,agents_scenario,api}.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\" (files listed individually): 929 passed + 6 strict xfail (pin the remaining defects) in 224 s; the 9 round-one xfails (7 test functions) all pass now without markers. The round-one defect is fixed and independently confirmed: the formerly xfail test (equal positions, ADV 1:100, cost 145.2 for value-proportional selling) passes; an independent implementation of the documented rule (cash first, then the same SHARE f of each position's value, each limited by its daily room, f by root finding on net proceeds) reproduces the waterfall row by row (sold gross, cost, paid, shortfall, assets) on 25 random funds with 1-4 demand days, haircuts 0/0.5 and cash (1e-7); a binding capacity on one position moves the remainder to the others (water-filling) and equal positions sell equal dollars; a fund with the platform's weights sells exactly a tenth of every position when the platform's redemption_cost pro_rata does (sold gross and cost reproduced); identities hold; liquid_first and single-asset first-principles tests unchanged and passing.",
+  "limitations": "Permanent impact ignored in the waterfall; volume and spreads are typed inputs; the capped water-filling rule is the implementer's documented extension of the platform's pro_rata (the platform's own policy has no daily cap). empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; verified as a MECHANISM against closed forms, independent implementations and fresh simulation, not as a model of any market.",
+  "references": "RESEARCH_REGISTRY.md SY13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^SRISK where required inputs are available",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/measures.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_round2.py",
+   "tests/test_verify_systemic_round2_api.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_verify_systemic_measures.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_{measures,clearing,firesale,stress,liquidity,funding,agents_scenario,api,studies,browser,round2,round2_api}.py tests/test_systemic_fixes.py tests/test_systemic_{measures,liquidity_stress,firesale,funding_clearing,agents_scenario,api}.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\" (files listed individually): 929 passed + 6 strict xfail (pin the remaining defects) in 224 s; the 9 round-one xfails (7 test functions) all pass now without markers. NaN underflow fixed: lrmes_static_normal equals a 50-digit mpmath value of -sqrt(h) beta E[r_m | r_m < c] in 5 cases including 51 and 40 standard deviations (1e-9) and through the SRISK API route (4 cases); the formerly xfail test passes. Wording now matches the paper text I read (ESRB WP 37, section 2: 'formula (4) has a negative approximation error and should be used for short horizon prediction only'): docs/systemic_risk.md, RESEARCH_REGISTRY SY3, KNOWN_LIMITATIONS, the module docstrings and the API limitation say the approximation OVERstates the exact arithmetic LRMES (error = exact - approximation < 0), is therefore conservative for SRISK (SRISK with the static LRMES is larger than with the exact one: tested), and that an earlier draft misread the sign; no string 'not conservative' / 'NOT confirmed' / 'whereas the paper remarks' remains in docs, registry, API or code (tested). The fixer's edit of my API test (LRMES underflow now a valid reply in [0,1] instead of a refusal) is legitimate (the refusal was a symptom of the NaN) but loose; replaced by the exact high-precision comparison.",
+  "limitations": "Low (strict xfail test_a_capped_static_lrmes_is_disclosed): when equation (4), an expected LOG loss, exceeds 1 (sd_i 3%, rho 0.9, h 1: 1.38; sd_i 8%, h 126: 2.12) the SRISK route silently caps LRMES at 1 with no warning or note (the cap is reasonable, the non-disclosure is not). Low (strict xfail, module level only; the API refuses n_boot = 1): mes_empirical(..., n_boot=1) returns bootstrap_se = NaN. Inputs user-supplied; LRMES iid, not GARCH-DCC. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; verified as a MECHANISM against closed forms, independent implementations and fresh simulation, not as a model of any market.",
+  "references": "RESEARCH_REGISTRY.md SY3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Reverse stress testing",
+  "status": "Failed verification",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/stress.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_round2.py",
+   "tests/test_verify_systemic_round2_api.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_verify_systemic_stress.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_{measures,clearing,firesale,stress,liquidity,funding,agents_scenario,api,studies,browser,round2,round2_api}.py tests/test_systemic_fixes.py tests/test_systemic_{measures,liquidity_stress,firesale,funding_clearing,agents_scenario,api}.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\" (files listed individually): 929 passed + 6 strict xfail (pin the remaining defects) in 224 s; the 9 round-one xfails (7 test functions) all pass now without markers. Round-one defect fixed and confirmed against an independent ray search (exact radius per direction over 40,000 directions + Nelder-Mead): 235 adversarial draws in 4 families (near delta-neutral short gamma with deltas 1e-12..1e-3, two (nearly) equal most-concave curvatures, indefinite books with several poles, mixed): the headline Mahalanobis distance was never worse than the search (0 of 235) and every returned shock satisfies the stated loss; the frozen round-one cases (1.77 vs 0.406; 3.57 vs 0.214) now equal the minimum with secular = numeric to 1e-6; a tiny-gradient sweep 1e-14..1e-3 matches (1e-5); the hard case equals sqrt(2L/|h_min|); unreachable losses are still refused; 30 factors answer in < 20 s. The fixer's edits of my two stress tests ('numeric < 0.5 x secular' -> 'secular = numeric' and 'agreement > 1' -> 'agreement < 1e-6 and headline <= both') are legitimate: they asserted the old defective behaviour; the ray-search assertion beside them is kept and the strict-xfail headline tests now run as ordinary tests. NEW DEFECT (pre-existing, found because the secular route is now right; strict xfail test_a_failed_numeric_solver_does_not_discard_a_valid_secular_global_minimum and test_uniform_short_gamma_with_a_hedged_delta_is_never_refused): when the SLSQP run fails to converge, reverse_stress_quadratic raises 'no shock within the stated limits produces that loss' although out['secular'] holds the global minimum (`best is None` is tested without looking at the secular solution). For the simplest delta-hedged short-gamma book, G = -c I with a residual delta of 1e-9..1e-3, 20/80 and 28/80 random draws are refused (5/80 with delta ~ 1; 1/80 for a random diagonal gamma); a shock with the stated loss and Mahalanobis 1.3859 exists for the frozen 2-factor case (S=[[4e-4,-9e-4],[-9e-4,2.7e-3]], G=-855728.5 I, delta=[1e-9,-2.26], L=2474: refused; delta 0 or 1e-3 answers). The message is false ('no shock produces that loss'). Fix: return the secular solution when the solver fails (and report that the solver did not converge).",
+  "limitations": "Fail-closed (a false refusal, not a wrong number) for a class of realistic inputs (delta-hedged uniform short gamma); fix in two lines then re-verify. Gaussian elliptical shocks; plausibility says nothing about fat tails. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; verified as a MECHANISM against closed forms, independent implementations and fresh simulation, not as a model of any market.",
+  "references": "RESEARCH_REGISTRY.md SY18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Integrate existing margin, liquidation, cash-flow, stress and execution components",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/scenario.py",
+   "src/webapp/systemic_api.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_round2.py",
+   "tests/test_verify_systemic_round2_api.py",
+   "tests/test_systemic_agents_scenario.py",
+   "tests/test_verify_systemic_agents_scenario.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_{measures,clearing,firesale,stress,liquidity,funding,agents_scenario,api,studies,browser,round2,round2_api}.py tests/test_systemic_fixes.py tests/test_systemic_{measures,liquidity_stress,firesale,funding_clearing,agents_scenario,api}.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\" (files listed individually): 929 passed + 6 strict xfail (pin the remaining defects) in 224 s; the 9 round-one xfails (7 test functions) all pass now without markers. Both round-one defects fixed and independently confirmed through the API and the page. Override path: with calibrate_from_platform a value the user typed (0.1, 0.0115, the estimate rounded to 4 or 6 digits, estimate x 1.001, 0.02) stays HYPOTHETICAL with evidence None and is listed in calibration.overridden_by_user with a caveat, while the other platform estimate stays CALIBRATED; the platform's own number typed back in full precision or to 9 digits (relative tolerance 1e-6) remains calibrated; both overridden -> nothing calibrated and claim_level hypothetical; user-supplied evidence for the user's own value still works (self-reported) and the same value without evidence is hypothetical; a string value is refused; in the page (Chromium) a typed volatility with 'calibrate' ticked shows hypothetical for it and calibrated for correlation, claim level hypothetical. Evidence structure: 10 malformed records (boolean/number/list/blank/missing fields, negative or boolean error) are DOWNGRADED with the reason, and 3 well-formed ones (string error, numeric error 0.03, error 0) are accepted; the formerly xfail evidence test passes. The earlier labelling contract (all-hypothetical default, is_prediction False, require_calibrated, 4 fields x 5 blank forms) still passes.",
+  "limitations": "The status is self-reported and never checked against the data it cites (documented in docs, KNOWN_LIMITATIONS); a rounded retyping of the platform estimate (fewer than ~7 significant digits) is treated as a different number and stays hypothetical (conservative, stated in a caveat). Only volatility and correlation can be calibrated from platform data. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; verified as a MECHANISM against closed forms, independent implementations and fresh simulation, not as a model of any market.",
+  "references": "RESEARCH_REGISTRY.md SY17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
