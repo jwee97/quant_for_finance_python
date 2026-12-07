@@ -290,7 +290,7 @@ class App:
 
         from .options_lab_api import OptionsLabApi; extra_parts.append(OptionsLabApi(self, ml))
 
-        # slot:alpha_ml
+        from .alpha_ml_api import AlphaMlApi; extra_parts.append(AlphaMlApi(self, ml))
 
         for part in extra_parts:
             self.extra_get.update(part.get_routes())
