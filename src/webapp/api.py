@@ -288,7 +288,7 @@ class App:
 
         from .systemic_api import SystemicApi; extra_parts.append(SystemicApi(self, ml))
 
-        # slot:options
+        from .options_lab_api import OptionsLabApi; extra_parts.append(OptionsLabApi(self, ml))
 
         # slot:alpha_ml
 
