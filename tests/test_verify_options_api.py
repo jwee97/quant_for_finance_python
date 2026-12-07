@@ -147,7 +147,6 @@ def test_unknown_keys_and_non_object_bodies_are_refused_on_every_route(app):
         refused(app, route, {**base, "extra_key": 1})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, strict typing): modelrisk attribution reads `body.get('simulate', False) is True`, so any non-boolean ('yes', 1, 'true', [1]) silently selects the single-step branch instead of an ApiError (every other boolean goes through _bool)")
 def test_attribution_simulate_flag_is_strictly_boolean(app):
     base = BASES[("modelrisk", "attribution")]
     for bad in ("yes", 1, "true", [1], {}):
@@ -192,10 +191,18 @@ def test_nested_structures_legs_mc_levels_models_pairs_are_validated_with_400s(a
     refused(app, "modelrisk", {**BASES[("modelrisk", "attribution")], "sigma0": [True]})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, input contract): the API accepts paths in [2000, 20000] for pricing-model disagreement, but assets.option_models.product_spec requires >= 5000, so 2000-4999 is accepted by the estimator and then fails at run time with the message of the inner module (still a 400, but the advertised range is wrong)")
 def test_disagreement_paths_range_advertised_by_the_api_is_the_range_the_engine_accepts(app):
-    r = call(app, "modelrisk", {"kind": "disagreement", "models": ["merton", "vg"], "paths": 2000, "market_days": 3, "product": "vanilla"})
-    assert "result" in r
+    """Round 1: the API accepted 2000-4999 paths and the engine (assets.option_models.product_spec) then refused them. The API now advertises 5000 to 20000 and refuses a smaller number up front with a 400
+    that names the range; 5000 is accepted (estimated above the synchronous budget, so it is submitted as a job)."""
+    base = {"kind": "disagreement", "models": ["merton", "vg"], "market_days": 3, "product": "vanilla"}
+    for paths in (2000, 4999):
+        with pytest.raises(ApiError) as e:
+            call(app, "modelrisk", {**base, "paths": paths})
+        assert "paths must be between 5000" in str(e.value)
+    api = options_lab_api.OptionsLabApi(app)
+    assert api._est_modelrisk({**base, "paths": 5000}) > options_lab_api.SYNC_SECONDS
+    r = call(app, "modelrisk", {**base, "paths": 5000})
+    assert "job" in r
 
 
 def test_garbage_fuzz_never_produces_anything_but_a_valid_payload_or_an_apierror(app):
@@ -255,13 +262,11 @@ def test_a_request_beyond_the_job_limit_is_refused_with_its_estimate_and_a_long_
     assert len(res["iv"]) == 7 and all(math.isfinite(x) for x in res["iv"])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, contract): a request long enough to become a job is validated only partly before submission (the estimator reads the size keys); an invalid secondary setting is then discovered INSIDE the background job (job status 'error') instead of being refused with a 400 at submission")
 def test_invalid_settings_of_a_long_request_are_refused_at_submission_not_inside_the_job(app):
     with pytest.raises(ApiError):
         call(app, "rough", {"kind": "rbergomi", "n_steps": 200, "n_paths": 200000, "H": "rough"})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, honesty of the cost estimate): the cross-asset estimate depends only on n_boot; the VAR order p and the simulated sample length drive the cost. Measured: n_boot 250, p 5, n_obs 5000 takes ~10 s although the estimate (5.5 s) sends it down the synchronous path; the same n_boot with p 1 takes ~4 s")
 def test_crossasset_cost_estimate_depends_on_the_var_order_and_sample_length(app):
     api = options_lab_api.OptionsLabApi(app)
     base = {"kind": "crossasset", "source": "simulated", "n_boot": 250, "max_lag": 30, "n_obs": 5000}

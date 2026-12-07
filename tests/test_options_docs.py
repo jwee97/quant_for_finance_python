@@ -27,7 +27,7 @@ def test_the_numbers_block_of_the_document_is_generated_from_the_committed_json(
     doc = (ROOT / "docs" / "options_vol_lab.md").read_text()
     m = re.search(r"<!-- numbers:begin -->\n(.*?)\n<!-- numbers:end -->", doc, re.S)
     assert m and m.group(1).strip() == doc_mod.markdown(res).strip()
-    assert res["studies"]["validation"]["failed"] == 0 and set(res["studies"]) == {"svi", "essvi", "localvol", "rough", "swaps", "vrp", "dispersion", "signals", "hedging", "mot", "modelrisk", "scenarios_attribution", "validation"}
+    assert res["studies"]["validation"]["failed"] == 0 and set(res["studies"]) == {"svi", "essvi", "localvol", "rough", "swaps", "vrp", "dispersion", "signals", "hedging", "rl_samples", "mot", "modelrisk", "scenarios_attribution", "validation"}
 
 
 def test_the_quick_studies_reproduce_the_committed_json():

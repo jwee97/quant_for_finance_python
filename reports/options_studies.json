@@ -123,9 +123,9 @@
     "volatility_swap_strike": 0.1941515367595662,
     "sqrt_variance_strike": 0.2089947234063923,
     "convexity_gap": 0.014843186646826101,
-    "brockhaus_long": 0.1914616948210077,
-    "variance_of_rv": 0.0012804213058320495,
-    "approximation_error": -0.002689841938558507
+    "brockhaus_long": 0.19145663712852684,
+    "variance_of_rv": 0.0012807906645643016,
+    "approximation_error": -0.0026948996310393603
    },
    "monte_carlo": {
     "n": 400000,
@@ -481,6 +481,111 @@
     "q_updates": 6000000
    }
   },
+  "rl_samples": {
+   "v_dp": -0.6127154763087723,
+   "rows": [
+    {
+     "label": "API default",
+     "n_rounds": 200,
+     "batch": 2000,
+     "seeds": [
+      2,
+      3,
+      4
+     ],
+     "relative_regret": [
+      1.1793708815935238,
+      0.5264134095765828,
+      0.6135496129578831
+     ],
+     "estimate_error": [
+      0.4672999222748512,
+      0.4408447614235938,
+      0.5243282662907692
+     ],
+     "policy_agreement": [
+      0.5084175084175084,
+      0.54503367003367,
+      0.5168350168350169
+     ]
+    },
+    {
+     "label": "study setting",
+     "n_rounds": 250,
+     "batch": 3000,
+     "seeds": [
+      2,
+      3,
+      4
+     ],
+     "relative_regret": [
+      0.2082887418299884,
+      0.16478117675760987,
+      0.19889795978861677
+     ],
+     "estimate_error": [
+      0.2629861566172967,
+      0.21120910010143834,
+      0.2467910613146507
+     ],
+     "policy_agreement": [
+      0.6237373737373737,
+      0.6384680134680135,
+      0.6266835016835017
+     ]
+    },
+    {
+     "label": "4 x samples per round",
+     "n_rounds": 250,
+     "batch": 12000,
+     "seeds": [
+      2,
+      3,
+      4
+     ],
+     "relative_regret": [
+      0.10145927828890709,
+      0.03887168847355871,
+      0.0471058412842047
+     ],
+     "estimate_error": [
+      0.022666338014393717,
+      0.03769324908880681,
+      0.07666606424783158
+     ],
+     "policy_agreement": [
+      0.8122895622895623,
+      0.821969696969697,
+      0.8009259259259259
+     ]
+    },
+    {
+     "label": "8 x samples per round",
+     "n_rounds": 250,
+     "batch": 24000,
+     "seeds": [
+      2,
+      3,
+      4
+     ],
+     "relative_regret": [
+      0.01671411777448798,
+      0.03035374039648904,
+      0.02214242361860918
+     ],
+     "estimate_error": [
+      -0.020778278618964845,
+      0.02388676351865767,
+      0.0004151240487694643
+     ],
+     "policy_agreement": [
+      0.8754208754208754,
+      0.8796296296296297,
+      0.8754208754208754
+     ]
+    }
+   ]
+  },
   "mot": {
    "forward_start_call_n41": {
     "lower": 0.07158187650303643,
@@ -626,7 +731,7 @@
    "n": 26,
    "passed": 26,
    "failed": 0,
-   "seconds": 1.7017665549997218,
+   "seconds": 2.6914409259998138,
    "checks": {
     "bs_vs_quadrature": {
      "passed": true,
@@ -650,7 +755,7 @@
     },
     "heston_fourier_vs_monte_carlo": {
      "passed": true,
-     "note": "Monte Carlo standard error 0.0447; QE discretisation bias allowed 0.01"
+     "note": "tolerance = 4 x Monte Carlo standard error (0.0447) + 0.01 allowed for the discretisation bias of the quadratic-exponential scheme"
     },
     "heston_zero_vol_of_vol_is_black_scholes": {
      "passed": true,
@@ -722,7 +827,7 @@
     },
     "convergence_monte_carlo_rate_and_coverage": {
      "passed": true,
-     "note": "coverage 0.945 (Wilson 0.918-0.963); standard-error slope -0.500"
+     "note": "coverage 0.945 (Wilson 0.918-0.963); standard-error slope -0.500; large antithetic estimate -0.43 standard errors from the price (standard error 0.0097 = 0.10% of the price)"
     },
     "convergence_rough_heston_adams": {
      "passed": true,
@@ -736,18 +841,19 @@
   }
  },
  "seconds": {
-  "svi": 0.32,
-  "essvi": 0.54,
-  "localvol": 0.23,
-  "rough": 5.71,
-  "swaps": 1.82,
-  "vrp": 1.1,
-  "dispersion": 0.6,
-  "signals": 13.19,
-  "hedging": 4.32,
-  "mot": 0.38,
-  "modelrisk": 9.12,
-  "scenarios_attribution": 4.03,
-  "validation": 1.7
+  "svi": 1.31,
+  "essvi": 0.57,
+  "localvol": 0.25,
+  "rough": 10.65,
+  "swaps": 2.25,
+  "vrp": 1.21,
+  "dispersion": 1.01,
+  "signals": 17.91,
+  "hedging": 5.51,
+  "rl_samples": 59.57,
+  "mot": 0.61,
+  "modelrisk": 10.58,
+  "scenarios_attribution": 5.07,
+  "validation": 2.69
  }
 }

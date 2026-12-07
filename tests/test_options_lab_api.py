@@ -268,7 +268,7 @@ def test_random_fuzz_of_every_route_never_raises_anything_but_apierror(app):
     keys = ["kind", "source", "H", "eta", "rho", "T", "n_steps", "n_paths", "k", "iv", "legs", "models", "payoff", "n", "n_boot", "levels", "shocks", "mc", "expiries", "tickers", "pair", "total_variance", "strikes", "prices", "noise"]
     small = {"surface": {"n_starts": 1, "n_points": 9, "n_pairs": 200, "n_space": 101, "n_time": 20}, "rough": {"n_paths": 1000, "n_steps": 20, "n_boot": 0, "n": 200, "n_u": 40},
              "volstrat": {"n_worlds": 2, "n_days": 400, "market_days": 120, "every": 10, "n_boot": 0}, "hedging": {"n_paths": 200, "steps": 2, "n_rounds": 20, "batch": 500, "n_dates": 3, "n_nodes": 15, "iterations": 10},
-             "modelrisk": {"n_boot": 0, "n_starts": 0, "n": 11, "market_days": 3, "paths": 2000, "steps": 2}, "validation": {}}
+             "modelrisk": {"n_boot": 0, "n_starts": 0, "n": 11, "market_days": 3, "paths": 5000, "steps": 2}, "validation": {}}
     for name in ("surface", "rough", "volstrat", "hedging", "modelrisk", "validation"):
         for _ in range(40):
             body = dict(small[name])

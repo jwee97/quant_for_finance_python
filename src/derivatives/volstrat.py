@@ -49,12 +49,19 @@ def heston_variance_swap_strike(T: float, v0: float, kappa: float, theta: float,
 
 
 def heston_variance_of_integrated_variance(T: float, v0: float, kappa: float, theta: float, xi: float) -> float:
-    """``Var(int_0^T v dt) = d^2/ds^2 ln L(s)`` at ``s = 0`` for the closed-form Laplace transform ``L`` (one-sided finite difference of order ``h^2``, step ``h`` such that ``h E[int v] = 0.01``;
-    compared in the tests with a Monte Carlo of the CIR process and with the exact moment formula for ``xi -> 0``)."""
-    m1 = heston_variance_swap_strike(T, v0, kappa, theta) * T
-    h = 0.01 / max(m1, 1e-12)
-    f = lambda s: float(np.log(heston_laplace_integrated_variance(s, T, v0, kappa, theta, xi))[0])    # noqa: E731
-    return float((2.0 * f(0.0) - 5.0 * f(h) + 4.0 * f(2 * h) - f(3 * h)) / h ** 2)
+    """``Var(int_0^T v dt)`` of the CIR variance in closed form: ``Cov(v_s, v_u) = e^{-kappa (u - s)} Var(v_s)`` for ``u >= s`` with
+    ``Var(v_s) = (v0 xi^2 / kappa)(e^{-kappa s} - e^{-2 kappa s}) + (theta xi^2 / (2 kappa))(1 - e^{-kappa s})^2``, hence
+    ``Var = 2 int_0^T Var(v_s) (1 - e^{-kappa (T - s)}) / kappa ds``. The integrand is smooth and written with ``expm1`` so that there is no cancellation for small ``xi`` or ``kappa T``;
+    it is integrated by 64-point Gauss-Legendre (exact to round-off for these smooth integrands). The result is non-negative by construction. (An earlier version differenced the Laplace
+    transform numerically and lost all accuracy, even the sign, for ``xi`` near 1e-4; it is compared in the tests with a Monte Carlo of the CIR process and with the exact ``xi -> 0`` limit.)"""
+    if not (T > 0 and v0 >= 0 and kappa > 0 and theta >= 0 and xi >= 0):
+        raise ValueError("T, kappa > 0 and v0, theta, xi >= 0 are required")
+    x, w = np.polynomial.legendre.leggauss(64)
+    s = 0.5 * T * (x + 1.0)
+    em = np.expm1(-kappa * s)                                   # e^{-kappa s} - 1 (<= 0)
+    var_v = xi ** 2 / kappa * (v0 * np.exp(-kappa * s) * (-em) + 0.5 * theta * em ** 2)
+    kernel = -np.expm1(-kappa * (T - s)) / kappa
+    return float(max(0.0, 2.0 * 0.5 * T * np.sum(w * var_v * kernel)))
 
 
 def heston_volatility_swap_strike(T: float, v0: float, kappa: float, theta: float, xi: float) -> dict:

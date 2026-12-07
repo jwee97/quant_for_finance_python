@@ -21,7 +21,7 @@ Total implied variance `w(k, T) = sigma^2 T` against `k = ln(K/F)`.
 
 * **Arbitrage-constrained SVI** (`arbfree.fit_svi_arbfree`). `surface.fit_svi_slice` only *penalises* a negative butterfly density `g(k)`; the new fit imposes `g >= margin` on a grid, `w > 0`, Roger Lee's wing cap `b(1 +- rho) <= 2` and optionally `w(k) >= w_prev(k)` (calendar) as hard constraints (SLSQP from several starts), adds cutting planes wherever a grid four times denser than the solver's still shows a violation, and reports whether the constraints were met (`constraints_met`) instead of assuming it. `fit_svi_term_structure` fits expiries in order with the calendar floor.
 * **SSVI** is `surface.SSVISurface` / `fit_ssvi` (reused). Gatheral and Jacquier's Theorem 4.1 (arXiv text read) says an SSVI surface is free of calendar-spread arbitrage **if and only if** `theta_t` is non-decreasing and `0 <= d(theta phi)/d theta <= (1 + sqrt(1 - rho^2)) phi / rho^2`. `surface.ssvi_arbitrage_free` checks only the lower half; `arbfree.ssvi_calendar_theorem` evaluates both and a test confirms the iff against brute force and finds a surface that passes the old check and is calendar-arbitrageable. The old function is left unchanged (backward compatibility); the discrepancy is recorded below.
-* **eSSVI** (`arbfree.essvi_*`, `fit_essvi`): `w = (theta + rho psi k + sqrt((psi k + theta rho)^2 + theta^2 (1 - rho^2)))/2` with a slice-specific `rho`. The pairwise calendar conditions of Hendriks and Martini were read as **restated** in Mingone (2022) (necessary: `theta2 > theta1`, `psi2 > psi1 max((1+rho1)/(1+rho2), (1-rho1)/(1-rho2))`; sufficient: also `psi2 <= psi1 theta2/theta1`); the original paper was not read. They are compared with the surface itself (`check_essvi_conditions_numerically`) and agree: no sufficient pair was arbitrageable and no pair violating the necessary condition was free (table below). `fit_essvi` fits `(rho_i, psi_i)` slice by slice under the butterfly and calendar conditions against the previous slice; interpolation between slices is linear in total variance with no theorem claimed.
+* **eSSVI** (`arbfree.essvi_*`, `fit_essvi`): `w = (theta + rho psi k + sqrt((psi k + theta rho)^2 + theta^2 (1 - rho^2)))/2` with a slice-specific `rho`. The pairwise calendar conditions of Hendriks and Martini were read as **restated** in Mingone (2022) (necessary: `theta2 > theta1`, `psi2 >= psi1 max((1+rho1)/(1+rho2), (1-rho1)/(1-rho2))`, non-strict because identical `(rho, psi)` with a larger `theta` is arbitrage-free; sufficient: also `psi2 <= psi1 theta2/theta1`); the original paper was not read. They are compared with the surface itself (`check_essvi_conditions_numerically`) and agree: no sufficient pair was arbitrageable and no pair violating the necessary condition was free (table below). `fit_essvi` fits `(rho_i, psi_i)` slice by slice under the butterfly and calendar conditions against the previous slice; interpolation between slices is linear in total variance with no theorem claimed.
 * **Diagnostics** (`arbfree.diagnose_surface`): `g(k)`, `w(k, T2) - w(k, T1)`, and in price space monotonicity, convexity, intrinsic bound and monotonicity in maturity of the forward-normalised call, each with the worst value and location. Checked on a grid only.
 * **Local volatility** is `surface.local_volatility` (reused); `arbfree.dupire_forward_pde` solves `c_T = sigma_loc^2 (c_yy - c_y)/2` (Crank-Nicolson after two implicit steps, graded time grid) and must reprice the surface: it does, to the errors in the table, at about second order.
 * **Risk-neutral density**: from a surface (`surface.risk_neutral_density`, reused: integrates to one with forward mean for an arbitrage-free slice and goes negative for the Gatheral-Jacquier example) and from quotes (`arbfree.breeden_litzenberger`, second difference in the strike, which turns price noise `e` into density noise `e / dK^2`: two parts in ten thousand of noise on prices of order one produce more than twenty negative "probabilities" on a 401-strike grid).
@@ -49,7 +49,7 @@ Total implied variance `w(k, T) = sigma^2 T` against `k = ln(K/F)`.
 * **Dynamic** (`dynamic_hedge_study`) in a flat implied-volatility model whose options are not arbitrage-free with each other: in a constant-volatility world the self-financing hedge has mean error 0 and error std falling like `1/sqrt(dates)`; with volatility moving, vega hedging removes most of the error and gamma hedging with a long-dated option *adds* vega risk (table). Costs are charged on value traded; the exact cost identity is tested; a no-trade tolerance trades less at the price of a wider spread of outcomes.
 * **Cost-aware hedging** reuses `derivatives.costs` (Leland, Whalley-Wilmott, Davis-Panas-Zariphopoulou), already exposed on the Options page; this lab adds the comparison route and tests.
 * **Deep hedging** is `derivatives.deep_hedging` (reused), trained as a job on the same paths as the classical rules.
-* **Reinforcement learning** (`HedgeMDP`): a finite MDP on a spot grid; tabular Q-learning from sampled transitions is compared with exact dynamic programming on the same MDP (the learner is within a few per cent of the optimum) and both are evaluated on continuous paths against the Black-Scholes delta hedge. It is a toy: coarse grid, one asset, constant volatility.
+* **Reinforcement learning** (`HedgeMDP`): a finite MDP on a spot grid; tabular Q-learning from sampled transitions is compared with exact dynamic programming on the same MDP (measured, three seeds, 8 dates x 33 nodes x 9 holdings: at the API defaults of 200 rounds x 2000 samples the learned policy gives up 53% to 118% of the optimal start-state value; at 250 x 3000 it gives up 17% to 21% and agrees with the optimal policy on about 63% of states, its own value estimate being 21% to 26% too optimistic; with 8 times the samples per round (250 x 24000) the shortfall is 2% to 3%, still with 12% of the states disagreeing: see the sample-budget table below) and both are evaluated on continuous paths against the Black-Scholes delta hedge. It is a toy: coarse grid, one asset, constant volatility.
 
 ### Model risk and attribution (S16.0.23 - S16.0.27)
 
@@ -140,8 +140,8 @@ Total implied variance `w(k, T) = sigma^2 T` against `k = ln(K/F)`.
 |---|---|---|
 | variance strike | 0.0436788 | 0.0436985 |
 | volatility-swap strike | 0.194152 | 0.194202 (s.e. 0.00012) |
-| variance of realised variance | 0.0012804 | 0.0012825 |
-| Brockhaus-Long approximation (error) | 0.191462 (-0.00269) | |
+| variance of realised variance | 0.0012808 | 0.0012825 |
+| Brockhaus-Long approximation (error) | 0.191457 (-0.00269) | |
 
 **Variance risk premium estimators (30 simulated worlds of 1500 days, premium 0.01 put in, 21-day horizon)**
 
@@ -210,7 +210,18 @@ Total implied variance `w(k, T) = sigma^2 T` against `k = ln(K/F)`.
 | delta | -0.09265 | 0.2998 | -0.1403 | 0.09292 |
 | no hedge | 0.003096 | 1.564 | -3.196 | 0 |
 
-Value at the start state: dynamic programming -0.6127, Q-learning -0.4516 (error 0.161); the policies agree on 0.624 of all states.
+Value at the start state: dynamic programming -0.6127; the learner's OWN estimate -0.4516 (optimistic by 0.161, i.e. 26.3% of the optimum); the policies agree on 0.624 of all states.
+
+**Q-learning against dynamic programming as the sample budget grows (same MDP, three seeds per row: 2, 3, 4; V_dp = -0.6127)**
+
+Relative regret is (V_dp - V_policy) / |V_dp| at the start state with the learned policy evaluated exactly on the MDP; estimate error is the learner's own start-state value over |V_dp|, positive when optimistic.
+
+| setting | rounds x samples | relative regret (3 seeds) | estimate error (3 seeds) | policy agreement (3 seeds) |
+|---|---|---|---|---|
+| API default | 200 x 2000 | 1.18, 0.526, 0.614 | 0.467, 0.441, 0.524 | 0.508, 0.545, 0.517 |
+| study setting | 250 x 3000 | 0.208, 0.165, 0.199 | 0.263, 0.211, 0.247 | 0.624, 0.638, 0.627 |
+| 4 x samples per round | 250 x 12000 | 0.101, 0.0389, 0.0471 | 0.0227, 0.0377, 0.0767 | 0.812, 0.822, 0.801 |
+| 8 x samples per round | 250 x 24000 | 0.0167, 0.0304, 0.0221 | -0.0208, 0.0239, 0.000415 | 0.875, 0.88, 0.875 |
 
 **Martingale optimal transport bounds (sigma 0.2 to T1 = 0.25; the second marginal is that of independent increments of volatility 0.25 to T2 = 1; forward 1)**
 
@@ -247,7 +258,7 @@ Jacobian condition number 97.49; relative s.d. of a price at k = 0.45 (outside t
 | 0.5 | -1.266 | 0.001747 | 0.000976 |
 | 0.25 | -0.6294 | 0.0003092 | 0.000357 |
 
-Residual ratios on halving: 6.77, 5.65 (8 would be a pure third-order remainder).
+Residual ratios on halving: 6.77, 5.65 (8 would be a pure third-order remainder; the rate moves with the shock scale here, and the omitted dS dr cross term is second order: with the rate held fixed the ratios are about 11 and 10).
 
 **Pricing validation suite**: 26 of 26 checks passed.
 <!-- numbers:end -->
@@ -257,11 +268,11 @@ Residual ratios on halving: 6.77, 5.65 (8 would be a pure third-order remainder)
 * The penalty fit of the existing code does **not** remove the butterfly arbitrage of the Gatheral-Jacquier smile (minimum g about -0.014 on a dense grid); the hard-constrained fit does, at a cost of two tenths of a volatility point.
 * `surface.ssvi_arbitrage_free` omits the upper bound of the calendar theorem; a surface exists that passes it and is calendar-arbitrageable (tested). Not changed, for compatibility.
 * Gamma hedging alone can *raise* the hedging error when volatility moves (long-dated hedge option adds vega); delta-gamma-vega cuts it by about 90%.
-* The HAC standard error for overlapping-window premia is over-confident (coverage 83%, false-positive rate 17% at 5%).
+* The HAC standard error for overlapping-window premia is over-confident (coverage 83%, false-positive rate 17% at 5%). One mechanism, derived and checked in the independent verification (`tests/test_verify_options_volstrat.py`): the mean of the last `h` independent draws is a moving average of order `h - 1` whose long-run variance is exactly `sigma^2`, but the Bartlett estimator with `h - 1` lags has expectation `(2/3) sigma^2` (the triangular weights `1 - j/h` shrink every autocovariance), so the standard error is about 18% too small and a nominal 95% interval covers about 91% before any small-sample effect. The study's coverage (83%) is lower than this 91% calculation; the remaining gap was not decomposed here (finite-sample effects and the HAR forecast error are candidates, not established). A block bootstrap is reported beside the HAC interval.
 * The percentile bootstrap of the connectedness index lies above its near-zero point estimate for independent series (a non-negative statistic): read its upper edge.
 * Taylor-gamma loss measures *overstate* the tail of a short straddle against full revaluation while delta-normal understates it (table); the Taylor line lacks volga and vanna terms.
 * The implied vol-of-vol of a Heston smile depends on the model used to read it.
-* The P&L residual falls by 5.6 to 6.8 when every shock is halved, not 8: the time step is quartered but charm and vega-theta cross terms enter.
+* The P&L residual falls by 5.6 to 6.8 when every shock is halved, not 8 (a pure third-order remainder). The cause is the omitted `dS dr` cross term between the spot and the rate, which is second order in the shocks: the Greeks are taken at the start rate, so the rate effect at the end state is not the linear `rho dr` term. Charm and the vega-theta cross terms are third order and do not explain it. With the rate held fixed the ratios are about 11 and 10 (checked in `tests/test_verify_options_modelrisk.py`).
 
 ## Limitations
 

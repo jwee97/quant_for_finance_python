@@ -360,7 +360,7 @@ def pnl_attribution(legs: list[dict], S0: float, S1: float, r0: float, r1: float
     the rate at the start and end. Actual P&L: ``V1 - V0 + shares (S1 - S0 + q S0 dt) - r0 dt (V0 + shares S0) - costs`` (the last term is the interest on the cash that funds the book; ``costs``
     are the trading costs paid, given). Components (BSM Greeks at the START, all per leg then summed): ``delta`` (``(Delta + shares) dS``), ``gamma`` (``Gamma dS^2 / 2``), ``vega`` (``vega d sigma``), ``volga``
     (``volga d sigma^2 / 2``), ``vanna`` (``vanna dS d sigma``), ``theta`` (``theta dt``), ``rho`` (``rho dr``), ``carry`` (``shares q S0 dt - r0 dt (V0 + shares S0)``), ``costs`` (``-costs``). The
-    ``unexplained`` residual is whatever remains: charm (``dS dt``), third-order terms, the change of the rate over the interval inside the vega/theta terms, and any model error. It is NOT adjusted to zero;
+    ``unexplained`` residual is whatever remains: the rate-spot cross term (``dS dr``, second order in the shocks: the Greeks are taken at the start rate, so the end-state rate effect is not the linear ``rho dr``), charm (``dS dt``), third-order terms and any model error. It is NOT adjusted to zero;
     ``residual_share`` reports ``|residual| / sum |components|``."""
     if not (S0 > 0 and S1 > 0 and dt_days >= 0 and legs):
         raise ValueError("S0, S1 positive, dt_days >= 0 and at least one leg")

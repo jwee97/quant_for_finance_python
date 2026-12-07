@@ -169,6 +169,25 @@ def study_hedging() -> dict:
     return out
 
 
+def study_rl_samples() -> dict:
+    """How the tabular Q-learner approaches dynamic programming as the sample budget grows (same MDP as the hedging study, three seeds per budget). Relative regret is ``(V_dp - V_policy) / |V_dp|`` at
+    the start state with the learned policy evaluated EXACTLY on the MDP (never negative); ``estimate_error`` is the learner's own start-state value minus V_dp over ``|V_dp|`` (positive: optimistic)."""
+    mdp = hedging.HedgeMDP(100.0, 100.0, 0.25, 0.2, 8, 33, 9, 0.002, 1.0, 0.0)
+    dp = mdp.solve_dp()
+    j0 = int(np.argmin(np.abs(mdp.x)))
+    v_dp = float(dp["V"][0][j0, 0])
+    rows = []
+    for label, rounds, batch in (("API default", 200, 2000), ("study setting", 250, 3000), ("4 x samples per round", 250, 12000), ("8 x samples per round", 250, 24000)):
+        reg, est, agr = [], [], []
+        for seed in (2, 3, 4):
+            ql = mdp.q_learning(rounds, batch, seed=seed)
+            reg.append(float((v_dp - mdp.policy_value(ql["policy"])[0][j0, 0]) / abs(v_dp)))
+            est.append(float((ql["Q"][0][j0, 0].max() - v_dp) / abs(v_dp)))
+            agr.append(float(np.mean(ql["policy"] == dp["policy"])))
+        rows.append({"label": label, "n_rounds": rounds, "batch": batch, "seeds": [2, 3, 4], "relative_regret": reg, "estimate_error": est, "policy_agreement": agr})
+    return {"v_dp": v_dp, "rows": rows}
+
+
 def study_mot() -> dict:
     out = {}
     s1, T1, sp, T2 = 0.2, 0.25, 0.25, 1.0
@@ -209,7 +228,7 @@ def study_validation() -> dict:
     return {"n": r["n"], "passed": r["passed"], "failed": r["failed"], "seconds": r["seconds"], "checks": {c["name"]: {"passed": c["passed"], "note": c.get("note", "")} for c in r["checks"]}}
 
 
-STUDIES = {"svi": study_svi, "essvi": study_essvi, "localvol": study_localvol, "rough": study_rough, "swaps": study_swaps, "vrp": study_vrp, "dispersion": study_dispersion, "signals": study_signals, "hedging": study_hedging,
+STUDIES = {"svi": study_svi, "essvi": study_essvi, "localvol": study_localvol, "rough": study_rough, "swaps": study_swaps, "vrp": study_vrp, "dispersion": study_dispersion, "signals": study_signals, "hedging": study_hedging, "rl_samples": study_rl_samples,
            "mot": study_mot, "modelrisk": study_modelrisk, "scenarios_attribution": study_scenarios_attribution, "validation": study_validation}
 
 

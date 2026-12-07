@@ -296,12 +296,12 @@ def essvi_butterfly_conditions(theta, rho, psi) -> dict:
 
 def essvi_calendar_conditions(t1, t2) -> dict:
     """Pairwise calendar-spread conditions between ``(theta, rho, psi)`` of two slices ``t1`` (shorter) and ``t2``, as stated in Mingone 2022 Section 2 citing Hendriks and Martini 2019:
-    NECESSARY ``theta2 > theta1`` and ``psi2 > psi1 max((1 + rho1)/(1 + rho2), (1 - rho1)/(1 - rho2))``; SUFFICIENT: the necessary conditions and ``psi2 <= (psi1 / theta1) theta2``.
+    NECESSARY ``theta2 > theta1`` and ``psi2 >= psi1 max((1 + rho1)/(1 + rho2), (1 - rho1)/(1 - rho2))`` (non-strict: identical (rho, psi) with a larger theta is arbitrage-free because w increases in theta, so the boundary is allowed); SUFFICIENT: the necessary conditions and ``psi2 <= (psi1 / theta1) theta2``.
     (The paper's statement of necessity-and-sufficiency was not read in full; ``check_essvi_conditions_numerically`` compares both to the surface itself.)"""
     th1, r1, p1 = t1
     th2, r2, p2 = t2
     lower = p1 * max((1 + r1) / (1 + r2), (1 - r1) / (1 - r2))
-    nec = bool(th2 > th1 and p2 > lower)
+    nec = bool(th2 > th1 and p2 >= lower)
     suf = bool(nec and p2 <= p1 / th1 * th2)
     return {"necessary": nec, "sufficient": suf, "psi_lower": float(lower), "psi_upper": float(p1 / th1 * th2)}
 

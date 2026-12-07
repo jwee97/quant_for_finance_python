@@ -360,18 +360,25 @@ def test_q_learning_converges_towards_dynamic_programming_as_samples_grow_finite
     assert np.max(np.abs(ql["Q"][t][well] - Qdp[well])) < 0.08 * np.max(np.abs(Qdp))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (documentation): docs/options_vol_lab.md, the API LIMITATIONS and the catalogue say the RL hedger 'learns the dynamic-programming solution within a few per cent'; at the published settings the exact regret of the learned policy is ~16% of the optimum (start state), the policy agrees with DP on ~67% of states, and ~4x more samples are needed to reach ~4%")
-def test_rl_hedge_default_settings_do_not_support_the_within_a_few_percent_claim():
-    """The document, the catalogue limitation and the API text say the tabular learner 'learns the dynamic-programming solution within a few per cent'. At the published settings (8 dates, 33 nodes, 9 holdings,
-    300 rounds of 3000 samples) the learned policy's EXACT start-state value is 16% below the optimum and the learner's own start-state value estimate is 15-26% away: the claim is not supported at those settings."""
+def test_rl_hedge_documents_state_the_measured_shortfall_not_a_within_a_few_percent_claim():
+    """Round 1 found that the document, the catalogue limitation and the registry row said the tabular learner 'learns the dynamic-programming solution within a few per cent' (registry: '~5%'), while at the
+    published settings (8 dates, 33 nodes, 9 holdings, 300 rounds of 3000 samples) the learned policy's EXACT start-state value is about 16% below the optimum and the learner's own estimate is 15-26% away. The three
+    texts were corrected to the measured shortfalls; this test keeps them from drifting back and re-measures the published setting."""
+    import pathlib
+    from src.webapp import options_lab_api
+    root = pathlib.Path(__file__).resolve().parents[1]
+    texts = {"doc": (root / "docs" / "options_vol_lab.md").read_text(), "registry": "\n".join(l for l in (root / "RESEARCH_REGISTRY.md").read_text().splitlines() if l.startswith("| OV9")),
+             "limitation": "\n".join(options_lab_api.LIMITATIONS)}
+    for name, text in texts.items():
+        assert "within a few per cent" not in text and "within ~5%" not in text, name
+    assert "53% to 118%" in texts["limitation"] and "2% to 3%" in texts["limitation"] and "optimistic" in texts["limitation"]
     mdp = hedging.HedgeMDP(100.0, 100.0, 0.25, 0.2, 8, 33, 9, 0.002, 1.0, 0.0)
     dp = mdp.solve_dp()
     ql = mdp.q_learning(300, 3000, seed=2)
     j0 = int(np.argmin(np.abs(mdp.x)))
     Vq = mdp.policy_value(ql["policy"])
     rel_regret = float((dp["V"][0][j0, 0] - Vq[0][j0, 0]) / abs(dp["V"][0][j0, 0]))
-    assert 0.0 <= rel_regret + 1e-12
-    assert rel_regret < 0.05, f"relative regret of the learned policy at the start state is {rel_regret:.3f}"
+    assert 0.05 < rel_regret < 0.40, rel_regret                                   # measured 0.16: NOT 'a few per cent', which is what the corrected texts say
 
 
 def test_rl_hedge_default_api_settings_regret_is_larger_still():

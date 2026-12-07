@@ -88,10 +88,10 @@ LIMITATIONS = [
     "rBergomi prices are Monte Carlo with a standard error and the left-point time discretisation; rough Heston prices come from an explicit fractional scheme that becomes unstable at large frequencies (the Fourier integral is truncated where the characteristic function is below 1e-4, and the request is refused if it has not decayed). No published numerical benchmark was reproduced.",
     "The implied vol-of-vol of a smile is that of the lognormal stochastic-volatility model with the same skew and curvature at short maturity; for Heston data it is below xi / (2 sqrt(v0)). No VVIX-type quotes exist on the platform.",
     "The dynamic hedging study uses a flat implied-volatility model whose option prices are not arbitrage-free with each other: the mean of the hedging error is not zero when volatility moves (a model artefact); read the spread of outcomes. Gamma hedging with a long-dated option can ADD vega risk.",
-    "The tabular RL hedger works on a coarse grid of a one-asset Black-Scholes world with proportional costs; it learns the dynamic-programming solution of that toy MDP within a few per cent and is not a claim that reinforcement learning hedges real markets. Deep hedging is trained on constant-volatility paths.",
+    "The tabular RL hedger works on a coarse grid of a one-asset Black-Scholes world with proportional costs; it approaches the dynamic-programming solution of that toy MDP only with many samples (measured over three seeds: the learned policy's start-state value falls short of the optimum by 53% to 118% at the default 200 rounds x 2000 samples, by 17% to 21% at 250 x 3000 and by 2% to 3% at 250 x 24000, and its own value estimate is optimistic) and is not a claim that reinforcement learning hedges real markets. Deep hedging is trained on constant-volatility paths.",
     "Martingale optimal transport bounds depend on the two marginals only through their discretisation on the grid (the bounds move with the grid; refinement is reported); the marginals here are Black-Scholes laws, not market-implied ones, unless supplied.",
     "Joint scenario distributions are HYPOTHETICAL unless the request states where the parameters were estimated; a scenario loss is not a forecast.",
-    "P&L attribution uses Black-Scholes Greeks of each leg at its own implied volatility and a Taylor expansion over ONE step: the unexplained residual (charm, third order, model error) is reported, never forced to zero.",
+    "P&L attribution uses Black-Scholes Greeks of each leg at its own implied volatility and a Taylor expansion over ONE step: the unexplained residual (spot-rate cross term, charm, third order, model error) is reported, never forced to zero.",
     "Pricing model disagreement on a simulated chain measures how much a product depends on the model family; the calibrated models are fitted to another model there.",
     "eSSVI interpolation between slices is linear in total variance at fixed k: no theorem is claimed for it (the diagnostics check it on a grid). Arbitrage checks are on the grid supplied, not for every k.",
     "The existing penalty-based SVI fit (surface.fit_svi_slice) can return a slice that still admits butterfly arbitrage (shown for the Gatheral-Jacquier example), and surface.ssvi_arbitrage_free checks only the lower half of the calendar theorem; both are left unchanged for backward compatibility and the new functions should be used for diagnostics.",
@@ -152,12 +152,42 @@ class OptionsLabApi:
                     raise ApiError(f"that request would take about {seconds:.0f} s (limit {JOB_SECONDS:.0f} s): reduce paths, steps, bootstraps, expiries or days")
                 if seconds <= SYNC_SECONDS:
                     return run(body)
+                self._validate_before_job(name, body, run, est)
                 return self.app.submit_task(f"options lab: {name} (~{seconds:.0f} s)", lambda progress: run(body))
             except ApiError:
                 raise
             except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, FloatingPointError, ImportError) as error:
                 raise ApiError(str(error)) from None
         return route
+
+    # Size settings replaced by their smallest valid values for the submission-time check of a request that will run as a job (route -> kind -> settings).
+    SHRINK = {"surface": {"svi": {"n_starts": 1, "n_points": 9}, "essvi": {"n_pairs": 200}}, "rough": {"rbergomi": {"n_steps": 10, "n_paths": 1000}, "rough_heston": {"n_steps": 20, "n_u": 40}},
+              "volstrat": {"signals": {"market_days": 120}, "dispersion": {"n_worlds": 2, "n_days": 300}, "heston_swaps": {"n_paths": 0}, "crossasset": {"n_boot": 0, "n_obs": 300}},
+              "hedging": {"dynamic": {"n_paths": 200, "steps": 2}, "costs": {"n_paths": 500, "steps": 2}, "rl": {"n_dates": 3, "n_nodes": 15, "n_rounds": 20, "batch": 500}, "deep": {"iterations": 10, "batch": 256, "steps": 5}},
+              "modelrisk": {"stability": {"n_boot": 0, "n_starts": 0}}}
+    DEFAULT_KIND = {"surface": "svi", "rough": "rbergomi", "volstrat": "heston_swaps", "hedging": "dynamic", "modelrisk": "stability"}
+
+    def _validate_before_job(self, name: str, body: dict, run, est) -> None:
+        """A request long enough to run as a background job must not discover an invalid setting minutes later inside the job: the same request is run once with every SIZE setting at its smallest valid
+        value (when that is quick) so that every other setting goes through the real validation, and an ``ApiError`` from it is a 400 at submission. Anything that is not an ``ApiError`` (an engine failing
+        on a tiny size, say) is ignored here: the job reports it."""
+        kind = body.get("kind", self.DEFAULT_KIND.get(name))
+        shrink = self.SHRINK.get(name, {}).get(kind) if isinstance(kind, str) else None
+        if shrink is None:
+            return
+        small = {**body, **shrink}
+        if name == "surface" and kind == "essvi" and isinstance(body.get("expiries"), list) and len(body["expiries"]) > 2:
+            small["expiries"] = body["expiries"][:2]
+        if name == "volstrat" and kind == "signals" and isinstance(body.get("backtest"), bool):
+            small["backtest"] = False
+        try:
+            if est(small) > SYNC_SECONDS:
+                return
+            run(small)
+        except ApiError:
+            raise
+        except Exception:                                                         # noqa: BLE001
+            return
 
     @staticmethod
     def _env(kind: str, data: dict, source: str, warnings=None, notes=None) -> dict:
@@ -184,8 +214,8 @@ class OptionsLabApi:
             exp = _vec(body, "expiries", 2, CAPS["expiries"], positive=True, default=[0.1, 0.25, 0.5, 1.0])
             if sorted(exp) != exp or len(set(exp)) != len(exp):
                 raise ApiError("expiries must be increasing")
-            _num(body, "n_pairs", 1500, 200, 5000, integer=True)
-            return 3.0 + 2.5 * len(exp)
+            pairs = _num(body, "n_pairs", 1500, 200, 5000, integer=True)
+            return 0.5 + 0.2 * len(exp) + 3e-4 * pairs                    # measured 0.6 s (2 expiries) to 2.5 s (8 expiries, 5000 pairs); the estimate is about 1.5 times the measurement
         if kind == "localvol":
             return 0.3 + 4e-6 * _num(body, "n_space", 701, 101, CAPS["pde_space"], integer=True) * _num(body, "n_time", 200, 20, CAPS["pde_time"], integer=True)
         return 0.5
@@ -438,8 +468,30 @@ class OptionsLabApi:
         if kind == "heston_swaps":
             return 0.3 + 4e-4 * _num(body, "n_paths", 0, 0, CAPS["mc_swap"], integer=True) / 100.0
         if kind == "crossasset":
-            return 0.5 + 0.02 * _num(body, "n_boot", 0, 0, 300, integer=True)
+            return self._est_crossasset(body)
         return 0.5
+
+    def _est_crossasset(self, body: dict) -> float:
+        """The cost is the bootstrap: each of ``n_boot`` replications re-simulates the VAR(p) recursion through the whole sample in Python and refits it, so it grows with the sample length and with
+        ``p`` (measured per replication on a quiet core: 0.7 ms + n (4.4 + 1.4 p) us; the estimate uses 4.5 + 2.2 p, about 20% above the measurements at n = 5000). All the settings are validated here, before a job is submitted."""
+        src = _choice(body, "source", ("platform", "simulated"), "platform")
+        W = _num(body, "window", 21, 5, 63, integer=True)
+        p = _num(body, "p", 1, 1, 5, integer=True)
+        _num(body, "H", 10, 2, 30, integer=True)
+        _num(body, "max_lag", 10, 2, 30, integer=True)
+        n_boot = _num(body, "n_boot", 0, 0, 300, integer=True)
+        if src == "simulated":
+            n = _num(body, "n_obs", 1500, 300, 5000, integer=True) - W
+        else:
+            tk = body.get("tickers")
+            if tk is not None and (not isinstance(tk, list) or not 2 <= len(tk) <= CAPS["assets"]):
+                raise ApiError(f"tickers must be 2 to {CAPS['assets']} different names")
+            try:
+                n = len(self.app.builder.default_bundle().prices) - 1 - W
+            except Exception:
+                n = 2500
+        n = max(n, 0)
+        return 0.5 + n_boot * (0.7e-3 + n * (4.5 + 2.2 * p) * 1e-6)
 
     def _run_volstrat(self, body: dict) -> dict:
         _only(body, self.VOL_KEYS, "/api/optionslab/volstrat")
@@ -725,7 +777,7 @@ class OptionsLabApi:
             return 1.0 + self.SEC[model] * (_num(body, "n_boot", 12, 0, CAPS["boot"], integer=True) + _num(body, "n_starts", 0, 0, CAPS["starts"], integer=True) + 3)
         if kind == "disagreement":
             self._disagreement_args(body)
-            return 14.0 + 3e-4 * _num(body, "paths", 10000, 2000, 20000, integer=True) + 3.0 * _num(body, "market_days", 6, 3, 12, integer=True) / 6
+            return 14.0 + 3e-4 * _num(body, "paths", 10000, 5000, 20000, integer=True) + 3.0 * _num(body, "market_days", 6, 3, 12, integer=True) / 6
         if kind == "mot":
             n = _num(body, "n", 41, 11, CAPS["mot_n"], integer=True)
             return 0.1 + 4e-3 * (n / 41.0) ** 4
@@ -768,7 +820,7 @@ class OptionsLabApi:
             kw = {"barrier_kind": _choice(body, "barrier_kind", ("down-out", "up-out", "down-in", "up-in"), "down-out")}
             if "barrier_pct" in body:
                 kw["barrier_pct"] = _num(body, "barrier_pct", 90.0, 10.0, 400.0)
-        return models, product, days, kw, _num(body, "dte", 90.0, 14.0, 365.0), _num(body, "strike_pct", 100.0, 50.0, 200.0), _num(body, "paths", 10000, 2000, 20000, integer=True)
+        return models, product, days, kw, _num(body, "dte", 90.0, 14.0, 365.0), _num(body, "strike_pct", 100.0, 50.0, 200.0), _num(body, "paths", 10000, 5000, 20000, integer=True)
 
     def _disagreement(self, body, seed):
         models, product, days, kw, dte, strike_pct, paths = self._disagreement_args(body)
@@ -831,7 +883,7 @@ class OptionsLabApi:
         return self._env("optionslab_modelrisk", data, "simulated", ["marginals are Black-Scholes laws discretised on a grid (convex-order-preserving); bounds move with the grid"])
 
     def _attribution(self, body, seed):
-        if body.get("simulate", False) is True:
+        if _bool(body, "simulate", False):
             legs = _legs(body, "legs", [{"K": 100.0, "T": 0.25, "qty": -1.0, "call": True}])
             steps = _num(body, "steps", 21, 2, 126, integer=True)
             S0, sg0, r, q = _num(body, "S", 100.0, 1.0, 1e5), _num(body, "sigma", 0.2, 0.03, 2.0), _num(body, "r", 0.02, -0.05, 0.3), _num(body, "q", 0.0, 0.0, 0.3)
@@ -863,7 +915,7 @@ class OptionsLabApi:
             return _num({name: v}, name, None, 0.005, 5.0)
         a = modelrisk.pnl_attribution(legs, _num(body, "S0", 100.0, 1.0, 1e5), _num(body, "S1", 101.0, 1.0, 1e5), _num(body, "r0", 0.02, -0.05, 0.3), _num(body, "r1", 0.02, -0.05, 0.3), _num(body, "q", 0.0, 0.0, 0.3),
                                      _num(body, "dt_days", 1.0, 0.0, 120.0), vol_arg(body.get("sigma0", 0.2), "sigma0"), vol_arg(body.get("sigma1_", 0.21), "sigma1_"), _num(body, "shares", 0.0, -1e7, 1e7), _num(body, "costs", 0.0, 0.0, 1e7))
-        return self._env("optionslab_modelrisk", {"view": "attribution", "result": a, "description": "one-step attribution of the book and inputs you typed", "reading": "The unexplained residual is what the second-order Taylor terms do not capture (charm, third order, model error)."},
+        return self._env("optionslab_modelrisk", {"view": "attribution", "result": a, "description": "one-step attribution of the book and inputs you typed", "reading": "The unexplained residual is what the second-order Taylor terms do not capture (the spot-rate cross term, charm, third order, model error)."},
                          "user_file", [])
 
     # ============================================================================================================== validation
