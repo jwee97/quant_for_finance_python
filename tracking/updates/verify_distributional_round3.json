@@ -1,0 +1,99 @@
+[
+ {
+  "section": "S10",
+  "match": "^Adaptive conformal prediction\\.",
+  "status": "Verified",
+  "files": [
+   "docs/distributional_forecasting.md",
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_netportfolio.py",
+   "tests/test_ml_calibration_scores.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_round3.py",
+   "tests/test_verify_distributional_round3_api_ui.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -p no:cacheprovider -o addopts='' on the merged tip 024395e (see the report for the final count; the round-3 files alone: tests/test_verify_distributional_round3.py + test_verify_distributional_round3_api_ui.py + test_distributional_netportfolio.py + test_verify_distributional_round2.py + test_distributional_conformal.py + test_distributional_existing.py all pass, 1 strict xfail = the old level-grid claim); tests/test_verify_distributional_round3.py: (1) ml.calibration.adaptive_conformal at delay 1 is bit-identical to the ORIGINAL recursion loaded from git 4123a1c (levels, lower, upper; whole-series average_miscoverage / bound / n when the original never leaves (0, 1)) for 9 forecast-gap patterns (none, every other row, every 5th, random 20%, random 50%, a 200-row block, a leading gap, pairs, isolated early gaps) x 3 seeds, compared up to the first row where the original's alpha_t leaves (0, 1) (the documented, intended difference: point interval vs empty set), plus a pattern with non-finite outcomes; (2) the previously failing gap cases (y = pred = 0 with every 5th / every other / 20% random forecasts missing) now satisfy the stated bound and report n_empty > 0 (the strict xfail was removed by the fixer and passes); (3) the delay-d bound ((max(a1, 1 - a1) + (d + 1) gamma) / gamma + d) / T holds WITH gaps: 6 gap patterns x delay {1, 2, 5, 10} x gamma {0.005, 0.05} x 4 adversarial sequences (perfect forecast, always-outlier growth, iid, alternating scales), 192 runs, no violation (I also re-derived it: with gaps at most `lag` errors are pending at any processed row, so the telescoping argument is unchanged); (4) point-in-time with gaps and delay 4: rewriting every outcome younger than the delay at t0 leaves interval and alpha_t at t0 unchanged. Round-2 results (delay > 1 point-in-time in both implementations, empty set / whole line vs Gibbs-Candes Prop. 4.1 read on ar5iv, bound tightness 0.957 of the delay-d bound, delay-1 identical to the pre-fix recursion for online_conformal too) re-run on the merged tip and pass.",
+  "limitations": "ACI is a long-run-average guarantee, not conditional coverage. The delay-d bound is the fixer's own extension (sound by my telescoping re-derivation and tight to 0.957 on adversarial sequences, not a published result). The 'scores' of adaptive_conformal exclude the empty and whole-line rows (counted in n_empty / n_whole_line).",
+  "references": "RESEARCH_REGISTRY.md DF7, DF8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Evaluate with CRPS, pinball loss",
+  "status": "Verified",
+  "files": [
+   "docs/distributional_forecasting.md",
+   "reports/distributional_studies.json",
+   "scripts/run_distributional_studies.py",
+   "src/distributional/evidence.py",
+   "src/distributional/netportfolio.py",
+   "src/distributional/report.py",
+   "src/distributional/scoring.py",
+   "src/forecast/scoring.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_netportfolio.py",
+   "tests/test_distributional_pipeline.py",
+   "tests/test_distributional_scoring.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_round3.py",
+   "tests/test_verify_distributional_round3_api_ui.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_*.py tests/test_webapp_distributional_browser.py -q -p no:cacheprovider -o addopts='' on the merged tip 024395e (see the report for the final count; the round-3 files alone: tests/test_verify_distributional_round3.py + test_verify_distributional_round3_api_ui.py + test_distributional_netportfolio.py + test_verify_distributional_round2.py + test_distributional_conformal.py + test_distributional_existing.py all pass, 1 strict xfail = the old level-grid claim); S10.0.17 part (b), net-of-cost portfolio evaluation (src/distributional/netportfolio.py, POST /api/distribution/portfolio kind='net', Portfolio decisions tab, docs section 15, study net_portfolio), tests/test_verify_distributional_round3.py + round3_api_ui.py: WIRING - run_backtest equals my hand-written simulator of the backtest (decision stamped at the close of row p, executed at the close of p + 1 with signal_lag = 1, earns the return of p + 2, gross-weight drift between decisions, cost = bps x sum |traded notional|, entry pays the whole book) to 1e-14 on 5 rebalances x 4 assets, turnover equal to 1e-12; a decision never earns the return of its own day or the next one; POINT IN TIME - my own rewrite-the-future audit (returns after the cut replaced with 10x noise at a decision date, mid-interval and a later date) leaves the weights of EVERY candidate (4 baselines + 9 books) and every asset's predictive margins bit-identical at all decisions <= cut, and a planted decision that reads 3 days past its date IS detected by the same comparison; CAPS - every candidate's decision rows are long-only, sum to 1 and <= the 0.5 cap (also the _cap water-filling equals an independent proportional water-filling on 300 random cases, infeasible caps refused); GAUSSIAN-COPULA CVaR - the cvar rule's weights equal the brute-force optimum (0.01 simplex grid, fractional Rockafellar-Uryasev CVaR) on the scenarios regenerated from the same margins, trailing correlation and seed, and the scenarios keep the rank correlation (6/pi) asin(rho/2); the mean-variance rule equals an independent SLSQP on the margins' simple-return moments (lognormal closed form matched to 5e-3); HOLM - the family of the study is 36 (15 against equal weight + 4 cvar-vs-mv + 9 model-vs-constant + 4 mv-vs-mv_sample + 4 cvar-vs-cvar_hist), a small run gives 27 = 12 + 3 + 6 + 3 + 3 and an API run 18 = 9 + 2 + 3 + 2 + 2 as predicted, and the library's Holm equals my own step-down on every raw p to 1e-12; PAIRED SHARPE TEST - the stationary bootstrap without studentisation (as the docs say, an approximation of Ledoit-Wolf 2008 / DF22) has size 7.5% at nominal 5% on 120 replications of equal-Sharpe, correlated, t(5) streams (se 2 points), within the 0-12% bound I set; API - every new key (kind 'net': tickers, horizon, models, rules, min_train, refit_every, cost_bps, max_weight, rows, n_scenarios, risk_aversion, seed) x 24 weird values (> 300 calls) gives an ApiError or a valid answer, nothing computed, worst call < 5 s; infeasible caps, duplicate / unknown / injected tickers, non-integer horizon, bool/str numbers are 400s; an estimate above 240 s is refused in < 2 s without a job, a mid-size request is routed as a job; a real run (cvar, mv, invvol x constant_normal, dboost_normal) returns JSON with no NaN/Infinity labelled source platform / data_kind historical; UI - the net option runs in the browser at a 375 px viewport (job path), draws the books and contrasts tables with the multiple-testing line and 'HISTORICAL', no horizontal page scroll (scrollWidth - clientWidth <= 1) and no console or page errors. REPRODUCTION - I re-ran the study (the exact arguments of scripts/run_distributional_studies.py net_portfolio, seed 0) in 569 s with streams kept: 1161 numbers compared with the committed reports/distributional_studies.json, 967 equal to 1e-9 relative, 194 differ by more, 56 by more than 1e-6 and 2 by more than 1e-4 (maximum 1.03e-4 relative; the differences above 1e-5 are all in the mean-variance book on the Bayesian-linear forecasts, an optimiser-tolerance effect: net Sharpe 0.654 either way; the others are 1e-9 to 1e-6 solver noise, e.g. mv_sample); every headline number equals the committed one: equal weight net Sharpe 0.831, best distribution book cvar:bayes_linear 1.047 (net return 7.26%, volatility 6.93%, turnover 2.74), best no-forecaster book cvar_hist 0.941, 10 of 12 distribution books above equal weight, 36 tests, one Holm-significant (cvar:bayes_linear vs cvar:constant_normal, Holm p 0.036), smallest Holm p against equal weight 1.0, e-BH 0 and HAC-BH 0 rejections, reality check p 0.56, deflated Sharpe probability 0.157. INDEPENDENT INFERENCE - from the rerun streams my own stationary bootstrap (4000 draws, mean block 21) reproduces the Sharpe differences exactly (0.1686, 0.2161, 0.3932, -0.3341), equal-weight / best / baseline Sharpe ratios to 4 decimals, the 90% intervals to 0.02, raw p 0.00075 / 0.0023 / 0.0025 (the published 0.001 / 0.003 / 0.006 are floored by their 1000 draws), and the Holm family still has exactly one survivor. HONESTY - docs section 15 states HISTORICAL, one path, not prospective, not a claim of alpha, 'mostly negative', 'no difference to equal weight is significant', that the one surviving contrast is one of 36 and goes the other way under another rule, and the confounds (expanding-window mean, author-chosen configuration after seeing section 12); none of the banned phrases (outperforms, generates alpha, profitable, proves) occurs. Rows 4 (scores, calibration, PIT, audit with two cuts, level-grid CRPS) verified in rounds 1 and 2.",
+  "limitations": "One historical path of ten ETFs, 199 decisions, one configuration chosen by the author after seeing the earlier walk-forward (disclosed): prediction evidence only, no claim of alpha, not prospective. The study is reproducible to within 1e-4 relative, not bit for bit (the mean-variance book on the Bayesian-linear forecasts varies in the 5th digit between runs: optimiser tolerance). The unstudentised paired Sharpe bootstrap has size about 7.5% at nominal 5% in my check (120 replications), so the Holm-adjusted p-values are approximate, and its p-values are floored at 1 / (draws). The decision executes at the close of the day after the decision date and earns from the day after that (one extra day of lag; conservative). Gaussian copula without tail dependence; linear costs; no turnover penalty in the optimiser. Part of the Sharpe edge over a 'sample moments' book is the estimation window of the mean (stated in the docs).",
+  "references": "RESEARCH_REGISTRY.md DF1, DF2, DF3, DF14, DF15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ }
+]
