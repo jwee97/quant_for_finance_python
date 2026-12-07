@@ -135,7 +135,7 @@ def marginal_sharpe(existing: pd.DataFrame, new: pd.Series, hac_lags: int = 0) -
 
     ``alpha`` and ``sigma_eps`` come from the OLS regression of ``new`` on ``existing`` (with intercept); ``gain = (alpha / sigma_eps)^2`` is EXACTLY ``SR2(existing + new) - SR2(existing)`` for the in-sample
     best combinations (identity checked in the tests, with the ddof=1 residual variance ``RSS/(T-1)``). ``t`` is the intercept's t-statistic (HAC with ``hac_lags`` lags if positive); under normal iid
-    returns ``F = t^2`` is the Gibbons-Ross-Shanken statistic for one test asset. ``standalone`` is the new stream's own squared Sharpe ratio, ``explained`` the share of it already spanned by the existing set."""
+    returns ``F = t^2`` is the Gibbons-Ross-Shanken statistic for one test asset. ``standalone_sr2`` is the new stream's own squared Sharpe ratio and ``mean_explained_by_existing`` the share of its mean return that its exposures to the existing streams (``beta' mean``) account for; the rest is alpha."""
     both = pd.concat([existing, new.rename("__new__")], axis=1).dropna()
     X, y = both[list(existing.columns)].to_numpy(), both["__new__"].to_numpy()
     T = len(y)
@@ -161,7 +161,7 @@ def marginal_sharpe(existing: pd.DataFrame, new: pd.Series, hac_lags: int = 0) -
     t = alpha / float(np.sqrt(cov[0, 0]))
     sr2_new = float(y.mean() ** 2 / y.var(ddof=1))
     return {"alpha_per_period": alpha, "sigma_eps": float(np.sqrt(sig2)), "gain_sr2": float(gain), "t": float(t), "p": float(2 * stats.t.sf(abs(t), T - k)), "standalone_sr2": sr2_new,
-            "explained_share": float(1 - gain / sr2_new) if sr2_new > 0 else float("nan"), "betas": dict(zip(existing.columns, map(float, beta[1:]))), "sr2_existing": max_sharpe_sq(both[list(existing.columns)]),
+            "mean_explained_by_existing": float((X.mean(axis=0) @ beta[1:]) / y.mean()) if y.mean() != 0 else float("nan"), "betas": dict(zip(existing.columns, map(float, beta[1:]))), "sr2_existing": max_sharpe_sq(both[list(existing.columns)]),
             "sr2_with_new": max_sharpe_sq(both), "n": int(T)}
 
 
