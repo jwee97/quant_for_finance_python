@@ -1,0 +1,66 @@
+bringing up nodes...
+bringing up nodes...
+
+.........................................................F.............. [ 88%]
+.........                                                                [100%]
+=================================== FAILURES ===================================
+_ test_a_network_trained_in_the_page_shows_its_epochs_live_and_is_kept_in_the_training_history _
+[gw0] linux -- Python 3.11.18 /usr/local/bin/python
+
+browser = <Browser type=<BrowserType name=chromium executable_path=/opt/pw-browsers/chromium-1255/chrome-linux64/chrome> version=153.0.8010.12>
+live_research = <src.webapp.server.Running object at 0x7ff6c3698a50>
+
+    def test_a_network_trained_in_the_page_shows_its_epochs_live_and_is_kept_in_the_training_history(browser, live_research):  # noqa: F811
+        page = _open(browser, live_research)
+        try:
+            body = {"dataset": {"feature_groups": ["price", "volatility"]}, "split": {"min_train_days": 400, "refit_every": 250}, "signal": {"n": 2}, "name": "live panel",
+                    "model": {"kind": "lstm", "params": {"epochs": 6, "max_rows": 1500, "hidden": 8, "batch_size": 128, "lookback": 8, "patience": 3}}}
+            job = page.evaluate("async (body) => (await QL.api('/api/ml/train', body)).job", body)
+            seen = {"live": False, "message": "", "epoch_message": ""}
+            for _ in range(900):                                                                 # a job's own view, as the page polls it
+                view = page.evaluate("async (id) => await QL.api('/api/job/' + id)", job)
+                if view.get("live") and view["live"].get("run") and view["live"]["run"].get("current"):
+                    seen["live"], seen["message"] = True, view["message"]
+                    cur = view["live"]["run"]["current"]
+                    assert cur["epoch"] >= 1 and cur["train"] is not None and view["live"]["run"]["context"]["model"] == "lstm"
+                    if "epoch" in view["message"] and "train" in view["message"]:                      # between two fits the message is the walk-forward's "fold 1 of 3"
+                        seen["epoch_message"] = view["message"]
+                if view["status"] in ("done", "error"):
+                    break
+                page.wait_for_timeout(200)
+>           assert view["status"] == "done", view.get("error")
+E           AssertionError: None
+E           assert 'running' == 'done'
+E             
+E             - done
+E             + running
+
+tests/test_webapp_research_browser.py:576: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-12-07 22:49:26 | INFO    | src.backtest.engine          | live panel                   obs=1280 net CAGR=+8.49% vol=6.81% Sharpe=+1.19 turnover=1.5x/yr costs=10bp/yr
+2026-12-07 22:49:26 | INFO    | src.backtest.engine          | live panel_in_sample         obs=1280 net CAGR=+6.66% vol=6.44% Sharpe=+1.00 turnover=1.5x/yr costs=11bp/yr
+------------------------------ Captured log call -------------------------------
+INFO     src.backtest.engine:engine.py:243 live panel                   obs=1280 net CAGR=+8.49% vol=6.81% Sharpe=+1.19 turnover=1.5x/yr costs=10bp/yr
+INFO     src.backtest.engine:engine.py:243 live panel_in_sample         obs=1280 net CAGR=+6.66% vol=6.44% Sharpe=+1.00 turnover=1.5x/yr costs=11bp/yr
+=============================== warnings summary ===============================
+tests/test_webapp_options_lab_browser.py::test_volatility_strategy_views_run_and_historical_prices_are_labelled
+tests/test_webapp_options_lab_browser.py::test_the_card_fits_a_phone_in_both_themes
+tests/test_webapp_options_lab_browser.py::test_the_card_fits_a_phone_in_both_themes
+  /home/user/quant_for_finance_python/src/derivatives/volstrat.py:75: IntegrationWarning: The algorithm does not converge.  Roundoff error is detected
+    in the extrapolation table.  It is assumed that the requested tolerance
+    cannot be achieved, and that the returned result (if full_output = 1) is 
+    the best which can be obtained.
+    val = integrate.quad(f, 0.0, 1.0, limit=400, epsabs=1e-14, epsrel=1e-12)[0] + integrate.quad(f, 1.0, np.inf, limit=400, epsabs=1e-14, epsrel=1e-12)[0]
+
+tests/test_webapp_portfolio_allocation_browser.py::test_an_impossible_limit_is_reported_and_not_relaxed
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_nanfunctions_impl.py:1997: RuntimeWarning: Degrees of freedom <= 0 for slice.
+    var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+
+tests/test_webapp_research_integration_browser.py: 368 warnings
+  /home/user/quant_for_finance_python/src/fundamentals/pit.py:283: PerformanceWarning: DataFrame is highly fragmented.  This is usually the result of calling `frame.insert` many times, which has poor performance.  Consider joining all columns at once using pd.concat(axis=1) instead. To get a de-fragmented frame, use `newframe = frame.copy()`
+    table[name] = series.reindex(table.index).to_numpy(float)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_webapp_research_browser.py::test_a_network_trained_in_the_page_shows_its_epochs_live_and_is_kept_in_the_training_history
+1 failed, 80 passed, 372 warnings in 484.39s (0:08:04)
