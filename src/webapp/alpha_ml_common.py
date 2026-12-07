@@ -30,7 +30,7 @@ SYNC_SECONDS, JOB_SECONDS = 6.0, 300.0
 SOURCE_TEXT = {"simulated": "SIMULATED: a seeded synthetic world with a known truth (assumptions stated); not a market",
                "platform": "HISTORICAL: the platform's bundled daily prices, train and validation segments only (the protected test and forward segments are not read)",
                "user_file": "Numbers typed into the request"}
-TEXT_RE = re.compile(r"[A-Za-z0-9_ ,.;:+\-/@]*\Z")
+TEXT_RE = re.compile(r"[A-Za-z0-9_ ,.;:+\-/@|]*\Z")
 
 
 @dataclass
@@ -111,7 +111,7 @@ def check_value(f: Fld, raw):
         if not isinstance(raw, str):
             raise ApiError(f"{k} must be text")
         if len(raw) > (f.hi or 200) or not TEXT_RE.match(raw):
-            raise ApiError(f"{k} must be at most {int(f.hi or 200)} characters of letters, digits and , . ; : + - / _ @")
+            raise ApiError(f"{k} must be at most {int(f.hi or 200)} characters of letters, digits and , . ; : + - / _ @ |")
         return raw
     if f.type == "nums":
         if not isinstance(raw, list) or not f.n_min <= len(raw) <= f.n_max:

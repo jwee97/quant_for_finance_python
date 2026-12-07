@@ -86,7 +86,7 @@ FILES.update({"systemic.js": JS})
 
 FILES.update({"options_lab.js": JS})
 
-# slot:alpha_ml
+FILES.update({"alpha_ml.js": JS})
 
 MAX_BODY = 200_000
 MAX_QUERY_FIELDS = 40

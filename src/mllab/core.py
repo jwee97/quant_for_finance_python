@@ -32,7 +32,7 @@ from ..alphalab.signal_eval import hac_mean
 from ..ml.splitters import walk_forward_splits
 
 MODEL_NAMES = ("naive", "ridge", "lasso", "enet", "tree", "forest", "gbm", "mlp", "rff")
-MAX_ROWS = 60_000
+MAX_ROWS = 150_000
 
 
 @dataclass

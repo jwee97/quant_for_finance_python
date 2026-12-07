@@ -113,7 +113,8 @@ def ensemble_diversity(preds: dict, y: pd.Series, weights=None) -> dict:
     C = np.corrcoef(E, rowvar=False)
     mean_corr = float((C.sum() - K) / (K * (K - 1)))
     avg_member = float((member @ w).mean())
-    return {"ensemble_mse": lhs, "mean_member_mse": avg_member, "ambiguity": float((amb @ w).mean()), "identity_gap": float(abs(lhs - rhs)), "mean_error_correlation": mean_corr,
+    Fc = np.corrcoef(F, rowvar=False)
+    return {"mean_forecast_correlation": float((Fc.sum() - K) / (K * (K - 1))), "ensemble_mse": lhs, "mean_member_mse": avg_member, "ambiguity": float((amb @ w).mean()), "identity_gap": float(abs(lhs - rhs)), "mean_error_correlation": mean_corr,
             "variance_reduction": float(avg_member / lhs) if lhs > 0 else float("nan"), "member_mse": {k: float(m) for k, m in zip(P.columns, member.mean(axis=0))}, "n": int(len(P)),
             "ic_ensemble": float(cm.daily_ic(pd.Series(fbar, index=P.index), yy).mean()), "ic_members": {k: float(cm.daily_ic(P[k], yy).mean()) for k in P.columns}}
 

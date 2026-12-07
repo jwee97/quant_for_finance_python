@@ -176,11 +176,11 @@ def simulate_two_markets(similarity: float = 0.8, n_assets_each: int = 20, n_day
             "coef_correlation": float(bA @ bB), "truth": "SYNTHETIC two-market world: the coefficient vectors of the two markets have the stated correlation"}
 
 
-def cross_market(world: dict, source_end_frac: float = 0.5, eval_start_frac: float = 0.6, horizon: int = 1, alpha: float = 10.0, representation: str = "model") -> dict:
+def cross_market(world: dict, source_end_frac: float = 0.5, eval_start_frac: float = 0.6, horizon: int = 1, alpha: float = 10.0, representation: str = "model", target_history_frac: float | None = None) -> dict:
     """The platform's transfer protocol on a two-market world: the source model is fitted on the source assets up to the cutoff, scored on the target assets after ``eval_start``; a from-scratch model trains on the
-    target's own history before the evaluation. ``lag`` is 0 here (the label starts at the decision date's close)."""
+    target's own history before the evaluation (all of it, or only the first ``target_history_frac`` of the dates: a SHORT target history is the case transfer is for). ``lag`` is 0 here (the label starts at the decision date's close)."""
     d = world["dates"]
-    return tr.run(world["X"], world["y"], d, world["source_assets"], world["target_assets"], source_end=d[int(source_end_frac * len(d))], eval_start=d[int(eval_start_frac * len(d))], target_history_end=None,
+    return tr.run(world["X"], world["y"], d, world["source_assets"], world["target_assets"], source_end=d[int(source_end_frac * len(d))], eval_start=d[int(eval_start_frac * len(d))], target_history_end=None if target_history_frac is None else d[int(target_history_frac * len(d))],
                   lag=0, horizon=horizon, representation=representation, alpha=alpha, min_assets=4)
 
 
