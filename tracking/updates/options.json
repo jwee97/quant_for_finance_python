@@ -1,0 +1,1056 @@
+[
+ {
+  "section": "S16",
+  "match": "^Arbitrage-constrained SVI",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/arbfree.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_arbfree.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "arbfree.fit_svi_arbfree: hard g >= 0 (grid + cutting planes verified on a 4x denser grid), Lee wing cap, optional calendar floor; Gatheral-Jacquier Example 3.1 smile has min g -0.033 at k 0.88, the existing penalty fit leaves min g -0.014, the constrained fit reaches min g >= 0 with rmse 0.63 vol points (reports/options_studies.json: svi); 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Constraints are met on a grid, not for every k; SLSQP from a few starts (no global-optimality claim); the existing fit_svi_slice is left unchanged.",
+  "references": "RESEARCH_REGISTRY.md OV1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^SSVI",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/arbfree.py",
+   "src/derivatives/surface.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_arbfree.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "existing SSVI (surface.py) reused; arbfree.ssvi_calendar_theorem implements Gatheral-Jacquier Theorem 4.1 (iff) and is tested against brute force over 120 random power-law surfaces; a surface passing surface.ssvi_arbitrage_free but calendar-arbitrageable is found and tested; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "surface.ssvi_arbitrage_free omits the upper bound of Theorem 4.1 (left unchanged for compatibility); fit_ssvi not re-tested for optimality.",
+  "references": "RESEARCH_REGISTRY.md OV1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^eSSVI",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/arbfree.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_arbfree.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "arbfree.essvi_*; the stated pairwise calendar conditions compared with brute force on 4000 random pairs: 0 of 152 sufficient pairs arbitrageable, 0 of 3156 necessary-violating pairs arbitrage-free; fit_essvi recovers a simulated SSVI world; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "The Hendriks-Martini conditions were read as restated in Mingone 2022, not in the original; interpolation between slices has no theorem; Mingone's global parametrisation not implemented.",
+  "references": "RESEARCH_REGISTRY.md OV2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Calendar and butterfly",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/arbfree.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_arbfree.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "arbfree.diagnose_surface: g(k), calendar w(k,T2)-w(k,T1), price-space monotonicity/convexity/maturity monotonicity with worst value and location; flags the Vogt smile and a crossing surface, passes SSVI surfaces satisfying the conditions; positive control in the validation suite; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Grid-only checks; zero rates and dividends (forward-normalised).",
+  "references": "RESEARCH_REGISTRY.md OV1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Local volatility",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/arbfree.py",
+   "src/derivatives/surface.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_arbfree.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "surface.local_volatility reused; arbfree.dupire_forward_pde reprices an SSVI surface to 3.1e-5 (1201x400 grid; 6.7e-5, 2.5e-4 on coarser grids) and a flat vol exactly to 1e-4; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Finite differences of the surface for the Dupire denominator; NaN where butterfly arbitrage; no real-market local-vol calibration (no data). SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Stochastic volatility",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/pricing_validation.py",
+   "src/derivatives/levy.py",
+   "src/derivatives/pricing.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_modelrisk.py",
+   "tests/test_options_roughvol.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "Heston (existing) checked: Fourier vs QE Monte Carlo within 4 s.e., vol-of-vol->0 and rho=0 limit equals Black-Scholes at the integrated variance, put-call parity, no-arbitrage of prices, closed-form Heston swaps; pricing_validation.run_validation 26 of 26; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Existing Heston implementation only verified by the new checks; no calibration to real quotes; Bates/other SV not added. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Rough Bergomi",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/roughvol.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_roughvol.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "roughvol.RoughBergomi: exact Cholesky simulation, covariance vs quadrature (1e-7), E V_t = xi_0, eta->0 equals Black-Scholes, H=1/2 equals an independent Euler simulation, ATM skew log-log slope -0.354 for H 0.1 (theory -0.4), 0.012 for H 0.5; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Monte Carlo with a left-point stock discretisation (bias not quantified); n_steps <= 200; no published number reproduced; no calibration to market data. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Rough Heston",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/roughvol.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_roughvol.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "roughvol.RoughHeston: Adams scheme; alpha=1 equals Heston cf (second-order convergence), martingale, Mittag-Leffler mean variance vs Riccati derivative (independent), nu->0 limit, skew ratio 2.21 vs 1.30 for H 0.1 vs 0.5; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Explicit scheme unstable at high frequencies (refused unless the characteristic function has decayed); formulas of El Euch-Rosenbaum not read; no calibration; no published number. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Forward variance",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/roughvol.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_roughvol.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "model_free_total_variance (Heston closed form to 2e-4, Merton to 2e-3) and forward_variance_curve (recovers Heston forward variance, flags and repairs a falling total variance); 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Strip truncation gives a lower estimate; PCHIP interpolation; no real term structure on the platform. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Volatility-of-volatility",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/roughvol.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_roughvol.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "implied vol-of-vol from a smile (recovers SABR nu to 1%), realised vol-of-vol with noise and smoothing corrections (within 15% of 2 nu on simulated data, bootstrap interval covers), Hurst estimator on exact fBm (error <= 0.02) and its noise bias (0.3 -> 0.06 at noise sd 2); 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Implied vol-of-vol is model dependent (Heston: 1.01 vs 1.25); realised estimates from daily data are noisy proxies; no VVIX-type data; the platform-price route is HISTORICAL daily and descriptive only. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV5, OV15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Risk-neutral density",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/arbfree.py",
+   "src/derivatives/surface.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_arbfree.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "surface.risk_neutral_density reused (mass 1, forward mean, negative for the Vogt smile); arbfree.breeden_litzenberger recovers the lognormal density to 2e-5 and shows noise-induced negative densities; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Density extraction from real quotes not exercised (no data); noise amplification 1/dK^2. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Model-free implied variance",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/volstrat.py",
+   "src/derivatives/surface.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_volstrat.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "volstrat.replication_bracket and surface.variance_swap_strike / vix_style_index tested: flat BS to 3e-5, Merton closed form 2(omega - k1) to 0.6%, VIX-style index within 3% of the surface's log contract; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Discrete strip; flat-wing extrapolation is an assumption; no real chains. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Volatility risk premium",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/volstrat.py",
+   "src/derivatives/volatility.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_volstrat.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "volstrat.vrp_estimates (ex post, point-in-time HAR ex ante, trailing; HAC and bootstrap): recovers a premium of 0.01 put in (mean 0.0099, sd 0.0027 over 30 worlds); HAC coverage 0.83 (Wilson 0.66-0.93), 5% test false-positive 0.17; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Premium is put in by construction; the platform has no implied-variance history: empirical estimation on a market is BLOCKED (data); HAC is over-confident with overlapping windows. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV12, OV13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Variance and volatility swaps",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/volstrat.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_volstrat.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "exact Heston variance and volatility swap strikes by the Laplace identity: 0.19415 vs Monte Carlo 0.19420 (s.e. 0.00012), Var(RV) 0.0012804 vs 0.0012825; Brockhaus-Long error -0.0027; variance_swap_value identities; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Heston-only closed forms; the Brockhaus-Long text was not read; no dealer quotes. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Skew strategies",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/volstrat.py",
+   "src/derivatives/strategies.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_volstrat.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "smile_signals recover the generating surface's rr to 0.6 vol points; SignalTimed over the existing RiskReversal is point in time (identical prefix on a longer market); signal_predictiveness with HAC; simulated backtests reported (timed 50 trades vs untimed 189); 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "SIMULATED market with fixed skew parameters: no tradable skew mean reversion exists by construction; results are not evidence about a market; EMPIRICAL validation BLOCKED (no option history). SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Term-structure strategies",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/volstrat.py",
+   "src/derivatives/strategies.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_volstrat.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "term_slope and forward_vol signals; SignalTimed over the existing CalendarSpread; same point-in-time test; simulated backtests (calendar untimed Sharpe 0.11, slope-timed -1.02 on the seed shown: noise); 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "SIMULATED market; results indistinguishable from noise; EMPIRICAL validation BLOCKED (no option history). SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Dispersion strategies",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/volstrat.py",
+   "src/derivatives/volatility.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_volstrat.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "existing dispersion backtest reused; dispersion_study: null world mean before cost 0.0010 (s.e. 0.0007; 0 of 12 worlds significant, Wilson 0-0.24), premium 0.10 world 0.0211 (12 of 12 significant), recovered premium 0.090; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Variance-swap payoffs on simulated returns; the premium is an input; no single-name option data; EMPIRICAL validation BLOCKED. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Cross-asset volatility",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/volstrat.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_volstrat.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "vol_panel (point in time), lead_lag with circular block bootstrap (detects a planted lag-3 lead; noise band), connectedness (generalised FEVD matches the horizon-one closed form; independent series near 0; coupled system matches theory); platform-price route labelled HISTORICAL; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Realised-volatility proxies from daily prices; association not causation; the bootstrap interval of a near-zero connectedness sits above the estimate; no implied-volatility series. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Delta-gamma-vega",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/hedging.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_hedging.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "solve_neutral zeroes the Greeks to round-off; full-revaluation error orders: delta 2.0, delta-gamma 4.0 (pure spot), delta-gamma-vega 1.98 with vol shocks; dynamic study: constant vol mean error 0 within 4 s.e., std ~ 1/sqrt(dates); stochastic vol: dgv std 0.015 vs delta 0.164; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Flat implied-volatility model (options not arbitrage-free with each other; mean error not zero when volatility moves); simulated only. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Transaction-cost-aware",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/hedging.py",
+   "src/derivatives/costs.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_hedging.py",
+   "tests/test_costs.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "existing costs.py (Leland, Whalley-Wilmott, DPZ) reused and exposed; dynamic_hedge_study cost identity (difference of means = cost paid) and no-trade tolerance trade-off tested; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Constant proportional cost, one volatility, GBM or flat-implied-vol dynamics; no real spreads. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Deep hedging",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/deep_hedging.py",
+   "src/webapp/options_lab_api.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_deep_hedging.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "existing deep_hedging reused; the lab route trains it as a job and compares with delta and band on common paths (certainty equivalents); existing tests: zero-width band equals the delta hedge to the cent; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Few iterations in the lab (not converged); constant-volatility training; the network is a no-trade-band policy, not the paper's architecture. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV10",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Reinforcement learning hedging",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/hedging.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_hedging.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "HedgeMDP: DP is optimal (exact policy evaluation, no random policy beats it); tabular Q-learning from samples within ~5% of the DP value and never above it; cost 0 policy follows the BS delta; evaluation on continuous paths vs delta and no hedge; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Toy MDP: one asset, coarse grid, constant volatility, proportional cost; not a replication of Kolm-Ritter; no claim that RL hedges real markets. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Model calibration stability",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/modelrisk.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_modelrisk.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "calibration_stability: exact quotes recover Merton to 0.2%, bootstrap sd doubles with the noise, bootstrap vs least-squares s.e. ratios 0.93-1.11 (study), extrapolated price relative sd 2.4%, multi-start shows 62% reach the best fit; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Noise is an assumption (default: the base fit's own error); simulated quotes only; Heston is slow (job). SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Pricing model disagreement",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/modelrisk.py",
+   "src/assets/option_models.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_modelrisk.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "pricing_disagreement reuses the platform's pricing rows: range, half-range reserve and excess over the vanilla's range; vanilla range small (< 8% of BS) for models calibrated to the same quotes; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "On a simulated chain it measures dependence on the model family only; Monte Carlo products have standard errors. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Joint spot-volatility-rates",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/modelrisk.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_modelrisk.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "joint_scenarios: put-call parity makes the cube independent of volatility and exactly linear in spot; small shocks follow the Greeks; sticky rules coincide without skew; Monte Carlo VaR matches the normal quantile for a linear book; short-straddle tail: full ES99 87 vs delta-normal 63 vs Taylor 136; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Shock distribution is HYPOTHETICAL unless the request states where it was estimated; parametric skew; Black-Scholes revaluation. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Martingale optimal transport",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/modelrisk.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_modelrisk.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "mot_bounds: (Y-X)^2 bounds equal the variance difference (to 1e-7); equal marginals collapse; one-date payoffs have point values; forward-start call [0.0719, 0.1193] contains the independent-increment model 0.0995; strong duality and dual feasibility (violation < 1e-8); 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "Two dates, Black-Scholes marginals discretised on a grid (bounds move with the grid); an infeasible-by-round-off LP is re-solved with reported slack; not market-implied marginals. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^P&L attribution",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/modelrisk.py",
+   "src/derivatives/greeks.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_modelrisk.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "pnl_attribution: delta-hedged position obeys the Black-Scholes PDE (theta + gamma + carry = 0 to 1e-10); components sum to actual; residual falls 5.6-6.8x on halving shocks; each component isolated against the Greeks; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "One-step Taylor with Black-Scholes Greeks of each leg; the residual is reported, never forced to zero; no real P&L data. SIMULATED / closed-form evidence only: the platform holds no option quotes or tick data; no claim about any market.",
+  "references": "RESEARCH_REGISTRY.md OV16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Validate pricing",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/pricing_validation.py",
+   "docs/options_vol_lab.md",
+   "scripts/run_options_studies.py",
+   "scripts/options_studies_doc.py",
+   "reports/options_studies.json",
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "src/webapp/static/options.js"
+  ],
+  "tests": [
+   "tests/test_options_modelrisk.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "pricing_validation.run_validation: 26 of 26 checks (analytical vs independent quadrature/finite differences/another algorithm, no-arbitrage for BS/Merton/Heston, limiting cases, convergence orders: CRR 1.06, Crank-Nicolson 2.0, MC s.e. slope -0.500 and coverage 0.945) plus positive controls and crash reporting; 277 passed in 143.9 s (OMP_NUM_THREADS=1): test_options_arbfree/roughvol/volstrat/hedging/modelrisk/docs/lab_api, test_webapp_options_lab_browser, test_webapp_studio_browser",
+  "limitations": "No published benchmark table was reproduced (none checked against its source); coverage of exotic and American products limited to the checks listed.",
+  "references": "RESEARCH_REGISTRY.md OV16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
