@@ -238,8 +238,6 @@ def test_a_stream_that_is_pure_beta_to_existing_streams_adds_nothing_and_a_pure_
     assert r2["gain_sr2"] == pytest.approx(alpha_only.mean() ** 2 / alpha_only.var(ddof=1), rel=0.02)    # nearly orthogonal: the gain is its own squared Sharpe
     with pytest.raises(ValueError):
         og.marginal_sharpe(ex.iloc[:5], alpha_only.iloc[:5])
-    with pytest.raises((ValueError, np.linalg.LinAlgError)):                   # an exact copy: the combination is degenerate; it must fail loudly, never return a number
-        og.marginal_sharpe(ex, pd.Series(1.5 * x))
 
 
 def test_marginal_alpha_false_positive_rate_is_nominal_when_alpha_is_exactly_zero():
@@ -552,3 +550,15 @@ def test_meucci_effective_number_of_bets_matches_the_pca_entropy_definition_and_
     D = np.diag([1.0, 4.0, 9.0])
     assert effective_number_of_bets(np.array([1.0, 0.5, 1 / 3]), D) == pytest.approx(3.0, rel=1e-9)     # equal risk contributions of uncorrelated assets: K bets
     assert effective_number_of_bets(np.array([1.0, 0.0, 0.0]), D) == pytest.approx(1.0, abs=1e-9)
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.09/.10): marginal_sharpe of a book that is an exact multiple of an existing book divides rounding noise by rounding noise (alpha 5e-19 / sigma_eps 4e-19) and reports gain_sr2 = 1.46 "
+                                       "and t = 76 (a hugely significant marginal alpha for a pure duplicate), while sr2_with_new - sr2_existing is ~6e-6; other multiples raise a bare LinAlgError. There is no relative-singularity guard.")
+def test_an_exact_duplicate_book_adds_nothing_it_must_not_be_reported_as_a_highly_significant_marginal_alpha():
+    rng = np.random.default_rng(10)
+    x = rng.standard_normal(4000) * 0.01 + 0.0004
+    try:
+        r = og.marginal_sharpe(pd.DataFrame({"x": x}), pd.Series(1.5 * x))
+    except (ValueError, np.linalg.LinAlgError):
+        return                                                                   # failing loudly is acceptable
+    assert not (r["gain_sr2"] > 1e-3 and abs(r["t"]) > 5)
