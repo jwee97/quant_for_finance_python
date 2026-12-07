@@ -188,7 +188,7 @@ def adaptive_conformal(pred: pd.Series, y: pd.Series, *, alpha: float = 0.1, gam
     """Adaptive Conformal Inference. The level used on row ``t`` is ``alpha_t``; the interval is ``pred +- q_t`` with ``q_t`` the ``1 - alpha_t`` conformal quantile of the recent residuals, the WHOLE LINE when
     ``alpha_t <= 0`` and the EMPTY SET when ``alpha_t >= 1`` (the convention of Gibbs and Candes 2021: ``alpha_t < 0`` gives an infinite quantile and no error, ``alpha_t > 1`` a ``-infinity`` quantile and an error).
     ``alpha_{t+1} = alpha_t + gamma (alpha - err_s)`` where ``err_s`` is 1 if the interval of row ``s`` missed, and the error used on row ``t`` is that of row ``s = t - delay``: the OUTCOME of row ``s`` is known
-    only ``delay`` rows later, so a multi-step forecast must not learn from an outcome that has not happened yet (point in time). ``delay = 1`` (one-step forecasts) is the original recursion exactly; ``delay = 0`` (the calibration window includes the row's own outcome: NOT point in time, kept for comparison) updates the level with a one-row lag, as before.
+    only ``delay`` rows later, so a multi-step forecast must not learn from an outcome that has not happened yet (point in time). ``delay = 1`` (one-step forecasts) reproduces the original recursion bit for bit whenever ``alpha_t`` stays inside (0, 1) (missing forecasts included: the same errors are applied in the same order); it differs only on rows with ``alpha_t >= 1``, where the original used a point interval and this uses the empty set. ``delay = 0`` (the calibration window includes the row's own outcome: NOT point in time, kept for comparison) updates the level with a one-row lag, as before.
 
     Guarantee (Proposition 4.1 of Gibbs and Candes, which holds for ``delay = 1``): over ``T`` forecasts the average miscoverage differs from ``alpha`` by at most
     ``(max(alpha_1, 1 - alpha_1) + gamma) / (gamma T)`` for ANY sequence. For ``delay = d > 1`` the same argument with ``d`` pending updates (own derivation, not from the paper, checked on adversarial sequences) gives
@@ -204,15 +204,17 @@ def adaptive_conformal(pred: pd.Series, y: pd.Series, *, alpha: float = 0.1, gam
     err = pd.Series(np.nan, index=pred.index)
     levels = pd.Series(np.nan, index=pred.index)
     n_empty = n_whole = 0
+    nxt = 0                                                                                        # the first row whose error has not been applied to the level
     for i in range(len(pred)):
         if not np.isfinite(pred.iloc[i]):
             continue
         hist = resid.iloc[max(0, i - delay - window + 1): max(0, i - delay + 1)].dropna().to_numpy()
         if len(hist) < min_calibration:
             continue
-        j = i - lag                                                                                # the newest row whose outcome is known now
-        if j >= 0 and np.isfinite(err.iloc[j]):
-            a_t = a_t + gamma * (alpha - err.iloc[j])
+        while nxt <= i - lag:                                                                      # every error whose outcome is known now and not yet applied: a skipped row (no forecast) must not lose the update of an earlier one
+            if np.isfinite(err.iloc[nxt]):
+                a_t = a_t + gamma * (alpha - err.iloc[nxt])
+            nxt += 1
         levels.iloc[i] = a_t
         if a_t <= 0:
             lo.iloc[i], hi.iloc[i] = -np.inf, np.inf                                                # the whole line

@@ -57,6 +57,8 @@ def _old_aci(pred, y, alpha, gamma, window, min_cal):
     a_t = alpha
     lo, hi = pd.Series(np.nan, index=pred.index), pd.Series(np.nan, index=pred.index)
     for i in range(len(pred)):
+        if not np.isfinite(pred.iloc[i]):
+            continue
         hist = resid.iloc[max(0, i - 1 - window + 1): max(0, i - 1 + 1)].dropna().to_numpy()
         if len(hist) < min_cal:
             continue
@@ -192,3 +194,33 @@ def test_the_bayes_tab_runs_with_its_own_defaults(app):
     assert r["method_kind"] == "sbc" and r["n"] == 300
     with pytest.raises(ApiError):
         app.extra_post["/api/distribution/bayes"]({"kind": "sbc", "n": 5000})
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------------------------------ ACI with missing forecasts
+@pytest.mark.parametrize("pattern", ["every5", "every2", "blocks", "random"])
+def test_delay_one_with_missing_forecasts_is_still_the_original_recursion(pattern):
+    rng = np.random.default_rng(11)
+    n = 1500
+    y = pd.Series(rng.standard_normal(n))
+    pred = pd.Series(0.1 * rng.standard_normal(n))
+    miss = {"every5": np.arange(n) % 5 == 4, "every2": np.arange(n) % 2 == 1, "blocks": (np.arange(n) // 40) % 3 == 1, "random": rng.random(n) < 0.3}[pattern]
+    pred[miss] = np.nan
+    lo, hi = _old_aci(pred, y, 0.1, 0.02, 100, 30)
+    new = cal.adaptive_conformal(pred, y, alpha=0.1, gamma=0.02, window=100, min_calibration=30, delay=1)
+    assert np.array_equal(lo.to_numpy(), new["lower"].to_numpy(), equal_nan=True) and np.array_equal(hi.to_numpy(), new["upper"].to_numpy(), equal_nan=True)
+
+
+@pytest.mark.parametrize("delay", [1, 2, 5])
+@pytest.mark.parametrize("pattern", ["every5", "every2", "blocks", "random"])
+@pytest.mark.parametrize("kind", ["zeros", "iid", "alternating"])
+def test_the_ml_aci_bound_holds_with_missing_forecasts(kind, pattern, delay):
+    rng = np.random.default_rng(12)
+    n = 3000
+    y = {"zeros": np.zeros(n), "iid": rng.standard_normal(n), "alternating": np.where(np.arange(n) % 2 == 0, 1e-3, 1e3)}[kind]
+    miss = {"every5": np.arange(n) % 5 == 4, "every2": np.arange(n) % 2 == 1, "blocks": (np.arange(n) // 40) % 3 == 1, "random": rng.random(n) < 0.3}[pattern]
+    pred = np.zeros(n)
+    pred[miss] = np.nan
+    r = cal.adaptive_conformal(pd.Series(pred), pd.Series(y), alpha=0.1, gamma=0.01, window=100, min_calibration=20, delay=delay)
+    assert abs(r["average_miscoverage"] - 0.1) <= r["bound"] + 1e-12, (r["average_miscoverage"], r["bound"])
+    with pytest.raises(ValueError):                                                                # the new implementation refuses a missing forecast outright instead of skipping rows
+        cf.online_conformal(y, pred, 0.1, "aci", gamma=0.01, window=100, min_calibration=20, delay=delay)

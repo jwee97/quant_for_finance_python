@@ -1,0 +1,94 @@
+[
+ {
+  "section": "S10",
+  "match": "^Adaptive conformal prediction\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/distributional/conformal.py",
+   "src/ml/calibration.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_conformal.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_ml_calibration_scores.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_distributional_fixes.py tests/test_verify_distributional_round2.py tests/test_ml_calibration_scores.py tests/test_verify_distributional_conformal.py tests/test_distributional_conformal.py tests/test_distributional_existing.py tests/test_distributional_netportfolio.py tests/test_distributional_portfolio.py tests/test_verify_distributional_portfolio.py -q -o addopts='': 345 passed, 1 xfailed (the verifier's test of the old level-grid CRPS claim, kept strict). Second group (tests/test_distributional_api.py, test_verify_distributional_api.py, test_webapp_distributional_browser.py, test_verify_distributional_browser.py, test_forecast_api.py, test_distributional_pipeline.py, test_verify_distributional_pit.py): 168 passed. Numbers: python scripts/run_distributional_studies.py.",
+  "limitations": "FIXED, awaiting re-verification: ml.calibration.adaptive_conformal applies every not-yet-applied error with row index <= i - lag at each processed row (a skipped row, i.e. a non-finite forecast, no longer loses an update); with y = pred = 0 and every 5th forecast missing the average miscoverage is now inside the stated bound, tested for delays 1, 2, 5, three outcome sequences and four gap patterns, and the levels equal the pre-fix recursion exactly for delay = 1 with missing forecasts (tests/test_distributional_fixes.py). The identity with the ORIGINAL (pre-round-1) code holds whenever alpha_t stays inside (0, 1); it differs on rows with alpha_t >= 1, where the original used a point interval and this uses the empty set (Gibbs and Candes convention), and the docstring and docs now say exactly that. The strict xfail test_ml_adaptive_conformal_bound_holds_when_some_forecasts_are_missing was flipped to a normal test unchanged. online_conformal refuses non-finite forecasts. The delay > 1 bound is the author's own derivation (not from the paper), checked on adversarial sequences, now also with gaps.",
+  "references": "RESEARCH_REGISTRY.md DF7, DF8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10",
+  "match": "^Evaluate with CRPS, pinball loss",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/distributional_forecasting.md",
+   "reports/distributional_studies.json",
+   "scripts/run_distributional_studies.py",
+   "src/distributional/evidence.py",
+   "src/distributional/netportfolio.py",
+   "src/distributional/report.py",
+   "src/distributional/scoring.py",
+   "src/forecast/scoring.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_existing.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_netportfolio.py",
+   "tests/test_distributional_pipeline.py",
+   "tests/test_distributional_scoring.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py"
+  ],
+  "evidence": "python scripts/run_distributional_studies.py --only net_portfolio (seed 0, 430 s) -> reports/distributional_studies.json key net_portfolio; python -m pytest tests/test_distributional_netportfolio.py tests/test_webapp_distributional_browser.py -q -o addopts='': the net tests (30 in the first file, 1 browser test) pass, including the hand-calculated engine wiring, the point-in-time audit with a negative control that fails, a planted-volatility panel (two seeds), the 400 refusals and the job-time refusal.",
+  "limitations": "Part (b), net portfolio performance of a distribution-driven book, is now implemented (netportfolio.py; API kind=net of /api/distribution/portfolio; UI on the Portfolio decisions tab; docs section 15): point-in-time walk-forward margins, mean-variance / CVaR / inverse-volatility books, run through backtest.engine.BacktestEngine net of 5 bps, against four books with no forecaster, with candidate_evidence over 15 candidates and 36 Holm-adjusted paired Sharpe tests. RESULT IS MOSTLY NEGATIVE: ten of twelve distribution-driven books have a higher net Sharpe than equal weight on this one path, none significantly (smallest Holm p 1.0 against equal weight); e-BH, HAC-BH and the Reality Check (p 0.56) reject nothing; one of 36 contrasts survives Holm (CVaR on Bayesian-linear forecasts minus CVaR on the unconditional normal, +0.17 net Sharpe, Holm p 0.036) while the same forecasts under mean-variance are -0.33 worse. Limits: ten ETFs, one historical path, long-only with a 35% cap, one configuration, Gaussian copula without tail dependence, no turnover penalty, linear costs; not prospective evidence and not a claim of alpha. The paired Sharpe bootstrap is the stationary bootstrap without Ledoit-Wolf studentisation. Empirical layer is 'yes' only for this historical evaluation. Parts (a) and (c) as before.",
+  "references": "RESEARCH_REGISTRY.md DF1, DF2, DF3, DF14, DF15; RESEARCH_REGISTRY.md DF22",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ }
+]

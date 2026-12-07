@@ -5,6 +5,7 @@ Studies (all seeds are fixed in this file; SIMULATED unless stated):
 ``worlds``        every model against the oracle in each simulated world (n_train = n_test = 2000, seed 0)
 ``pooling``       linear pool vs quantile average vs beta-transformed pool (n = 8000, seed 1)
 ``uncertainty``   aleatoric / epistemic decomposition of a neural ensemble (n = 400 and 3000) and of a bootstrap TREE ensemble (extrapolates flat)
+``net_portfolio``  net-of-cost point-in-time portfolio evaluation of distribution-driven books (HISTORICAL; ten ETFs, 21-day horizon; about 10 minutes)
 ``crps_grid``     error of the level-grid CRPS against the exact CRPS for 5 to 199 levels (N(0, 1))
 ``conformal``     rolling split / weighted / adaptive conformal after a 3x variance shift (n = 4000, shift at 2000)
 ``tails``         error of the 0.5% and 0.1% quantile of EVT, the Gaussian and the empirical quantile (30 seeds, n = 1000, 2500, 8000)
@@ -84,6 +85,16 @@ def crps_grid():
     for k, lv in grids.items():
         a = float(sc.crps_quantiles(lv, np.tile(stats.norm.ppf(lv), (len(y), 1)), y).mean())
         out[k] = {"approx": a, "relative_error_percent": 100.0 * (a - exact) / exact}
+    return out
+
+
+def net_portfolio():
+    """S10.0.17 part (b): point-in-time walk-forward books sized from forecast DISTRIBUTIONS, run through the authoritative backtest net of costs (HISTORICAL, ten bundled ETFs, 21-day horizon, 5 bps)."""
+    from src.distributional import netportfolio as npf
+    tickers = ["SPY", "QQQ", "IWM", "EFA", "EEM", "TLT", "IEF", "LQD", "GLD", "VNQ"]
+    px = pd.concat({t: pd.read_csv(ROOT / "data" / "raw" / f"{t}.csv", parse_dates=["date"]).set_index("date")["adj_close"] for t in tickers}, axis=1)
+    out = npf.evaluate(px, tickers, horizon=21, models=("constant_normal", "vol_scaled_normal", "bayes_linear", "dboost_normal"), min_train=1000, refit_every=8, cost_bps=5.0, risk_aversion=5.0, max_weight=0.35,
+                       n_scenarios=2000, bound=0.05, n_boot=500, n_sharpe_boot=1000, seed=0)
     return out
 
 
@@ -171,7 +182,7 @@ def historical():
     return out
 
 
-STUDIES = {"propriety": propriety, "worlds": worlds, "pooling": pooling, "uncertainty": uncertainty, "conformal": conformal, "conformal_shift_seeds": conformal_shift_seeds, "crps_grid": crps_grid, "mz_size": mz_size, "tails": tails, "portfolio": portfolio, "garch": garch, "historical": historical}
+STUDIES = {"propriety": propriety, "worlds": worlds, "pooling": pooling, "uncertainty": uncertainty, "conformal": conformal, "conformal_shift_seeds": conformal_shift_seeds, "crps_grid": crps_grid, "net_portfolio": net_portfolio, "mz_size": mz_size, "tails": tails, "portfolio": portfolio, "garch": garch, "historical": historical}
 
 
 def main():

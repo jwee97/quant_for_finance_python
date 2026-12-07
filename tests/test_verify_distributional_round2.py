@@ -483,10 +483,6 @@ def test_bayes_sbc_n_cap_1000_cost_estimate_is_honest(tmp_path_factory):
     assert took_max < 3 * est_max + 5 and r["min_p_value"] > 0.0005
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low-medium, introduced by the fix): ml.calibration.adaptive_conformal applies the update of row i-delay only AT row i. If row i is skipped (non-finite forecast) that update is lost for good, "
-                   "so with forecast gaps the recursion is no longer the telescoping sum of every error and the 'any sequence' bound fails: y = pred = 0 with every 5th forecast missing gives average miscoverage 0.05 "
-                   "against a stated bound of 0.038 (every other row missing: 0.0 against 0.0615). The docstring says delay = 1 is 'the original recursion exactly': with missing forecasts it is not (levels differ by up to 0.016). "
-                   "Fix: apply every not-yet-applied error with row index <= i - lag at the next processed row.")
 def test_ml_adaptive_conformal_bound_holds_when_some_forecasts_are_missing():
     n = 3000
     pred = pd.Series(np.zeros(n))

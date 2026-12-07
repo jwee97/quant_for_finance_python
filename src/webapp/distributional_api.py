@@ -34,6 +34,7 @@ from ..distributional import density as dn
 from ..distributional import ensemble as en
 from ..distributional import evidence as evd
 from ..distributional import joint as jt
+from ..distributional import netportfolio as npf
 from ..distributional import multivariate as mv
 from ..distributional import pipeline as pl
 from ..distributional import portfolio as pf
@@ -639,8 +640,27 @@ class DistributionalApi:
                          ["Epistemic variance grows with the leverage of the point (distance from the data); aleatoric variance does not."])
 
     # ------------------------------------------------------------------------------------------------------------------------------------------------------ portfolio
+    def _np_args(self, body: dict) -> dict:
+        """The validated arguments of the net-of-cost evaluation (kind ``net``): checked before anything is computed, so a bad ticker or model is a 400 and not a failed job."""
+        cols = list(self.app.builder.default_bundle().prices.columns)
+        default = [t for t in ("SPY", "TLT", "GLD", "EFA", "IWM", "LQD") if t in cols] or cols[:6]
+        raw = body.get("tickers", default)
+        if isinstance(raw, str):
+            raw = [x for x in raw.replace(",", " ").split() if x]
+        if not isinstance(raw, list) or not all(isinstance(t, str) for t in raw) or not 2 <= len(raw) <= npf.MAX_ASSETS or len(set(raw)) != len(raw) or any(t not in cols for t in raw):
+            raise ApiError(f"tickers must be 2 to {npf.MAX_ASSETS} different tickers of {cols}")
+        return {"tickers": raw, "horizon": _num(body, "horizon", 21, 5, 63, integer=True), "models": _names(body, "models", npf.MODELS, ["constant_normal", "vol_scaled_normal", "bayes_linear"]),
+                "rules": _names(body, "rules", npf.RULES, list(npf.RULES)), "min_train": _num(body, "min_train", 750, 250, 4000, integer=True), "refit_every": _num(body, "refit_every", 8, 1, 100, integer=True),
+                "cost_bps": _num(body, "cost_bps", 5.0, 0.0, 200.0), "risk_aversion": _num(body, "risk_aversion", 5.0, 0.5, 30.0), "max_weight": _num(body, "max_weight", 0.35, 0.05, 1.0),
+                "n_scenarios": _num(body, "n_scenarios", 1500, 500, 6000, integer=True), "seed": _num(body, "seed", 0, 0, 10 ** 6, integer=True), "rows": _num(body, "rows", 2400, 1500, pl.MAX_ROWS, integer=True)}
+
     def _est_portfolio(self, body):
-        kind = _choice(body, "kind", ("study", "decision"), "study")
+        kind = _choice(body, "kind", ("study", "decision", "net"), "study")
+        if kind == "net":
+            a = self._np_args(body)
+            if a["max_weight"] * len(a["tickers"]) < 1.0:
+                raise ApiError(f"a cap of {a['max_weight']:g} on {len(a['tickers'])} assets cannot be fully invested: raise the cap to at least {1.0 / len(a['tickers']):.3f}")
+            return 2.0 * npf.estimate_seconds(len(a["tickers"]), a["rows"], a["models"], a["rules"], a["horizon"], a["min_train"], a["refit_every"], a["n_scenarios"])
         if kind == "decision":
             return 0.4 + 1.5e-4 * _num(body, "n_scenarios", 6000, 1000, 12000, integer=True)
         n, reps = _num(body, "n_train", 3000, 300, 10000, integer=True), _num(body, "n_rep", 10, 3, 30, integer=True)
@@ -664,9 +684,21 @@ class DistributionalApi:
         return out
 
     def _run_portfolio(self, body):
-        kind = _choice(body, "kind", ("study", "decision"), "study")
+        kind = _choice(body, "kind", ("study", "decision", "net"), "study")
         ra = _num(body, "risk_aversion", 5.0, 0.5, 30.0)
         seed = _num(body, "seed", 0, 0, 10 ** 6, integer=True)
+        if kind == "net":
+            a = self._np_args(body)
+            prices = self.app.builder.default_bundle().prices[a["tickers"]].dropna().astype(float)
+            rows = a.pop("rows")
+            tickers = a.pop("tickers")
+            r = npf.evaluate(prices.iloc[-(rows + 1):], tickers, **a)
+            r["kind"] = kind
+            r["source_description"] = f"HISTORICAL: the platform's bundled daily prices of {', '.join(tickers)} ({r['evaluation_first_day']} to {r['evaluation_last_day']}), walk-forward forecasts and books, net of {a['cost_bps']:g} bps per unit of turnover"
+            r["reading"] = [r["summary"]["reading"],
+                            "The comparison that isolates what a forecast DISTRIBUTION adds is within a model (the CVaR book against the mean-variance book of the same forecasts) and against the book with no forecaster; the plain net Sharpe of a book also contains the effect of the estimation window of the mean."]
+            return self._env("distribution_net_portfolio", r, "platform", ["One historical path of a small universe, with the multiple candidates accounted for in the tests; not prospective evidence and not a claim of alpha. Negative and null results are shown as they are.",
+                                                                   "The books are long-only, fully invested with a per-asset cap; the Gaussian copula in the CVaR book has no tail dependence."], as_of=prices.index[-1])
         if kind == "study":
             world = _choice(body, "world", ("gaussian", "mild_skew", "skew"), "skew")
             r = pf.compare_point_and_distribution(world, _num(body, "n_train", 3000, 300, 10000, integer=True), _num(body, "n_rep", 10, 3, 30, integer=True), ra, 100000, seed, include_cvar=_bool(body, "include_cvar", False))
@@ -727,7 +759,7 @@ ALLOWED = {
     "joint": {"source", "n_obs", "nu", "leverage", "seed", "horizon", "n_origins", "n_paths", "refit_every", "window", "ticker", "rows", "returns"},
     "multivariate": {"source", "dimension", "nu", "rho", "window", "max_origins", "seed", "tickers", "returns"},
     "bayes": {"kind", "n_rep", "n", "p", "seed", "misfit"},
-    "portfolio": {"kind", "world", "n_train", "n_rep", "risk_aversion", "include_cvar", "seed", "margins", "rho", "n_scenarios"},
+    "portfolio": {"kind", "world", "n_train", "n_rep", "risk_aversion", "include_cvar", "seed", "margins", "rho", "n_scenarios", "tickers", "horizon", "models", "rules", "min_train", "refit_every", "cost_bps", "max_weight", "rows"},
     "audit": {"source", "n_obs", "nu", "seed", "ticker", "rows", "returns", "horizon", "models", "min_train", "refit_every", "stride", "cut"},
     "evidence": {"score_a", "score_b", "bound", "alpha", "stride", "lag"},
 }
