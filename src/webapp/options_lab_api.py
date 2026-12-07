@@ -202,7 +202,7 @@ class OptionsLabApi:
         kind = _choice(body, "kind", ("svi", "essvi", "diagnose", "localvol", "density"), "svi")
         seed = _num(body, "seed", 0, 0, 10 ** 6, integer=True)
         if kind == "svi":
-            if body.get("source") == "user":
+            if _choice(body, "source", ("simulated", "vogt", "user"), "simulated") == "user":
                 k = np.array(_vec(body, "k", 5, 200)); iv = np.array(_vec(body, "iv", 5, 200, positive=True)); T = _num(body, "T", 0.5, 0.01, 10.0)
                 if len(k) != len(iv):
                     raise ApiError("k and iv must have the same length")
@@ -276,7 +276,7 @@ class OptionsLabApi:
             # density
             src_p = (rho, eta, gamma)
             kgrid = np.linspace(-3.0, 3.0, 1201)
-            if body.get("source") == "vogt":
+            if _choice(body, "source", ("ssvi", "vogt"), "ssvi") == "vogt":
                 wv = lambda k, TT: svi_total_variance(k, *[VOGT[x] for x in ("a", "b", "rho", "m", "s")]) * TT           # noqa: E731
                 Tv = 1.0
             else:

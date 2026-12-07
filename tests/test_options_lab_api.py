@@ -228,7 +228,7 @@ def test_validation_route_runs_the_suite(app):
 # ------------------------------------------------------------------------------------------------------ strictness, garbage, caps
 GARBAGE = [
     ("surface", {"kind": "svi", "b": True}), ("surface", {"kind": "svi", "b": "0.1"}), ("surface", {"kind": "svi", "b": None}), ("surface", {"kind": "svi", "n_points": 20.5}), ("surface", {"kind": "svi", "rho": 1.0}),
-    ("surface", {"kind": "svi", "source": "user", "k": [1, 2], "iv": [1, 2]}), ("surface", {"kind": "svi", "source": "user", "k": [0.1] * 6, "iv": [True] * 6}), ("surface", {"kind": "svi", "bogus": 1}), ("surface", {"kind": "nope"}),
+    ("surface", {"kind": "svi", "source": "user", "k": [1, 2], "iv": [1, 2]}), ("surface", {"kind": "svi", "source": "user", "k": [0.1] * 6, "iv": [True] * 6}), ("surface", {"kind": "svi", "bogus": 1}), ("surface", {"kind": "nope"}), ("surface", {"kind": "density", "source": "x"}), ("surface", {"kind": "svi", "source": "x"}), ("surface", {"kind": "svi", "source": True}),
     ("surface", {"kind": "essvi", "expiries": [1.0, 0.5]}), ("surface", {"kind": "essvi", "expiries": [0.1] * 20}), ("surface", {"kind": "localvol", "n_space": 100000}), ("surface", {"kind": "diagnose", "expiries": [1.0, 0.5]}),
     ("rough", {"kind": "rbergomi", "H": 1.5}), ("rough", {"kind": "rbergomi", "n_paths": 10 ** 9}), ("rough", {"kind": "rbergomi", "n_steps": 100000}), ("rough", {"kind": "rbergomi", "eta": float("inf")}), ("rough", {"kind": "rbergomi", "k": []}),
     ("rough", {"kind": "rbergomi", "skew_term": "yes"}), ("rough", {"kind": "rough_heston", "H": 0.7}), ("rough", {"kind": "rough_heston", "n_steps": 10 ** 6}), ("rough", {"kind": "rough_heston", "rho": 1}), ("rough", {"kind": "rough_heston", "k": [0.1, 0.2]}),

@@ -237,7 +237,7 @@ def test_the_card_fits_a_phone_in_both_themes(browser, live):  # noqa: F811
         pg.wait_for_selector(".chip")
         open_tab(pg, "options")
         pg.wait_for_selector(f"{CARD} [data-role=ovl-form]", timeout=60000)
-        for tab, expect in (("surface", "Penalty fit"), ("rough", "Implied volatility smile"), ("volstrat", "Swap strikes"), ("hedging", "Worst full-revaluation"), ("modelrisk", "Calibration of merton"), ("validation", "checks passed")):
+        for tab, expect in (("surface", "Penalty fit"), ("rough", "Forward variance curve"), ("volstrat", "Swap strikes"), ("hedging", "Worst full-revaluation"), ("modelrisk", "Calibration of merton"), ("validation", "checks passed")):
             _tab(pg, tab)
             if tab == "modelrisk":
                 _set(pg, "n_boot", 3)

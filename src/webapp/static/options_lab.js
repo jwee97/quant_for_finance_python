@@ -93,14 +93,15 @@
   };
   const TABS = ["surface", "rough", "volstrat", "hedging", "modelrisk", "validation"];
   const S = { tab: "surface", kinds: {}, cat: null, catError: "", results: {}, errors: {}, vals: {}, groups: new Set(["analytical", "no-arbitrage", "limiting", "convergence"]) };
-  const kindOf = (tab) => S.kinds[tab] || FIELDS[tab].kinds[0][0];
+  const kindOf = (tab) => (tab === "validation" ? "validation" : S.kinds[tab] || FIELDS[tab].kinds[0][0]);
   const vals = (tab, kind) => { const key = tab + ":" + kind; return (S.vals[key] = S.vals[key] || {}); };
 
   function style() {
     if (document.getElementById("ovl-style")) return;
     const st = document.createElement("style"); st.id = "ovl-style";
     st.textContent = "[data-role=ovl-card] .params > label { min-width: 0; } [data-role=ovl-card] .params input, [data-role=ovl-card] .params select, [data-role=ovl-card] .params textarea { width: 100%; min-width: 0; box-sizing: border-box; }"
-      + " [data-role=ovl-card] .tabsmall { display: flex; flex-wrap: wrap; gap: 4px; } [data-role=ovl-card] table { max-width: 100%; display: block; overflow-x: auto; } [data-role=ovl-card] .card { min-width: 0; }"
+      + " [data-role=ovl-card] .ovl-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; } [data-role=ovl-card] .ovl-tabs button { background: none; border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; cursor: pointer; font-size: 12px; color: var(--ink-2); }"
+      + " [data-role=ovl-card] .ovl-tabs button[aria-current=true] { background: var(--ghost); color: var(--ink); border-color: var(--axis); font-weight: 600; } [data-role=ovl-card] table { max-width: 100%; display: block; overflow-x: auto; } [data-role=ovl-card] .card { min-width: 0; }"
       + " @media (max-width: 480px) { [data-role=ovl-card] .params { grid-template-columns: 1fr; } }";
     document.head.appendChild(st);
   }
@@ -109,15 +110,16 @@
     if (!root || root.querySelector("[data-role=ovl-card]")) return;
     style();
     const card = h("div", "card", root); card.dataset.role = "ovl-card"; card.style.marginTop = "20px"; card.style.gridColumn = "1 / -1";
+    const pn = root.querySelector(":scope > .panel"); if (pn) { pn.style.position = "static"; pn.style.maxHeight = "none"; }                          // a sticky setup panel would slide over the card below it
     h("h3", "", card, "Options and volatility lab");
     h("p", "note", card, "Arbitrage-constrained SVI, eSSVI and static-arbitrage diagnostics, local volatility, rough Bergomi and rough Heston, forward variance and vol-of-vol, variance and volatility swaps, the variance risk premium, skew, term-structure and dispersion "
       + "strategies, cross-asset volatility, delta-gamma-vega, cost-aware, reinforcement-learning and deep hedging, calibration stability, pricing-model disagreement, joint scenarios, martingale optimal transport bounds, P&L attribution and a pricing validation suite. "
       + "The platform holds no option quotes: option results here come from a seeded SIMULATED market or from numbers you type, with a premium or skew built in; they show whether the code recovers what was put in and say nothing about any market.");
-    const tabs = h("div", "tabsmall", card); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Options lab views");
+    const tabs = h("div", "ovl-tabs", card); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Options lab views");          // not .tabsmall / aria-selected: the page's own tests and styles key on those
     const body = h("div", "stack", card); body.dataset.role = "ovl-body";
     const draw = () => {
       tabs.replaceChildren();
-      for (const k of TABS) { const b = h("button", "", tabs, k === "validation" ? "Validation" : FIELDS[k].label); b.type = "button"; b.dataset.tab = k; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(S.tab === k)); b.addEventListener("click", () => { S.tab = k; draw(); }); }
+      for (const k of TABS) { const b = h("button", "", tabs, k === "validation" ? "Validation" : FIELDS[k].label); b.type = "button"; b.dataset.tab = k; if (S.tab === k) b.setAttribute("aria-current", "true"); b.addEventListener("click", () => { S.tab = k; draw(); }); }
       body.replaceChildren();
       if (S.catError) { h("div", "banner err", body, S.catError).dataset.role = "ovl-error"; return; }
       if (!S.cat) { h("p", "hint", body, "Loading the options lab…"); return; }
@@ -158,8 +160,9 @@
     }
     const run = h("button", "btn primary", f, "Run"); run.type = "button"; run.dataset.role = "ovl-run"; const status = h("span", "hint", f, ""); status.dataset.role = "ovl-status";
     run.addEventListener("click", async () => {
-      const key = S.tab + ":" + (S.tab === "validation" ? "validation" : kindOf(S.tab));
-      S.errors[key] = null; status.textContent = "Computing…"; run.disabled = true;
+      const key = S.tab + ":" + kindOf(S.tab);
+      S.errors[key] = null; S.results[key] = null; status.textContent = "Computing…"; run.disabled = true;
+      const shown = parent.querySelector("[data-role=ovl-results]"); if (shown) shown.replaceChildren();                      // the previous result and error go at once: a stale banner must not pass for the new answer
       try {
         const [path, req] = request();
         let r = await api("/api/optionslab/" + path, req);
