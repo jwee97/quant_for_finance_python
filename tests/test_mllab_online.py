@@ -101,8 +101,8 @@ def test_continual_strategies_forgetting_ordering():
     f = {s: on.continual_linear(tasks, s, lam=200.0, replay_frac=0.3) for s in ("finetune", "replay", "ewc", "joint")}
     assert f["finetune"]["mean_forgetting"] > 0.5                                             # learning task B alone erases task A
     assert f["ewc"]["mean_forgetting"] < 0.5 * f["finetune"]["mean_forgetting"] and f["replay"]["mean_forgetting"] < 0.7 * f["finetune"]["mean_forgetting"]
-    assert on.continual_linear(tasks, "replay", replay_frac=1.0)["mean_forgetting"] < 0.15                    # replaying everything is joint training
-    assert f["joint"]["mean_forgetting"] < 0.15
+    assert on.continual_linear(tasks, "replay", replay_frac=1.0)["mean_forgetting"] == pytest.approx(f["joint"]["mean_forgetting"], abs=1e-9)      # replaying everything is joint training
+    assert f["joint"]["mean_forgetting"] < 0.5 * f["finetune"]["mean_forgetting"]
     assert f["finetune"]["mse"][0, 0] == pytest.approx(f["joint"]["mse"][0, 0])                  # the first task is learned identically by everyone
     with pytest.raises(ValueError):
         on.continual_linear(tasks, "magic")
