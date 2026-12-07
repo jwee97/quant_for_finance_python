@@ -177,13 +177,13 @@ def block_plan(n_dates: int, horizon: int, first_test: int | None = None, step: 
     return walk_forward_splits(n_dates, first, int(step), purge=int(horizon), embargo=0, window=window, rolling_days=int(rolling))
 
 
-def walk_forward(panel: Panel, factory, features=None, first_test: int | None = None, step: int = 42, window: str = "expanding", sample_weight_fn=None, return_models: bool = False):
+def walk_forward(panel: Panel, factory, features=None, first_test: int | None = None, step: int = 42, window: str = "expanding", sample_weight_fn=None, return_models: bool = False, rolling: int = 756):
     """Out-of-sample predictions for every date from ``first_test`` on. ``factory()`` returns a fresh estimator. At each block the model is fitted on dates before the block minus ``horizon`` (rows whose label
     window had ended) and predicts the block. ``features`` selects columns; ``sample_weight_fn(train_X, train_dates, test_X)`` may return fit weights (used by importance weighting). Returns the prediction
     Series aligned to ``panel.y`` (NaN before the first test date)."""
     cols = list(features) if features is not None else list(panel.X.columns)
     dates = panel.dates
-    splits = block_plan(len(dates), panel.horizon, first_test, step, window)
+    splits = block_plan(len(dates), panel.horizon, first_test, step, window, rolling)
     Xv = panel.X[cols]
     d_idx = Xv.index.get_level_values(0)
     pos = pd.Series(np.arange(len(dates)), index=dates)
