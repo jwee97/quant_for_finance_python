@@ -423,6 +423,30 @@ def test_attempts_to_make_a_replay_count_each_is_classified_a_replay_through_the
         lc.strategy_version(" ", "1")
 
 
+def test_a_replay_cannot_be_upgraded_by_recommitting_with_an_earlier_clock_and_the_content_hash_does_not_cover_the_classification_inputs_that_matter(tmp_path):
+    reg = _ledger(tmp_path)
+    sig, px = _world()
+    ts = sig.index[30]
+    late = sig.index[-1].timestamp() + 86400 * 30
+    r1 = lc.commit_signal(reg, "up", "1", ts, sig.loc[ts], 1, model_created=ts - pd.Timedelta(days=5), now=late)
+    assert r1["classification"] == "replay"
+    again = lc.commit_signal(reg, "up", "1", ts, sig.loc[ts], 1, model_created=ts - pd.Timedelta(days=5), now=(ts + pd.Timedelta(hours=20)).timestamp())    # the same key, the same content, a back-dated clock
+    assert again["status"] == "unchanged" and again["commitment_id"] == r1["commitment_id"]
+    lc.settle_from_prices(reg, r1["commitment_id"], ts, 1, px)
+    c = lc.prospective_evidence(reg, "up", "1", 1)["counts"]
+    assert c["prospective"]["committed"] == 0 and c["replay"]["committed"] == 1
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.24, module level; the API does not expose it): lifecycle.commit_signal passes the caller's label_start to the ledger, whose rule is 'written before the label's first return day'. A HISTORICAL decision "
+                                       "whose outcome is already observable, committed with label_start in the future (and a self-declared model_created), is classified 'prospective' and can then be settled from prices: a replay that counts.")
+def test_a_historical_decision_cannot_be_made_prospective_by_declaring_a_future_label_start(tmp_path):
+    reg = _ledger(tmp_path)
+    sig, px = _world()
+    ts = sig.index[30]                                                             # long in the past relative to the real clock: the next-day return is known
+    r = lc.commit_signal(reg, "lie", "1", ts, sig.loc[ts], 1, model_created=ts - pd.Timedelta(days=5), label_start=pd.Timestamp("2099-01-01"))
+    assert r["classification"] == "replay", r
+
+
 def test_ledger_commitments_are_immutable_settlement_needs_a_complete_window_and_revisions_need_a_reason(tmp_path):
     reg = _ledger(tmp_path)
     sig, px = _world(60)

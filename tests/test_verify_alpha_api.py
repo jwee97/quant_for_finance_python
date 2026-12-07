@@ -395,3 +395,11 @@ def test_commit_action_on_the_platform_ledger_is_always_a_replay_and_never_reach
     with pytest.raises(ApiError):
         bad_name[P + "evidence"]({"kind": "prospective", "action": "commit", "source": "platform", "name": "  ", "version": "1"})
     assert math.isfinite(1.0)
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.20, missing part): 'Bayesian alpha weighting' produces posterior mean ICs, shrinkage and probabilities of being best, but no WEIGHTS: combine.bayes_weights is not called by the bayes analysis, by "
+                                       "walk_forward_combination (methods equal, ic, icir, optimal only) or anywhere else in the API or the page, so the weighting is never shown and never evaluated out of sample against IC weighting.")
+def test_the_bayesian_analysis_returns_weights_derived_from_the_posterior_means(app):
+    r = post(app, "combine", {"kind": "bayes", "n_assets": 40, "n_days": 600})
+    titles = " ".join(b.get("title", "") for b in r["blocks"]).lower()
+    assert "weight" in titles

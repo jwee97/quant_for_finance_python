@@ -367,6 +367,22 @@ def test_double_sort_with_few_assets_runs_with_two_bins_agrees_in_sign_and_says_
         it.interaction_study(a, b, f, 1, 7, 1)
 
 
+def test_double_sort_and_product_term_are_calibrated_on_a_nine_asset_universe_with_two_bins():
+    """The platform's bundled universe has 9-15 assets: the API drops to 2 bins; under an additive null both tests must keep a sane size (measured here: FM 3%, double sort 6% at 9 assets, 150 worlds), and both must have power."""
+    rng = np.random.default_rng(40)
+    fp_fm = fp_ds = pw_fm = 0
+    reps = 100
+    for _ in range(reps):
+        a, b, f = _interaction_world(rng, 250, 9, 0.0, 0.2, 0.2)
+        r = it.interaction_study(a, b, f, 2, 7, 1)
+        fp_fm += abs(r["fama_macbeth"]["a_x_b"]["t"]) > 1.96
+        fp_ds += abs(r["double_sort"]["contrast"]["t"]) > 1.96
+        a, b, f = _interaction_world(rng, 250, 9, 0.5, 0.2, 0.2)
+        pw_fm += it.interaction_study(a, b, f, 2, 7, 1)["fama_macbeth"]["a_x_b"]["t"] > 1.96
+    assert fp_fm / reps <= 0.12 and fp_ds / reps <= 0.14, (fp_fm, fp_ds)
+    assert pw_fm / reps > 0.9
+
+
 def test_friedman_h2_closed_forms_and_matches_an_independent_brute_force_implementation():
     rng = np.random.default_rng(19)
     X = rng.standard_normal((300, 3))
