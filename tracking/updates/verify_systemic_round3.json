@@ -1,0 +1,78 @@
+[
+ {
+  "section": "S12",
+  "match": "^SRISK where required inputs are available",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/measures.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_systemic_fixes2.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_verify_systemic_round2.py",
+   "tests/test_verify_systemic_round2_api.py",
+   "tests/test_verify_systemic_round3.py",
+   "tests/test_systemic_measures.py",
+   "tests/test_verify_systemic_measures.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_{measures,clearing,firesale,stress,liquidity,funding,agents_scenario,api,studies,browser,round2,round2_api,round3}.py tests/test_systemic_fixes.py tests/test_systemic_fixes2.py tests/test_systemic_{measures,liquidity_stress,firesale,funding_clearing,agents_scenario,api}.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\" (files listed individually): 957 passed, 0 xfail, 0 failed in 279 s (round-3 file alone: 20 tests, 105 s); the 5 xfails left after round 2 all pass now. tests/test_verify_systemic_studies.py reruns scripts/run_systemic_studies.py and compares it line by line with docs/systemic_risk.md: passes. Round-2 residuals fixed and confirmed. LRMES cap disclosure: for a firm whose static equation (4) value is 1.38 the reply carries lrmes_capped = [{name, formula_value 1.3798 (equal to lrmes_static_normal to 1e-12), used 1}], a warning 'LRMES of big CAPPED at 1 ... SRISK uses the capped value (for a value above 1 the cap makes SRISK smaller than the uncapped formula would)' that names only the capped firm; the row's srisk equals kD - (1-k)W(1-1) and the uncapped firm's equals the formula with its raw LRMES (1e-12); the aggregate is their sum. Nothing else changed: with lrmes supplied by the user (26.0 reproduced), exact_normal (never capped, even for sd_i 30%, rho 0.99) and static_normal below 1, lrmes_capped is [] and no CAPPED warning appears; a negative static value (rho -0.5) is floored at 0 and flagged; a user-supplied lrmes above 1 is still refused. mes_empirical: n_boot 1, -1, -5, 2.5, 2.0, True, False, None, '3', [2] raise SystemicError ('at least 2'), 0, 2, 3, 20 work with a finite standard error and an ordered interval, the point estimate does not depend on n_boot, seeded runs repeat. The fixer's edit of my MES test (return early on SystemicError) is legitimate (the test's own message allowed 'refused or omitted') but vacuous once n_boot = 1 is refused, so I restated it strictly (parametrised refusals + match='at least 2'). The 4 xfail flips (cap disclosure, MES n_boot, the two reverse-stress refusal tests) are not weakenings: the assertions are unchanged and pass. The earlier verified content (hand SRISK = 26, quasi-leverage form, no netting, exact LRMES = footnote 1 and fresh Monte Carlo, eq. (4) = expected log loss, 50-digit static values, wording consistent with the paper text, no 'not conservative') is re-run in the 957 passed.",
+  "limitations": "Self-reported inputs: market capitalisation, debt, k and the decline are typed; LRMES is iid, not GARCH-DCC. The cap at 1 for a log-loss expectation above 1 is a documented choice that lowers SRISK relative to the uncapped formula; it is now flagged in the reply, the warning and the docs. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; verified as a MECHANISM against closed forms, independent implementations and fresh simulation, not as a model of any market.",
+  "references": "RESEARCH_REGISTRY.md SY3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S12",
+  "match": "^Reverse stress testing",
+  "status": "Verified",
+  "files": [
+   "src/webapp/systemic_api.py",
+   "src/webapp/static/systemic.js",
+   "docs/systemic_risk.md",
+   "src/systemic/stress.py"
+  ],
+  "tests": [
+   "tests/test_systemic_api.py",
+   "tests/test_webapp_systemic_browser.py",
+   "tests/test_systemic_fixes.py",
+   "tests/test_systemic_fixes2.py",
+   "tests/test_verify_systemic_api.py",
+   "tests/test_verify_systemic_browser.py",
+   "tests/test_verify_systemic_studies.py",
+   "tests/test_verify_systemic_round2.py",
+   "tests/test_verify_systemic_round2_api.py",
+   "tests/test_verify_systemic_round3.py",
+   "tests/test_systemic_liquidity_stress.py",
+   "tests/test_verify_systemic_stress.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_systemic_{measures,clearing,firesale,stress,liquidity,funding,agents_scenario,api,studies,browser,round2,round2_api,round3}.py tests/test_systemic_fixes.py tests/test_systemic_fixes2.py tests/test_systemic_{measures,liquidity_stress,firesale,funding_clearing,agents_scenario,api}.py tests/test_webapp_systemic_browser.py -q -o addopts=\"\" (files listed individually): 957 passed, 0 xfail, 0 failed in 279 s (round-3 file alone: 20 tests, 105 s); the 5 xfails left after round 2 all pass now. tests/test_verify_systemic_studies.py reruns scripts/run_systemic_studies.py and compares it line by line with docs/systemic_risk.md: passes. Round-2 defect fixed and confirmed. The minimal case (S=[[4e-4,-9e-4],[-9e-4,2.7e-3]], G=-855728.5 I, delta=[1e-9,-2.26], L=2474) is answered with Mahalanobis 1.3859 = the independent ray-search minimum (1e-5), the shock has loss 2474 to 1e-6 and norm equal to the reported distance. Semantics checked in both branches: when SLSQP converges, numeric is present, agreement < 1e-5 and numeric equals the minimum; when SLSQP is forced to fail (monkeypatched to report failure on every start) the secular solution is returned with numeric None, solver_converged False, agreement None, selected 'secular'; headline <= secular always. Sweeps: 10 cells (G = -c I and G = diagonal short gamma, residual delta scale 1e-9, 1e-6, 1e-3, 1e-1, 1) x 40 random draws (2-5 factors, condition 10), 400 draws: zero refusals, every shock feasible (loss within 1e-5 relative), headline within [0.995, 1 + 1e-5] x the ray-search minimum; (round 2: 20/80 and 28/80 refused). Refusal kept only where no solution exists: long-gamma delta-neutral books (delta 0, 1e-9, 1e-3) refused, mixed-sign gamma with delta 1e-9 answered and equal to the ray search, impossible bounds refused. The warm start (the secular solution as SLSQP's first start) did not break the earlier results: the round-2 adversarial test (4 families x 60 draws: near delta-neutral short gamma, degenerate h_min, several poles, mixed) passes in the 957 (headline never worse than the ray search), the frozen round-1 and round-2 cases equal the minimum, the hard case equals sqrt(2L/|h_min|), gamma = 0 equals the linear closed form (1e-6), and the secular solution is no longer biased by the warm start (selected/agreement semantics above). API: the linear route's numeric_check is null (not a 500) when the solver result is missing (monkeypatched), and the quadratic route returns the minimal case with JSON-safe nulls.",
+  "limitations": "Gaussian elliptical shocks; plausibility says nothing about fat tails or regime changes; with bounds only the numerical solver exists (it can still fail: then the request is refused, correctly worded). The numerical cross-check is no longer fully independent of the secular route because the secular solution warm-starts it; the independence is carried by the other random starts and by the ray search in my tests. empirical n/a: the platform holds no institution-level, depth, funding or bid/ask data; verified as a MECHANISM against closed forms, independent implementations and fresh simulation, not as a model of any market.",
+  "references": "RESEARCH_REGISTRY.md SY18",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
