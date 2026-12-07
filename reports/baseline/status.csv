@@ -54,3 +54,5 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 052,12,1,68,2,0,0,264,tests/test_webapp_regimes_browser.py,tests/test_webapp_universe_browser.py
 053,3,0,81,0,0,0,258,tests/test_webapp_workspaces_browser.py,tests/test_yahoo_futures.py
 054,2,0,31,0,0,0,105,tests/test_worker_crash_recovery.py,tests/test_yahoo_futures.py
+055,12,1,95,1,0,0,426,tests/test_webapp_research_pages_browser.py,tests/test_worker_crash_recovery.py
+056,1,0,30,0,0,0,6,tests/test_yahoo_futures.py,tests/test_yahoo_futures.py
