@@ -171,3 +171,19 @@ def test_a_long_request_runs_as_a_background_job_and_the_page_draws_the_result(b
     assert pg.evaluate("!!window.__sawJob"), "the request was answered synchronously: it should have been a background job"
     assert not pg.problems, pg.problems
     pg.close()
+
+
+def test_the_portfolio_tab_runs_net_of_cost_books_on_platform_prices_and_shows_the_multiple_testing(browser, live):  # noqa: F811
+    pg = _open(browser, live)
+    _tab(pg, "portfolio")
+    pg.select_option(f"{CARD} select[data-key=kind]", "net")
+    pg.fill(f"{CARD} input[data-key=tickers]", "A00, A01, A02, A03")
+    pg.fill(f"{CARD} input[data-key=rows]", "1600")
+    pg.fill(f"{CARD} input[data-key=min_train]", "600")
+    pg.fill(f"{CARD} input[data-key=n_scenarios]", "500")
+    text = _run(pg, "Net-of-cost books", timeout=280.0)
+    assert "HISTORICAL" in text and "equal_weight" in text and "cvar:vol_scaled_normal" in text and "Holm" in text and "Multiple testing over" in text
+    assert "not evidence of an edge" in text and "no forecaster" in text
+    assert pg.locator("[data-role=dist-net-books] tbody tr").count() >= 10 and pg.locator("[data-role=dist-net-contrasts] tbody tr").count() >= 3
+    assert not pg.problems, pg.problems
+    pg.close()
