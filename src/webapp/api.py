@@ -294,7 +294,7 @@ class App:
 
         # slot:fundamentals
 
-        # slot:portfolio
+        from .portfolio_engine_api import PortfolioEngineApi; extra_parts.append(PortfolioEngineApi(self, ml))
 
         for part in extra_parts:
             self.extra_get.update(part.get_routes())
