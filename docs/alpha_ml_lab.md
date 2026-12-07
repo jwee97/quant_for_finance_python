@@ -1,0 +1,267 @@
+# Alpha Lab and Machine Learning Lab expansion (MASTER_SPEC sections 13 and 14)
+
+Status: every row below is **Implemented, unverified** (see `tracking/updates/alpha_ml.json`): an implementer's own evidence, not an independent verification. Nothing here is an empirical finding about a market:
+simulated worlds show that methods recover what was put in; the one illustration on the bundled ETF prices is reported as it came out.
+
+## Where it is
+
+* Backend: `src/alphalab/` (`world`, `signal_eval`, `orthogonal`, `interact`, `crowding`, `economics`, `combine`, `monitor`, `discover`, `lifecycle`, `dashboard`) and `src/mllab/` (`core`, `ablate`, `frontier`, `shift`, `economics`, `uncertainty`, `stability`, `online`, `leakage`).
+* API: `GET /api/alphaexp/catalog`, `POST /api/alphaexp/{ic,factors,economics,combine,evidence,dashboard}` and `GET /api/mllab/catalog`, `POST /api/mllab/{ablation,transfer,evaluation,stability,training}`
+  (`src/webapp/alpha_lab_api.py`, `ml_lab_api.py`, built on `alpha_ml_common.py`). Each analysis declares its fields once; the same declaration validates the request (booleans, strings, `null` and non-finite
+  numbers are refused with a 400; unknown keys are refused; every number is range-checked; caps are checked before anything is allocated) and builds the page's form.
+  A request whose honest estimate exceeds 6 s runs as a background job; one above 300 s is refused with the estimate. The estimates are measured on this code and tested (`actual <= 2 x estimate + 1 s`).
+* UI: `src/webapp/static/alpha_ml.js` mounts a card under the **Alpha & Portfolio Lab** page and under the **Machine learning** page (through the `alpha_ml` slot lines; neither page's script was edited: a
+  MutationObserver re-mounts the card after a page redraw and its state survives). Controls are generated from the catalogue; results are generic blocks (tables, key-value tables, line and bar charts,
+  notes) with the source labelled, assumptions and limitations in a collapsible, and a run manifest for ML results.
+* Tests: `tests/test_alpha_ml_*.py`, `tests/test_mllab_*.py`, `tests/test_webapp_alpha_ml_browser.py`, `tests/test_alpha_ml_docs.py`.
+* Studies: `python scripts/run_alpha_ml_studies.py` writes `reports/alpha_ml_studies.json` (seed 2026, single thread, about 3 minutes); the numbers at the bottom of this page are generated from it.
+
+## Sources, and what each may say
+
+* **simulated**: seeded worlds with a known truth (`alphalab.world.simulate_alpha_world`, `mllab.core.simulate_panel`, two-market and covariate-shift worlds). A result says the code recovers what was put in.
+* **platform**: the bundled daily prices (HISTORICAL), restricted to the **train and validation** segments of the platform's default segment plan (`ml.splitters.segment_plan`, 20% validation, 15% test, 15% forward
+  from the end): the protected test and forward segments of ML experiments are never read, no saved experiment is read, and the NVDA/MU final holdout is untouched. A history too short to leave them alone is refused.
+* **user_file**: numbers typed into a request (the promotion policy's evidence).
+
+Prediction, association and causation: an IC, a regime-conditional IC, a permutation importance and an interaction coefficient are associations between a signal and a later return. Nothing here is a causal claim.
+Simulated, historical, replicated and prospective results are labelled in the payload (`source`, `source_text`) and on the page; **no result is prospective**: a commitment of a signal built from bundled history is a
+replay and the ledger says so.
+
+## Section 13: Alpha Lab
+
+| Row | What it does | Mathematics and assumptions |
+|---|---|---|
+| 13.01 cross-sectional and time-series IC | `ic.ic_series` (reused); `signal_eval.time_series_ic` | the per-asset correlation over time (timing skill) against the cross-sectional IC (ranking skill); interval by a circular block bootstrap over dates, which keeps cross-asset dependence |
+| 13.02 rank IC | `signal_eval.rank_ic_report` | Spearman, Pearson and winsorised Pearson with HAC t; for a bivariate normal `E rho_S = (6/pi) asin(rho/2)` |
+| 13.03 IC information ratio | `signal_eval.ic_information_ratio` | `IR = mean/sd`; `se = sqrt((1 + IR^2/2)/n)` inflated by the HAC ratio; block-bootstrap interval; with N assets and true correlation rho, `IR ~ rho sqrt(N-1)/(1-rho^2)` |
+| 13.04 conditional IC | `signal_eval.conditional_ic` | bins are expanding quantiles of the state's own past (point in time); regression `IC_t = a + b z_(t-1)` with a HAC standard error |
+| 13.05-06 decay, half-life | `ic.lagged_ic`, `fit_decay` (reused); `signal_eval.decay_report` | `IC(k) = IC(1) exp(-(k-1)/tau)`, half-life `tau ln 2`, bootstrap interval; a decay rate of an insignificant IC is not reported |
+| 13.07 orthogonalisation | `orthogonal.orthogonalise` | sequential Gram-Schmidt (order matters) or Loewdin `X (X'X)^(-1/2)` (closest orthonormal set), per date |
+| 13.08 neutralisation | `orthogonal.neutralise` | weighted least squares residual on exposures and group dummies per date; exactly orthogonal to them; a signal that is a combination of the controls leaves nothing |
+| 13.09 marginal contribution | `orthogonal.marginal_sharpe`, `leave_one_out`, `incremental_ic` | exact identity `SR2(K+1) - SR2(K) = (alpha/sigma_eps)^2` (checked to 1e-10) |
+| 13.10 redundancy | `orthogonal.redundancy_report` | mean cross-sectional correlation, VIF, average-linkage clusters, effective number `K^2 / sum C` |
+| 13.11 interactions | `interact.interaction_study`, `friedman_h2` | Fama-MacBeth product term and a dependent double sort must agree; H^2 is 0 for an additive model, 1 for a pure product, 1/3 for `x1 + x2 + x1 x2` |
+| 13.12 factor timing | `interact.factor_timing` | walk-forward regression of the factor's next return on lagged states; OOS R^2 against the expanding mean, Clark-West, sign restriction, timed strategy net of costs |
+| 13.13 crowding | `capacity.crowding_report` (reused); `crowding.comomentum` | average pairwise correlation of market-adjusted returns within the winners and losers (idea of Lou and Polk; not a replication) |
+| 13.14-15 breadth, independent bets | `breadth.*` (reused); `crowding.alpha_bets` | `K^2 / sum C`, participation ratio, Meucci's entropy, the IR the combination implies |
+| 13.16 capacity | `capacity.*` (reused); `economics.capacity_closed_form` | `net(A) = g - T (c + kappa sqrt(A))`: `A0 = ((g/T - c)/kappa)^2`, `A* = ((g - Tc)/(1.5 T kappa))^2` |
+| 13.17 break-even costs | `economics.breakeven_cost` | `c* = mean(g)/mean(tau)` with a block-bootstrap interval and the cost that keeps a t target |
+| 13.18 turnover | `economics.turnover_report` | for a standardised AR(1) signal the one-way turnover of the gross-1 book is `sqrt((1 - phi)/2)` |
+| 13.19 combination | `combine.walk_forward_combination` | optimal weights `w proportional to C^(-1) rho` (which equal the regression coefficients when `y = beta'z + e`), IC `rho' C^(-1) rho`; IC weighting is optimal only for uncorrelated signals |
+| 13.20 Bayesian weighting | `combine.bayes_ic`, `local_level_filter` | normal-normal empirical Bayes: shrinkage `B = s^2/(s^2 + tau^2)`; Kalman local level, filtered only |
+| 13.21 regime-conditioned | `combine.regime_weights` | regime-specific mean IC weighted by FILTERED probabilities, IC of date u used from u + horizon |
+| 13.22 deterioration monitoring | `monitor.monitor_ic` | Page CUSUM calibrated by simulation to a target run length and an e-detector (`P(alarm by n) <= alpha n`), reference from the burn-in only |
+| 13.23 adjusted discovery | `discover.discover`, `simulate_discovery` | Bonferroni, Holm, BH, BY, effective-test Sidak, Reality Check, e-BH on a whole family; error rates with Wilson intervals |
+| 13.24 prospective validation | `lifecycle.commit_signal`, `settle_from_prices`, `prospective_evidence` on the platform's immutable ledger | replays never count; an incomplete window does not settle; sequential evidence on settled prospective decisions only |
+| 13.25 promotion and retirement | `lifecycle.Policy`, `evaluate_stage` | declared thresholds; missing evidence fails; a retirement trigger overrides; a hashed record |
+| 13.26 dashboards | `dashboard.compare_signals` | quality, economics, redundancy, family-wise evidence and portfolio construction (`breadth.constrained_transfer`) side by side |
+
+## Section 14: Machine Learning Lab
+
+| Row | What it does | Mathematics and assumptions |
+|---|---|---|
+| 14.01 feature ablation | `ablate.feature_ablation` | refit without a group and permute the group within each test date; the two can differ for duplicated features |
+| 14.02 model ablation | `ablate.model_ablation`, `component_variants` | one component removed at a time, paired HAC test of the daily IC difference |
+| 14.03 complexity frontiers | `frontier.complexity_frontier` | in-sample and out-of-sample IC along a path; ridge degrees of freedom `sum s^2/(s^2 + lambda)` (the trace of the hat matrix); one-standard-error rule |
+| 14.04 linear versus nonlinear | `ablate.benchmark_ladder` | each model against the best simpler one, Holm-adjusted |
+| 14.05 cross-market transfer | `ml.transfer.run` (reused), `shift.simulate_two_markets` | disjoint source and target assets, cutoff in time, scaler fitted on the source only, negative transfer a result |
+| 14.06 temporal transfer | `shift.temporal_transfer` | a frozen early fit against rolling refits |
+| 14.07 domain adaptation | `shift.importance_weights`, `coral` | density-ratio weights from a logistic discriminator; CORAL makes the source covariance exactly the target's; neither repairs a changed labelling function |
+| 14.08 shift detection | `ml.drift` (reused), `shift.c2st`, `mmd_test` | PSI and KS (BH over features), cross-validated classifier AUC with a permutation p, MMD with the closed form `2 sqrt(s^2/(s^2+2)) (1 - exp(-d^2/(2(s^2+2))))` for two normals |
+| 14.09 regime-conditioned evaluation | `economics.regime_ic` | the model's out-of-sample IC by causal state bins |
+| 14.10-11 economic losses, utility training | `economics.economic_scores`, `train_utility` | in the quadratic case `beta = beta_OLS/(gamma sigma^2)` exactly; a cap and a trading cost break the identity |
+| 14.12 calibration | `uncertainty.interval_report`, `pit_uniformity` | static Gaussian versus rolling conformal coverage, Wilson intervals, PIT |
+| 14.13-14 disagreement, diversity | `uncertainty.disagreement`, `ensemble_diversity` | `(fbar - y)^2 = mean (f_i - y)^2 - mean (f_i - fbar)^2` exactly; `sigma^2 (rho + (1 - rho)/M)` for equicorrelated members |
+| 14.15-16 feature and importance stability | `stability.feature_stability`, `importance_stability`, `stability_selection` | PSI by block, Kendall W over DISJOINT blocks (overlapping expanding refits would agree by construction), selection frequency over subsamples |
+| 14.17 adversarial robustness | `stability.linear_worst_case`, `attack_model`, `robustness_curve` | for `f = w'x + b` the worst change within an l_inf ball is `eps |w|_1` (dual norm); the attack attains it |
+| 14.18 sensitivity | `ml.sensitivity` (reused); `stability.input_sensitivity` | average finite-difference derivative and first-order variance share (`b_j^2 / sum b^2` for a linear model) |
+| 14.19 hyperparameter optimisation | `ops.hpo.Study` (reused) | search on an early window with every trial counted, a selection report, the chosen setting scored on later dates |
+| 14.20 nested temporal validation | `ml.nested` (reused); `leakage.nested_tuned_walk_forward` | choice on an inner window of each training block; the outer test block takes no part (tested by rewriting its labels) |
+| 14.21 experiment tracking | `ml.registry` (reused); a manifest on every lab result | request hash, data hash, seed, library versions; `repro` re-runs and compares |
+| 14.22 champion-challenger | `ml.champion` (reused); `online.champion_challenger` | anytime-valid comparison of daily ICs (`validation.sequential.compare_forecasters`) |
+| 14.23 online learning | `online.RLS`, `online_ridge`, `Hedge` | RLS equals the batch forgetting ridge exactly; Hedge regret `<= ln(N)/eta + eta T/8` |
+| 14.24 decay detection | `ml.drift.performance_drift` (reused); `online.model_decay` | the monitors of `alphalab.monitor` on the model's IC |
+| 14.25 continual learning | `online.continual_linear`, `ewc_solution` | EWC in the linear-Gaussian case: `theta = (S_B + lam F)^(-1) (m_B + lam F theta_A)` |
+| 14.26 prospective evaluation | `ml.prospective` (reused) | commitments `model:<name>@<version>`; replays never count |
+| 14.27 leakage and benchmarks | `leakage.run_audit`; `ablate.benchmark_ladder` | selection, tuning, overlapping labels, graph construction and scaling on pure-noise panels; a complex model must beat the best simpler one |
+
+## Limitations (what is not done or not claimed)
+
+* Simulated worlds are the only place a result can be compared with a truth; platform results come from 15 bundled ETFs: cross-sectional statistics on so few assets are noisy, and the platform illustration below is not a claim of alpha.
+* HAC t statistics for overlapping horizons are approximate in short samples; row-level tests (KS, C2ST, MMD, PIT) ignore dependence between rows of one date and are optimistic.
+* Multiple-testing corrections cover the family tried in ONE request; they do not count earlier looks at the same data or other families. The e-BH route is conservative.
+* The empirical-Bayes intervals under-cover (hyper-parameter uncertainty ignored), measured below.
+* Regime-conditioned weighting in the simulated study uses the world's true filter (an oracle): its gain is an upper bound.
+* Comomentum is the idea of Lou and Polk, not a replication; factor timing is single-factor (the multi-factor SDF-based method of the literature is not implemented).
+* Capacity rests on assumed impact and volume; it is hypothetical. The promotion policy's thresholds are conventions.
+* No prospective evidence exists: bundled history can only be replayed. Prospective alpha and model validation need elapsed time and a live feed; the mechanics are tested on a simulated clock.
+* A deep neural architecture is not trained anywhere in this lab; the benchmark ladder is the gate such a model must pass. Continual learning is the exact linear-Gaussian case, not a neural one.
+* The Meinshausen-Buhlmann error bound is quoted with its assumptions unchecked. The Siegmund ARL approximation is as recalled and compared with simulation.
+* Leakage audits quantify the mistakes on pure-noise panels; they certify no platform experiment. The scaling audit finds no harm for a cross-sectional rank IC and says so.
+* Existing modules reused without re-verification (status "Existing, unverified" in the tracker): `ml.transfer`, `ml.drift`, `ml.calibration`, `ml.regime_eval`, `ml.sensitivity`, `ml.nested`, `ml.registry`, `ml.champion`, `ml.prospective`, `ops.hpo`.
+
+## References
+
+See `RESEARCH_REGISTRY.md`, rows AM1-AM17: every record was checked by web search at abstract level on 2026-12-07 unless the row says otherwise; none of the papers' numbers was reproduced.
+Lou and Polk (2022) is published in the *Review of Financial Studies* 35(7), not in the *Review of Asset Pricing Studies*.
+
+## Numbers (generated from `reports/alpha_ml_studies.json`)
+
+<!-- numbers:begin -->
+**Alpha Lab (SIMULATED worlds with a known truth; seed 2026)**
+
+IC against closed forms (20 worlds, 60 assets, 1000 dates, loading 0.06):
+
+| quantity | closed form | measured |
+|---|---|---|
+| Pearson IC | 0.0599 | 0.0601 |
+| Spearman IC (6/pi) asin(rho/2) | 0.0572 | 0.0575 |
+| IC information ratio rho sqrt(N-1)/(1-rho^2) | 0.4617 | 0.4647 |
+
+Decay: true time constant 5 (half-life 3.466); fitted half-life 3.147, bootstrap 95% interval 2.945 to 3.36 (the interval does not cover the truth: the estimate is about 9% short of it; a cause was not established, and this is reported, not tuned away).
+
+Marginal Sharpe identity: largest gap |SR2(K+1) - SR2(K) - (alpha/sigma_eps)^2| over 40 draws = 0; false positive rate of the intercept t when alpha is exactly zero: 5.3% [3.3, 8.5] (16/300).
+
+Turnover and capacity against closed forms:
+
+| quantity | closed form | measured |
+|---|---|---|
+| one-way turnover, signal persistence 0.0 | 0.7071 | 0.7051 |
+| one-way turnover, signal persistence 0.5 | 0.5 | 0.4974 |
+| one-way turnover, signal persistence 0.9 | 0.2236 | 0.2203 |
+| profit-maximising capital A* | 1.83e+07 | 1.83e+07 |
+
+Combination (5 Gaussian worlds, correlated signals, true weights proportional to beta): population IC of the optimal combination 0.346; mean out-of-sample IC: equal 0.3254, ic 0.3348, icir 0.3356, optimal 0.346, s0 0.3379.
+
+Empirical Bayes (15 signals, 250 dates, 400 worlds): MSE ratio of the posterior means to the raw means 0.7751; coverage of the nominal 95% interval 91.5% [90.8, 92.2] (5490/6000) (too narrow: hyper-parameter uncertainty is ignored); bias of the best-looking signal's estimate: raw 0.006, posterior -0.0003.
+
+Regime-conditioned weights (signal sign flips with a hidden regime, ORACLE filter): IC 0.0651 against 0.0061 unconditional (t of the difference 7.103); negative control, random regime probabilities, share of worlds with a significant gain: 0.0% [0.0, 8.8] (0/40).
+
+Monitoring: CUSUM calibrated to ARL0 = 300 simulates 300.6 (Siegmund approximation 317); a one-standard-deviation drop is detected after a median 8.5 dates; runs with a false alarm before the drop: 10.0% [4.7, 20.2] (6/60). With no change, an alarm within 500 dates: CUSUM (ARL0 500) 55.0% [46.1, 63.6] (66/120); e-detector (alpha 0.001, bound P <= 0.5) 25.8% [18.8, 34.3] (31/120).
+
+Discovery, 30 pure-noise signals (family-wise error rate = any false discovery); 80 families, alpha 0.05 (unadjusted family-wise error in theory 0.7854):
+
+| procedure | family-wise error rate | mean false discovery proportion | power |
+|---|---|---|---|
+| unadjusted_significant | 85.0% [75.6, 91.2] (68/80) | 0.85 | n/a |
+| bonferroni | 6.2% [2.7, 13.8] (5/80) | 0.0625 | n/a |
+| holm | 6.2% [2.7, 13.8] (5/80) | 0.0625 | n/a |
+| bh | 6.2% [2.7, 13.8] (5/80) | 0.0625 | n/a |
+| by | 3.8% [1.3, 10.4] (3/80) | 0.0375 | n/a |
+| sidak_meff | 7.5% [3.5, 15.4] (6/80) | 0.075 | n/a |
+| ebh | 0.0% [0.0, 4.6] (0/80) | 0 | n/a |
+
+Discovery, 5 real signals (population IC 0.04) among 30; 80 families, alpha 0.05 (unadjusted family-wise error in theory 0.7226):
+
+| procedure | family-wise error rate | mean false discovery proportion | power |
+|---|---|---|---|
+| unadjusted_significant | 80.0% [70.0, 87.3] (64/80) | 0.1953 | 0.9825 |
+| bonferroni | 5.0% [2.0, 12.2] (4/80) | 0.0098 | 0.835 |
+| holm | 5.0% [2.0, 12.2] (4/80) | 0.0098 | 0.8375 |
+| bh | 21.2% [13.7, 31.4] (17/80) | 0.0466 | 0.915 |
+| by | 5.0% [2.0, 12.2] (4/80) | 0.0098 | 0.8375 |
+| sidak_meff | 5.0% [2.0, 12.2] (4/80) | 0.0098 | 0.8375 |
+| ebh | 0.0% [0.0, 4.6] (0/80) | 0 | 0.6675 |
+
+Factor timing: planted slope b = 0.15 (population R^2 0.022) gives out-of-sample R^2 0.0165, timed net Sharpe 1.856 against static 0.1926; with NO predictability (80 worlds) the mean OOS R^2 is -0.0018 and Clark-West rejects in 1.2% [0.2, 6.8] (1/80).
+
+Comomentum of a crowded group (closed form 0.5): winners 0.5007, losers -0.0048. Interaction test false-positive rate in an additive world: 5.8% [2.9, 11.6] (7/120).
+
+**ML Lab (SIMULATED panels with a known truth)**
+
+Benchmark ladder (each model against the best simpler one, Holm over rungs):
+
+| world | ridge | forest | gbm |
+|---|---|---|---|
+| linear | ridge: IC 0.272 (earns) | forest: IC 0.265 | gbm: IC 0.266 |
+| nonlinear | ridge: IC -0.0103 | forest: IC 0.406 (earns) | gbm: IC 0.33 |
+| null | ridge: IC -0.0066 | forest: IC -0.0049 | gbm: IC -0.0038 |
+
+Null worlds in which any rung earned its complexity: 5.0% [0.9, 23.6] (1/20).
+
+Feature ablation (linear world; informative = f0, f1; noise = f3-f5):
+
+| group | IC lost on removal (refit) | t | IC lost when permuted |
+|---|---|---|---|
+| informative | 0.1458 | 15.27 | 0.1965 |
+| noise | -0.0002 | -0.3888 | -0.0004 |
+
+Complexity frontier in a pure-noise world (tree depth):
+
+| depth | in-sample IC | out-of-sample IC |
+|---|---|---|
+| 1 | 0.0351 | 0.0056 |
+| 3 | 0.0716 | 0.0114 |
+| 6 | 0.1189 | 0.0026 |
+| 10 | 0.1811 | -0.0019 |
+
+MMD^2 of two unit normals 1.2 apart: closed form 0.2464, mean of 30 unbiased estimates 0.2376. Size at 5% over 40 null draws: C2ST 0.0% [0.0, 8.8] (0/40), MMD 5.0% [1.4, 16.5] (2/40); with a 0.6 mean shift p = 0.0244 (C2ST), 0.0164 (MMD).
+
+Cross-market transfer with a short target history (15% of the dates):
+
+| coefficient correlation of the two markets | verdict | transfer IC | from-scratch IC |
+|---|---|---|---|
+| 0.95 | inconclusive | 0.3287 | 0.3336 |
+| -0.9 | negative_transfer | -0.2668 | 0.3023 |
+
+Domain adaptation, target mean squared error of a linear model:
+
+| world | unadapted | importance-weighted | CORAL | oracle (target labels) |
+|---|---|---|---|---|
+| covariate_shift | 0.5316 | 0.1685 | 1.635 | 0.1532 |
+| no_shift | 0.3469 | 0.347 | 0.3468 | 0.3464 |
+
+Temporal transfer (IC of a frozen early fit in the first and second half of later windows; rolling refit mean):
+
+| world | frozen, first half | frozen, second half | refit |
+|---|---|---|---|
+| stable | 0.3168 | 0.31 | 0.3128 |
+| concept_shift | 0.3157 | -0.0593 | 0.1818 |
+
+Interval calibration (claimed 90%): stable world, static Gaussian 0.8922, rolling conformal 0.8996; after a 2.5x volatility shock (last block) static 0.4826, conformal 0.9008.
+
+Ensemble of 5 equally accurate members with error correlation rho:
+
+| rho | ensemble MSE | closed form sigma^2 (rho + (1-rho)/5) | ambiguity identity gap |
+|---|---|---|---|
+| 0.0 | 0.2003 | 0.2 | 0 |
+| 0.5 | 0.5935 | 0.6 | 0 |
+| 0.9 | 0.9227 | 0.92 | 0 |
+
+Importance stability (Kendall W across 5 disjoint blocks): real signal 0.7577, mean of 10 null worlds 0.1913 (unrelated rankings: 0.2). Stability selection frequencies: f0 1, f1 1, f2 0, f3 0.1, f4 0.075, f5 0 ... (planted features f0, f1).
+
+Adversarial robustness of a ridge forecaster (rank IC; eps in standard deviations of the features):
+
+| eps | clean | l_inf attack | random sign noise |
+|---|---|---|---|
+| 0.0 | 0.3511 | 0.3511 | 0.3511 |
+| 0.25 | 0.3511 | 0.3219 | 0.3417 |
+| 1.0 | 0.3511 | -0.1013 | 0.2431 |
+| 2.0 | 0.3511 | -0.1364 | 0.1621 |
+
+Hedge: regret over its bound sqrt(T ln N / 2) on 60 random sequences: largest 0.526, mean 0.352 (a bound that holds for any sequence is far from tight on random ones). Online ridge IC in the last 30% of dates after a concept shift: remember everything -0.3031, forgetting 0.97 0.2992. Utility training equals OLS/(gamma sigma^2) to 0; with a 60 bp cost and a 0.5 cap the utility-trained forecaster trades 0.0203 against 0.0205 per period for the squared-error one, net utility 0.0047 against 0.0047: NO gain in this configuration.
+
+Leakage audits on panels whose label is PURE NOISE (share of panels with a significant IC, t > 1.96; honest nominal about 5%):
+
+| leak | honest: mean IC, share significant | leaky: mean IC, share significant |
+|---|---|---|
+| selection | -0.0011, 0.0% [0.0, 11.3] (0/30) | 0.0368, 53.3% [36.1, 69.8] (16/30) |
+| tuning | 0.0059, 0.0% [0.0, 16.1] (0/20) | 0.0313, 20.0% [8.1, 41.6] (4/20) |
+| overlap | 0.0011, 10.0% [2.8, 30.1] (2/20) | 0.1561, 100.0% [83.9, 100.0] (20/20) |
+| graph | -0.0012, 0.0% [0.0, 11.3] (0/30) | 0.169, 100.0% [88.6, 100.0] (30/30) |
+| scaling | -0.0045, 5.0% [0.9, 23.6] (1/20) | -0.0046, 5.0% [0.9, 23.6] (1/20) |
+
+**Illustration on the bundled ETF prices (HISTORICAL; HISTORICAL: 15 assets, 2007-04-11 to 2020-11-12 (train and validation segments of the default plan; the protected test segment starts 2020-11-13 and is not read).)**
+
+15 assets. A family of 14 library signals at a 5-day horizon: counts of discoveries unadjusted_significant 6, bonferroni 4, holm 4, bh 5, by 4, sidak_meff 5, ebh 0, passes_hlz_t3 4; Reality Check p 0.006; effective number of tests 4.006.
+
+| signal | mean rank IC | HAC t | Holm p |
+|---|---|---|---|
+| lowvol_21 | -0.0528 | -3.713 | 0.0029 |
+| lowvol_126 | -0.0525 | -3.59 | 0.0043 |
+| lowvol_63 | -0.051 | -3.518 | 0.0052 |
+| mom_252 | 0.0494 | 3.295 | 0.0108 |
+| mom_126 | 0.0368 | 2.507 | 0.1218 |
+
+ML ladder on the platform's 8 price features (rank IC): naive 0 (t n/a), ridge 0.0291 (t 2.04), earns, gbm 0.0162 (t 1.25).
+<!-- numbers:end -->

@@ -1,0 +1,905 @@
+{
+ "seed": 2026,
+ "label": "SIMULATED worlds with a known truth, except 'platform' (HISTORICAL, train/validation segments only); no empirical alpha is claimed",
+ "studies": {
+  "a_ic": {
+   "group": "alpha",
+   "result": {
+    "population_pearson_ic": 0.0599,
+    "mean_pearson_ic": 0.0601,
+    "population_spearman_ic": 0.0572,
+    "mean_spearman_ic": 0.0575,
+    "ic_ir_closed_form": 0.4617,
+    "ic_ir_measured": 0.4647,
+    "worlds": 20,
+    "assets": 60,
+    "dates": 1000
+   },
+   "seconds": 0.5
+  },
+  "a_decay": {
+   "group": "alpha",
+   "result": {
+    "true_tau": 5.0,
+    "true_half_life": 3.4657,
+    "fitted_half_life": 3.1466,
+    "half_life_ci95": [
+     2.9449,
+     3.3599
+    ],
+    "bootstrap_share_without_halflife": 0.0
+   },
+   "seconds": 1.4
+  },
+  "a_marginal": {
+   "group": "alpha",
+   "result": {
+    "max_identity_gap_over_40_draws": 0.0,
+    "false_positive_rate_alpha_zero_at_5pct": {
+     "rate": 0.0533,
+     "wilson95": [
+      0.0331,
+      0.0849
+     ],
+     "k": 16,
+     "n": 300
+    }
+   },
+   "seconds": 1.1
+  },
+  "a_economics": {
+   "group": "alpha",
+   "result": {
+    "phi_0.0": {
+     "closed_form_one_way_turnover": 0.7071,
+     "measured": 0.7051
+    },
+    "phi_0.5": {
+     "closed_form_one_way_turnover": 0.5,
+     "measured": 0.4974
+    },
+    "phi_0.9": {
+     "closed_form_one_way_turnover": 0.2236,
+     "measured": 0.2203
+    },
+    "capacity": {
+     "A0": 41173611.1111,
+     "A_star_closed_form": 18299382.716,
+     "A_star_numerical": 18299382.7164,
+     "relative_error": 0.0
+    }
+   },
+   "seconds": 0.2
+  },
+  "a_combination": {
+   "group": "alpha",
+   "result": {
+    "population_ic_of_optimal": 0.346,
+    "mean_oos_ic": {
+     "equal": 0.3254,
+     "ic": 0.3348,
+     "icir": 0.3356,
+     "optimal": 0.346,
+     "s0": 0.3379
+    },
+    "worlds": 5
+   },
+   "seconds": 2.3
+  },
+  "a_bayes": {
+   "group": "alpha",
+   "result": {
+    "mse_ratio_eb_over_raw": 0.7751,
+    "nominal_95_interval_coverage": {
+     "rate": 0.915,
+     "wilson95": [
+      0.9077,
+      0.9218
+     ],
+     "k": 5490,
+     "n": 6000
+    },
+    "winners_curse_bias_raw": 0.006,
+    "winners_curse_bias_eb": -0.0003,
+    "signals": 15,
+    "dates": 250,
+    "reps": 400
+   },
+   "seconds": 1.1
+  },
+  "a_regime": {
+   "group": "alpha",
+   "result": {
+    "oracle_filter_world": {
+     "regime_ic": 0.0651,
+     "unconditional_ic": 0.0061,
+     "difference_t": 7.1026
+    },
+    "negative_control_random_probabilities_false_positive_rate": {
+     "rate": 0.0,
+     "wilson95": [
+      0.0,
+      0.0876
+     ],
+     "k": 0,
+     "n": 40
+    },
+    "note": "the filter uses the world's TRUE parameters (an oracle): an upper bound on what a regime filter can add"
+   },
+   "seconds": 2.5
+  },
+  "a_monitor": {
+   "group": "alpha",
+   "result": {
+    "cusum_calibration_arl0_300": {
+     "simulated": 300.55,
+     "siegmund_approximation": 317.0469,
+     "h": 3.9377
+    },
+    "one_sigma_drop": {
+     "median_detection_delay_dates": 8.5,
+     "runs_with_false_alarm_before_the_drop": {
+      "rate": 0.1,
+      "wilson95": [
+       0.0466,
+       0.2015
+      ],
+      "k": 6,
+      "n": 60
+     }
+    },
+    "false_alarm_within_500_dates_no_change": {
+     "cusum_arl0_500": {
+      "rate": 0.55,
+      "wilson95": [
+       0.4608,
+       0.6361
+      ],
+      "k": 66,
+      "n": 120
+     },
+     "e_detector_alpha_0.001_bound_0.5": {
+      "rate": 0.2583,
+      "wilson95": [
+       0.1884,
+       0.3433
+      ],
+      "k": 31,
+      "n": 120
+     }
+    }
+   },
+   "seconds": 6.7
+  },
+  "a_discovery": {
+   "group": "alpha",
+   "result": {
+    "all_null_30_signals": {
+     "unadjusted_significant": {
+      "fwer": {
+       "rate": 0.85,
+       "wilson95": [
+        0.7559,
+        0.9121
+       ],
+       "k": 68,
+       "n": 80
+      },
+      "mean_fdp": 0.85,
+      "power": null
+     },
+     "bonferroni": {
+      "fwer": {
+       "rate": 0.0625,
+       "wilson95": [
+        0.027,
+        0.1381
+       ],
+       "k": 5,
+       "n": 80
+      },
+      "mean_fdp": 0.0625,
+      "power": null
+     },
+     "holm": {
+      "fwer": {
+       "rate": 0.0625,
+       "wilson95": [
+        0.027,
+        0.1381
+       ],
+       "k": 5,
+       "n": 80
+      },
+      "mean_fdp": 0.0625,
+      "power": null
+     },
+     "bh": {
+      "fwer": {
+       "rate": 0.0625,
+       "wilson95": [
+        0.027,
+        0.1381
+       ],
+       "k": 5,
+       "n": 80
+      },
+      "mean_fdp": 0.0625,
+      "power": null
+     },
+     "by": {
+      "fwer": {
+       "rate": 0.0375,
+       "wilson95": [
+        0.0128,
+        0.1045
+       ],
+       "k": 3,
+       "n": 80
+      },
+      "mean_fdp": 0.0375,
+      "power": null
+     },
+     "sidak_meff": {
+      "fwer": {
+       "rate": 0.075,
+       "wilson95": [
+        0.0348,
+        0.1541
+       ],
+       "k": 6,
+       "n": 80
+      },
+      "mean_fdp": 0.075,
+      "power": null
+     },
+     "ebh": {
+      "fwer": {
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.0458
+       ],
+       "k": 0,
+       "n": 80
+      },
+      "mean_fdp": 0.0,
+      "power": null
+     },
+     "unadjusted_fwer_theory": 0.7854
+    },
+    "5_real_of_30_ic_0.04": {
+     "unadjusted_significant": {
+      "fwer": {
+       "rate": 0.8,
+       "wilson95": [
+        0.6995,
+        0.873
+       ],
+       "k": 64,
+       "n": 80
+      },
+      "mean_fdp": 0.1953,
+      "power": 0.9825
+     },
+     "bonferroni": {
+      "fwer": {
+       "rate": 0.05,
+       "wilson95": [
+        0.0196,
+        0.1216
+       ],
+       "k": 4,
+       "n": 80
+      },
+      "mean_fdp": 0.0098,
+      "power": 0.835
+     },
+     "holm": {
+      "fwer": {
+       "rate": 0.05,
+       "wilson95": [
+        0.0196,
+        0.1216
+       ],
+       "k": 4,
+       "n": 80
+      },
+      "mean_fdp": 0.0098,
+      "power": 0.8375
+     },
+     "bh": {
+      "fwer": {
+       "rate": 0.2125,
+       "wilson95": [
+        0.1371,
+        0.3142
+       ],
+       "k": 17,
+       "n": 80
+      },
+      "mean_fdp": 0.0466,
+      "power": 0.915
+     },
+     "by": {
+      "fwer": {
+       "rate": 0.05,
+       "wilson95": [
+        0.0196,
+        0.1216
+       ],
+       "k": 4,
+       "n": 80
+      },
+      "mean_fdp": 0.0098,
+      "power": 0.8375
+     },
+     "sidak_meff": {
+      "fwer": {
+       "rate": 0.05,
+       "wilson95": [
+        0.0196,
+        0.1216
+       ],
+       "k": 4,
+       "n": 80
+      },
+      "mean_fdp": 0.0098,
+      "power": 0.8375
+     },
+     "ebh": {
+      "fwer": {
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.0458
+       ],
+       "k": 0,
+       "n": 80
+      },
+      "mean_fdp": 0.0,
+      "power": 0.6675
+     },
+     "unadjusted_fwer_theory": 0.7226
+    }
+   },
+   "seconds": 20.1
+  },
+  "a_timing": {
+   "group": "alpha",
+   "result": {
+    "planted_b_0.15": {
+     "population_r2": 0.022,
+     "oos_r2": 0.0165,
+     "clark_west_p": 0.0,
+     "sharpe_net_timed": 1.8563,
+     "sharpe_static": 0.1926
+    },
+    "no_predictability_80_worlds": {
+     "mean_oos_r2": -0.0018,
+     "clark_west_rejections_at_5pct": {
+      "rate": 0.0125,
+      "wilson95": [
+       0.0022,
+       0.0675
+      ],
+      "k": 1,
+      "n": 80
+     }
+    }
+   },
+   "seconds": 1.7
+  },
+  "a_crowding_interactions": {
+   "group": "alpha",
+   "result": {
+    "comomentum_winners_closed_form_0.5": {
+     "measured": 0.5007,
+     "losers": -0.0048
+    },
+    "interaction_false_positive_rate_additive_world": {
+     "rate": 0.0583,
+     "wilson95": [
+      0.0285,
+      0.1155
+     ],
+     "k": 7,
+     "n": 120
+    }
+   },
+   "seconds": 11.2
+  },
+  "m_ladder": {
+   "group": "ml",
+   "result": {
+    "linear": {
+     "naive": {
+      "ic": 0.0,
+      "t": null,
+      "earns_complexity": false
+     },
+     "ridge": {
+      "ic": 0.2722,
+      "t": 33.6344,
+      "earns_complexity": true
+     },
+     "forest": {
+      "ic": 0.2645,
+      "t": 32.994,
+      "earns_complexity": false
+     },
+     "gbm": {
+      "ic": 0.2663,
+      "t": 32.8801,
+      "earns_complexity": false
+     }
+    },
+    "nonlinear": {
+     "naive": {
+      "ic": 0.0,
+      "t": null,
+      "earns_complexity": false
+     },
+     "ridge": {
+      "ic": -0.0103,
+      "t": -1.2613,
+      "earns_complexity": false
+     },
+     "forest": {
+      "ic": 0.4063,
+      "t": 58.0047,
+      "earns_complexity": true
+     },
+     "gbm": {
+      "ic": 0.3298,
+      "t": 40.3193,
+      "earns_complexity": false
+     }
+    },
+    "null": {
+     "naive": {
+      "ic": 0.0,
+      "t": null,
+      "earns_complexity": false
+     },
+     "ridge": {
+      "ic": -0.0066,
+      "t": -0.749,
+      "earns_complexity": false
+     },
+     "forest": {
+      "ic": -0.0049,
+      "t": -0.5635,
+      "earns_complexity": false
+     },
+     "gbm": {
+      "ic": -0.0038,
+      "t": -0.4538,
+      "earns_complexity": false
+     }
+    },
+    "null_worlds_where_any_rung_earns_complexity": {
+     "rate": 0.05,
+     "wilson95": [
+      0.0089,
+      0.2361
+     ],
+     "k": 1,
+     "n": 20
+    }
+   },
+   "seconds": 26.8
+  },
+  "m_ablation_frontier": {
+   "group": "ml",
+   "result": {
+    "feature_ablation": {
+     "informative": {
+      "delta_ic": 0.1458,
+      "t": 15.2729,
+      "perm_delta_ic": 0.1965
+     },
+     "noise": {
+      "delta_ic": -0.0002,
+      "t": -0.3888,
+      "perm_delta_ic": -0.0004
+     }
+    },
+    "null_world_tree_frontier": {
+     "1": {
+      "in_sample_ic": 0.0351,
+      "out_of_sample_ic": 0.0056
+     },
+     "3": {
+      "in_sample_ic": 0.0716,
+      "out_of_sample_ic": 0.0114
+     },
+     "6": {
+      "in_sample_ic": 0.1189,
+      "out_of_sample_ic": 0.0026
+     },
+     "10": {
+      "in_sample_ic": 0.1811,
+      "out_of_sample_ic": -0.0019
+     }
+    }
+   },
+   "seconds": 0.9
+  },
+  "m_shift_transfer": {
+   "group": "ml",
+   "result": {
+    "mmd_closed_form": {
+     "closed_form": 0.2464,
+     "mean_unbiased_estimate_30_draws": 0.2376
+    },
+    "size_at_5pct_40_null_draws": {
+     "c2st": {
+      "rate": 0.0,
+      "wilson95": [
+       0.0,
+       0.0876
+      ],
+      "k": 0,
+      "n": 40
+     },
+     "mmd": {
+      "rate": 0.05,
+      "wilson95": [
+       0.0138,
+       0.165
+      ],
+      "k": 2,
+      "n": 40
+     }
+    },
+    "power_mean_shift_0.6": {
+     "c2st_p": 0.0244,
+     "mmd_p": 0.0164
+    },
+    "cross_market_short_target_history": {
+     "0.95": {
+      "verdict": "inconclusive",
+      "transfer_ic": 0.3287,
+      "scratch_ic": 0.3336
+     },
+     "-0.9": {
+      "verdict": "negative_transfer",
+      "transfer_ic": -0.2668,
+      "scratch_ic": 0.3023
+     }
+    },
+    "domain_adaptation_target_mse": {
+     "covariate_shift": {
+      "mse_unadapted": 0.5316,
+      "mse_importance": 0.1685,
+      "mse_coral": 1.635,
+      "mse_oracle": 0.1532
+     },
+     "no_shift": {
+      "mse_unadapted": 0.3469,
+      "mse_importance": 0.347,
+      "mse_coral": 0.3468,
+      "mse_oracle": 0.3464
+     }
+    },
+    "temporal_transfer": {
+     "stable": {
+      "frozen_first_half": 0.3168,
+      "frozen_second_half": 0.31,
+      "refit_mean": 0.3128
+     },
+     "concept_shift": {
+      "frozen_first_half": 0.3157,
+      "frozen_second_half": -0.0593,
+      "refit_mean": 0.1818
+     }
+    }
+   },
+   "seconds": 15.0
+  },
+  "m_uncertainty_ensemble": {
+   "group": "ml",
+   "result": {
+    "coverage_stable_world_claim_90": {
+     "static_gaussian": 0.8922,
+     "rolling_conformal": 0.8996
+    },
+    "coverage_after_2.5x_volatility_shock_last_block": {
+     "static_gaussian": 0.4826,
+     "rolling_conformal": 0.9008
+    },
+    "equicorrelated_ensemble_5_members": {
+     "0.0": {
+      "ensemble_mse": 0.2003,
+      "closed_form": 0.2,
+      "ambiguity_identity_gap": 0.0
+     },
+     "0.5": {
+      "ensemble_mse": 0.5935,
+      "closed_form": 0.6,
+      "ambiguity_identity_gap": 0.0
+     },
+     "0.9": {
+      "ensemble_mse": 0.9227,
+      "closed_form": 0.92,
+      "ambiguity_identity_gap": 0.0
+     }
+    }
+   },
+   "seconds": 0.9
+  },
+  "m_stability_robustness": {
+   "group": "ml",
+   "result": {
+    "kendall_w": {
+     "real_signal": 0.7577,
+     "null_mean_of_10": 0.1913,
+     "expected_for_unrelated_rankings": 0.2
+    },
+    "stability_selection_frequency": {
+     "f0": 1.0,
+     "f1": 1.0,
+     "f2": 0.0,
+     "f3": 0.1,
+     "f4": 0.075,
+     "f5": 0.0,
+     "f6": 0.0,
+     "f7": 0.0,
+     "f8": 0.0,
+     "f9": 0.0,
+     "f10": 0.0,
+     "f11": 0.0
+    },
+    "mb_bound": 0.657,
+    "robustness_ic": {
+     "0.0": {
+      "clean": 0.3511,
+      "attacked": 0.3511,
+      "random_noise": 0.3511
+     },
+     "0.25": {
+      "clean": 0.3511,
+      "attacked": 0.3219,
+      "random_noise": 0.3417
+     },
+     "1.0": {
+      "clean": 0.3511,
+      "attacked": -0.1013,
+      "random_noise": 0.2431
+     },
+     "2.0": {
+      "clean": 0.3511,
+      "attacked": -0.1364,
+      "random_noise": 0.1621
+     }
+    }
+   },
+   "seconds": 0.8
+  },
+  "m_online_economics": {
+   "group": "ml",
+   "result": {
+    "hedge_regret_over_bound_60_random_sequences": {
+     "max": 0.526,
+     "mean": 0.352
+    },
+    "online_ridge_late_ic_after_concept_shift": {
+     "1.0": -0.3031,
+     "0.97": 0.2992
+    },
+    "utility_identity_max_abs_gap": 0.0,
+    "utility_vs_mse_training_cost_60bp_cap_0.5": {
+     "turnover_mse": 0.0205,
+     "turnover_utility": 0.0203,
+     "net_utility_mse": 0.0047,
+     "net_utility_utility": 0.0047
+    }
+   },
+   "seconds": 0.3
+  },
+  "m_leakage": {
+   "group": "ml",
+   "result": {
+    "selection": {
+     "honest": {
+      "mean_ic": -0.0011,
+      "share_significant": {
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.1135
+       ],
+       "k": 0,
+       "n": 30
+      }
+     },
+     "leaky": {
+      "mean_ic": 0.0368,
+      "share_significant": {
+       "rate": 0.5333,
+       "wilson95": [
+        0.3614,
+        0.6977
+       ],
+       "k": 16,
+       "n": 30
+      }
+     }
+    },
+    "tuning": {
+     "honest": {
+      "mean_ic": 0.0059,
+      "share_significant": {
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.1611
+       ],
+       "k": 0,
+       "n": 20
+      }
+     },
+     "leaky": {
+      "mean_ic": 0.0313,
+      "share_significant": {
+       "rate": 0.2,
+       "wilson95": [
+        0.0807,
+        0.416
+       ],
+       "k": 4,
+       "n": 20
+      }
+     }
+    },
+    "overlap": {
+     "honest": {
+      "mean_ic": 0.0011,
+      "share_significant": {
+       "rate": 0.1,
+       "wilson95": [
+        0.0279,
+        0.301
+       ],
+       "k": 2,
+       "n": 20
+      }
+     },
+     "leaky": {
+      "mean_ic": 0.1561,
+      "share_significant": {
+       "rate": 1.0,
+       "wilson95": [
+        0.8389,
+        1.0
+       ],
+       "k": 20,
+       "n": 20
+      }
+     }
+    },
+    "graph": {
+     "honest": {
+      "mean_ic": -0.0012,
+      "share_significant": {
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.1135
+       ],
+       "k": 0,
+       "n": 30
+      }
+     },
+     "leaky": {
+      "mean_ic": 0.169,
+      "share_significant": {
+       "rate": 1.0,
+       "wilson95": [
+        0.8865,
+        1.0
+       ],
+       "k": 30,
+       "n": 30
+      }
+     }
+    },
+    "scaling": {
+     "honest": {
+      "mean_ic": -0.0045,
+      "share_significant": {
+       "rate": 0.05,
+       "wilson95": [
+        0.0089,
+        0.2361
+       ],
+       "k": 1,
+       "n": 20
+      }
+     },
+     "leaky": {
+      "mean_ic": -0.0046,
+      "share_significant": {
+       "rate": 0.05,
+       "wilson95": [
+        0.0089,
+        0.2361
+       ],
+       "k": 1,
+       "n": 20
+      }
+     }
+    }
+   },
+   "seconds": 27.0
+  },
+  "platform": {
+   "group": "platform",
+   "result": {
+    "description": "HISTORICAL: 15 assets, 2007-04-11 to 2020-11-12 (train and validation segments of the default plan; the protected test segment starts 2020-11-13 and is not read).",
+    "n_assets": 15,
+    "alpha_discovery_14_library_signals_horizon_5": {
+     "counts": {
+      "unadjusted_significant": 6,
+      "rejected_bonferroni": 4,
+      "rejected_holm": 4,
+      "rejected_bh": 5,
+      "rejected_by": 4,
+      "rejected_sidak_meff": 5,
+      "rejected_ebh": 0,
+      "passes_hlz_t3": 4
+     },
+     "reality_check_p": 0.006,
+     "effective_tests": 4.006,
+     "top5": {
+      "lowvol_21": {
+       "mean_ic": -0.0528,
+       "t": -3.7127,
+       "p_holm": 0.0029
+      },
+      "lowvol_126": {
+       "mean_ic": -0.0525,
+       "t": -3.5897,
+       "p_holm": 0.0043
+      },
+      "lowvol_63": {
+       "mean_ic": -0.051,
+       "t": -3.5185,
+       "p_holm": 0.0052
+      },
+      "mom_252": {
+       "mean_ic": 0.0494,
+       "t": 3.2947,
+       "p_holm": 0.0108
+      },
+      "mom_126": {
+       "mean_ic": 0.0368,
+       "t": 2.5069,
+       "p_holm": 0.1218
+      }
+     }
+    },
+    "ml_ladder_platform_features": {
+     "naive": {
+      "ic": 0.0,
+      "t": null,
+      "earns_complexity": false
+     },
+     "ridge": {
+      "ic": 0.0291,
+      "t": 2.0406,
+      "earns_complexity": true
+     },
+     "gbm": {
+      "ic": 0.0162,
+      "t": 1.2527,
+      "earns_complexity": false
+     }
+    },
+    "reading": "HISTORICAL illustration on a handful of ETFs: no claim of alpha; what survives a correction here is the finding, whatever it is"
+   },
+   "seconds": 8.5
+  }
+ }
+}
