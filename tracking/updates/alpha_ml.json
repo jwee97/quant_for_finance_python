@@ -1,0 +1,1980 @@
+[
+ {
+  "section": "S13",
+  "match": "^Cross\\-sectional\\ and\\ time\\-series\\ IC\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/signal_eval.py",
+   "src/alphalab/ic.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "signal_eval.time_series_ic next to ic.ic_series (reused, existing); circular block bootstrap over dates; rewrite-the-future and known-truth tests; study a_ic (reports/alpha_ml_studies.json); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Timing skill and ranking skill are different; with 15 platform assets the cross-sectional IC is noisy. Reuses ic.ic_series which is itself Existing, unverified. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Rank\\ IC\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "rank_ic_report: Spearman against the closed form (6/pi) asin(rho/2) for a bivariate normal; study a_ic reproduces mean Pearson and Spearman IC to 0.003; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "HAC t is approximate in short samples. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^IC\\ information\\ ratio\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "ic_information_ratio: IR against rho sqrt(N-1)/(1-rho^2) within 3% in study a_ic; HAC-inflated standard error and block-bootstrap interval; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "The closed form is for equicorrelated normal signals; real ICs are autocorrelated and heavy tailed. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Conditional\\ IC\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "conditional_ic: expanding point-in-time bins (a rewrite of the future leaves past bins unchanged: tested); IC_t = a + b z_(t-1) with a HAC standard error; planted conditional alpha recovered; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Bins use the state's own past, so the first bins are thin; a conditional IC is an association. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^IC\\ decay\\ curves\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/signal_eval.py",
+   "src/alphalab/ic.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "decay_report over ic.lagged_ic and fit_decay (reused): planted tau recovered with a bootstrap interval in the tests; NEGATIVE: study a_decay half-life is about 9% short of the truth and the interval does not cover it (cause not established); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "A decay rate of an insignificant IC is not reported; the exponential form is assumed. The a_decay interval does not cover the truth: an unresolved miss, kept. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ half\\-life\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/signal_eval.py",
+   "src/alphalab/ic.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "half-life tau ln 2 from the same fit; see S13.0.05 including the a_decay negative; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Same as S13.0.05. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Factor\\ orthogonalisation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "Gram-Schmidt and Loewdin: output exactly orthonormal / orthogonal (tests to 1e-10); order dependence of Gram-Schmidt shown; Loewdin is the closest orthonormal set; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Orthogonalised signals are not interpretable as the originals; order matters for Gram-Schmidt. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Factor\\ neutralisation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "neutralise: WLS residual exactly orthogonal to exposures and group dummies per date; a signal that is a combination of the controls leaves nothing; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Linear neutralisation only; exposures must be known at the decision date (the caller's responsibility). SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Marginal\\ alpha\\ contribution\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "exact identity SR2(K+1) - SR2(K) = (alpha/sigma_eps)^2 checked to 1e-10 (study a_marginal: max gap < 1e-9 over 40 draws; alpha=0 false positive rate at 5% has a Wilson interval containing 5%); leave-one-out and incremental IC; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "In-sample identity; the out-of-sample marginal contribution is smaller. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ redundancy\\ detection\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "VIF, average-linkage clusters, effective number K^2/sum C on planted duplicates (tests); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Linear dependence only; nonlinear redundancy is not detected. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Nonlinear\\ factor\\ interactions\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/interact.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_interact.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "Fama-MacBeth product term and double sort agree on a planted interaction; Friedman H^2 = 0 additive, 1 pure product, 1/3 for x1+x2+x1x2 (closed form tests); study a_crowding_interactions; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "On the 9-asset platform universe bins are reduced to int(sqrt(n/2)) with a warning; H^2 is a descriptive statistic of a fitted model. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Factor\\ timing\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/interact.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_interact.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "walk-forward OOS R^2 against the expanding mean with Clark-West: no predictability gives a negative mean OOS R^2 over 80 worlds, planted b=0.15 gives Clark-West p<0.01 (study a_timing); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Single-factor timing; the multi-factor method of Haddad-Kozak-Santosh is not implemented. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM2, AM3",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Factor\\ crowding\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/crowding.py",
+   "src/alphalab/capacity.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "crowding_report (reused) and crowding.comomentum with a market proxy that excludes the extreme groups; planted crowding recovered; study a_crowding_interactions; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "The idea of Lou and Polk, not a replication; no data on actual arbitrage activity. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Signal\\ breadth\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/crowding.py",
+   "src/alphalab/breadth.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "breadth.* (reused) and alpha_bets: K^2/sum C and participation ratio on planted correlation structure; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Existing breadth module reused without re-verification. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Effective\\ independent\\ bets\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/crowding.py",
+   "src/alphalab/breadth.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "alpha_bets with Meucci entropy and the IR the combination implies; equal to K for uncorrelated signals (test); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Same as S13.0.14. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ capacity\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/economics.py",
+   "src/alphalab/capacity.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "capacity_closed_form: A0 = ((g/T-c)/kappa)^2 and A* = ((g-Tc)/(1.5 T kappa))^2 against a numerical optimum; study a_economics capacity relative error < 1e-6; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Hypothetical impact model with assumed kappa and volume; not an estimate of real capacity. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Break\\-even\\ transaction\\ costs\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/economics.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "breakeven_cost c* = mean(g)/mean(tau) with block-bootstrap interval; net return crosses zero at c* (test); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Linear cost only; the bootstrap interval is conditional on the sample. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ turnover\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/economics.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "one-way turnover sqrt((1-phi)/2) for AR(1) signals: measured / closed form within 2% for each phi in study a_economics; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Standardised Gaussian AR(1) signal, gross-1 book; real signals are not AR(1). SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ combination\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "weights proportional to C^-1 rho equal regression coefficients (test); study a_combination: optimal OOS IC >= equal, IC and ICIR weighting and within 0.01 of the population optimum; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "IC weighting is optimal only for uncorrelated signals; weights estimated on a short sample are noisy. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Bayesian\\ alpha\\ weighting\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "normal-normal empirical Bayes: shrinkage B = s^2/(s^2+tau^2); study a_bayes MSE ratio EB/raw < 0.9; NEGATIVE: nominal 95% intervals cover less than 95% (about 91.5%), too narrow because hyper-parameter uncertainty is ignored; Kalman local level filtered only; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "EB intervals under-cover (measured, documented). Efron-Morris cited as classical, not re-verified. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Regime\\-conditioned\\ alpha\\ weighting\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "regime-specific mean IC weighted by FILTERED probabilities (rewrite-the-future test); study a_regime; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Simulated study uses the world's true filter (an oracle): the gain is an upper bound. No API for adaptive weighting beyond this request. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Signal\\ deterioration\\ monitoring\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/monitor.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_monitor.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "Page CUSUM calibrated by simulation to a target ARL0 and an e-detector with P(alarm by n) <= alpha n; reference from burn-in only; study a_monitor; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Siegmund ARL approximation is as recalled and checked only against simulation; detection delay depends on the shift size. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Multiple\\-testing\\-adjusted\\ alpha\\ discovery\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/discover.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_discover.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "Bonferroni, Holm, BH, BY, effective-test Sidak, Reality Check, e-BH; study a_discovery: unadjusted FWER >0.6 on 30 null signals while Holm's Wilson interval is below 5%; NEGATIVE: e-BH power <= BH power, and 0 platform discoveries for e-BH where Holm/BH find 4-5; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Corrections cover one request's family only; earlier looks are not counted. e-BH is conservative. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM4, AM5",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Prospective\\ alpha\\ validation\\.$",
+  "status": "In progress",
+  "files": [
+   "src/alphalab/lifecycle.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_lifecycle.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "commit/settle/prospective_evidence on the platform's immutable ledger; replays never count and an incomplete window does not settle (tests on a simulated clock); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "NO prospective evidence exists: bundled history can only be replayed; real prospective validation needs elapsed time and a live feed. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ promotion\\ and\\ retirement\\ criteria\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/lifecycle.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_lifecycle.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "Policy/evaluate_stage: declared thresholds, missing evidence fails, a retirement trigger overrides, hashed record (tests); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Thresholds are conventions, not estimates. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Comparative\\ research\\ dashboards\\ integrated\\ with\\ portfolio\\ construction\\ and\\ statistical\\ evidence\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/alphalab/dashboard.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_dashboard.py",
+   "tests/test_alpha_ml_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "compare_signals: quality, economics, redundancy, family-wise evidence and breadth.constrained_transfer side by side (tests with planted signals); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Descriptive comparison on the sources named; platform data are 15 ETFs. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Feature\\ ablation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/ablate.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_ablate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "feature ablation by refit and by within-date permutation; they differ for duplicated features (test); study m_ablation_frontier; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Protected segments are not read; platform runs use train+validation only. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Model\\ ablation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/ablate.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_ablate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "model ablation: one component removed at a time with a paired HAC test of the daily IC difference; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Paired test assumes the HAC correction is adequate for short samples. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Complexity\\ frontiers\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/frontier.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_ablate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "ridge effective df = sum s^2/(s^2+lambda) (trace of the hat matrix, tested); one-standard-error rule; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Frontier for the families implemented; no deep networks. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Linear\\ versus\\ nonlinear\\ benchmark\\ comparisons\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/ablate.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_ablate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "benchmark_ladder with Holm adjustment; study m_ladder: in a linear world only ridge earns complexity (forest/gbm do not); in a nonlinear world forest or gbm earn it and ridge IC < 0.05; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Verdicts depend on the simulated design and sample size. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Cross\\-market\\ transfer\\ learning\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/shift.py",
+   "src/ml/transfer.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_shift.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "ml.transfer.run (reused) on disjoint source and target assets, scaler fitted on the source only; NEGATIVE/inconclusive: at similarity 0.95 the verdict is inconclusive and at -0.9 negative_transfer (study m_shift_transfer); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "ml.transfer is Existing, unverified; simulated markets only. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Temporal\\ transfer\\ learning\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/shift.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_shift.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "frozen early fit against rolling refits (rolling window for the refit); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Platform illustration only, no alpha claim. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Domain\\ adaptation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/shift.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_shift.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "importance weights and CORAL: CORAL makes the source covariance equal the target's exactly (test); study m_shift_transfer: importance weighting target MSE < 0.5 x unadapted under covariate shift and equal (1%) with no shift; NEGATIVE: CORAL worse than unadapted; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Neither method repairs a changed labelling function; CORAL's loss is reported, not tuned away. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Distribution\\ shift\\ detection\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/shift.py",
+   "src/ml/drift.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_shift.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "PSI, KS (BH over features, effective n), C2ST with a permutation p, MMD whose closed form for two normals is matched by the unbiased estimate within 10% (study m_shift_transfer); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Row-level tests ignore within-date dependence and are optimistic; ml.drift is Existing, unverified. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM10",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Regime\\-conditioned\\ evaluation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/economics.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_economics.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "regime_ic: out-of-sample IC by causal state bins; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Bins from the state's own past; an association. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Economic\\ loss\\ functions\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/economics.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_economics.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "economic_scores: net-of-cost P&L, hit rate, utility; scores consistent with hand calculation (tests); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Linear cost, assumed gamma. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Utility\\-aware\\ training\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/economics.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_economics.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "train_utility: quadratic case beta = beta_OLS/(gamma sigma^2) exactly; NEGATIVE: with a cap and costs there is no measured gain over OLS (study m_online_economics); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "A cap and a cost break the identity; no gain found. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Uncertainty\\ calibration\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/uncertainty.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_uncertainty.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "static Gaussian versus rolling conformal coverage with Wilson intervals, PIT uniformity; after a 2.5x volatility shock static coverage < 0.6 < rolling conformal (study m_uncertainty_ensemble); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Rolling conformal needs exchangeability within the window; coverage is marginal not conditional. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Model\\ disagreement\\ analysis\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/uncertainty.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_uncertainty.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "ambiguity decomposition (fbar-y)^2 = mean (f_i-y)^2 - mean (f_i-fbar)^2 exact to 1e-12; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Disagreement is not calibrated uncertainty. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Ensemble\\ diversity\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/uncertainty.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_uncertainty.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "equicorrelated closed form sigma^2 (rho + (1-rho)/M) matched in study m_uncertainty_ensemble; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Closed form assumes equal variance and correlation. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Feature\\ stability\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/stability.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_stability.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "PSI by block of dates; stability of feature distributions on simulated and platform panels; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Distributional stability is not predictive stability. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Feature\\ importance\\ stability\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/stability.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_stability.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "Kendall W over DISJOINT blocks (overlapping expanding refits agree by construction); stability selection frequency; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "The Meinshausen-Buhlmann error bound is quoted with its assumptions unchecked. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Adversarial\\ robustness\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/stability.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_stability.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "worst case of a linear model within an l_inf ball is eps |w|_1 (dual norm) and the PGD attack attains it (tests, study m_stability_robustness); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Linear closed form; attacks on nonlinear models are heuristic lower bounds on worst-case damage. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Sensitivity\\ analysis\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/stability.py",
+   "src/ml/sensitivity.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_stability.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "input_sensitivity: average derivative and first-order variance share b_j^2/sum b^2 for a linear model; ml.sensitivity reused; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "ml.sensitivity is Existing, unverified. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Hyperparameter\\ optimisation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/leakage.py",
+   "src/ops/hpo.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_leakage.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "ops.hpo.Study (reused) with every trial counted and a selection report; chosen setting scored on later dates; the selection-bias audit quantifies the optimism (study m_leakage); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "ops.hpo is Existing, unverified; the search is bounded by the request cap. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Nested\\ temporal\\ validation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/leakage.py",
+   "src/ml/nested.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_leakage.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "nested_tuned_walk_forward: the outer test block takes no part in the choice (tested by rewriting its labels); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "ml.nested is Existing, unverified. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Reproducible\\ experiment\\ tracking\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/core.py",
+   "src/ml/registry.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_core.py",
+   "tests/test_mllab_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "manifest on every lab result (request hash, data hash, seed, versions) and a repro run that re-runs and compares; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Lab-level manifest over the existing registry; no cross-session experiment store of its own. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Champion\\-challenger\\ models\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/online.py",
+   "src/ml/champion.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_online.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "online.champion_challenger via validation.sequential.compare_forecasters (anytime-valid); ml.champion reused; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "ml.champion is Existing, unverified. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Online\\ learning\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/online.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_online.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "RLS equals the batch forgetting ridge exactly; Hedge regret <= ln(N)/eta + eta T/8 (tests); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Linear online learners only. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM16",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Model\\ decay\\ detection\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/online.py",
+   "src/ml/drift.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_online.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "model_decay via the CUSUM and e-detector of alphalab.monitor on the model's IC; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Same ARL caveat as S13.0.22. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Continual\\ learning\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/online.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_online.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "EWC in the linear-Gaussian case: theta = (S_B + lam F)^-1 (m_B + lam F theta_A) matched by test; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Exact linear-Gaussian case only; no neural continual learning. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM15",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Prospective\\ model\\ evaluation\\.$",
+  "status": "In progress",
+  "files": [
+   "src/mllab/online.py",
+   "src/ml/prospective.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_online.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "commitments model:<name>@<version> on the ledger; replays never count (tests, simulated clock); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "NO prospective evidence exists; needs elapsed time. ml.prospective is Existing, unverified. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Prevent\\ leakage\\ via\\ scaling,\\ tuning,\\ feature\\ selection,\\ graph\\ construction\\ and\\ overlapping\\ labels;\\ require\\ meaningful\\ benchmarks\\ before\\ complex\\ neural\\ architectures\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mllab/leakage.py",
+   "src/mllab/ablate.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_leakage.py",
+   "tests/test_mllab_ablate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py"
+  ],
+  "evidence": "run_audit on pure-noise panels: leaky share-significant exceeds honest by >0.15 for selection, tuning, overlap and graph (Wilson intervals); NEGATIVE: the scaling audit finds no harm for a cross-sectional rank IC; ladder gate requires a benchmark win; python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 190 passed in 233 s (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md reproduced by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Audits quantify mistakes on noise panels, certify no platform experiment. No neural architecture is trained. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]
