@@ -221,8 +221,6 @@ def test_raw_http_bodies_with_non_finite_literals_huge_numbers_bad_utf8_and_wron
     json.loads(body, parse_constant=lambda c: (_ for _ in ()).throw(AssertionError(c)))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (cross-cutting, src/webapp/server.py _body, NOT specific to S13): a deeply nested JSON body makes json.loads raise RecursionError, which _body does not catch (only JSONDecodeError and UnicodeDecodeError), "
-                                       "so the handler thread dies and the client gets no response at all (RemoteDisconnected) instead of a 400. Reproduced on /api/alphaexp/ic with 100000 opening brackets.")
 def test_a_deeply_nested_json_body_is_answered_with_a_400(live):
     try:
         status, _ = _http(live, "/api/alphaexp/ic", b"[" * 100000)

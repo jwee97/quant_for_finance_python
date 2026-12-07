@@ -317,7 +317,7 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 return None
             try:
                 body = json.loads(self.rfile.read(length) or b"{}")
-            except (json.JSONDecodeError, UnicodeDecodeError):
+            except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):      # RecursionError: a body of 100000 '[' would otherwise drop the connection
                 self._json(HTTPStatus.BAD_REQUEST, {"error": "the request body is not valid JSON"})
                 return None
             if not isinstance(body, dict):
