@@ -63,7 +63,6 @@ def test_variance_of_integrated_variance_against_the_exact_covariance_double_int
         assert volstrat.heston_variance_of_integrated_variance(T, V0, KAPPA, THETA, xi) == pytest.approx(ref, rel=8e-3), xi              # one-sided O(h^2) differences of ln L: error grows with xi (measured 0.4% at xi = 1.2): finding, immaterial for the approximation it feeds
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, not reachable through the API whose xi >= 0.05): the closed form of A divides by xi^2 and cancels catastrophically for small xi, so Var(int v) of a nearly deterministic variance comes out NEGATIVE (-1.3e-7 at xi = 1e-4; exact value ~ 1e-12)")
 def test_variance_of_integrated_variance_is_non_negative_for_tiny_vol_of_vol():
     assert volstrat.heston_variance_of_integrated_variance(T, V0, KAPPA, THETA, 1e-4) >= -1e-12
 

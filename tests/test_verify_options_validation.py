@@ -135,10 +135,10 @@ def test_surface_diagnostics_positive_control_fails_when_the_diagnostics_are_bli
     assert not _only("surface_diagnostics_have_power")["passed"]
 
 
-def test_the_monte_carlo_coverage_check_exercises_only_the_black_scholes_reference_and_has_little_power(monkeypatch):
+def test_the_monte_carlo_coverage_check_exercises_only_the_black_scholes_reference_and_detects_a_half_percent_error(monkeypatch):
     """convergence_monte_carlo_rate_and_coverage draws its own normals and compares their mean with pricing.bsm_price: the only platform engine it touches is the Black-Scholes price (as the reference) and
-    volstrat.wilson. Measured power: it passes with the price 0.5% wrong (the 400-replication coverage cannot resolve that) and fails at 10% wrong. It is a statistical sanity check of the validation-by-simulation
-    method, not a test of a pricer (finding, recorded in the verification report)."""
+    volstrat.wilson. Verification round 1 measured that it PASSED with the price 0.5% wrong (the 400-replication coverage cannot resolve that). A large antithetic estimate (2 x 10^6 draws, standard
+    error about 0.07% of the price) was added to the check: a 0.5% error is now detected. It remains a statistical sanity check of the validation-by-simulation method, not a test of a pricer."""
     assert _only("convergence_monte_carlo_rate_and_coverage")["passed"]
     boom = lambda out, *a, **k: (_ for _ in ()).throw(RuntimeError("engine must not be called"))          # noqa: E731
     for mod, fn in ((pricing, "heston_price"), (pde, "vanilla"), (fourier, "price"), (levy, "simulate_paths"), (exotics, "barrier_price")):
@@ -146,7 +146,10 @@ def test_the_monte_carlo_coverage_check_exercises_only_the_black_scholes_referen
     assert _only("convergence_monte_carlo_rate_and_coverage")["passed"]                         # unaffected by any other engine breaking
     monkeypatch.undo()
     _wrap(monkeypatch, pricing, "bsm_price", lambda out, *a, **k: np.asarray(out, float) * 1.005)
-    assert _only("convergence_monte_carlo_rate_and_coverage")["passed"]                         # low power: a 0.5% pricing error is not detected
+    assert not _only("convergence_monte_carlo_rate_and_coverage")["passed"]                     # power added: a 0.5% pricing error is detected (the first version missed it)
+    monkeypatch.undo()
+    _wrap(monkeypatch, pricing, "bsm_price", lambda out, *a, **k: np.asarray(out, float) * 1.002)
+    assert _only("convergence_monte_carlo_rate_and_coverage")["passed"]                         # 0.2% is below the resolution of one large estimate (about 3 standard errors) and still passes
     monkeypatch.undo()
     _wrap(monkeypatch, pricing, "bsm_price", lambda out, *a, **k: np.asarray(out, float) * 1.10)
     assert not _only("convergence_monte_carlo_rate_and_coverage")["passed"]
@@ -170,7 +173,6 @@ def test_displayed_tolerance_of_the_monte_carlo_checks_is_the_effective_toleranc
     assert gap <= r["tolerance"], "the check passes within its displayed tolerance in this run; the effective tolerance (+0.01) is larger than the one shown"
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, honesty of the report): the Heston Monte Carlo check displays tolerance = 4 s.e. but its pass criterion is 4 s.e. + 0.01 (a 1% of the price slack); a result between the two would show 'passed' with a gap larger than the displayed tolerance")
 def test_the_heston_monte_carlo_check_passes_only_within_the_tolerance_it_displays(monkeypatch):
     clean = _only("heston_fourier_vs_monte_carlo")
     se4 = clean["tolerance"]

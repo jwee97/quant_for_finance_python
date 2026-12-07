@@ -112,7 +112,9 @@ def _c6():
     paths = levy.simulate_paths(levy.Heston(**p), 100.0, 0.02, 0.0, 1.0, 100, 60_000, seed=3, antithetic=True)
     pay = np.maximum(paths[:, -1] - 100.0, 0.0) * math.exp(-0.02)
     se = float(pay.std(ddof=1) / math.sqrt(len(pay)))
-    return {"value": fo, "reference": float(pay.mean()), "tolerance": 4 * se, "passed": bool(abs(fo - pay.mean()) < 4 * se + 0.01), "note": f"Monte Carlo standard error {se:.4f}; QE discretisation bias allowed 0.01"}
+    tol = 4 * se + 0.01
+    return {"value": fo, "reference": float(pay.mean()), "tolerance": float(tol), "passed": bool(abs(fo - pay.mean()) < tol),
+            "note": f"tolerance = 4 x Monte Carlo standard error ({se:.4f}) + 0.01 allowed for the discretisation bias of the quadratic-exponential scheme"}
 
 
 @check("heston_zero_vol_of_vol_is_black_scholes", "analytical", "Heston with a vanishing volatility of variance and zero correlation equals Black-Scholes at the integrated variance (with correlation rho the first-order effect is of size rho xi)")
@@ -258,7 +260,7 @@ def _c20():
     return _flag(errs[0] > errs[1] > errs[2] - 1e-15 or errs[2] < 1e-9, errs[-1], f"differences from the finest: {['%.1e' % e for e in errs]}")
 
 
-@check("convergence_monte_carlo_rate_and_coverage", "convergence", "Monte Carlo standard error falls like N^{-1/2} and its 95% interval covers the Black-Scholes price at the nominal rate (Wilson interval over 400 replications)")
+@check("convergence_monte_carlo_rate_and_coverage", "convergence", "Monte Carlo standard error falls like N^{-1/2}, its 95% interval covers the Black-Scholes price at the nominal rate (Wilson interval over 400 replications) and one large antithetic estimate (2 x 10^6 draws) lies within four standard errors of the price")
 def _c21():
     from .volstrat import wilson
     ref = float(pricing.bsm_price(100.0, 100.0, 1.0, 0.0, 0.0, 0.25, True))
@@ -274,7 +276,14 @@ def _c21():
         se_by_n[n] = float(np.maximum(100.0 * np.exp(-0.5 * 0.0625 + 0.25 * z) - 100.0, 0.0).std(ddof=1) / math.sqrt(n))
     slope = float(np.polyfit(np.log(list(se_by_n)), np.log(list(se_by_n.values())), 1)[0])
     lo, hi = wilson(hits, 400)
-    return _flag(lo <= 0.95 <= hi * 1.0001 + 0.01 and -0.6 < slope < -0.4, slope, f"coverage {hits / 400:.3f} (Wilson {lo:.3f}-{hi:.3f}); standard-error slope {slope:.3f}")
+    # the coverage of 400 replications of 1000 draws cannot resolve a pricing error of 0.5% (the standard error of one replication is about 4.5% of the price), so a bias is also tested by ONE large
+    # antithetic estimate: its standard error is about 0.07% of the price and four of them are 0.3% (power added after independent verification found that a 0.5% error passed the coverage test)
+    zb = rng.standard_normal(1_000_000)
+    pair = 0.5 * (np.maximum(100.0 * np.exp(-0.5 * 0.0625 + 0.25 * zb) - 100.0, 0.0) + np.maximum(100.0 * np.exp(-0.5 * 0.0625 - 0.25 * zb) - 100.0, 0.0))
+    se_big = float(pair.std(ddof=1) / math.sqrt(len(pair)))
+    z_big = float((pair.mean() - ref) / se_big)
+    return _flag(lo <= 0.95 <= hi * 1.0001 + 0.01 and -0.6 < slope < -0.4 and abs(z_big) < 4.0, slope,
+                 f"coverage {hits / 400:.3f} (Wilson {lo:.3f}-{hi:.3f}); standard-error slope {slope:.3f}; large antithetic estimate {z_big:+.2f} standard errors from the price (standard error {se_big:.4f} = {100 * se_big / ref:.2f}% of the price)")
 
 
 @check("convergence_rough_heston_adams", "convergence", "the Adams scheme for the fractional Riccati equation converges as the number of steps doubles (H = 0.1)")

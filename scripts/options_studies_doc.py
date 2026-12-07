@@ -65,7 +65,12 @@ def markdown(res: dict) -> str:
     rl = hd["rl"]
     L += ["**Tabular Q-learning against dynamic programming on the same hedging MDP (8 dates, 33 nodes, 9 holdings, cost 20 bp, seed 2; evaluation on 30,000 continuous paths)**", "", "| rule | mean | std | certainty equivalent | cost |", "|---|---|---|---|---|"] + [
         f"| {k.replace('_', ' ')} | {_g(x['mean'])} | {_g(x['std'])} | {_g(x['certainty_equivalent'])} | {_g(x['cost'])} |" for k, x in rl["rules"].items()] + [
-        "", f"Value at the start state: dynamic programming {_g(rl['value_dp'])}, Q-learning {_g(rl['value_q_learning'])} (error {_g(rl['value_error'], 3)}); the policies agree on {_g(rl['policy_agreement_all_states'], 3)} of all states.", ""]
+        "", f"Value at the start state: dynamic programming {_g(rl['value_dp'])}; the learner's OWN estimate {_g(rl['value_q_learning'])} (optimistic by {_g(rl['value_error'], 3)}, i.e. {_g(100 * rl['value_error'] / abs(rl['value_dp']), 3)}% of the optimum); the policies agree on {_g(rl['policy_agreement_all_states'], 3)} of all states.", ""]
+    rs = st["rl_samples"]
+    L += ["**Q-learning against dynamic programming as the sample budget grows (same MDP, three seeds per row: 2, 3, 4; V_dp = " + _g(rs["v_dp"]) + ")**", "",
+          "Relative regret is (V_dp - V_policy) / |V_dp| at the start state with the learned policy evaluated exactly on the MDP; estimate error is the learner's own start-state value over |V_dp|, positive when optimistic.", "",
+          "| setting | rounds x samples | relative regret (3 seeds) | estimate error (3 seeds) | policy agreement (3 seeds) |", "|---|---|---|---|---|"] + [
+        f"| {x['label']} | {x['n_rounds']} x {x['batch']} | {', '.join(_g(v, 3) for v in x['relative_regret'])} | {', '.join(_g(v, 3) for v in x['estimate_error'])} | {', '.join(_g(v, 3) for v in x['policy_agreement'])} |" for x in rs["rows"]] + [""]
     m = st["mot"]
     L += ["**Martingale optimal transport bounds (sigma 0.2 to T1 = 0.25; the second marginal is that of independent increments of volatility 0.25 to T2 = 1; forward 1)**", "", "| payoff, grid | lower | upper | independent-increment model |", "|---|---|---|---|"] + [
         f"| forward-start call, n = {k.split('_n')[1]} | {_g(x['lower'])} | {_g(x['upper'])} | {_g(x['independent_increment_model'])} |" for k, x in m.items() if k.startswith("forward")] + [
@@ -82,7 +87,7 @@ def markdown(res: dict) -> str:
         for n, k, r_ in (("full revaluation", "full_revaluation", 0.0), ("delta-gamma-vega-rho-theta", "taylor_gamma", ss["taylor_rmse_vs_full"]), ("delta-normal", "delta_normal", ss["delta_normal_rmse_vs_full"]))] + [""]
     L += ["**P&L attribution residual when every shock is halved (time step quartered)**", "", "| scale | actual P&L | unexplained | share of the components |", "|---|---|---|---|"] + [
         f"| {x['scale']} | {_g(x['actual'])} | {_g(x['unexplained'])} | {_g(x['residual_share'], 3)} |" for x in sa["attribution_scaling"]] + [
-        "", f"Residual ratios on halving: {_g(sa['residual_ratio_halving'][0], 3)}, {_g(sa['residual_ratio_halving'][1], 3)} (8 would be a pure third-order remainder).", ""]
+        "", f"Residual ratios on halving: {_g(sa['residual_ratio_halving'][0], 3)}, {_g(sa['residual_ratio_halving'][1], 3)} (8 would be a pure third-order remainder; the rate moves with the shock scale here, and the omitted dS dr cross term is second order: with the rate held fixed the ratios are about 11 and 10).", ""]
     va = st["validation"]
     L += [f"**Pricing validation suite**: {va['passed']} of {va['n']} checks passed.", ""]
     return "\n".join(L)

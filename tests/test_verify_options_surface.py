@@ -344,7 +344,6 @@ def test_essvi_pairwise_calendar_conditions_against_brute_force_with_fresh_draws
     assert suf_bad == 0 and nec_bad == 0
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor): essvi_calendar_conditions states the 'necessary' calendar condition with a strict inequality psi2 > psi1 max(...), but identical (rho, psi) with larger theta is arbitrage-free (w is increasing in theta), so the boundary is allowed and the reported 'necessary' is not necessary")
 def test_essvi_necessary_condition_boundary_equal_slices_with_larger_theta_are_arbitrage_free_but_called_violating():
     """Same rho and psi, larger theta: w increases in theta (checked numerically), so there is no calendar arbitrage; psi2 = psi1 is therefore ALLOWED. The transcribed 'necessary' condition requires strict
     psi2 > psi1 max(...) and reports a violation for this pair, i.e. the strict inequality should be >=."""
