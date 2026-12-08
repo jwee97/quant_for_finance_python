@@ -561,7 +561,7 @@ def run_audit(app, p):
     inp = make_inputs(ctx, p)
     base = make_constraints(ctx, inp, p)
     from dataclasses import replace
-    packs = {"as requested": base, "tight caps (max weight 1/(2N))": replace(base, max_weight=0.5 / len(inp.assets)), "impossible: max weight 1/(2N) with net 1": replace(base, max_weight=0.5 / len(inp.assets), net_exposure=1.0),
+    packs = {"as requested": base, "tight caps (max weight 1.5/N)": replace(base, max_weight=1.5 / len(inp.assets), min_weight=0.0, net_exposure=1.0), "impossible: max weight 1/(2N) with net 1": replace(base, max_weight=0.5 / len(inp.assets), net_exposure=1.0),
              "long-short 130/30": replace(base, min_weight=-0.15, max_weight=0.3, gross_leverage=1.6, net_exposure=1.0)}
     methods = ["mean_variance", "min_variance", "robust", "cvar", "risk_parity", "hrp"]
     rows = []

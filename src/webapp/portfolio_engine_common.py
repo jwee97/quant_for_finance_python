@@ -103,8 +103,8 @@ def load(app, p: dict, min_assets: int = 3) -> Ctx:
     h = int(p.get("horizon", 21))
     if src == "simulated":
         n, T, k = int(p["n_assets"]), int(p["n_obs"]), int(p["n_factors"])
-        if n * T > 90_000:
-            raise ApiError(f"n_assets x n_obs = {n * T} exceeds 90000")
+        if n * T > 60_000:
+            raise ApiError(f"n_assets x n_obs = {n * T} exceeds 60000")
         rng = np.random.default_rng(10_000 + int(p["seed"]))
         mu_vec = p["mean_daily"] + p["mean_dispersion"] * rng.standard_normal(n)
         sim = cc.simulate_factor_returns(T, n, k, int(p["seed"]), p["tails"], 5.0, 1.0, mean=mu_vec)
