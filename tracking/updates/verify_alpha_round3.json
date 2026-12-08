@@ -1,0 +1,246 @@
+[
+ {
+  "section": "S13",
+  "match": "^Alpha\\ redundancy\\ detection\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_verify_alpha_round3.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Round-2 defect fixed and re-verified by attack. tests/test_verify_alpha_round3.py: over 1500 random correlation matrices (K 2-12; Wishart, uniformly negative with off-diagonal down to -1/(K-1), signed factor models, and a planted -0.46 pair inside noise) the effective number lies in [1, K] every time and equals K^2/(s'Cs) for the returned signs, with s'Cs >= K; whenever the strong-pair alignment alone left s'Cs < K (my own breadth-first alignment, 300+ cases) the returned sign vector is locally optimal: every row's signed off-diagonal sum is >= 0 (the fixer's claim holds); the algebra s'Cs = K + sum_i s_i sum_{j != i} C_ij s_j is checked exactly (1e-12); in the plain case (all correlations positive and below the threshold) nothing is flipped and the number is exactly K^2/sum C (1e-12); the planted pair at -0.46 gives 4/(2 + 0.92) = 1.37; for blocks of strongly related signals of arbitrary signs the cluster count is right and the effective number equals K^2/(K + within x ordered within-block pairs) to 1e-9, also with -0.15 cross-block correlations (in [1, K]); the end-to-end panel cases of rounds 1 and 2 (negative copy, -0.5 partner) hold. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2,round3}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 196 passed, 0 xfailed, 0 failed in 447 s (the three round-2 strict xfails now pass; 14 new round-3 tests of which 19 cases count in the file). Implementer's regression and browser files re-run independently at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_{fixes,docs,api,orthogonal,combine,lifecycle,dashboard}.py: 138 passed in 410 s; ledger consumers (15 files): 294 passed in 303 s",
+  "limitations": "Local, not global, optimum of the sign vector (the number is a conservative, smallest-distinct-count reading); linear/rank dependence only. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ combination\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_verify_alpha_combine.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_verify_alpha_round3.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Row re-checked after the combination estimate was widened 1.3x (and 'bayes' added in round 2): all round-1 and round-2 combination tests pass unchanged on the tip (independent recomputation of ic, icir, equal, optimal and bayes weights at three refit dates, horizon 3-5; rewrite-the-future; population closed forms within 0.012). Measured CPU/wall time of the default combination at 120 assets x 2500 days: 6.3 s / 6.3 s against an estimate of 7.2 s; the 5-method combination at 200 x 3000: 17.3 s / 17.6 s against 13.0 s (limit 2 x est + 1 = 27). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2,round3}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 196 passed, 0 xfailed, 0 failed in 447 s (the three round-2 strict xfails now pass; 14 new round-3 tests of which 19 cases count in the file). Implementer's regression and browser files re-run independently at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_{fixes,docs,api,orthogonal,combine,lifecycle,dashboard}.py: 138 passed in 410 s; ledger consumers (15 files): 294 passed in 303 s",
+  "limitations": "Weights from short samples are noisy; negative weights are allowed. Machine load average was 8 during the timing runs (shared). empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Bayesian\\ alpha\\ weighting\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_combine.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_verify_alpha_round3.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Round-2 defect fixed and re-verified through the API with the future actually rewritten (tests/test_verify_alpha_round3.py::test_the_plotted_local_level_line_is_bit_identical_...): the information coefficients run_bayes receives are replaced after date 200 of 299 by a 5x noisier series; both plotted series (running mean and local level) are bit-identical up to the cut and the local level differs afterwards (the check is not vacuous). The state variance handed to the filter equals drift^2 for drift 0.001, 0.02, 0.2 (1e-12): no data-dependent factor. The semantic change of the `drift` input is visible: the catalogue's label reads 'sd of the per-period drift of the true IC (IC units; your assumption, not estimated)', default 0.003 (the old default 0.02 was RELATIVE to the IC's sd, so a saved request with drift 0.02 now means a 0.02 absolute sd per period, about 7x larger than the new default; with an IC sd near 0.1 the old default corresponded to about 0.002 absolute). Round-2 evidence that stays valid: Bayesian weights in walk_forward_combination equal an independent computation to 1e-9, are scored out of sample and point in time; the page shows whole-sample and out-of-sample weight tables. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2,round3}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 196 passed, 0 xfailed, 0 failed in 447 s (the three round-2 strict xfails now pass; 14 new round-3 tests of which 19 cases count in the file). Implementer's regression and browser files re-run independently at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_{fixes,docs,api,orthogonal,combine,lifecycle,dashboard}.py: 138 passed in 410 s; ledger consumers (15 files): 294 passed in 303 s",
+  "limitations": "Saved requests that relied on the old relative `drift` change meaning (not versioned). EB intervals ignore hyper-parameter uncertainty (disclosed, 88-94.5% coverage measured). The expanding-variance filter is a modelling convention (within 0.02 of an absolute-P Kalman run after 60 dates). Widened estimate: bayes 120 x 2500 11.7 s CPU against 7.8 s estimate, 200 x 3000 18.0 s against 13.7 s (limits 16.6 and 28.4). empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Prospective\\ alpha\\ validation\\.$",
+  "status": "In progress",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/lifecycle.py",
+   "src/ml/prospective.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_alpha_ml_lifecycle.py",
+   "tests/test_ml_prospective_commitments.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_verify_alpha_round3.py",
+   "tests/test_verify_mllab_existing.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Round-2 hole closed (cap = 1 business day = the first return day that settlement uses). Attacks tried (tests/test_verify_alpha_round3.py): the mid-week decision committed the evening after, with label_start two sessions out, and with label_start the next session, is a replay; the Friday decision committed on Monday evening with label_start Tuesday and with label_start Monday is a replay; label_start 2099, +30 days, +2 and +10 business days with an on-time-looking or a late clock are all replays; ml.prospective.classify and ml.prospective.commit directly, the same; a replay that is settled stays out of the prospective evidence (prospective settled 0, replay 1); a 400-trial random search over decision dates, label starts, horizons 1-5 and clocks from 3 days before to 12 days after finds no commitment classified prospective that was written after the first session following the decision (40+ prospective cases, so the search is not vacuous); the API refuses now, label_start, model_created, decision_ts, data_cutoff and fit_cutoff. Legitimate use unchanged: 60 on-time commitments prospective, settled, n_used 60; 40 late ones replays; a commitment written one minute before the first return day counts and one minute after does not; a Friday decision committed on Sunday with label_start Monday counts; a horizon-5 commitment written three sessions late is a replay. Other consumers of the ledger independently re-run: tests/test_ml_prospective_commitments.py, test_ml_champion.py, test_ml_forward_equity.py, test_ml_promotion_gates.py, test_ml_gate_guidance.py, test_ml_horizons.py, test_ml_interval_splits.py, test_ml_advanced_surfaces.py, test_ml_statistical_api.py, test_sequential_evidence_api.py, test_sequential_evidence_adversarial_api.py, test_distributional_netportfolio.py, test_alpha_ml_lifecycle.py, test_alpha_ml_fixes.py, test_mllab_api.py: 294 passed in 303 s. Thinning by max(stored, passed horizon) re-verified in round 2. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2,round3}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 196 passed, 0 xfailed, 0 failed in 447 s (the three round-2 strict xfails now pass; 14 new round-3 tests of which 19 cases count in the file). Implementer's regression and browser files re-run independently at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_{fixes,docs,api,orthogonal,combine,lifecycle,dashboard}.py: 138 passed in 410 s; ledger consumers (15 files): 294 passed in 303 s",
+  "limitations": "STAYS In progress: no prospective evidence exists, and none can before time elapses and a live feed commits signals; the demonstration ledger is a SIMULATION. The mechanics are now verified, with these notes: (1) the cap is global: src/ml/monitoring.py (forward monitor) declares label_start = date + BDay(lag) with lag = dataset lag + extra_lag, so with a lag above 1 a commitment written after the first session following the decision is now a replay although its own label starts later (the monitor commits on the decision date, so the default is unaffected); (2) the classification still trusts the caller's model_created, data_cutoff and fit_cutoff and the server clock; `now` exists for tests and is refused by the API. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ promotion\\ and\\ retirement\\ criteria\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/lifecycle.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_alpha_ml_lifecycle.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_verify_alpha_round3.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Round-2 residual fixed: the page's parser refuses a fractional count in every integer field (n_dates, prospective_decisions, decay_alarms: '800.9', '3.7', '0.5', '-0.5', '1e-3', '2.0000001' all 400) and accepts whole numbers however typed ('800.0', '3', '3.', '1e2', '0', '0.0' give the integer); nan, inf, -inf and 1e999 are refused; real-valued fields still take fractions. THE FIXER'S INVERSION OF MY ROUND-2 TEST IS LEGITIMATE: that assertion recorded as a limitation (not as an xfail) that '800.9' became 800; truncating a typed count silently is a defect by the lifecycle module's own rule (it already refuses 10.5), so asserting a refusal is the faithful direction, and the test now also covers '3.7' and the accepted '800.0'. Everything verified in round 2 (hash covers assumed cost and planned capital; 17 out-of-domain values refused; rules, inclusive thresholds, triggers) passes unchanged. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2,round3}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 196 passed, 0 xfailed, 0 failed in 447 s (the three round-2 strict xfails now pass; 14 new round-3 tests of which 19 cases count in the file). Implementer's regression and browser files re-run independently at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_{fixes,docs,api,orthogonal,combine,lifecycle,dashboard}.py: 138 passed in 410 s; ledger consumers (15 files): 294 passed in 303 s",
+  "limitations": "Thresholds are conventions, not estimates. The cost-margin criterion compares a per-traded-dollar break-even with a per-traded-dollar assumed cost; the turnover cap is one-way. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Comparative\\ research\\ dashboards\\ integrated\\ with\\ portfolio\\ construction\\ and\\ statistical\\ evidence\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/dashboard.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_dashboard.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_verify_alpha_round3.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Round-2 documentation residual fixed: the module docstring, the table note, docs/alpha_ml_lab.md and the limitations no longer say the section-18 engine 'is not built'; they say the columns are the module's own forecast-to-long-only-QP step (breadth.constrained_transfer) and that src/portfolio/engine exists, is unverified and is not wired in (tests/test_verify_alpha_round3.py::test_other_texts_about_the_portfolio_engine_are_corrected). All dashboard columns re-verified in round 2 (independent IC, HAC t, Holm and e-values from the discovery module, leave-one-out marginal Sharpe, traded-notional break-even and net Sharpe at an assumed cost, long-only IR = TC x unconstrained IR) and unchanged; the 24 analyses still fit 390 px in light and dark. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2,round3}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 196 passed, 0 xfailed, 0 failed in 447 s (the three round-2 strict xfails now pass; 14 new round-3 tests of which 19 cases count in the file). Implementer's regression and browser files re-run independently at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_{fixes,docs,api,orthogonal,combine,lifecycle,dashboard}.py: 138 passed in 410 s; ledger consumers (15 files): 294 passed in 303 s",
+  "limitations": "Integration with portfolio construction is the module's own simple step, NOT the section-18 engine; wiring the dashboard to src/portfolio/engine is a follow-up once S18 is verified (the spec bullet is met by the pre-existing breadth/transfer-coefficient construction and is labelled as such). Descriptive on one sample. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
