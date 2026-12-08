@@ -536,11 +536,12 @@ def run_walk_forward(app, p):
     except ValueError as error:
         raise ApiError(str(error)) from None
     t = pd.DataFrame(r["table"]).T
-    cmp_rows = [[k, v["sharpe_diff"], v["sharpe_diff_ci"][0], v["sharpe_diff_ci"][1], v["mean_diff_daily"], v["p_hac"], v["p_hac_holm"], "yes" if v["outperforms"] else ("worse" if v["underperforms"] else "no")] for k, v in r["comparisons"].items()]
+    cmp_rows = [[k, v["sharpe_diff"], v["sharpe_diff_ci"][0], v["sharpe_diff_ci"][1], v["mean_diff_daily"], v["p_hac"], v["p_hac_holm"], v["p_bootstrap"], v["p_bootstrap_holm"], "yes" if v["outperforms"] else ("worse" if v["underperforms"] else "no")]
+                for k, v in r["comparisons"].items()]
     eq = (1 + r["net_returns"]).cumprod()
     blocks = [df_table("Out-of-sample net performance (annualised; costs included)", t[["ann_return", "ann_vol", "sharpe", "max_drawdown", "mean_turnover", "total_cost_bps", "failed_decisions", "uncertified_solves", "max_constraint_violation"]], "method"),
               line("Net equity", list(range(len(eq))), {k: eq[k].to_numpy() for k in eq.columns}, "day"),
-              table("Comparison with 1/N (paired, same days)", ["method", "Sharpe difference", "bootstrap 2.5%", "bootstrap 97.5%", "mean daily difference", "p (HAC)", "p (Holm)", "outperforms 1/N"], cmp_rows, r["multiple_testing"])]
+              table("Comparison with 1/N (paired, same days)", ["method", "Sharpe difference", "bootstrap 2.5%", "bootstrap 97.5%", "mean daily difference", "p mean diff (HAC)", "p mean diff (HAC, Holm)", "p Sharpe diff (bootstrap)", "p Sharpe diff (bootstrap, Holm)", "outperforms 1/N"], cmp_rows, r["multiple_testing"])]
     n_out = sum(1 for v in r["comparisons"].values() if v["outperforms"])
     reading_ = f"{n_out} of {len(cmp_rows)} methods outperform 1/N after Holm adjustment." if cmp_rows else ""
     return Result(blocks, ctx.source, ctx.description, reading_, ["Out-of-sample here means walk-forward on development data: each decision uses only the window before it, but the choice of methods and settings is a look at this sample."]

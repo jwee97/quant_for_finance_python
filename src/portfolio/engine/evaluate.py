@@ -141,13 +141,17 @@ def walk_forward(returns: pd.DataFrame, specs: dict, cons: EngineConstraints, *,
                     "p_bootstrap": min(p_boot, 1.0), "n_days": int(len(d))}
     ks = list(comps)
     adj = holm([comps[k]["p_hac"] if comps[k]["p_hac"] is not None else 1.0 for k in ks])
-    for k, p in zip(ks, adj):
+    adj_b = holm([comps[k]["p_bootstrap"] for k in ks])
+    for k, p, pb in zip(ks, adj, adj_b):
         comps[k]["p_hac_holm"] = p
-        comps[k]["outperforms"] = bool(p is not None and p < 1.0 - level and comps[k]["mean_diff_daily"] is not None and comps[k]["mean_diff_daily"] > 0)
-        comps[k]["underperforms"] = bool(p is not None and p < 1.0 - level and comps[k]["mean_diff_daily"] is not None and comps[k]["mean_diff_daily"] < 0)
+        comps[k]["p_bootstrap_holm"] = pb
+        # 'outperforms' is a statement about risk-adjusted performance: the Sharpe difference, tested by the stationary bootstrap, adjusted over the family. The mean-return difference (HAC) is reported next to it:
+        # a lower-volatility book can have a much higher Sharpe ratio with no higher mean return.
+        comps[k]["outperforms"] = bool(pb < 1.0 - level and comps[k]["sharpe_diff"] > 0)
+        comps[k]["underperforms"] = bool(pb < 1.0 - level and comps[k]["sharpe_diff"] < 0)
     return {"table": table, "comparisons": comps, "benchmark": benchmark, "net_returns": net, "books": {k: pd.DataFrame(books[k], index=R.index[pos]) for k in names}, "decision_rows": [int(p) for p in pos],
             "n_decisions": len(pos), "window": window, "step": step, "cost_bps": cost_bps, "seconds": seconds, "cov_method": cov_method, "mu_method": mu_method, "label": label,
-            "multiple_testing": f"Holm step-down over {len(ks)} comparisons with the benchmark; 'outperforms' needs an adjusted p below {1.0 - level:.2f}"}
+            "multiple_testing": f"Holm step-down over {len(ks)} comparisons with the benchmark; 'outperforms' needs an adjusted bootstrap p below {1.0 - level:.2f} for the Sharpe difference"}
 
 
 def condition_report(cov: pd.DataFrame) -> dict:

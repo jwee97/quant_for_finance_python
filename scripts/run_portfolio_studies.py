@@ -38,7 +38,7 @@ def wilson(k: int, n: int, z: float = 1.96) -> list:
     d = 1 + z * z / n
     c = (p + z * z / (2 * n)) / d
     h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return [float(c - h), float(c + h)]
+    return [float(max(c - h, 0.0)), float(min(c + h, 1.0))]
 
 
 def tci(x, level: float = 0.95) -> dict:
@@ -115,23 +115,23 @@ def study_estimation(seeds: int, windows) -> dict:
     cons = EngineConstraints(min_weight=0.0, max_weight=0.3, gross_leverage=1.0)
     specs = {"equal_weight": ("equal_weight", {}), "min_variance": ("min_variance", {}), "mean_variance_sample_mu": ("mean_variance", {"risk_aversion": lam}),
              "mean_variance_bayes_stein": ("mean_variance", {"risk_aversion": lam}), "robust_box1": ("robust", {"risk_aversion": lam, "box_z": 1.0}), "risk_parity": ("risk_parity", {}), "hrp": ("hrp", {}),
-             "uncertainty_aware_z1": ("uncertainty_aware", {"risk_aversion": lam, "z": 1.0})}
+             "uncertainty_aware_z0.5_ellipsoid0.9": ("uncertainty_aware", {"risk_aversion": lam, "z": 0.5, "level": 0.9})}
     out = {}
-    for T in windows:
-        loss = {k: [] for k in specs}
-        for seed in range(seeds):
-            R, mu_t, cov_t = sim_world(T, n, seed)
-            truth = Objective(cov_t * h, mu_t * h, lam)
-            orc = solve(truth, cons)
-            for k, (m, p) in specs.items():
-                inp = M.estimate_inputs(R, h, "lw_constant_correlation", "bayes_stein" if k == "mean_variance_bayes_stein" else ("sample" if "mu" in k or m in ("robust", "uncertainty_aware") else "zero"))
-                r = M.run(m, inp, cons, **p)
-                u = core.objective_value(r["weights"].to_numpy(), truth)
-                loss[k].append(orc.utility - u)
-        ew = np.array(loss["equal_weight"])
-        out[str(T)] = {k: {"mean_loss": tci(v), "paired_loss_minus_equal_weight": tci(np.array(v) - ew), "share_better_than_equal_weight": float(np.mean(np.array(v) < ew)),
-                           "share_better_wilson": wilson(int(np.sum(np.array(v) < ew)), len(v))} for k, v in loss.items()}
-    return {"setting": f"SIMULATED: {n} assets, 3-factor world with known mean and covariance, long-only cap 0.3, lambda {lam}, horizon {h}; loss = oracle utility - true utility of the estimated book (fractions of capital per horizon)",
+    for disp, label in ((3e-4, "means_differ (daily sd of the true means 3e-4)"), (0.0, "means_equal (negative control: nothing to estimate in the mean)")):
+        for T in windows:
+            loss = {k: [] for k in specs}
+            for seed in range(seeds):
+                R, mu_t, cov_t = sim_world(T, n, seed, disp)
+                truth = Objective(cov_t * h, mu_t * h, lam)
+                orc = solve(truth, cons)
+                for k, (m, p) in specs.items():
+                    inp = M.estimate_inputs(R, h, "lw_constant_correlation", "bayes_stein" if k == "mean_variance_bayes_stein" else ("sample" if "mu" in k or m in ("robust", "uncertainty_aware") else "zero"))
+                    r = M.run(m, inp, cons, **p)
+                    loss[k].append(orc.utility - core.objective_value(r["weights"].to_numpy(), truth))
+            ew = np.array(loss["equal_weight"])
+            out[f"{label} | window {T}"] = {k: {"mean_loss": tci(v), "paired_loss_minus_equal_weight": tci(np.array(v) - ew), "share_better_than_equal_weight": float(np.mean(np.array(v) < ew)),
+                                                "share_better_wilson": wilson(int(np.sum(np.array(v) < ew)), len(v))} for k, v in loss.items()}
+    return {"setting": f"SIMULATED: {n} assets, 3-factor world with known covariance, long-only cap 0.3, lambda {lam}, horizon {h}; loss = oracle utility - true utility of the estimated book (fractions of capital per horizon)",
             "seeds": seeds, "by_window": out}
 
 
@@ -203,7 +203,7 @@ def regime_world(T, seed, regimes: bool):
     return pd.DataFrame(X, columns=list("abcd"), index=pd.bdate_range("2014-01-02", periods=T))
 
 
-def study_regime(seeds: int) -> dict:
+def study_regime(seeds: int, step: int = 42) -> dict:
     cons = EngineConstraints(min_weight=0.0, max_weight=0.6, gross_leverage=1.0)
     res = {}
     for label, flag in (("positive_control_regimes_exist", True), ("negative_control_no_regimes", False)):
@@ -211,21 +211,21 @@ def study_regime(seeds: int) -> dict:
         for seed in range(seeds):
             R = regime_world(1400, seed, flag)
             rets_u, rets_r = [], []
-            for i in range(500, 1400 - 21, 21):
+            for i in range(500, 1400 - step, step):
                 win = R.iloc[i - 500:i]
-                inp = M.estimate_inputs(win, 21, "sample", "zero")
+                inp = M.estimate_inputs(win, step, "sample", "zero")
                 wu = M.run("min_variance", inp, cons)["weights"]
                 try:
-                    wr = rg.regime_conditioned_weights(win, cons, mode="mixture", risk_aversion=5.0, horizon=21, use_means=False, seed=seed)["weights"]
+                    wr = rg.regime_conditioned_weights(win, cons, mode="mixture", risk_aversion=5.0, horizon=step, use_means=False, seed=seed)["weights"]
                 except Exception:
                     wr = wu
-                x = R.iloc[i:i + 21].to_numpy()
+                x = R.iloc[i:i + step].to_numpy()
                 rets_u.append(x @ wu.to_numpy())
                 rets_r.append(x @ wr.to_numpy())
             ratios.append(np.concatenate(rets_r).std() / np.concatenate(rets_u).std())
         ratios = np.array(ratios)
         res[label] = {"vol_ratio_regime_over_unconditional": tci(ratios), "share_lower_vol": float(np.mean(ratios < 1)), "wilson": wilson(int(np.sum(ratios < 1)), len(ratios)), "seeds": seeds}
-    return {"setting": "SIMULATED walk-forward, 4 assets, window 500, rebalance 21 days: out-of-sample volatility of the regime-mixture risk-averse book relative to the unconditional minimum-variance book (ratio below 1 favours the regime allocation; lambda 5 vs minimum variance differ in objective, so the ratio mixes both)", **res}
+    return {"setting": "SIMULATED walk-forward, 4 assets, window 500, rebalance every 42 days, regime probabilities averaged over the 42-day holding period: out-of-sample volatility of the regime-mixture risk-averse book relative to the unconditional minimum-variance book (ratio below 1 favours the regime allocation; lambda 5 vs minimum variance differ in objective, so the ratio mixes both)", **res}
 
 
 # ------------------------------------------------------------------------------------------------------------------ 6. drawdown control
@@ -302,12 +302,16 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--render-doc", action="store_true", help="rewrite the generated block of docs/portfolio_engine.md from the JSON, without running the studies")
     a = ap.parse_args()
+    if a.render_doc:
+        render_doc(Path(a.out), ROOT / "docs" / "portfolio_engine.md")
+        return
     q = a.quick
     t0 = time.perf_counter()
     studies = {}
     for name, fn, kw in (("solver_certification", study_solver, {"n_problems": 40 if q else 400}), ("estimation_loss", study_estimation, {"seeds": 4 if q else 30, "windows": (252,) if q else (126, 252, 750)}),
-                         ("walk_forward_historical", study_walk_forward, {"max_dates": 8 if q else 150}), ("multiperiod", study_multiperiod, {"reps": 4 if q else 40}), ("regime", study_regime, {"seeds": 2 if q else 12}),
+                         ("walk_forward_historical", study_walk_forward, {"max_dates": 8 if q else 150}), ("multiperiod", study_multiperiod, {"reps": 4 if q else 40}), ("regime", study_regime, {"seeds": 1 if q else 6, "step": 126 if q else 42}),
                          ("drawdown_control", study_drawdown, {"seeds": 10 if q else 200}), ("alpha_combination", study_alpha, {"seeds": 2 if q else 12}), ("ellipsoid_coverage", study_coverage, {"reps": 300 if q else 4000}),
                          ("timing", study_timing, {})):
         t = time.perf_counter()
@@ -318,6 +322,73 @@ def main() -> None:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, indent=1, default=lambda o: float(o) if isinstance(o, (np.floating, np.integer)) else str(o), allow_nan=False))
     print("wrote", a.out)
+
+
+
+# ------------------------------------------------------------------------------------------------------------------ the tables of docs/portfolio_engine.md
+BEGIN, END = "<!-- BEGIN:studies (generated by scripts/run_portfolio_studies.py --render-doc; do not edit) -->", "<!-- END:studies -->"
+
+
+def _f(x, d=4):
+    return "n/a" if x is None else f"{x:.{d}g}"
+
+
+def render_tables(doc: dict) -> str:
+    s = doc["studies"]
+    L = [BEGIN, "", f"Seeded run (`quick` = {doc['quick']}); total {doc['total_seconds']:.0f} s on a shared machine.", ""]
+    a = s["solver_certification"]
+    L += ["### Solver certification (SYNTHETIC random problems)", "", "| quantity | value |", "|---|---|", f"| problems | {a['problems']} |", f"| diagnosed infeasible | {a['infeasible_detected']} (confirmed by an independent linear programme: {a['infeasible_confirmed_by_independent_lp']}) |",
+          f"| solved with a KKT certificate | {a['optimal_and_certified']} of {a['problems'] - a['infeasible_detected']} ({_f(a['optimal_and_certified_share'])}; Wilson {_f(a['wilson'][0])} to {_f(a['wilson'][1])}) |",
+          f"| worst scaled KKT residual | {a['worst_kkt_residual']:.2e} |", f"| worst constraint violation | {a['worst_constraint_violation']:.2e} |",
+          f"| engine utility at least SLSQP's (to 1e-9) | {a['engine_at_least_as_good_as_slsqp']} of {a['slsqp_comparisons']} |", f"| worst shortfall against SLSQP | {a['worst_utility_shortfall_vs_slsqp']:.2e} |", ""]
+    e = s["estimation_loss"]
+    L += ["### Estimation loss against the truth (" + e["setting"] + f"; {e['seeds']} seeds)", ""]
+    for T, rows in e["by_window"].items():
+        L += [f"{T}. Loss in units of 1e-4 (mean with 95% t interval); paired with 1/N.", "", "| method | mean loss | loss minus 1/N | share of worlds better than 1/N (Wilson) |", "|---|---|---|---|"]
+        for k, v in rows.items():
+            m, p = v["mean_loss"], v["paired_loss_minus_equal_weight"]
+            L.append(f"| {k} | {m['mean'] * 1e4:.2f} [{m['lo'] * 1e4:.2f}, {m['hi'] * 1e4:.2f}] | {p['mean'] * 1e4:.2f} [{p['lo'] * 1e4:.2f}, {p['hi'] * 1e4:.2f}] | {v['share_better_than_equal_weight']:.2f} [{v['share_better_wilson'][0]:.2f}, {v['share_better_wilson'][1]:.2f}] |")
+        L.append("")
+    w = s["walk_forward_historical"]
+    L += ["### Walk-forward on the bundled ETFs (" + w["setting"] + ")", "", f"Data {w['data']['first']} to {w['data']['last']}; the protected test segment starts {w['data']['protected_segments_start']} and is not read.", ""]
+    for mu_m, r in w["results"].items():
+        L += [f"Expected returns `{mu_m}`; {r['n_decisions']} decisions from {r['first_decision']} to {r['last_decision']}. {r['multiple_testing']}.", "",
+              "| method | annualised return | volatility | Sharpe | max drawdown | mean turnover | Sharpe diff vs 1/N [95% bootstrap] | p Sharpe diff (bootstrap, Holm) | p mean-return diff (HAC, Holm) | outperforms 1/N |", "|---|---|---|---|---|---|---|---|---|---|"]
+        for k, t in r["table"].items():
+            c = r["comparisons"].get(k)
+            L.append(f"| {k} | {t['ann_return']:.4f} | {t['ann_vol']:.4f} | {t['sharpe']:.3f} | {t['max_drawdown']:.3f} | {t['mean_turnover']:.3f} | " + (f"{c['sharpe_diff']:.3f} [{c['sharpe_diff_ci'][0]:.3f}, {c['sharpe_diff_ci'][1]:.3f}] | {_f(c['p_bootstrap_holm'], 3)} | {_f(c['p_hac_holm'], 3)} | {'yes' if c['outperforms'] else ('WORSE' if c['underperforms'] else 'no')} |" if c else "benchmark | | | |"))
+        L.append("")
+    m = s["multiperiod"]
+    L += ["### Multi-period plan against myopic trading (" + m["setting"] + ")", "", "| setting | gain of planning (utility) | relative gain | share of worlds with a gain |", "|---|---|---|---|"]
+    for k, v in m["by_setting"].items():
+        L.append(f"| {k} | {v['gain']['mean']:.3e} [{v['gain']['lo']:.3e}, {v['gain']['hi']:.3e}] | {v['relative_gain']['mean']:.3f} | {v['share_gain_positive']:.2f} |")
+    r = s["regime"]
+    L += ["", "### Regime-conditioned allocation, positive and negative control (" + r["setting"] + ")", "", "| world | volatility ratio regime / unconditional (95% t) | share of seeds with a lower volatility (Wilson) |", "|---|---|---|"]
+    for k in ("positive_control_regimes_exist", "negative_control_no_regimes"):
+        v = r[k]
+        L.append(f"| {k} | {v['vol_ratio_regime_over_unconditional']['mean']:.3f} [{v['vol_ratio_regime_over_unconditional']['lo']:.3f}, {v['vol_ratio_regime_over_unconditional']['hi']:.3f}] | {v['share_lower_vol']:.2f} [{v['wilson'][0]:.2f}, {v['wilson'][1]:.2f}] ({v['seeds']} seeds) |")
+    d = s["drawdown_control"]
+    L += ["", "### Drawdown control (" + d["setting"] + ")", "", f"Maximum-drawdown reduction {d['max_drawdown_reduction']['mean']:.4f} [{d['max_drawdown_reduction']['lo']:.4f}, {d['max_drawdown_reduction']['hi']:.4f}]; total return given up {d['return_given_up']['mean']:.4f} "
+          f"[{d['return_given_up']['lo']:.4f}, {d['return_given_up']['hi']:.4f}]; paths that still breach the 15% limit: {d['paths_breaching_the_limit']} of {d['seeds']} (Wilson {d['breach_wilson'][0]:.2f} to {d['breach_wilson'][1]:.2f}).", ""]
+    al_ = s["alpha_combination"]
+    L += ["### Alpha combination (" + al_["setting"] + ")", "", "| errors | MSE BLUE (walk-forward) | MSE best single source | MSE equal weights | share of worlds BLUE beats the best source (Wilson) |", "|---|---|---|---|---|"]
+    for k in ("independent_errors", "correlated_errors_0.8"):
+        v = al_[k]
+        L.append(f"| {k} | {v['mse_blue_walk_forward']['mean']:.3e} | {v['mse_best_single_source']['mean']:.3e} | {v['mse_equal_weight']['mean']:.3e} | {v['share_blue_beats_best_single']:.2f} [{v['wilson'][0]:.2f}, {v['wilson'][1]:.2f}] |")
+    c = s["ellipsoid_coverage"]
+    L += ["", "### Coverage of the estimation ellipsoid (" + c["setting"] + ")", "", "| nominal | empirical (Wilson) |", "|---|---|"]
+    for lev in ("0.8", "0.9", "0.95"):
+        L.append(f"| {lev} | {c[lev]['empirical_coverage']:.3f} [{c[lev]['wilson'][0]:.3f}, {c[lev]['wilson'][1]:.3f}] |")
+    t = s["timing"]
+    L += ["", "### Time per call (" + t["setting"] + ")", "", "| method | seconds |", "|---|---|"] + [f"| {k} | {v:.2f} |" for k, v in t["seconds"].items()] + ["", END]
+    return "\n".join(L)
+
+
+def render_doc(json_path: Path, doc_path: Path) -> None:
+    doc = json.loads(json_path.read_text())
+    text = doc_path.read_text()
+    a, b = text.index(BEGIN), text.index(END) + len(END)
+    doc_path.write_text(text[:a] + render_tables(doc) + text[b:])
 
 
 if __name__ == "__main__":

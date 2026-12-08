@@ -1,0 +1,1355 @@
+{
+ "generated_by": "scripts/run_portfolio_studies.py",
+ "quick": false,
+ "total_seconds": 393.02209402799986,
+ "studies": {
+  "solver_certification": {
+   "problems": 400,
+   "optimal_and_certified": 397,
+   "optimal_and_certified_share": 1.0,
+   "wilson": [
+    0.990416164390123,
+    0.9999999999999998
+   ],
+   "infeasible_detected": 3,
+   "infeasible_confirmed_by_independent_lp": 3,
+   "worst_kkt_residual": 4.182305861572535e-06,
+   "worst_constraint_violation": 2.9959590364114774e-11,
+   "slsqp_comparisons": 44,
+   "engine_at_least_as_good_as_slsqp": 44,
+   "worst_utility_shortfall_vs_slsqp": -3.231926987319611e-13,
+   "note": "SYNTHETIC random problems; solved = problems not diagnosed infeasible",
+   "seconds_taken": 7.493367717999945
+  },
+  "estimation_loss": {
+   "setting": "SIMULATED: 10 assets, 3-factor world with known mean and covariance, long-only cap 0.3, lambda 5.0, horizon 21; loss = oracle utility - true utility of the estimated book (fractions of capital per horizon)",
+   "seeds": 30,
+   "by_window": {
+    "126": {
+     "equal_weight": {
+      "mean_loss": {
+       "mean": 0.005337219364727849,
+       "lo": 0.004779929230430566,
+       "hi": 0.005894509499025133,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": 0.0,
+       "lo": 0.0,
+       "hi": 0.0,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.0,
+      "share_better_wilson": [
+       -1.3877787807814457e-17,
+       0.113517091390478
+      ]
+     },
+     "min_variance": {
+      "mean_loss": {
+       "mean": 0.0053960896696351405,
+       "lo": 0.004646626568597376,
+       "hi": 0.006145552770672905,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": 5.887030490729081e-05,
+       "lo": -0.0003740269776928857,
+       "hi": 0.0004917675875074673,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.4666666666666667,
+      "share_better_wilson": [
+       0.30232127224128236,
+       0.6385798671847496
+      ]
+     },
+     "mean_variance_sample_mu": {
+      "mean_loss": {
+       "mean": 0.005050212419592023,
+       "lo": 0.004186981432759645,
+       "hi": 0.0059134434064244,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0002870069451358275,
+       "lo": -0.0011351660960665388,
+       "hi": 0.0005611522057948838,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.6333333333333333,
+      "share_better_wilson": [
+       0.45513246433604937,
+       0.7812629779598231
+      ]
+     },
+     "mean_variance_bayes_stein": {
+      "mean_loss": {
+       "mean": 0.0045602487332899,
+       "lo": 0.003824645990097097,
+       "hi": 0.005295851476482704,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0007769706314379481,
+       "lo": -0.0015841890142626052,
+       "hi": 3.0247751386708994e-05,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.6666666666666666,
+      "share_better_wilson": [
+       0.48779725813830266,
+       0.807697044731538
+      ]
+     },
+     "robust_box1": {
+      "mean_loss": {
+       "mean": 0.004441577364803244,
+       "lo": 0.003636168348061978,
+       "hi": 0.005246986381544511,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0008956419999246053,
+       "lo": -0.0017487374612430331,
+       "hi": -4.254653860617764e-05,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.7333333333333333,
+      "share_better_wilson": [
+       0.5555169795568831,
+       0.8581750444608938
+      ]
+     },
+     "risk_parity": {
+      "mean_loss": {
+       "mean": 0.005325209965028892,
+       "lo": 0.004706261742102797,
+       "hi": 0.005944158187954986,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -1.200939969895756e-05,
+       "lo": -0.00024136198690176828,
+       "hi": 0.00021734318750385318,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.5333333333333333,
+      "share_better_wilson": [
+       0.3614201328152505,
+       0.6976787277587178
+      ]
+     },
+     "hrp": {
+      "mean_loss": {
+       "mean": 0.00533475448323984,
+       "lo": 0.0045800774756609075,
+       "hi": 0.006089431490818773,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -2.4648814880082193e-06,
+       "lo": -0.00037857666743205205,
+       "hi": 0.0003736469044560356,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.5333333333333333,
+      "share_better_wilson": [
+       0.3614201328152505,
+       0.6976787277587178
+      ]
+     },
+     "uncertainty_aware_z1": {
+      "mean_loss": {
+       "mean": 0.004441577364803244,
+       "lo": 0.003636168348061978,
+       "hi": 0.005246986381544511,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0008956419999246053,
+       "lo": -0.0017487374612430331,
+       "hi": -4.254653860617764e-05,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.7333333333333333,
+      "share_better_wilson": [
+       0.5555169795568831,
+       0.8581750444608938
+      ]
+     }
+    },
+    "252": {
+     "equal_weight": {
+      "mean_loss": {
+       "mean": 0.005337219364727849,
+       "lo": 0.004779929230430566,
+       "hi": 0.005894509499025133,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": 0.0,
+       "lo": 0.0,
+       "hi": 0.0,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.0,
+      "share_better_wilson": [
+       -1.3877787807814457e-17,
+       0.113517091390478
+      ]
+     },
+     "min_variance": {
+      "mean_loss": {
+       "mean": 0.005482599953057398,
+       "lo": 0.004764798849904466,
+       "hi": 0.00620040105621033,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": 0.00014538058832954735,
+       "lo": -0.00023748523502527125,
+       "hi": 0.000528246411684366,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.4,
+      "share_better_wilson": [
+       0.24590394326083403,
+       0.5767994750172616
+      ]
+     },
+     "mean_variance_sample_mu": {
+      "mean_loss": {
+       "mean": 0.0041325957684012595,
+       "lo": 0.003254047901534948,
+       "hi": 0.00501114363526757,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0012046235963265898,
+       "lo": -0.00220701717530969,
+       "hi": -0.00020223001734349,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.6666666666666666,
+      "share_better_wilson": [
+       0.48779725813830266,
+       0.807697044731538
+      ]
+     },
+     "mean_variance_bayes_stein": {
+      "mean_loss": {
+       "mean": 0.003946779330900793,
+       "lo": 0.003111937723135147,
+       "hi": 0.004781620938666438,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0013904400338270568,
+       "lo": -0.0023520899404882297,
+       "hi": -0.0004287901271658837,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.7333333333333333,
+      "share_better_wilson": [
+       0.5555169795568831,
+       0.8581750444608938
+      ]
+     },
+     "robust_box1": {
+      "mean_loss": {
+       "mean": 0.004107248631002523,
+       "lo": 0.0032199853518304145,
+       "hi": 0.004994511910174631,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0012299707337253274,
+       "lo": -0.0022077059662255175,
+       "hi": -0.0002522355012251373,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.7,
+      "share_better_wilson": [
+       0.5212387898833981,
+       0.8333543735604105
+      ]
+     },
+     "risk_parity": {
+      "mean_loss": {
+       "mean": 0.005335182718834785,
+       "lo": 0.004721780841069234,
+       "hi": 0.005948584596600336,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -2.0366458930638244e-06,
+       "lo": -0.00021292217211895545,
+       "hi": 0.0002088488803328278,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.5,
+      "share_better_wilson": [
+       0.33153851227173764,
+       0.6684614877282624
+      ]
+     },
+     "hrp": {
+      "mean_loss": {
+       "mean": 0.0052973119884425395,
+       "lo": 0.004548134375299145,
+       "hi": 0.006046489601585934,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -3.990737628531083e-05,
+       "lo": -0.00042567791998767183,
+       "hi": 0.00034586316741705013,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.5333333333333333,
+      "share_better_wilson": [
+       0.3614201328152505,
+       0.6976787277587178
+      ]
+     },
+     "uncertainty_aware_z1": {
+      "mean_loss": {
+       "mean": 0.004107248631002523,
+       "lo": 0.0032199853518304145,
+       "hi": 0.004994511910174631,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0012299707337253274,
+       "lo": -0.0022077059662255175,
+       "hi": -0.0002522355012251373,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.7,
+      "share_better_wilson": [
+       0.5212387898833981,
+       0.8333543735604105
+      ]
+     }
+    },
+    "750": {
+     "equal_weight": {
+      "mean_loss": {
+       "mean": 0.005337219364727849,
+       "lo": 0.004779929230430566,
+       "hi": 0.005894509499025133,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": 0.0,
+       "lo": 0.0,
+       "hi": 0.0,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.0,
+      "share_better_wilson": [
+       -1.3877787807814457e-17,
+       0.113517091390478
+      ]
+     },
+     "min_variance": {
+      "mean_loss": {
+       "mean": 0.005491941925694495,
+       "lo": 0.004742464824658168,
+       "hi": 0.006241419026730822,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": 0.00015472256096664603,
+       "lo": -0.0002714579557217871,
+       "hi": 0.0005809030776550792,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.43333333333333335,
+      "share_better_wilson": [
+       0.2737723743061511,
+       0.6080299045459127
+      ]
+     },
+     "mean_variance_sample_mu": {
+      "mean_loss": {
+       "mean": 0.002327262142718243,
+       "lo": 0.0017260384218616527,
+       "hi": 0.002928485863574834,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0030099572220096066,
+       "lo": -0.0038935116178380126,
+       "hi": -0.0021264028261812006,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.9,
+      "share_better_wilson": [
+       0.7437855868473339,
+       0.9654007400402839
+      ]
+     },
+     "mean_variance_bayes_stein": {
+      "mean_loss": {
+       "mean": 0.002175116956189023,
+       "lo": 0.0016284071452907054,
+       "hi": 0.0027218267670873404,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0031621024085388264,
+       "lo": -0.00399857832647628,
+       "hi": -0.002325626490601373,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.9333333333333333,
+      "share_better_wilson": [
+       0.7867618227892791,
+       0.9815233646723066
+      ]
+     },
+     "robust_box1": {
+      "mean_loss": {
+       "mean": 0.0023746085304298674,
+       "lo": 0.0017337873221752245,
+       "hi": 0.0030154297386845103,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0029626108342979815,
+       "lo": -0.003841784401215395,
+       "hi": -0.002083437267380568,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.9,
+      "share_better_wilson": [
+       0.7437855868473339,
+       0.9654007400402839
+      ]
+     },
+     "risk_parity": {
+      "mean_loss": {
+       "mean": 0.005352161679297134,
+       "lo": 0.004716642139855845,
+       "hi": 0.005987681218738424,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": 1.4942314569283462e-05,
+       "lo": -0.00022218585137559452,
+       "hi": 0.00025207048051416146,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.4666666666666667,
+      "share_better_wilson": [
+       0.30232127224128236,
+       0.6385798671847496
+      ]
+     },
+     "hrp": {
+      "mean_loss": {
+       "mean": 0.005258370921468498,
+       "lo": 0.00451795548937447,
+       "hi": 0.0059987863535625255,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -7.884844325935208e-05,
+       "lo": -0.00045270577200129923,
+       "hi": 0.00029500888548259505,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.5333333333333333,
+      "share_better_wilson": [
+       0.3614201328152505,
+       0.6976787277587178
+      ]
+     },
+     "uncertainty_aware_z1": {
+      "mean_loss": {
+       "mean": 0.0023746085304298674,
+       "lo": 0.0017337873221752245,
+       "hi": 0.0030154297386845103,
+       "n": 30
+      },
+      "paired_loss_minus_equal_weight": {
+       "mean": -0.0029626108342979815,
+       "lo": -0.003841784401215395,
+       "hi": -0.002083437267380568,
+       "n": 30
+      },
+      "share_better_than_equal_weight": 0.9,
+      "share_better_wilson": [
+       0.7437855868473339,
+       0.9654007400402839
+      ]
+     }
+    }
+   },
+   "seconds_taken": 6.362782225000046
+  },
+  "walk_forward_historical": {
+   "setting": "HISTORICAL (development data: train and validation segments only): 8 bundled ETFs, window 504 days, rebalance every 21 days, 5 bp per unit traded, long-only cap 0.4; comparisons with 1/N by paired HAC and bootstrap, Holm across the family",
+   "data": {
+    "first": "2006-02-06",
+    "last": "2020-07-10",
+    "protected_segments_start": "2020-07-13"
+   },
+   "tickers": [
+    "SPY",
+    "EFA",
+    "EEM",
+    "IEF",
+    "TLT",
+    "GLD",
+    "DBC",
+    "VNQ"
+   ],
+   "results": {
+    "zero": {
+     "table": {
+      "equal_weight": {
+       "ann_return": 0.05497820045653983,
+       "ann_vol": 0.1336504241076202,
+       "sharpe": 0.41135821920227783,
+       "max_drawdown": 0.3742723074136357,
+       "total_return": 0.7643608631068775,
+       "mean_turnover": 0.036733795169104716,
+       "total_cost_bps": 27.183008425137498,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 0.0,
+       "decisions": 148
+      },
+      "inverse_vol": {
+       "ann_return": 0.050772287199522,
+       "ann_vol": 0.08698697202655885,
+       "sharpe": 0.5836769118026113,
+       "max_drawdown": 0.23098071252104757,
+       "total_return": 0.7850684034843145,
+       "mean_turnover": 0.035667015275045275,
+       "total_cost_bps": 26.393591303533505,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 2.220446049250313e-16,
+       "decisions": 148
+      },
+      "min_variance": {
+       "ann_return": 0.05745628780446564,
+       "ann_vol": 0.06498779955253595,
+       "sharpe": 0.8841088358133768,
+       "max_drawdown": 0.13062349814777052,
+       "total_return": 0.9788381816313072,
+       "mean_turnover": 0.04750980945788372,
+       "total_cost_bps": 35.15725899883396,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 1.7943646568596705e-11,
+       "decisions": 148
+      },
+      "risk_parity": {
+       "ann_return": 0.0507790899255341,
+       "ann_vol": 0.07320263307407567,
+       "sharpe": 0.6936784620049037,
+       "max_drawdown": 0.17454711080163166,
+       "total_return": 0.8097037973164878,
+       "mean_turnover": 0.03533076928628432,
+       "total_cost_bps": 26.144769271850397,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 0.013259792138174908,
+       "decisions": 148
+      },
+      "hrp": {
+       "ann_return": 0.04707657201357833,
+       "ann_vol": 0.06344267996901481,
+       "sharpe": 0.7420331555440339,
+       "max_drawdown": 0.10046820313900517,
+       "total_return": 0.7432469152121661,
+       "mean_turnover": 0.04469518742530884,
+       "total_cost_bps": 33.07443869472855,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 0.23834806291193633,
+       "decisions": 148
+      },
+      "nco": {
+       "ann_return": 0.04763329790096539,
+       "ann_vol": 0.055264602192868974,
+       "sharpe": 0.8619133407443893,
+       "max_drawdown": 0.10677595720021438,
+       "total_return": 0.7657934507574746,
+       "mean_turnover": 0.06469013123990881,
+       "total_cost_bps": 47.87069711753253,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 0.42824541268475025,
+       "decisions": 148
+      },
+      "mean_variance_bayes_stein": {
+       "ann_return": 0.05745628780446572,
+       "ann_vol": 0.06498779955253593,
+       "sharpe": 0.8841088358133782,
+       "max_drawdown": 0.13062349814777086,
+       "total_return": 0.9788381816313096,
+       "mean_turnover": 0.04750980945788372,
+       "total_cost_bps": 35.15725899883395,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 1.7943757590899168e-11,
+       "decisions": 148
+      },
+      "robust_box1": {
+       "ann_return": 0.057801801066206755,
+       "ann_vol": 0.069985787922775,
+       "sharpe": 0.8259076990029388,
+       "max_drawdown": 0.1293226257132235,
+       "total_return": 0.9790496637580937,
+       "mean_turnover": 0.07839495118876325,
+       "total_cost_bps": 58.01226387968481,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 1.6037615679920236e-11,
+       "decisions": 148
+      },
+      "cvar": {
+       "ann_return": 0.06292251076874907,
+       "ann_vol": 0.07078314934967676,
+       "sharpe": 0.888947600479102,
+       "max_drawdown": 0.16435918866268961,
+       "total_return": 1.1065837325615266,
+       "mean_turnover": 0.08477225126490988,
+       "total_cost_bps": 62.7314659360333,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 2.220446049250313e-16,
+       "decisions": 148
+      }
+     },
+     "comparisons": {
+      "inverse_vol": {
+       "mean_diff_daily": -1.6690131972292982e-05,
+       "mean_diff_ci": [
+        -0.00012204449677867934,
+        8.866423283409336e-05
+       ],
+       "p_hac": 0.7561130047888295,
+       "sharpe_diff": 0.17231869260033345,
+       "sharpe_diff_ci": [
+        -0.007086975814133342,
+        0.3418085007296875
+       ],
+       "p_bootstrap": 0.057356608478802994,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "min_variance": {
+       "mean_diff_daily": 9.833679952086545e-06,
+       "mean_diff_ci": [
+        -0.0001830971148072887,
+        0.0002027644747114618
+       ],
+       "p_hac": 0.9203997817442642,
+       "sharpe_diff": 0.472750616611099,
+       "sharpe_diff_ci": [
+        -0.020961810800982247,
+        0.8944344171934998
+       ],
+       "p_bootstrap": 0.04738154613466334,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "risk_parity": {
+       "mean_diff_daily": -1.6663137027800507e-05,
+       "mean_diff_ci": [
+        -0.0001702348909829137,
+        0.0001369086169273127
+       ],
+       "p_hac": 0.8315385355437881,
+       "sharpe_diff": 0.28232024280262585,
+       "sharpe_diff_ci": [
+        0.005788687897957744,
+        0.6062250314252674
+       ],
+       "p_bootstrap": 0.06234413965087282,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "hrp": {
+       "mean_diff_daily": -3.135566842445042e-05,
+       "mean_diff_ci": [
+        -0.00025010972313332827,
+        0.00018739838628442746
+       ],
+       "p_hac": 0.7786939064414126,
+       "sharpe_diff": 0.3306749363417561,
+       "sharpe_diff_ci": [
+        -0.17315107006482564,
+        0.8484364955408287
+       ],
+       "p_bootstrap": 0.23940149625935161,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "nco": {
+       "mean_diff_daily": -2.914643871259698e-05,
+       "mean_diff_ci": [
+        -0.0002530595802753765,
+        0.00019476670285018257
+       ],
+       "p_hac": 0.7985662120844529,
+       "sharpe_diff": 0.45055512154211147,
+       "sharpe_diff_ci": [
+        -0.06196825733814332,
+        0.9337421099005209
+       ],
+       "p_bootstrap": 0.07481296758104738,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "mean_variance_bayes_stein": {
+       "mean_diff_daily": 9.833679952086867e-06,
+       "mean_diff_ci": [
+        -0.0001830971148072884,
+        0.00020276447471146214
+       ],
+       "p_hac": 0.9203997817442616,
+       "sharpe_diff": 0.47275061661110035,
+       "sharpe_diff_ci": [
+        0.019871522727487118,
+        0.8397537903637834
+       ],
+       "p_bootstrap": 0.032418952618453865,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "robust_box1": {
+       "mean_diff_daily": 1.120476432407511e-05,
+       "mean_diff_ci": [
+        -0.00022187082876659055,
+        0.00024428035741474075
+       ],
+       "p_hac": 0.9249094258806085,
+       "sharpe_diff": 0.414549479800661,
+       "sharpe_diff_ci": [
+        -0.18151006572212453,
+        0.9755574361896596
+       ],
+       "p_bootstrap": 0.17955112219451372,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "cvar": {
+       "mean_diff_daily": 3.1525040921465205e-05,
+       "mean_diff_ci": [
+        -0.00018224872284765723,
+        0.0002452988046905876
+       ],
+       "p_hac": 0.7724882445894762,
+       "sharpe_diff": 0.4775893812768242,
+       "sharpe_diff_ci": [
+        0.02545794974703872,
+        0.9429858887399145
+       ],
+       "p_bootstrap": 0.04738154613466334,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      }
+     },
+     "n_decisions": 148,
+     "first_decision": "2008-02-08",
+     "last_decision": "2020-05-14",
+     "multiple_testing": "Holm step-down over 8 comparisons with the benchmark; 'outperforms' needs an adjusted p below 0.05",
+     "seconds": 14.767247654999892
+    },
+    "bayes_stein": {
+     "table": {
+      "equal_weight": {
+       "ann_return": 0.05497820045653983,
+       "ann_vol": 0.1336504241076202,
+       "sharpe": 0.41135821920227783,
+       "max_drawdown": 0.3742723074136357,
+       "total_return": 0.7643608631068775,
+       "mean_turnover": 0.036733795169104716,
+       "total_cost_bps": 27.183008425137498,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 0.0,
+       "decisions": 148
+      },
+      "inverse_vol": {
+       "ann_return": 0.050772287199522,
+       "ann_vol": 0.08698697202655885,
+       "sharpe": 0.5836769118026113,
+       "max_drawdown": 0.23098071252104757,
+       "total_return": 0.7850684034843145,
+       "mean_turnover": 0.035667015275045275,
+       "total_cost_bps": 26.393591303533505,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 2.220446049250313e-16,
+       "decisions": 148
+      },
+      "min_variance": {
+       "ann_return": 0.05745628780446564,
+       "ann_vol": 0.06498779955253595,
+       "sharpe": 0.8841088358133768,
+       "max_drawdown": 0.13062349814777052,
+       "total_return": 0.9788381816313072,
+       "mean_turnover": 0.04750980945788372,
+       "total_cost_bps": 35.15725899883396,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 1.7943646568596705e-11,
+       "decisions": 148
+      },
+      "risk_parity": {
+       "ann_return": 0.0507790899255341,
+       "ann_vol": 0.07320263307407567,
+       "sharpe": 0.6936784620049037,
+       "max_drawdown": 0.17454711080163166,
+       "total_return": 0.8097037973164878,
+       "mean_turnover": 0.03533076928628432,
+       "total_cost_bps": 26.144769271850397,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 0.013259792138174908,
+       "decisions": 148
+      },
+      "hrp": {
+       "ann_return": 0.04707657201357833,
+       "ann_vol": 0.06344267996901481,
+       "sharpe": 0.7420331555440339,
+       "max_drawdown": 0.10046820313900517,
+       "total_return": 0.7432469152121661,
+       "mean_turnover": 0.04469518742530884,
+       "total_cost_bps": 33.07443869472855,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 0.23834806291193633,
+       "decisions": 148
+      },
+      "nco": {
+       "ann_return": 0.04763329790096539,
+       "ann_vol": 0.055264602192868974,
+       "sharpe": 0.8619133407443893,
+       "max_drawdown": 0.10677595720021438,
+       "total_return": 0.7657934507574746,
+       "mean_turnover": 0.06469013123990881,
+       "total_cost_bps": 47.87069711753253,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 0.42824541268475025,
+       "decisions": 148
+      },
+      "mean_variance_bayes_stein": {
+       "ann_return": 0.05626929130195874,
+       "ann_vol": 0.09670955604436561,
+       "sharpe": 0.5818379651763178,
+       "max_drawdown": 0.22132385767354312,
+       "total_return": 0.8891074260287872,
+       "mean_turnover": 0.27166177871403097,
+       "total_cost_bps": 201.02971624838287,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 2.0848434090225965e-11,
+       "decisions": 148
+      },
+      "robust_box1": {
+       "ann_return": 0.06693333397882108,
+       "ann_vol": 0.08419801269082262,
+       "sharpe": 0.794951470227713,
+       "max_drawdown": 0.13592487283487642,
+       "total_return": 1.1851825461890257,
+       "mean_turnover": 0.16389894370477645,
+       "total_cost_bps": 121.28521834153456,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 1.84448012419125e-11,
+       "decisions": 148
+      },
+      "cvar": {
+       "ann_return": 0.06292251076874907,
+       "ann_vol": 0.07078314934967676,
+       "sharpe": 0.888947600479102,
+       "max_drawdown": 0.16435918866268961,
+       "total_return": 1.1065837325615266,
+       "mean_turnover": 0.08477225126490988,
+       "total_cost_bps": 62.7314659360333,
+       "failed_decisions": 0,
+       "uncertified_solves": 0,
+       "max_constraint_violation": 2.220446049250313e-16,
+       "decisions": 148
+      }
+     },
+     "comparisons": {
+      "inverse_vol": {
+       "mean_diff_daily": -1.6690131972292982e-05,
+       "mean_diff_ci": [
+        -0.00012204449677867934,
+        8.866423283409336e-05
+       ],
+       "p_hac": 0.7561130047888295,
+       "sharpe_diff": 0.17231869260033345,
+       "sharpe_diff_ci": [
+        -0.007086975814133342,
+        0.3418085007296875
+       ],
+       "p_bootstrap": 0.057356608478802994,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "min_variance": {
+       "mean_diff_daily": 9.833679952086545e-06,
+       "mean_diff_ci": [
+        -0.0001830971148072887,
+        0.0002027644747114618
+       ],
+       "p_hac": 0.9203997817442642,
+       "sharpe_diff": 0.472750616611099,
+       "sharpe_diff_ci": [
+        -0.020961810800982247,
+        0.8944344171934998
+       ],
+       "p_bootstrap": 0.04738154613466334,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "risk_parity": {
+       "mean_diff_daily": -1.6663137027800507e-05,
+       "mean_diff_ci": [
+        -0.0001702348909829137,
+        0.0001369086169273127
+       ],
+       "p_hac": 0.8315385355437881,
+       "sharpe_diff": 0.28232024280262585,
+       "sharpe_diff_ci": [
+        0.005788687897957744,
+        0.6062250314252674
+       ],
+       "p_bootstrap": 0.06234413965087282,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "hrp": {
+       "mean_diff_daily": -3.135566842445042e-05,
+       "mean_diff_ci": [
+        -0.00025010972313332827,
+        0.00018739838628442746
+       ],
+       "p_hac": 0.7786939064414126,
+       "sharpe_diff": 0.3306749363417561,
+       "sharpe_diff_ci": [
+        -0.17315107006482564,
+        0.8484364955408287
+       ],
+       "p_bootstrap": 0.23940149625935161,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "nco": {
+       "mean_diff_daily": -2.914643871259698e-05,
+       "mean_diff_ci": [
+        -0.0002530595802753765,
+        0.00019476670285018257
+       ],
+       "p_hac": 0.7985662120844529,
+       "sharpe_diff": 0.45055512154211147,
+       "sharpe_diff_ci": [
+        -0.06196825733814332,
+        0.9337421099005209
+       ],
+       "p_bootstrap": 0.07481296758104738,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "mean_variance_bayes_stein": {
+       "mean_diff_daily": 5.123376370709966e-06,
+       "mean_diff_ci": [
+        -0.00021225401679269735,
+        0.00022250076953411727
+       ],
+       "p_hac": 0.9631438725437382,
+       "sharpe_diff": 0.17047974597403998,
+       "sharpe_diff_ci": [
+        -0.3470167238308837,
+        0.664337451267454
+       ],
+       "p_bootstrap": 0.4937655860349127,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "robust_box1": {
+       "mean_diff_daily": 4.744100604079859e-05,
+       "mean_diff_ci": [
+        -0.00020437872883328933,
+        0.0002992607409148865
+       ],
+       "p_hac": 0.7118645678565084,
+       "sharpe_diff": 0.3835932510254351,
+       "sharpe_diff_ci": [
+        -0.1943270175205112,
+        0.9306565653564286
+       ],
+       "p_bootstrap": 0.19950124688279303,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      },
+      "cvar": {
+       "mean_diff_daily": 3.1525040921465205e-05,
+       "mean_diff_ci": [
+        -0.00018224872284765723,
+        0.0002452988046905876
+       ],
+       "p_hac": 0.7724882445894762,
+       "sharpe_diff": 0.4775893812768242,
+       "sharpe_diff_ci": [
+        0.02545794974703872,
+        0.9429858887399145
+       ],
+       "p_bootstrap": 0.04738154613466334,
+       "n_days": 3108,
+       "p_hac_holm": 1.0,
+       "outperforms": false,
+       "underperforms": false
+      }
+     },
+     "n_decisions": 148,
+     "first_decision": "2008-02-08",
+     "last_decision": "2020-05-14",
+     "multiple_testing": "Holm step-down over 8 comparisons with the benchmark; 'outperforms' needs an adjusted p below 0.05",
+     "seconds": 15.384294065999939
+    }
+   },
+   "seconds_taken": 31.88680908099991
+  },
+  "multiperiod": {
+   "setting": "SIMULATED: forecast path mu_t = mu_0 phi^t given to both policies (so the comparison is of the optimiser, not of the forecast); utility measured on the same path; the plan cannot be worse than the myopic path (global optimum)",
+   "by_setting": {
+    "phi=0.2,quad_cost=0.0005": {
+     "gain": {
+      "mean": 2.6784274111109982e-06,
+      "lo": 2.2143606845089737e-06,
+      "hi": 3.142494137713023e-06,
+      "n": 40
+     },
+     "relative_gain": {
+      "mean": 0.0013045107906858142,
+      "lo": 0.0009723378044383619,
+      "hi": 0.0016366837769332663,
+      "n": 40
+     },
+     "share_gain_positive": 1.0
+    },
+    "phi=0.2,quad_cost=0.005": {
+     "gain": {
+      "mean": 9.920667753330953e-05,
+      "lo": 7.93842440629533e-05,
+      "hi": 0.00011902911100366575,
+      "n": 40
+     },
+     "relative_gain": {
+      "mean": 0.06218086824496596,
+      "lo": 0.05327416541362407,
+      "hi": 0.07108757107630785,
+      "n": 40
+     },
+     "share_gain_positive": 1.0
+    },
+    "phi=0.2,quad_cost=0.02": {
+     "gain": {
+      "mean": 0.00013029551502186527,
+      "lo": 9.701268976310782e-05,
+      "hi": 0.00016357834028062271,
+      "n": 40
+     },
+     "relative_gain": {
+      "mean": 0.1453934186222861,
+      "lo": 0.13568725181174424,
+      "hi": 0.15509958543282798,
+      "n": 40
+     },
+     "share_gain_positive": 1.0
+    },
+    "phi=0.8,quad_cost=0.0005": {
+     "gain": {
+      "mean": 7.376142422739799e-07,
+      "lo": 6.177425729943481e-07,
+      "hi": 8.574859115536118e-07,
+      "n": 40
+     },
+     "relative_gain": {
+      "mean": 0.00012672395874588116,
+      "lo": 9.973628897415238e-05,
+      "hi": 0.00015371162851760993,
+      "n": 40
+     },
+     "share_gain_positive": 1.0
+    },
+    "phi=0.8,quad_cost=0.005": {
+     "gain": {
+      "mean": 4.099574768764061e-05,
+      "lo": 3.248598996511695e-05,
+      "hi": 4.9505505410164276e-05,
+      "n": 40
+     },
+     "relative_gain": {
+      "mean": 0.007785271829796126,
+      "lo": 0.00597350390484691,
+      "hi": 0.009597039754745343,
+      "n": 40
+     },
+     "share_gain_positive": 1.0
+    },
+    "phi=0.8,quad_cost=0.02": {
+     "gain": {
+      "mean": 0.00024473096096963934,
+      "lo": 0.00018932178613622957,
+      "hi": 0.0003001401358030491,
+      "n": 40
+     },
+     "relative_gain": {
+      "mean": 0.04567676505064422,
+      "lo": 0.0392892811026629,
+      "hi": 0.05206424899862554,
+      "n": 40
+     },
+     "share_gain_positive": 1.0
+    },
+    "phi=0.95,quad_cost=0.0005": {
+     "gain": {
+      "mean": 4.305832595217834e-08,
+      "lo": 3.090628852913125e-08,
+      "hi": 5.521036337522543e-08,
+      "n": 40
+     },
+     "relative_gain": {
+      "mean": 4.765339635368035e-06,
+      "lo": 2.6960319602001636e-06,
+      "hi": 6.834647310535906e-06,
+      "n": 40
+     },
+     "share_gain_positive": 1.0
+    },
+    "phi=0.95,quad_cost=0.005": {
+     "gain": {
+      "mean": 2.2434596648341525e-05,
+      "lo": 1.614637562532251e-05,
+      "hi": 2.872281767136054e-05,
+      "n": 40
+     },
+     "relative_gain": {
+      "mean": 0.0022729714815796494,
+      "lo": 0.0015566378574687029,
+      "hi": 0.002989305105690596,
+      "n": 40
+     },
+     "share_gain_positive": 1.0
+    },
+    "phi=0.95,quad_cost=0.02": {
+     "gain": {
+      "mean": 0.0005330217325166468,
+      "lo": 0.00043567641202874757,
+      "hi": 0.000630367053004546,
+      "n": 40
+     },
+     "relative_gain": {
+      "mean": 0.04646266017012833,
+      "lo": 0.03719501025384996,
+      "hi": 0.0557303100864067,
+      "n": 40
+     },
+     "share_gain_positive": 1.0
+    }
+   },
+   "seconds_taken": 22.500474059
+  },
+  "regime": {
+   "setting": "SIMULATED walk-forward, 4 assets, window 500, rebalance every 63 days (21-day horizon moments): out-of-sample volatility of the regime-mixture risk-averse book relative to the unconditional minimum-variance book (ratio below 1 favours the regime allocation; lambda 5 vs minimum variance differ in objective, so the ratio mixes both)",
+   "positive_control_regimes_exist": {
+    "vol_ratio_regime_over_unconditional": {
+     "mean": 1.0234153456503445,
+     "lo": 1.0037169412585234,
+     "hi": 1.0431137500421657,
+     "n": 8
+    },
+    "share_lower_vol": 0.0,
+    "wilson": [
+     0.0,
+     0.3244156195108769
+    ],
+    "seeds": 8
+   },
+   "negative_control_no_regimes": {
+    "vol_ratio_regime_over_unconditional": {
+     "mean": 1.0008395619020651,
+     "lo": 0.9997497276070427,
+     "hi": 1.0019293961970877,
+     "n": 8
+    },
+    "share_lower_vol": 0.375,
+    "wilson": [
+     0.13684175946152105,
+     0.6942621454161981
+    ],
+    "seeds": 8
+   },
+   "seconds_taken": 301.23089668700004
+  },
+  "drawdown_control": {
+   "setting": "SIMULATED daily returns with a bad middle regime, equal exposure scaled by (1 - dd/0.15) day by day",
+   "max_drawdown_reduction": {
+    "mean": 0.29246268416486443,
+    "lo": 0.27661063439057265,
+    "hi": 0.3083147339391562,
+    "n": 200
+   },
+   "return_given_up": {
+    "mean": -0.03859447378083069,
+    "lo": -0.07595223781767316,
+    "hi": -0.0012367097439882138,
+    "n": 200
+   },
+   "paths_breaching_the_limit": 0,
+   "breach_wilson": [
+    0.0,
+    0.018846005918320894
+   ],
+   "seeds": 200,
+   "seconds_taken": 0.8158098839999184
+  },
+  "alpha_combination": {
+   "setting": "SIMULATED: three sources observing a common predictable component with error sd 0.003, 0.005, 0.008; walk-forward BLUE with shrinkage 0.2 / 0.2 against the best single source and equal weights",
+   "independent_errors": {
+    "mse_blue_walk_forward": {
+     "mean": 0.00010707155888269898,
+     "lo": 0.00010635726619459763,
+     "hi": 0.00010778585157080034,
+     "n": 12
+    },
+    "mse_best_single_source": {
+     "mean": 0.00010894486001122806,
+     "lo": 0.0001082191204440263,
+     "hi": 0.00010967059957842983,
+     "n": 12
+    },
+    "mse_equal_weight": {
+     "mean": 0.0001106349630862301,
+     "lo": 0.00010990190056811176,
+     "hi": 0.00011136802560434843,
+     "n": 12
+    },
+    "share_blue_beats_best_single": 1.0,
+    "wilson": [
+     0.7574992425007574,
+     1.0
+    ]
+   },
+   "correlated_errors_0.8": {
+    "mse_blue_walk_forward": {
+     "mean": 0.00011504455360538658,
+     "lo": 0.00011423121677637625,
+     "hi": 0.00011585789043439691,
+     "n": 12
+    },
+    "mse_best_single_source": {
+     "mean": 0.00010891078735563897,
+     "lo": 0.00010818036559480547,
+     "hi": 0.00010964120911647246,
+     "n": 12
+    },
+    "mse_equal_weight": {
+     "mean": 0.00012479987942317207,
+     "lo": 0.00012397698422075755,
+     "hi": 0.00012562277462558659,
+     "n": 12
+    },
+    "share_blue_beats_best_single": 0.0,
+    "wilson": [
+     0.0,
+     0.2425007574992425
+    ]
+   },
+   "seconds_taken": 17.125499212000022
+  },
+  "ellipsoid_coverage": {
+   "setting": "SIMULATED i.i.d. normal returns (the assumption the ellipsoid rests on; real returns violate it)",
+   "0.8": {
+    "empirical_coverage": 0.80425,
+    "wilson": [
+     0.791664268024898,
+     0.8162518892976094
+    ],
+    "reps": 4000
+   },
+   "0.9": {
+    "empirical_coverage": 0.90525,
+    "wilson": [
+     0.8957810832890026,
+     0.9139412593731046
+    ],
+    "reps": 4000
+   },
+   "0.95": {
+    "empirical_coverage": 0.95175,
+    "wilson": [
+     0.9446645644083654,
+     0.9579685467516764
+    ],
+    "reps": 4000
+   },
+   "seconds_taken": 0.4840637150000475
+  },
+  "timing": {
+   "setting": "20 assets, 750 days, this machine (shared, one thread): seconds per call",
+   "seconds": {
+    "mean_variance": 0.00786917799996445,
+    "min_variance": 0.006983663000028173,
+    "hrp": 0.002634259999922506,
+    "nco": 0.015886043999898902,
+    "risk_parity": 0.002828354000030231,
+    "robust": 0.008333460000130799,
+    "cvar": 0.04514666399995804,
+    "cdar": 0.1336976559998675,
+    "dro_cvar": 1.305272468999874,
+    "bayesian": 0.2643877599998632,
+    "distributional": 0.13853667000012138,
+    "model_uncertainty": 0.09141384600002311,
+    "regime": 3.092433931999949
+   },
+   "seconds_taken": 5.121994141999949
+  }
+ }
+}

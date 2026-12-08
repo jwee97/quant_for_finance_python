@@ -1,0 +1,236 @@
+# Portfolio construction and investment decision engine (MASTER_SPEC section 18)
+
+Code: `src/portfolio/engine/` (new), reusing `src/portfolio/*` (hierarchical, nested clustering, risk parity, Black-Litterman, Bayesian, Wasserstein CVaR, drawdown), `src/equity/qp.py` (the interior-point QP solver),
+`src/ml/allocation.py` (the square-root-impact cost model, for capacity), `src/distributional`, `src/models/regime_hmm.py`, `src/instruments`. API: `/api/pfengine/*` (`src/webapp/portfolio_engine_api.py`,
+`portfolio_engine_kinds.py`, `portfolio_engine_common.py`). Page: a card under the *Alpha, Risk and Portfolio Lab* page (`src/webapp/static/portfolio_engine.js`). Tests: `tests/test_pfe_core.py`,
+`test_pfe_methods.py`, `test_pfe_analytics_evaluate.py`, `test_pfe_api.py`, `test_webapp_pfe_browser.py`, `test_pfe_docs.py`. Studies: `scripts/run_portfolio_studies.py` -> `reports/portfolio_studies.json`
+(every number in the generated block at the end of this document comes from it, and `tests/test_pfe_docs.py` fails if the block and the JSON disagree).
+
+**What this document does not claim.** No allocation here is evidence of alpha. A passing test shows that an optimiser solves the problem it states; it does not show the problem is worth solving. Simulated
+worlds have a known truth and show recovery and estimation loss; the one historical study is a look at development data (train and validation segments of the default plan; the protected test and forward segments are
+never read) and its out-of-sample figures are not a holdout.
+
+## 1. One constraint model, one formulation
+
+Weights `w` are fractions of capital; `mu` and `Sigma` are for the holding period (`horizon` days of the supplied returns; the daily moments times `horizon`); the utility is
+
+    U(w) = mu'w - (lambda/2) w'Sigma w - c'|w - w0| - (1/2)(w - w0)' diag(k) (w - w0) - b' max(-w, 0) - delta'|w|
+
+(`c` proportional trading cost, `k` quadratic impact, `b` borrow cost of the short book, `delta` a holding penalty used by the robust box). Absolute values become auxiliary variables that exist only when a cost or a
+limit needs them, so the problem is a convex QP in `x = [w, u, v, s]` with rows `l <= A x <= u`, solved by the primal-dual interior-point method of `src/equity/qp.py` followed by an active-set polish.
+Constraint families (`EngineConstraints`, a subclass of the existing `Constraints`): position bounds (per name or common), net exposure (equality or band), gross leverage, margin budget, group caps and floors, an L1
+turnover cap, liquidity (position <= a share of average daily dollar volume; trade <= a participation rate), borrow (per-name short availability, total short book) and factor bands `lo <= B'w <= hi`.
+
+* **Certificate.** `kkt_certificate` recomputes stationarity, primal feasibility, dual signs and complementary slackness from the returned point and multipliers, scaled by the problem's own scale (portfolio
+  utilities are of order 1e-4, so an absolute tolerance would accept a 1% error). A point that fails is not returned: the status is `failed` with the reason.
+* **Shadow prices.** Every constraint is a row, so the multiplier of a binding row is the derivative of the optimal utility with respect to that limit (checked against finite differences of re-solved problems).
+  They are unique only when the active constraints are linearly independent; a long-only book with net 1 and gross limit 1 would split the multiplier between two copies of the same row, so the redundant
+  gross row is not built.
+* **Infeasibility.** A linear programme over all rows decides emptiness before any objective is touched; an elastic programme then reports the total violation and which families conflict (one minimal-total-violation
+  repair, not a unique cause). The engine never answers an impossible problem with a corner solution.
+
+## 2. Rows
+
+| Row | What exists | Checked against |
+|---|---|---|
+| S18.0.01 Mean-variance | `core.solve`; frontier and maximum-Sharpe search (`methods.frontier`) | closed form with equality constraints, `Sigma^-1 mu / lambda`, GMV closed form, independent SLSQP, 20 000 random feasible points, the existing allocator |
+| S18.0.02 Black-Litterman | existing module + typed views + constrained optimisation | master formula equals the alternative form; certain-view and no-view limits; reverse-optimisation round trip |
+| S18.0.03 Bayesian | NIW posterior (existing); mean of constrained optima over draws with the draws' spread | conjugacy, draw moments, book inside the draw range |
+| S18.0.04 HRP / HERC | existing; books checked against the limits | two-asset closed form, permutation invariance, independent recursion |
+| S18.0.05 NCO | existing | exact equality with the GMV book for a block-diagonal covariance; one-cluster limit |
+| S18.0.06 Risk parity | existing exact budgeting; constrained variant reports its share error | equal and budgeted contributions, diagonal closed form, independent convex solve |
+| S18.0.07 Robust | `engine.robust`: box + ellipsoid for the mean, covariance inflation | support function against random points of the set, independent smooth solve, limits |
+| S18.0.08 Distributionally robust | `scenario` kind `dro_cvar` under every constraint | equals the existing module; the tail-moving adversary attains the bound; eps = 0 is min-CVaR |
+| S18.0.09 CVaR | `scenario` kind `cvar` | LP value equals the recomputed empirical CVaR; equals the existing solver; grid search |
+| S18.0.10 Drawdown-aware | CDaR / maximum drawdown LPs; exposure rule `drawdown_scale` | existing module, brute force, order sensitivity; the rule's gap risk is shown |
+| S18.0.11 Uncertainty-aware | standard-error box and estimation ellipsoid | monotone penalty, infinite standard error removes a name, ellipsoid coverage by simulation |
+| S18.0.12 Distributional | expected-utility SQP with the exact Hessian under the constraints | existing SLSQP book, CARA closed form, skewed-tail case |
+| S18.0.13 Regime-conditioned | filtered HMM probabilities, regime moments, exact mixture moments | simulation of the mixture, rewrite-the-future filter test, recovery of a known two-state world |
+| S18.0.14 Multi-period | LQ dynamic programme; constrained joint QP; MPC step | stacked normal equations, a hand derivation, Riccati convergence, joint plan >= myopic path |
+| S18.0.15-.16 Costs, turnover | linear, quadratic and impact costs; L1 turnover cap | one-asset no-trade-zone closed form; the existing allocator; shadow price against finite differences |
+| S18.0.17-.20 Liquidity, borrow, leverage, factor bands | rows of the pack; capacity uses `ml.allocation` | satisfaction of every family at the returned book; `check_weights` flags a breach |
+| S18.0.21 Capacity | AUM curve with square-root impact and a participation cap | monotone net return; profit-maximising AUM; the impact coefficient is an assumption |
+| S18.0.22 Dynamic risk budgets | regime-blended budgets solved exactly; volatility target; drawdown scaling | risk shares equal the blended budget to 1e-8 |
+| S18.0.23 Model uncertainty | average, maximin, minimax regret through the saddle-point dual | no single-model book beats it on the worst case; duality gap closed |
+| S18.0.24 Alpha combination | BLUE / inverse-variance combination of return forecasts, walk-forward | closed forms, a duplicate source adds nothing, error variance by simulation, point-in-time test |
+| S18.0.25-.26 MCR, MCRet | volatility and CVaR contributions; marginal utility, marginal Sharpe | Euler identities, finite differences, the existing contributions module, stationarity against the KKT multipliers |
+| S18.0.27 Sensitivity | exact Jacobian of the optimal weights; grid; bootstrap dispersion; stress | closed form on a free set, central finite differences |
+| S18.0.28 Asset classes | exposure mapping for futures, FX, crypto, options (delta), rates (PV01) | exact P&L identity, lot rounding, second-order option error scales with the squared move |
+| S18.0.29 Validation | KKT certificates, infeasibility diagnosis, audit matrix, perturbation and scale invariance, walk-forward with Holm | rewrite-the-future test, cost accounting, failed decisions counted |
+
+## 3. Reading the results
+
+**Estimation error dominates.** Optimised portfolios use an estimated mean; the table below measures the loss against the oracle in worlds where the truth is known, and the paired comparison with 1/N says how often
+an optimiser's book is better than doing nothing clever. The harness reports what it measures: where optimisation does not beat 1/N, the table says so.
+
+**Historical walk-forward.** The comparison with 1/N is paired, with a HAC interval for the mean difference and a stationary-bootstrap interval for the Sharpe difference; the p-values of the family are adjusted by
+Holm. `outperforms` means an adjusted p below 0.05 and a positive difference. Read the intervals, not the ranking; every allocator and setting tried is a look at the same development sample.
+
+**Multi-period and regimes.** The multi-period plan is optimal for a *given* forecast path, so its gain over myopic trading is a statement about the optimiser, measured in worlds where the path is the truth. The regime
+study has a positive control (regimes exist) and a negative control (they do not); a regime allocation that helps in the first and does nothing in the second is behaving as designed, and says nothing about markets.
+
+## 4. Limitations (all repeated in the catalogue the page shows)
+
+* Shadow prices are non-unique when active constraints are dependent. Heuristic allocators (HRP, NCO, risk parity) ignore position and group limits; their breaches are reported, not repaired; constrained risk parity has
+  no exact solution and reports its share error.
+* The covariance box holds for long-only books and is a relaxation; the estimation ellipsoid rests on i.i.d. normality, which returns violate.
+* Regime means are the least reliable inputs and are off by default; the regime-return link is an association.
+* The multi-period solver plans on a given forecast path; the Garleanu-Pedersen closed form is not implemented (the engine's recursion is its own, derived in the module).
+* Capacity rests on an assumed impact coefficient and, off the platform, assumed volumes. The platform holds no market-impact, borrow or short-availability data: those inputs are assumptions you set.
+* Options enter as delta-equivalent exposures (gamma, vega and theta are not in the risk); rates and swaps need a supplied PV01 and rate covariance; there are no bundled FX, futures, options or swap series; inverse
+  contracts are refused.
+* Factor-exposure bands in the page use the window's market beta; Fama-French loadings are available in the repository but not wired here. A beta is a regression slope, an association.
+* Distributional optimisation uses Student-t margins with a Gaussian copula or historical scenarios (descriptions of the sample); the walk-forward density forecasts of `src/distributional` are not yet an input of the
+  engine (S10.0.18 remains open).
+* References: bibliographic records were verified by web search at abstract level and no paper text was read (see `RESEARCH_REGISTRY.md` PE1-PE9); nothing is claimed as replicated.
+
+## 5. Studies
+
+<!-- BEGIN:studies (generated by scripts/run_portfolio_studies.py --render-doc; do not edit) -->
+
+Seeded run (`quick` = False); total 393 s on a shared machine.
+
+### Solver certification (SYNTHETIC random problems)
+
+| quantity | value |
+|---|---|
+| problems | 400 |
+| diagnosed infeasible | 3 (confirmed by an independent linear programme: 3) |
+| solved with a KKT certificate | 397 of 397 (1; Wilson 0.9904 to 1) |
+| worst scaled KKT residual | 4.18e-06 |
+| worst constraint violation | 3.00e-11 |
+| engine utility at least SLSQP's (to 1e-9) | 44 of 44 |
+| worst shortfall against SLSQP | -3.23e-13 |
+
+### Estimation loss against the truth (SIMULATED: 10 assets, 3-factor world with known mean and covariance, long-only cap 0.3, lambda 5.0, horizon 21; loss = oracle utility - true utility of the estimated book (fractions of capital per horizon); 30 seeds)
+
+Window 126 days. Loss in units of 1e-4 (mean with 95% t interval); paired with 1/N.
+
+| method | mean loss | loss minus 1/N | share of worlds better than 1/N (Wilson) |
+|---|---|---|---|
+| equal_weight | 53.37 [47.80, 58.95] | 0.00 [0.00, 0.00] | 0.00 [-0.00, 0.11] |
+| min_variance | 53.96 [46.47, 61.46] | 0.59 [-3.74, 4.92] | 0.47 [0.30, 0.64] |
+| mean_variance_sample_mu | 50.50 [41.87, 59.13] | -2.87 [-11.35, 5.61] | 0.63 [0.46, 0.78] |
+| mean_variance_bayes_stein | 45.60 [38.25, 52.96] | -7.77 [-15.84, 0.30] | 0.67 [0.49, 0.81] |
+| robust_box1 | 44.42 [36.36, 52.47] | -8.96 [-17.49, -0.43] | 0.73 [0.56, 0.86] |
+| risk_parity | 53.25 [47.06, 59.44] | -0.12 [-2.41, 2.17] | 0.53 [0.36, 0.70] |
+| hrp | 53.35 [45.80, 60.89] | -0.02 [-3.79, 3.74] | 0.53 [0.36, 0.70] |
+| uncertainty_aware_z1 | 44.42 [36.36, 52.47] | -8.96 [-17.49, -0.43] | 0.73 [0.56, 0.86] |
+
+Window 252 days. Loss in units of 1e-4 (mean with 95% t interval); paired with 1/N.
+
+| method | mean loss | loss minus 1/N | share of worlds better than 1/N (Wilson) |
+|---|---|---|---|
+| equal_weight | 53.37 [47.80, 58.95] | 0.00 [0.00, 0.00] | 0.00 [-0.00, 0.11] |
+| min_variance | 54.83 [47.65, 62.00] | 1.45 [-2.37, 5.28] | 0.40 [0.25, 0.58] |
+| mean_variance_sample_mu | 41.33 [32.54, 50.11] | -12.05 [-22.07, -2.02] | 0.67 [0.49, 0.81] |
+| mean_variance_bayes_stein | 39.47 [31.12, 47.82] | -13.90 [-23.52, -4.29] | 0.73 [0.56, 0.86] |
+| robust_box1 | 41.07 [32.20, 49.95] | -12.30 [-22.08, -2.52] | 0.70 [0.52, 0.83] |
+| risk_parity | 53.35 [47.22, 59.49] | -0.02 [-2.13, 2.09] | 0.50 [0.33, 0.67] |
+| hrp | 52.97 [45.48, 60.46] | -0.40 [-4.26, 3.46] | 0.53 [0.36, 0.70] |
+| uncertainty_aware_z1 | 41.07 [32.20, 49.95] | -12.30 [-22.08, -2.52] | 0.70 [0.52, 0.83] |
+
+Window 750 days. Loss in units of 1e-4 (mean with 95% t interval); paired with 1/N.
+
+| method | mean loss | loss minus 1/N | share of worlds better than 1/N (Wilson) |
+|---|---|---|---|
+| equal_weight | 53.37 [47.80, 58.95] | 0.00 [0.00, 0.00] | 0.00 [-0.00, 0.11] |
+| min_variance | 54.92 [47.42, 62.41] | 1.55 [-2.71, 5.81] | 0.43 [0.27, 0.61] |
+| mean_variance_sample_mu | 23.27 [17.26, 29.28] | -30.10 [-38.94, -21.26] | 0.90 [0.74, 0.97] |
+| mean_variance_bayes_stein | 21.75 [16.28, 27.22] | -31.62 [-39.99, -23.26] | 0.93 [0.79, 0.98] |
+| robust_box1 | 23.75 [17.34, 30.15] | -29.63 [-38.42, -20.83] | 0.90 [0.74, 0.97] |
+| risk_parity | 53.52 [47.17, 59.88] | 0.15 [-2.22, 2.52] | 0.47 [0.30, 0.64] |
+| hrp | 52.58 [45.18, 59.99] | -0.79 [-4.53, 2.95] | 0.53 [0.36, 0.70] |
+| uncertainty_aware_z1 | 23.75 [17.34, 30.15] | -29.63 [-38.42, -20.83] | 0.90 [0.74, 0.97] |
+
+### Walk-forward on the bundled ETFs (HISTORICAL (development data: train and validation segments only): 8 bundled ETFs, window 504 days, rebalance every 21 days, 5 bp per unit traded, long-only cap 0.4; comparisons with 1/N by paired HAC and bootstrap, Holm across the family)
+
+Data 2006-02-06 to 2020-07-10; the protected test segment starts 2020-07-13 and is not read.
+
+Expected returns `zero`; 148 decisions from 2008-02-08 to 2020-05-14. Holm step-down over 8 comparisons with the benchmark; 'outperforms' needs an adjusted p below 0.05.
+
+| method | annualised return | volatility | Sharpe | max drawdown | mean turnover | Sharpe diff vs 1/N [95% bootstrap] | p (HAC, Holm) | outperforms 1/N |
+|---|---|---|---|---|---|---|---|---|
+| equal_weight | 0.0550 | 0.1337 | 0.411 | 0.374 | 0.037 | benchmark | | |
+| inverse_vol | 0.0508 | 0.0870 | 0.584 | 0.231 | 0.036 | 0.172 [-0.007, 0.342] | 1 | no |
+| min_variance | 0.0575 | 0.0650 | 0.884 | 0.131 | 0.048 | 0.473 [-0.021, 0.894] | 1 | no |
+| risk_parity | 0.0508 | 0.0732 | 0.694 | 0.175 | 0.035 | 0.282 [0.006, 0.606] | 1 | no |
+| hrp | 0.0471 | 0.0634 | 0.742 | 0.100 | 0.045 | 0.331 [-0.173, 0.848] | 1 | no |
+| nco | 0.0476 | 0.0553 | 0.862 | 0.107 | 0.065 | 0.451 [-0.062, 0.934] | 1 | no |
+| mean_variance_bayes_stein | 0.0575 | 0.0650 | 0.884 | 0.131 | 0.048 | 0.473 [0.020, 0.840] | 1 | no |
+| robust_box1 | 0.0578 | 0.0700 | 0.826 | 0.129 | 0.078 | 0.415 [-0.182, 0.976] | 1 | no |
+| cvar | 0.0629 | 0.0708 | 0.889 | 0.164 | 0.085 | 0.478 [0.025, 0.943] | 1 | no |
+
+Expected returns `bayes_stein`; 148 decisions from 2008-02-08 to 2020-05-14. Holm step-down over 8 comparisons with the benchmark; 'outperforms' needs an adjusted p below 0.05.
+
+| method | annualised return | volatility | Sharpe | max drawdown | mean turnover | Sharpe diff vs 1/N [95% bootstrap] | p (HAC, Holm) | outperforms 1/N |
+|---|---|---|---|---|---|---|---|---|
+| equal_weight | 0.0550 | 0.1337 | 0.411 | 0.374 | 0.037 | benchmark | | |
+| inverse_vol | 0.0508 | 0.0870 | 0.584 | 0.231 | 0.036 | 0.172 [-0.007, 0.342] | 1 | no |
+| min_variance | 0.0575 | 0.0650 | 0.884 | 0.131 | 0.048 | 0.473 [-0.021, 0.894] | 1 | no |
+| risk_parity | 0.0508 | 0.0732 | 0.694 | 0.175 | 0.035 | 0.282 [0.006, 0.606] | 1 | no |
+| hrp | 0.0471 | 0.0634 | 0.742 | 0.100 | 0.045 | 0.331 [-0.173, 0.848] | 1 | no |
+| nco | 0.0476 | 0.0553 | 0.862 | 0.107 | 0.065 | 0.451 [-0.062, 0.934] | 1 | no |
+| mean_variance_bayes_stein | 0.0563 | 0.0967 | 0.582 | 0.221 | 0.272 | 0.170 [-0.347, 0.664] | 1 | no |
+| robust_box1 | 0.0669 | 0.0842 | 0.795 | 0.136 | 0.164 | 0.384 [-0.194, 0.931] | 1 | no |
+| cvar | 0.0629 | 0.0708 | 0.889 | 0.164 | 0.085 | 0.478 [0.025, 0.943] | 1 | no |
+
+### Multi-period plan against myopic trading (SIMULATED: forecast path mu_t = mu_0 phi^t given to both policies (so the comparison is of the optimiser, not of the forecast); utility measured on the same path; the plan cannot be worse than the myopic path (global optimum))
+
+| setting | gain of planning (utility) | relative gain | share of worlds with a gain |
+|---|---|---|---|
+| phi=0.2,quad_cost=0.0005 | 2.678e-06 [2.214e-06, 3.142e-06] | 0.001 | 1.00 |
+| phi=0.2,quad_cost=0.005 | 9.921e-05 [7.938e-05, 1.190e-04] | 0.062 | 1.00 |
+| phi=0.2,quad_cost=0.02 | 1.303e-04 [9.701e-05, 1.636e-04] | 0.145 | 1.00 |
+| phi=0.8,quad_cost=0.0005 | 7.376e-07 [6.177e-07, 8.575e-07] | 0.000 | 1.00 |
+| phi=0.8,quad_cost=0.005 | 4.100e-05 [3.249e-05, 4.951e-05] | 0.008 | 1.00 |
+| phi=0.8,quad_cost=0.02 | 2.447e-04 [1.893e-04, 3.001e-04] | 0.046 | 1.00 |
+| phi=0.95,quad_cost=0.0005 | 4.306e-08 [3.091e-08, 5.521e-08] | 0.000 | 1.00 |
+| phi=0.95,quad_cost=0.005 | 2.243e-05 [1.615e-05, 2.872e-05] | 0.002 | 1.00 |
+| phi=0.95,quad_cost=0.02 | 5.330e-04 [4.357e-04, 6.304e-04] | 0.046 | 1.00 |
+
+### Regime-conditioned allocation, positive and negative control (SIMULATED walk-forward, 4 assets, window 500, rebalance every 63 days (21-day horizon moments): out-of-sample volatility of the regime-mixture risk-averse book relative to the unconditional minimum-variance book (ratio below 1 favours the regime allocation; lambda 5 vs minimum variance differ in objective, so the ratio mixes both))
+
+| world | volatility ratio regime / unconditional (95% t) | share of seeds with a lower volatility (Wilson) |
+|---|---|---|
+| positive_control_regimes_exist | 1.023 [1.004, 1.043] | 0.00 [0.00, 0.32] (8 seeds) |
+| negative_control_no_regimes | 1.001 [1.000, 1.002] | 0.38 [0.14, 0.69] (8 seeds) |
+
+### Drawdown control (SIMULATED daily returns with a bad middle regime, equal exposure scaled by (1 - dd/0.15) day by day)
+
+Maximum-drawdown reduction 0.2925 [0.2766, 0.3083]; total return given up -0.0386 [-0.0760, -0.0012]; paths that still breach the 15% limit: 0 of 200 (Wilson 0.00 to 0.02).
+
+### Alpha combination (SIMULATED: three sources observing a common predictable component with error sd 0.003, 0.005, 0.008; walk-forward BLUE with shrinkage 0.2 / 0.2 against the best single source and equal weights)
+
+| errors | MSE BLUE (walk-forward) | MSE best single source | MSE equal weights | share of worlds BLUE beats the best source (Wilson) |
+|---|---|---|---|---|
+| independent_errors | 1.071e-04 | 1.089e-04 | 1.106e-04 | 1.00 [0.76, 1.00] |
+| correlated_errors_0.8 | 1.150e-04 | 1.089e-04 | 1.248e-04 | 0.00 [0.00, 0.24] |
+
+### Coverage of the estimation ellipsoid (SIMULATED i.i.d. normal returns (the assumption the ellipsoid rests on; real returns violate it))
+
+| nominal | empirical (Wilson) |
+|---|---|
+| 0.8 | 0.804 [0.792, 0.816] |
+| 0.9 | 0.905 [0.896, 0.914] |
+| 0.95 | 0.952 [0.945, 0.958] |
+
+### Time per call (20 assets, 750 days, this machine (shared, one thread): seconds per call)
+
+| method | seconds |
+|---|---|
+| mean_variance | 0.01 |
+| min_variance | 0.01 |
+| hrp | 0.00 |
+| nco | 0.02 |
+| risk_parity | 0.00 |
+| robust | 0.01 |
+| cvar | 0.05 |
+| cdar | 0.13 |
+| dro_cvar | 1.31 |
+| bayesian | 0.26 |
+| distributional | 0.14 |
+| model_uncertainty | 0.09 |
+| regime | 3.09 |
+
+<!-- END:studies -->

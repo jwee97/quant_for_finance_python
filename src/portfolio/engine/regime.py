@@ -12,7 +12,7 @@ an estimator with a derivation). For next-period probabilities ``q`` the next re
 :func:`mixture_moments` implements this and the tests check it against the moments of a large simulation from the mixture.
 
 **Probabilities are filtered, never smoothed.**  :func:`filtered_regimes` fits a Gaussian hidden Markov model (:func:`src.models.regime_hmm.fit_sticky_hmm`) to the market series **of the window only**,
-filters ``P(S_t | x_1..x_t)`` through the window (:func:`filter_hmm`) and propagates one step with the transition matrix, ``q = p_T A``. Nothing after the decision date enters, so a test that rewrites the
+filters ``P(S_t | x_1..x_t)`` through the window (:func:`filter_hmm`) and propagates with the transition matrix: ``q = (1/h) sum_(j=1..h) p_T A^j``, the average probability of each state over the ``h`` days of the holding period (``h = 1``: the next day). The mixture moments below treat the days of the period as exchangeable draws from that mixture, which ignores the serial dependence of a regime path within the period. Nothing after the decision date enters, so a test that rewrites the
 future must leave the decision unchanged. The regime-return link is an *association* estimated on the past (it predicts, it does not explain), a mis-specified filter leaves the allocation no better than
 the unconditional one, and the negative control (a world without regimes) is in the tests.
 
@@ -77,14 +77,19 @@ def mixture_moments(q, mus, covs) -> tuple[np.ndarray, np.ndarray]:
     return mu, (cov + cov.T) / 2.0
 
 
-def filtered_regimes(returns: pd.DataFrame, n_states: int = 2, *, kappa: float = 10.0, seed: int = 0, n_init: int = 3) -> dict:
+def filtered_regimes(returns: pd.DataFrame, n_states: int = 2, *, kappa: float = 10.0, seed: int = 0, n_init: int = 3, horizon: int = 1) -> dict:
     """Fit a Gaussian HMM on the equal-weight market series of ``returns`` (the window ONLY), filter through the window and propagate one step. Returns the filtered probabilities of every row
     (``probs``, causal), the next-period probabilities ``q`` and the fit."""
     mkt = returns.mean(axis=1).to_numpy(dtype=float)[:, None]
     res = hmm.fit_sticky_hmm(mkt, n_states=n_states, kappa=kappa, n_init=n_init, seed=seed)
     flt = hmm.filter_hmm(mkt, res.fit)
     P = np.asarray(flt["probs"], dtype=float)
-    q = P[-1] @ res.fit.transmat
+    A = res.fit.transmat
+    step, acc, cur = P[-1], np.zeros(P.shape[1]), P[-1]
+    for _ in range(max(int(horizon), 1)):                                                   # the holding period spans `horizon` days: average the 1..h-step-ahead probabilities
+        cur = cur @ A
+        acc += cur
+    q = acc / max(int(horizon), 1)
     q = q / q.sum()
     vol = np.sqrt(np.array([float(c[0, 0]) for c in res.fit.covars]))
     return {"probs": P, "q": q, "fit": res.fit, "transition": res.fit.transmat, "state_mean": res.fit.means[:, 0], "state_vol": vol, "degenerate": bool(res.fit.is_degenerate), "converged": bool(res.fit.converged)}
@@ -98,7 +103,7 @@ def regime_conditioned_weights(returns: pd.DataFrame, cons: EngineConstraints | 
         raise ValueError("mode must be mixture, blend or current")
     clean = returns.dropna(how="any")
     assets = list(clean.columns)
-    reg = filtered_regimes(clean, n_states, kappa=kappa, seed=seed)
+    reg = filtered_regimes(clean, n_states, kappa=kappa, seed=seed, horizon=horizon)
     mom = regime_moments(clean, reg["probs"])
     mus = mom["mu"] * horizon if use_means else np.zeros_like(mom["mu"])
     covs = mom["cov"] * horizon

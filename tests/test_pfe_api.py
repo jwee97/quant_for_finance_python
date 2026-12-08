@@ -173,7 +173,7 @@ def test_contributions_replies_satisfy_euler(app):
 def test_walk_forward_reports_holm_adjusted_comparisons_and_audit_counts(app):
     res, _ = post(app, "validate", {"kind": "walk_forward", "n_obs": 1500, "n_assets": 6, "window": 250, "max_dates": 6, "methods": "min_variance, risk_parity, hrp"})
     t = table(res, "Comparison with 1/N")
-    assert len(t["rows"]) == 3 and all(r[6] >= r[5] - 1e-12 for r in t["rows"]) and "Holm" in t["note"]
+    assert len(t["rows"]) == 3 and all(r[6] >= r[5] - 1e-12 and r[8] >= r[7] - 1e-12 for r in t["rows"]) and "Holm" in t["note"]
     assert any("development data" in w for w in res["warnings"])
 
 

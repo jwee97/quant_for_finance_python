@@ -187,7 +187,7 @@ def test_holm_adjustment_is_applied_and_a_known_edge_is_found_and_a_null_is_not(
     cons = EngineConstraints(min_weight=0.0, max_weight=1.0, gross_leverage=1.0)
     r = ev.walk_forward(R, {"equal_weight": ("equal_weight", {}), "inverse_vol": ("inverse_vol", {})}, cons, window=250, step=21, cov_method="sample", n_boot=100)
     c = r["comparisons"]["inverse_vol"]
-    assert c["p_hac_holm"] >= c["p_hac"] - 1e-15 and not c["outperforms"]                                  # no real difference between the rules on exchangeable noise assets
+    assert c["p_hac_holm"] >= c["p_hac"] - 1e-15 and c["p_bootstrap_holm"] >= c["p_bootstrap"] - 1e-15 and not c["outperforms"]                                  # no real difference between the rules on exchangeable noise assets
     from src.ml.comparison import holm
     assert holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
 
