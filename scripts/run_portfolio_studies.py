@@ -189,13 +189,13 @@ def study_multiperiod(reps: int) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------------------ 5. regime-conditioned allocation, positive and negative control
-def regime_world(T, seed, regimes: bool):
+def regime_world(T, seed, regimes: bool, stay: float = 0.995):
     rng = np.random.default_rng(seed)
     C = np.array([[1, .5, .2, .1], [.5, 1, .3, .1], [.2, .3, 1, .4], [.1, .1, .4, 1]])
     L = np.linalg.cholesky(C)
     state = np.zeros(T, int)
     for t in range(1, T):
-        state[t] = state[t - 1] if rng.random() < 0.97 else 1 - state[t - 1]
+        state[t] = state[t - 1] if rng.random() < stay else 1 - state[t - 1]
     scale = np.array([0.006, 0.006, 0.004, 0.004])
     scale2 = np.array([0.012, 0.03, 0.012, 0.004]) if regimes else scale                    # in the stress regime asset b is hit hardest: a different covariance, not just a scale
     X = rng.standard_normal((T, 4)) @ L.T
@@ -207,25 +207,35 @@ def study_regime(seeds: int, step: int = 42) -> dict:
     cons = EngineConstraints(min_weight=0.0, max_weight=0.6, gross_leverage=1.0)
     res = {}
     for label, flag in (("positive_control_regimes_exist", True), ("negative_control_no_regimes", False)):
-        ratios = []
+        ratios = {"mixture": [], "blend": [], "current": []}
         for seed in range(seeds):
             R = regime_world(1400, seed, flag)
-            rets_u, rets_r = [], []
+            rets = {"unconditional": [], "mixture": [], "blend": [], "current": []}
             for i in range(500, 1400 - step, step):
                 win = R.iloc[i - 500:i]
                 inp = M.estimate_inputs(win, step, "sample", "zero")
                 wu = M.run("min_variance", inp, cons)["weights"]
+                books = {"mixture": wu, "blend": wu, "current": wu}
                 try:
-                    wr = rg.regime_conditioned_weights(win, cons, mode="mixture", risk_aversion=5.0, horizon=step, use_means=False, seed=seed)["weights"]
+                    out = rg.regime_conditioned_weights(win, cons, mode="mixture", risk_aversion=5.0, horizon=step, use_means=False, seed=seed)
+                    rw, q = out["regime_weights"], out["next_probabilities"]
+                    books["mixture"] = out["weights"]
+                    if all(v is not None for v in rw.values()):
+                        books["blend"] = sum(q[k] * rw[k] for k in rw)
+                        books["current"] = rw[int(np.argmax(q))]
                 except Exception:
-                    wr = wu
+                    pass
                 x = R.iloc[i:i + step].to_numpy()
-                rets_u.append(x @ wu.to_numpy())
-                rets_r.append(x @ wr.to_numpy())
-            ratios.append(np.concatenate(rets_r).std() / np.concatenate(rets_u).std())
-        ratios = np.array(ratios)
-        res[label] = {"vol_ratio_regime_over_unconditional": tci(ratios), "share_lower_vol": float(np.mean(ratios < 1)), "wilson": wilson(int(np.sum(ratios < 1)), len(ratios)), "seeds": seeds}
-    return {"setting": "SIMULATED walk-forward, 4 assets, window 500, rebalance every 42 days, regime probabilities averaged over the 42-day holding period: out-of-sample volatility of the regime-mixture risk-averse book relative to the unconditional minimum-variance book (ratio below 1 favours the regime allocation; lambda 5 vs minimum variance differ in objective, so the ratio mixes both)", **res}
+                rets["unconditional"].append(x @ wu.to_numpy())
+                for k, w in books.items():
+                    rets[k].append(x @ w.to_numpy())
+            base = np.concatenate(rets["unconditional"]).std()
+            for k in ratios:
+                ratios[k].append(np.concatenate(rets[k]).std() / base)
+        res[label] = {k: {"vol_ratio": tci(np.array(v)), "share_lower_vol": float(np.mean(np.array(v) < 1)), "wilson": wilson(int(np.sum(np.array(v) < 1)), len(v))} for k, v in ratios.items()}
+        res[label]["seeds"] = seeds
+    return {"setting": "SIMULATED walk-forward, 4 assets, regimes persist with probability 0.995 per day (about 200 days) in the positive control, none in the negative control, window 500, rebalance every 42 days, regime probabilities averaged over the "
+                       "42-day holding period, long-only cap 0.6, no regime means: out-of-sample volatility of three regime-conditioned books relative to the unconditional minimum-variance book (a ratio below 1 favours the regime allocation)", **res}
 
 
 # ------------------------------------------------------------------------------------------------------------------ 6. drawdown control
@@ -302,6 +312,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--only", default="", help="comma-separated study names to re-run and merge into the existing JSON")
     ap.add_argument("--render-doc", action="store_true", help="rewrite the generated block of docs/portfolio_engine.md from the JSON, without running the studies")
     a = ap.parse_args()
     if a.render_doc:
@@ -310,15 +321,20 @@ def main() -> None:
     q = a.quick
     t0 = time.perf_counter()
     studies = {}
+    only = [x for x in a.only.split(",") if x]
+    if only:
+        studies = json.loads(Path(a.out).read_text())["studies"]
     for name, fn, kw in (("solver_certification", study_solver, {"n_problems": 40 if q else 400}), ("estimation_loss", study_estimation, {"seeds": 4 if q else 30, "windows": (252,) if q else (126, 252, 750)}),
                          ("walk_forward_historical", study_walk_forward, {"max_dates": 8 if q else 150}), ("multiperiod", study_multiperiod, {"reps": 4 if q else 40}), ("regime", study_regime, {"seeds": 1 if q else 6, "step": 126 if q else 42}),
                          ("drawdown_control", study_drawdown, {"seeds": 10 if q else 200}), ("alpha_combination", study_alpha, {"seeds": 2 if q else 12}), ("ellipsoid_coverage", study_coverage, {"reps": 300 if q else 4000}),
                          ("timing", study_timing, {})):
+        if only and name not in only:
+            continue
         t = time.perf_counter()
         studies[name] = fn(**kw)
         studies[name]["seconds_taken"] = time.perf_counter() - t
         print(f"{name}: {time.perf_counter() - t:.1f} s", flush=True)
-    doc = {"generated_by": "scripts/run_portfolio_studies.py", "quick": q, "total_seconds": time.perf_counter() - t0, "studies": studies}
+    doc = {"generated_by": "scripts/run_portfolio_studies.py", "quick": q, "rerun_only": only, "total_seconds": time.perf_counter() - t0, "studies": studies}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, indent=1, default=lambda o: float(o) if isinstance(o, (np.floating, np.integer)) else str(o), allow_nan=False))
     print("wrote", a.out)
@@ -335,7 +351,7 @@ def _f(x, d=4):
 
 def render_tables(doc: dict) -> str:
     s = doc["studies"]
-    L = [BEGIN, "", f"Seeded run (`quick` = {doc['quick']}); total {doc['total_seconds']:.0f} s on a shared machine.", ""]
+    L = [BEGIN, "", f"Seeded run (`quick` = {doc['quick']}); the studies are independent and individually seeded" + (f" (last invocation re-ran only: {', '.join(doc['rerun_only'])})" if doc.get("rerun_only") else "") + ".", ""]
     a = s["solver_certification"]
     L += ["### Solver certification (SYNTHETIC random problems)", "", "| quantity | value |", "|---|---|", f"| problems | {a['problems']} |", f"| diagnosed infeasible | {a['infeasible_detected']} (confirmed by an independent linear programme: {a['infeasible_confirmed_by_independent_lp']}) |",
           f"| solved with a KKT certificate | {a['optimal_and_certified']} of {a['problems'] - a['infeasible_detected']} ({_f(a['optimal_and_certified_share'])}; Wilson {_f(a['wilson'][0])} to {_f(a['wilson'][1])}) |",
@@ -363,10 +379,11 @@ def render_tables(doc: dict) -> str:
     for k, v in m["by_setting"].items():
         L.append(f"| {k} | {v['gain']['mean']:.3e} [{v['gain']['lo']:.3e}, {v['gain']['hi']:.3e}] | {v['relative_gain']['mean']:.3f} | {v['share_gain_positive']:.2f} |")
     r = s["regime"]
-    L += ["", "### Regime-conditioned allocation, positive and negative control (" + r["setting"] + ")", "", "| world | volatility ratio regime / unconditional (95% t) | share of seeds with a lower volatility (Wilson) |", "|---|---|---|"]
+    L += ["", "### Regime-conditioned allocation, positive and negative control (" + r["setting"] + ")", "", "| world | book | volatility ratio to unconditional minimum variance (95% t) | share of seeds with a lower volatility (Wilson) |", "|---|---|---|---|"]
     for k in ("positive_control_regimes_exist", "negative_control_no_regimes"):
-        v = r[k]
-        L.append(f"| {k} | {v['vol_ratio_regime_over_unconditional']['mean']:.3f} [{v['vol_ratio_regime_over_unconditional']['lo']:.3f}, {v['vol_ratio_regime_over_unconditional']['hi']:.3f}] | {v['share_lower_vol']:.2f} [{v['wilson'][0]:.2f}, {v['wilson'][1]:.2f}] ({v['seeds']} seeds) |")
+        for mode in ("mixture", "blend", "current"):
+            v = r[k][mode]
+            L.append(f"| {k} ({r[k]['seeds']} seeds) | {mode} | {v['vol_ratio']['mean']:.3f} [{v['vol_ratio']['lo']:.3f}, {v['vol_ratio']['hi']:.3f}] | {v['share_lower_vol']:.2f} [{v['wilson'][0]:.2f}, {v['wilson'][1]:.2f}] |")
     d = s["drawdown_control"]
     L += ["", "### Drawdown control (" + d["setting"] + ")", "", f"Maximum-drawdown reduction {d['max_drawdown_reduction']['mean']:.4f} [{d['max_drawdown_reduction']['lo']:.4f}, {d['max_drawdown_reduction']['hi']:.4f}]; total return given up {d['return_given_up']['mean']:.4f} "
           f"[{d['return_given_up']['lo']:.4f}, {d['return_given_up']['hi']:.4f}]; paths that still breach the 15% limit: {d['paths_breaching_the_limit']} of {d['seeds']} (Wilson {d['breach_wilson'][0]:.2f} to {d['breach_wilson'][1]:.2f}).", ""]

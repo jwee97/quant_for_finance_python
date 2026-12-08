@@ -46,3 +46,27 @@ def test_the_claims_made_about_the_committed_run_hold():
         for c in r["comparisons"].values():
             assert c["p_hac_holm"] >= c["p_hac"] - 1e-12 and c["p_bootstrap_holm"] >= c["p_bootstrap"] - 1e-12                                                    # the adjustment never lowers a p-value
     assert "does not claim" in DOC and "never read" in DOC
+
+
+def test_the_prose_of_section_3_matches_the_committed_numbers():
+    s = DATA["studies"]
+    eq = {k: v for k, v in s["estimation_loss"]["by_window"].items() if k.startswith("means_equal")}
+    diff = {k: v for k, v in s["estimation_loss"]["by_window"].items() if k.startswith("means_differ")}
+    for k, rows in eq.items():                                                                             # nothing to estimate: every optimiser that uses the estimated mean is worse than 1/N
+        for m in ("mean_variance_sample_mu", "mean_variance_bayes_stein", "robust_box1"):
+            assert rows[m]["paired_loss_minus_equal_weight"]["lo"] > 0, (k, m)
+        for m in ("min_variance", "risk_parity"):
+            assert rows[m]["paired_loss_minus_equal_weight"]["hi"] < 0, (k, m)
+    for k, rows in diff.items():                                                                           # real mean differences: the estimated mean pays, more with a longer window
+        assert rows["mean_variance_bayes_stein"]["paired_loss_minus_equal_weight"]["mean"] < 0, k
+    gaps = [diff[k]["mean_variance_sample_mu"]["paired_loss_minus_equal_weight"]["mean"] for k in sorted(diff, key=lambda x: int(x.split()[-1]))]
+    assert gaps[0] > gaps[1] > gaps[2]
+    for r in s["walk_forward_historical"]["results"].values():
+        assert not any(c["outperforms"] for c in r["comparisons"].values())                                 # nothing is shown to beat 1/N after the adjustment
+        assert all(c["p_bootstrap_holm"] > 0.05 for c in r["comparisons"].values())
+    assert all(v["gain"]["mean"] > 0 and v["share_gain_positive"] == 1.0 for v in s["multiperiod"]["by_setting"].values())
+    reg = s["regime"]["positive_control_regimes_exist"]
+    assert all(reg[m]["vol_ratio"]["hi"] >= 1.0 for m in ("mixture", "blend", "current"))                  # no significant reduction of volatility anywhere
+    alpha = s["alpha_combination"]
+    assert alpha["independent_errors"]["share_blue_beats_best_single"] >= 0.9 and alpha["correlated_errors_0.8"]["share_blue_beats_best_single"] <= 0.1
+    assert alpha["independent_errors"]["mse_equal_weight"]["mean"] > alpha["independent_errors"]["mse_blue_walk_forward"]["mean"]
