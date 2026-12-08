@@ -42,14 +42,17 @@ def test_the_committed_json_is_one_run_or_says_otherwise():
         assert "last invocation re-ran only" in DOC
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (documentation): section 3 says of the historical walk-forward that 'the intervals include zero'; three of the eight 95% bootstrap intervals of the Sharpe difference "
-                   "(risk_parity, mean_variance_bayes_stein, cvar) exclude zero before the Holm adjustment, and the percentile interval of min_variance includes zero while its unadjusted bootstrap p is 0.047.")
-def test_every_bootstrap_interval_of_the_historical_walk_forward_includes_zero_as_the_document_says():
-    assert "the intervals include zero" in DOC
+def test_the_document_no_longer_says_every_interval_includes_zero_and_names_those_that_do_not():
+    """The verifier found the sentence 'the intervals include zero' false (three of the eight unadjusted 95% intervals exclude zero). The document now says what is measured: the generated lines name the
+    methods whose unadjusted interval excludes zero, and the conclusion rests on the Holm-adjusted p-values (pinned by the next test)."""
+    assert "the intervals include zero" not in DOC
     for r in S["walk_forward_historical"]["results"].values():
-        for c in r["comparisons"].values():
-            lo, hi = c["sharpe_diff_ci"]
-            assert lo <= 0 <= hi
+        excluding = [k for k, c in r["comparisons"].items() if c["sharpe_diff_ci"][0] > 0 or c["sharpe_diff_ci"][1] < 0]
+        assert excluding, "the verifier's finding: at least one unadjusted interval excludes zero"
+        assert "Unadjusted 95% bootstrap intervals of the Sharpe difference that exclude zero: " + ", ".join(excluding) in DOC
+    assert "Smallest Holm-adjusted bootstrap p over the family" in DOC and "include it with an unadjusted p near 0.05" in DOC
+    mv = S["walk_forward_historical"]["results"]["zero"]["comparisons"]["min_variance"]
+    assert mv["sharpe_diff_ci"][0] <= 0 <= mv["sharpe_diff_ci"][1] and 0.04 < mv["p_bootstrap"] < 0.06
 
 
 def test_the_adjusted_p_values_are_all_far_from_significance_as_the_document_says():
@@ -57,13 +60,21 @@ def test_the_adjusted_p_values_are_all_far_from_significance_as_the_document_say
         assert min(c["p_bootstrap_holm"] for c in r["comparisons"].values()) > 0.2
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (documentation, minor): section 3 says optimisers using an estimated mean 'beat 1/N' in worlds with different true means; at the shortest window (126 days) the paired "
-                   "loss difference of mean_variance_sample_mu and mean_variance_bayes_stein has a 95% interval that includes zero (and the share of worlds better than 1/N has a Wilson interval including 0.5).")
-def test_estimated_mean_optimisers_beat_one_over_n_with_a_clear_margin_at_every_window():
-    for k, rows in S["estimation_loss"]["by_window"].items():
-        if k.startswith("means_differ"):
+def test_the_estimated_mean_claim_is_restricted_to_the_windows_where_the_study_shows_it():
+    """The verifier found 'optimisers using an estimated mean beat 1/N' unsupported at the 126-day window (paired intervals include zero). The document now says the advantage is established only where the
+    interval excludes zero, lists those optimisers per window in the generated block, and says explicitly that the sample-mean and Bayes-Stein optimisers are not clearly better at 126 days."""
+    rows = {k: v for k, v in S["estimation_loss"]["by_window"].items() if k.startswith("means_differ")}
+    short = rows["means_differ (daily sd of the true means 3e-4) | window 126"]
+    for m in ("mean_variance_sample_mu", "mean_variance_bayes_stein"):
+        assert short[m]["paired_loss_minus_equal_weight"]["hi"] >= 0
+    assert "at the shortest window (126 days) the sample-mean and Bayes-Stein optimisers are **not** clearly better" in " ".join(DOC.split()).replace("At the shortest", "at the shortest")
+    for k, rws in rows.items():
+        better = [m for m, v in rws.items() if m != "equal_weight" and v["paired_loss_minus_equal_weight"]["hi"] < 0]
+        assert f"clearly better than 1/N): {', '.join(better)}." in DOC
+    for k, rws in rows.items():                                                              # where the document says the advantage is established (longer windows) it is
+        if not k.endswith("126"):
             for m in ("mean_variance_sample_mu", "mean_variance_bayes_stein"):
-                assert rows[m]["paired_loss_minus_equal_weight"]["hi"] < 0, (k, m)
+                assert rws[m]["paired_loss_minus_equal_weight"]["hi"] < 0, (k, m)
 
 
 def test_the_negative_control_numbers_recomputed_from_the_json_means_and_intervals_are_consistent():

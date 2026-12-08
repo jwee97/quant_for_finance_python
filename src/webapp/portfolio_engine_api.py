@@ -18,6 +18,7 @@ from __future__ import annotations
 import numpy as np
 
 from .alpha_ml_common import JOB_SECONDS, SYNC_SECONDS, LabRoutes, validate
+from ..portfolio.engine.core import blas_serial
 from .api import ApiError
 from .portfolio_engine_common import load, make_inputs
 from .portfolio_engine_kinds import KINDS, precheck
@@ -110,6 +111,13 @@ class Routes(LabRoutes):
             except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, FloatingPointError, ImportError, IndexError) as error:
                 raise ApiError(str(error)) from None
         return route
+
+
+    def _reply(self, tab: str, kind, params: dict) -> dict:
+        """Run the analysis with single-threaded BLAS: the dense factorisations of these problems are small, and on a machine whose cores are shared a multi-threaded BLAS spins and is slower by a factor of
+        ten to a hundred (a 17 s request measured at 0.2 s once limited)."""
+        with blas_serial():
+            return super()._reply(tab, kind, params)
 
 
 class PortfolioEngineApi:

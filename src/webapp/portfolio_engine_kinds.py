@@ -201,6 +201,8 @@ def est_constrained(p):
 
 
 def run_capacity(app, p):
+    if p["aum_min"] >= p["aum_max"]:
+        raise ApiError("aum_min must be below aum_max: the capacity grid runs from the smallest to the largest AUM")
     ctx = load(app, p)
     inp = make_inputs(ctx, p)
     if ctx.adv is None:
@@ -265,7 +267,7 @@ def run_multiperiod(app, p):
     u_m = mp.total_utility(myo.to_numpy(), path.to_numpy(), cm, float(p["risk_aversion"]), k, c, w0.to_numpy())
     blocks = [kv("Plan value (total utility over the horizon, fractions of capital)", {"multi-period plan": u_j, "one-period-at-a-time (myopic)": u_m, "gain of planning": u_j - u_m, "KKT certificate ok": joint["kkt"]["ok"],
                                                                                          "largest constraint violation": joint["max_violation"]}, "the plan maximises the objective over all periods jointly, so its value cannot be below the myopic path's (checked)"),
-              line("Gross exposure of the two paths", list(range(T)), {"plan": joint["weights"].abs().sum(axis=1).to_numpy(), "myopic": myo.abs().sum(axis=1).to_numpy(), "alpha scale": np.abs(path.to_numpy()).sum(axis=1) / np.abs(path.to_numpy()).sum(axis=1)[0] * joint["weights"].abs().sum(axis=1).to_numpy().max()}, "period"),
+              line("Gross exposure of the two paths", list(range(T)), {"plan": joint["weights"].abs().sum(axis=1).to_numpy(), "myopic": myo.abs().sum(axis=1).to_numpy(), "alpha scale": np.abs(path.to_numpy()).sum(axis=1) / max(np.abs(path.to_numpy()).sum(axis=1)[0], 1e-300) * joint["weights"].abs().sum(axis=1).to_numpy().max()}, "period"),
               df_table("Planned book by period", joint["weights"].round(5), "period"), df_table("Expected return path (the forecast the plan is made on)", path.round(6), "period")]
     return Result(blocks, "simulated", f"SIMULATED: {n} assets, a factor-model covariance, an expected-return path that decays by the factor phi = {p['phi']:g} per period from a random sign pattern (the plan is made on this path; whether such a path occurs is not claimed).",
                   f"The joint plan's utility is {u_j:.5f} against {u_m:.5f} for the myopic path; the gain is {u_j - u_m:.5f}.", [], ["the plan is optimal for the given forecast path; its value over myopic trading is a model-based statement, measured on simulated worlds in docs/portfolio_engine.md, not evidence about markets"])
@@ -300,7 +302,8 @@ def run_risk_budget(app, p):
 
 
 def est_risk_budget(p):
-    return 4.0 + estimated_seconds_inputs(int(p.get("n_assets", 10)), int(p["n_obs"]), p["cov_method"]) * 2
+    # the hidden-Markov fit inside it dominates and grows faster than linearly with the window (measured, one thread: 1.0 s at 300 days, 3.0 at 750, 8.1 at 1500, 21 at 2000, 29 at 3000); this is the upper envelope
+    return 1.0 + 0.012 * int(p["n_obs"]) + estimated_seconds_inputs(int(p.get("n_assets", 10)), int(p["n_obs"]), p["cov_method"]) * 2
 
 
 def run_drawdown_control(app, p):
@@ -643,6 +646,8 @@ def precheck(app, kid: str, p: dict) -> None:
                 raise ApiError(f"methods: 2 to 8 distinct names from {WF_METHODS}")
             if len(ctx.returns.dropna(how="any")) < int(p["window"]) + 3 * int(p["step"]):
                 raise ApiError(f"{len(ctx.returns)} rows with a window of {p['window']} and a step of {p['step']} give fewer than 3 decision dates")
+        if kid == "capacity" and p["aum_min"] >= p["aum_max"]:
+            raise ApiError("aum_min must be below aum_max: the capacity grid runs from the smallest to the largest AUM")
         if kid in ("capacity",) or (kid == "constrained" and p.get("use_liquidity")):
             if ctx.adv is None:
                 raise ApiError("liquidity and capacity need average daily volume: use the platform source or the simulated world")

@@ -364,7 +364,9 @@ def render_tables(doc: dict) -> str:
         for k, v in rows.items():
             m, p = v["mean_loss"], v["paired_loss_minus_equal_weight"]
             L.append(f"| {k} | {m['mean'] * 1e4:.2f} [{m['lo'] * 1e4:.2f}, {m['hi'] * 1e4:.2f}] | {p['mean'] * 1e4:.2f} [{p['lo'] * 1e4:.2f}, {p['hi'] * 1e4:.2f}] | {v['share_better_than_equal_weight']:.2f} [{v['share_better_wilson'][0]:.2f}, {v['share_better_wilson'][1]:.2f}] |")
-        L.append("")
+        better = [k for k, v in rows.items() if k != "equal_weight" and v["paired_loss_minus_equal_weight"]["hi"] < 0]
+        worse = [k for k, v in rows.items() if k != "equal_weight" and v["paired_loss_minus_equal_weight"]["lo"] > 0]
+        L += [f"Paired 95% interval entirely below zero (clearly better than 1/N): {', '.join(better) or 'none'}. Entirely above zero (clearly worse): {', '.join(worse) or 'none'}.", ""]
     w = s["walk_forward_historical"]
     L += ["### Walk-forward on the bundled ETFs (" + w["setting"] + ")", "", f"Data {w['data']['first']} to {w['data']['last']}; the protected test segment starts {w['data']['protected_segments_start']} and is not read.", ""]
     for mu_m, r in w["results"].items():
@@ -373,7 +375,10 @@ def render_tables(doc: dict) -> str:
         for k, t in r["table"].items():
             c = r["comparisons"].get(k)
             L.append(f"| {k} | {t['ann_return']:.4f} | {t['ann_vol']:.4f} | {t['sharpe']:.3f} | {t['max_drawdown']:.3f} | {t['mean_turnover']:.3f} | " + (f"{c['sharpe_diff']:.3f} [{c['sharpe_diff_ci'][0]:.3f}, {c['sharpe_diff_ci'][1]:.3f}] | {_f(c['p_bootstrap_holm'], 3)} | {_f(c['p_hac_holm'], 3)} | {'yes' if c['outperforms'] else ('WORSE' if c['underperforms'] else 'no')} |" if c else "benchmark | | | |"))
-        L.append("")
+        excl = [k for k, c in r["comparisons"].items() if c["sharpe_diff_ci"][0] > 0 or c["sharpe_diff_ci"][1] < 0]
+        pmin = min(c["p_bootstrap_holm"] for c in r["comparisons"].values())
+        L += [f"Unadjusted 95% bootstrap intervals of the Sharpe difference that exclude zero: {', '.join(excl) or 'none'}. Smallest Holm-adjusted bootstrap p over the family: {pmin:.3f}; allocators with an adjusted p below 0.05: "
+              f"{', '.join(k for k, c in r['comparisons'].items() if c['p_bootstrap_holm'] < 0.05) or 'none'}.", ""]
     m = s["multiperiod"]
     L += ["### Multi-period plan against myopic trading (" + m["setting"] + ")", "", "| setting | gain of planning (utility) | relative gain | share of worlds with a gain |", "|---|---|---|---|"]
     for k, v in m["by_setting"].items():

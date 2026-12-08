@@ -286,13 +286,11 @@ def test_multiperiod_with_an_inverted_weight_range_is_a_400_not_a_500(app):
         app.extra_post[P + "dynamic"]({"kind": "multiperiod", "n_assets": 12, "periods": 30, "min_weight": 0.8, "max_weight": 0.1})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: a view typed as 'S1-S1:0.01' (an asset against itself) is accepted and silently becomes the absolute view '-S1 = +1%' (the second leg overwrites the first: weights {S1: -1}).")
 def test_a_view_of_an_asset_against_itself_is_refused(app):
     with pytest.raises(ApiError):
         app.extra_post[P + "construct"]({"kind": "black_litterman", "n_obs": 400, "n_assets": 4, "views_text": "S1-S1:0.01"})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the capacity curve accepts aum_min > aum_max; the grid is then descending and 'first AUM on the grid with non-positive net return' reports the LARGEST such AUM instead of the smallest.")
 def test_a_capacity_grid_with_the_minimum_above_the_maximum_is_refused(app):
     with pytest.raises(ApiError):
         app.extra_post[P + "constraints"]({"kind": "capacity", "n_obs": 400, "n_assets": 4, "n_points": 4, "aum_min": 1e9, "aum_max": 1e6})
@@ -308,15 +306,11 @@ def _cpu_vs_estimate(app, routes, tab, body):
     return est, time.process_time() - c0, "job" in res and "blocks" not in res
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the cost estimate of the multi-period plan is off by a factor of about 25: n_assets 8, periods 20 is estimated at 0.68 s and takes about 17 s of CPU (n 10, T 30: estimated 1.2 s, about 28 s). "
-                   "Because the estimate is below the 6 s synchronous limit the request runs in the request thread and blocks the server for tens of seconds. The dense (T*(n+n)) x (T*(n+n)) interior-point system grows like (T n)^3.")
 def test_multiperiod_estimate_is_within_a_factor_two_of_the_cpu_time(app, routes):
     est, cpu, job = _cpu_vs_estimate(app, routes, "dynamic", {"kind": "multiperiod", "n_assets": 8, "periods": 20})
     assert cpu <= 2.0 * est + 0.5 or job, (est, cpu)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the cost estimate of the dynamic risk budget does not grow with the window: n_assets 15, n_obs 2000 is estimated at 4.2 s and takes about 22 s of CPU (n 20, 3000: estimated 4.2 s, 28 s); "
-                   "it runs synchronously. The regime filter inside it is what scales with n_obs (the 'regime' kind's estimate includes it, this one does not).")
 def test_risk_budget_estimate_is_within_a_factor_two_of_the_cpu_time(app, routes):
     est, cpu, job = _cpu_vs_estimate(app, routes, "dynamic", {"kind": "risk_budget", "n_assets": 15, "n_obs": 2000})
     assert cpu <= 2.0 * est + 0.5 or job, (est, cpu)
