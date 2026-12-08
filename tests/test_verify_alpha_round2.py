@@ -99,8 +99,6 @@ def test_the_original_defect_negative_copy_is_fixed_and_independent_signals_with
     assert ind["sign_flipped"] == [] and ind["effective_number"] == pytest.approx(16 / ind["corr"].to_numpy().sum(), rel=1e-12)
 
 
-@pytest.mark.xfail(strict=True, reason="REMAINING DEFECT (S13.0.10): sign alignment is applied only to pairs with |corr| >= the clustering threshold (0.7). Two signals with a MODERATE negative rank correlation (-0.46: e.g. a momentum and a reversal signal) are "
-                                       "not aligned, so effective_number = K^2 / sum(C) = 3.71 for K = 2 signals: still above the number of signals. The sign of a signal is arbitrary at any correlation.")
 def test_effective_number_never_exceeds_the_number_of_signals_for_a_moderately_negative_correlation():
     rng = np.random.default_rng(0)
     a, e = _panel(rng, 200, 50, 2)
@@ -340,8 +338,6 @@ def test_local_level_filter_is_point_in_time_with_the_default_variance_equals_a_
     assert np.abs(d["mean"].iloc[60:] - out["mean"].iloc[60:]).max() < 0.02
 
 
-@pytest.mark.xfail(strict=True, reason="REMAINING DEFECT (S13.0.20): the filter function is fixed, but run_bayes still calls it with state_var = drift^2 x float(series.var()), the variance of the WHOLE IC series, so the plotted local-level line "
-                                       "(labelled 'both filtered only') depends on later data through the drift scale (reproduced by spying on the call: state_var equals drift^2 x the full-sample variance to 1e-9).")
 def test_the_api_local_level_line_is_point_in_time_the_state_variance_scale_must_not_use_later_data(app, monkeypatch):
     """Spy on what run_bayes hands the filter: the filtered line shown on the page must not change when later ICs change."""
     import src.webapp.alpha_kinds_b as kb
@@ -392,8 +388,11 @@ def test_typed_evidence_is_strictly_validated_at_module_and_api_level(app):
     for k, v in (("ic_stability", "5"), ("ic_stability", "-0.2"), ("decay_alarms", "-1"), ("turnover_per_year", "-10"), ("n_dates", "-800"), ("prospective_e", "-3"), ("capacity", "-5")):
         with pytest.raises(ApiError):
             app.extra_post[P + "evidence"]({**manual, k: v})
-    # the page's text parser still truncates a fractional count silently: a count typed as 3.7 becomes 3
-    r = post(app, "evidence", {**manual, "n_dates": "800.9"})
+    # the page's text parser used to truncate a fractional count silently (a count typed as 800.9 became 800): it now refuses it, as the module does for 10.5; a whole number typed with a decimal point is fine
+    for frac in ("800.9", "3.7"):
+        with pytest.raises(ApiError):
+            app.extra_post[P + "evidence"]({**manual, "n_dates": frac})
+    r = post(app, "evidence", {**manual, "n_dates": "800.0"})
     ev = {k: v for b in r["blocks"] if b["type"] == "kv" and b["title"] == "Evidence used" for k, v in b["items"]}
     assert ev["n dates"] == 800
 
@@ -445,10 +444,6 @@ def test_the_api_cannot_carry_a_clock_a_label_start_or_a_model_timestamp(app):
             app.extra_post[P + "evidence"]({"kind": "prospective", "action": "commit", "source": "platform", "name": "x", key: "2020-01-01"})
 
 
-@pytest.mark.xfail(strict=True, reason="REMAINING DEFECT (S13.0.24): the cap lets a caller declare label_start = decision + 2 business days, but settle_from_prices measures the outcome from the CLOSE OF THE DECISION DATE regardless. "
-                                       "A commitment written at the evening of the first session after the decision (its whole 1-day outcome already observable) with label_start two sessions after the decision is classified "
-                                       "'prospective', settles, and counts. Reproduced for a mid-week decision and for a Friday decision committed on Monday evening. Only module callers of lifecycle.commit_signal / ml.prospective.commit "
-                                       "can pass label_start (the API cannot), so this is a module-level hole.")
 def test_a_commitment_written_after_its_one_day_outcome_was_observable_cannot_count_as_prospective_even_with_a_declared_label_start(tmp_path):
     reg = _ledger(tmp_path)
     sig, px = _world()

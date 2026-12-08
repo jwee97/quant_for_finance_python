@@ -7,7 +7,7 @@
   dollar-neutral book, break-even cost per unit traded, net Sharpe ratio at the assumed cost;
 * redundancy (:mod:`orthogonal`): cluster, variance inflation factor, and the marginal squared-Sharpe contribution to the best combination of all the books;
 * statistical evidence (:mod:`discover`, :mod:`monitor`): Holm-adjusted p-value for the whole family, the anytime-valid e-value and e-BH decision, the deterioration monitor's state;
-* portfolio construction (:mod:`breadth`; NOTE the section-18 portfolio engine is not built, so this is the module's own forecast-to-long-only-QP step, not that engine): each signal's cross-section turned into an alpha forecast on the last date (``alpha = IC x vol x z``, the basic forecasting formula), then the information ratio
+* portfolio construction (:mod:`breadth`; NOTE this is the module's own forecast-to-long-only-QP step, not the section-18 portfolio engine (``src/portfolio/engine``, implemented and unverified, is not wired in)): each signal's cross-section turned into an alpha forecast on the last date (``alpha = IC x vol x z``, the basic forecasting formula), then the information ratio
   of the unconstrained best portfolio and of the long-only one for the sample covariance, and the transfer coefficient: how much of the alpha survives the constraint;
 * the equal-weight and walk-forward-optimal combinations as extra rows (:mod:`combine`).
 
@@ -114,4 +114,4 @@ def compare_signals(signals: dict[str, pd.DataFrame], returns: pd.DataFrame, hor
     tab = pd.DataFrame(rows).T
     return {"table": tab, "n_signals": len(names), "horizon": int(horizon), "assumed_cost_bps": float(assumed_cost_bps), "family": {"effective_tests": disc["effective_tests"], "counts": disc["counts"]},
             "clusters": red["clusters"] if red else [], "sum_marginal_sr2": float(loo["marginal_sr2"].sum()) if loo is not None else None, "sr2_all": loo.attrs.get("sr2_all") if loo is not None else None,
-            "note": "descriptive on one sample; family-wise columns (p_holm, e_value, ebh_reject) say how much of the best-looking columns to believe; the portfolio columns are this module's own forecast-to-long-only-QP step (the section-18 portfolio engine is not built)"}
+            "note": "descriptive on one sample; family-wise columns (p_holm, e_value, ebh_reject) say how much of the best-looking columns to believe; the portfolio columns are this module's own forecast-to-long-only-QP step (not the section-18 engine in src/portfolio/engine, which is not wired in)"}

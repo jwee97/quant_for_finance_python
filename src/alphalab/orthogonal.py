@@ -265,6 +265,15 @@ def redundancy_report(signals: dict[str, pd.DataFrame], threshold: float = 0.7, 
                     seen[j] = True
                     queue.append(j)
     Aal = A * np.outer(sgn, sgn)
+    if Aal.sum() < K:                                                        # the equal-weight number K^2/sum would exceed K: signs are arbitrary at any correlation, so flip greedily while that raises s'Cs (a local optimum has sum >= K)
+        improved = True
+        while improved:
+            improved = False
+            for i in range(K):
+                if float(sum(Aal[i, j] for j in range(K) if j != i)) < 0.0:
+                    sgn[i] *= -1.0
+                    Aal = A * np.outer(sgn, sgn)
+                    improved = True
     ev = np.clip(np.linalg.eigvalsh(A), 0, None)
     redundant = [n for g in clusters.values() for n in g[1:]]
     return {"corr": C, "vif": pd.Series(vif, index=names), "clusters": list(clusters.values()), "effective_number": float(K ** 2 / Aal.sum()) if Aal.sum() > 0 else float("nan"), "sign_flipped": [n for n, s_ in zip(names, sgn) if s_ < 0],

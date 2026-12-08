@@ -28,7 +28,7 @@ from . import execution as xe
 from . import provenance as pv
 
 VERSION = "prospective-v1"
-MAX_FILL_LAG_BDAYS = 2          # the latest first-return day a commitment may claim, in business days after the decision; later claims are capped, never trusted (a commitment written after the capped day is a replay)
+MAX_FILL_LAG_BDAYS = 1          # the latest first-return day a commitment may claim, in business days after the decision (settlement measures an outcome from the close of the decision date, so the first return day is the next session); later claims are capped, never trusted (a commitment written after the capped day is a replay)
 from .r5_schema import PROSPECTIVE as TABLES  # noqa: E402  (the DDL lives with the other Release 5 migrations)
 
 

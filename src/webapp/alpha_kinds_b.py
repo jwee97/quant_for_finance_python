@@ -73,7 +73,7 @@ def run_bayes(app, p) -> Result:
     nm, _ = ctx.pick(p["dynamic_signal"])
     series = ic[nm] if nm in ic else cross_sectional_ic(ctx.signals[nm], ctx.forward, "pearson", _mincols(ctx)).dropna()
     run = cb.local_level_filter(series, state_var=0.0)
-    ll = cb.local_level_filter(series, state_var=p["drift"] ** 2 * float(series.var()))                # observation variance: expanding, point in time; the drift scale is the user's assumption
+    ll = cb.local_level_filter(series, state_var=p["drift"] ** 2)                # observation variance: expanding, point in time; the drift is the USER's absolute sd per period (IC units), never estimated from the series (which would let later data move earlier values)
     # Bayesian WEIGHTS from the posterior means (same ridge-on-signal-correlation recipe as the optimal weights), shown for the whole sample and evaluated out of sample against the other methods
     zs = {k: cb.zscore_rows(v) for k, v in sigs.items()}
     C = cb.signal_corr_known(zs, len(next(iter(zs.values()))) - 1)
@@ -261,6 +261,8 @@ def _opt(text_: str, key: str, as_int: bool = False):
         raise ApiError(f"{key} must be a number or empty") from None
     if not np.isfinite(v):
         raise ApiError(f"{key} must be finite")
+    if as_int and v != int(v):
+        raise ApiError(f"{key} must be a whole number")
     return int(v) if as_int else v
 
 
@@ -328,9 +330,9 @@ def _kinds() -> dict:
     return {
         "combine": [
             Kind("combination", "Alpha combination (walk-forward)", ("S13.0.19",), DATA + [signals_field(), HORIZON, Fld("methods", "Methods (equal, ic, icir, optimal, bayes; bayes needs 3+ signals)", "text", "equal, ic, icir, optimal", hi=60), mn, Fld("refit_every", "Refit every (dates)", "int", 21, 5, 126),
-                 Fld("ridge", "Ridge on the signal correlation matrix (optimal)", "number", 0.1, 0.0, 5.0)], run_combination, lambda p: 1.0 + 9.0 * wc(p), "Equal, IC, IC-IR and optimal (C^-1 rho) weights, out of sample, point in time."),
-            Kind("bayes", "Bayesian alpha weighting", ("S13.0.20",), DATA + [signals_field(), HORIZON, signal_field("Signal for the local-level filter", "dynamic_signal"), Fld("drift", "Local level: sd of the drift of the true IC relative to the IC's sd", "number", 0.02, 0.0, 0.2), mn], run_bayes,
-                 lambda p: 1.5 + 9.0 * wc(p), "Empirical-Bayes shrinkage of mean ICs, probability of being best, and a Kalman local-level filter of the IC."),
+                 Fld("ridge", "Ridge on the signal correlation matrix (optimal)", "number", 0.1, 0.0, 5.0)], run_combination, lambda p: 1.3 * (1.0 + 9.0 * wc(p)), "Equal, IC, IC-IR and optimal (C^-1 rho) weights, out of sample, point in time."),
+            Kind("bayes", "Bayesian alpha weighting", ("S13.0.20",), DATA + [signals_field(), HORIZON, signal_field("Signal for the local-level filter", "dynamic_signal"), Fld("drift", "Local level: sd of the per-period drift of the true IC (IC units; your assumption, not estimated)", "number", 0.003, 0.0, 0.2), mn], run_bayes,
+                 lambda p: 1.3 * (1.5 + 9.0 * wc(p)), "Empirical-Bayes shrinkage of mean ICs, probability of being best, and a Kalman local-level filter of the IC."),
             Kind("regime", "Regime-conditioned alpha weighting", ("S13.0.21",), DATA + [signals_field(), HORIZON, mn, Fld("obs_noise", "Simulated: noise sd of the regime observable", "number", 0.6, 0.2, 2.0, show=("source", ["simulated"]))], run_regime,
                  lambda p: 0.5 + 1.0 * wc(p), "Weights from regime-specific ICs and filtered regime probabilities, against unconditional weights."),
         ],
