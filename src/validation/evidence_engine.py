@@ -208,8 +208,8 @@ def ledger_evidence(registry, strategy_version: str, horizon: int = 1, alpha: fl
     dates = sorted(ic)
     vals = np.array([ic[d] for d in dates], float)
     stored = sorted({int(r["horizon"]) for r in pr._rows(registry, strategy_version, "prospective") if r["decision_ts"] in ic})        # noqa: SLF001  the horizons the settled decisions were COMMITTED with
-    step = max(1, max(stored) if stored else int(horizon))                          # thin by the stored horizon (overlap is a property of the commitments, not of the reader's argument)
-    horizon_note = None if not stored or stored == [int(horizon)] else f"the horizon passed ({int(horizon)}) differs from the horizon(s) stored with the commitments ({stored}): the stored horizon ({step}) is used for thinning"
+    step = max(1, int(horizon), max(stored) if stored else 1)                       # never thinner than the horizon the decisions were COMMITTED with (overlap is a property of the commitments); a reader may thin harder
+    horizon_note = None if not stored or int(horizon) >= max(stored) else f"the horizon passed ({int(horizon)}) is below the horizon(s) stored with the commitments ({stored}): the stored horizon ({max(stored)}) is used for thinning"
     keep, last = [], None                                                         # thin by BUSINESS DAYS between decisions, not by position: gaps in the dates cannot leave overlapping windows
     for i, d in enumerate(dates):
         day = np.datetime64(pd.Timestamp(d).date())

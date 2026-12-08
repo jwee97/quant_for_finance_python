@@ -71,17 +71,21 @@ def test_c2st_and_mmd_are_calibrated_on_iid_data_and_have_power():
 
 
 def _null_panel_rejections(phi_x: float, reps: int = 30):
+    """Rejections at 5% of the joint tests on stationary panels with NO shift. The joint tests are given the block ids of the lab's own path (detect_shift): the permutation is over blocks of dates."""
     out = {"c2st": 0, "mmd": 0}
     for s in range(reps):
         p = cm.simulate_panel(20, 300, 5, 0, "null", phi_x=phi_x, seed=900 + s)
         d = p.dates
         di = p.X.index.get_level_values(0)
         cut = d[int(0.6 * len(d))]
-        ref, new = p.X[di < cut].to_numpy(), p.X[di >= cut].to_numpy()
+        rdf, ndf = p.X[di < cut], p.X[di >= cut]
+        ref, new = rdf.to_numpy(), ndf.to_numpy()
+        ga, gb, _ = sh.panel_block_groups(rdf, ndf)
         rng = np.random.default_rng(s)
-        a, b = ref[rng.choice(len(ref), 600, replace=False)], new[rng.choice(len(new), 600, replace=False)]
-        out["c2st"] += sh.c2st(a, b, "logistic", 4, 39, seed=s)["p_value"] < 0.05
-        out["mmd"] += sh.mmd_test(a, b, 39, seed=s)["p_value"] < 0.05
+        ia, ib = np.sort(rng.choice(len(ref), 600, replace=False)), np.sort(rng.choice(len(new), 600, replace=False))
+        a, b = ref[ia], new[ib]
+        out["c2st"] += sh.c2st(a, b, "logistic", 4, 39, seed=s, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
+        out["mmd"] += sh.mmd_test(a, b, 39, seed=s, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
     return out
 
 
@@ -90,17 +94,15 @@ def test_joint_shift_tests_are_calibrated_on_a_stationary_panel_with_iid_feature
     assert rej["c2st"] <= 6 and rej["mmd"] <= 6, rej                   # a positive control: with no persistence the tests are fine
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: detect_shift's C2ST and MMD permute ROWS although features persist (phi 0.9 is the lab's default simulated world): on a stationary panel with NO shift they reject at "
-                                       "~85-95% instead of 5% (measured 30 panels). The docstring says the permutation is over dates in blocks when `block` is set, but no such parameter exists.")
 def test_joint_shift_tests_keep_their_size_on_the_labs_own_persistent_null_panel():
     rej = _null_panel_rejections(0.9, 30)
     assert rej["c2st"] <= 8 and rej["mmd"] <= 8, rej
 
 
-def test_the_documented_block_permutation_parameter_does_not_exist():
+def test_the_documented_block_permutation_parameter_exists():
     import inspect
-    assert "block" not in inspect.signature(sh.c2st).parameters and "block" not in inspect.signature(sh.mmd_test).parameters
-    assert "block" in (sh.__doc__ or "")                                 # the module docstring promises it
+    assert "groups" in inspect.signature(sh.c2st).parameters and "groups" in inspect.signature(sh.mmd_test).parameters      # the block permutation exists (it was documented but missing)
+    assert "block" in inspect.signature(sh.detect_shift).parameters and "block" in (sh.__doc__ or "")
 
 
 def test_feature_level_ks_with_effective_sample_sizes_keeps_its_size_on_the_persistent_null_panel():

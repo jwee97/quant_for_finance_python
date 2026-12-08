@@ -28,7 +28,7 @@ from . import execution as xe
 from . import provenance as pv
 
 VERSION = "prospective-v1"
-MAX_FILL_LAG_DAYS = 10          # the latest first-return day a commitment may claim, in calendar days after the decision (execution delay of a few sessions); later claims are capped, never trusted
+MAX_FILL_LAG_BDAYS = 2          # the latest first-return day a commitment may claim, in business days after the decision; later claims are capped, never trusted (a commitment written after the capped day is a replay)
 from .r5_schema import PROSPECTIVE as TABLES  # noqa: E402  (the DDL lives with the other Release 5 migrations)
 
 
@@ -60,9 +60,9 @@ def classify(created: pd.Timestamp, decision_ts: pd.Timestamp, horizon_label_sta
     the model artifact in existence before the commitment. Anything else is a replay."""
     problems = []
     # The label's first return day is a caller-supplied field; the only trusted facts are the server clock (``created``) and the decision timestamp. A label cannot start later than a fill after the decision
-    # can plausibly happen (MAX_FILL_LAG_DAYS calendar days: a few sessions of execution delay), so a later claim is not believed and the cap is used: a 2024 decision committed in 2026 with a declared 2035
+    # can plausibly happen (MAX_FILL_LAG_BDAYS business days after the decision), so a later claim is not believed and the cap is used (a commitment must then be written within that many sessions of the decision to count): a 2024 decision committed in 2026 with a declared 2035
     # label start is a replay (its first return was observable long before the commitment).
-    cap = decision_ts + pd.Timedelta(days=MAX_FILL_LAG_DAYS)
+    cap = decision_ts + pd.offsets.BDay(MAX_FILL_LAG_BDAYS)
     if horizon_label_start > cap:
         horizon_label_start = cap
     if created >= horizon_label_start:

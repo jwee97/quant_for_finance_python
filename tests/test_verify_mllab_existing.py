@@ -265,9 +265,6 @@ def test_prospective_commitments_count_once_per_decision_day_and_settlement_is_a
     assert pr.evaluate(reg, SV)["n_revised"] == 1 and pr.evaluate(reg, SV)["ic_first_observed"]["mean"] == pytest.approx(exp, abs=1e-12)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (existing module ml.prospective, S14.0.26 dependency): the 'outcome not yet observable' test uses the CALLER-SUPPLIED label_start, so a decision made in 2024 and committed years "
-                                       "later is classified PROSPECTIVE when the caller passes a far-future label_start (and a model_created in the past). Not reachable from the ML lab route (it passes neither) and blocked in the "
-                                       "champion route by the registration check, but reachable from Python callers such as lifecycle.commit_signal / monitoring / governance.")
 def test_a_replay_cannot_be_disguised_as_prospective_with_a_future_label_start(reg):
     r = _commit(reg, now=AFTER, label_start=pd.Timestamp("2035-01-01"))
     assert r["classification"] == "replay"

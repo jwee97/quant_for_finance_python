@@ -4,7 +4,8 @@
 Lopez-Paz and Oquab 2017): a classifier is trained to tell reference rows from recent rows and its cross-validated AUC is compared with 0.5 by a permutation test (labels permuted, the same cross-validation
 repeated); and the kernel two-sample MMD (Gretton et al. 2012) with a Gaussian kernel at the median-heuristic bandwidth and a permutation p-value. :func:`mmd2_unbiased` equals, in expectation, the closed form
 ``2 sqrt(s^2/(s^2+2)) (1 - exp(-d^2 / (2 (s^2+2))))`` for two unit-variance normals whose means differ by ``d`` (kernel bandwidth ``s``): the tests check it. Rows from adjacent dates are dependent, so p-values
-are approximate; the permutation is over DATES in blocks when ``block`` is set.
+are approximate unless the permutation respects the dependence: with persistent features (the lab's simulated world has AR(1) features, phi = 0.9) the row-wise permutation is anti-conservative, so
+:func:`detect_shift` permutes BLOCKS of consecutive dates (``block`` dates, by default ``ceil(2/(1-phi))`` from the features' autocorrelation) and holds whole blocks out in the cross-validation.
 
 **Temporal transfer.** A model fitted on an early era is applied, with no refit, to later windows: :func:`temporal_transfer` returns the IC by gap since the fit and the IC of a model refitted at each window start
 (the walk-forward alternative). If the world is stable the two agree; after a concept shift the frozen model decays and can go negative.
@@ -57,11 +58,97 @@ def _cv_auc(X: np.ndarray, z: np.ndarray, model: str, folds: int, seed: int) -> 
     return float(roc_auc_score(z, pr))
 
 
-def c2st(A, B, model: str = "logistic", folds: int = 4, n_perm: int = 60, seed: int = 0, max_rows: int = 2000) -> dict:
-    """Classifier two-sample test: cross-validated AUC of telling rows of ``A`` from rows of ``B`` and its permutation p-value (labels permuted, same folds; ``(1 + #{AUC_perm >= AUC}) / (1 + n_perm)``).
-    AUC 0.5 means the two samples are indistinguishable by this classifier."""
+def auto_block_length(X: pd.DataFrame, max_blocks_floor: int = 6) -> int:
+    """Block length, in dates, for the block permutation of a panel ``X`` (MultiIndex date x asset): ``ceil(2 / (1 - phi))`` with ``phi`` the mean lag-1 autocorrelation of the per-asset feature series (clipped to
+    [0, 0.95]; the same estimate :func:`src.ml.drift.panel_effective_n` uses), capped so that the sample has at least ``max_blocks_floor`` blocks. ``phi = 0`` gives 2 dates, 0.9 gives 20."""
+    rs = []
+    for c in X.columns:
+        W = X[c].unstack("asset")
+        for a in W.columns:
+            v = W[a].to_numpy(dtype=float)
+            u, w = v[:-1], v[1:]
+            ok = np.isfinite(u) & np.isfinite(w)
+            if ok.sum() >= 10 and np.std(u[ok]) > 0 and np.std(w[ok]) > 0:
+                rs.append(float(np.corrcoef(u[ok], w[ok])[0, 1]))
+    phi = float(np.clip(np.mean(rs), 0.0, 0.95)) if rs else 0.0
+    n_dates = int(X.index.get_level_values(0).nunique())
+    return int(max(1, min(np.ceil(2.0 / (1.0 - phi)), n_dates // max_blocks_floor)))
+
+
+def panel_block_groups(ref: pd.DataFrame, new: pd.DataFrame, block: int | None = None) -> tuple[np.ndarray, np.ndarray, int]:
+    """Block (cluster) ids for the rows of a reference panel and a recent panel (MultiIndex date x asset): consecutive ``block`` dates form one block, whatever the assets. Reference blocks are numbered from 0 and
+    recent blocks continue after them. ``block=None`` chooses the length from the features' autocorrelation (:func:`auto_block_length`, on the reference). Returns ``(groups_ref, groups_new, block)``."""
+    L = int(block) if block is not None else auto_block_length(ref)
+    if L < 1:
+        raise ValueError("the block length must be at least 1")
+
+    def ids(P, offset):
+        d = P.index.get_level_values(0)
+        pos = pd.Series(np.arange(d.nunique()), index=np.sort(d.unique())).reindex(d).to_numpy() // L
+        return pos + offset
+
+    ga = ids(ref, 0)
+    return ga, ids(new, int(ga.max()) + 1), L
+
+
+def _block_folds(blab: np.ndarray, folds: int, rng) -> np.ndarray:
+    """Fold of each block, spreading the blocks of each class evenly over the folds (so every training set holds both classes)."""
+    f = np.zeros(len(blab), int)
+    for cls in (0, 1):
+        ix = np.flatnonzero(blab == cls)
+        rng.shuffle(ix)
+        f[ix] = np.arange(len(ix)) % folds
+    return f
+
+
+def _cv_auc_blocks(X: np.ndarray, g: np.ndarray, blab: np.ndarray, model: str, folds: int, seed: int) -> float:
+    """Cross-validated AUC with whole blocks held out together (no neighbouring row of a test row is in its training set), the label of a row being its block's label."""
+    rng = np.random.default_rng(seed)
+    fb = _block_folds(blab, folds, rng)
+    z = blab[g].astype(float)
+    rowf = fb[g]
+    pr = np.zeros(len(z))
+    for k in range(folds):
+        te, tr_ = rowf == k, rowf != k
+        clf = LogisticRegression(max_iter=300, C=1.0) if model == "logistic" else HistGradientBoostingClassifier(max_depth=3, max_iter=40, learning_rate=0.1, random_state=seed)
+        clf.fit(X[tr_], z[tr_])
+        pr[te] = clf.predict_proba(X[te])[:, 1]
+    return float(roc_auc_score(z, pr))
+
+
+def _pool_blocks(A, B, groups, max_rows, rng):
+    """Subsample rows (keeping each row's block id) and return the pooled sample, the dense block ids and the block labels (0 = A, 1 = B)."""
+    ga, gb = (np.asarray(groups[0], int), np.asarray(groups[1], int))
+    if len(ga) != len(A) or len(gb) != len(B):
+        raise ValueError("groups must give one block id per row of A and of B")
+    ia = rng.choice(len(A), max_rows, replace=False) if len(A) > max_rows else np.arange(len(A))
+    ib = rng.choice(len(B), max_rows, replace=False) if len(B) > max_rows else np.arange(len(B))
+    X = np.vstack([A[ia], B[ib]])
+    g_raw = np.r_[ga[ia], gb[ib]]
+    lab_row = np.r_[np.zeros(len(ia), int), np.ones(len(ib), int)]
+    uniq, g = np.unique(g_raw, return_inverse=True)
+    blab = np.zeros(len(uniq), int)
+    blab[g] = lab_row
+    if (blab == 0).sum() < 2 or (blab == 1).sum() < 2:
+        raise ValueError("the block permutation needs at least 2 blocks in each sample: use shorter blocks or more dates")
+    return X, g, blab
+
+
+def c2st(A, B, model: str = "logistic", folds: int = 4, n_perm: int = 60, seed: int = 0, max_rows: int = 2000, groups: tuple | None = None) -> dict:
+    """Classifier two-sample test: cross-validated AUC of telling rows of ``A`` from rows of ``B`` and its permutation p-value ``(1 + #{AUC_perm >= AUC}) / (1 + n_perm)``. AUC 0.5 means the two samples are
+    indistinguishable by this classifier.
+
+    ``groups=None``: rows are treated as independent (labels permuted row by row, random folds): valid only for iid rows. ``groups=(ids_A, ids_B)`` (block ids per row, see :func:`panel_block_groups`): the
+    PERMUTATION IS OVER BLOCKS (labels of whole blocks of consecutive dates are shuffled, keeping each block's internal dependence) and the folds hold whole blocks out; a row-wise permutation of persistent
+    features is anti-conservative (measured below in the docs: it rejected 53% (C2ST) and 80% (MMD) of stationary panels with phi = 0.9 at a nominal 5% in our study, about 95% and 85% in the verifier's)."""
     rng = np.random.default_rng(seed)
     A, B = np.asarray(A, float), np.asarray(B, float)
+    if groups is not None:
+        X, g, blab = _pool_blocks(A, B, groups, max_rows, rng)
+        auc = _cv_auc_blocks(X, g, blab, model, folds, seed)
+        perm = [_cv_auc_blocks(X, g, rng.permutation(blab), model, folds, seed + 1 + k) for k in range(int(n_perm))]
+        return {"auc": auc, "p_value": float((1 + sum(a >= auc for a in perm)) / (1 + len(perm))), "perm_mean_auc": float(np.mean(perm)), "n_a": int((blab[g] == 0).sum()), "n_b": int((blab[g] == 1).sum()), "model": model,
+                "permutation": "blocks", "n_blocks": int(len(blab))}
     if len(A) > max_rows:
         A = A[rng.choice(len(A), max_rows, replace=False)]
     if len(B) > max_rows:
@@ -70,7 +157,7 @@ def c2st(A, B, model: str = "logistic", folds: int = 4, n_perm: int = 60, seed: 
     z = np.r_[np.zeros(len(A)), np.ones(len(B))]
     auc = _cv_auc(X, z, model, folds, seed)
     perm = [_cv_auc(X, rng.permutation(z), model, folds, seed) for _ in range(int(n_perm))]
-    return {"auc": auc, "p_value": float((1 + sum(a >= auc for a in perm)) / (1 + len(perm))), "perm_mean_auc": float(np.mean(perm)), "n_a": int(len(A)), "n_b": int(len(B)), "model": model}
+    return {"auc": auc, "p_value": float((1 + sum(a >= auc for a in perm)) / (1 + len(perm))), "perm_mean_auc": float(np.mean(perm)), "n_a": int(len(A)), "n_b": int(len(B)), "model": model, "permutation": "rows"}
 
 
 def _sqdist(A, B):
@@ -90,10 +177,28 @@ def mmd2_unbiased(A, B, bandwidth: float | None = None) -> float:
     return float((Kaa.sum() - np.trace(Kaa)) / (n * (n - 1)) + (Kbb.sum() - np.trace(Kbb)) / (m * (m - 1)) - 2 * Kab.mean())
 
 
-def mmd_test(A, B, n_perm: int = 100, seed: int = 0, max_rows: int = 800) -> dict:
-    """MMD^2 with a permutation p-value (the pooled sample is shuffled between the two groups; the bandwidth is the median heuristic of the pooled sample and held fixed)."""
+def mmd_test(A, B, n_perm: int = 100, seed: int = 0, max_rows: int = 800, groups: tuple | None = None) -> dict:
+    """MMD^2 with a permutation p-value (bandwidth: median heuristic of the pooled sample, held fixed). ``groups=None``: the pooled rows are shuffled between the groups (iid rows only). ``groups=(ids_A, ids_B)``:
+    the labels of whole BLOCKS are shuffled (:func:`panel_block_groups`), which keeps the within-block dependence of persistent features in the null distribution; with persistent features the row-wise
+    permutation rejects far more often than its nominal level."""
     rng = np.random.default_rng(seed)
     A, B = np.asarray(A, float), np.asarray(B, float)
+    if groups is not None:
+        Z, g, blab = _pool_blocks(A, B, groups, max_rows, rng)
+        d = np.sqrt(_sqdist(Z, Z))
+        s = float(np.median(d[np.triu_indices(len(Z), 1)]))
+        K = np.exp(-_sqdist(Z, Z) / (2.0 * s ** 2))
+
+        def stat_of(lab_block):
+            a = (lab_block[g] == 0).astype(float)
+            b = 1.0 - a
+            n, m = a.sum(), b.sum()
+            kaa, kbb, kab = a @ K @ a - n, b @ K @ b - m, a @ K @ b
+            return float(kaa / (n * (n - 1)) + kbb / (m * (m - 1)) - 2 * kab / (n * m))
+
+        stat = stat_of(blab)
+        null = [stat_of(rng.permutation(blab)) for _ in range(int(n_perm))]
+        return {"mmd2": stat, "p_value": float((1 + sum(v >= stat for v in null)) / (1 + len(null))), "bandwidth": s, "permutation": "blocks", "n_blocks": int(len(blab))}
     if len(A) > max_rows:
         A = A[rng.choice(len(A), max_rows, replace=False)]
     if len(B) > max_rows:
@@ -106,20 +211,26 @@ def mmd_test(A, B, n_perm: int = 100, seed: int = 0, max_rows: int = 800) -> dic
     for _ in range(int(n_perm)):
         ix = rng.permutation(len(Z))
         null.append(mmd2_unbiased(Z[ix[: len(A)]], Z[ix[len(A):]], s))
-    return {"mmd2": stat, "p_value": float((1 + sum(v >= stat for v in null)) / (1 + len(null))), "bandwidth": s}
+    return {"mmd2": stat, "p_value": float((1 + sum(v >= stat for v in null)) / (1 + len(null))), "bandwidth": s, "permutation": "rows"}
 
 
-def detect_shift(panel: cm.Panel, split_frac: float = 0.6, n_perm: int = 60, seed: int = 0) -> dict:
-    """Reference = dates before ``split_frac`` of the sample, recent = after. Per-feature PSI / KS (BH across features), C2ST and MMD on the joint features. Information used: features only (no labels)."""
+def detect_shift(panel: cm.Panel, split_frac: float = 0.6, n_perm: int = 60, seed: int = 0, block: int | None = None) -> dict:
+    """Reference = dates before ``split_frac`` of the sample, recent = after. Per-feature PSI / KS (BH across features; KS at effective sample sizes), C2ST and MMD on the joint features. Information used: features
+    only (no labels). The joint tests PERMUTE BLOCKS of consecutive dates (``block`` dates, default from the features' autocorrelation, see :func:`auto_block_length`) and hold whole blocks out in the
+    cross-validation, because persistent features make a row-wise permutation anti-conservative."""
     d = panel.dates
     cut = d[int(split_frac * len(d))]
     di = panel.X.index.get_level_values(0)
     ref, new = panel.X[di < cut], panel.X[di >= cut]
     tab = feature_shift_table(ref, new)
+    ga, gb, L = panel_block_groups(ref, new, block)
     rng = np.random.default_rng(seed)
-    a = ref.to_numpy()[rng.choice(len(ref), min(len(ref), 2000), replace=False)]
-    b = new.to_numpy()[rng.choice(len(new), min(len(new), 2000), replace=False)]
-    return {"cut": str(cut.date()), "features": tab, "c2st": c2st(a, b, "logistic", 4, n_perm, seed), "c2st_gbm": c2st(a, b, "gbm", 4, max(n_perm // 3, 15), seed, 1500), "mmd": mmd_test(a[:600], b[:600], n_perm, seed), "n_ref": int(len(ref)), "n_new": int(len(new))}
+    ia = np.sort(rng.choice(len(ref), min(len(ref), 2000), replace=False))
+    ib = np.sort(rng.choice(len(new), min(len(new), 2000), replace=False))
+    a, b, ga, gb = ref.to_numpy()[ia], new.to_numpy()[ib], ga[ia], gb[ib]
+    ja, jb = np.sort(rng.choice(len(a), min(len(a), 600), replace=False)), np.sort(rng.choice(len(b), min(len(b), 600), replace=False))
+    return {"cut": str(cut.date()), "features": tab, "block": int(L), "c2st": c2st(a, b, "logistic", 4, n_perm, seed, 2000, (ga, gb)), "c2st_gbm": c2st(a, b, "gbm", 4, max(n_perm // 3, 15), seed, 1500, (ga, gb)),
+            "mmd": mmd_test(a[ja], b[jb], n_perm, seed, 800, (ga[ja], gb[jb])), "n_ref": int(len(ref)), "n_new": int(len(new))}
 
 
 # ------------------------------------------------------------------------------------------------------------------ temporal transfer

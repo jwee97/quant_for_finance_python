@@ -38,7 +38,7 @@ def commit_signal(registry, name: str, version: str, decision_ts, signal_row: pd
                   actor: str = "alpha_lab", now: float | None = None) -> dict:
     """Commit one date's signal values (``signal_row``: asset -> value, missing dropped) to the ledger. ``now`` is for tests only; the API never passes it. Returns the ledger's reply (classification
     ``prospective`` or ``replay`` with the reasons). The classification rests on the ledger's clock and the decision timestamp, not on caller-declared fields: a ``label_start`` more than
-    ``prospective.MAX_FILL_LAG_DAYS`` after the decision is capped, so a historical decision cannot be disguised as prospective."""
+    ``prospective.MAX_FILL_LAG_BDAYS`` business days after the decision is capped, so a historical decision cannot be disguised as prospective."""
     row = signal_row.dropna()
     if len(row) < 5:
         raise ValueError("a commitment needs at least 5 assets with a signal value (a rank IC needs a cross-section)")

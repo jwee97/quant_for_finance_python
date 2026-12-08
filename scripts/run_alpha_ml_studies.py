@@ -274,6 +274,39 @@ def m_ablation_frontier(seed):
             "null_world_tree_frontier": {str(i): {"in_sample_ic": f.loc[i, "ic_in_sample"], "out_of_sample_ic": f.loc[i, "ic_out_of_sample"]} for i in f.index}}
 
 
+def _persistent_joint_tests(seed, reps=30, phi_x=0.9):
+    """Size and power of the joint shift tests on PERSISTENT panels (the lab's own simulated world, AR(1) features): row-wise permutation against block permutation of dates (the fix after the verifier found the
+    row-wise tests rejecting ~90% of stationary panels). Same panels, same subsamples, 5% nominal, permutations 39."""
+    out = {"null": {"row": [0, 0], "block": [0, 0]}, "shift_0.5_sd_feature_0": {"block": [0, 0]}, "shift_1.0_sd_feature_0": {"block": [0, 0]}}
+    blocks = []
+    for k in range(reps):
+        p = cm.simulate_panel(20, 300, 5, 0, "null", phi_x=phi_x, seed=seed + 900 + k)
+        di = p.X.index.get_level_values(0)
+        cut = p.dates[int(0.6 * len(p.dates))]
+        rdf, ndf0 = p.X[di < cut], p.X[di >= cut]
+        ga, gb, L = sh.panel_block_groups(rdf, ndf0)
+        blocks.append(L)
+        rng = np.random.default_rng(seed + k)
+        ia, ib = np.sort(rng.choice(len(rdf), 600, replace=False)), np.sort(rng.choice(len(ndf0), 600, replace=False))
+        ref = rdf.to_numpy()[ia]
+        for tag, shift in (("null", 0.0), ("shift_0.5_sd_feature_0", 0.5), ("shift_1.0_sd_feature_0", 1.0)):
+            new = ndf0.to_numpy()[ib].copy()
+            new[:, 0] += shift * float(rdf.iloc[:, 0].std())
+            if tag == "null":
+                out["null"]["row"][0] += sh.c2st(ref, new, "logistic", 4, 39, seed=k)["p_value"] < 0.05
+                out["null"]["row"][1] += sh.mmd_test(ref, new, 39, seed=k)["p_value"] < 0.05
+            r_c = sh.c2st(ref, new, "logistic", 4, 39, seed=k, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
+            r_m = sh.mmd_test(ref, new, 39, seed=k, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
+            key = out[tag]["block"]
+            key[0] += r_c
+            key[1] += r_m
+    res = {"phi_x": phi_x, "n_panels": reps, "block_length_dates": int(np.median(blocks))}
+    for tag in out:
+        for mode, (kc, km) in out[tag].items():
+            res.setdefault(tag, {})[mode] = {"c2st": rate(kc, reps), "mmd": rate(km, reps)}
+    return res
+
+
 def m_shift_transfer(seed):
     rng = np.random.default_rng(seed)
     s, d = 1.0, 1.2
@@ -294,7 +327,7 @@ def m_shift_transfer(seed):
     st = cm.simulate_panel(40, 800, 6, 3, truth="linear", strength=0.35, seed=seed)
     cs = cm.simulate_panel(40, 800, 6, 3, truth="linear", strength=0.35, concept_shift=True, shift_at=0.7, seed=seed)
     tp = {k: sh.temporal_transfer(v, "ridge", train_frac=0.4, window=63) for k, v in (("stable", st), ("concept_shift", cs))}
-    return {"mmd_closed_form": {"closed_form": target, "mean_unbiased_estimate_30_draws": np.mean(est)}, "size_at_5pct_40_null_draws": {"c2st": rate(rc, 40), "mmd": rate(rm, 40)}, "power_mean_shift_0.6": {"c2st_p": sh.c2st(A, B, "logistic", 4, 40, 0)["p_value"], "mmd_p": sh.mmd_test(A, B, 60, 0)["p_value"]},
+    return {"mmd_closed_form": {"closed_form": target, "mean_unbiased_estimate_30_draws": np.mean(est)}, "size_at_5pct_40_null_draws_iid_rows": {"c2st": rate(rc, 40), "mmd": rate(rm, 40)}, "persistent_panel_joint_tests": _persistent_joint_tests(seed), "power_mean_shift_0.6": {"c2st_p": sh.c2st(A, B, "logistic", 4, 40, 0)["p_value"], "mmd_p": sh.mmd_test(A, B, 60, 0)["p_value"]},
             "cross_market_short_target_history": tt, "domain_adaptation_target_mse": {"covariate_shift": {k: a[k] for k in ("mse_unadapted", "mse_importance", "mse_coral", "mse_oracle")}, "no_shift": {k: n[k] for k in ("mse_unadapted", "mse_importance", "mse_coral", "mse_oracle")}},
             "temporal_transfer": {k: {"frozen_first_half": v["frozen_first_half"], "frozen_second_half": v["frozen_second_half"], "refit_mean": v["refit_mean"]} for k, v in tp.items()}}
 

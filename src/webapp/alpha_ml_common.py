@@ -291,4 +291,8 @@ class LabRoutes:
         except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, FloatingPointError, ImportError, IndexError) as error:
             raise ApiError(str(error)) from None
         data = {"tab": tab, "view": kind.id, "label": kind.label, "rows": list(kind.rows), "description": res.description, "reading": res.reading, "blocks": res.blocks, "params": params, "source_text": SOURCE_TEXT.get(res.source, res.source), **res.data}
+        if self.lab == "mllab" and not (data.get("manifest") or {}).get("request_hash"):
+            from .ml_kinds_data import manifest                                  # every ML lab result carries a manifest: request hash, seed and library versions (data hash when a panel was used)
+
+            data["manifest"] = {**manifest(kind.id, params, None), "data_hash": None, "data_source": "generated deterministically from the request (seed and sizes) or typed into it: the request hash identifies the data"}
         return clean(common.envelope(f"{self.lab}_{tab}", data, {"result": res.source}, res.warnings, None, res.notes))

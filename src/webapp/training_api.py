@@ -31,6 +31,12 @@ def prepare(root, over: dict, body: dict, path: str, label: str) -> dict | None:
     if model.get("kind") not in DEEP_KINDS or body.get("checkpointing") is False:
         return None
     params = model["params"]
+    from ..mllab import gate as bench_gate                                          # S14.0.27: a complex neural architecture needs a benchmark ladder on the same data first (flagged by default, refused in 'enforce' mode)
+
+    try:
+        gate = bench_gate.check(root, int((over.get("dataset") or {}).get("horizon") or 21), model["kind"], body)
+    except ValueError as exc:
+        raise ApiError(str(exc)) from None
     run_id = str(body.get("run_id") or uuid.uuid4().hex[:10])
     if not runs.ID.match(run_id):
         raise ApiError("run_id is 3 to 80 letters, digits, '.', '_' or '-'")
@@ -56,8 +62,8 @@ def prepare(root, over: dict, body: dict, path: str, label: str) -> dict | None:
     runs.control_clear(folder)                                                      # a new start or an explicit resume ends an earlier stop or pause request
     req = folder / "request.json"
     if not req.exists():
-        req.write_text(json.dumps({"path": path, "label": label, "body": {k: v for k, v in body.items() if k not in ("resume", "run_id", "warm_start")}, "run_id": run_id, "created_at": time.time(), "profile": record, "preflight": est}, default=str))
-    return {"run_id": run_id, "dir": str(folder), "resume": resume, "warm": bool(body.get("warm_start")), "profile": record, "preflight": est}
+        req.write_text(json.dumps({"path": path, "label": label, "body": {k: v for k, v in body.items() if k not in ("resume", "run_id", "warm_start")}, "run_id": run_id, "created_at": time.time(), "profile": record, "preflight": est, "benchmark_gate": gate}, default=str))
+    return {"run_id": run_id, "dir": str(folder), "resume": resume, "warm": bool(body.get("warm_start")), "profile": record, "preflight": est, "benchmark_gate": gate}
 
 
 class TrainingApi:

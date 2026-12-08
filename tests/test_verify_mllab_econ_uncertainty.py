@@ -25,8 +25,8 @@ def test_economic_scores_match_an_independent_loop_implementation():
     y = pd.Series(rng.standard_normal(T * N) * 0.02, index=idx)
     pred = pd.Series(0.3 * y.to_numpy() + rng.standard_normal(T * N) * 0.01, index=idx)
     gamma, bps, cap = 5.0, 10.0, 0.7
-    got = ec.economic_scores(pred, y, gamma, bps, cap)
     s2 = float(y.var())
+    got = ec.economic_scores(pred, y, gamma, bps, cap, sigma2=s2)              # the formula given a position scale; the default scale is point in time (next test)
     P, Y = pred.to_numpy().reshape(T, N), y.to_numpy().reshape(T, N)
     W = cap * np.tanh(P / (gamma * s2) / cap)
     dW = np.vstack([np.zeros((1, N)), np.abs(np.diff(W, axis=0))])
@@ -115,8 +115,6 @@ def test_utility_training_gives_no_gain_when_nothing_binds_and_cost_is_the_only_
 
 
 # ------------------------------------------------------------------------------------------------------------------ point in time of the evaluation
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor): economic_scores sizes positions with sigma2 = the variance of the labels over the WHOLE evaluated sample, so a position at date t depends on labels realised after t; "
-                                       "rewriting later labels changes the scale of every earlier position. utility_comparison's 'positions() recovers the trained position exactly' holds only when the evaluation variance equals the training variance.")
 def test_economic_scores_position_scale_does_not_use_labels_realised_after_the_decision():
     rng = np.random.default_rng(6)
     T, N = 100, 8

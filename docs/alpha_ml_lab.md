@@ -38,22 +38,22 @@ replay and the ledger says so.
 | 13.05-06 decay, half-life | `ic.lagged_ic`, `fit_decay` (reused); `signal_eval.decay_report` | `IC(k) = IC(1) exp(-(k-1)/tau)`, half-life `tau ln 2`, bootstrap interval; a decay rate of an insignificant IC is not reported |
 | 13.07 orthogonalisation | `orthogonal.orthogonalise` | sequential Gram-Schmidt (order matters) or Loewdin `X (X'X)^(-1/2)` (closest orthonormal set), per date |
 | 13.08 neutralisation | `orthogonal.neutralise` | weighted least squares residual on exposures and group dummies per date; exactly orthogonal to them; a signal that is a combination of the controls leaves nothing |
-| 13.09 marginal contribution | `orthogonal.marginal_sharpe`, `leave_one_out`, `incremental_ic` | exact identity `SR2(K+1) - SR2(K) = (alpha/sigma_eps)^2` (checked to 1e-10) |
-| 13.10 redundancy | `orthogonal.redundancy_report` | mean cross-sectional correlation, VIF, average-linkage clusters, effective number `K^2 / sum C` |
+| 13.09 marginal contribution | `orthogonal.marginal_sharpe`, `leave_one_out`, `incremental_ic` | exact identity `SR2(K+1) - SR2(K) = (alpha/sigma_eps)^2` (checked to 1e-10); a new stream that is, to rounding error, a combination of the existing ones is reported as `collinear` (no marginal contribution, t undefined) instead of rounding noise over rounding noise; duplicated existing books do not raise |
+| 13.10 redundancy | `orthogonal.redundancy_report` | mean cross-sectional correlation, VIF, average-linkage clusters, effective number `K^2 / sum C` after aligning the signs of strongly correlated pairs (a signal and its negative are the same information; `sign_flipped` lists them) |
 | 13.11 interactions | `interact.interaction_study`, `friedman_h2` | Fama-MacBeth product term and a dependent double sort must agree; H^2 is 0 for an additive model, 1 for a pure product, 1/3 for `x1 + x2 + x1 x2` |
 | 13.12 factor timing | `interact.factor_timing` | walk-forward regression of the factor's next return on lagged states; OOS R^2 against the expanding mean, Clark-West, sign restriction, timed strategy net of costs |
 | 13.13 crowding | `capacity.crowding_report` (reused); `crowding.comomentum` | average pairwise correlation of market-adjusted returns within the winners and losers (idea of Lou and Polk; not a replication) |
 | 13.14-15 breadth, independent bets | `breadth.*` (reused); `crowding.alpha_bets` | `K^2 / sum C`, participation ratio, Meucci's entropy, the IR the combination implies |
-| 13.16 capacity | `capacity.*` (reused); `economics.capacity_closed_form` | `net(A) = g - T (c + kappa sqrt(A))`: `A0 = ((g/T - c)/kappa)^2`, `A* = ((g - Tc)/(1.5 T kappa))^2` |
-| 13.17 break-even costs | `economics.breakeven_cost` | `c* = mean(g)/mean(tau)` with a block-bootstrap interval and the cost that keeps a t target |
-| 13.18 turnover | `economics.turnover_report` | for a standardised AR(1) signal the one-way turnover of the gross-1 book is `sqrt((1 - phi)/2)` |
+| 13.16 capacity | `capacity.*` (reused); `economics.capacity_closed_form`, `capacity_for_book` | with `T` the TRADED notional per year (purchases plus sales, twice the one-way turnover; feeding the one-way figure understated the cost 2.83 times and overstated capacity): `net(A) = g - T (c + kappa sqrt(A))`: `A0 = ((g/T - c)/kappa)^2`, `A* = ((g - Tc)/(1.5 T kappa))^2` |
+| 13.17 break-even costs | `economics.breakeven_cost` | `c* = mean(g)/mean(tau)` with `tau = sum|dw|` the TRADED notional (purchases plus sales; `signal_book()["turnover"]`), the cost being paid on every traded dollar, so it is a cost per traded dollar and a round trip pays it twice; one-way turnover (`turnover_one_way`, half of `tau`) is the unit of the AR(1) closed form and of the promotion policy's cap. Block-bootstrap interval and the cost that keeps a t target |
+| 13.18 turnover | `economics.turnover_report` | for a standardised AR(1) signal the one-way turnover of the gross-1 book is `sqrt((1 - phi)/2)`; `phi` is recovered from the lag-1 RANK autocorrelation `rho_S = (6/pi) asin(phi/2)` as `phi = 2 sin(pi rho_S/6)` (using `rho_S` itself was about 5% high / 10% short at `phi = 0.9`) |
 | 13.19 combination | `combine.walk_forward_combination` | optimal weights `w proportional to C^(-1) rho` (which equal the regression coefficients when `y = beta'z + e`), IC `rho' C^(-1) rho`; IC weighting is optimal only for uncorrelated signals |
-| 13.20 Bayesian weighting | `combine.bayes_ic`, `local_level_filter` | normal-normal empirical Bayes: shrinkage `B = s^2/(s^2 + tau^2)`; Kalman local level, filtered only |
+| 13.20 Bayesian weighting | `combine.bayes_ic`, `bayes_weights`, `walk_forward_combination("bayes")`, `local_level_filter` | normal-normal empirical Bayes: shrinkage `B = s^2/(s^2 + tau^2)`; the posterior means feed weights `(C + ridge I)^(-1) theta_post` that are evaluated out of sample and point in time against the other methods; Kalman local level, filtered only (its default observation variance is the EXPANDING variance to each date) |
 | 13.21 regime-conditioned | `combine.regime_weights` | regime-specific mean IC weighted by FILTERED probabilities, IC of date u used from u + horizon |
 | 13.22 deterioration monitoring | `monitor.monitor_ic` | Page CUSUM calibrated by simulation to a target run length and an e-detector (`P(alarm by n) <= alpha n`), reference from the burn-in only |
 | 13.23 adjusted discovery | `discover.discover`, `simulate_discovery` | Bonferroni, Holm, BH, BY, effective-test Sidak, Reality Check, e-BH on a whole family; error rates with Wilson intervals |
-| 13.24 prospective validation | `lifecycle.commit_signal`, `settle_from_prices`, `prospective_evidence` on the platform's immutable ledger | replays never count; an incomplete window does not settle; sequential evidence on settled prospective decisions only |
-| 13.25 promotion and retirement | `lifecycle.Policy`, `evaluate_stage` | declared thresholds; missing evidence fails; a retirement trigger overrides; a hashed record |
+| 13.24 prospective validation | `lifecycle.commit_signal`, `settle_from_prices`, `prospective_evidence` on the platform's immutable ledger | replays never count (classification rests on the ledger's clock and the decision timestamp: a declared label start later than `MAX_FILL_LAG_BDAYS` = 2 business days after the decision is capped); an incomplete window does not settle; sequential evidence on settled prospective decisions only, thinned by at least the horizon STORED with the commitments (a smaller horizon passed is reported in `horizon_note` and not used; a larger one thins harder) |
+| 13.25 promotion and retirement | `lifecycle.Policy`, `evaluate_stage` | declared thresholds; missing evidence fails; a retirement trigger overrides; a hashed record covering policy, evidence, stage, assumed cost and planned capital; typed evidence must be a finite number in its domain (a share in [0, 1], counts and capacity not negative) |
 | 13.26 dashboards | `dashboard.compare_signals` | quality, economics, redundancy, family-wise evidence and portfolio construction (`breadth.constrained_transfer`) side by side |
 
 ## Section 14: Machine Learning Lab
@@ -67,23 +67,23 @@ replay and the ledger says so.
 | 14.05 cross-market transfer | `ml.transfer.run` (reused), `shift.simulate_two_markets` | disjoint source and target assets, cutoff in time, scaler fitted on the source only, negative transfer a result |
 | 14.06 temporal transfer | `shift.temporal_transfer` | a frozen early fit against rolling refits |
 | 14.07 domain adaptation | `shift.importance_weights`, `coral` | density-ratio weights from a logistic discriminator; CORAL makes the source covariance exactly the target's; neither repairs a changed labelling function |
-| 14.08 shift detection | `ml.drift` (reused), `shift.c2st`, `mmd_test` | PSI and KS (BH over features), cross-validated classifier AUC with a permutation p, MMD with the closed form `2 sqrt(s^2/(s^2+2)) (1 - exp(-d^2/(2(s^2+2))))` for two normals |
+| 14.08 shift detection | `ml.drift` (reused), `shift.c2st`, `mmd_test`, `panel_block_groups` | PSI and KS (BH over features), cross-validated classifier AUC and MMD with a BLOCK permutation of consecutive dates (block length `ceil(2/(1-phi))` from the features' autocorrelation, whole blocks held out in the cross-validation; the row-wise permutation rejected 53% (C2ST) and 80% (MMD) of stationary persistent panels at a nominal 5% in our study (about 95% and 85% for the verifier)), MMD with the closed form `2 sqrt(s^2/(s^2+2)) (1 - exp(-d^2/(2(s^2+2))))` for two normals |
 | 14.09 regime-conditioned evaluation | `economics.regime_ic` | the model's out-of-sample IC by causal state bins |
-| 14.10-11 economic losses, utility training | `economics.economic_scores`, `train_utility` | in the quadratic case `beta = beta_OLS/(gamma sigma^2)` exactly; a cap and a trading cost break the identity |
+| 14.10-11 economic losses, utility training | `economics.economic_scores`, `train_utility` | positions are sized with a variance known at the decision (the training window's, or the expanding variance of labels known at each date), never the variance of all evaluated labels; in the quadratic case `beta = beta_OLS/(gamma sigma^2)` exactly; a cap and a trading cost break the identity |
 | 14.12 calibration | `uncertainty.interval_report`, `pit_uniformity` | static Gaussian versus rolling conformal coverage, Wilson intervals, PIT |
 | 14.13-14 disagreement, diversity | `uncertainty.disagreement`, `ensemble_diversity` | `(fbar - y)^2 = mean (f_i - y)^2 - mean (f_i - fbar)^2` exactly; `sigma^2 (rho + (1 - rho)/M)` for equicorrelated members |
 | 14.15-16 feature and importance stability | `stability.feature_stability`, `importance_stability`, `stability_selection` | PSI by block, Kendall W over DISJOINT blocks (overlapping expanding refits would agree by construction), selection frequency over subsamples |
 | 14.17 adversarial robustness | `stability.linear_worst_case`, `attack_model`, `robustness_curve` | for `f = w'x + b` the worst change within an l_inf ball is `eps |w|_1` (dual norm); the attack attains it |
-| 14.18 sensitivity | `ml.sensitivity` (reused); `stability.input_sensitivity` | average finite-difference derivative and first-order variance share (`b_j^2 / sum b^2` for a linear model) |
+| 14.18 sensitivity | `stability.input_sensitivity` (lab-level; `ml.sensitivity` is NOT used: it works on saved experiments, which the lab never touches) | average finite-difference derivative and first-order variance share (`b_j^2 / sum b^2` for a linear model) |
 | 14.19 hyperparameter optimisation | `ops.hpo.Study` (reused) | search on an early window with every trial counted, a selection report, the chosen setting scored on later dates |
-| 14.20 nested temporal validation | `ml.nested` (reused); `leakage.nested_tuned_walk_forward` | choice on an inner window of each training block; the outer test block takes no part (tested by rewriting its labels) |
-| 14.21 experiment tracking | `ml.registry` (reused); a manifest on every lab result | request hash, data hash, seed, library versions; `repro` re-runs and compares |
-| 14.22 champion-challenger | `ml.champion` (reused); `online.champion_challenger` | anytime-valid comparison of daily ICs (`validation.sequential.compare_forecasters`) |
+| 14.20 nested temporal validation | `leakage.nested_tuned_walk_forward` (lab-level; `ml.nested` is NOT used) | choice on an inner window of each training block; the outer test block takes no part (tested by rewriting its labels) |
+| 14.21 experiment tracking | a manifest on every lab result (lab-level; `ml.registry` experiment tracking is NOT used) | request hash, data hash, seed, library versions; `repro` re-runs and compares |
+| 14.22 champion-challenger | `online.champion_challenger` (lab-level; `ml.champion` is NOT used) | anytime-valid comparison of daily ICs (`validation.sequential.compare_forecasters`) |
 | 14.23 online learning | `online.RLS`, `online_ridge`, `Hedge` | RLS equals the batch forgetting ridge exactly; Hedge regret `<= ln(N)/eta + eta T/8` |
-| 14.24 decay detection | `ml.drift.performance_drift` (reused); `online.model_decay` | the monitors of `alphalab.monitor` on the model's IC |
+| 14.24 decay detection | `online.model_decay` (`ml.drift.performance_drift` is NOT used) | the monitors of `alphalab.monitor` on the model's IC |
 | 14.25 continual learning | `online.continual_linear`, `ewc_solution` | EWC in the linear-Gaussian case: `theta = (S_B + lam F)^(-1) (m_B + lam F theta_A)` |
 | 14.26 prospective evaluation | `ml.prospective` (reused) | commitments `model:<name>@<version>`; replays never count |
-| 14.27 leakage and benchmarks | `leakage.run_audit`; `ablate.benchmark_ladder` | selection, tuning, overlapping labels, graph construction and scaling on pure-noise panels; a complex model must beat the best simpler one |
+| 14.27 leakage and benchmarks | `leakage.run_audit`; `ablate.benchmark_ladder`; `gate.check` | selection, tuning, overlapping labels, graph construction and scaling on pure-noise panels; platform ladder runs are recorded and the neural-training path checks for one at the network's horizon (flag by default, refuse in `enforce` mode, `off` only with a recorded reason); a complex model is shown against the best simpler one |
 
 ## Limitations (what is not done or not claimed)
 
@@ -91,6 +91,9 @@ replay and the ledger says so.
 * HAC t statistics for overlapping horizons are approximate in short samples; row-level tests (KS, C2ST, MMD, PIT) ignore dependence between rows of one date and are optimistic.
 * Multiple-testing corrections cover the family tried in ONE request; they do not count earlier looks at the same data or other families. The e-BH route is conservative.
 * The empirical-Bayes intervals under-cover (hyper-parameter uncertainty ignored), measured below.
+* The effective-test Sidak correction is a mildly liberal heuristic (the verifier measured 7.5% family-wise error at a nominal 5%); Holm's measured family-wise error (6.2%, Wilson interval 2.7% to 13.8%) is consistent with 5%, not shown to be below it. The IC information-ratio HAC interval covers about 91% at a nominal 95% (600 dates, horizon 4). The Siegmund ARL approximation was within 1% of the exact value at the calibrated thresholds.
+* The dashboard's 'portfolio construction' columns are this module's own forecast-to-long-only-QP step: the section-18 portfolio engine is not built.
+* The decay half-life estimator is unbiased (40 worlds: mean 3.464 against the truth 3.466); the seed-2026 miss in the studies is a low draw of about 2.6 sd, a single seed's noise, not evidence of bias.
 * Regime-conditioned weighting in the simulated study uses the world's true filter (an oracle): its gain is an upper bound.
 * Comomentum is the idea of Lou and Polk, not a replication; factor timing is single-factor (the multi-factor SDF-based method of the literature is not implemented).
 * Capacity rests on assumed impact and volume; it is hypothetical. The promotion policy's thresholds are conventions.
@@ -98,7 +101,7 @@ replay and the ledger says so.
 * A deep neural architecture is not trained anywhere in this lab; the benchmark ladder is the gate such a model must pass. Continual learning is the exact linear-Gaussian case, not a neural one.
 * The Meinshausen-Buhlmann error bound is quoted with its assumptions unchecked. The Siegmund ARL approximation is as recalled and compared with simulation.
 * Leakage audits quantify the mistakes on pure-noise panels; they certify no platform experiment. The scaling audit finds no harm for a cross-sectional rank IC and says so.
-* Existing modules reused without re-verification (status "Existing, unverified" in the tracker): `ml.transfer`, `ml.drift`, `ml.calibration`, `ml.regime_eval`, `ml.sensitivity`, `ml.nested`, `ml.registry`, `ml.champion`, `ml.prospective`, `ops.hpo`.
+* Existing modules reused without re-verification (status "Existing, unverified" in the tracker): `ml.transfer`, `ml.drift`, `ml.prospective`, `ops.hpo`. NOT used by the lab, although they cover neighbouring ground at experiment level: `ml.calibration`, `ml.regime_eval`, `ml.sensitivity`, `ml.nested`, `ml.registry` (experiment tracking), `ml.champion`; rows 14.18, 14.20, 14.21 and 14.22 are lab-level implementations.
 
 ## References
 
@@ -118,7 +121,7 @@ IC against closed forms (20 worlds, 60 assets, 1000 dates, loading 0.06):
 | Spearman IC (6/pi) asin(rho/2) | 0.0572 | 0.0575 |
 | IC information ratio rho sqrt(N-1)/(1-rho^2) | 0.4617 | 0.4647 |
 
-Decay: true time constant 5 (half-life 3.466); fitted half-life 3.147, bootstrap 95% interval 2.945 to 3.36 (the interval does not cover the truth: the estimate is about 9% short of it; a cause was not established, and this is reported, not tuned away).
+Decay: true time constant 5 (half-life 3.466); fitted half-life 3.147, bootstrap 95% interval 2.945 to 3.36 (this seed's interval does not cover the truth and the estimate is about 9% short of it; the independent verifier found the estimator unbiased over 40 worlds, mean half-life 3.464 against the truth 3.466, so seed 2026 is a low draw of about 2.6 sd, not a bias: a single seed is not evidence about the estimator).
 
 Marginal Sharpe identity: largest gap |SR2(K+1) - SR2(K) - (alpha/sigma_eps)^2| over 40 draws = 0; false positive rate of the intercept t when alpha is exactly zero: 5.3% [3.3, 8.5] (16/300).
 
@@ -195,7 +198,16 @@ Complexity frontier in a pure-noise world (tree depth):
 | 6 | 0.1189 | 0.0026 |
 | 10 | 0.1811 | -0.0019 |
 
-MMD^2 of two unit normals 1.2 apart: closed form 0.2464, mean of 30 unbiased estimates 0.2376. Size at 5% over 40 null draws: C2ST 0.0% [0.0, 8.8] (0/40), MMD 5.0% [1.4, 16.5] (2/40); with a 0.6 mean shift p = 0.0244 (C2ST), 0.0164 (MMD).
+MMD^2 of two unit normals 1.2 apart: closed form 0.2464, mean of 30 unbiased estimates 0.2376. Size at 5% over 40 null draws of IID rows: C2ST 0.0% [0.0, 8.8] (0/40), MMD 5.0% [1.4, 16.5] (2/40); with a 0.6 mean shift p = 0.0244 (C2ST), 0.0164 (MMD).
+
+Joint shift tests on PERSISTENT panels (the lab's simulated world, AR(1) features with phi = 0.9, 30 panels, 39 permutations, nominal level 5%). A row-wise permutation is anti-conservative on such panels; the lab's tests permute blocks of consecutive dates (block length 17 dates from the features' autocorrelation) and hold whole blocks out in the cross-validation. Rejection rates with Wilson intervals:
+
+| panels | permutation | C2ST | MMD |
+|---|---|---|---|
+| null | row | 53.3% [36.1, 69.8] (16/30) | 80.0% [62.7, 90.5] (24/30) |
+| null | block | 0.0% [0.0, 11.3] (0/30) | 3.3% [0.6, 16.7] (1/30) |
+| shift_0.5_sd_feature_0 | block | 86.7% [70.3, 94.7] (26/30) | 90.0% [74.4, 96.5] (27/30) |
+| shift_1.0_sd_feature_0 | block | 100.0% [88.6, 100.0] (30/30) | 100.0% [88.6, 100.0] (30/30) |
 
 Cross-market transfer with a short target history (15% of the dates):
 
@@ -239,7 +251,7 @@ Adversarial robustness of a ridge forecaster (rank IC; eps in standard deviation
 | 1.0 | 0.3511 | -0.1013 | 0.2431 |
 | 2.0 | 0.3511 | -0.1364 | 0.1621 |
 
-Hedge: regret over its bound sqrt(T ln N / 2) on 60 random sequences: largest 0.526, mean 0.352 (a bound that holds for any sequence is far from tight on random ones). Online ridge IC in the last 30% of dates after a concept shift: remember everything -0.3031, forgetting 0.97 0.2992. Utility training equals OLS/(gamma sigma^2) to 0; with a 60 bp cost and a 0.5 cap the utility-trained forecaster trades 0.0203 against 0.0205 per period for the squared-error one, net utility 0.0047 against 0.0047: NO gain in this configuration.
+Hedge: regret over its bound sqrt(T ln N / 2) on 60 random sequences: largest 0.526, mean 0.352 (a bound that holds for any sequence is far from tight on random ones). Online ridge IC in the last 30% of dates after a concept shift: remember everything -0.3031, forgetting 0.97 0.2992. Utility training equals OLS/(gamma sigma^2) to 0; with a 60 bp cost and a 0.5 cap the utility-trained forecaster trades 0.0202 against 0.0204 per period for the squared-error one, net utility 0.0046 against 0.0046: NO gain in this configuration.
 
 Leakage audits on panels whose label is PURE NOISE (share of panels with a significant IC, t > 1.96; honest nominal about 5%):
 

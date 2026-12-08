@@ -14,7 +14,7 @@ from ..mllab import shift as sh
 from ..mllab import uncertainty as un
 from .alpha_ml_common import Fld, Kind, bars, df_table, kv, line, table, text
 from .api import ApiError
-from .ml_kinds_data import DATA, SOURCE, make_panel, model_field, models_field, names_of, panel_cost, parse_groups, parse_models, r10k, result, wf_cost
+from .ml_kinds_data import DATA, SOURCE, make_panel, manifest, model_field, models_field, names_of, panel_cost, parse_groups, parse_models, r10k, result, wf_cost
 
 
 def _cum(x) -> np.ndarray:
@@ -58,6 +58,11 @@ def run_ladder(app, p):
     blocks = [df_table("Benchmark ladder: each model against the best simpler one", t[[c for c in cols if c in t.columns]], "model", "earns_complexity: the paired test (Holm over the rungs, one-sided) says it beats the best simpler model AND its own IC is positive. A model that does not earn it should not be used instead of its simpler rival."),
               line("Cumulative daily rank IC", r["preds"][models[0]].index.get_level_values(0).unique(), {m: _cum(cm.daily_ic(r["preds"][m], panel.y).reindex(r["preds"][models[0]].index.get_level_values(0).unique())) for m in models}, "date")]
     earned = [m for m in models if bool(t.loc[m, "earns_complexity"])]
+    if panel.source == "platform":                                              # the record the neural-training gate looks for (src/mllab/gate.py): a ladder on the platform's data at this horizon
+        from ..mllab import gate as bench_gate
+        from .ml_kinds_data import manifest as _mf
+
+        bench_gate.record_ladder(app.root, int(p.get("horizon", 1)), models, r["best"], earned, _mf("ladder", p, panel)["request_hash"])
     return result(blocks, panel, "ladder", p, f"Best model by IC: {r['best']}. Models that earn their complexity over the best simpler rung: {', '.join(earned) or 'none'}.",
                   notes=["The gate is what S14.27 asks for: a complex architecture needs a meaningful benchmark and must beat it."])
 
@@ -96,7 +101,7 @@ def run_cross_market(app, p):
               text("Negative transfer is a result, not an error: a model learned in one market can hurt in another.")]
     from .alpha_ml_common import Result
 
-    return Result(blocks, src, desc, f"{out['verdict']}: {out['reason']}", [], ["Disjoint source and target assets; the source model is fitted on rows whose labels had ended by the cutoff; the target is scored only afterwards."], {"manifest": {"request_hash": None, "note": "see params"}})
+    return Result(blocks, src, desc, f"{out['verdict']}: {out['reason']}", [], ["Disjoint source and target assets; the source model is fitted on rows whose labels had ended by the cutoff; the target is scored only afterwards."], {"manifest": manifest("cross_market", p, panel)})
 
 
 def run_temporal(app, p):
@@ -119,7 +124,7 @@ def run_domain_adaptation(app, p):
         from .alpha_ml_common import Result
 
         return Result(blocks, "simulated", f"SIMULATED covariate-shift regression (delta {p['delta']}, target sd {p['target_sd']}).", f"Target MSE: unadapted {r['mse_unadapted']:.4f}, importance-weighted {r['mse_importance']:.4f}, CORAL {r['mse_coral']:.4f}, oracle {r['mse_oracle']:.4f}.", [], [],
-                      {"manifest": {"request_hash": None}})
+                      {"manifest": manifest("domain_adaptation", p, None)})
     panel = make_panel(app, p)
     d = panel.dates
     di = pd.Series(np.arange(len(d)), index=d).reindex(panel.X.index.get_level_values(0)).to_numpy()
@@ -197,8 +202,8 @@ def run_calibration(app, p):
         cut = pd.Timestamp(panel.dates[int(0.5 * (len(panel.dates) + _first_test(panel)))])
         y = panel.y.copy()
         rng = np.random.default_rng(p["seed"] + 5)
-        y = y + (d >= cut) * (p["vol_shock"] - 1.0) * rng.standard_normal(len(y)) * float(panel.y.std())
-        note = f" A volatility shock (x{p['vol_shock']:g} extra noise) was added to the labels from {cut.date()} to show what it does to coverage."
+        y = y + (d >= cut) * np.sqrt(p["vol_shock"] ** 2 - 1.0) * rng.standard_normal(len(y)) * float(panel.y.std())          # independent noise of sd sqrt(x^2 - 1) sd(y): the labels' total sd becomes x times its old value
+        note = f" A volatility shock was added to the labels from {cut.date()}: independent noise sized so that their standard deviation is x{p['vol_shock']:g} what it was, to show what it does to coverage."
     else:
         y, note = panel.y, ""
     r = un.interval_report(pred, y, panel.horizon, p["level"], p["window"])
@@ -257,7 +262,7 @@ def _kinds() -> dict:
                  lambda p: 1.0 + 1.3 * r10k(p) * wf_cost(p["model"]), "Out-of-sample IC by causal state bin with HAC tests."),
             Kind("economic", "Economic loss functions and utility-aware training", ("S14.0.10", "S14.0.11"), D + [models_field("naive, ridge, gbm"), Fld("gamma", "Risk aversion", "number", 5.0, 0.5, 50.0), Fld("cost_bps", "Cost (bp per unit of position change)", "number", 10.0, 0.0, 200.0),
                  Fld("cap", "Position cap", "number", 1.0, 0.1, 10.0), Fld("train_utility", "Also train a linear model for net utility", "check", True)], run_economic, lambda p: 1.0 + 1.3 * r10k(p) * (sum(wf_cost(m.strip()) for m in names_of(p["models"])) + (3.0 if p["train_utility"] else 0.0)), "MSE, MAE, directional loss and net mean-variance utility side by side; utility training."),
-            Kind("calibration", "Uncertainty calibration", ("S14.0.12",), D + [mdl, Fld("level", "Interval level", "number", 0.9, 0.5, 0.99), Fld("window", "Conformal window (dates)", "int", 126, 40, 400), Fld("vol_shock", "Simulated: extra label noise from mid-test on (x)", "number", 2.0, 1.0, 5.0, show=("source", ["simulated"]))],
+            Kind("calibration", "Uncertainty calibration", ("S14.0.12",), D + [mdl, Fld("level", "Interval level", "number", 0.9, 0.5, 0.99), Fld("window", "Conformal window (dates)", "int", 126, 40, 400), Fld("vol_shock", "Simulated: label volatility multiplied by x from mid-test on", "number", 2.0, 1.0, 5.0, show=("source", ["simulated"]))],
                  run_calibration, lambda p: 1.5 + 1.3 * r10k(p) * wf_cost(p["model"]) + 0.002 * p["n_days"], "Coverage with Wilson intervals of static Gaussian and rolling conformal intervals; PIT."),
             Kind("ensemble", "Model disagreement and ensemble diversity", ("S14.0.13", "S14.0.14"), D + [models_field("ridge, forest, gbm")], run_ensemble, lambda p: 1.0 + 1.4 * r10k(p) * sum(wf_cost(m.strip()) for m in names_of(p["models"])), "Exact ambiguity decomposition, error correlation, disagreement versus error."),
         ],

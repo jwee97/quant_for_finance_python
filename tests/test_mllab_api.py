@@ -265,3 +265,29 @@ def test_cost_estimates_are_honest_actual_time_never_exceeds_twice_the_estimate_
         assert actual <= 2 * est + 1.0, (tab, kid, actual, est)
         checked += 1
     assert checked == 25
+
+
+def test_every_ml_lab_result_carries_a_manifest_including_the_views_without_a_panel(app):
+    for tab, body in (("transfer", {"kind": "cross_market", "similarity": 0.9, "n_days": 400}), ("transfer", {"kind": "domain_adaptation"}), ("training", {"kind": "continual"}), ("training", {"kind": "leakage", "audit": "graph", "reps": 8})):
+        m = post(app, tab, body).get("manifest") or {}
+        assert m.get("request_hash") and m.get("versions"), (body["kind"], m)
+    a, b = post(app, "transfer", {"kind": "domain_adaptation"})["manifest"], post(app, "transfer", {"kind": "domain_adaptation"})["manifest"]
+    assert a == b                                                                                         # same request, same manifest
+    assert post(app, "transfer", {"kind": "domain_adaptation", "delta": 0.5})["manifest"]["request_hash"] != a["request_hash"]
+
+
+def test_a_platform_ladder_run_is_recorded_for_the_neural_training_gate(app):
+    from src.mllab import gate
+
+    assert gate.find(app.root, 5) is None
+    post(app, "ablation", {"kind": "ladder", "source": "platform", "models": "naive, ridge", "horizon": 5})
+    rec = gate.find(app.root, 5)
+    assert rec and rec["horizon"] == 5 and "ridge" in rec["models"] and rec["source"] == "platform"
+    post(app, "ablation", {"kind": "ladder", "source": "simulated", "models": "naive, ridge", "horizon": 3, "n_assets": 20, "n_days": 300})
+    assert gate.find(app.root, 3) is None                                                                  # a ladder on simulated data is not a benchmark of the platform's data
+
+
+def test_the_calibration_vol_shock_note_says_the_label_volatility_is_multiplied(app):
+    r = post(app, "evaluation", {"kind": "calibration", "source": "simulated", "vol_shock": 3.0, "n_assets": 20, "n_days": 400})
+    text = " ".join(str(b) for b in r["blocks"]) + " " + r["reading"] + " " + " ".join(r.get("notes", []))
+    assert "standard deviation is x3" in text

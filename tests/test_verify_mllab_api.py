@@ -277,8 +277,7 @@ def test_the_cost_estimate_bounds_the_measured_time_and_every_result_carries_lab
     if payload is not None:
         payload = _safe(payload)
         assert payload["source_text"].startswith("SIMULATED") and payload["source"] == "simulated"
-        if kind.id not in ("cross_market", "domain_adaptation"):                                  # these two have no request hash: pinned by test_every_result_has_a_real_request_hash
-            assert payload.get("manifest") is not None and payload["manifest"].get("request_hash"), (kind.id, payload.get("manifest"))
+        assert payload.get("manifest") is not None and payload["manifest"].get("request_hash"), (kind.id, payload.get("manifest"))      # every ML lab result carries a manifest (cross_market and domain_adaptation included since the fix)
 
 
 def test_a_request_the_estimate_says_is_slow_runs_as_a_job_and_finishes(app):
@@ -301,8 +300,6 @@ def test_the_same_request_twice_returns_identical_numbers(app):
     assert post(app, "evaluation", {**body, "seed": 10})["blocks"] != a["blocks"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (documentation overclaim, S14.0.21): docs/alpha_ml_lab.md says 'a manifest on every lab result' (request hash, data hash, seed, library versions), but the cross-market "
-                                       "transfer, the simulated domain-adaptation and the 'Result'-built blocks of those views carry manifest {'request_hash': None}: no request hash, no data hash, no versions.")
 def test_every_result_has_a_real_request_hash(app):
     miss = []
     for body, tab in (({"kind": "cross_market", "similarity": 0.9}, "transfer"), ({"kind": "domain_adaptation"}, "transfer"), ({"kind": "leakage", "audit": "graph", "reps": 8}, "training"), ({"kind": "continual"}, "training")):

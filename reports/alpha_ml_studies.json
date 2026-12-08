@@ -29,7 +29,7 @@
     ],
     "bootstrap_share_without_halflife": 0.0
    },
-   "seconds": 1.4
+   "seconds": 1.2
   },
   "a_marginal": {
    "group": "alpha",
@@ -45,7 +45,7 @@
      "n": 300
     }
    },
-   "seconds": 1.1
+   "seconds": 1.2
   },
   "a_economics": {
    "group": "alpha",
@@ -69,7 +69,7 @@
      "relative_error": 0.0
     }
    },
-   "seconds": 0.2
+   "seconds": 0.3
   },
   "a_combination": {
    "group": "alpha",
@@ -84,7 +84,7 @@
     },
     "worlds": 5
    },
-   "seconds": 2.3
+   "seconds": 2.0
   },
   "a_bayes": {
    "group": "alpha",
@@ -105,7 +105,7 @@
     "dates": 250,
     "reps": 400
    },
-   "seconds": 1.1
+   "seconds": 0.9
   },
   "a_regime": {
    "group": "alpha",
@@ -126,7 +126,7 @@
     },
     "note": "the filter uses the world's TRUE parameters (an oracle): an upper bound on what a regime filter can add"
    },
-   "seconds": 2.5
+   "seconds": 1.6
   },
   "a_monitor": {
    "group": "alpha",
@@ -169,7 +169,7 @@
      }
     }
    },
-   "seconds": 6.7
+   "seconds": 5.6
   },
   "a_discovery": {
    "group": "alpha",
@@ -363,7 +363,7 @@
      "unadjusted_fwer_theory": 0.7226
     }
    },
-   "seconds": 20.1
+   "seconds": 18.9
   },
   "a_timing": {
    "group": "alpha",
@@ -388,7 +388,7 @@
      }
     }
    },
-   "seconds": 1.7
+   "seconds": 1.5
   },
   "a_crowding_interactions": {
    "group": "alpha",
@@ -407,7 +407,7 @@
      "n": 120
     }
    },
-   "seconds": 11.2
+   "seconds": 11.8
   },
   "m_ladder": {
    "group": "ml",
@@ -488,7 +488,7 @@
      "n": 20
     }
    },
-   "seconds": 26.8
+   "seconds": 27.7
   },
   "m_ablation_frontier": {
    "group": "ml",
@@ -533,7 +533,7 @@
      "closed_form": 0.2464,
      "mean_unbiased_estimate_30_draws": 0.2376
     },
-    "size_at_5pct_40_null_draws": {
+    "size_at_5pct_40_null_draws_iid_rows": {
      "c2st": {
       "rate": 0.0,
       "wilson95": [
@@ -551,6 +551,97 @@
       ],
       "k": 2,
       "n": 40
+     }
+    },
+    "persistent_panel_joint_tests": {
+     "phi_x": 0.9,
+     "n_panels": 30,
+     "block_length_dates": 17,
+     "null": {
+      "row": {
+       "c2st": {
+        "rate": 0.5333,
+        "wilson95": [
+         0.3614,
+         0.6977
+        ],
+        "k": 16,
+        "n": 30
+       },
+       "mmd": {
+        "rate": 0.8,
+        "wilson95": [
+         0.6269,
+         0.905
+        ],
+        "k": 24,
+        "n": 30
+       }
+      },
+      "block": {
+       "c2st": {
+        "rate": 0.0,
+        "wilson95": [
+         0.0,
+         0.1135
+        ],
+        "k": 0,
+        "n": 30
+       },
+       "mmd": {
+        "rate": 0.0333,
+        "wilson95": [
+         0.0059,
+         0.1667
+        ],
+        "k": 1,
+        "n": 30
+       }
+      }
+     },
+     "shift_0.5_sd_feature_0": {
+      "block": {
+       "c2st": {
+        "rate": 0.8667,
+        "wilson95": [
+         0.7032,
+         0.9469
+        ],
+        "k": 26,
+        "n": 30
+       },
+       "mmd": {
+        "rate": 0.9,
+        "wilson95": [
+         0.7438,
+         0.9654
+        ],
+        "k": 27,
+        "n": 30
+       }
+      }
+     },
+     "shift_1.0_sd_feature_0": {
+      "block": {
+       "c2st": {
+        "rate": 1.0,
+        "wilson95": [
+         0.8865,
+         1.0
+        ],
+        "k": 30,
+        "n": 30
+       },
+       "mmd": {
+        "rate": 1.0,
+        "wilson95": [
+         0.8865,
+         1.0
+        ],
+        "k": 30,
+        "n": 30
+       }
+      }
      }
     },
     "power_mean_shift_0.6": {
@@ -596,7 +687,7 @@
      }
     }
    },
-   "seconds": 15.0
+   "seconds": 244.8
   },
   "m_uncertainty_ensemble": {
    "group": "ml",
@@ -627,7 +718,7 @@
      }
     }
    },
-   "seconds": 0.9
+   "seconds": 1.0
   },
   "m_stability_robustness": {
    "group": "ml",
@@ -675,7 +766,7 @@
      }
     }
    },
-   "seconds": 0.8
+   "seconds": 0.7
   },
   "m_online_economics": {
    "group": "ml",
@@ -690,13 +781,13 @@
     },
     "utility_identity_max_abs_gap": 0.0,
     "utility_vs_mse_training_cost_60bp_cap_0.5": {
-     "turnover_mse": 0.0205,
-     "turnover_utility": 0.0203,
-     "net_utility_mse": 0.0047,
-     "net_utility_utility": 0.0047
+     "turnover_mse": 0.0204,
+     "turnover_utility": 0.0202,
+     "net_utility_mse": 0.0046,
+     "net_utility_utility": 0.0046
     }
    },
-   "seconds": 0.3
+   "seconds": 0.4
   },
   "m_leakage": {
    "group": "ml",
@@ -832,7 +923,7 @@
      }
     }
    },
-   "seconds": 27.0
+   "seconds": 22.9
   },
   "platform": {
    "group": "platform",
@@ -899,7 +990,7 @@
     },
     "reading": "HISTORICAL illustration on a handful of ETFs: no claim of alpha; what survives a correction here is the finding, whatever it is"
    },
-   "seconds": 8.5
+   "seconds": 6.3
   }
  }
 }

@@ -30,9 +30,6 @@ def test_the_existing_modules_the_lab_really_imports():
     assert not ({"ml.sensitivity", "ml.nested", "ml.registry", "ml.champion"} & used), used
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27): MASTER_SPEC asks to REQUIRE meaningful benchmarks before complex neural architectures. The ladder is only an analysis page: no training path "
-                                       "(src/ml/deep, the training/tune/ml_strategy APIs) consults benchmark_ladder or earns_complexity, so a neural network can be trained, registered and promoted without ever passing it. "
-                                       "docs/alpha_ml_lab.md says the ladder 'is the gate such a model must pass'; it is advisory.")
 def test_neural_training_paths_consult_the_benchmark_gate():
     hits = []
     for f in list((ROOT / "src/ml/deep").rglob("*.py")) + [ROOT / "src/webapp/training_api.py", ROOT / "src/webapp/ml_strategy_api.py", ROOT / "src/webapp/tune_api.py"]:

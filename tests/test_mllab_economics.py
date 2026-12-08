@@ -48,13 +48,13 @@ def test_economic_scores_hand_computed():
     idx = pd.MultiIndex.from_product([pd.bdate_range("2020-01-01", periods=2), ["a", "b"]], names=["date", "asset"])
     pred = pd.Series([2.0, -1.0, 1.0, 1.0], index=idx)
     y = pd.Series([1.0, -1.0, -1.0, 2.0], index=idx)
-    s = ec.economic_scores(pred, y, gamma=1.0, cost_bps=0.0, cap=100.0)
     s2 = y.var()
+    s = ec.economic_scores(pred, y, gamma=1.0, cost_bps=0.0, cap=100.0, sigma2=s2)
     w = 100 * np.tanh(pred / s2 / 100)
     assert s["mse"] == pytest.approx(np.mean((pred - y) ** 2)) and s["mae"] == pytest.approx(np.mean(np.abs(pred - y)))
     assert s["directional"] == pytest.approx(np.mean(np.abs(y) * (np.sign(pred) != np.sign(y))))          # one wrong sign (asset a, date 2): |y| = 1, averaged over 4 rows
     assert s["utility"] == pytest.approx(np.mean(w * y - 0.5 * s2 * w ** 2))
-    cost = ec.economic_scores(pred, y, gamma=1.0, cost_bps=100.0, cap=100.0)
+    cost = ec.economic_scores(pred, y, gamma=1.0, cost_bps=100.0, cap=100.0, sigma2=s2)
     dw = np.abs(np.array([w.iloc[2] - w.iloc[0], w.iloc[3] - w.iloc[1]]))
     assert s["utility"] - cost["utility"] == pytest.approx(0.01 * dw.sum() / 4)
 

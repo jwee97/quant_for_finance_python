@@ -151,7 +151,7 @@ def test_breakeven_and_capacity_use_the_closed_forms(app):
     c = post(app, "economics", {"kind": "capacity", "source": "simulated", "strength": 0.08, "n_days": 1500, "adv": 5e9, "impact_coefficient": 1.0, "linear_cost_bps": 1.0, "seed": 4})
     cf = kv(c, "Capacity (closed form")
     inp = kv(c, "Inputs")
-    g, T, kappa, lin = inp["gross alpha per year"], inp["turnover per year"], inp["kappa"], inp["linear cost"]
+    g, T, kappa, lin = inp["gross alpha per year"], inp["traded notional per year (purchases + sales)"], inp["kappa"], inp["linear cost"]
     A0 = ((g / T - lin) / kappa) ** 2
     assert abs(cf["A0"] / A0 - 1) < 1e-9 and cf["A star"] < cf["A0"]
 

@@ -33,21 +33,42 @@ def positions(pred: pd.Series, gamma: float, sigma2: float, cap: float, squash: 
     return cap * np.tanh(raw / cap) if squash == "tanh" else raw.clip(-cap, cap)
 
 
-def economic_scores(pred: pd.Series, y: pd.Series, gamma: float = 5.0, cost_bps: float = 5.0, cap: float = 1.0, horizon: int = 1) -> dict:
-    """Out-of-sample losses of one forecast set: ``mse``, ``mae``, ``directional`` (mean of ``|y|`` where the sign is wrong), and for the positions ``w = cap tanh(pred / (gamma sigma^2) / cap)`` (``sigma^2`` the
-    variance of ``y`` over the evaluated rows): ``utility`` (mean of ``w y - gamma/2 sigma^2 w^2 - cost |dw|`` per asset-date), ``gross_return``, ``turnover`` and the annualised ``sharpe`` of the equal-weight
+def pit_sigma2(y: pd.Series, horizon: int = 1, burn_in: int = 20) -> pd.Series:
+    """The variance of the labels KNOWN at each date (pooled over assets): the expanding variance of the labels of dates ``u <= t - horizon`` of the evaluated sample (the label of date ``u`` is known only
+    ``horizon`` dates later), per row; ``NaN`` for the first ``burn_in + horizon - 1`` dates, which only supply the estimate. A position sized with it never uses a label realised after the decision."""
+    d = y.index.get_level_values(0)
+    g = pd.DataFrame({"y": y.to_numpy(float), "d": d})
+    g["y2"] = g["y"] ** 2
+    per = g.groupby("d").agg(n=("y", "size"), s1=("y", "sum"), s2=("y2", "sum")).sort_index()
+    cum = per.cumsum().shift(int(horizon))                                           # known at date t: the labels of dates <= t - horizon
+    var = (cum["s2"] / cum["n"] - (cum["s1"] / cum["n"]) ** 2) * cum["n"] / (cum["n"] - 1.0)
+    var[np.arange(len(var)) < int(burn_in) + int(horizon) - 1] = np.nan
+    return pd.Series(var.reindex(d).to_numpy(), index=y.index, name="sigma2")
+
+
+def economic_scores(pred: pd.Series, y: pd.Series, gamma: float = 5.0, cost_bps: float = 5.0, cap: float = 1.0, horizon: int = 1, sigma2: float | pd.Series | None = None, burn_in: int = 20) -> dict:
+    """Out-of-sample losses of one forecast set: ``mse``, ``mae``, ``directional`` (mean of ``|y|`` where the sign is wrong), and for the positions ``w = cap tanh(pred / (gamma sigma^2) / cap)``. ``sigma2``
+    sizes the positions and must be known at the decision: pass the TRAINING-window variance (a number, or a Series aligned to ``pred`` with the variance of each row's training window); by default it is
+    the expanding variance of the labels known at each date (:func:`pit_sigma2`; the first ``burn_in`` dates only supply the estimate and are not scored), never the variance of all the evaluated labels (which
+    would let a position at date t depend on labels realised after t). ``utility`` (mean of ``w y - gamma/2 sigma^2 w^2 - cost |dw|`` per asset-date), ``gross_return``, ``turnover`` and the annualised ``sharpe`` of the equal-weight
     book of positions (periods = dates; for ``horizon`` > 1 the labels overlap and the Sharpe is indicative only)."""
     ok = pred.notna() & y.notna()
-    p, t = pred[ok], y[ok]
-    sigma2 = float(t.var())
-    w = positions(p, gamma, sigma2, cap)
+    if sigma2 is None:
+        s2_all = pit_sigma2(y[ok], horizon, burn_in).reindex(pred.index)
+    elif isinstance(sigma2, pd.Series):
+        s2_all = sigma2.reindex(pred.index)
+    else:
+        s2_all = pd.Series(float(sigma2), index=pred.index)
+    ok = ok & s2_all.notna()
+    p, t, s2 = pred[ok], y[ok], s2_all[ok]
+    w = positions(p, gamma, s2, cap)
     W = _wide(w)
     dw = W.diff().abs().fillna(0.0)
     c = cost_bps * 1e-4 * dw.stack().reindex(w.index).fillna(0.0)
-    u = w * t - 0.5 * gamma * sigma2 * w ** 2 - c
+    u = w * t - 0.5 * gamma * s2 * w ** 2 - c
     book = (w * t - c).groupby(level=0).mean()
     return {"mse": float(((p - t) ** 2).mean()), "mae": float((p - t).abs().mean()), "directional": float((t.abs() * (np.sign(p) != np.sign(t))).mean()), "utility": float(u.mean()), "gross_return": float((w * t).mean()),
-            "turnover": float(dw.stack().mean()), "sharpe": float(book.mean() / book.std(ddof=1) * np.sqrt(252)) if book.std(ddof=1) > 0 else float("nan"), "n": int(ok.sum()), "sigma2": sigma2}
+            "turnover": float(dw.stack().mean()), "sharpe": float(book.mean() / book.std(ddof=1) * np.sqrt(252)) if book.std(ddof=1) > 0 else float("nan"), "n": int(ok.sum()), "sigma2": float(s2.iloc[0]) if len(s2) else float("nan"), "sigma2_last": float(s2.iloc[-1]) if len(s2) else float("nan")}
 
 
 def _objective(beta, X, y, W_shape, gamma, sigma2, cost, cap, smooth=1e-4):
@@ -86,6 +107,7 @@ def utility_comparison(panel: cm.Panel, gamma: float = 5.0, cost_bps: float = 20
     Xv, yv = panel.X.to_numpy(float), panel.y.to_numpy(float)
     n_assets = len(panel.assets)
     pm, pu = np.full(len(yv), np.nan), np.full(len(yv), np.nan)
+    s2row = np.full(len(yv), np.nan)                                                         # the TRAINING-window variance that sized each test row's position
     c = cost_bps * 1e-4
     for sp in splits:
         tr = np.isin(pos, sp.train) & np.isfinite(yv)
@@ -97,12 +119,13 @@ def utility_comparison(panel: cm.Panel, gamma: float = 5.0, cost_bps: float = 20
         if tr.sum() % n_assets or nd < 30:
             continue
         ols = np.linalg.lstsq(Z[tr], yv[tr], rcond=None)[0]
+        s2row[te] = s2
         pm[te] = Z[te] @ ols
         u = train_utility(Z[tr], yv[tr], gamma, s2, c, cap, (nd, n_assets), ols / (gamma * s2))
         pu[te] = (Z[te] @ u["beta"]) * (gamma * s2)                                          # so that positions() recovers the trained position exactly
     idx = panel.X.index
-    pm, pu = pd.Series(pm, index=idx), pd.Series(pu, index=idx)
-    return {"mse_trained": economic_scores(pm, panel.y, gamma, cost_bps, cap, panel.horizon), "utility_trained": economic_scores(pu, panel.y, gamma, cost_bps, cap, panel.horizon),
+    pm, pu, s2row = pd.Series(pm, index=idx), pd.Series(pu, index=idx), pd.Series(s2row, index=idx)
+    return {"mse_trained": economic_scores(pm, panel.y, gamma, cost_bps, cap, panel.horizon, s2row), "utility_trained": economic_scores(pu, panel.y, gamma, cost_bps, cap, panel.horizon, s2row),
             "ic_mse": cm.score(pm, panel.y, panel.horizon)["ic"], "ic_utility": cm.score(pu, panel.y, panel.horizon)["ic"]}
 
 
