@@ -90,7 +90,7 @@ FILES.update({"alpha_ml.js": JS})
 
 # slot:fundamentals
 
-# slot:portfolio
+FILES.update({"portfolio_engine.js": JS})
 
 MAX_BODY = 200_000
 MAX_QUERY_FIELDS = 40

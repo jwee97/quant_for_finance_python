@@ -1,0 +1,286 @@
+"""Shared plumbing of the portfolio-engine endpoints (MASTER_SPEC section 18): the data sources, the constraint fields every allocation request takes, the strict text parsers and the result blocks.
+
+Sources: ``simulated`` (a seeded factor-model world with a KNOWN mean and covariance: it shows whether a method recovers what was put in and how large the estimation loss is; it says nothing about a
+market), ``platform`` (the bundled daily prices of the 15 ETFs, HISTORICAL, restricted to the train and validation segments of the default plan: the protected test and forward segments are never read; every
+out-of-sample figure on it is a look at development data, not a holdout) and ``user_file`` (numbers typed into the request).
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+from ..portfolio import cov_compare as cc
+from ..portfolio import cov_registry as creg
+from ..portfolio.engine import analytics as an
+from ..portfolio.engine import core
+from ..portfolio.engine import methods as M
+from .alpha_ml_common import Fld, bars, df_table, kv, platform_prices, split_names, table, text
+from .api import ApiError
+
+MAX_ASSETS = 30
+MAX_ROWS = 3000
+COV_CHOICES = ["lw_constant_correlation", "sample", "ewma", "lw_identity", "nonlinear_shrinkage", "rmt_clipping", "factor_informed", "bayes_niw"]
+SOURCE_OPTIONS = ["simulated", "platform", "user_file"]
+NAME_RE = re.compile(r"[A-Za-z0-9_.\-]{1,16}\Z")
+
+
+@dataclass
+class Ctx:
+    source: str
+    returns: pd.DataFrame
+    description: str
+    truth: dict | None = None                        # simulated: {"mu_daily", "cov_daily"}
+    adv: pd.Series | None = None                     # average daily dollar volume per asset (platform) or an assumption (simulated)
+    adv_note: str = ""
+    groups: dict = field(default_factory=dict)
+    info: dict = field(default_factory=dict)
+
+
+# ------------------------------------------------------------------------------------------------------------------ fields
+SOURCE = Fld("source", "Data", "select", "simulated", options=SOURCE_OPTIONS,
+             help="simulated: a seeded world with a known mean and covariance; platform: the bundled daily ETF prices (train and validation segments only); user_file: returns you type below")
+DATA = [
+    SOURCE,
+    Fld("n_obs", "Days (window)", "int", 750, 120, MAX_ROWS, help="simulated: days generated; platform: the most recent days of the train and validation segments"),
+    Fld("n_assets", "Assets (simulated)", "int", 10, 3, MAX_ASSETS, show=("source", ["simulated"])),
+    Fld("n_factors", "Factors (simulated)", "int", 3, 1, 6, show=("source", ["simulated"])),
+    Fld("tails", "Tails (simulated)", "select", "gaussian", options=["gaussian", "student"], show=("source", ["simulated"])),
+    Fld("mean_daily", "Mean daily return (simulated)", "number", 0.0003, -0.002, 0.005, show=("source", ["simulated"])),
+    Fld("mean_dispersion", "Spread of the means across assets (simulated, daily sd)", "number", 0.0003, 0.0, 0.002, show=("source", ["simulated"])),
+    Fld("seed", "Seed", "int", 0, 0, 10 ** 6),
+    Fld("tickers", "Tickers (platform; blank = SPY, EFA, EEM, IEF, TLT, GLD, DBC, VNQ)", "text", "", hi=200, show=("source", ["platform"])),
+    Fld("returns_text", "Returns (user_file): rows separated by ';', numbers by ','", "text", "", hi=80000, show=("source", ["user_file"]), help="simple daily returns, oldest first; at least 120 rows and 3 columns"),
+    Fld("columns_text", "Column names (user_file)", "text", "", hi=200, show=("source", ["user_file"])),
+]
+ESTIMATION = [
+    Fld("horizon", "Holding horizon (days)", "int", 21, 1, 63, help="the moments are the daily moments times this; costs are charged once per rebalance"),
+    Fld("cov_method", "Covariance estimator", "select", "lw_constant_correlation", options=COV_CHOICES),
+    Fld("mu_method", "Expected returns", "select", "zero", options=["zero", "sample", "bayes_stein"], help="zero: no expected-return view (the historical mean of a few years is a very noisy forecast)"),
+    Fld("risk_aversion", "Risk aversion lambda", "number", 5.0, 0.01, 200.0),
+]
+CONSTRAINTS = [
+    Fld("min_weight", "Minimum weight per asset", "number", 0.0, -1.0, 1.0),
+    Fld("max_weight", "Maximum weight per asset", "number", 0.3, 0.01, 1.0),
+    Fld("gross_max", "Gross leverage limit (sum |w|)", "number", 1.0, 0.1, 5.0),
+    Fld("net_mode", "Net exposure", "select", "equal", options=["equal", "free"], help="equal: sum of weights = the target; free: no net constraint"),
+    Fld("net_target", "Net exposure target", "number", 1.0, -1.0, 3.0, show=("net_mode", ["equal"])),
+    Fld("use_turnover", "Cap the turnover (one-way sum |trade|)", "check", False),
+    Fld("max_turnover", "Turnover cap", "number", 0.5, 0.0, 4.0, show=("use_turnover", [True])),
+    Fld("cost_bps", "Trading cost (bp per unit traded)", "number", 5.0, 0.0, 200.0),
+    Fld("start_book", "Book held now", "select", "cash", options=["cash", "equal"], help="cash: nothing held (the first build pays the whole cost); equal: 1/N held"),
+]
+SIM_GRID_NOTE = "SIMULATED: a seeded factor-model world with a known mean and covariance; not a market."
+
+
+def parse_returns(returns_text: str, columns_text: str) -> pd.DataFrame:
+    rows = [r for r in returns_text.strip().split(";") if r.strip()]
+    if len(rows) < 120 or len(rows) > MAX_ROWS:
+        raise ApiError(f"user_file returns need between 120 and {MAX_ROWS} rows separated by ';'")
+    try:
+        x = np.array([[float(v) for v in r.split(",")] for r in rows], dtype=float)
+    except ValueError:
+        raise ApiError("user_file returns must be numbers separated by ',' within a row") from None
+    if x.ndim != 2 or not np.isfinite(x).all():
+        raise ApiError("user_file returns must be a rectangular table of finite numbers (a row with a missing or infinite value is refused: dropping it is a choice the engine cannot make for you)")
+    if not 3 <= x.shape[1] <= MAX_ASSETS:
+        raise ApiError(f"user_file returns need between 3 and {MAX_ASSETS} columns")
+    if (np.abs(x) > 1.0).any():
+        raise ApiError("user_file returns are simple returns; a value beyond +-100% is refused (are they percentages?)")
+    names = split_names(columns_text, MAX_ASSETS) if columns_text.strip() else [f"X{i + 1}" for i in range(x.shape[1])]
+    if len(names) != x.shape[1] or len(set(names)) != len(names) or not all(NAME_RE.match(n) for n in names):
+        raise ApiError("column names must be unique, one per column, of letters, digits, '_', '.', '-'")
+    return pd.DataFrame(x, columns=names, index=pd.RangeIndex(len(x)))
+
+
+def load(app, p: dict, min_assets: int = 3) -> Ctx:
+    """Build the data context of a request; caps are checked before anything is allocated."""
+    src = p.get("source", "simulated")
+    h = int(p.get("horizon", 21))
+    if src == "simulated":
+        n, T, k = int(p["n_assets"]), int(p["n_obs"]), int(p["n_factors"])
+        if n * T > 60_000:
+            raise ApiError(f"n_assets x n_obs = {n * T} exceeds 60000")
+        rng = np.random.default_rng(10_000 + int(p["seed"]))
+        mu_vec = p["mean_daily"] + p["mean_dispersion"] * rng.standard_normal(n)
+        sim = cc.simulate_factor_returns(T, n, k, int(p["seed"]), p["tails"], 5.0, 1.0, mean=mu_vec)
+        names = [f"S{i + 1}" for i in range(n)]
+        R = pd.DataFrame(sim["returns"], columns=names, index=pd.bdate_range("2015-01-01", periods=T))
+        adv_rng = np.random.default_rng(20_000 + int(p["seed"]))
+        adv = pd.Series(np.exp(adv_rng.normal(np.log(2e7), 0.8, n)), index=names)
+        return Ctx("simulated", R, f"{SIM_GRID_NOTE} {T} days of {n} assets, {k} factors, {p['tails']} tails, seed {p['seed']}.", {"mu_daily": pd.Series(mu_vec, index=names), "cov_daily": pd.DataFrame(sim["true_cov"], index=names,
+                   columns=names)}, adv, "ASSUMED average daily dollar volumes (lognormal around $20m, seeded): the simulated world has no volume", {}, {"n_assets": n, "n_obs": T})
+    if src == "platform":
+        px, info = platform_prices(app, min_assets=min_assets, min_days=300)
+        default = [t for t in ["SPY", "EFA", "EEM", "IEF", "TLT", "GLD", "DBC", "VNQ"] if t in px.columns] or list(px.columns[:8])
+        tick = split_names(p.get("tickers", ""), MAX_ASSETS) if p.get("tickers", "").strip() else default
+        tick = [t.upper() for t in tick]
+        missing = [t for t in tick if t not in px.columns]
+        if missing:
+            raise ApiError(f"no bundled price series for {missing}; the platform holds {sorted(px.columns)}")
+        if len(set(tick)) != len(tick) or len(tick) < min_assets:
+            raise ApiError(f"choose {min_assets} to {MAX_ASSETS} distinct tickers")
+        R = px[tick].pct_change().dropna(how="any").iloc[-int(p["n_obs"]):]
+        if len(R) < 120:
+            raise ApiError("fewer than 120 usable days")
+        adv, note, groups = None, "", {}
+        try:
+            bundle = app.builder.default_bundle()
+            if bundle.volume is not None:
+                dv = (bundle.volume[tick] * bundle.prices[tick]).reindex(R.index).iloc[-63:].mean()
+                adv, note = dv, "average dollar volume of the last 63 days of the window (bundled volume x price)"
+            groups = {t: str(bundle.asset_class.get(t, "other")) for t in tick}
+        except Exception:                                                                 # noqa: BLE001 - volume and classes are optional context
+            pass
+        return Ctx("platform", R, f"HISTORICAL: {len(tick)} bundled ETFs, {R.index[0].date()} to {R.index[-1].date()} ({len(R)} days; train and validation segments of the default plan, the protected test segment starting "
+                   f"{info['protected_segments_start']} is not read).", None, adv, note, groups, info)
+    if src == "user_file":
+        R = parse_returns(p.get("returns_text", ""), p.get("columns_text", ""))
+        return Ctx("user_file", R, f"Your {R.shape[0]} x {R.shape[1]} returns table.", None, None, "", {}, {})
+    raise ApiError("source must be simulated, platform or user_file")
+
+
+def make_inputs(ctx: Ctx, p: dict, mu_given: pd.Series | None = None) -> M.Inputs:
+    n = len(ctx.returns.columns)
+    w0 = pd.Series(1.0 / n if p.get("start_book") == "equal" else 0.0, index=ctx.returns.columns)
+    try:
+        return M.estimate_inputs(ctx.returns, int(p["horizon"]), p["cov_method"], p["mu_method"] if mu_given is None else "given", mu_given=mu_given, w0=w0)
+    except ValueError as error:
+        raise ApiError(str(error)) from None
+
+
+def _parse_pairs(text_: str, assets: list, what: str) -> list[tuple[str, float]]:
+    out = []
+    for part in [x for x in re.split(r"[;,]", text_) if x.strip()]:
+        if ":" not in part:
+            raise ApiError(f"{what}: write NAME:value pairs separated by ',' (got {part.strip()!r})")
+        name, val = part.rsplit(":", 1)
+        out.append((name.strip(), val.strip()))
+    return out
+
+
+def parse_views(text_: str, assets: list) -> list | None:
+    """``"SPY-TLT:0.01, GLD:0.02"``: ``A-B:q`` is 'A outperforms B by q over the horizon', ``A:q`` is an absolute view."""
+    if not text_.strip():
+        return None
+    views = []
+    for name, val in _parse_pairs(text_, assets, "views"):
+        try:
+            q = float(val)
+        except ValueError:
+            raise ApiError(f"view {name!r}: {val!r} is not a number") from None
+        if not math.isfinite(q) or abs(q) > 1.0:
+            raise ApiError("a view is a return over the horizon between -1 and 1")
+        legs = name.split("-")
+        if len(legs) > 2 or any(l.strip() not in assets for l in legs):
+            raise ApiError(f"view {name!r} names an asset that is not in the universe {assets}")
+        w = {legs[0].strip(): 1.0}
+        if len(legs) == 2:
+            w[legs[1].strip()] = -1.0
+        views.append({"weights": w, "q": q})
+    return views
+
+
+def parse_budget(text_: str, assets: list) -> dict | None:
+    if not text_.strip():
+        return None
+    out = {}
+    for name, val in _parse_pairs(text_, assets, "risk budget"):
+        if name not in assets:
+            raise ApiError(f"risk budget names {name!r}, which is not in the universe {assets}")
+        try:
+            v = float(val)
+        except ValueError:
+            raise ApiError(f"risk budget {name!r}: {val!r} is not a number") from None
+        if not math.isfinite(v) or v < 0:
+            raise ApiError("risk budgets are non-negative numbers")
+        out[name] = v
+    if sum(out.values()) <= 0:
+        raise ApiError("risk budgets sum to zero")
+    return out
+
+
+def make_constraints(ctx: Ctx, inp: M.Inputs, p: dict) -> core.EngineConstraints:
+    c = core.EngineConstraints(min_weight=float(p["min_weight"]), max_weight=float(p["max_weight"]), gross_leverage=float(p["gross_max"]),
+                               net_exposure=float(p["net_target"]) if p["net_mode"] == "equal" else None, max_turnover=float(p["max_turnover"]) if p.get("use_turnover") else None,
+                               long_only=float(p["min_weight"]) >= 0.0)
+    if c.min_weight > c.max_weight:
+        raise ApiError("the minimum weight exceeds the maximum weight")
+    return c
+
+
+def estimated_seconds_inputs(n_assets: int, n_obs: int, cov_method: str) -> float:
+    return 0.05 + 0.002 * n_assets + n_obs * n_assets * 2e-7 + (0.6 if cov_method in ("bayes_niw", "factor_informed", "nonlinear_shrinkage") else 0.0)
+
+
+# ------------------------------------------------------------------------------------------------------------------ result blocks
+def _cell(v):
+    return None if v is None else (float(v) if isinstance(v, (int, float, np.floating, np.integer)) and not isinstance(v, bool) and math.isfinite(float(v)) else v)
+
+
+def weights_block(res: dict, inp: M.Inputs, ctx: Ctx, title: str = "Weights") -> list:
+    """Weights, risk shares and expected-return contributions, and the bar chart of the weights."""
+    w = res["weights"]
+    mc = an.marginal_contributions(w, inp.mu, inp.cov, risk_aversion=0.0)
+    df = pd.DataFrame({"weight": w, "risk share": mc["risk_share"], "MCR (per unit)": mc["mcr"], "return contribution": mc["return_contribution"]})
+    return [bars(title, list(w.index), w.to_numpy(), "weights as fractions of capital; negative = short"), df_table(title + ": detail", df, "asset", "risk share = contribution to portfolio volatility / volatility (they sum to 100%)")]
+
+
+def book_blocks(res: dict, inp: M.Inputs, ctx: Ctx, params: dict) -> tuple[list, list]:
+    """The blocks every allocation reply carries: status, weights, book summary, certificate, shadow prices, constraint check, method details. Returns ``(blocks, warnings)``."""
+    blocks, warns = [], []
+    if res["weights"] is None:
+        why = res.get("reason") or res["status"]
+        blocks.append(text(f"No book: {res['status']}. {why}", "warn"))
+        inf = res.get("infeasibility") or (res.get("details") or {}).get("infeasibility")
+        if inf and inf.get("computed"):
+            blocks.append(kv("Diagnosis of the infeasible constraints", {"total violation to repair": inf["total_violation"], **{f"family {k}": v for k, v in inf["by_family"].items()}}, inf.get("note")))
+            if inf.get("rows"):
+                blocks.append(table("Constraints that cannot be met together", ["family", "constraint", "violation"], [[r["family"], r["constraint"], r["violation"]] for r in inf["rows"]]))
+        return blocks, [f"{res['status']}: {why}"]
+    blocks += weights_block(res, inp, ctx)
+    comp = res.get("components", {})
+    blocks.append(kv("Book summary (per holding horizon, fractions of capital)", {k: comp.get(k) for k in ("expected_return", "volatility", "variance_penalty", "trading_cost", "impact_cost", "borrow_cost", "utility", "gross", "net", "turnover")}))
+    if ctx.truth is not None:
+        h = inp.horizon
+        mu_t, cov_t = ctx.truth["mu_daily"] * h, ctx.truth["cov_daily"] * h
+        w = res["weights"]
+        ra = float(params.get("risk_aversion", 5.0))
+        tu = core.utility_parts(w.to_numpy(), core.Objective(cov=cov_t, mu=mu_t, risk_aversion=ra, w0=inp.w0, linear_cost=float(params.get("cost_bps", 0.0)) * 1e-4), inp.w0.reindex(w.index).to_numpy(), list(w.index))
+        orc = core.solve(core.Objective(cov=cov_t, mu=mu_t, risk_aversion=ra, w0=inp.w0, linear_cost=float(params.get("cost_bps", 0.0)) * 1e-4), make_constraints(ctx, inp, params))
+        d = {"true_expected_return": tu["expected_return"], "true_volatility": tu["volatility"], "true_utility": tu["utility"]}
+        if orc.status == "optimal":
+            d.update(oracle_utility=orc.utility, estimation_loss=orc.utility - tu["utility"], oracle_l1_distance=float(0.5 * (orc.weights - w).abs().sum()))
+        blocks.append(kv("Against the TRUTH of the simulated world", d, "the oracle is the mean-variance optimum under the true mean and covariance with the same constraints, risk aversion and costs; for methods whose objective is not mean-variance (hierarchical, CVaR, drawdown, distributional) the loss is relative to that benchmark and is not their own optimality gap"))
+    cert = res.get("kkt")
+    if cert:
+        blocks.append(kv("Optimality certificate (KKT conditions recomputed from the returned point)", {**cert, **{f"solver {k}": v for k, v in (res.get("solver") or {}).items() if k in ("method", "iterations", "seconds", "n_variables", "n_rows")}},
+                         "stationarity, primal feasibility and complementarity are scaled by the problem's own scale"))
+    if res.get("binding"):
+        blocks.append(table("Binding constraints and shadow prices", ["family", "constraint", "side", "shadow price"], [[b["family"], b["constraint"], b["side"], b["multiplier"]] for b in res["binding"]],
+                            "shadow price = derivative of the optimal utility with respect to that limit (non-unique when several active constraints are linearly dependent)"))
+    cc_ = res.get("constraint_check")
+    if cc_:
+        blocks.append(kv("Constraint satisfaction of the returned book (largest violation by family)", {**cc_["by_family"], "feasible": cc_["feasible"]}))
+        if not cc_["feasible"]:
+            warns.append("this method's book breaches the limits: " + "; ".join(f"{b['constraint']} by {b['violation']:.3g}" for b in cc_["breaches"][:3]) + " (reported, not repaired)")
+    for k, v in (res.get("details") or {}).items():
+        if isinstance(v, pd.Series):
+            blocks.append(table(k.replace("_", " "), ["asset", "value"], [[a, _cell(x)] for a, x in v.items()]))
+    flat = {k: v for k, v in (res.get("details") or {}).items() if not isinstance(v, (pd.Series, pd.DataFrame, np.ndarray, list)) or (isinstance(v, list) and len(v) <= 6)}
+    flat = {k: v for k, v in flat.items() if not isinstance(v, dict) or len(v) <= 30}
+    if flat:
+        blocks.append(kv("Method details", flat))
+    return blocks, warns
+
+
+def reading(res: dict, name: str) -> str:
+    if res["weights"] is None:
+        return f"{name}: {res['status']}."
+    c = res["components"]
+    return (f"{name}: expected return {c['expected_return']:.4%}, volatility {c['volatility']:.4%} per horizon; gross {c['gross']:.2f}, net {c['net']:.2f}; "
+            f"{'certified optimal (KKT)' if (res.get('kkt') or {}).get('ok') else 'a heuristic or scenario book (no QP certificate)'}.")
