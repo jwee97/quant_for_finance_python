@@ -3,10 +3,11 @@
 :func:`compare_signals` puts a family of signals side by side on ONE sample and ONE set of assumptions, with every column coming from a module that is tested on its own:
 
 * signal quality (:mod:`signal_eval`, :mod:`ic`): mean rank IC, HAC t, annualised IC information ratio, sign stability, decay half-life;
-* economics (:mod:`economics`): one-way turnover per year, gross annual return of the dollar-neutral book, break-even cost, net Sharpe ratio at the assumed cost;
+* economics (:mod:`economics`): one-way turnover per year and the traded notional per year (purchases plus sales, twice as much: the quantity a proportional cost is charged on), gross annual return of the
+  dollar-neutral book, break-even cost per unit traded, net Sharpe ratio at the assumed cost;
 * redundancy (:mod:`orthogonal`): cluster, variance inflation factor, and the marginal squared-Sharpe contribution to the best combination of all the books;
 * statistical evidence (:mod:`discover`, :mod:`monitor`): Holm-adjusted p-value for the whole family, the anytime-valid e-value and e-BH decision, the deterioration monitor's state;
-* portfolio construction (:mod:`breadth`): each signal's cross-section turned into an alpha forecast on the last date (``alpha = IC x vol x z``, the basic forecasting formula), then the information ratio
+* portfolio construction (:mod:`breadth`; NOTE the section-18 portfolio engine is not built, so this is the module's own forecast-to-long-only-QP step, not that engine): each signal's cross-section turned into an alpha forecast on the last date (``alpha = IC x vol x z``, the basic forecasting formula), then the information ratio
   of the unconstrained best portfolio and of the long-only one for the sample covariance, and the transfer coefficient: how much of the alpha survives the constraint;
 * the equal-weight and walk-forward-optimal combinations as extra rows (:mod:`combine`).
 
@@ -72,10 +73,10 @@ def compare_signals(signals: dict[str, pd.DataFrame], returns: pd.DataFrame, hor
             be_bps, net_sr = be["breakeven_bps"], None
             net = both["g"] - assumed_cost_bps * 1e-4 * both["tau"]
             net_sr = float(net.mean() / net.std(ddof=1) * np.sqrt(periods_per_year)) if net.std(ddof=1) > 0 else float("nan")
-            to_year = be["turnover_per_year"]
+            to_year, traded_year = 0.5 * be["traded_per_year"], be["traded_per_year"]            # one-way turnover (the policy's unit) and the traded notional the cost is charged on
             gross_ann = be["gross_ann_return"]
         except ValueError:
-            be_bps = net_sr = to_year = gross_ann = float("nan")
+            be_bps = net_sr = to_year = traded_year = gross_ann = float("nan")
         # monitor
         mon_state = None
         if len(ic) >= monitor_burn_in + 60:
@@ -98,7 +99,7 @@ def compare_signals(signals: dict[str, pd.DataFrame], returns: pd.DataFrame, hor
                 except Exception:
                     pass
         tr = disc["table"].loc[k]
-        rows[k] = {"kind": "signal", "mean_ic": sm["mean"], "t_hac": sm["t"], "ic_ir_annual": sm["ir_annual"], "ic_stability": sm["stability"], "half_life": fit["half_life"], "turnover_per_year": to_year,
+        rows[k] = {"kind": "signal", "mean_ic": sm["mean"], "t_hac": sm["t"], "ic_ir_annual": sm["ir_annual"], "ic_stability": sm["stability"], "half_life": fit["half_life"], "turnover_per_year": to_year, "traded_per_year": traded_year,
                    "gross_ann_return": gross_ann, "breakeven_bps": be_bps, "net_sharpe_at_cost": net_sr, "cluster": cl.get(k), "vif": float(red["vif"][k]) if red is not None else float("nan"),
                    "marginal_sr2": float(loo.loc[k, "marginal_sr2"]) if loo is not None else float("nan"), "standalone_sr2": float(loo.loc[k, "standalone_sr2"]) if loo is not None else float("nan"),
                    "p_holm": float(tr["p_holm"]), "e_value": float(tr["e_value"]), "ebh_reject": bool(tr["rejected_ebh"]), "monitor": mon_state, "ir_unconstrained": ir_u, "ir_long_only": ir_lo, "transfer_coefficient": tc}
@@ -113,4 +114,4 @@ def compare_signals(signals: dict[str, pd.DataFrame], returns: pd.DataFrame, hor
     tab = pd.DataFrame(rows).T
     return {"table": tab, "n_signals": len(names), "horizon": int(horizon), "assumed_cost_bps": float(assumed_cost_bps), "family": {"effective_tests": disc["effective_tests"], "counts": disc["counts"]},
             "clusters": red["clusters"] if red else [], "sum_marginal_sr2": float(loo["marginal_sr2"].sum()) if loo is not None else None, "sr2_all": loo.attrs.get("sr2_all") if loo is not None else None,
-            "note": "descriptive on one sample; family-wise columns (p_holm, e_value, ebh_reject) say how much of the best-looking columns to believe"}
+            "note": "descriptive on one sample; family-wise columns (p_holm, e_value, ebh_reject) say how much of the best-looking columns to believe; the portfolio columns are this module's own forecast-to-long-only-QP step (the section-18 portfolio engine is not built)"}

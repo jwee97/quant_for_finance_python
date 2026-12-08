@@ -127,7 +127,14 @@ def max_sharpe_sq(R) -> float:
     X = X.reshape(len(X), -1)
     mu = X.mean(axis=0)
     S = np.atleast_2d(np.cov(X, rowvar=False, ddof=1))
-    return float(mu @ np.linalg.solve(S, mu))
+    if S.shape[0] == 1:
+        return float(mu[0] ** 2 / S[0, 0]) if S[0, 0] > 0 else float("nan")
+    lam, V = np.linalg.eigh(S)                                           # eigen-solve on the span: a duplicated or collinear stream adds nothing and must not raise (a bare LinAlgError)
+    keep = lam > 1e-12 * max(lam.max(), 0.0)
+    if not keep.any():
+        return float("nan")
+    z = V[:, keep].T @ mu
+    return float((z ** 2 / lam[keep]).sum())
 
 
 def marginal_sharpe(existing: pd.DataFrame, new: pd.Series, hac_lags: int = 0) -> dict:
@@ -146,9 +153,16 @@ def marginal_sharpe(existing: pd.DataFrame, new: pd.Series, hac_lags: int = 0) -
     e = y - A @ beta
     sig2 = float(e @ e / (T - 1))
     alpha = float(beta[0])
+    ss_tot = float(((y - y.mean()) ** 2).sum())
+    if ss_tot <= 0 or float(e @ e) <= 1e-12 * ss_tot:
+        # the new stream is numerically an exact combination of the existing ones (and a constant): the residual is rounding noise, so alpha / sigma_eps is noise over noise
+        sr2e = max_sharpe_sq(both[list(existing.columns)])
+        return {"alpha_per_period": 0.0, "sigma_eps": float(np.sqrt(max(sig2, 0.0))), "gain_sr2": 0.0, "t": float("nan"), "p": float("nan"), "collinear": True,
+                "note": "no marginal contribution: collinear (the new stream is, to rounding error, a combination of the existing streams and an intercept)", "standalone_sr2": float(y.mean() ** 2 / y.var(ddof=1)) if y.var(ddof=1) > 0 else float("nan"),
+                "mean_explained_by_existing": 1.0, "betas": dict(zip(existing.columns, map(float, beta[1:]))), "sr2_existing": sr2e, "sr2_with_new": sr2e, "n": int(T)}
     gain = alpha ** 2 / sig2
     k = A.shape[1]
-    XtXi = np.linalg.inv(A.T @ A)
+    XtXi = np.linalg.pinv(A.T @ A, hermitian=True)                      # pinv: duplicated existing books (rank-deficient design) must not raise; the intercept is estimable either way
     if hac_lags > 0:
         u = A * e[:, None]
         S = u.T @ u
@@ -162,7 +176,7 @@ def marginal_sharpe(existing: pd.DataFrame, new: pd.Series, hac_lags: int = 0) -
     sr2_new = float(y.mean() ** 2 / y.var(ddof=1))
     return {"alpha_per_period": alpha, "sigma_eps": float(np.sqrt(sig2)), "gain_sr2": float(gain), "t": float(t), "p": float(2 * stats.t.sf(abs(t), T - k)), "standalone_sr2": sr2_new,
             "mean_explained_by_existing": float((X.mean(axis=0) @ beta[1:]) / y.mean()) if y.mean() != 0 else float("nan"), "betas": dict(zip(existing.columns, map(float, beta[1:]))), "sr2_existing": max_sharpe_sq(both[list(existing.columns)]),
-            "sr2_with_new": max_sharpe_sq(both), "n": int(T)}
+            "sr2_with_new": max_sharpe_sq(both), "n": int(T), "collinear": False}
 
 
 def leave_one_out(R: pd.DataFrame) -> pd.DataFrame:
@@ -219,7 +233,7 @@ def mean_signal_correlation(signals: dict[str, pd.DataFrame], method: str = "spe
 
 def redundancy_report(signals: dict[str, pd.DataFrame], threshold: float = 0.7, method: str = "spearman") -> dict:
     """Which signals say the same thing. ``corr``: mean cross-sectional correlation; ``vif``: the diagonal of the inverse correlation matrix (``1/(1-R_k^2)``, R_k the multiple correlation of signal k with the
-    rest); ``clusters``: average-linkage clusters of the distance ``1 - |corr|`` cut at ``1 - threshold``; ``effective_number``: ``K^2 / sum_ij corr_ij`` (equal-weight diversification) and the
+    rest); ``clusters``: average-linkage clusters of the distance ``1 - |corr|`` cut at ``1 - threshold``; ``effective_number``: ``K^2 / sum_ij |corr_ij|`` (equal-weight diversification of signals whose sign is arbitrary: a signal and its negative are the same information, so absolute correlations, which also makes the number agree with the clusters; it never exceeds K) and the
     participation ratio of the eigenvalues; ``redundant``: signals that are not the first of a cluster of more than one."""
     C = mean_signal_correlation(signals, method)
     names = list(C.index)
@@ -238,5 +252,5 @@ def redundancy_report(signals: dict[str, pd.DataFrame], threshold: float = 0.7, 
         clusters.setdefault(int(c), []).append(n)
     ev = np.clip(np.linalg.eigvalsh(A), 0, None)
     redundant = [n for g in clusters.values() for n in g[1:]]
-    return {"corr": C, "vif": pd.Series(vif, index=names), "clusters": list(clusters.values()), "effective_number": float(K ** 2 / A.sum()) if A.sum() > 0 else float("nan"),
+    return {"corr": C, "vif": pd.Series(vif, index=names), "clusters": list(clusters.values()), "effective_number": float(K ** 2 / np.abs(A).sum()) if np.abs(A).sum() > 0 else float("nan"),
             "participation_ratio": float(ev.sum() ** 2 / (ev ** 2).sum()), "redundant": redundant, "threshold": float(threshold), "n_signals": int(K)}

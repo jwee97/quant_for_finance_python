@@ -340,7 +340,7 @@ def run_turnover(app, p) -> Result:
     ctx = make_ctx(app, p)
     name, sig = ctx.pick(p["signal"])
     r = ec.turnover_report(sig, ctx.returns, p["lag"], p["scheme"])
-    blocks = [kv("Turnover of the dollar-neutral, gross-1 book", {"one_way_turnover_per_period": r["turnover_per_period"], "per_year": r["turnover_per_year"], "rank_autocorrelation": {f"lag {k}": v for k, v in r["rank_autocorrelation"].items()},
+    blocks = [kv("Turnover of the dollar-neutral, gross-1 book", {"one_way_turnover_per_period": r["turnover_per_period"], "per_year": r["turnover_per_year"], "traded_notional_per_year (purchases + sales, twice the one-way)": r["traded_per_year"], "implied_ar1_coefficient": r["implied_ar1_coefficient"], "rank_autocorrelation": {f"lag {k}": v for k, v in r["rank_autocorrelation"].items()},
                                                                   "position_half_life_periods": r["position_half_life"], "ar1_implied_turnover_sqrt((1-rho)/2)": r["ar1_implied_turnover"]},
                  "For a standardised AR(1) signal the one-way turnover of the gross-1 book is sqrt((1 - phi) / 2) per period (checked by simulation in the tests)."),
               line("Turnover per period (63-day mean)", r["series"].index, {"turnover": r["series"].rolling(63, min_periods=20).mean().to_numpy()}, "date"),
@@ -353,9 +353,9 @@ def run_breakeven(app, p) -> Result:
     name, sig = ctx.pick(p["signal"])
     b = _book(ctx, name, sig, p["lag"])
     r = ec.breakeven_cost(b["gross"], b["turnover"], ANN, p["t_target"], 1, p["n_boot"], p["seed"])
-    blocks = [kv("Break-even proportional cost (per unit of notional traded, one way)", {"breakeven_bps": r["breakeven_bps"], "ci95_block_bootstrap_bps": r["ci95_bootstrap_bps"], f"largest_cost_with_net_t_at_least_{p['t_target']:g}_bps": r["cost_for_t_bps"],
-                                                                                         "gross_ann_return": r["gross_ann_return"], "turnover_per_year": r["turnover_per_year"], "n": r["n"]},
-                 "Zero net return at c* = mean(gross) / mean(turnover); the t-target cost is the cost at which the net mean is still significant."),
+    blocks = [kv("Break-even proportional cost (per unit of notional traded: every purchase and every sale pays it)", {"breakeven_bps": r["breakeven_bps"], "ci95_block_bootstrap_bps": r["ci95_bootstrap_bps"], f"largest_cost_with_net_t_at_least_{p['t_target']:g}_bps": r["cost_for_t_bps"],
+                                                                                         "gross_ann_return": r["gross_ann_return"], "traded_notional_per_year (purchases + sales)": r["traded_per_year"], "n": r["n"]},
+                 "Zero net return at c* = mean(gross) / mean(traded notional), the notional being purchases plus sales (sum of absolute weight changes, twice the one-way turnover); a round trip pays the cost twice. The t-target cost is the cost at which the net mean is still significant."),
               df_table("Net performance at a grid of costs", r["grid"].round(4), "cost bp"), line("Net annualised return against cost", list(r["grid"].index), {"net return": r["grid"]["ann_return"].to_numpy()}, "cost (bp)")]
     return Result(blocks, ctx.source, ctx.description, f"{name}: break-even cost {r['breakeven_bps']:.1f} bp (95% interval {r['ci95_bootstrap_bps'][0]:.1f} to {r['ci95_bootstrap_bps'][1]:.1f}); a usable alpha needs it comfortably above the cost it will really pay.")
 
@@ -364,14 +364,16 @@ def run_capacity(app, p) -> Result:
     ctx = make_ctx(app, p)
     name, sig = ctx.pick(p["signal"])
     b = _book(ctx, name, sig, 1)
-    g_ann, T = float(b["gross"].mean() * ANN), float(b["turnover"].mean() * ANN)
     sigma = float(ctx.returns.std().mean())
-    kappa = ec.kappa_from_market(sigma, p["adv"], max(T, 1e-9), p["impact_coefficient"])
     c = p["linear_cost_bps"] * 1e-4
-    if g_ann <= 0:
+    try:
+        cb = ec.capacity_for_book(b["gross"], b["turnover"], sigma, p["adv"], p["impact_coefficient"], c, p["floor_share"], ANN)        # T = TRADED notional (purchases + sales)
+    except ValueError as e:
+        return Result([text(f"{name}: {e}.", "warn")], ctx.source, ctx.description, "No capacity to compute.")
+    g_ann, T, kappa, cf = cb["gross_alpha_per_year"], cb["traded_per_year"], cb["kappa"], cb["closed_form"]
+    if cf is None:
         return Result([text(f"The gross annual return of {name}'s book is {g_ann:.4f} (not positive): there is no alpha to run, so no capacity to compute.", "warn")], ctx.source, ctx.description, "No positive gross alpha.")
-    cf = ec.capacity_closed_form(g_ann, T, c, kappa, p["floor_share"])
-    blocks = [kv("Inputs", {"gross_alpha_per_year": g_ann, "turnover_per_year": T, "linear_cost": c, "daily_volatility": sigma, "adv_aggregate": p["adv"], "impact_coefficient_k": p["impact_coefficient"], "kappa": kappa}, "ADV, k and the linear cost are ASSUMPTIONS (the platform holds no market-impact data)."),
+    blocks = [kv("Inputs", {"gross_alpha_per_year": g_ann, "traded_notional_per_year (purchases + sales)": T, "linear_cost": c, "daily_volatility": sigma, "adv_aggregate": p["adv"], "impact_coefficient_k": p["impact_coefficient"], "kappa": kappa}, "ADV, k and the linear cost are ASSUMPTIONS (the platform holds no market-impact data)."),
               kv("Capacity (closed form: net(A) = g - T (c + kappa sqrt(A)))", cf)]
     if cf.get("A0"):
         A = np.logspace(np.log10(max(cf["A0"] * 1e-4, 1.0)), np.log10(cf["A0"] * 1.2), 60)

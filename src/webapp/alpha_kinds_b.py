@@ -271,7 +271,7 @@ def run_lifecycle(app, p) -> Result:
         b = ec.signal_book(sig, ctx.returns)
         be = ec.breakeven_cost(b["gross"], b["turnover"], ANN, 2.0, 1, 50)
         ev = {"n_dates": int(len(ic)), "t_hac": float(sm["t"]), "adjusted_pass": bool(row["rejected_holm"] or row["rejected_ebh"]), "ic_stability": float(sm["stability"]), "incremental_share": float(inc["share_kept"]), "marginal_t": float(ms["t"]),
-              "breakeven_bps": float(be["breakeven_bps"]), "turnover_per_year": float(be["turnover_per_year"])}
+              "breakeven_bps": float(be["breakeven_bps"]), "turnover_per_year": float(0.5 * be["traded_per_year"])}
         src, desc = ctx.source, ctx.description + f" Evidence computed for {name} against the other {len(others)} signals of the family; there is no prospective evidence in an automatic run, so only the research stage can be evaluated."
         if p["stage"] != "research":
             raise ApiError("automatic evidence covers the research stage only: later stages need prospective ledger evidence (use mode manual)")
@@ -290,7 +290,7 @@ def run_compare(app, p) -> Result:
     sigs = ctx.pick_many(p["signals"], 2, 10)
     r = dbd.compare_signals(sigs, ctx.returns, p["horizon"], p["assumed_cost_bps"], min_assets=5, include_combinations=p["combinations"], cov_lookback=504)
     t = r["table"]
-    cols = ["kind", "mean_ic", "t_hac", "ic_ir_annual", "ic_stability", "half_life", "turnover_per_year", "gross_ann_return", "breakeven_bps", "net_sharpe_at_cost", "cluster", "vif", "marginal_sr2", "p_holm", "e_value", "ebh_reject", "monitor",
+    cols = ["kind", "mean_ic", "t_hac", "ic_ir_annual", "ic_stability", "half_life", "turnover_per_year", "traded_per_year", "gross_ann_return", "breakeven_bps", "net_sharpe_at_cost", "cluster", "vif", "marginal_sr2", "p_holm", "e_value", "ebh_reject", "monitor",
             "ir_unconstrained", "ir_long_only", "transfer_coefficient"]
     cols = [c for c in cols if c in t.columns]
     blocks = [df_table(f"Signals side by side (one sample, cost assumption {p['assumed_cost_bps']:g} bp)", t[cols], "signal"),
