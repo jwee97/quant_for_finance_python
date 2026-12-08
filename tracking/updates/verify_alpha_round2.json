@@ -1,0 +1,597 @@
+[
+ {
+  "section": "S13",
+  "match": "^Cross\\-sectional\\ and\\ time\\-series\\ IC\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/ic.py",
+   "src/alphalab/signal_eval.py",
+   "src/models/regression.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Re-verified after the Pearson-IC change in src/models/regression.py: the whole round-1 file tests/test_verify_alpha_ic.py passes unchanged except that the former strict xfail now passes (the Pearson IC of a cross-sectionally constant signal is NaN, no longer ~1e-17; the fixer's edit of my test is faithful: it asserts NaN, which is what the defect demanded). New: the guard is RELATIVE, so signals with offsets (1e6, -3e5) or scales (1e-9, 1e3) still give the scipy pearsonr IC to 1e-6/1e-12 and only constants give NaN (tests/test_verify_alpha_round2.py::test_pearson_ic_guard_is_relative...). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "Time-series IC t statistics treat n/horizon observations as independent (approximate). empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Rank\\ IC\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/signal_eval.py",
+   "src/models/regression.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Re-verified: round-1 rank-IC tests (6/pi asin(rho/2), Kendall relation, scipy equality to 1e-12, statsmodels HAC to 1e-9) all still pass on the fixed tip; the Spearman path is untouched by the guard change and the Pearson path equals scipy pearsonr to 1e-12 on 40 dates. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "HAC t approximate in short samples. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^IC\\ information\\ ratio\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/signal_eval.py",
+   "src/models/regression.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Re-verified: closed form rho sqrt(N-1)/(1-rho^2) within 6%, se_iid delta method, HAC interval coverage 182/200 (91%) all pass on the fixed tip (the IC series it uses now come through the relative Pearson guard, which does not change a non-constant IC). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "The HAC interval of the IC IR under-covers mildly (91% at nominal 95%, n 600, h 4). empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^IC\\ decay\\ curves\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/ic.py",
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Re-verified: round-1 decay tests pass (lagged IC = scipy to 1e-12, exact exponential recovered, estimator unbiased over 40 worlds, bootstrap coverage); the page's decay reading no longer prints 'nan': for a non-significant first lag it says 'no half-life is reported: ...' (tests/test_verify_alpha_round2.py::test_the_decay_reading_no_longer_prints_nan, platform data), and keeps 'half-life ... Truth' on the simulated world. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "A persistent signal's lagged-IC curve mixes persistence with decay (documented; tested). empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ half\\-life\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/ic.py",
+   "src/alphalab/signal_eval.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_signal_eval.py",
+   "tests/test_verify_alpha_ic.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Same evidence as S13.0.05 (half-life tau ln2 from the same fit; unbiased on 40 worlds; the cosmetic 'nan' reading is fixed). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "Alpha decay time and signal persistence are not separable from lagged ICs alone. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ turnover\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/economics.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_verify_alpha_economics.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Re-verified after the convention change. ONE convention (checked end to end in tests/test_verify_alpha_round2.py): signal_book 'turnover' is the traded notional sum|dw| (purchases plus sales; equals the sum of independently computed buys plus sells, a full reversal of a two-asset book trades 2), 'turnover_one_way' half of it; break-even, grid net returns, the dashboard net Sharpe and capacity charge the traded notional; the AR(1) closed form, turnover_report and the promotion policy's turnover cap are one-way. Independent: one-way turnover equals sqrt((1-phi)/2) within 2-3% (phi 0, 0.5, 0.9); the report's AR(1)-implied turnover now uses phi = 2 sin(pi rho_S/6), the exact inverse of the Spearman relation rho_S = (6/pi) asin(phi/2): implied phi within 0.015 of the true phi for phi 0, 0.5, 0.9, 0.97, implied turnover within 3% of the closed form and 4% of the measured value (it was +5% before), position half-life within 12% of ln(1/2)/ln(phi) (it was -10%); traded_per_year = 252 x 2 x one-way. The fixer's edit of my book test (turnover = sum|dw|, turnover_one_way = half) is faithful. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). python scripts/run_alpha_ml_studies.py --only alpha --out <scratch>: the 11 alpha studies equal the committed reports/alpha_ml_studies.json (0 differences). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "Turnover is the one-way figure of a gross-1 dollar-neutral book; real signals are not AR(1). empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ combination\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_verify_alpha_combine.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Re-verified after the 'bayes' method was added to walk_forward_combination: the round-1 weights tests (ic, icir, equal, optimal vs independent recomputation at three refit dates with horizon 5, rewrite-the-future, population closed forms within 0.012) pass unchanged; the new method accepts only >= 3 signals (clear error), the API combination analysis accepts 'bayes' in its method list and refuses it for two signals. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "Weights from short samples are noisy; negative weights allowed. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Marginal\\ alpha\\ contribution\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Collinear guard re-verified by trying to break it (tests/test_verify_alpha_round2.py): exact multiples 1, 1.5, -2, 0.37, 1e3, 1e-6, -1e-8 and a combination of two existing books all return collinear=True, gain 0, t NaN, note 'no marginal contribution: collinear' (scale free: the threshold is a relative residual 1e-12); a duplicated EXISTING book neither raises nor changes the best combination (max_sharpe_sq on the span); near-collinear streams with relative residual 1e-5, 1e-3, 1e-1 are NOT flagged, keep the identity gain = SR2(K+1) - SR2(K) (1e-3 at condition number 1e10, 1e-6 otherwise) and with zero true alpha give gain < 8/T; a real alpha on top of a multiple is found (gain ~ (alpha/sigma)^2 within 50%); leave_one_out gives 0 marginal value to a duplicated book. The round-1 strict xfail passes now (the fixer's removal of the marker is correct). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "In-sample identity only. A stream that is a combination of the existing streams PLUS A CONSTANT has zero residual variance and is reported collinear (gain 0) although its alpha is formally infinite: not a realistic return stream. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ redundancy\\ detection\\.$",
+  "status": "Failed verification",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_alpha_ml_orthogonal.py",
+   "tests/test_verify_alpha_factors.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "PARTIAL FIX. Fixed and verified: a signal and its negative (|corr| above the clustering threshold) are sign-aligned, effective_number <= K (1.7-2.4 for {a, -a+noise, c}), 'sign_flipped' lists them, independent signals are never flipped (effective number = K^2/sum C exactly), and for 3 groups of strongly related signals of mixed signs the effective number is 0.8-1.4 x the number of groups and equals the cluster count (tests/test_verify_alpha_round2.py). REMAINING DEFECT (strict xfail test_effective_number_never_exceeds_the_number_of_signals_for_a_moderately_negative_correlation): alignment is applied only to pairs with |corr| >= 0.7, so two signals with a rank correlation of -0.46 (a momentum and a reversal signal are typically like this) give effective_number = 3.71 for K = 2. The sign of a signal is arbitrary at any correlation level; the statistic must not exceed K. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "Fix needed: align signs by the sign of the IC (or use |C| / a spanning-tree alignment over all pairs), keep effective_number <= K, re-verify. Linear/rank dependence only. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ capacity\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/capacity.py",
+   "src/alphalab/economics.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_verify_alpha_economics.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Wiring verified END TO END through the API (tests/test_verify_alpha_round2.py::test_the_capacity_analysis_end_to_end...): for a simulated world with non-default parameters the reported gross alpha, kappa, traded notional per year, A0, A_floor and A* equal an independent computation from sum|dw| of the book (1e-6). capacity_for_book reproduces the explicit per-trade square-root cost (capacity.impact_cost) to 1e-9 on equal trades and the net return is zero at A0; the one-way figure understates it by exactly 2 sqrt(2). For unequal trade sizes the aggregate-ADV closed form stays between 0.5x and 1.0x of the explicit per-asset cost (Jensen), no longer 2.83x too low. ON THE FIXER'S REWRITE OF MY XFAIL: my first-round test fed the closed form a hand-made one-way T and demanded the explicit cost, which no code change can satisfy (it exercised arithmetic, not the wiring), so the rewrite (capacity_for_book on the traded notional, plus the 2 sqrt(2) understatement of the one-way figure) is a faithful restatement of the defect, not a weakening; the end-to-end API test above is the independent proof that run_capacity uses it. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "Capacity rests on an assumed impact coefficient and aggregate ADV: a hypothetical figure. A_floor is 0 when the floor is not attainable. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM17",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Break\\-even\\ transaction\\ costs\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/dashboard.py",
+   "src/alphalab/economics.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_economics.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_verify_alpha_economics.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Cost convention verified end to end: the round-1 strict xfail (net return at a one-way cost charges every traded dollar) passes; at c* per traded dollar the net mean is zero to 1e-12 on a real book; grid net returns equal 252 x mean(gross - c sum|dw|) to 1e-10; traded notional = buys + sells (independent positive and negative weight changes each equal the one-way turnover to 1e-12); a full reversal of a two-asset book trades 2 and costs 2c; the API label now reads 'per unit of notional traded: every purchase and every sale pays it' and the key is traded_per_year. ONE convention (checked end to end in tests/test_verify_alpha_round2.py): signal_book 'turnover' is the traded notional sum|dw| (purchases plus sales; equals the sum of independently computed buys plus sells, a full reversal of a two-asset book trades 2), 'turnover_one_way' half of it; break-even, grid net returns, the dashboard net Sharpe and capacity charge the traded notional; the AR(1) closed form, turnover_report and the promotion policy's turnover cap are one-way. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "Linear costs only; c* is a cost per traded dollar (a round trip pays 2c*). empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Bayesian\\ alpha\\ weighting\\.$",
+  "status": "Failed verification",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/combine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_combine.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_combine.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "PARTIAL FIX. Fixed and verified: (1) Bayesian weights are wired into walk_forward_combination (method 'bayes') and the API: the weights at refit dates 250, 292, 460 (horizon 3, 5 signals) equal an independent computation (empirical Bayes of the ICs of dates u <= r - h with my own Newey-West se, then (C + 0.1 I)^-1 theta_post, sum|w| = 1) to 1e-9, differ from the optimal weights, are scored out of sample (mean IC > 0.1, within 0.03 of optimal on a world with dispersed true ICs, far above a noise signal), refuse < 3 signals, and are point in time (rewrite the future: bit-identical weights); the page shows whole-sample weights (sum|w| = 1 in each column) and an out-of-sample table with bayes, ic, optimal and equal; (2) local_level_filter is point in time (rewrite the future: bit-identical filtered values and variances to the cut for state_var 0, 4e-4, 1e-2; default variance is expanding; with a fixed obs_var it equals an independent Kalman recursion to 1e-12; the first variance is NaN). REMAINING DEFECT (strict xfail test_the_api_local_level_line_is_point_in_time_the_state_variance_scale_must_not_use_later_data): run_bayes still calls the filter with state_var = drift^2 x float(series.var()), the variance of the WHOLE IC series (spied: equal to 1e-9), so the plotted local-level line, labelled 'both filtered only', depends on later data through the drift scale. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "Fix needed: a fixed user-supplied state variance or an expanding one in run_bayes (one line), then re-verify. The expanding-variance filter treats P/r as unchanged when r is updated (a modelling convention, within 0.02 of an absolute-P Kalman run after 60 dates). EB intervals ignore hyper-parameter uncertainty (disclosed). empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "no",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Prospective\\ alpha\\ validation\\.$",
+  "status": "In progress",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/lifecycle.py",
+   "src/ml/prospective.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_alpha_ml_lifecycle.py",
+   "tests/test_ml_prospective_commitments.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_verify_mllab_existing.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Fixed and verified: a label_start more than 2 business days after the decision is capped (2099, +30 days, +3 and +10 business days all classified 'replay' through lifecycle.commit_signal and ml.prospective.commit; ml.prospective.classify directly); the API body carries no now / label_start / model_created / decision_ts / data_cutoff / fit_cutoff (each refused as 'no setting'); legitimate prospective commitments still count (60 on-time commitments prospective, settled, n_used 60; 40 late ones replays; a commitment one minute before the first return day counts, one minute after does not); ledger_evidence thins by max(stored horizon, passed horizon) and says so (5-day commitments read with horizon 1, 3, 5 all give thinning 5 and n_used 20; passed 10 gives 10; mixed stored horizons [5, 10] give 10; consecutive used decisions are >= the step apart in business days). OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "REMAINING HOLE (strict xfail test_a_commitment_written_after_its_one_day_outcome_was_observable_...): the cap allows label_start = decision + 2 business days, but settle_from_prices measures the outcome from the CLOSE OF THE DECISION DATE. A commitment written at the evening of the first session after the decision (its entire 1-day outcome already observable) with label_start two sessions after the decision is classified prospective, settles, and counts (reproduced for a mid-week decision and a Friday decision committed Monday evening; without label_start the same commitment is a replay). Only module callers can do it (the API cannot pass label_start), but 'replays never count' does not hold at the module level. Fix: classify against the first return day the settlement actually uses (decision + 1 session), i.e. do not let label_start exceed it, or settle from the declared label start. No prospective evidence exists and none is claimed; the demonstration ledger is a SIMULATION; real prospective validation needs elapsed time. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Alpha\\ promotion\\ and\\ retirement\\ criteria\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/lifecycle.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_alpha_ml_lifecycle.py",
+   "tests/test_verify_alpha_api.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Both round-1 defects fixed and re-verified: (1) the hash now covers assumed_cost_bps and planned_capital: 5 bp (PROMOTE) and 15 bp (HOLD) give different hashes, planned capital 1e8 and 4e8 give different hashes and decisions, the retired stage's hash covers the cost, equal inputs in a different dict order give the same hash; (2) typed evidence is validated: 17 out-of-domain values (ic_stability 1.01, -0.1, 5; decay_alarms -1, 1.5; n_dates -5, 10.5; turnover, capacity, prospective_e negative; booleans or strings as numbers; inf; 1 or 'yes' for the boolean fields) raise ValueError at module level and a 400 through the API (ic_stability '5', '-0.2', decay_alarms '-1', turnover '-10', n_dates '-800', prospective_e '-3', capacity '-5'), while domain edges (0, 1), legitimately unbounded fields (t, marginal t, incremental share 1.7) and missing evidence (NaN, None) are accepted. The round-1 rule tests (inclusive thresholds, every criterion required, each trigger overrides, retired stays retired) pass unchanged. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "The text parser still truncates a fractional count ('800.9' -> 800) silently (the module refuses 10.5, the page parser truncates before it). The cost-margin criterion now compares a per-traded-dollar break-even with an assumed per-traded-dollar cost; the turnover cap is one-way. Thresholds are conventions. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S13",
+  "match": "^Comparative\\ research\\ dashboards\\ integrated\\ with\\ portfolio\\ construction\\ and\\ statistical\\ evidence\\.$",
+  "status": "Verified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/dashboard.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_dashboard.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_verify_alpha_browser.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_webapp_alpha_ml_browser.py"
+  ],
+  "evidence": "Inherited defect fixed: net_sharpe_at_cost equals the Sharpe of gross - 8 bp x traded notional recomputed independently (1e-9) for three signals, breakeven_bps = 1e4 mean(g)/mean(traded) (1e-9), traded_per_year = 2 x turnover_per_year (one-way, the policy's unit); every other column re-verified (round-1 test passes with the fixer's edit, which is faithful: traded_per_year checks 252 x mean traded, turnover_per_year half of it); all 24 analyses still fit 390 px in light and dark. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 170 passed, 3 xfailed, 1 failed in 672 s on a machine at load average 15 (the failure is the wall-clock timing test of the default combination analysis, 17.2 s against a 5.5 s estimate, with two suites running concurrently; re-run alone together with the 3 new bayes-path CPU-time tests and the round-2 file: 41 passed, 3 xfailed in 146 s; all 14 timing configurations pass alone). Implementer's regression and browser run, independently re-run at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_fixes.py tests/test_alpha_ml_docs.py tests/test_alpha_ml_api.py: 104 passed in 765 s",
+  "limitations": "Descriptive on one sample. The 'portfolio construction' columns are the module's own forecast-to-long-only-QP step (breadth.constrained_transfer); the docstring says the section-18 engine is not built, which is STALE: src/portfolio/engine now exists (unverified). Connecting the dashboard to that engine is a follow-up once S18 is verified; until then the integration is with the pre-existing breadth/transfer-coefficient construction and is labelled as such. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed",
+  "references": "R: RESEARCH_REGISTRY.md AM4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
