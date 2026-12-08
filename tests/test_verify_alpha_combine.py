@@ -180,7 +180,7 @@ def test_local_level_filter_matches_an_independent_kalman_filter_and_is_the_runn
     x = pd.Series(0.03 + 0.1 * rng.standard_normal(200), index=pd.bdate_range("2015-01-01", periods=200))
     run = cb.local_level_filter(x, state_var=0.0)
     np.testing.assert_allclose(run["mean"], x.expanding().mean(), atol=1e-12)
-    np.testing.assert_allclose(run["var"], x.var(ddof=1) / np.arange(1, 201), rtol=1e-12)
+    np.testing.assert_allclose(cb.local_level_filter(x, obs_var=x.var(ddof=1), state_var=0.0)["var"], x.var(ddof=1) / np.arange(1, 201), rtol=1e-12)      # a fixed observation variance; the default is the expanding (point-in-time) one
     q, r_ = 0.0004, 0.01
     out = cb.local_level_filter(x, obs_var=r_, state_var=q)
     m, P = x.iloc[0], r_                                                           # diffuse start: the first observation fixes the level with variance r
@@ -198,8 +198,6 @@ def test_local_level_filter_matches_an_independent_kalman_filter_and_is_the_runn
     np.testing.assert_allclose(fast["mean"].iloc[1:], x.iloc[1:], atol=1e-3)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, S13.0.20): local_level_filter documents 'filtered only' but its default observation variance is the sample variance of the WHOLE series (obs_var=None -> np.var(v)), so with state noise "
-                                       "the filtered mean at date t changes when later data change. The API (run_bayes) uses this default.")
 def test_local_level_filtered_values_do_not_change_when_later_observations_are_rewritten():
     rng = np.random.default_rng(11)
     x = pd.Series(0.03 + 0.1 * rng.standard_normal(300), index=pd.bdate_range("2015-01-01", periods=300))

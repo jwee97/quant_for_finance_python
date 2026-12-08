@@ -137,8 +137,6 @@ def test_bounds_declared_in_the_catalogue_are_the_bounds_enforced_and_edges_are_
                     assert isinstance(v[f["key"]], int if f["type"] == "int" else float)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.25 API, minor): manually typed evidence is parsed as a finite number but never range-checked against its domain: ic_stability = 5 (a share), a NEGATIVE alarm count, a negative turnover are accepted "
-                                       "and satisfy their criteria, so a typo can produce PROMOTE (reproduced: ic_stability '5' with otherwise good evidence gives 'PROMOTE: all 8 criteria for candidate passed').")
 def test_manually_typed_lifecycle_evidence_outside_its_logical_domain_is_refused(app):
     """Typed evidence is a 'user_file' source; a stability of 5 (a share must lie in [0, 1]), a negative alarm count or a negative turnover are not numbers the evidence could take."""
     good = {"kind": "lifecycle", "mode": "manual", "stage": "research", "n_dates": "800", "t_hac": "3.6", "adjusted_pass": "yes", "ic_stability": "0.8", "incremental_share": "0.7", "marginal_t": "3", "breakeven_bps": "20", "turnover_per_year": "20"}
@@ -395,8 +393,6 @@ def test_commit_action_on_the_platform_ledger_is_always_a_replay_and_never_reach
     assert math.isfinite(1.0)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.20, missing part): 'Bayesian alpha weighting' produces posterior mean ICs, shrinkage and probabilities of being best, but no WEIGHTS: combine.bayes_weights is not called by the bayes analysis, by "
-                                       "walk_forward_combination (methods equal, ic, icir, optimal only) or anywhere else in the API or the page, so the weighting is never shown and never evaluated out of sample against IC weighting.")
 def test_the_bayesian_analysis_returns_weights_derived_from_the_posterior_means(app):
     r = post(app, "combine", {"kind": "bayes", "n_assets": 40, "n_days": 600})
     titles = " ".join(b.get("title", "") for b in r["blocks"]).lower()

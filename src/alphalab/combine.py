@@ -78,7 +78,7 @@ def walk_forward_combination(signals: dict[str, pd.DataFrame], forward: pd.DataF
                              ridge: float = 0.1, window: int | None = None, ic_method: str = "pearson", min_assets: int = 8) -> dict:
     """Out-of-sample combination of signals. At a refit date ``r`` the IC of each signal is estimated from dates ``u <= r - horizon`` (``window`` of them if given, else all since the start), and the weights are held
     until the next refit. Methods: ``equal`` (equal weights), ``ic`` (proportional to the mean IC), ``icir`` (to mean/sd of the IC), ``optimal`` (``C^(-1) rho`` with ridge ``ridge`` on the standardised ``C``;
-    ``C`` from signal values to date ``r``). Negative weights are allowed (a signal with a negative IC is used inverted). Returns the weights by method, the combined signals' ICs (``ic_oos``) from
+    ``C`` from signal values to date ``r``), ``bayes`` (the same with the empirical-Bayes POSTERIOR mean ICs of :func:`bayes_ic` in place of the raw means: ``(C + ridge I)^(-1) theta_post``, at least 3 signals). Negative weights are allowed (a signal with a negative IC is used inverted). Returns the weights by method, the combined signals' ICs (``ic_oos``) from
     the first refit on, and a summary table with each single signal for comparison."""
     names = list(signals)
     if len(names) < 2:
@@ -107,6 +107,11 @@ def walk_forward_combination(signals: dict[str, pd.DataFrame], forward: pd.DataF
             elif m == "optimal":
                 C = signal_corr_known(zs, r)
                 w = optimal_ic_weights(C, mu, ridge)
+            elif m == "bayes":
+                if len(names) < 3:
+                    raise ValueError("the 'bayes' method needs at least 3 signals (empirical Bayes estimates the spread of the true ICs)")
+                post = bayes_ic(past, horizon, n_draws=200)["table"]["posterior_mean"].to_numpy()            # ICs known at r only (the same `past` as every other method)
+                w = bayes_weights(post, signal_corr_known(zs, r), ridge)
             else:
                 raise ValueError(f"unknown method {m!r}")
             W[m].iloc[r: r + refit_every] = w
@@ -159,19 +164,29 @@ def bayes_weights(post_mean, corr=None, ridge: float = 0.1) -> np.ndarray:
 
 
 def local_level_filter(x, obs_var: float | None = None, state_var: float = 0.0, prior_var: float = 1e6) -> pd.DataFrame:
-    """The Kalman filter of the local-level model ``theta_t = theta_(t-1) + eta_t`` (variance ``state_var``), ``x_t = theta_t + eps_t`` (variance ``obs_var``, default the sample variance of ``x``): the filtered mean
-    and variance of ``theta_t`` given ``x_1 .. x_t`` (diffuse start). With ``state_var = 0`` it is the running mean; with ``state_var`` large it follows the latest observation."""
+    """The Kalman filter of the local-level model ``theta_t = theta_(t-1) + eta_t`` (variance ``state_var``), ``x_t = theta_t + eps_t`` (variance ``obs_var``): the filtered mean and variance of ``theta_t``
+    given ``x_1 .. x_t`` (diffuse start; ``prior_var`` is kept for compatibility and unused). With ``state_var = 0`` it is the running mean; with ``state_var`` large it follows the latest observation. ``obs_var=None`` (default) uses the EXPANDING sample variance
+    of ``x_1 .. x_t`` at each date (point in time: a rewritten future never changes an earlier filtered value; the variance at the first date is undefined, NaN); pass a number to fix it."""
     s = pd.Series(x).dropna()
     v = np.asarray(s, float)
-    r = float(np.var(v, ddof=1)) if obs_var is None else float(obs_var)
-    m, P = 0.0, float(prior_var)
-    out = np.zeros((len(v), 2))
+    out = np.full((len(v), 2), np.nan)
+    m, p = 0.0, 1.0                                                          # p = P / r: the state variance in units of the observation variance (the gain depends on this ratio only)
     for t, y in enumerate(v):
-        P_pred = P + state_var
-        K = P_pred / (P_pred + r)
-        m = m + K * (y - m) if t > 0 else y
-        P = (1 - K) * P_pred if t > 0 else r
-        out[t] = (m, P)
+        if obs_var is not None:
+            r = float(obs_var)
+        elif t >= 1:
+            r = max(float(np.var(v[: t + 1], ddof=1)), 1e-300)               # expanding, point in time
+        else:
+            r = float("nan")
+        if t == 0:
+            m, p = y, 1.0
+            out[t] = (m, r)
+            continue
+        pp = p + state_var / r
+        K = pp / (pp + 1.0)
+        m = m + K * (y - m)
+        p = (1.0 - K) * pp
+        out[t] = (m, p * r)
     return pd.DataFrame(out, index=s.index, columns=["mean", "var"])
 
 

@@ -53,8 +53,11 @@ def _rowwise_correlation(x: np.ndarray, y: np.ndarray, min_valid: int) -> np.nda
         dx = np.where(valid, xv - mean_x, 0.0)
         dy = np.where(valid, yv - mean_y, 0.0)
         numerator = (dx * dy).sum(axis=1)
-        denominator = np.sqrt((dx ** 2).sum(axis=1) * (dy ** 2).sum(axis=1))
-        rho = np.where(denominator > 1e-14, numerator / denominator, np.nan)
+        sxx, syy = (dx ** 2).sum(axis=1), (dy ** 2).sum(axis=1)
+        denominator = np.sqrt(sxx * syy)
+        # a column that is constant up to rounding (relative spread below 1e-12 of its own magnitude) has no correlation: rounding noise over rounding noise must not pass as a number
+        const = (sxx <= 1e-24 * np.where(valid, xv ** 2, 0.0).sum(axis=1)) | (syy <= 1e-24 * np.where(valid, yv ** 2, 0.0).sum(axis=1))
+        rho = np.where((denominator > 1e-14) & ~const, numerator / denominator, np.nan)
     return np.where(counts >= min_valid, rho, np.nan)
 
 

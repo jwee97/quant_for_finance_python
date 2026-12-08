@@ -334,8 +334,6 @@ def test_record_hash_is_deterministic_and_changes_with_the_evidence_the_policy_a
         lc.Policy().min_dates = 1                                                # type: ignore[misc]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.25, minor): the decision record's hash covers policy, evidence and stage but NOT the assumed cost or the planned capital, although both change the decision (break-even margin, "
-                                       "capacity criterion and trigger). Two different decisions on the same evidence share one hash, defeating 'a later reader can see exactly what was decided on what'.")
 def test_the_record_hash_covers_the_assumed_cost_and_the_planned_capital_that_change_the_decision():
     cheap = lc.evaluate_stage("research", GOOD, lc.Policy(), 5.0)
     dear = lc.evaluate_stage("research", GOOD, lc.Policy(), 15.0)                  # at 15 bp the break-even margin (30 bp needed) fails
@@ -437,8 +435,6 @@ def test_a_replay_cannot_be_upgraded_by_recommitting_with_an_earlier_clock_and_t
     assert c["prospective"]["committed"] == 0 and c["replay"]["committed"] == 1
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.24, module level; the API does not expose it): lifecycle.commit_signal passes the caller's label_start to the ledger, whose rule is 'written before the label's first return day'. A HISTORICAL decision "
-                                       "whose outcome is already observable, committed with label_start in the future (and a self-declared model_created), is classified 'prospective' and can then be settled from prices: a replay that counts.")
 def test_a_historical_decision_cannot_be_made_prospective_by_declaring_a_future_label_start(tmp_path):
     reg = _ledger(tmp_path)
     sig, px = _world()
@@ -484,8 +480,6 @@ def test_ledger_commitments_are_immutable_settlement_needs_a_complete_window_and
         lc.settle_from_prices(reg, c5b["commitment_id"], pd.Timestamp("1990-01-01"), 5, px)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.24, design): prospective_evidence thins the settled decisions by the CALLER-supplied horizon, not by the horizon stored with each commitment. A ledger of 5-day-horizon decisions read with "
-                                       "horizon=1 (the field's default in the API) treats overlapping outcome windows as independent observations, which breaks the e-process's conditional null.")
 def test_evidence_thins_by_the_horizon_of_the_commitments_not_by_whatever_horizon_the_reader_passes(tmp_path):
     reg = _ledger(tmp_path)
     sig, px = _world(140)
@@ -532,7 +526,8 @@ def test_dashboard_columns_agree_with_independent_computations_and_the_planted_s
     b = ec.signal_book(sigs["signal_0"], w["returns"])
     both = pd.concat([b["gross"], b["turnover"]], axis=1, keys=["g", "tau"]).dropna()                    # the same dates for both (the first date has a return but no turnover)
     assert t.loc["signal_0", "breakeven_bps"] == pytest.approx(1e4 * both["g"].mean() / both["tau"].mean(), rel=1e-9)
-    assert t.loc["signal_0", "turnover_per_year"] == pytest.approx(252 * both["tau"].mean(), rel=1e-9)
+    assert t.loc["signal_0", "traded_per_year"] == pytest.approx(252 * both["tau"].mean(), rel=1e-9)             # tau is the traded notional (purchases + sales); the cost is charged on it
+    assert t.loc["signal_0", "turnover_per_year"] == pytest.approx(0.5 * 252 * both["tau"].mean(), rel=1e-9)     # the policy's unit: one-way turnover
     # portfolio construction: the long-only information ratio never exceeds the unconstrained one and TC is in [0, 1]
     for k in sigs:
         assert 0 <= t.loc[k, "transfer_coefficient"] <= 1 + 1e-9

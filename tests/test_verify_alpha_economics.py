@@ -37,7 +37,9 @@ def test_signal_book_is_dollar_neutral_gross_one_lagged_and_earns_the_next_perio
         want = z / z.abs().sum()                                                # signal known at t-1 is held over date t
         assert np.allclose(w.iloc[t].to_numpy(), want.to_numpy(), atol=1e-14)
         assert b["gross"].loc[idx[t]] == pytest.approx(float((want * R.iloc[t]).sum()), abs=1e-14)
-        assert b["turnover"].loc[idx[t]] == pytest.approx(0.5 * float((want - (S.iloc[t - 2] - S.iloc[t - 2].mean()) / (S.iloc[t - 2] - S.iloc[t - 2].mean()).abs().sum()).abs().sum()), abs=1e-14)
+        traded = float((want - (S.iloc[t - 2] - S.iloc[t - 2].mean()) / (S.iloc[t - 2] - S.iloc[t - 2].mean()).abs().sum()).abs().sum())
+        assert b["turnover"].loc[idx[t]] == pytest.approx(traded, abs=1e-14)               # CONVENTION (fixed after the S13.0.17 finding): "turnover" is the traded notional, purchases plus sales
+        assert b["turnover_one_way"].loc[idx[t]] == pytest.approx(0.5 * traded, abs=1e-14)    # and the one-way turnover is half of it
     with pytest.raises(ValueError):
         ec.signal_book(S, R, lag=0)
     # a deeper lag uses an older signal
@@ -129,9 +131,6 @@ def test_breakeven_is_the_ratio_of_means_the_t_target_cost_has_exactly_that_t_an
     assert cov >= 50, cov                                                       # nominal 95% of 60 = 57
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.17, and the net-Sharpe / criteria columns that use it): the cost is charged on the ONE-WAY turnover tau = 0.5 sum|dw| while being labelled 'per unit of notional traded, one way'. "
-                                       "Every traded dollar (a purchase and a sale alike) pays a one-way cost, so the cost of a period is c * sum|dw| = 2 c tau; break-even c* = mean(g)/mean(tau) is therefore 2x the one-way "
-                                       "break-even cost it is labelled as, and the net return at an assumed cost of c bp is overstated. The module docstring itself calls tau 'the traded notional per period', which is sum|dw|, not half of it.")
 def test_net_return_at_a_one_way_cost_charges_every_traded_dollar_both_the_purchases_and_the_sales():
     rng = np.random.default_rng(6)
     S, idx, cols = _ar1_panel(rng, 400, 30, 0.5)
@@ -182,21 +181,20 @@ def test_kappa_from_market_follows_the_square_root_law_and_the_explicit_impact_c
         ec.kappa_from_market(0.01, 0.0, 1.0)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.16): run_capacity passes the book's ONE-WAY turnover (0.5 sum|dw|) as T to kappa_from_market / capacity_closed_form, whose cost model charges every unit traded (both legs). "
-                                       "For the same trades the explicit square-root-law impact cost (capacity.impact_cost) is 2 * sqrt(2) = 2.83x the cost the closed form is given, so the reported capacity (which scales with the "
-                                       "inverse square of the cost) is overstated.")
-def test_capacity_closed_form_fed_the_books_one_way_turnover_reproduces_the_explicit_impact_cost_of_the_same_trades():
+def test_capacity_for_book_reproduces_the_explicit_impact_cost_of_the_same_trades_and_one_way_turnover_would_not():
     rng = np.random.default_rng(7)
     N, D = 20, 250
     trades = pd.DataFrame(0.02 * np.sign(rng.standard_normal((D, N))), columns=[f"A{i}" for i in range(N)])
     sigma = pd.DataFrame(0.01, index=trades.index, columns=trades.columns)
     adv = pd.DataFrame(1e9 / N, index=trades.index, columns=trades.columns)
-    one_way_T = float(0.5 * trades.abs().sum(axis=1).mean() * 252)              # what economics.signal_book / run_capacity call the turnover
+    traded = trades.abs().sum(axis=1)                                            # the book's traded notional per day (what signal_book()["turnover"] now is)
     A = 1e9
     explicit_cost = float(cap.impact_cost(trades, A, sigma, adv, 1.0, 0.0).mean() * 252)
-    kappa = ec.kappa_from_market(0.01, 1e9, one_way_T, 1.0)
-    closed_form_cost = one_way_T * kappa * np.sqrt(A)
-    assert closed_form_cost == pytest.approx(explicit_cost, rel=1e-6)
+    out = ec.capacity_for_book(pd.Series(0.001, index=traded.index), traded, 0.01, 1e9, 1.0, 0.0, 0.5)     # the path run_capacity uses
+    assert out["traded_per_year"] * out["kappa"] * np.sqrt(A) == pytest.approx(explicit_cost, rel=1e-6)
+    # the defect found by the verifier: feeding the ONE-WAY half instead understates the cost by 2 sqrt(2)
+    one_way_T = 0.5 * out["traded_per_year"]
+    assert one_way_T * ec.kappa_from_market(0.01, 1e9, one_way_T, 1.0) * np.sqrt(A) == pytest.approx(explicit_cost / (2 * np.sqrt(2)), rel=1e-6)
 
 
 def test_capacity_curve_and_interpolated_capacity_agree_with_the_closed_form_on_a_book_with_equal_trades():

@@ -289,8 +289,6 @@ def test_redundancy_report_matches_independent_mean_correlation_vif_and_finds_th
     assert 2.5 < r["effective_number"] < 2.9 and r["participation_ratio"] < 3.2          # 16 / (4 + 2 * 0.96) = 2.7
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor): redundancy_report.effective_number = K^2 / sum(C) uses SIGNED correlations, so a signal that is the exact negative of another (the same information, opposite sign: the cluster step flags it redundant) "
-                                       "makes the 'effective number of distinct signals' exceed K (here about 9 for 3 signals)")
 def test_effective_number_of_signals_never_exceeds_the_number_of_signals_when_one_is_the_negative_of_another():
     rng = np.random.default_rng(14)
     a, c = _panel(rng, 150, 40, 2)
@@ -568,8 +566,6 @@ def test_meucci_effective_number_of_bets_matches_the_pca_entropy_definition_and_
     assert effective_number_of_bets(np.array([1.0, 0.0, 0.0]), D) == pytest.approx(1.0, abs=1e-9)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S13.0.09/.10): marginal_sharpe of a book that is an exact multiple of an existing book divides rounding noise by rounding noise (alpha 5e-19 / sigma_eps 4e-19) and reports gain_sr2 = 1.46 "
-                                       "and t = 76 (a hugely significant marginal alpha for a pure duplicate), while sr2_with_new - sr2_existing is ~6e-6; other multiples raise a bare LinAlgError. There is no relative-singularity guard.")
 def test_an_exact_duplicate_book_adds_nothing_it_must_not_be_reported_as_a_highly_significant_marginal_alpha():
     rng = np.random.default_rng(10)
     x = rng.standard_normal(4000) * 0.01 + 0.0004

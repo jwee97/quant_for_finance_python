@@ -233,7 +233,8 @@ def mean_signal_correlation(signals: dict[str, pd.DataFrame], method: str = "spe
 
 def redundancy_report(signals: dict[str, pd.DataFrame], threshold: float = 0.7, method: str = "spearman") -> dict:
     """Which signals say the same thing. ``corr``: mean cross-sectional correlation; ``vif``: the diagonal of the inverse correlation matrix (``1/(1-R_k^2)``, R_k the multiple correlation of signal k with the
-    rest); ``clusters``: average-linkage clusters of the distance ``1 - |corr|`` cut at ``1 - threshold``; ``effective_number``: ``K^2 / sum_ij |corr_ij|`` (equal-weight diversification of signals whose sign is arbitrary: a signal and its negative are the same information, so absolute correlations, which also makes the number agree with the clusters; it never exceeds K) and the
+    rest); ``clusters``: average-linkage clusters of the distance ``1 - |corr|`` cut at ``1 - threshold``; ``effective_number``: ``K^2 / sum_ij corr_ij`` (equal-weight diversification) AFTER sign alignment: the sign of a signal is arbitrary, so a signal and its negative are the same information. Signals joined by a correlation of absolute value at least ``threshold`` (the pairs the clustering
+    treats as one) are given the same sign (breadth-first over those pairs; ``sign_flipped`` lists the flipped ones), then the sum is taken; with no negative strong pair nothing is flipped and the plain formula results. Small noise correlations are never touched. It then agrees with ``clusters``/``redundant`` and the
     participation ratio of the eigenvalues; ``redundant``: signals that are not the first of a cluster of more than one."""
     C = mean_signal_correlation(signals, method)
     names = list(C.index)
@@ -250,7 +251,21 @@ def redundancy_report(signals: dict[str, pd.DataFrame], threshold: float = 0.7, 
     clusters: dict[int, list[str]] = {}
     for n, c in zip(names, lab):
         clusters.setdefault(int(c), []).append(n)
+    sgn = np.ones(K)                                                         # sign alignment over strongly correlated pairs (|C| >= threshold)
+    seen = np.zeros(K, bool)
+    for i0 in range(K):
+        if seen[i0]:
+            continue
+        seen[i0], queue = True, [i0]
+        while queue:
+            i = queue.pop()
+            for j in range(K):
+                if not seen[j] and abs(A[i, j]) >= threshold:
+                    sgn[j] = sgn[i] * (1.0 if A[i, j] >= 0 else -1.0)
+                    seen[j] = True
+                    queue.append(j)
+    Aal = A * np.outer(sgn, sgn)
     ev = np.clip(np.linalg.eigvalsh(A), 0, None)
     redundant = [n for g in clusters.values() for n in g[1:]]
-    return {"corr": C, "vif": pd.Series(vif, index=names), "clusters": list(clusters.values()), "effective_number": float(K ** 2 / np.abs(A).sum()) if np.abs(A).sum() > 0 else float("nan"),
+    return {"corr": C, "vif": pd.Series(vif, index=names), "clusters": list(clusters.values()), "effective_number": float(K ** 2 / Aal.sum()) if Aal.sum() > 0 else float("nan"), "sign_flipped": [n for n, s_ in zip(names, sgn) if s_ < 0],
             "participation_ratio": float(ev.sum() ** 2 / (ev ** 2).sum()), "redundant": redundant, "threshold": float(threshold), "n_signals": int(K)}

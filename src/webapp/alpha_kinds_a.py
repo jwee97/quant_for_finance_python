@@ -102,7 +102,12 @@ def run_decay(app, p) -> Result:
                  "half_life is NaN when the first-lag IC is not significant: a decay rate of noise is noise."),
               ]
     tr = f" Truth: tau = {p['tau']}, half-life {p['tau'] * np.log(2):.2f} periods." if ctx.sim and p["tau"] > 0 else ""
-    return Result(blocks, ctx.source, ctx.description, f"First-lag IC {f['ic1']:.4f}; half-life {f['half_life']:.2f} periods (95% bootstrap interval {rep['half_life_ci95'][0]:.2f} to {rep['half_life_ci95'][1]:.2f})." + tr,
+    hl = f["half_life"]
+    if hl is not None and np.isfinite(hl) and all(np.isfinite(v) for v in rep["half_life_ci95"]):
+        reading = f"First-lag IC {f['ic1']:.4f}; half-life {hl:.2f} periods (95% bootstrap interval {rep['half_life_ci95'][0]:.2f} to {rep['half_life_ci95'][1]:.2f})."
+    else:
+        reading = f"First-lag IC {f['ic1']:.4f}; no half-life is reported: the decay of an IC that is not distinguishable from zero (or that does not decay) is not a number worth reading."
+    return Result(blocks, ctx.source, ctx.description, reading + tr,
                   notes=["Lagged IC mixes the decay of information with the persistence of the signal itself (a slowly changing signal keeps predicting the same return)."])
 
 

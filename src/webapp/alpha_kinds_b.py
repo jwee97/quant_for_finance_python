@@ -37,7 +37,7 @@ def _mincols(ctx) -> int:
 
 
 # ===================================================================================================================== combine
-METHODS = ("equal", "ic", "icir", "optimal")
+METHODS = ("equal", "ic", "icir", "optimal", "bayes")
 
 
 def run_combination(app, p) -> Result:
@@ -46,6 +46,8 @@ def run_combination(app, p) -> Result:
     chosen = tuple(m for m in (t.strip() for t in p["methods"].split(",")) if m)
     if not chosen or any(m not in METHODS for m in chosen):
         raise ApiError(f"methods must be a list drawn from {list(METHODS)}")
+    if "bayes" in chosen and len(sigs) < 3:
+        raise ApiError("the bayes method needs at least 3 signals")
     wf = cb.walk_forward_combination(sigs, ctx.forward, p["horizon"], chosen, p["min_history"], p["refit_every"], p["ridge"], None, "pearson", _mincols(ctx))
     s = wf["summary"]
     cols = ["kind", "mean_ic", "t", "ir", "n"]
@@ -71,12 +73,29 @@ def run_bayes(app, p) -> Result:
     nm, _ = ctx.pick(p["dynamic_signal"])
     series = ic[nm] if nm in ic else cross_sectional_ic(ctx.signals[nm], ctx.forward, "pearson", _mincols(ctx)).dropna()
     run = cb.local_level_filter(series, state_var=0.0)
-    ll = cb.local_level_filter(series, state_var=p["drift"] ** 2 * float(series.var()))
+    ll = cb.local_level_filter(series, state_var=p["drift"] ** 2 * float(series.var()))                # observation variance: expanding, point in time; the drift scale is the user's assumption
+    # Bayesian WEIGHTS from the posterior means (same ridge-on-signal-correlation recipe as the optimal weights), shown for the whole sample and evaluated out of sample against the other methods
+    zs = {k: cb.zscore_rows(v) for k, v in sigs.items()}
+    C = cb.signal_corr_known(zs, len(next(iter(zs.values()))) - 1)
+    wts = pd.DataFrame({"raw mean IC (proportional)": cb.bayes_weights(t["estimate"].to_numpy(), None), "posterior mean IC (proportional)": cb.bayes_weights(t["posterior_mean"].to_numpy(), None),
+                        "posterior mean IC, ridge on C (Bayesian weights)": cb.bayes_weights(t["posterior_mean"].to_numpy(), C, 0.1)}, index=t.index)
+    oos, oos_note = None, ""
+    try:
+        wf = cb.walk_forward_combination(sigs, ctx.forward, p["horizon"], ("equal", "ic", "optimal", "bayes"), p["min_history"], 21, 0.1, None, "pearson", _mincols(ctx))
+        oos = wf["summary"]
+    except ValueError as e:
+        oos_note = str(e)
     blocks = [table("Posterior mean IC of each signal (empirical Bayes: normal-normal)", list(tab.columns), tab.to_numpy().tolist(), r["note"]),
               kv("Hyper-parameters", {"grand_mean_mu0": r["mu0"], "tau (sd of the true mean ICs)": r["tau"], "mean_squared_standard_error": r["mean_se2"], "n_signals": r["n_signals"]}),
               bars("Shrinkage B (1 = pooled to the grand mean, 0 = raw estimate)", t.index, t["shrinkage"].to_numpy()),
               bars("Probability that the signal is the best", t.index, t["p_best"].to_numpy()),
-              line(f"{nm}: running mean IC versus the local-level (random-walk) filter, both filtered only", ll.index, {"running mean": run["mean"].to_numpy(), "local level": ll["mean"].to_numpy()}, "date")]
+              df_table("Weights from the whole sample (sum |w| = 1)", wts.round(4), "signal")]
+    if oos is not None:
+        blocks.append(table("Out-of-sample IC of the weightings (refit every 21 dates from ICs known then; point in time)", ["name", "kind", "mean_ic", "t", "ir", "n"], [[k] + [oos.loc[k, c] for c in ("kind", "mean_ic", "t", "ir", "n")] for k in oos.index],
+                            "The Bayesian row uses posterior mean ICs at each refit date; it is compared with the raw-IC and optimal weights on the same dates. No ranking of methods is implied by one sample."))
+    else:
+        blocks.append(text(f"Out-of-sample evaluation of the Bayesian weights not possible here: {oos_note}", "warn"))
+    blocks += [line(f"{nm}: running mean IC versus the local-level (random-walk) filter, both filtered only", ll.index, {"running mean": run["mean"].to_numpy(), "local level": ll["mean"].to_numpy()}, "date")]
     return Result(blocks, ctx.source, ctx.description, f"True mean ICs are estimated to have a spread tau = {r['tau']:.4f} against a standard error of about {np.sqrt(r['mean_se2']):.4f}; the best-looking signal's raw mean is pulled towards the grand mean by its shrinkage factor.",
                   notes=["Intervals ignore the uncertainty of the hyper-parameters: measured coverage of the nominal 95% interval is about 91.5% with 15 signals (see docs/alpha_ml_lab.md)."])
 
@@ -275,7 +294,10 @@ def run_lifecycle(app, p) -> Result:
         src, desc = ctx.source, ctx.description + f" Evidence computed for {name} against the other {len(others)} signals of the family; there is no prospective evidence in an automatic run, so only the research stage can be evaluated."
         if p["stage"] != "research":
             raise ApiError("automatic evidence covers the research stage only: later stages need prospective ledger evidence (use mode manual)")
-    out = lc.evaluate_stage(p["stage"], ev, pol, p["assumed_cost_bps"], planned)
+    try:
+        out = lc.evaluate_stage(p["stage"], ev, pol, p["assumed_cost_bps"], planned)
+    except ValueError as e:
+        raise ApiError(str(e)) from e
     blocks = [kv("Decision", {"stage": out["stage"], "decision": out["decision"].upper(), "to_stage": out["to_stage"], "record_hash": out["hash"], "assumed_cost_bps": out["assumed_cost_bps"]}),
               table("Criteria for the next stage (missing evidence fails)", ["criterion", "needed for", "value", "threshold", "status", "meaning"], [[c["criterion"], c["required_for"], c["value"], c["threshold"], c["status"], c["why"]] for c in out["checks"]]),
               table("Retirement triggers", ["trigger", "fired", "value", "meaning"], [[t["trigger"], t["fired"], t["value"], t["why"]] for t in out["triggers"]]) if out["triggers"] else text("Retirement triggers apply from the candidate stage on."),
@@ -305,10 +327,10 @@ def _kinds() -> dict:
     mn = Fld("min_history", "Initial history before the first weights (dates)", "int", 250, 100, 1500)
     return {
         "combine": [
-            Kind("combination", "Alpha combination (walk-forward)", ("S13.0.19",), DATA + [signals_field(), HORIZON, Fld("methods", "Methods (equal, ic, icir, optimal)", "text", "equal, ic, icir, optimal", hi=60), mn, Fld("refit_every", "Refit every (dates)", "int", 21, 5, 126),
+            Kind("combination", "Alpha combination (walk-forward)", ("S13.0.19",), DATA + [signals_field(), HORIZON, Fld("methods", "Methods (equal, ic, icir, optimal, bayes; bayes needs 3+ signals)", "text", "equal, ic, icir, optimal", hi=60), mn, Fld("refit_every", "Refit every (dates)", "int", 21, 5, 126),
                  Fld("ridge", "Ridge on the signal correlation matrix (optimal)", "number", 0.1, 0.0, 5.0)], run_combination, lambda p: 1.0 + 9.0 * wc(p), "Equal, IC, IC-IR and optimal (C^-1 rho) weights, out of sample, point in time."),
-            Kind("bayes", "Bayesian alpha weighting", ("S13.0.20",), DATA + [signals_field(), HORIZON, signal_field("Signal for the local-level filter", "dynamic_signal"), Fld("drift", "Local level: sd of the drift of the true IC relative to the IC's sd", "number", 0.02, 0.0, 0.2)], run_bayes,
-                 lambda p: 0.5 + 0.5 * wc(p), "Empirical-Bayes shrinkage of mean ICs, probability of being best, and a Kalman local-level filter of the IC."),
+            Kind("bayes", "Bayesian alpha weighting", ("S13.0.20",), DATA + [signals_field(), HORIZON, signal_field("Signal for the local-level filter", "dynamic_signal"), Fld("drift", "Local level: sd of the drift of the true IC relative to the IC's sd", "number", 0.02, 0.0, 0.2), mn], run_bayes,
+                 lambda p: 1.5 + 9.0 * wc(p), "Empirical-Bayes shrinkage of mean ICs, probability of being best, and a Kalman local-level filter of the IC."),
             Kind("regime", "Regime-conditioned alpha weighting", ("S13.0.21",), DATA + [signals_field(), HORIZON, mn, Fld("obs_noise", "Simulated: noise sd of the regime observable", "number", 0.6, 0.2, 2.0, show=("source", ["simulated"]))], run_regime,
                  lambda p: 0.5 + 1.0 * wc(p), "Weights from regime-specific ICs and filtered regime probabilities, against unconditional weights."),
         ],

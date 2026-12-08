@@ -37,7 +37,8 @@ def strategy_version(name: str, version: str = "1") -> str:
 def commit_signal(registry, name: str, version: str, decision_ts, signal_row: pd.Series, horizon: int, universe_version: str = "default", data_cutoff=None, fit_cutoff=None, model_created=None, label_start=None,
                   actor: str = "alpha_lab", now: float | None = None) -> dict:
     """Commit one date's signal values (``signal_row``: asset -> value, missing dropped) to the ledger. ``now`` is for tests only; the API never passes it. Returns the ledger's reply (classification
-    ``prospective`` or ``replay`` with the reasons)."""
+    ``prospective`` or ``replay`` with the reasons). The classification rests on the ledger's clock and the decision timestamp, not on caller-declared fields: a ``label_start`` more than
+    ``prospective.MAX_FILL_LAG_DAYS`` after the decision is capped, so a historical decision cannot be disguised as prospective."""
     row = signal_row.dropna()
     if len(row) < 5:
         raise ValueError("a commitment needs at least 5 assets with a signal value (a rank IC needs a cross-section)")
@@ -182,13 +183,38 @@ def retirement_triggers(ev: dict, policy: Policy, assumed_cost_bps: float, plann
     return out
 
 
+# the logical domain of each evidence field: (lowest, highest, integer-valued); None = unbounded. A value outside it is a typo or an error upstream, never evidence.
+EVIDENCE_DOMAIN = {"n_dates": (0, None, True), "t_hac": (None, None, False), "ic_stability": (0.0, 1.0, False), "incremental_share": (None, None, False), "marginal_t": (None, None, False), "breakeven_bps": (None, None, False),
+                   "turnover_per_year": (0.0, None, False), "capacity": (0.0, None, False), "prospective_decisions": (0, None, True), "prospective_e": (0.0, None, False), "prospective_e_against": (0.0, None, False),
+                   "decay_alarms": (0, None, True)}
+
+
+def validate_evidence(evidence: dict) -> None:
+    """Refuse evidence that is not a finite real number in its logical domain (booleans and strings are not numbers; a share lies in [0, 1]; counts, turnover, capacity and e-values are not negative)."""
+    for k, v in evidence.items():
+        if v is None or (isinstance(v, (float, np.floating)) and np.isnan(v)):
+            continue                                                         # missing evidence: it fails its criterion, it is not an error
+        if k in ("adjusted_pass", "owner_signoff"):
+            if not isinstance(v, (bool, np.bool_)):
+                raise ValueError(f"evidence '{k}' must be true or false")
+            continue
+        if k not in EVIDENCE_DOMAIN:
+            continue
+        if isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, float, np.integer, np.floating)) or not np.isfinite(v):
+            raise ValueError(f"evidence '{k}' must be a finite number, got {v!r}")
+        lo, hi, integer = EVIDENCE_DOMAIN[k]
+        if (lo is not None and v < lo) or (hi is not None and v > hi) or (integer and float(v) != int(v)):
+            raise ValueError(f"evidence '{k}' = {v!r} is outside its domain ({'integer ' if integer else ''}{'[' + str(lo) if lo is not None else '(-inf'}, {str(hi) + ']' if hi is not None else 'inf)'}")
+
+
 def evaluate_stage(stage: str, evidence: dict, policy: Policy = DEFAULT, assumed_cost_bps: float = 5.0, planned_capital: float | None = None) -> dict:
     """The decision for an alpha at ``stage``: ``retire`` if any trigger fired (stages candidate, paper, live), else ``promote`` if every required check passed, else ``hold``. The record includes every
     check and trigger, and a hash of the policy and the evidence."""
     if stage not in STAGES:
         raise ValueError(f"stage must be one of {STAGES}")
+    validate_evidence(evidence)
     if stage == "retired":
-        return {"stage": stage, "decision": "hold", "to_stage": "retired", "checks": [], "triggers": [], "reasons": ["retired alphas stay retired: a re-launch is a new alpha version with its own evidence"], "hash": _hash(policy, evidence, stage)}
+        return {"stage": stage, "decision": "hold", "to_stage": "retired", "checks": [], "triggers": [], "reasons": ["retired alphas stay retired: a re-launch is a new alpha version with its own evidence"], "hash": _hash(policy, evidence, stage, assumed_cost_bps, planned_capital)}
     triggers = [] if stage == "research" else retirement_triggers(evidence, policy, assumed_cost_bps, planned_capital)
     checks = [] if stage == "live" else requirements(stage, evidence, policy, assumed_cost_bps, planned_capital)
     fired = [t for t in triggers if t["fired"]]
@@ -203,10 +229,10 @@ def evaluate_stage(stage: str, evidence: dict, policy: Policy = DEFAULT, assumed
         bad = [c for c in checks if c["passed"] is not True]
         reasons = [f"{c['criterion']}: {c['status']} ({c['why']})" for c in bad] or ["no criteria apply at this stage"]
     return {"stage": stage, "decision": decision, "to_stage": to, "checks": checks, "triggers": triggers, "reasons": reasons, "assumed_cost_bps": float(assumed_cost_bps),
-            "planned_capital": planned_capital, "hash": _hash(policy, evidence, stage)}
+            "planned_capital": planned_capital, "hash": _hash(policy, evidence, stage, assumed_cost_bps, planned_capital)}
 
 
-def _hash(policy: Policy, evidence: dict, stage: str) -> str:
+def _hash(policy: Policy, evidence: dict, stage: str, assumed_cost_bps: float = 5.0, planned_capital: float | None = None) -> str:
     def clean(o):
         if isinstance(o, dict):
             return {str(k): clean(v) for k, v in sorted(o.items(), key=lambda kv: str(kv[0]))}
@@ -216,5 +242,5 @@ def _hash(policy: Policy, evidence: dict, stage: str) -> str:
             return o.item()
         return o
 
-    body = json.dumps({"policy": clean(asdict(policy)), "evidence": clean(evidence), "stage": stage}, sort_keys=True, default=str)
+    body = json.dumps({"policy": clean(asdict(policy)), "evidence": clean(evidence), "stage": stage, "assumed_cost_bps": clean(assumed_cost_bps), "planned_capital": clean(planned_capital)}, sort_keys=True, default=str)
     return hashlib.sha256(body.encode()).hexdigest()[:20]

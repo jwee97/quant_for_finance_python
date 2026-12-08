@@ -85,7 +85,9 @@ def test_signal_book_turnover_matches_ar1_closed_form(phi):
     assert rep["turnover_per_period"] == pytest.approx(np.sqrt((1 - phi) / 2), rel=0.04)
     assert rep["ar1_implied_turnover"] == pytest.approx(np.sqrt((1 - phi) / 2), rel=0.1)    # the rank (Spearman) autocorrelation is close to, not equal to, phi
     if phi > 0:
-        assert rep["position_half_life"] == pytest.approx(np.log(0.5) / np.log(rep["rank_autocorrelation"][1]))
+        phi_hat = 2 * np.sin(np.pi * rep["rank_autocorrelation"][1] / 6)            # the AR(1) coefficient implied by the rank autocorrelation (bivariate normal)
+        assert rep["position_half_life"] == pytest.approx(np.log(0.5) / np.log(phi_hat))
+        assert rep["position_half_life"] == pytest.approx(np.log(0.5) / np.log(phi), rel=0.12)
     assert rep["turnover_per_year"] == pytest.approx(rep["turnover_per_period"] * 252)
 
 

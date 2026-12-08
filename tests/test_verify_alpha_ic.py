@@ -189,7 +189,7 @@ def test_time_series_ic_separates_timing_skill_from_ranking_skill():
     S_time = pd.DataFrame(np.tile(m[:, None], (1, N)), index=idx, columns=cols)
     F_time = pd.DataFrame(0.5 * m[:, None] + rng.standard_normal((T, N)), index=idx, columns=cols)
     assert cross_sectional_ic(S_time, F_time, "spearman", 5).dropna().empty                  # all ranks tie: undefined
-    assert np.abs(cross_sectional_ic(S_time, F_time, "pearson", 5).dropna()).max() < 1e-12     # (Pearson returns rounding noise rather than NaN: see the xfail test below)
+    assert cross_sectional_ic(S_time, F_time, "pearson", 5).dropna().empty     # a cross-sectionally constant signal has an UNDEFINED Pearson IC (NaN, no longer rounding noise: see the test below)
     r2 = se.time_series_ic(S_time, F_time, "pearson", 60, 1, 30, 0)
     assert r2["mean_ic"] > 0.35 and r2["share_positive"] > 0.95
 
@@ -394,7 +394,6 @@ def test_conditional_ic_bins_and_z_scores_use_only_the_past():
     pd.testing.assert_series_equal(b1, b2)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, existing module src/models/regression.py): the Pearson IC of a cross-sectionally constant signal is rounding noise (~1e-17) instead of NaN, because the zero-variance guard is an absolute 1e-14 on the denominator, not a test for a constant column")
 def test_pearson_ic_of_a_constant_cross_section_is_undefined_not_a_number_near_zero():
     rng = np.random.default_rng(0)
     idx = pd.bdate_range("2015-01-01", periods=50)

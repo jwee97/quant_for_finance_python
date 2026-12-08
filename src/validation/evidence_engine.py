@@ -207,7 +207,9 @@ def ledger_evidence(registry, strategy_version: str, horizon: int = 1, alpha: fl
     ic = ev.get("ic_by_decision_first") or {}
     dates = sorted(ic)
     vals = np.array([ic[d] for d in dates], float)
-    step = max(1, int(horizon))
+    stored = sorted({int(r["horizon"]) for r in pr._rows(registry, strategy_version, "prospective") if r["decision_ts"] in ic})        # noqa: SLF001  the horizons the settled decisions were COMMITTED with
+    step = max(1, max(stored) if stored else int(horizon))                          # thin by the stored horizon (overlap is a property of the commitments, not of the reader's argument)
+    horizon_note = None if not stored or stored == [int(horizon)] else f"the horizon passed ({int(horizon)}) differs from the horizon(s) stored with the commitments ({stored}): the stored horizon ({step}) is used for thinning"
     keep, last = [], None                                                         # thin by BUSINESS DAYS between decisions, not by position: gaps in the dates cannot leave overlapping windows
     for i, d in enumerate(dates):
         day = np.datetime64(pd.Timestamp(d).date())
@@ -215,7 +217,7 @@ def ledger_evidence(registry, strategy_version: str, horizon: int = 1, alpha: fl
             keep.append(i)
             last = day
     th_dates, th = [dates[i] for i in keep], vals[keep] if len(vals) else vals
-    out = {"strategy_version": strategy_version, "n_settled": len(vals), "n_used": int(len(th)), "thinning": step, "classification": "prospective", "alpha": alpha,
+    out = {"strategy_version": strategy_version, "n_settled": len(vals), "n_used": int(len(th)), "thinning": step, "stored_horizons": stored, "horizon_note": horizon_note, "classification": "prospective", "alpha": alpha,
            "note": "prospective evidence only: replayed commitments are never used; decisions are thinned so that consecutive decisions are at least the horizon apart in business days (non-overlapping outcome windows)."}
     if len(th) < 5:
         return {**out, "eligibility": "insufficient", "reason": f"{len(th)} non-overlapping settled decision(s); at least five are needed before an e-process says anything"}
