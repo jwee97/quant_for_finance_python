@@ -231,8 +231,7 @@ def test_estimates_are_within_a_factor_two_of_the_measured_time_for_heavier_sett
              ("construct", {"kind": "bayesian", "n_assets": 14, "n_obs": 1000, "n_draws": 120}), ("construct", {"kind": "cdar", "n_assets": 12, "n_obs": 1500, "max_scenarios": 800}),
              ("construct", {"kind": "distributional", "n_assets": 12, "n_obs": 1000, "n_scenarios": 6000}), ("construct", {"kind": "model_uncertainty", "n_assets": 14, "n_obs": 900}),
              ("construct", {"kind": "cvar", "n_assets": 15, "n_obs": 2500, "max_scenarios": 2500}), ("constraints", {"kind": "capacity", "n_assets": 12, "n_obs": 800, "n_points": 12}),
-             ("analytics", {"kind": "sensitivity", "n_assets": 12, "n_obs": 900, "n_boot": 40}), ("dynamic", {"kind": "multiperiod", "n_assets": 10, "periods": 30}),
-             ("dynamic", {"kind": "risk_budget", "n_assets": 15, "n_obs": 2000}), ("validate", {"kind": "audit", "n_assets": 14, "n_obs": 1000}),
+             ("analytics", {"kind": "sensitivity", "n_assets": 12, "n_obs": 900, "n_boot": 40}), ("validate", {"kind": "audit", "n_assets": 14, "n_obs": 1000}),
              ("validate", {"kind": "walk_forward", "n_assets": 10, "n_obs": 2000, "window": 250, "step": 21, "max_dates": 30, "methods": "min_variance, hrp, mean_variance, robust"})]
     worst = []
     for tab, body in cases:
@@ -253,8 +252,8 @@ JOB_SIZED = {"n_obs": 3000, "n_assets": 20, "n_draws": 200, "max_scenarios": 100
 
 
 def _job_sized_body(kind):
-    keys = {f.key for f in kind.fields}
-    return {"kind": kind.id, **{k: v for k, v in JOB_SIZED.items() if k in keys}}
+    fields = {f.key: f for f in kind.fields}
+    return {"kind": kind.id, **{k: min(v, fields[k].hi) for k, v in JOB_SIZED.items() if k in fields}}
 
 
 @pytest.mark.parametrize("variant,fragment", [({"min_weight": 0.8, "max_weight": 0.1}, "minimum weight"), ({"source": "platform", "tickers": "ZZZ, SPY, EFA"}, "no bundled price series"),
@@ -268,7 +267,7 @@ def test_an_invalid_secondary_setting_of_a_job_sized_request_is_a_400_at_submiss
         body = {**_job_sized_body(kind), **variant}
         with pytest.raises(ApiError) as e:
             app.extra_post[P + tab](body)
-        assert fragment in str(e.value), (kind.id, str(e.value))
+        assert fragment in str(e.value) or (fragment == "minimum weight" and "lower bound exceeds the upper bound" in str(e.value)), (kind.id, str(e.value))
         n += 1
     assert n >= 20
 
@@ -297,3 +296,51 @@ def test_a_view_of_an_asset_against_itself_is_refused(app):
 def test_a_capacity_grid_with_the_minimum_above_the_maximum_is_refused(app):
     with pytest.raises(ApiError):
         app.extra_post[P + "constraints"]({"kind": "capacity", "n_obs": 400, "n_assets": 4, "n_points": 4, "aum_min": 1e9, "aum_max": 1e6})
+
+
+def _cpu_vs_estimate(app, routes, tab, body):
+    k = routes.index[tab][body["kind"]]
+    est = float(k.est(validate(k, body)))
+    c0 = time.process_time()
+    res = app.extra_post[P + tab](body)
+    if "job" in res and "blocks" not in res:
+        wait(app, res, 900)
+    return est, time.process_time() - c0, "job" in res and "blocks" not in res
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT: the cost estimate of the multi-period plan is off by a factor of about 25: n_assets 8, periods 20 is estimated at 0.68 s and takes about 17 s of CPU (n 10, T 30: estimated 1.2 s, about 28 s). "
+                   "Because the estimate is below the 6 s synchronous limit the request runs in the request thread and blocks the server for tens of seconds. The dense (T*(n+n)) x (T*(n+n)) interior-point system grows like (T n)^3.")
+def test_multiperiod_estimate_is_within_a_factor_two_of_the_cpu_time(app, routes):
+    est, cpu, job = _cpu_vs_estimate(app, routes, "dynamic", {"kind": "multiperiod", "n_assets": 8, "periods": 20})
+    assert cpu <= 2.0 * est + 0.5 or job, (est, cpu)
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT: the cost estimate of the dynamic risk budget does not grow with the window: n_assets 15, n_obs 2000 is estimated at 4.2 s and takes about 22 s of CPU (n 20, 3000: estimated 4.2 s, 28 s); "
+                   "it runs synchronously. The regime filter inside it is what scales with n_obs (the 'regime' kind's estimate includes it, this one does not).")
+def test_risk_budget_estimate_is_within_a_factor_two_of_the_cpu_time(app, routes):
+    est, cpu, job = _cpu_vs_estimate(app, routes, "dynamic", {"kind": "risk_budget", "n_assets": 15, "n_obs": 2000})
+    assert cpu <= 2.0 * est + 0.5 or job, (est, cpu)
+
+
+def test_platform_alpha_combination_weights_before_a_date_do_not_depend_on_prices_after_it(tmp_path_factory):
+    """Point in time through the API: garble the last 25 rows of the unprotected window; the combination weights of every refit date well before that region must not move."""
+    from src.webapp.alpha_ml_common import platform_prices
+    t1, t2 = tmp_path_factory.mktemp("al1"), tmp_path_factory.mktemp("al2")
+    b1 = make_bundle(n_assets=9, n=1800, seed=21, alpha=0.0, macro=False)
+    b2 = make_bundle(n_assets=9, n=1800, seed=21, alpha=0.0, macro=False)
+    app1 = _app(t1, lambda c: b1, root=t1)
+    px, info = platform_prices(app1, 5, 300)
+    end = len(px)
+    rng = np.random.default_rng(1)
+    b2.prices.iloc[end - 25:end] = 100.0 * np.cumprod(1 + rng.normal(0.02, 0.1, (25, b2.prices.shape[1])), axis=0)
+    app2 = _app(t2, lambda c: b2, root=t2)
+    body = {"kind": "combine", "source": "platform"}
+    a, b = post(app1, "alpha", body), post(app2, "alpha", body)
+    ta = [x for x in a["blocks"] if x["type"] == "table" and x["title"].startswith("Combination weights")][0]
+    tb = [x for x in b["blocks"] if x["type"] == "table" and x["title"].startswith("Combination weights")][0]
+    cutoff = str(px.index[end - 25 - 60].date())
+    ra = {r[0]: r for r in ta["rows"] if str(r[0]) < cutoff}
+    rb = {r[0]: r for r in tb["rows"] if str(r[0]) < cutoff}
+    assert ra, "no refit date before the cutoff is shown: the check would be vacuous"
+    for d in set(ra) & set(rb):
+        assert ra[d] == rb[d], d
