@@ -168,8 +168,6 @@ def test_raw_json_with_nan_infinity_duplicates_depth_and_size_is_refused_with_4x
     assert _http(running, P + "ablation", b'{"kind": "ladder", "n_assets": 10, "n_days": 250, "models": "naive, ridge"}')[0] == 200      # the server is still healthy
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (shared server, affects every /api route including /api/mllab/*): a JSON body nested about 1000+ levels deep raises RecursionError inside the request handler and the connection is "
-                                       "closed with NO response (not a 400); the server survives. Measured with 5000 nested arrays and 3000 nested objects on /api/mllab/ablation, /api/tickers and /api/ml/train.")
 def test_deeply_nested_json_gets_a_400_not_a_dropped_connection(running):
     for raw in (b"[" * 5000 + b"]" * 5000, b'{"a":' * 3000 + b"1" + b"}" * 3000):
         status, _ = _http(running, P + "ablation", raw)
