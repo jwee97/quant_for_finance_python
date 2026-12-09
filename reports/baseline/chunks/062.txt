@@ -1,0 +1,66 @@
+bringing up nodes...
+bringing up nodes...
+
+...................................................F.................... [ 72%]
+............................                                             [100%]
+=================================== FAILURES ===================================
+___________________ test_the_gradient_views_survive_a_reload ___________________
+[gw1] linux -- Python 3.11.18 /usr/local/bin/python
+
+pg = <Page url='http://127.0.0.1:40805/#/ml'>
+
+    def test_the_gradient_views_survive_a_reload(pg):
+>       _open_run(pg, "finished-run")
+
+tests/test_webapp_training_browser.py:181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_webapp_training_browser.py:145: in _open_run
+    pg.wait_for_selector("#ml-training-detail .trtabs button", timeout=30_000)
+/usr/local/lib/python3.11/dist-packages/playwright/sync_api/_generated.py:21403: in wait_for_selector
+    self._sync(
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/page.py:464: in wait_for_selector
+    return await self._main_frame.wait_for_selector(
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/frame.py:418: in wait_for_selector
+    result = await self._channel.waitForSelector(
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/channel_owner.py:398: in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl.utils.zones.Zone object at 0x7fb6646bae10>
+func = <function ChannelOwner._wrap_api_call.<locals>.finish.<locals>.<lambda> at 0x7fb664605440>
+
+    async def run_async(self, func: Callable[[], Awaitable[R]]) -> R:
+        # Python: run() of an async function. The coroutine runs when it is awaited,
+        # so the zone must be current while it is awaited, not while it is created.
+        token = _async_local_storage.set(self)
+        try:
+>           return await func()
+                   ^^^^^^^^^^^^
+E           playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for locator("#ml-training-detail .trtabs button") to be visible
+
+/usr/local/lib/python3.11/dist-packages/playwright/_impl/utils/zones.py:58: TimeoutError
+---------------------------- Captured stdout setup -----------------------------
+2026-12-09 01:48:10 | INFO    | src.backtest.engine          | nbeats_excess_ret_21_etf     obs=1280 net CAGR=+4.21% vol=4.22% Sharpe=+0.96 turnover=0.9x/yr costs=7bp/yr
+------------------------------ Captured log setup ------------------------------
+INFO     src.backtest.engine:engine.py:243 nbeats_excess_ret_21_etf     obs=1280 net CAGR=+4.21% vol=4.22% Sharpe=+0.96 turnover=0.9x/yr costs=7bp/yr
+----------------------------- Captured stdout call -----------------------------
+2026-12-09 01:48:10 | INFO    | src.backtest.engine          | nbeats_excess_ret_21_etf_in_sample obs=1280 net CAGR=+8.07% vol=6.46% Sharpe=+1.19 turnover=1.7x/yr costs=12bp/yr
+------------------------------ Captured log call -------------------------------
+INFO     src.backtest.engine:engine.py:243 nbeats_excess_ret_21_etf_in_sample obs=1280 net CAGR=+8.07% vol=6.46% Sharpe=+1.19 turnover=1.7x/yr costs=12bp/yr
+=============================== warnings summary ===============================
+tests/test_webapp_workspaces_browser.py::test_the_options_backtest_varies_a_setting_runs_every_strategy_and_waits_for_a_rich_premium
+  /usr/local/lib/python3.11/dist-packages/numpy/lib/_nanfunctions_impl.py:1396: RuntimeWarning: All-NaN slice encountered
+    return _nanquantile_unchecked(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_webapp_training_browser.py::test_the_gradient_views_survive_a_reload
+1 failed, 99 passed, 1 warning in 311.33s (0:05:11)
