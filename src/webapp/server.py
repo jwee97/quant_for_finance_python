@@ -88,7 +88,7 @@ FILES.update({"options_lab.js": JS})
 
 FILES.update({"alpha_ml.js": JS})
 
-# slot:fundamentals
+FILES.update({"fundamentals_expansion.js": JS})
 
 FILES.update({"portfolio_engine.js": JS})
 
