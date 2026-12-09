@@ -16,7 +16,7 @@ A factor value is dated by the day its inputs were ALL public (``available_at`` 
 
 Evaluation reuses ``src/alphalab`` (HAC rank IC, quantiles, Holm and Benjamini-Hochberg across the family: an interesting factor among many is not a validated alpha). Orthogonalisation and
 neutralisation reuse :mod:`src.alphalab.orthogonal` (date by date; no look-ahead). Decay uses :func:`src.alphalab.ic.lagged_ic` / ``fit_decay``, and the same-class estimator has a measured bias
-(see the docs: the half-life is about 9% short on a planted decay). Capacity uses the square-root impact closed form of :mod:`src.alphalab.economics`: a HYPOTHESIS about market impact.
+(see the docs: the event-time half-life measured 27% to 54% too LONG on planted decays; the Alpha Lab lagged-IC estimator was about 9% short). Capacity uses the square-root impact closed form of :mod:`src.alphalab.economics`: a HYPOTHESIS about market impact.
 
 ``planted_returns`` builds SIMULATED returns that depend on a signal known at the date (with a chosen strength and persistence): the positive control for every evaluation here.
 """
@@ -175,7 +175,7 @@ def decay_report(signal: pd.DataFrame, returns: pd.DataFrame, lags=(1, 2, 3, 4, 
     fit = aic.fit_decay(curve)
     fit = {k: (v if not isinstance(v, pd.Series) else {str(i): float(x) for i, x in v.items()}) for k, v in fit.items()}
     return {"curve": {str(int(k)): {c: float(v) for c, v in r.items()} for k, r in curve.iterrows()}, "fit": fit,
-            "note": "The half-life estimator is biased short on planted decays (about 9% in the Alpha Lab verification); read it as an order of magnitude."}
+            "note": "The lagged-IC half-life of a step-function panel is not identified (the panel barely changes between filings): use announcement_decay. The Alpha Lab lagged-IC estimator was about 9% short on planted decays."}
 
 
 def capacity_report(signal: pd.DataFrame, returns: pd.DataFrame, sigma_daily: float, adv: float, periods_per_year: float, impact_coefficient: float = 1.0, linear_cost: float = 0.0,
@@ -241,7 +241,7 @@ def announcement_decay(events: pd.DataFrame, name: str, returns: pd.DataFrame, h
     fit = aic.fit_decay(curve)
     fit = {k: (v if not isinstance(v, pd.Series) else {str(i): float(x) for i, x in v.items()}) for k, v in fit.items()}
     return {"factor": name, "curve": {str(int(k)): {c: float(v) for c, v in r.items()} for k, r in curve.iterrows()}, "fit": fit,
-            "note": "half-life estimator is biased short on planted decays (see the docs)"}
+            "note": "measured bias on planted decays: the half-life came out 27% to 54% too long (cause not isolated; saturation of the rank IC at high signal-to-noise is a candidate); read it as an order of magnitude"}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ hand-off
