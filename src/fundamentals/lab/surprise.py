@@ -218,9 +218,10 @@ def diebold_mariano(loss_a: np.ndarray, loss_b: np.ndarray) -> dict:
 
 
 def nowcast_backtest(y: pd.Series, indicator: pd.Series, min_train: int = 12, season: int = 4) -> dict:
-    """Pseudo-real-time nowcast of the flow ``y`` (positive, one value per quarter) from ``indicator`` (positive, known before ``y`` is filed). At each quarter t after ``min_train``: the benchmark is the seasonal
-    random walk with drift on log growth; the nowcast regresses year-on-year log growth of y on year-on-year log growth of the indicator and the previous quarter's growth, using ONLY quarters before t
-    (an expanding window). Errors are in log points; ``ratio`` < 1 means the indicator model has the smaller RMSE."""
+    """Pseudo-real-time nowcast of the flow ``y`` (positive, one value per quarter) from ``indicator`` (positive, known before ``y`` is filed). At each quarter t after ``min_train``, using ONLY
+    quarters before t (an expanding window): the DRIFT benchmark is the mean of past year-on-year log growth; the OWN-HISTORY benchmark regresses growth on the previous quarter's growth; the NOWCAST
+    adds the year-on-year log growth of the indicator. The honest test of the indicator is against the own-history model (the indicator must add to what the company's own past already says):
+    ``ratio`` is the RMSE ratio nowcast / own-history and ``dm`` the Diebold-Mariano test of that pair; ``ratio_vs_drift`` and ``dm_vs_drift`` are reported too. Errors are in log points."""
     _int("min_train", min_train, 8, 200)
     if len(y) != len(indicator) or not y.index.equals(indicator.index):
         raise SurpriseError("y and indicator must share one index")
@@ -229,20 +230,27 @@ def nowcast_backtest(y: pd.Series, indicator: pd.Series, min_train: int = 12, se
     g = np.log(y).diff(season)
     gi = np.log(indicator).diff(season)
     n = len(y)
-    fb, fm, act, idx = [], [], [], []
+    fd, fa, fm, act, idx = [], [], [], [], []
     for t in range(season + min_train, n):
         tr = np.arange(season + 1, t)                                                        # training rows: quarters strictly before t with a lagged growth
-        X = np.column_stack([np.ones(len(tr)), gi.iloc[tr].to_numpy(), g.iloc[tr - 1].to_numpy()])
         yy = g.iloc[tr].to_numpy()
-        beta, *_ = np.linalg.lstsq(X, yy, rcond=None)
-        xt = np.array([1.0, gi.iloc[t], g.iloc[t - 1]])
-        fm.append(float(xt @ beta))
-        fb.append(float(g.iloc[season + 1:t].mean()))                                       # drift of past growth
+        lag = g.iloc[tr - 1].to_numpy()
+        Xa = np.column_stack([np.ones(len(tr)), lag])
+        ba, *_ = np.linalg.lstsq(Xa, yy, rcond=None)
+        Xm = np.column_stack([np.ones(len(tr)), gi.iloc[tr].to_numpy(), lag])
+        bm, *_ = np.linalg.lstsq(Xm, yy, rcond=None)
+        fa.append(float(np.array([1.0, g.iloc[t - 1]]) @ ba))
+        fm.append(float(np.array([1.0, gi.iloc[t], g.iloc[t - 1]]) @ bm))
+        fd.append(float(g.iloc[season + 1:t].mean()))                                       # drift of past growth
         act.append(float(g.iloc[t]))
         idx.append(y.index[t])
-    e_b, e_m = np.array(act) - np.array(fb), np.array(act) - np.array(fm)
-    out = {"n_forecasts": len(act), "rmse_benchmark": float(np.sqrt((e_b ** 2).mean())), "rmse_nowcast": float(np.sqrt((e_m ** 2).mean())), "index": [str(i) for i in idx], "actual": act, "benchmark": fb, "nowcast": fm}
-    out["ratio"] = out["rmse_nowcast"] / out["rmse_benchmark"]
-    out["dm"] = diebold_mariano(e_b ** 2, e_m ** 2)
+    a = np.array(act)
+    e_d, e_a, e_m = a - np.array(fd), a - np.array(fa), a - np.array(fm)
+    rm = lambda e: float(np.sqrt((e ** 2).mean()))
+    out = {"n_forecasts": len(act), "rmse_drift": rm(e_d), "rmse_own_history": rm(e_a), "rmse_nowcast": rm(e_m), "index": [str(i) for i in idx], "actual": act, "drift": fd, "own_history": fa, "nowcast": fm}
+    out["ratio"] = out["rmse_nowcast"] / out["rmse_own_history"]
+    out["ratio_vs_drift"] = out["rmse_nowcast"] / out["rmse_drift"]
+    out["dm"] = diebold_mariano(e_a ** 2, e_m ** 2)
+    out["dm_vs_drift"] = diebold_mariano(e_d ** 2, e_m ** 2)
     out["training"] = "expanding window using only quarters before each nowcast date; the indicator at t is assumed known before y_t is filed"
     return out

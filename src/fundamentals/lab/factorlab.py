@@ -276,7 +276,7 @@ def portfolio_alpha(panel: pd.DataFrame, returns: pd.DataFrame, horizon: int = 1
     return {"alpha": f.alpha, "ic_hat": f.ic_hat, "omega": f.omega}
 
 
-def commit_to_ledger(ml_registry, name: str, version: str, decision_ts, signal_row: pd.Series, horizon: int = 1, now: float | None = None) -> dict:
+def commit_to_ledger(ml_registry, name: str, version: str, decision_ts, signal_row: pd.Series, horizon: int = 1, model_created=None, now: float | None = None) -> dict:
     """Commit one date's factor values to the platform's immutable prospective ledger (the Alpha Lab lifecycle): a commitment made before its outcome is PROSPECTIVE, later ones are replays and never count."""
     from ...alphalab import lifecycle as lc
-    return lc.commit_signal(ml_registry, name, version, decision_ts, signal_row, horizon, now=now)
+    return lc.commit_signal(ml_registry, name, version, decision_ts, signal_row, horizon, model_created=model_created, now=now)

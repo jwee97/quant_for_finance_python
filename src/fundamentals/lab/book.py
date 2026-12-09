@@ -150,6 +150,8 @@ class StatementBook:
             return pd.DataFrame()
         w = f.pivot_table(index=["ticker", "period_end"], columns="metric_code", values="value", aggfunc="last")
         w["available_at"] = f.groupby(["ticker", "period_end"])["available_at"].max()
+        for c in ("sector", "country"):
+            w[c] = f.groupby(["ticker", "period_end"])[c].first()
         w.columns.name = None
         return w.sort_index()
 
