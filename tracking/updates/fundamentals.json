@@ -1,0 +1,1264 @@
+[
+ {
+  "section": "S15",
+  "match": "^International\\ filing\\ ingestion\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/jurisdictions.py",
+   "src/fundamentals/filings/",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; test_support_matrix_is_built_from_the_connector_registry",
+  "limitations": "No live request was made to any regulator (no network access); behaviour is tested against stand-ins and the bundled real SEC files only. The module reports and does not fetch; regime text is unverified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Annual,\\ quarterly\\ and\\ interim\\ reports\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/fiscal.py",
+   "src/fundamentals/quarters.py",
+   "src/fundamentals/providers/sec_quarters.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_quarters.py",
+   "tests/test_fund_sec_quarters.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; existing quarter tests part of the 320 passed",
+  "limitations": "Quarters are derived from cumulative figures supplied as Q1/H1/Q3YTD/FY; real interim filings are not bundled (the SEC fixtures are annual).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^XBRL\\ and\\ iXBRL\\.",
+  "status": "Existing — unverified",
+  "files": [
+   "src/fundamentals/importer/xbrl.py"
+  ],
+  "tests": [
+   "tests/test_fund_import.py",
+   "tests/test_fund_real_structures.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "existing import tests re-run in this session: python -m pytest tests/test_fund_import.py tests/test_fund_filings.py tests/test_fund_manual.py tests/test_fund_pit.py tests/test_fund_pitstore.py tests/test_fund_quarters.py tests/test_fund_corporate_actions.py tests/test_fund_import_currency.py tests/test_fund_real_structures.py tests/test_fund_sec_quarters.py tests/test_fund_sec_edgar.py -> 320 passed. Not re-verified against this specification.",
+  "limitations": "Not audited beyond running its tests; no lab-specific work.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^PDF\\ table\\ extraction\\.",
+  "status": "Existing — unverified",
+  "files": [
+   "src/fundamentals/importer/pdf.py",
+   "src/fundamentals/importer/layout/"
+  ],
+  "tests": [
+   "tests/test_fund_import.py",
+   "tests/test_fund_real_structures.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "same existing-suite run (320 passed); not re-verified against this specification",
+  "limitations": "Scanned PDFs are refused (no OCR run); extraction is generated-PDF tested, not run on filed reports (see docs/fundamentals_audit.md).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Manual\\ filing\\ ingestion\\.",
+  "status": "Existing — unverified",
+  "files": [
+   "src/fundamentals/manual.py",
+   "src/fundamentals/lab/book.py"
+  ],
+  "tests": [
+   "tests/test_fund_manual.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; existing manual tests in the 320 passed; StatementBook.from_records tested (typed, point-in-time, refuses look-ahead)",
+  "limitations": "Existing Enter-reports flow not re-verified; the lab's typed entry is JSON records per request.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Historical\\ restatements\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/book.py",
+   "src/fundamentals/store.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_pit.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; test_as_of_rewrites_the_future_a_restatement_filed_later_is_invisible_before_its_date",
+  "limitations": "Restatement vintages come from the store or typed records; the SEC company facts carry no restated-as-of series.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Filing\\ publication\\ timestamps\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/book.py",
+   "src/fundamentals/pit.py",
+   "src/fundamentals/pitstore.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_pitstore.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; look-ahead dates refused; estimated dates flagged",
+  "limitations": "Only the date is modelled (not the time of day) except in the event-study day assignment.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fiscal\\ period\\ alignment\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/fiscal.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; calendarisation hand numbers, PIT waits for the later filing",
+  "limitations": "Calendarisation assumes a flow is uniform over its fiscal year's months; stocks are interpolated linearly.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Accounting\\ standard\\ differences\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/standards.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; LIFO adjustment preserves the balance sheet identity",
+  "limitations": "The difference table is the author's general knowledge: every row verified=false and some cells unknown; no standard text read. Adjustments are first-order (no tax effects beyond the LIFO reserve).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Currency\\ conversion\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/fxconv.py",
+   "src/fundamentals/importer/currency.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_import_currency.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; identity survives conversion, no rate after the day used",
+  "limitations": "Rates are typed or from the store; no live FX fetch exercised here; the cumulative translation adjustment is reported for one stylised case only.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Segment\\ reporting\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/segments.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; reconciliation, recast growth, concentration",
+  "limitations": "Segment data are typed; none are bundled; the importer does not extract segment tables.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Corporate\\ action\\ reconciliation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/actions.py",
+   "src/fundamentals/corporate_actions.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_corporate_actions.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; splits known by a date, unrecorded-split flag",
+  "limitations": "Splits only (no mergers, spin-offs, rights issues); detection from prices is the existing module.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Source\\-level\\ financial\\ statement\\ provenance\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/identities.py",
+   "src/fundamentals/lineage.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; provenance_report on real SEC files: provider and source field present, accession absent (reported as missing)",
+  "limitations": "Provenance depth is whatever the source gave; SEC facts carry no accession in this fixture.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Confidence\\ scores\\ for\\ extracted\\ values\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/identities.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; simulated held-out ECE 0.060 -> 0.024 after monotone recalibration",
+  "limitations": "Weights and priors are heuristic and NOT calibrated on real filings; the simulation shows the recalibration step works, not that the priors are right.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Validation\\ against\\ accounting\\ identities\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/identities.py",
+   "src/fundamentals/quality.py",
+   "src/fundamentals/importer/reconcile.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; real SEC filings: 211 checks, 148 pass, 58 not testable, 5 warning-level fails (Walmart net income attributable; JPMorgan cash definition); balance sheet closes in 31/31",
+  "limitations": "Tolerances are conventions; a fail can be the source's mapping, not the filing.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Support\\ US,\\ Singapore,\\ Japan,\\ South\\ Korea\\ and\\ China",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/jurisdictions.py",
+   "src/fundamentals/filings/",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "No live request was made to any regulator (no network access); behaviour is tested against stand-ins and the bundled real SEC files only. Singapore and China are links-and-files only by design (no interface for programs; automated collection restricted); Japan and Korea need keys; no real filing of these markets is bundled.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Accounting\\ anomaly\\ detection\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/earnings.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; planted AR jump flagged at q<0.01, clean world flags few",
+  "limitations": "Anomalies are outliers among peers, not errors; normal reference understates fat tails; Benford needs hundreds of numbers; Nigrini bands unverified.",
+  "references": "RESEARCH_REGISTRY.md FL13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Earnings\\ manipulation\\ indicators\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/earnings.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; simulated AUC 0.85 all years / 1.00 after manipulation starts; null world 0.50; real AAPL, WMT all below -1.78",
+  "limitations": "Coefficients confirmed in secondary sources only; cutoff is a rule of thumb; cash-flow TATA default; screen not evidence of manipulation; no real labelled manipulators.",
+  "references": "RESEARCH_REGISTRY.md FL1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Accrual\\ quality\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/earnings.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; Dechow-Dichev recovers planted coefficients; modified Jones separates planted manipulators",
+  "limitations": "Cross-sectional modified Jones includes manipulators in the fit; DD needs many years; no real-data validation.",
+  "references": "RESEARCH_REGISTRY.md FL2, FL3, FL4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Earnings\\ quality\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/earnings.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; AR(1) persistence recovered within 0.15 at 100 years (biased down in small samples)",
+  "limitations": "Composite has equal weights chosen by the author; no return test.",
+  "references": "RESEARCH_REGISTRY.md FL2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ nowcasting\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; simulated: informative indicator ratio 0.32 (DM rejects 40/40), irrelevant 1.007 (rejects 1/40)",
+  "limitations": "The indicator is typed or simulated: the platform holds no alternative or high-frequency data, so there is no empirical nowcast.",
+  "references": "RESEARCH_REGISTRY.md FL14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ momentum\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; Piotroski 9/9 hand case; composite z-scores centred",
+  "limitations": "Composite is the author's; Piotroski signals from memory (unverified citation); no return test on real data.",
+  "references": "RESEARCH_REGISTRY.md FL7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Earnings\\ revisions\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; revisions from typed vintages use only estimates dated by the day",
+  "limitations": "The platform holds no analyst estimates: only user-supplied vintages; no empirical result.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Revenue\\ and\\ margin\\ surprises\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; planted revenue jump is the top SUE on its filing date",
+  "limitations": "Model-based (seasonal random walk with drift), not analyst-based; no return test.",
+  "references": "RESEARCH_REGISTRY.md FL8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Cash\\-flow\\ surprises\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; operating and free cash flow SUE run on the same engine",
+  "limitations": "Model-based, not analyst-based; no return test.",
+  "references": "RESEARCH_REGISTRY.md FL8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Financing\\ surprises\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; net financing = debt + equity components; residual zero-mean per cross-section; hand case",
+  "limitations": "Net equity issuance includes OCI; the deficit regression is a pecking-order style fit (citations from memory, not in the registry).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Profitability\\ factors\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; exact hand definitions; planted gross-profitability effect survives Holm over 13 factors; null world family-wise false positives 2/40",
+  "limitations": "Planted returns only: no empirical premium claimed; definitions from the papers' abstracts or memory.",
+  "references": "RESEARCH_REGISTRY.md FL5, FL6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Investment\\ factors\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; exact hand definitions",
+  "limitations": "Planted returns only; the expected sign (low asset growth earns more) is documented, not tested on data.",
+  "references": "RESEARCH_REGISTRY.md FL6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Quality\\ factors\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; F-score, negated accruals, leverage and composite on a point-in-time book",
+  "limitations": "The composite is the author's, not AQR's quality minus junk; planted returns only.",
+  "references": "RESEARCH_REGISTRY.md FL7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ growth\\ factors\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; exact hand definitions",
+  "limitations": "Planted returns only; no multi-year CAGR factor.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Economic\\ profit\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; EP = (ROIC - WACC) x capital identity residual < 1e-3 on 500+ company-years; financing vs operating capital gap reported",
+  "limitations": "Invested capital at the start of the year; WACC is a typed assumption; effective tax rate falls back to 25% when pretax income is not positive.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^ROIC\\ versus\\ WACC\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; CAPM WACC closed form; spread sign equals EP sign",
+  "limitations": "CAPM inputs are typed, not estimated.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Peer\\-relative\\ valuation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; leave-one-out regression recovers the planted log-multiple slopes",
+  "limitations": "No peer data on the platform: multiples are typed or from the book with typed prices; no out-of-sample test that relative value predicts returns.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Reverse\\ DCF\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; 200 random round trips max error 2.7e-15; Gordon limit exact",
+  "limitations": "The implied growth is conditional on the typed discount rate and horizon; it is not a forecast.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Sum\\-of\\-the\\-parts\\ valuation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/fundamentals/lab/segments.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; hand arithmetic, discount sign",
+  "limitations": "Multiples are the caller's assumptions; low/high corporate multiples are 1.1x/0.9x the middle by convention.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Segment\\-level\\ valuation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; value-driver closed form vs explicit sum max relative error 1.2e-15",
+  "limitations": "Segment inputs (growth, RONIC, WACC) are typed; aggregation gap shown against a blended consolidated input.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Filing\\ event\\ studies\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/events.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; simulated type-I 2.5% (all tests, no event variance), Patell 33% vs BMP 1.7% at 9x event variance, BMP power 8/50/100% at 0.5/1/2%",
+  "limitations": "No price history around real filings is bundled: simulated panels only; no real event study.",
+  "references": "RESEARCH_REGISTRY.md FL10",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Annual\\ report\\ textual\\ change\\ detection\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; hand-edited text change share exact; real FOMC statements: median change 0.13 consecutive vs 0.79 forty apart (HISTORICAL language, not annual reports)",
+  "limitations": "In the spirit of, not a replication of, Lazy Prices; no annual reports are bundled; no return test.",
+  "references": "RESEARCH_REGISTRY.md FL9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Management\\ discussion\\ analysis\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; counts per 1000 words exact on a hand text; MD&A extraction by heading",
+  "limitations": "Tone uses a lexicon you supply; the built-in DEMO lexicon is not Loughran-McDonald and is labelled so; no MD&A of a real filing was analysed.",
+  "references": "RESEARCH_REGISTRY.md FL12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ knowledge\\ graphs\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/graph.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; point-in-time versions and endings",
+  "limitations": "Records are sent with each request (no persistent graph store); no real relation data.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Supplier\\ and\\ customer\\ relationships\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/graph.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; simulated customer momentum t 33 (planted 0.4), 0.4 (no effect); propagation equals the matrix power series",
+  "limitations": "No supply-chain or customer data on the platform (S07.0.15 is Blocked for the same reason): mechanism only.",
+  "references": "RESEARCH_REGISTRY.md FL11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ alpha\\ orthogonalisation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; mean abs correlation 0.63 -> 2e-16; ROA keeps 2.6% of its IC after removing the planted factor",
+  "limitations": "Planted returns only; reuses the Alpha Lab implementation.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ factor\\ decay\\ and\\ capacity\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/alphalab/ic.py",
+   "src/alphalab/economics.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; event-time half-life estimated 27%/34%/54% too long on planted 1.0/1.9/4.3 months",
+  "limitations": "The decay estimator is biased long (cause not isolated); a lagged IC of a step panel is flat; capacity rests on hypothesised impact coefficients.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate\\ fundamental\\ signals\\ into\\ Alpha\\ Lab",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_webapp_fundlab_browser.py tests/test_fund_lab_studies.py -q -o addopts='' -> 33 + 41 + 17 + 6 + 3 passed; python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json; registry refusal of a value dated before it was public, ML vintage join, walk-forward calibration with no look-ahead, ledger classification prospective vs replay",
+  "limitations": "Library-level hand-off only: the API performs a dry run and the Alpha Lab, ML and portfolio pages do not call it; a simulated signal must never enter the ledger.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]
