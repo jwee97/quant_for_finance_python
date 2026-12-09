@@ -58,9 +58,8 @@ def _cv_auc(X: np.ndarray, z: np.ndarray, model: str, folds: int, seed: int) -> 
     return float(roc_auc_score(z, pr))
 
 
-def auto_block_length(X: pd.DataFrame, max_blocks_floor: int = 6) -> int:
-    """Block length, in dates, for the block permutation of a panel ``X`` (MultiIndex date x asset): ``ceil(2 / (1 - phi))`` with ``phi`` the mean lag-1 autocorrelation of the per-asset feature series (clipped to
-    [0, 0.95]; the same estimate :func:`src.ml.drift.panel_effective_n` uses), capped so that the sample has at least ``max_blocks_floor`` blocks. ``phi = 0`` gives 2 dates, 0.9 gives 20."""
+def persistence(X: pd.DataFrame) -> float:
+    """The mean lag-1 autocorrelation of the per-asset feature series of a panel ``X`` (MultiIndex date x asset), clipped to [0, 0.995]: the persistence ``phi`` that decides the block length."""
     rs = []
     for c in X.columns:
         W = X[c].unstack("asset")
@@ -70,17 +69,45 @@ def auto_block_length(X: pd.DataFrame, max_blocks_floor: int = 6) -> int:
             ok = np.isfinite(u) & np.isfinite(w)
             if ok.sum() >= 10 and np.std(u[ok]) > 0 and np.std(w[ok]) > 0:
                 rs.append(float(np.corrcoef(u[ok], w[ok])[0, 1]))
-    phi = float(np.clip(np.mean(rs), 0.0, 0.95)) if rs else 0.0
+    return float(np.clip(np.mean(rs), 0.0, 0.995)) if rs else 0.0
+
+
+def block_plan(ref: pd.DataFrame, new: pd.DataFrame, block: int | None = None, min_blocks: int = 7) -> dict:
+    """The block length of the joint tests and whether it can be trusted.
+
+    ``phi`` is the persistence of the features in the two samples together; ``needed = ceil(2 / (1 - phi))`` dates is the length at which blocks are about twice the autocorrelation time ``(1 + phi)/(1 - phi)``
+    (phi = 0.9: 20 dates; 0.97: 67; 0.99: 200). The length used is ``needed`` but at most ``n_dates / min_blocks`` (default 7 blocks over the two samples), because with fewer blocks the permutation has too few
+    distinct arrangements to reach a small p-value (with 4 blocks the smallest possible p is 1/6). ``size_controlled`` is True when the length used is at least three quarters of ``needed`` (the lag-1 autocorrelation of a short sample is biased low, so a true phi of 0.99 is estimated near 0.97: half was measured to be too lax); otherwise the features persist
+    for longer than the sample can resolve and the joint tests over-reject (measured in docs/alpha_ml_lab.md: the verifier saw 40% / 60% at phi 0.99): their p-values must not be read, and the per-feature KS
+    at effective sample sizes is the test to use. ``block`` fixes the length (then ``size_controlled`` is judged the same way)."""
+    pooled = pd.concat([ref, new]).sort_index()
+    phi = persistence(pooled)
+    needed = int(np.ceil(2.0 / (1.0 - phi)))
+    n_dates = int(pooled.index.get_level_values(0).nunique())
+    cap = max(1, n_dates // int(min_blocks))
+    L = int(block) if block is not None else int(max(1, min(needed, cap)))
+    if L < 1:
+        raise ValueError("the block length must be at least 1")
+    controlled = bool(L >= 0.75 * needed)
+    n_ref, n_new = int(ref.index.get_level_values(0).nunique()), int(new.index.get_level_values(0).nunique())
+    out = {"phi": phi, "block_needed": needed, "block": L, "n_blocks_reference": int(np.ceil(n_ref / L)), "n_blocks_recent": int(np.ceil(n_new / L)), "size_controlled": controlled, "n_dates": n_dates}
+    if not controlled:
+        out["warning"] = (f"the features persist (lag-1 autocorrelation {phi:.3f}, blocks of about {needed} dates are needed) for longer than this sample resolves ({n_dates} dates allow blocks of {L}): the joint tests (C2ST, MMD) are NOT size-controlled "
+                          "and over-reject; do not read their p-values. Use the per-feature KS at effective sample sizes, or a longer history.")
+    return out
+
+
+def auto_block_length(X: pd.DataFrame, min_blocks: int = 7) -> int:
+    """The block length for one panel by the rule of :func:`block_plan` (kept for callers that hold a single sample)."""
+    phi = persistence(X)
     n_dates = int(X.index.get_level_values(0).nunique())
-    return int(max(1, min(np.ceil(2.0 / (1.0 - phi)), n_dates // max_blocks_floor)))
+    return int(max(1, min(int(np.ceil(2.0 / (1.0 - phi))), n_dates // int(min_blocks))))
 
 
 def panel_block_groups(ref: pd.DataFrame, new: pd.DataFrame, block: int | None = None) -> tuple[np.ndarray, np.ndarray, int]:
     """Block (cluster) ids for the rows of a reference panel and a recent panel (MultiIndex date x asset): consecutive ``block`` dates form one block, whatever the assets. Reference blocks are numbered from 0 and
-    recent blocks continue after them. ``block=None`` chooses the length from the features' autocorrelation (:func:`auto_block_length`, on the reference). Returns ``(groups_ref, groups_new, block)``."""
-    L = int(block) if block is not None else auto_block_length(ref)
-    if L < 1:
-        raise ValueError("the block length must be at least 1")
+    recent blocks continue after them. ``block=None`` chooses the length by :func:`block_plan`. Returns ``(groups_ref, groups_new, block)``."""
+    L = block_plan(ref, new, block)["block"]
 
     def ids(P, offset):
         d = P.index.get_level_values(0)
@@ -89,6 +116,13 @@ def panel_block_groups(ref: pd.DataFrame, new: pd.DataFrame, block: int | None =
 
     ga = ids(ref, 0)
     return ga, ids(new, int(ga.max()) + 1), L
+
+
+def _arrangements(blab: np.ndarray) -> int:
+    """How many distinct ways the block labels can be arranged (the permutation distribution cannot be finer than 1 / this)."""
+    from math import comb
+
+    return int(comb(len(blab), int((blab == 0).sum())))
 
 
 def _block_folds(blab: np.ndarray, folds: int, rng) -> np.ndarray:
@@ -104,6 +138,7 @@ def _block_folds(blab: np.ndarray, folds: int, rng) -> np.ndarray:
 def _cv_auc_blocks(X: np.ndarray, g: np.ndarray, blab: np.ndarray, model: str, folds: int, seed: int) -> float:
     """Cross-validated AUC with whole blocks held out together (no neighbouring row of a test row is in its training set), the label of a row being its block's label."""
     rng = np.random.default_rng(seed)
+    folds = max(2, min(int(folds), int((blab == 0).sum()), int((blab == 1).sum())))              # every fold must hold out at least one block of each class
     fb = _block_folds(blab, folds, rng)
     z = blab[g].astype(float)
     rowf = fb[g]
@@ -148,7 +183,7 @@ def c2st(A, B, model: str = "logistic", folds: int = 4, n_perm: int = 60, seed: 
         auc = _cv_auc_blocks(X, g, blab, model, folds, seed)
         perm = [_cv_auc_blocks(X, g, rng.permutation(blab), model, folds, seed + 1 + k) for k in range(int(n_perm))]
         return {"auc": auc, "p_value": float((1 + sum(a >= auc for a in perm)) / (1 + len(perm))), "perm_mean_auc": float(np.mean(perm)), "n_a": int((blab[g] == 0).sum()), "n_b": int((blab[g] == 1).sum()), "model": model,
-                "permutation": "blocks", "n_blocks": int(len(blab))}
+                "permutation": "blocks", "n_blocks": int(len(blab)), "distinct_arrangements": _arrangements(blab)}
     if len(A) > max_rows:
         A = A[rng.choice(len(A), max_rows, replace=False)]
     if len(B) > max_rows:
@@ -198,7 +233,7 @@ def mmd_test(A, B, n_perm: int = 100, seed: int = 0, max_rows: int = 800, groups
 
         stat = stat_of(blab)
         null = [stat_of(rng.permutation(blab)) for _ in range(int(n_perm))]
-        return {"mmd2": stat, "p_value": float((1 + sum(v >= stat for v in null)) / (1 + len(null))), "bandwidth": s, "permutation": "blocks", "n_blocks": int(len(blab))}
+        return {"mmd2": stat, "p_value": float((1 + sum(v >= stat for v in null)) / (1 + len(null))), "bandwidth": s, "permutation": "blocks", "n_blocks": int(len(blab)), "distinct_arrangements": _arrangements(blab)}
     if len(A) > max_rows:
         A = A[rng.choice(len(A), max_rows, replace=False)]
     if len(B) > max_rows:
@@ -216,20 +251,21 @@ def mmd_test(A, B, n_perm: int = 100, seed: int = 0, max_rows: int = 800, groups
 
 def detect_shift(panel: cm.Panel, split_frac: float = 0.6, n_perm: int = 60, seed: int = 0, block: int | None = None) -> dict:
     """Reference = dates before ``split_frac`` of the sample, recent = after. Per-feature PSI / KS (BH across features; KS at effective sample sizes), C2ST and MMD on the joint features. Information used: features
-    only (no labels). The joint tests PERMUTE BLOCKS of consecutive dates (``block`` dates, default from the features' autocorrelation, see :func:`auto_block_length`) and hold whole blocks out in the
+    only (no labels). The joint tests PERMUTE BLOCKS of consecutive dates (``block`` dates, default from the features' persistence, see :func:`block_plan`; the result carries the plan and ``size_controlled``) and hold whole blocks out in the
     cross-validation, because persistent features make a row-wise permutation anti-conservative."""
     d = panel.dates
     cut = d[int(split_frac * len(d))]
     di = panel.X.index.get_level_values(0)
     ref, new = panel.X[di < cut], panel.X[di >= cut]
     tab = feature_shift_table(ref, new)
-    ga, gb, L = panel_block_groups(ref, new, block)
+    plan = block_plan(ref, new, block)
+    ga, gb, L = panel_block_groups(ref, new, plan["block"])
     rng = np.random.default_rng(seed)
     ia = np.sort(rng.choice(len(ref), min(len(ref), 2000), replace=False))
     ib = np.sort(rng.choice(len(new), min(len(new), 2000), replace=False))
     a, b, ga, gb = ref.to_numpy()[ia], new.to_numpy()[ib], ga[ia], gb[ib]
     ja, jb = np.sort(rng.choice(len(a), min(len(a), 600), replace=False)), np.sort(rng.choice(len(b), min(len(b), 600), replace=False))
-    return {"cut": str(cut.date()), "features": tab, "block": int(L), "c2st": c2st(a, b, "logistic", 4, n_perm, seed, 2000, (ga, gb)), "c2st_gbm": c2st(a, b, "gbm", 4, max(n_perm // 3, 15), seed, 1500, (ga, gb)),
+    return {"cut": str(cut.date()), "features": tab, "block": int(L), "block_plan": plan, "size_controlled": plan["size_controlled"], "c2st": c2st(a, b, "logistic", 4, n_perm, seed, 2000, (ga, gb)), "c2st_gbm": c2st(a, b, "gbm", 4, max(n_perm // 3, 15), seed, 1500, (ga, gb)),
             "mmd": mmd_test(a[ja], b[jb], n_perm, seed, 800, (ga[ja], gb[jb])), "n_ref": int(len(ref)), "n_new": int(len(new))}
 
 

@@ -140,3 +140,32 @@ def test_adaptation_pays_under_covariate_shift_and_not_without_it_nor_under_conc
     w["yt"] = -w["yt"]                                                                            # the labelling function itself changed: unlabelled features cannot repair that
     c = sh.adapt_compare(w)
     assert c["mse_importance"] > 3 * c["mse_oracle"] and c["mse_importance"] > 0.5 * c["mse_unadapted"]
+
+
+def _split(phi, seed=1, n_days=300):
+    p = cm.simulate_panel(20, n_days, 4, 0, "null", phi_x=phi, seed=seed)
+    di = p.X.index.get_level_values(0)
+    cut = p.dates[int(0.6 * len(p.dates))]
+    return p, p.X[di < cut], p.X[di >= cut]
+
+
+def test_block_plan_grows_with_persistence_is_capped_by_the_number_of_dates_and_flags_what_it_cannot_resolve():
+    plans = {phi: sh.block_plan(*_split(phi)[1:]) for phi in (0.0, 0.5, 0.9, 0.97, 0.99)}
+    assert [plans[k]["block"] for k in (0.0, 0.5, 0.9)] == sorted(plans[k]["block"] for k in (0.0, 0.5, 0.9)) and plans[0.0]["block"] <= 3
+    assert plans[0.9]["block_needed"] >= 15 and plans[0.9]["size_controlled"]
+    assert plans[0.97]["block"] <= plans[0.97]["n_dates"] // 7                                   # at least 7 blocks over the two samples
+    assert not plans[0.99]["size_controlled"] and "NOT size-controlled" in plans[0.99]["warning"] and plans[0.99]["block_needed"] > 1.3 * plans[0.99]["block"]
+    assert "warning" not in plans[0.5]
+    short = sh.block_plan(*_split(0.9, n_days=100)[1:])                                         # a short history cannot resolve phi = 0.9 with 7 blocks: it says so
+    assert short["block"] <= short["n_dates"] // 7 and short["n_blocks_reference"] + short["n_blocks_recent"] >= 7
+    assert sh.block_plan(*_split(0.9)[1:], block=5)["block"] == 5 and not sh.block_plan(*_split(0.9)[1:], block=3)["size_controlled"]
+
+
+def test_detect_shift_reports_its_block_plan_and_the_number_of_distinct_arrangements():
+    p, _, _ = _split(0.9)
+    r = sh.detect_shift(p, 0.6, 20, 0)
+    assert r["block"] == r["block_plan"]["block"] and r["size_controlled"] is True
+    assert r["c2st"]["distinct_arrangements"] >= 20 and r["mmd"]["distinct_arrangements"] >= 20
+    q, _, _ = _split(0.99)
+    r2 = sh.detect_shift(q, 0.6, 20, 0)
+    assert r2["size_controlled"] is False and r2["block_plan"]["warning"]

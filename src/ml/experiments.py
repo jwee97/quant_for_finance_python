@@ -221,6 +221,12 @@ def run_experiment(overrides: dict | None = None, bundle=None, config=None, buil
     t0 = time.perf_counter()
     cfg = experiment_config(overrides)
     progress = progress or (lambda msg: None)
+    from ..mllab import gate as _benchmark_gate                                     # the library choke point of the neural benchmark gate (operator floor; the request-level modes act at the API)
+
+    try:
+        _benchmark_gate.guard(cfg)
+    except ValueError as exc:
+        raise ExperimentError(str(exc)) from None
     try:
         check_signal_use(cfg["model"]["kind"], task_for(is_classification(cfg["dataset"]["target"])), cfg["dataset"]["target"], cfg["signal"])        # refused before any training, not after it
     except OutputContractError as exc:

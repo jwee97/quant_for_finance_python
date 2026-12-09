@@ -274,37 +274,51 @@ def m_ablation_frontier(seed):
             "null_world_tree_frontier": {str(i): {"in_sample_ic": f.loc[i, "ic_in_sample"], "out_of_sample_ic": f.loc[i, "ic_out_of_sample"]} for i in f.index}}
 
 
-def _persistent_joint_tests(seed, reps=30, phi_x=0.9):
-    """Size and power of the joint shift tests on PERSISTENT panels (the lab's own simulated world, AR(1) features): row-wise permutation against block permutation of dates (the fix after the verifier found the
-    row-wise tests rejecting ~90% of stationary panels). Same panels, same subsamples, 5% nominal, permutations 39."""
-    out = {"null": {"row": [0, 0], "block": [0, 0]}, "shift_0.5_sd_feature_0": {"block": [0, 0]}, "shift_1.0_sd_feature_0": {"block": [0, 0]}}
-    blocks = []
-    for k in range(reps):
-        p = cm.simulate_panel(20, 300, 5, 0, "null", phi_x=phi_x, seed=seed + 900 + k)
-        di = p.X.index.get_level_values(0)
-        cut = p.dates[int(0.6 * len(p.dates))]
-        rdf, ndf0 = p.X[di < cut], p.X[di >= cut]
-        ga, gb, L = sh.panel_block_groups(rdf, ndf0)
-        blocks.append(L)
-        rng = np.random.default_rng(seed + k)
-        ia, ib = np.sort(rng.choice(len(rdf), 600, replace=False)), np.sort(rng.choice(len(ndf0), 600, replace=False))
-        ref = rdf.to_numpy()[ia]
-        for tag, shift in (("null", 0.0), ("shift_0.5_sd_feature_0", 0.5), ("shift_1.0_sd_feature_0", 1.0)):
-            new = ndf0.to_numpy()[ib].copy()
-            new[:, 0] += shift * float(rdf.iloc[:, 0].std())
-            if tag == "null":
-                out["null"]["row"][0] += sh.c2st(ref, new, "logistic", 4, 39, seed=k)["p_value"] < 0.05
-                out["null"]["row"][1] += sh.mmd_test(ref, new, 39, seed=k)["p_value"] < 0.05
-            r_c = sh.c2st(ref, new, "logistic", 4, 39, seed=k, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
-            r_m = sh.mmd_test(ref, new, 39, seed=k, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
-            key = out[tag]["block"]
-            key[0] += r_c
-            key[1] += r_m
-    res = {"phi_x": phi_x, "n_panels": reps, "block_length_dates": int(np.median(blocks))}
-    for tag in out:
-        for mode, (kc, km) in out[tag].items():
-            res.setdefault(tag, {})[mode] = {"c2st": rate(kc, reps), "mmd": rate(km, reps)}
-    return res
+def _persistent_joint_tests(seed, reps=60, power_reps=40):
+    """Size and power of the joint shift tests on PERSISTENT panels (the lab's simulated world, AR(1) features), by persistence phi in {0, 0.5, 0.9, 0.97, 0.99}: the lab's block permutation with its
+    AUTOMATIC block length (shift.block_plan) against a row-wise permutation, on the same panels (20 assets, 300 dates, 4 features, 600 rows per sample, 39 permutations, nominal 5%). Size on ``reps`` null panels
+    (Wilson intervals), power on ``power_reps`` panels with a mean shift of feature 0 of 0.5 and of 1.0 sd (phi 0.9 and 0.97 only). The plan's ``size_controlled`` flag is reported per phi: where it is False the
+    page warns and the p-values must not be read."""
+    out = {"n_null_panels": reps, "n_power_panels": power_reps, "size": {}, "power": {}}
+    for phi in (0.0, 0.5, 0.9, 0.97, 0.99):
+        cnt = {"row": [0, 0], "block": [0, 0]}
+        plans = []
+        for k in range(reps):
+            pn = cm.simulate_panel(20, 300, 4, 0, "null", phi_x=phi, seed=seed + 8000 + k)
+            di = pn.X.index.get_level_values(0)
+            cut = pn.dates[int(0.6 * len(pn.dates))]
+            rdf, ndf = pn.X[di < cut], pn.X[di >= cut]
+            plan = sh.block_plan(rdf, ndf)
+            plans.append(plan)
+            ga, gb, _ = sh.panel_block_groups(rdf, ndf, plan["block"])
+            rng = np.random.default_rng(seed + k)
+            ia, ib = np.sort(rng.choice(len(rdf), 600, replace=False)), np.sort(rng.choice(len(ndf), 600, replace=False))
+            a_, b_ = rdf.to_numpy()[ia], ndf.to_numpy()[ib]
+            cnt["row"][0] += sh.c2st(a_, b_, "logistic", 4, 39, seed=k)["p_value"] < 0.05
+            cnt["row"][1] += sh.mmd_test(a_, b_, 39, seed=k)["p_value"] < 0.05
+            cnt["block"][0] += sh.c2st(a_, b_, "logistic", 4, 39, seed=k, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
+            cnt["block"][1] += sh.mmd_test(a_, b_, 39, seed=k, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
+        out["size"][str(phi)] = {"estimated_phi_median": float(np.median([q["phi"] for q in plans])), "block_length_median": int(np.median([q["block"] for q in plans])), "block_needed_median": int(np.median([q["block_needed"] for q in plans])),
+                                 "size_controlled_share": float(np.mean([q["size_controlled"] for q in plans])),
+                                 **{m: {"c2st": rate(kc, reps), "mmd": rate(km, reps)} for m, (kc, km) in cnt.items()}}
+    for phi in (0.9, 0.97):
+        for shift in (0.5, 1.0):
+            kc = km = 0
+            for k in range(power_reps):
+                pn = cm.simulate_panel(20, 300, 4, 0, "null", phi_x=phi, seed=seed + 8000 + k)
+                di = pn.X.index.get_level_values(0)
+                cut = pn.dates[int(0.6 * len(pn.dates))]
+                rdf, ndf = pn.X[di < cut], pn.X[di >= cut]
+                plan = sh.block_plan(rdf, ndf)
+                ga, gb, _ = sh.panel_block_groups(rdf, ndf, plan["block"])
+                rng = np.random.default_rng(seed + k)
+                ia, ib = np.sort(rng.choice(len(rdf), 600, replace=False)), np.sort(rng.choice(len(ndf), 600, replace=False))
+                a_, b_ = rdf.to_numpy()[ia], ndf.to_numpy()[ib].copy()
+                b_[:, 0] += shift * float(rdf.iloc[:, 0].std())
+                kc += sh.c2st(a_, b_, "logistic", 4, 39, seed=k, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
+                km += sh.mmd_test(a_, b_, 39, seed=k, groups=(ga[ia], gb[ib]))["p_value"] < 0.05
+            out["power"][f"phi_{phi}_shift_{shift}_sd_feature_0"] = {"c2st": rate(kc, power_reps), "mmd": rate(km, power_reps)}
+    return out
 
 
 def m_shift_transfer(seed):
