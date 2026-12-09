@@ -292,7 +292,7 @@ class App:
 
         from .alpha_ml_api import AlphaMlApi; extra_parts.append(AlphaMlApi(self, ml))
 
-        # slot:fundamentals
+        from .fundlab_api import FundLabApi; extra_parts.append(FundLabApi(self, ml))
 
         from .portfolio_engine_api import PortfolioEngineApi; extra_parts.append(PortfolioEngineApi(self, ml))
 

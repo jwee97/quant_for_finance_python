@@ -1,0 +1,380 @@
+{
+ "seed_note": "every study is seeded; --quick uses fewer repetitions",
+ "quick": false,
+ "identities_real_sec": {
+  "label": "HISTORICAL: AAPL, WMT, JPM annual 2016 on",
+  "summary": {
+   "n": 211,
+   "pass": 148,
+   "fail": 5,
+   "not_testable": 58,
+   "by_check": {
+    "balance_sheet": {
+     "pass": 31,
+     "fail": 0,
+     "not_testable": 0
+    },
+    "gross_profit": {
+     "pass": 21,
+     "fail": 0,
+     "not_testable": 10
+    },
+    "pretax_to_net": {
+     "pass": 27,
+     "fail": 4,
+     "not_testable": 0
+    },
+    "free_cash_flow": {
+     "pass": 21,
+     "fail": 0,
+     "not_testable": 10
+    },
+    "debt": {
+     "pass": 21,
+     "fail": 0,
+     "not_testable": 10
+    },
+    "cash_flow_to_cash": {
+     "pass": 27,
+     "fail": 1,
+     "not_testable": 0
+    },
+    "retained_earnings": {
+     "pass": 0,
+     "fail": 0,
+     "not_testable": 28
+    },
+    "quarters_to_year": {
+     "pass": 0,
+     "fail": 0,
+     "not_testable": 0
+    }
+   },
+   "errors": 0
+  },
+  "failures": [
+   {
+    "check": "pretax_to_net",
+    "ticker": "WMT",
+    "period_end": "2017-01-31",
+    "relative": 0.031711957847489876,
+    "severity": "warning"
+   },
+   {
+    "check": "pretax_to_net",
+    "ticker": "WMT",
+    "period_end": "2018-01-31",
+    "relative": 0.04370825894333135,
+    "severity": "warning"
+   },
+   {
+    "check": "pretax_to_net",
+    "ticker": "WMT",
+    "period_end": "2019-01-31",
+    "relative": 0.04441535776614311,
+    "severity": "warning"
+   },
+   {
+    "check": "pretax_to_net",
+    "ticker": "WMT",
+    "period_end": "2024-01-31",
+    "relative": 0.03474002196997437,
+    "severity": "warning"
+   },
+   {
+    "check": "cash_flow_to_cash",
+    "ticker": "JPM",
+    "period_end": "2018-12-31",
+    "relative": 0.15352110098179927,
+    "severity": "warning"
+   }
+  ],
+  "seconds": 1.3
+ },
+ "beneish": {
+  "label": "SIMULATED world, 60 firms x 8 years, 10 planted manipulators from year 4",
+  "auc_all_years": [
+   0.85,
+   0.824
+  ],
+  "auc_after_manipulation_starts": [
+   1.0,
+   1.0
+  ],
+  "auc_null_world": [
+   0.497,
+   0.444,
+   0.547
+  ],
+  "false_flag_rate_honest_firms": 0.0,
+  "seeds": 8,
+  "real_filings": {
+   "label": "HISTORICAL",
+   "scored": 19,
+   "tickers": [
+    "AAPL",
+    "WMT"
+   ],
+   "share_below_cutoff": 1.0,
+   "median_m": -2.717,
+   "note": "JPM is a bank and is refused by design only when its sector is recorded; here no sector is stored, so its inputs are simply missing"
+  },
+  "seconds": 4.3
+ },
+ "factors": {
+  "label": "SIMULATED: 80 firms x 12 years, annual factors on a point-in-time book, planted effect on gross_profitability (gamma 0.01, sigma 0.05)",
+  "top_factors": [
+   {
+    "factor": "gross_profitability",
+    "rank_ic": 0.2034,
+    "p_raw": 0.0,
+    "p_holm": 0.0,
+    "survives_holm": true
+   },
+   {
+    "factor": "operating_profitability",
+    "rank_ic": 0.112,
+    "p_raw": 0.0,
+    "p_holm": 0.0,
+    "survives_holm": true
+   },
+   {
+    "factor": "asset_growth",
+    "rank_ic": 0.1026,
+    "p_raw": 0.0,
+    "p_holm": 0.0,
+    "survives_holm": true
+   },
+   {
+    "factor": "roe",
+    "rank_ic": 0.1008,
+    "p_raw": 0.0,
+    "p_holm": 0.0,
+    "survives_holm": true
+   },
+   {
+    "factor": "roa",
+    "rank_ic": 0.0888,
+    "p_raw": 0.0,
+    "p_holm": 0.0,
+    "survives_holm": true
+   },
+   {
+    "factor": "revenue_growth",
+    "rank_ic": 0.0877,
+    "p_raw": 0.0,
+    "p_holm": 0.0,
+    "survives_holm": true
+   }
+  ],
+  "n_factors": 13,
+  "correlated_factor": {
+   "roa_ic_before": 0.0888,
+   "roa_ic_after_removing_gross_profitability": 0.0023,
+   "share_kept": 0.026
+  },
+  "orthogonalisation": {
+   "mean_abs_corr_before": 0.634,
+   "mean_abs_corr_after": 2.46e-16
+  },
+  "null_world_family_wise_false_positive": {
+   "runs": 40,
+   "rejections": 2,
+   "rate": 0.05,
+   "wilson_95": [
+    0.0138,
+    0.165
+   ],
+   "nominal": 0.05
+  },
+  "event_time_decay": {
+   "0.5": {
+    "true_half_life_months": 1.0,
+    "estimated_mean": 1.274,
+    "relative_bias": 0.274,
+    "estimates": [
+     1.17,
+     1.416,
+     1.241,
+     1.219,
+     1.285,
+     1.313
+    ]
+   },
+   "0.7": {
+    "true_half_life_months": 1.943,
+    "estimated_mean": 2.604,
+    "relative_bias": 0.34,
+    "estimates": [
+     2.49,
+     2.816,
+     2.576,
+     2.478,
+     2.687,
+     2.58
+    ]
+   },
+   "0.85": {
+    "true_half_life_months": 4.265,
+    "estimated_mean": 6.558,
+    "relative_bias": 0.538,
+    "estimates": [
+     6.416,
+     7.186,
+     6.592,
+     6.033,
+     7.036,
+     6.085
+    ]
+   }
+  },
+  "lagged_ic_of_step_panel": {
+   "ic_lag1": 0.7793,
+   "ic_lag12": 0.7585
+  },
+  "seconds": 71.1
+ },
+ "event_study": {
+  "label": "SIMULATED panels of 60 firms, one event each",
+  "runs": 120,
+  "type_one_error_variance_x1": {
+   "bmp": {
+    "rate": 0.025,
+    "wilson_95": [
+     0.0085,
+     0.0709
+    ]
+   },
+   "patell": {
+    "rate": 0.025,
+    "wilson_95": [
+     0.0085,
+     0.0709
+    ]
+   },
+   "t": {
+    "rate": 0.025,
+    "wilson_95": [
+     0.0085,
+     0.0709
+    ]
+   }
+  },
+  "type_one_error_variance_x9": {
+   "bmp": {
+    "rate": 0.016666666666666666,
+    "wilson_95": [
+     0.0046,
+     0.0587
+    ]
+   },
+   "patell": {
+    "rate": 0.3333333333333333,
+    "wilson_95": [
+     0.2553,
+     0.4217
+    ]
+   },
+   "t": {
+    "rate": 0.016666666666666666,
+    "wilson_95": [
+     0.0046,
+     0.0587
+    ]
+   }
+  },
+  "power_bmp_effect_0.005": {
+   "rate": 0.075,
+   "wilson_95": [
+    0.04,
+    0.1364
+   ]
+  },
+  "power_bmp_effect_0.01": {
+   "rate": 0.5,
+   "wilson_95": [
+    0.4119,
+    0.5881
+   ]
+  },
+  "power_bmp_effect_0.02": {
+   "rate": 1.0,
+   "wilson_95": [
+    0.969,
+    1.0
+   ]
+  },
+  "seconds": 16.2
+ },
+ "nowcast": {
+  "label": "SIMULATED quarterly series, 80 quarters; test of the indicator against the company's own-history model",
+  "informative_indicator": {
+   "mean_rmse_ratio": 0.322,
+   "dm_rejection_rate": 1.0,
+   "wilson_95": [
+    0.9124,
+    1.0
+   ],
+   "runs": 40
+  },
+  "irrelevant_indicator": {
+   "mean_rmse_ratio": 1.007,
+   "dm_rejection_rate": 0.025,
+   "wilson_95": [
+    0.0044,
+    0.1288
+   ],
+   "runs": 40
+  },
+  "seconds": 1.6
+ },
+ "customer_momentum": {
+  "label": "SIMULATED supply chain, 60 suppliers, 20 customers, 300 weeks",
+  "kappa_0.4": {
+   "t_mean": 33.04,
+   "t_min": 31.86,
+   "t_max": 35.04
+  },
+  "kappa_0": {
+   "t_mean": 0.38,
+   "t_min": -1.4,
+   "t_max": 1.85
+  },
+  "seconds": 6.1
+ },
+ "valuation": {
+  "label": "analytical checks",
+  "reverse_dcf_round_trip_max_abs_error": 2.706168622523819e-15,
+  "n_round_trips": 200,
+  "value_driver_vs_explicit_sum_max_rel_error": 1.212659602363904e-15,
+  "seconds": 0.0
+ },
+ "text_fomc": {
+  "label": "real FOMC statements (HISTORICAL public texts, NOT annual reports): the detector exercised on real language",
+  "n_statements": 171,
+  "first": "20060131",
+  "last": "20260916",
+  "consecutive_change_share": {
+   "median": 0.129,
+   "q10": 0.048,
+   "q90": 0.483
+  },
+  "forty_statements_apart": {
+   "median": 0.788,
+   "n": 14
+  },
+  "seconds": 0.4
+ },
+ "confidence": {
+  "label": "SIMULATED extraction errors with known true accuracy per method (the heuristic weights are not calibrated on real filings)",
+  "n": 4000,
+  "held_out": {
+   "ece_heuristic": 0.0602,
+   "brier_heuristic": 0.0732,
+   "ece_after_isotonic_recalibration": 0.0237,
+   "brier_after": 0.0662
+  },
+  "seconds": 0.0
+ },
+ "total_seconds": 101.1
+}
