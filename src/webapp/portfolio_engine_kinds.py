@@ -17,6 +17,7 @@ from ..portfolio.engine import analytics as an
 from ..portfolio.engine import core
 from ..portfolio.engine import distributional as dist
 from ..portfolio.engine import evaluate as ev
+from ..portfolio.engine.factors import estimate_loadings, french_factors
 from ..portfolio.engine import instruments as ins
 from ..portfolio.engine import methods as M
 from ..portfolio.engine import multiperiod as mp
@@ -24,7 +25,7 @@ from ..portfolio.engine import regime as rg
 from ..portfolio.engine import scenario as scen
 from .alpha_ml_common import Fld, Kind, Result, bars, df_table, kv, line, table, text
 from .api import ApiError
-from .portfolio_engine_common import (COV_CHOICES, CONSTRAINTS, DATA, ESTIMATION, MAX_ASSETS, Ctx, book_blocks, estimated_seconds_inputs, load, make_constraints, make_inputs, parse_budget, parse_views,
+from .portfolio_engine_common import (COV_CHOICES, CONSTRAINTS, DATA, ESTIMATION, MAX_ASSETS, Ctx, book_blocks, estimated_seconds_inputs, load, make_constraints, make_inputs, parse_budget, parse_factor_bands, parse_views,
                                       reading)
 
 COMMON = DATA + ESTIMATION + CONSTRAINTS
@@ -67,7 +68,8 @@ SPECIFIC = {
     "dro_cvar": [Fld("alpha", "CVaR level", "number", 0.95, 0.5, 0.995), Fld("eps", "Wasserstein radius (in return units per scenario)", "number", 0.001, 0.0, 0.05), Fld("return_weight", "Weight on expected return", "number", 0.0, 0.0, 100.0),
                  Fld("max_scenarios", "Scenarios (most recent)", "int", 800, 100, 1500)],
     "distributional": [Fld("utility", "Utility", "select", "crra", options=["crra", "exponential"]), Fld("param", "Risk aversion of the utility", "number", 5.0, 0.1, 50.0),
-                       Fld("scenarios", "Scenario generator", "select", "student_t_copula", options=["student_t_copula", "historical"]), Fld("n_scenarios", "Scenarios (copula)", "int", 3000, 500, 8000),
+                       Fld("scenarios", "Scenario generator", "select", "student_t_copula", options=["student_t_copula", "historical", "density_forecast"], help="density_forecast: the predictive density of a src/distributional model fitted on the window only, joined by a Gaussian copula"),
+                       Fld("density_model", "Density model (density_forecast)", "select", "vol_scaled_normal", options=["constant_normal", "vol_scaled_normal", "bayes_linear", "historical", "linear_qr", "dboost_normal"], show=("scenarios", ["density_forecast"])), Fld("n_scenarios", "Scenarios (copula)", "int", 3000, 500, 8000),
                        Fld("center", "Scenario means", "select", "inputs", options=["inputs", "sample"], help="inputs: shifted to the expected returns chosen above; sample: left as in the window")],
     "regime": [Fld("mode", "Allocation", "select", "mixture", options=["mixture", "blend", "current"]), Fld("n_states", "Regimes", "int", 2, 2, 3), Fld("use_means", "Use regime-conditional means (else zero)", "check", False)],
     "model_uncertainty": [Fld("criterion", "Criterion", "select", "maximin", options=["maximin", "minimax_regret", "average"])],
@@ -96,7 +98,7 @@ def _cost_seconds(mid: str, p: dict) -> float:
     scale = (n / 10.0) ** 2
     extra = {"bayesian": 0.02 * p.get("n_draws", 60) * scale, "regime": 1.5 + 4.0 * T / 750.0 * (1 + (p.get("n_states", 2) - 2)), "cvar": 0.2 + p.get("max_scenarios", 1500) * n * 4e-6,
              "cdar": 0.3 + p.get("max_scenarios", 500) ** 1.6 * 3e-5 * (n / 10), "maxdd": 0.3 + p.get("max_scenarios", 500) ** 1.6 * 3e-5 * (n / 10), "dro_cvar": 1.0 + p.get("max_scenarios", 800) * n * 2.5e-4,
-             "distributional": 1.0 + p.get("n_scenarios", 3000) * n * n * 1e-5, "model_uncertainty": 3.0 * scale + 3.0, "max_sharpe": 0.5 * scale, "herc": 0.3, "robust": 0.3 * scale,
+             "distributional": 1.0 + p.get("n_scenarios", 3000) * n * n * 1e-5 + (n * {"dboost_normal": 0.6, "linear_qr": 0.8}.get(p.get("density_model"), 0.05) * 1.5 if p.get("scenarios") == "density_forecast" else 0.0), "model_uncertainty": 3.0 * scale + 3.0, "max_sharpe": 0.5 * scale, "herc": 0.3, "robust": 0.3 * scale,
              "uncertainty_aware": 0.3 * scale}.get(mid, 0.1)
     return base + extra * 2.0
 
@@ -143,6 +145,8 @@ CONSTRAINT_PACK = [
     Fld("borrow_bps", "Borrow cost (annual bp on the short book)", "number", 50.0, 0.0, 3000.0, show=("use_borrow", [True])),
     Fld("use_beta", "Factor exposure: market-beta band", "check", False),
     Fld("beta_lo", "Beta lower bound", "number", 0.0, -3.0, 3.0, show=("use_beta", [True])), Fld("beta_hi", "Beta upper bound", "number", 0.8, -3.0, 3.0, show=("use_beta", [True])),
+    Fld("use_factors", "Factor exposure: Fama-French loadings (platform data)", "check", False),
+    Fld("factor_bands", "Bands 'Mkt-RF:0.2:0.8, SMB:-0.2:0.2' (name:lo:hi; names from Mkt-RF, SMB, HML, RMW, CMA, Mom)", "text", "Mkt-RF:0.3:0.9, SMB:-0.3:0.3", hi=200, show=("use_factors", [True])),
     Fld("use_margin", "Margin: sum of margin_rate x |w| within a budget", "check", False),
     Fld("margin_rate", "Margin rate (fraction of exposure)", "number", 0.2, 0.01, 1.0, show=("use_margin", [True])), Fld("margin_budget", "Margin budget (fraction of capital)", "number", 0.5, 0.01, 3.0, show=("use_margin", [True])),
     Fld("use_groups", "Group cap per asset class (platform data)", "check", False), Fld("group_cap", "Largest net weight of a group", "number", 0.5, 0.05, 3.0, show=("use_groups", [True])),
@@ -172,6 +176,19 @@ def build_pack(ctx: Ctx, inp: M.Inputs, p: dict) -> tuple[core.EngineConstraints
         c.factor_lower, c.factor_upper = {"market_beta": float(p["beta_lo"])}, {"market_beta": float(p["beta_hi"])}
         extra["betas"] = beta
         notes.append("market beta = regression slope on the equal-weighted average of the universe over the window (a point-in-time estimate; the window's own information only)")
+    if p.get("use_factors"):
+        bands = parse_factor_bands(p["factor_bands"])
+        if ctx.source != "platform":
+            raise ApiError("Fama-French loadings need dates that match the factor file: use the platform source (the market-beta band works on every source)")
+        est = estimate_loadings(inp.returns, french_factors(), [b[0] for b in bands])
+        B = est["loadings"]
+        if c.factor_loadings is not None:
+            B = pd.concat([c.factor_loadings, B], axis=1)
+        c.factor_loadings = B
+        c.factor_lower = {**(c.factor_lower or {}), **{b[0]: b[1] for b in bands}}
+        c.factor_upper = {**(c.factor_upper or {}), **{b[0]: b[2] for b in bands}}
+        extra["ff"] = est
+        notes.append(f"Fama-French loadings: OLS of the excess return on the factors over the window's {est['n_rows']} shared dates ({est['first']} to {est['last']}) only: a point-in-time estimate (an association, with the standard errors shown), not a causal exposure")
     if p.get("use_margin"):
         c.margin_rate = {a: float(p["margin_rate"]) for a in assets}
         c.margin_budget = float(p["margin_budget"])
@@ -189,6 +206,12 @@ def run_constrained(app, p):
     cons, extra, notes = build_pack(ctx, inp, p)
     res = M.run("mean_variance", inp, cons, risk_aversion=float(p["risk_aversion"]), linear_cost=float(p["cost_bps"]) * 1e-4, borrow_cost=extra.get("borrow", 0.0))
     blocks, warns = book_blocks(res, inp, ctx, p)
+    if "ff" in extra:
+        ff = extra["ff"]
+        blocks.append(df_table("Estimated factor loadings (OLS over the window; standard errors below)", ff["loadings"], "asset"))
+        blocks.append(df_table("Standard errors of the loadings", ff["std_errors"], "asset"))
+        if res["weights"] is not None:
+            blocks.append(kv("Book factor exposures (estimated loadings)", {k: float(ff["loadings"][k] @ res["weights"]) for k in ff["loadings"].columns}, "the realised exposure differs from the estimated one by the loadings' estimation error"))
     if "betas" in extra:
         blocks.append(table("Market beta of each asset", ["asset", "beta"], [[a, float(b)] for a, b in extra["betas"].items()]))
         if res["weights"] is not None:
@@ -505,6 +528,10 @@ def est_alpha(p):
 # ===================================================================================================================== validate
 def _spec_for(m: str, p: dict) -> tuple:
     prm = {"risk_aversion": float(p["risk_aversion"]), "linear_cost": float(p["cost_bps"]) * 1e-4}
+    if m == "distributional_density":                                                   # the density-forecast scenarios of src/distributional, refitted at every decision on the window before it
+        return "distributional", {**prm, "scenarios": "density_forecast", "density_model": "vol_scaled_normal", "n_scenarios": 1500, "utility": "crra", "param": float(p["risk_aversion"])}
+    if m == "distributional_t":
+        return "distributional", {**prm, "scenarios": "student_t_copula", "n_scenarios": 1500, "utility": "crra", "param": float(p["risk_aversion"])}
     if m in ("cvar", "dro_cvar"):
         prm.update(max_scenarios=500)
     if m in ("cdar", "maxdd"):
@@ -520,7 +547,7 @@ def _spec_for(m: str, p: dict) -> tuple:
     return m, prm
 
 
-WF_METHODS = ["equal_weight", "inverse_vol", "min_variance", "mean_variance", "risk_parity", "hrp", "herc", "nco", "robust", "uncertainty_aware", "cvar", "bayesian", "black_litterman"]
+WF_METHODS = ["equal_weight", "inverse_vol", "min_variance", "mean_variance", "risk_parity", "hrp", "herc", "nco", "robust", "uncertainty_aware", "cvar", "bayesian", "black_litterman", "distributional_t", "distributional_density"]
 
 
 def run_walk_forward(app, p):
@@ -556,6 +583,7 @@ def est_walk_forward(p):
     names = [m for m in p["methods"].split(",") if m.strip()]
     n = int(p.get("n_assets", 10)) if p["source"] == "simulated" else 8
     per = 0.02 + 0.002 * n + (0.05 * (n / 10.0) ** 2)
+    per += 0.4 * (n / 10.0) ** 2 * sum(1 for m in names if m.strip().startswith("distributional")) / max(len(names), 1)
     dec = min(int(p["max_dates"]), max(0, (int(p["n_obs"]) - int(p["window"])) // int(p["step"])))
     return 1.0 + (len(names) + 1) * dec * per * 3.0
 
@@ -651,6 +679,14 @@ def precheck(app, kid: str, p: dict) -> None:
         if kid in ("capacity",) or (kid == "constrained" and p.get("use_liquidity")):
             if ctx.adv is None:
                 raise ApiError("liquidity and capacity need average daily volume: use the platform source or the simulated world")
+        if kid == "constrained" and p.get("use_factors"):
+            parse_factor_bands(p["factor_bands"])
+            if ctx.source != "platform":
+                raise ApiError("Fama-French loadings need dates that match the factor file: use the platform source (the market-beta band works on every source)")
+            from ..portfolio.engine.factors import FACTOR_DIR
+
+            if not FACTOR_DIR.exists():
+                raise ApiError("the cached Fama-French factor files are not in this checkout (data/raw/factors)")
         if kid == "constrained" and p.get("use_groups") and not ctx.groups:
             raise ApiError("group caps need asset classes: use the platform source")
 

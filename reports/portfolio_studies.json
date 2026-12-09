@@ -2,9 +2,9 @@
  "generated_by": "scripts/run_portfolio_studies.py",
  "quick": false,
  "rerun_only": [
-  "regime"
+  "density_walk_forward"
  ],
- "total_seconds": 338.0478487749997,
+ "total_seconds": 23.769797402999757,
  "studies": {
   "solver_certification": {
    "problems": 400,
@@ -1887,6 +1887,131 @@
     "regime": 2.9424423130001287
    },
    "seconds_taken": 5.259784040999875
+  },
+  "density_walk_forward": {
+   "setting": "HISTORICAL (development data): the same 8 ETFs, window 504, rebalance 21 days, 5 bp, long-only cap 0.4, zero expected returns (scenario means centred on them), CRRA 5; the density route refits the model of src/distributional on the window before each decision",
+   "data": {
+    "first": "2006-02-06",
+    "last": "2020-07-10",
+    "protected_segments_start": "2020-07-13"
+   },
+   "table": {
+    "equal_weight": {
+     "ann_return": 0.05497820045653983,
+     "ann_vol": 0.1336504241076202,
+     "sharpe": 0.41135821920227783,
+     "max_drawdown": 0.3742723074136357,
+     "total_return": 0.7643608631068775,
+     "mean_turnover": 0.036733795169104716,
+     "total_cost_bps": 27.183008425137498,
+     "failed_decisions": 0,
+     "uncertified_solves": 0,
+     "max_constraint_violation": 0.0,
+     "decisions": 148
+    },
+    "min_variance": {
+     "ann_return": 0.05745628780446564,
+     "ann_vol": 0.06498779955253595,
+     "sharpe": 0.8841088358133768,
+     "max_drawdown": 0.13062349814777052,
+     "total_return": 0.9788381816313072,
+     "mean_turnover": 0.04750980945788372,
+     "total_cost_bps": 35.15725899883396,
+     "failed_decisions": 0,
+     "uncertified_solves": 0,
+     "max_constraint_violation": 1.7943646568596705e-11,
+     "decisions": 148
+    },
+    "distributional_t_copula": {
+     "ann_return": 0.06076744843627918,
+     "ann_vol": 0.06514757026802553,
+     "sharpe": 0.9327661520801781,
+     "max_drawdown": 0.13439350418496143,
+     "total_return": 1.0610446487888883,
+     "mean_turnover": 0.03590471309447359,
+     "total_cost_bps": 26.569487689910464,
+     "failed_decisions": 0,
+     "uncertified_solves": 0,
+     "max_constraint_violation": 2.2212010009070582e-11,
+     "decisions": 148
+    },
+    "distributional_density_vol_scaled_normal": {
+     "ann_return": 0.06953249965548484,
+     "ann_vol": 0.06662825504373311,
+     "sharpe": 1.0435887839152542,
+     "max_drawdown": 0.1292858561161382,
+     "total_return": 1.2935059987304522,
+     "mean_turnover": 0.1564282694805504,
+     "total_cost_bps": 115.75691941560731,
+     "failed_decisions": 0,
+     "uncertified_solves": 0,
+     "max_constraint_violation": 2.0102697284585247e-11,
+     "decisions": 148
+    }
+   },
+   "comparisons": {
+    "min_variance": {
+     "mean_diff_daily": 9.833679952086545e-06,
+     "mean_diff_ci": [
+      -0.0001830971148072887,
+      0.0002027644747114618
+     ],
+     "p_hac": 0.9203997817442642,
+     "sharpe_diff": 0.472750616611099,
+     "sharpe_diff_ci": [
+      0.01391294507613981,
+      0.8770827438776395
+     ],
+     "p_bootstrap": 0.022443890274314215,
+     "n_days": 3108,
+     "p_hac_holm": 1.0,
+     "p_bootstrap_holm": 0.029925187032418952,
+     "outperforms": true,
+     "underperforms": false
+    },
+    "distributional_t_copula": {
+     "mean_diff_daily": 2.2973206268806938e-05,
+     "mean_diff_ci": [
+      -0.00016465965604326704,
+      0.00021060606858088092
+     ],
+     "p_hac": 0.8102952032698663,
+     "sharpe_diff": 0.5214079328779002,
+     "sharpe_diff_ci": [
+      0.04501374424843786,
+      0.9201466664274068
+     ],
+     "p_bootstrap": 0.014962593516209476,
+     "n_days": 3108,
+     "p_hac_holm": 1.0,
+     "p_bootstrap_holm": 0.029925187032418952,
+     "outperforms": true,
+     "underperforms": false
+    },
+    "distributional_density_vol_scaled_normal": {
+     "mean_diff_daily": 5.775515555136911e-05,
+     "mean_diff_ci": [
+      -0.00012779574447486795,
+      0.00024330605557760617
+     ],
+     "p_hac": 0.5417062159431172,
+     "sharpe_diff": 0.6322305647129765,
+     "sharpe_diff_ci": [
+      0.2683849915686927,
+      0.9818494985566183
+     ],
+     "p_bootstrap": 0.0024937655860349127,
+     "n_days": 3108,
+     "p_hac_holm": 1.0,
+     "p_bootstrap_holm": 0.007481296758104738,
+     "outperforms": true,
+     "underperforms": false
+    }
+   },
+   "n_decisions": 148,
+   "multiple_testing": "Holm step-down over 3 comparisons with the benchmark; 'outperforms' needs an adjusted bootstrap p below 0.05 for the Sharpe difference",
+   "seconds": 23.407367154999974,
+   "seconds_taken": 23.76905662900026
   }
  }
 }

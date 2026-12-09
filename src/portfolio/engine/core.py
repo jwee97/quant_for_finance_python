@@ -41,30 +41,41 @@ VERSION = "portfolio-engine-core-v1"
 
 class _SerialBlas:
     """Reference-counted single-thread BLAS context. ``threadpoolctl`` changes a PROCESS-wide setting and restores what it saw on entry, so two overlapping requests of a threaded server could leave BLAS at one
-    thread for good (A enters and records 4, B enters and records 1, A exits and restores 4, B exits and restores 1). Here the first entrant sets the limit and the last one out restores the original."""
+    thread for good (A enters and records 4, B enters and records 1, A exits and restores 4, B exits and restores 1). Here the first entrant's control object holds the true original limits and is restored by
+    the LAST one out; every entrant also applies the limit itself and restores its own control on exit, so the context is correct whether the BLAS in use keeps its limit per process or per thread (both
+    behaviours were observed across builds and test sessions)."""
 
     _lock = threading.Lock()
     _count = 0
-    _ctl = None
+    _shared = None
+    _local = threading.local()
 
     def __enter__(self):
+        try:
+            from threadpoolctl import threadpool_limits
+        except ImportError:                                                           # pragma: no cover - threadpoolctl is a scikit-learn dependency
+            threadpool_limits = None
         with self._lock:
+            own = None if threadpool_limits is None else threadpool_limits(limits=1, user_api="blas")
             if _SerialBlas._count == 0:
-                try:
-                    from threadpoolctl import threadpool_limits
-
-                    _SerialBlas._ctl = threadpool_limits(limits=1, user_api="blas")
-                except ImportError:                                                    # pragma: no cover - threadpoolctl is a scikit-learn dependency
-                    _SerialBlas._ctl = None
+                _SerialBlas._shared = own
             _SerialBlas._count += 1
+        stack = getattr(self._local, "stack", None)
+        if stack is None:
+            stack = self._local.stack = []
+        stack.append(own)
         return self
 
     def __exit__(self, *exc):
+        own = self._local.stack.pop()
         with self._lock:
             _SerialBlas._count -= 1
-            if _SerialBlas._count == 0 and _SerialBlas._ctl is not None:
-                _SerialBlas._ctl.restore_original_limits()
-                _SerialBlas._ctl = None
+            if own is not None and own is not _SerialBlas._shared:
+                own.restore_original_limits()
+            if _SerialBlas._count == 0:
+                if _SerialBlas._shared is not None:
+                    _SerialBlas._shared.restore_original_limits()
+                _SerialBlas._shared = None
         return False
 
 

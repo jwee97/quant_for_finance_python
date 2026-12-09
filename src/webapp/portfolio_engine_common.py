@@ -191,6 +191,31 @@ def parse_views(text_: str, assets: list) -> list | None:
     return views
 
 
+def parse_factor_bands(text_: str) -> list:
+    """``"Mkt-RF:0.3:0.9, SMB:-0.3:0.3"`` -> ``[("Mkt-RF", 0.3, 0.9), ("SMB", -0.3, 0.3)]``: distinct known factors, finite bounds with lo <= hi."""
+    from ..portfolio.engine.factors import FACTOR_NAMES
+
+    out, seen = [], set()
+    parts = [x for x in text_.split(",") if x.strip()]
+    if not 1 <= len(parts) <= len(FACTOR_NAMES):
+        raise ApiError(f"factor bands: give 1 to {len(FACTOR_NAMES)} entries name:lo:hi")
+    for part in parts:
+        f = [x.strip() for x in part.split(":")]
+        if len(f) != 3:
+            raise ApiError(f"factor band {part.strip()!r}: write name:lo:hi")
+        if f[0] not in FACTOR_NAMES or f[0] in seen:
+            raise ApiError(f"factor band {part.strip()!r}: the factor must be a distinct one of {list(FACTOR_NAMES)}")
+        try:
+            lo, hi = float(f[1]), float(f[2])
+        except ValueError:
+            raise ApiError(f"factor band {part.strip()!r}: the bounds must be numbers") from None
+        if not (math.isfinite(lo) and math.isfinite(hi)) or lo > hi or max(abs(lo), abs(hi)) > 10:
+            raise ApiError(f"factor band {part.strip()!r}: need finite bounds with lo <= hi, both within +-10")
+        seen.add(f[0])
+        out.append((f[0], lo, hi))
+    return out
+
+
 def parse_budget(text_: str, assets: list) -> dict | None:
     if not text_.strip():
         return None

@@ -318,15 +318,18 @@ def dro_cvar(inp, cons, alpha: float = 0.95, eps: float = 0.001, return_weight: 
 
 
 def distributional(inp: Inputs, cons: EngineConstraints, utility: str = "crra", param: float = 5.0, scenarios: str = "student_t_copula", n_scenarios: int = 4000, seed: int = 0, linear_cost: float = 0.0,
-                   center: str = "inputs", **_) -> dict:
+                   center: str = "inputs", density_model: str = "vol_scaled_normal", **_) -> dict:
     if scenarios == "historical":
         R = dist.historical_scenarios(inp.returns, inp.horizon)
         info = {"generator": f"historical overlapping {inp.horizon}-day sums", "n": int(len(R))}
+    elif scenarios == "density_forecast":
+        R, margins = dist.density_forecast_scenarios(inp.returns, inp.horizon, density_model, n_scenarios, seed)
+        info = {"generator": f"predictive density of '{density_model}' (src/distributional) + Gaussian copula", "n": int(len(R)), "margins": margins}
     elif scenarios == "student_t_copula":
         R, margins = dist.student_t_copula_scenarios(inp.returns, inp.horizon, n_scenarios, seed)
         info = {"generator": "Student-t margins + Gaussian copula", "n": int(len(R)), "margins": margins}
     else:
-        raise ValueError("scenarios must be historical or student_t_copula")
+        raise ValueError("scenarios must be historical, student_t_copula or density_forecast")
     if center not in ("inputs", "sample"):
         raise ValueError("center must be inputs or sample")
     if center == "inputs":                                                                  # the scenario means become the expected returns every other method sees; the shape of the distribution is kept

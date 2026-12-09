@@ -69,6 +69,12 @@ turnover cap, liquidity (position <= a share of average daily dollar volume; tra
   of the 95% bootstrap intervals of the Sharpe difference exclude zero (the generated lines under each table name them) and others, including minimum variance's, include it with an unadjusted p near 0.05. That is
   eight allocators compared with the same benchmark on the same sample: after the Holm adjustment over the family no allocator is shown to outperform 1/N (the smallest adjusted bootstrap p is printed under each table
   and is far above 0.05). 'Not established with 148 monthly decisions' is what that means, not 'shown equal'. Using the estimated mean (Bayes-Stein) raises turnover and does not improve on the zero-mean books.
+* **Density-fed distributional optimiser (historical, development data).** Fed by the predictive density of a `src/distributional` model refitted on the window before every decision, the expected-utility
+  optimiser has the highest Sharpe point estimate of the books compared on this sample, with a higher turnover than the others. How strong the evidence looks depends on the family it is judged in: against 1/N
+  with only the two other allocators of its own study (own family) it is clearly significant, while minimum variance, which is *not* established in the eight-allocator family, also becomes 'significant' in that small
+  family. The honest column is the **pooled family** (all distinct allocators tried on this sample, adjusted together), printed in the generated table; whatever it says, it is one development path (overlapping monthly
+  decisions, 2008-2020), counts only the allocators and not the other choices made on the way (utility, risk aversion, centring, scenario count, the optimiser's cost scaling), reads no protected segment, and is **not
+  evidence of alpha**: only a prospective or holdout evaluation could be.
 * **Multi-period.** A joint plan cannot be worse than trading period by period (it is the global optimum of the same objective) and the gain is positive in every simulated setting; it is small unless trading
   costs are large relative to the expected returns. The forecast path is given to both policies, so this measures the optimiser, not the forecast.
 * **Regime-conditioned allocation.** Implemented and point-in-time, with exact mixture moments; in the simulated study it did **not** reduce out-of-sample volatility relative to unconditional minimum variance, even in the
@@ -88,16 +94,21 @@ turnover cap, liquidity (position <= a share of average daily dollar volume; tra
 * Capacity rests on an assumed impact coefficient and, off the platform, assumed volumes. The platform holds no market-impact, borrow or short-availability data: those inputs are assumptions you set.
 * Options enter as delta-equivalent exposures (gamma, vega and theta are not in the risk); rates and swaps need a supplied PV01 and rate covariance; there are no bundled FX, futures, options or swap series; inverse
   contracts are refused.
-* Factor-exposure bands in the page use the window's market beta; Fama-French loadings are available in the repository but not wired here. A beta is a regression slope, an association.
-* Distributional optimisation uses Student-t margins with a Gaussian copula or historical scenarios (descriptions of the sample); the walk-forward density forecasts of `src/distributional` are not yet an input of the
-  engine (S10.0.18 remains open).
+* Factor-exposure bands: the page offers the window's market beta (any source) and Fama-French loadings of one to six factors (platform source, loadings estimated by OLS over the window's own dates only; standard errors
+  shown). A loading is a regression slope, an association, estimated with error, and ETF holdings drift: the band constrains the *estimated* exposure.
+* Distributional optimisation offers three scenario sources: Student-t margins with a Gaussian copula and historical sums (descriptions of the sample) and the predictive density of a `src/distributional` model
+  refitted on the window before the decision (a forecast; only outcomes known at the decision date are training targets). The walk-forward comparison can run the density route net of costs. The distribution-driven
+  allocation inside the ML pipeline (S10.0.18, `ml.portfolio_alloc.run`) is a different code path and remains open.
+* Dense solves run with single-threaded BLAS (reference-counted): on a machine whose cores are shared, a multi-threaded BLAS made a 320 x 320 factorisation a thousand times slower (a 17 s plan took 0.2 s).
+* Dependent active limits (for a long-only book, the net-exposure row and a gross limit are the same function of the weights) make the individual shadow prices an arbitrary split: the solution now carries a
+  per-solve flag, names the rows, and reports the identified sum (checked against the finite difference of moving both limits).
 * References: bibliographic records were verified by web search at abstract level and no paper text was read (see `RESEARCH_REGISTRY.md` PE1-PE9); nothing is claimed as replicated.
 
 ## 5. Studies
 
 <!-- BEGIN:studies (generated by scripts/run_portfolio_studies.py --render-doc; do not edit) -->
 
-Seeded run (`quick` = False); the studies are independent and individually seeded (last invocation re-ran only: regime).
+Seeded run (`quick` = False); the studies are independent and individually seeded (last invocation re-ran only: density_walk_forward).
 
 ### Solver certification (SYNTHETIC random problems)
 
@@ -230,6 +241,17 @@ Expected returns `bayes_stein`; 148 decisions from 2008-02-08 to 2020-05-14. Hol
 | robust_box1 | 0.0669 | 0.0842 | 0.795 | 0.136 | 0.164 | 0.384 [-0.194, 0.931] | 0.599 | 1 | no |
 | cvar | 0.0629 | 0.0708 | 0.889 | 0.164 | 0.085 | 0.478 [0.025, 0.943] | 0.379 | 1 | no |
 Unadjusted 95% bootstrap intervals of the Sharpe difference that exclude zero: risk_parity, cvar. Smallest Holm-adjusted bootstrap p over the family: 0.379; allocators with an adjusted p below 0.05: none.
+
+### Distributional optimiser fed by predictive densities, net of costs (HISTORICAL (development data): the same 8 ETFs, window 504, rebalance 21 days, 5 bp, long-only cap 0.4, zero expected returns (scenario means centred on them), CRRA 5; the density route refits the model of src/distributional on the window before each decision)
+
+148 decisions. Own family: Holm step-down over 3 comparisons with the benchmark; 'outperforms' needs an adjusted bootstrap p below 0.05 for the Sharpe difference. **Pooled family**: the same sample was also used for the 8 allocators of the previous study, so the last column adjusts the raw bootstrap p-values of all 10 distinct allocators tried on it (zero-mean runs) together; that, not the own-family column, is the honest one.
+
+| method | annualised return | volatility | Sharpe | max drawdown | mean turnover | Sharpe diff vs 1/N [95% bootstrap] | raw bootstrap p | p Holm, own family | p Holm, pooled family |
+|---|---|---|---|---|---|---|---|---|---|
+| equal_weight | 0.0550 | 0.1337 | 0.411 | 0.374 | 0.037 | benchmark | | | |
+| min_variance | 0.0575 | 0.0650 | 0.884 | 0.131 | 0.048 | 0.473 [0.014, 0.877] | 0.0224 | 0.0299 | 0.332 |
+| distributional_t_copula | 0.0608 | 0.0651 | 0.933 | 0.134 | 0.036 | 0.521 [0.045, 0.920] | 0.015 | 0.0299 | 0.135 |
+| distributional_density_vol_scaled_normal | 0.0695 | 0.0666 | 1.044 | 0.129 | 0.156 | 0.632 [0.268, 0.982] | 0.00249 | 0.00748 | 0.0249 |
 
 ### Multi-period plan against myopic trading (SIMULATED: forecast path mu_t = mu_0 phi^t given to both policies (so the comparison is of the optimiser, not of the forecast); utility measured on the same path; the plan cannot be worse than the myopic path (global optimum))
 
