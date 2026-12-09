@@ -28,15 +28,18 @@ def prepare(root, over: dict, body: dict, path: str, label: str) -> dict | None:
     """For a deep model: choose the run folder, apply a resource profile, check the memory estimate and save the request so that the run can be resumed. Returns ``None`` for any other model. The folder and the resume
     flag are NOT put in the experiment's parameters (they would change its fingerprint)."""
     model = over.get("model") or {}
+    from ..mllab import gate as bench_gate                                          # S14.0.27: a complex neural architecture needs a benchmark ladder on the same data first (flagged by default, refused in 'enforce' mode)
+
+    gate = None
+    if model.get("kind") in bench_gate.neural_kinds():                              # checked BEFORE any early return: checkpointing=false and the graph networks do not skip it
+        try:
+            gate = bench_gate.check(root, int((over.get("dataset") or {}).get("horizon") or 21), model["kind"], body)
+        except ValueError as exc:
+            raise ApiError(str(exc)) from None
+        bench_gate.log_event(root, gate, path)
     if model.get("kind") not in DEEP_KINDS or body.get("checkpointing") is False:
         return None
     params = model["params"]
-    from ..mllab import gate as bench_gate                                          # S14.0.27: a complex neural architecture needs a benchmark ladder on the same data first (flagged by default, refused in 'enforce' mode)
-
-    try:
-        gate = bench_gate.check(root, int((over.get("dataset") or {}).get("horizon") or 21), model["kind"], body)
-    except ValueError as exc:
-        raise ApiError(str(exc)) from None
     run_id = str(body.get("run_id") or uuid.uuid4().hex[:10])
     if not runs.ID.match(run_id):
         raise ApiError("run_id is 3 to 80 letters, digits, '.', '_' or '-'")

@@ -57,9 +57,40 @@ def test_a_non_neural_model_is_not_gated(tmp_path):
     assert ta.prepare(tmp_path, {"model": {"kind": "ridge", "params": {}}}, {"benchmark_gate": "enforce"}, "/api/ml/train", "t") is None
 
 
-def test_the_environment_sets_the_default_mode(tmp_path, monkeypatch):
+def test_the_environment_is_a_floor_the_request_cannot_lower_but_may_raise(tmp_path, monkeypatch):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
     with pytest.raises(ApiError):
-        ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env"}, "/api/ml/train", "t")
-    run = ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env2", "benchmark_gate": "flag"}, "/api/ml/train", "t")        # the request wins over the environment
-    assert run["benchmark_gate"]["mode"] == "flag"
+        ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env"}, "/api/ml/train", "t")                                    # no ladder: refused by the environment
+    for lower in ({"benchmark_gate": "flag"}, {"benchmark_gate": "off", "benchmark_override": "a reason"}):
+        with pytest.raises(ApiError, match="operator"):
+            ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env2", **lower}, "/api/ml/train", "t")
+    bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "h")
+    assert ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env3", "benchmark_gate": "enforce"}, "/api/ml/train", "t")["benchmark_gate"]["status"] == "satisfied"
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")
+    assert ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env4", "benchmark_gate": "enforce"}, "/api/ml/train", "t")["benchmark_gate"]["mode"] == "enforce"      # the request may raise
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "maybe")
+    with pytest.raises(ApiError, match="QUANT_BENCHMARK_GATE"):
+        ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env5"}, "/api/ml/train", "t")
+
+
+def test_checkpointing_false_and_the_graph_networks_do_not_skip_the_gate(tmp_path):
+    for body_extra, kind in (({"checkpointing": False}, "lstm"), ({}, "gcn"), ({}, "gat")):
+        over = {"model": {"kind": kind, "params": {}}, "dataset": {"horizon": 21}}
+        with pytest.raises(ApiError, match="no benchmark ladder"):
+            ta.prepare(tmp_path, over, {"run_id": "gate-x", "benchmark_gate": "enforce", **body_extra}, "/api/ml/train", "t")
+    assert (tmp_path / "mllab" / "gate_events.jsonl").exists() is False                                      # refused requests are not events of a build (nothing was built)
+    assert ta.prepare(tmp_path, {"model": {"kind": "gcn", "params": {}}, "dataset": {"horizon": 21}}, {"run_id": "gate-y"}, "/api/ml/train", "t") is None          # flag mode: not a checkpointed deep run, but the build is logged
+    ev = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
+    assert ev[-1]["kind"] == "gcn" and ev[-1]["status"] == "missing" and ev[-1]["mode"] == "flag"
+
+
+def test_the_library_choke_point_applies_the_operator_floor(tmp_path, monkeypatch):
+    cfg = {"model": {"kind": "lstm"}, "dataset": {"horizon": 21}}
+    bg.guard(cfg)                                                                                          # flag (default): no refusal in the library
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
+    bg.configure(tmp_path)
+    with pytest.raises(ValueError, match="operator"):
+        bg.guard(cfg)
+    bg.guard({"model": {"kind": "ridge"}, "dataset": {"horizon": 21}})                                    # non-neural: never gated
+    bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "h")
+    bg.guard(cfg)

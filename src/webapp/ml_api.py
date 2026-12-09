@@ -467,6 +467,14 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             cfg = experiment_config(over)
         except ValueError as exc:
             raise ApiError(str(exc)) from None
+        from ..mllab import gate as bench_gate                                        # S14.0.27: every route that builds an experiment passes here, so a neural model meets the benchmark gate on all of them
+
+        if cfg["model"]["kind"] in bench_gate.neural_kinds():
+            try:
+                rec = bench_gate.check(self.root, int(cfg["dataset"]["horizon"]), cfg["model"]["kind"], body)
+            except ValueError as exc:
+                raise ApiError(str(exc)) from None
+            bench_gate.log_event(self.root, rec, "ml:_overrides")
         guard = self.memory_estimate(cfg)
         if guard["level"] == "stop":                                                     # refused before a job is queued, with what to change: a run that would be killed halfway helps nobody
             raise ApiError(guard["message"])

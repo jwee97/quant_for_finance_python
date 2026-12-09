@@ -67,7 +67,7 @@ replay and the ledger says so.
 | 14.05 cross-market transfer | `ml.transfer.run` (reused), `shift.simulate_two_markets` | disjoint source and target assets, cutoff in time, scaler fitted on the source only, negative transfer a result |
 | 14.06 temporal transfer | `shift.temporal_transfer` | a frozen early fit against rolling refits |
 | 14.07 domain adaptation | `shift.importance_weights`, `coral` | density-ratio weights from a logistic discriminator; CORAL makes the source covariance exactly the target's; neither repairs a changed labelling function |
-| 14.08 shift detection | `ml.drift` (reused), `shift.c2st`, `mmd_test`, `panel_block_groups` | PSI and KS (BH over features), cross-validated classifier AUC and MMD with a BLOCK permutation of consecutive dates (block length `ceil(2/(1-phi))` from the features' autocorrelation, whole blocks held out in the cross-validation; the row-wise permutation rejected 53% (C2ST) and 80% (MMD) of stationary persistent panels at a nominal 5% in our study (about 95% and 85% for the verifier)), MMD with the closed form `2 sqrt(s^2/(s^2+2)) (1 - exp(-d^2/(2(s^2+2))))` for two normals |
+| 14.08 shift detection | `ml.drift` (reused), `shift.c2st`, `mmd_test`, `panel_block_groups` | PSI and KS (BH over features), cross-validated classifier AUC and MMD with a BLOCK permutation of consecutive dates (block length about twice the autocorrelation time, `ceil(2/(1-phi))`, at most one seventh of the dates, from the features' persistence (`shift.block_plan`; the page shows phi, the block used and needed, the number of blocks and a `size_controlled` flag, and WARNS that the joint p-values must not be read when the history is too short for the persistence), whole blocks held out in the cross-validation; the row-wise permutation rejected 53% (C2ST) and 80% (MMD) of stationary persistent panels at a nominal 5% in our study (about 95% and 85% for the verifier)), MMD with the closed form `2 sqrt(s^2/(s^2+2)) (1 - exp(-d^2/(2(s^2+2))))` for two normals |
 | 14.09 regime-conditioned evaluation | `economics.regime_ic` | the model's out-of-sample IC by causal state bins |
 | 14.10-11 economic losses, utility training | `economics.economic_scores`, `train_utility` | positions are sized with a variance known at the decision (the training window's, or the expanding variance of labels known at each date), never the variance of all evaluated labels; in the quadratic case `beta = beta_OLS/(gamma sigma^2)` exactly; a cap and a trading cost break the identity |
 | 14.12 calibration | `uncertainty.interval_report`, `pit_uniformity` | static Gaussian versus rolling conformal coverage, Wilson intervals, PIT |
@@ -83,7 +83,7 @@ replay and the ledger says so.
 | 14.24 decay detection | `online.model_decay` (`ml.drift.performance_drift` is NOT used) | the monitors of `alphalab.monitor` on the model's IC |
 | 14.25 continual learning | `online.continual_linear`, `ewc_solution` | EWC in the linear-Gaussian case: `theta = (S_B + lam F)^(-1) (m_B + lam F theta_A)` |
 | 14.26 prospective evaluation | `ml.prospective` (reused) | commitments `model:<name>@<version>`; replays never count |
-| 14.27 leakage and benchmarks | `leakage.run_audit`; `ablate.benchmark_ladder`; `gate.check` | selection, tuning, overlapping labels, graph construction and scaling on pure-noise panels; platform ladder runs are recorded and the neural-training path checks for one at the network's horizon (flag by default, refuse in `enforce` mode, `off` only with a recorded reason); a complex model is shown against the best simpler one |
+| 14.27 leakage and benchmarks | `leakage.run_audit`; `ablate.benchmark_ladder`; `gate.check`, `gate.guard` | selection, tuning, overlapping labels, graph construction and scaling on pure-noise panels; platform ladder runs are recorded and EVERY route that builds a neural model checks for one at the network's horizon (the ML API's experiment-configuration step, which train, tune, search, comparison, optimisation, null controls and plan candidates all pass through; `training_api.prepare` even with `checkpointing: false`; the graph networks gcn / gat included; `run_experiment` for library callers under the operator's floor); the `QUANT_BENCHMARK_GATE` environment variable (`flag` default, `enforce`) is a floor that a request cannot lower; a request may raise it to `enforce` or, only when the environment is not `enforce` and with a recorded reason, set `off`; every build is logged in `mllab/gate_events.jsonl`; a complex model is shown against the best simpler one |
 
 ## Limitations (what is not done or not claimed)
 
@@ -93,6 +93,9 @@ replay and the ledger says so.
 * The empirical-Bayes intervals under-cover (hyper-parameter uncertainty ignored), measured below.
 * The effective-test Sidak correction is a mildly liberal heuristic (the verifier measured 7.5% family-wise error at a nominal 5%); Holm's measured family-wise error (6.2%, Wilson interval 2.7% to 13.8%) is consistent with 5%, not shown to be below it. The IC information-ratio HAC interval covers about 91% at a nominal 95% (600 dates, horizon 4). The Siegmund ARL approximation was within 1% of the exact value at the calibrated thresholds.
 * The dashboard's 'portfolio construction' columns are this module's own forecast-to-long-only-QP step (`breadth.constrained_transfer`), not the section-18 engine (`src/portfolio/engine` now exists, implemented and unverified, and is not wired into the dashboard).
+* BENCHMARK GATE POLICY, stated plainly: the specification says benchmarks are REQUIRED before complex neural architectures. With the default `flag` mode that requirement is a recorded WARNING, not a refusal, unless the operator sets `QUANT_BENCHMARK_GATE=enforce`. The default was kept at `flag` because about 30 existing test files and workflows train deep models without a ladder; whether to make the requirement binding is the owner's decision (S14.0.27 stays In progress for that reason). The ladder's panel is the lab's price features at the network's horizon, not the network's own feature set, and the network is not required to win.
+* Prospective model evaluation (S14.0.26): `model_created`, `data_cutoff` and `fit_cutoff` are CALLER-SUPPLIED and cannot be proved from inside the platform (the artifact hashes are recorded but not verified); only the ledger's clock and the decision timestamp are trusted. The classification is deliberately conservative: a commitment written more than one business day after its decision is a replay, so a strategy that waits to commit does not count; nothing here is prospective evidence until real time has elapsed.
+* The joint shift tests (C2ST, MMD) are approximate: with persistence phi = 0.9 independent seeds gave size between 2% and 13% at a nominal 5%, and for phi >= 0.99 on a few hundred dates they are not size-controlled at all (the page says so and withholds its reading); see the table in the numbers section.
 * The decay half-life estimator is unbiased (40 worlds: mean 3.464 against the truth 3.466); the seed-2026 miss in the studies is a low draw of about 2.6 sd, a single seed's noise, not evidence of bias.
 * Regime-conditioned weighting in the simulated study uses the world's true filter (an oracle): its gain is an upper bound.
 * Comomentum is the idea of Lou and Polk, not a replication; factor timing is single-factor (the multi-factor SDF-based method of the literature is not implemented).
@@ -200,14 +203,26 @@ Complexity frontier in a pure-noise world (tree depth):
 
 MMD^2 of two unit normals 1.2 apart: closed form 0.2464, mean of 30 unbiased estimates 0.2376. Size at 5% over 40 null draws of IID rows: C2ST 0.0% [0.0, 8.8] (0/40), MMD 5.0% [1.4, 16.5] (2/40); with a 0.6 mean shift p = 0.0244 (C2ST), 0.0164 (MMD).
 
-Joint shift tests on PERSISTENT panels (the lab's simulated world, AR(1) features with phi = 0.9, 30 panels, 39 permutations, nominal level 5%). A row-wise permutation is anti-conservative on such panels; the lab's tests permute blocks of consecutive dates (block length 17 dates from the features' autocorrelation) and hold whole blocks out in the cross-validation. Rejection rates with Wilson intervals:
+Joint shift tests (C2ST with a logistic classifier, MMD) on PERSISTENT panels: the lab's simulated world with AR(1) features of persistence phi, 60 null panels per phi (no shift), 20 assets x 300 dates, 39 permutations, nominal level 5%. A row-wise permutation is anti-conservative on persistent features; the lab's tests permute BLOCKS of consecutive dates with the automatic block length of `shift.block_plan` (about twice the autocorrelation time, `ceil(2/(1-phi))`, but at most one seventh of the dates so that the permutation has enough distinct arrangements) and hold whole blocks out in the cross-validation. `size_controlled` is the plan's own flag: the block used is at least three quarters of the one needed (a first version used one half and flagged phi = 0.99 as controlled, where the measured size was 17% / 12%; the lag-1 estimate of a short sample is biased low, 0.974 for a true 0.99). Rejection rates with Wilson intervals:
 
-| panels | permutation | C2ST | MMD |
-|---|---|---|---|
-| null | row | 53.3% [36.1, 69.8] (16/30) | 80.0% [62.7, 90.5] (24/30) |
-| null | block | 0.0% [0.0, 11.3] (0/30) | 3.3% [0.6, 16.7] (1/30) |
-| shift_0.5_sd_feature_0 | block | 86.7% [70.3, 94.7] (26/30) | 90.0% [74.4, 96.5] (27/30) |
-| shift_1.0_sd_feature_0 | block | 100.0% [88.6, 100.0] (30/30) | 100.0% [88.6, 100.0] (30/30) |
+| true phi | estimated phi | block used / needed (dates) | plan says size-controlled | row-wise C2ST | row-wise MMD | block C2ST | block MMD |
+|---|---|---|---|---|---|---|---|
+| 0.0 | 0 | 2 / 2 | 100% of panels | 5.0% [1.7, 13.7] (3/60) | 0.0% [0.0, 6.0] (0/60) | 1.7% [0.3, 8.9] (1/60) | 1.7% [0.3, 8.9] (1/60) |
+| 0.5 | 0.4918 | 4 / 4 | 100% of panels | 8.3% [3.6, 18.1] (5/60) | 15.0% [8.1, 26.1] (9/60) | 6.7% [2.6, 15.9] (4/60) | 8.3% [3.6, 18.1] (5/60) |
+| 0.9 | 0.8864 | 18 / 18 | 100% of panels | 58.3% [45.7, 69.9] (35/60) | 65.0% [52.4, 75.8] (39/60) | 10.0% [4.7, 20.2] (6/60) | 10.0% [4.7, 20.2] (6/60) |
+| 0.97 | 0.9555 | 42 / 45 | 100% of panels | 86.7% [75.8, 93.1] (52/60) | 95.0% [86.3, 98.3] (57/60) | 6.7% [2.6, 15.9] (4/60) | 3.3% [0.9, 11.4] (2/60) |
+| 0.99 | 0.974 | 42 / 77 | 0% of panels | 86.7% [75.8, 93.1] (52/60) | 98.3% [91.1, 99.7] (59/60) | 16.7% [9.3, 28.0] (10/60) | 11.7% [5.8, 22.2] (7/60) |
+
+Power of the block tests (40 panels each; feature 0 shifted by the stated multiple of its sd from the split):
+
+| panels | C2ST | MMD |
+|---|---|---|
+| phi_0.9_shift_0.5_sd_feature_0 | 82.5% [68.0, 91.2] (33/40) | 85.0% [70.9, 92.9] (34/40) |
+| phi_0.9_shift_1.0_sd_feature_0 | 100.0% [91.2, 100.0] (40/40) | 100.0% [91.2, 100.0] (40/40) |
+| phi_0.97_shift_0.5_sd_feature_0 | 45.0% [30.7, 60.2] (18/40) | 20.0% [10.5, 34.8] (8/40) |
+| phi_0.97_shift_1.0_sd_feature_0 | 65.0% [49.5, 77.9] (26/40) | 42.5% [28.5, 57.8] (17/40) |
+
+LIMITATION, stated plainly: with features as persistent as phi = 0.99 the 180 + 120 dates hold about 1.5 independent observations, so no permutation test can control its size and also have power; the page then says NOT SIZE-CONTROLLED and its joint p-values must not be read (the per-feature KS at effective sample sizes is the test to use). Where the table shows the plan flagging a persistence as controlled, the measured size is in the same row; sizes of 2x nominal were measured by the verifier at phi 0.9 with other seeds (5/60 and 8/60), so treat the joint tests as approximate.
 
 Cross-market transfer with a short target history (15% of the dates):
 

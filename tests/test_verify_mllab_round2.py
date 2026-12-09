@@ -108,9 +108,6 @@ def _lab_path_null_rejections(phi: float, reps: int):
     return rc, rm
 
 
-@pytest.mark.xfail(strict=True, reason="LIMITATION (S14.0.08, found in round 2, not disclosed in the docs): with the lab's automatic block length (ceil(2/(1-phi)) from the lag-1 autocorrelation, phi clipped at 0.95, estimated on a 180-date reference "
-                                       "window) the block permutation is still anti-conservative for very persistent features: measured on 30 null panels with NO shift, C2ST / MMD reject at 33% / 27% at phi 0.97 and at 40% / 60% at phi 0.99 "
-                                       "(nominal 5%); at phi 0.9 it is 8-13%. The estimated block (30 dates) is shorter than the correlation length.")
 def test_the_labs_automatic_block_length_keeps_size_for_very_persistent_features():
     rc, rm = _lab_path_null_rejections(0.97, 30)
     assert rc <= 6 and rm <= 6, (rc, rm)
@@ -358,16 +355,12 @@ def test_a_non_neural_model_is_never_gated_through_the_route(app, monkeypatch):
     assert res["job"] == "stub" and not res.get("training_run")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27, bypass 1): training_api.prepare returns None for a deep model when the request says checkpointing=false BEFORE the gate is consulted, so "
-                                       "{'model': {'kind': 'lstm'}, 'benchmark_gate': 'enforce', 'checkpointing': false} is accepted and trained with no ladder, no flag and no record.")
 def test_enforce_cannot_be_skipped_with_checkpointing_false(app, monkeypatch):
     _stub_jobs(app, monkeypatch)
     with pytest.raises(ApiError, match="benchmark"):
         app.extra_post["/api/ml/train"]({"model": {"kind": "lstm", "params": {}}, "dataset": {"horizon": 42, "target": "fwd_ret_42"}, "benchmark_gate": "enforce", "checkpointing": False})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27, bypass 2): the graph networks gcn and gat (listed as DEEP_KINDS in ml.gates, available in the catalogue) are not in training_api's DEEP_KINDS (param_schema), "
-                                       "so enforce mode accepts them with no ladder, no flag and no record.")
 @pytest.mark.parametrize("kind", ["gcn", "gat"])
 def test_enforce_covers_the_graph_networks(app, monkeypatch, kind):
     _stub_jobs(app, monkeypatch)
@@ -375,16 +368,12 @@ def test_enforce_covers_the_graph_networks(app, monkeypatch, kind):
         app.extra_post["/api/ml/train"]({"model": {"kind": kind, "params": {}}, "dataset": {"horizon": 42, "target": "fwd_ret_42"}, "benchmark_gate": "enforce"})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27, bypass 3): the gate sits only in /api/ml/train. /api/ml/tune (and the other routes that call run_experiment: search, features study, model comparison, optimisation, "
-                                       "null controls, evaluation-plan candidates) accept a deep model, train it many times and neither refuse, flag nor record anything; a benchmark_gate key sent there is silently ignored.")
 def test_the_tune_route_cannot_train_a_deep_model_around_the_gate(app, monkeypatch):
     _stub_jobs(app, monkeypatch)
     with pytest.raises(ApiError, match="benchmark"):
         app.extra_post["/api/ml/tune"]({"model": {"kind": "lstm", "params": {}}, "dataset": {"horizon": 42, "target": "fwd_ret_42"}, "benchmark_gate": "enforce", "n_trials": 4})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27, policy): the environment default QUANT_BENCHMARK_GATE=enforce is overridden by any request that sends benchmark_gate='flag' ('the request wins'), so an operator "
-                                       "cannot make the benchmark REQUIRED; the requester decides.")
 def test_an_operator_enforced_environment_cannot_be_overridden_by_the_request(app, monkeypatch):
     _stub_jobs(app, monkeypatch)
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")

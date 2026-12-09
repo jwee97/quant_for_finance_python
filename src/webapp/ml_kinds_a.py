@@ -149,12 +149,19 @@ def run_domain_adaptation(app, p):
 def run_shift_detection(app, p):
     panel = make_panel(app, p, covariate_shift=p["covariate_shift"], shift_at=p["split_frac"]) if p["source"] == "simulated" else make_panel(app, p)
     r = sh.detect_shift(panel, p["split_frac"], p["n_perm"], p["seed"])
-    f = r["features"]
+    f, pl = r["features"], r["block_plan"]
     blocks = [df_table(f"Per feature: reference before {r['cut']} against the rest (KS with effective sample sizes, BH across features)", f.astype(object).round(4), "feature"),
               kv("Joint tests on all features", {"c2st_logistic": {"auc": r["c2st"]["auc"], "p": r["c2st"]["p_value"]}, "c2st_gbm": {"auc": r["c2st_gbm"]["auc"], "p": r["c2st_gbm"]["p_value"]}, "mmd": {"mmd2": r["mmd"]["mmd2"], "p": r["mmd"]["p_value"], "bandwidth": r["mmd"]["bandwidth"]},
-                                                  "rows": {"reference": r["n_ref"], "recent": r["n_new"]}}, "AUC 0.5 = indistinguishable; permutation p-values (rows of neighbouring dates are dependent: approximate). No labels are used."),
+                                                  "rows": {"reference": r["n_ref"], "recent": r["n_new"]}}, "AUC 0.5 = indistinguishable; the permutation is over BLOCKS of consecutive dates (rows of neighbouring dates are dependent). No labels are used."),
+              kv("Block permutation of the joint tests", {"feature_persistence_phi": pl["phi"], "block_length_dates": pl["block"], "block_length_needed_dates": pl["block_needed"], "blocks_reference": pl["n_blocks_reference"], "blocks_recent": pl["n_blocks_recent"],
+                                                          "distinct_block_arrangements": r["c2st"]["distinct_arrangements"], "size_controlled": pl["size_controlled"]},
+                 "Measured size of the joint tests by persistence is in docs/alpha_ml_lab.md; with very persistent features and a short history they are not size-controlled."),
               bars("PSI of each feature", f.index, f["psi"].astype(float).to_numpy())]
-    return result(blocks, panel, "shift_detection", p, f"C2ST AUC {r['c2st']['auc']:.3f} (p {r['c2st']['p_value']:.3f}); MMD p {r['mmd']['p_value']:.3f}; {int(f['bh_reject'].sum())} of {len(f)} features flagged.")
+    warn = [pl["warning"]] if pl.get("warning") else []
+    reading = f"C2ST AUC {r['c2st']['auc']:.3f} (p {r['c2st']['p_value']:.3f}); MMD p {r['mmd']['p_value']:.3f}; {int(f['bh_reject'].sum())} of {len(f)} features flagged."
+    if warn:
+        reading = "NOT SIZE-CONTROLLED (persistent features): read only the per-feature KS. " + reading
+    return result(blocks, panel, "shift_detection", p, reading, warn)
 
 
 # ===================================================================================================================== evaluation

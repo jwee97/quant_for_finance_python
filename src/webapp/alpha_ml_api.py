@@ -11,6 +11,9 @@ from .alpha_lab_api import alpha_routes
 class AlphaMlApi:
     def __init__(self, app, ml=None):
         self.app, self.ml = app, ml
+        from ..mllab import gate as bench_gate
+
+        bench_gate.configure(app.root)                                                               # where the benchmark-ladder record lives (the library choke point of the neural gate reads it)
         app.alpha_ml_registry_provider = (lambda: ml.registry) if ml is not None else None          # the platform's prospective ledger lives in the ML registry
         self.parts = [alpha_routes(app)]
         try:
