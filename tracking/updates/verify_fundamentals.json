@@ -1,0 +1,1380 @@
+[
+ {
+  "section": "S15",
+  "match": "^International\\ filing\\ ingestion\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/jurisdictions.py",
+   "src/fundamentals/filings/",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Support matrix checked against the connector registry (five markets; SG and CN best_access links_only; US/JP/KR api), links-only connectors proven by a spy fetcher never to touch the network and to refuse off-host links, ingestion plan steps for SG; fuzz over /api/fundlab/infra jurisdictions: no 500.",
+  "limitations": "NOT VERIFIABLE here: no network access to any regulator, so the live behaviour of the SEC, EDINET and OpenDART connectors (the ingestion itself) was not exercised; the regime text (standards, interim frequency, formats) is marked regime_verified false and was not checked against regulator pages. Left Implemented - unverified for that reason, not for a defect.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Annual,\\ quarterly\\ and\\ interim\\ reports\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/fiscal.py",
+   "src/fundamentals/quarters.py",
+   "src/fundamentals/providers/sec_quarters.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Hand-built Q1/H1/Q3YTD/FY filings: standalone quarters 10/15/20/35 and closure residual 0, derived Q4 available only from the annual filing date, TTM only with four consecutive public quarters, a restated H1 (vintage 1) changes Q2/Q3 only from its own date and never rewrites what an earlier day saw; half-year reporter yields H2 and no quarters; frequency classification; quarters_to_year identity point in time.",
+  "limitations": "Not tested on real interim filings (the SEC fixtures are annual; no 10-Q is bundled), so real 10-Q de-cumulation (providers/sec_quarters.py) is verified only through hand-built cumulative data. Q4 derivation depends on the annual filing: a restated year changes it from its own date. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^XBRL\\ and\\ iXBRL\\.",
+  "status": "Existing — unverified",
+  "files": [
+   "src/fundamentals/importer/xbrl.py"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_verify_fundlab_reused_import.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). REUSED module behaviour exercised independently with filings built from the iXBRL spec (tests/test_verify_fundlab_reused_import.py, 6 passed + 1 xfail): scale, sign, num-dot-decimal, num-comma-decimal, fixed-zero, nil facts, dimensional (segment) contexts excluded, foreign-currency facts excluded from a USD filing, quarter slice of a 10-K not mistaken for the year, comparatives flag, cover facts; existing import suites rerun: 189 passed (tests/test_fund_import.py, test_fund_real_structures.py, test_fund_manual.py, test_fund_quarters.py, test_fund_sec_quarters.py, test_fund_filings.py).",
+  "limitations": "Backend behaviour verified; the Report import API and page were not re-verified in this pass (hence still Existing - unverified), and no real iXBRL document is bundled (the SEC fixtures are company-facts JSON, a different format). Minor spec deviation pinned by strict xfail (test_parentheses_inside_a_fact_without_a_sign_attribute_are_not_a_negative_value): \"(300)\" inside an ix:nonFraction without sign=\"-\" is read as -300. extract() on bytes that do not parse raises a raw lxml XMLSyntaxError (unreachable through the pipeline, which sniffs first).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^PDF\\ table\\ extraction\\.",
+  "status": "Existing — unverified",
+  "files": [
+   "src/fundamentals/importer/pdf.py",
+   "src/fundamentals/importer/layout/"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_verify_fundlab_reused_import.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). REUSED importer/pdf.py exercised on a generated text-layer PDF: correct column per period, parentheses read as negative, unit \"millions\" and page and line kept for every figure, unknown lines ignored, a PDF without a text layer refused (or OCR, never guessed); existing import suites: 189 passed.",
+  "limitations": "Only simple one-page text-layer tables were tested; scanned PDFs, multi-page statements, multi-column layouts and OCR were not exercised. Report import UI/API not re-verified in this pass.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Manual\\ filing\\ ingestion\\.",
+  "status": "Existing — unverified",
+  "files": [
+   "src/fundamentals/manual.py",
+   "src/fundamentals/lab/book.py"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_verify_fundlab_reused_import.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). manual.check_entry on a balanced and an unbalanced entry (balance sheet issue raised), a future period end is an error, parse_number(\"(1,234)\") = -1234, empty entry refused; StatementBook.from_records (the lab's typed entry) verified in test_verify_fundlab_infra.py (look-ahead refused, filed+1, explicit availability, estimated lag flagged).",
+  "limitations": "Enter reports page and save path (manual.save/preview) not re-verified here.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Historical\\ restatements\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/book.py",
+   "src/fundamentals/store.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Vintage semantics on typed records (0/1/2 visible only from each availability day, filed+1), through the platform store (store_financials writes vintage 1; the book reads vintages [0,1] with the restatement dated the day first seen, never back-dated) and a REWRITE OF THE FUTURE: deleting every row available after a day leaves as_of/wide/pairs/validate/beneish/sloan/modified_jones/financing/momentum/surprise/economic_profit/book_confidence/factor_events bit-identical (pd assert_frame_equal) on a 14-firm world with restated firm-years.",
+  "limitations": "The four real SEC fixtures contain no restatement (all 1130 rows are vintage 0), so restatement handling is verified on typed and simulated data and through the store, not on real restated filings. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Filing\\ publication\\ timestamps\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/book.py",
+   "src/fundamentals/pit.py",
+   "src/fundamentals/pitstore.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Independent read of the raw SEC company-facts JSON: for every us-gaap-sourced figure of AAPL, WMT and JPM (more than 700) the value is one the filer reported for that period end and the availability date is the day after the EARLIEST filing carrying it (a later 10-K repeating a prior year is not a new publication): at most 2% exceptions asserted, filing date vs period end vs knowledge date shown to be three different dates; look-ahead dates refused; estimated dates flagged.",
+  "limitations": "Dates are those of the SEC fixtures and of typed records; acceptance time of day is not held (the filing day plus one day is a conservative convention). Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fiscal\\ period\\ alignment\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/fiscal.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). align() on 52/53-week and March year ends; calendarize_flow of a March year end by hand (3/12 and 9/12 weights, known only from the LATER filing, refused when a neighbouring year is missing); calendarize_stock linear interpolation, never extrapolated; book-level panel cell for 2020 absent before the later filing and present after.",
+  "limitations": "Flow calendarisation assumes a uniform flow within each fiscal year (documented). Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Accounting\\ standard\\ differences\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/standards.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). The adjustments are exact arithmetic and verified by hand (LIFO to FIFO preserves assets = liabilities + equity: +100 assets = +25 DTL +75 equity; IFRS 16 lease, capitalised development, cash-flow classification with total unchanged). The difference table carries verified:false on every row and on the response, its note says no standard text was read, \"?\" marks unknown cells, and the browser test shows the warning \"no standard text was read\" on the page.",
+  "limitations": "CONTENT NOT VERIFIABLE: the table of differences between US GAAP, IFRS, J-GAAP and CAS was written from the author's general knowledge and no standard text was available to compare; I spot-checked it from my own knowledge (inventory, development costs, leases, impairment reversal, goodwill, extraordinary items, cash-flow classification look right) but that is not verification. Stays Implemented - unverified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Currency\\ conversion\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/fxconv.py",
+   "src/fundamentals/importer/currency.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). convert_book against hand-computed average (flows, per-share flows) and closing (stocks) rates on a random-walk FX table; shares unconverted; the balance sheet identity survives (assets - liabilities - equity = 0 to 1e-9) and validate() passes on the converted book; ratios of flows unchanged; spot = last observation on or before the date, never later, beyond 10 days refused; missing currency leaves figures unconverted and listed; CTA = closing - opening - net income translated; growth (1+reported) = (1+local)(1+fx); all 43 canonical metrics classified stock/flow/per-share/shares correctly against an independent list.",
+  "limitations": "UI GAP: the page exposes only the growth decomposition and the translation adjustment; the book conversion (op convert) has no control on the Data and research lab page, so the frontend criterion is not met for the headline function (API and backend verified). Stays Implemented - unverified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Segment\\ reporting\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/segments.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Segments + corporate + eliminations reconciled to the consolidated line by hand (pass at 1000, fail with residual -100, a gap reported not plugged); HHI/effective number/largest share by hand; customer disclosures (inconsistent when shares exceed 1); growth as first reported vs as recast (0.30 vs 130/120-1) and point in time (a recast filed later is invisible earlier).",
+  "limitations": "UI GAP: the page offers only the customer-concentration tool; reconciliation, concentration and recast growth have no control (API and backend verified). Stays Implemented - unverified. No real segment data on the platform.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Corporate\\ action\\ reconciliation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/actions.py",
+   "src/fundamentals/corporate_actions.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Split adjustment only with splits effective by the research date (0.25 / 0.5 / 1 factors by hand, reverse split, bad ratios refused); market cap on the price date basis (error_if_ignored 0.75 for 4:1); share reconciliation statuses explained/unrecorded/unexplained and a split dated after the research day ignored; EPS check flags a split-basis error. REAL DATA: Apple's FY2019 4.44bn to FY2020 16.98bn shares is explained by the 31 Aug 2020 4:1 split when recorded and flagged possible_unrecorded_split with candidate 4 when not; EPS check passes on at least 8 real years.",
+  "limitations": "UI GAP: reconcile_shares and eps_check have no control on the page (only per-share restatement and market cap). Mergers, spin-offs and rights issues not handled (documented). Stays Implemented - unverified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Source\\-level\\ financial\\ statement\\ provenance\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/identities.py",
+   "src/fundamentals/lineage.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). provenance_report on real SEC fixtures: provider and source tag present for every figure (coverage 1.0), accession and extraction method absent (coverage 0.0) and REPORTED as missing, never filled; derived_provenance known from the day its LATEST input was public and lists missing inputs.",
+  "limitations": "The SEC provider path records the tag but no accession or page, so real-data provenance is partial by construction (reported, not hidden).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Confidence\\ scores\\ for\\ extracted\\ values\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/identities.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Mathematics verified: score = documented sum of log-odds (hand value equals to 1e-12), monotone in identities passed/failed and second-source agreement, capped, inputs validated; calibration_report ECE and Brier equal an independent computation and its PAV map equals scikit-learn IsotonicRegression; two providers that agree/disagree change book_confidence. The 0.060 to 0.024 ECE claim reproduces exactly (studies rerun) - but is a property of the simulated generator (isotonic recalibration on the same distribution), which the docs say.",
+  "limitations": "DEFECT (API, strict xfail test_infra_identities_at_the_documented_caps_is_a_job_or_answers_within_the_synchronous_budget): /api/fundlab/infra kind=confidence at the documented caps (n_firms 120, n_years 15, simulated) answers SYNCHRONOUSLY in about 26 s (identities 19 s) against the 6 s budget; only the factors route has an estimator or a job path. Repro: POST /api/fundlab/infra {\"kind\":\"confidence\",\"n_firms\":120,\"n_years\":15}. Fix: add _est_infra (cost ~ rows) and route over 6 s through submit_task, or vectorise validate(). Weights and priors are heuristic and uncalibrated on real filings (disclosed).",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Validation\\ against\\ accounting\\ identities\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/identities.py",
+   "src/fundamentals/quality.py",
+   "src/fundamentals/importer/reconcile.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Hand-built filings: residual and relative residual exact, tolerance boundary (0.4 percent passes, 0.6 percent fails), minority and redeemable equity on the right-hand side, gross profit/pretax/FCF/debt planted errors found with the planted size, missing line = not_testable, cash-flow and quarters-to-year identities; simulated world 1080 checks all pass and a planted cost-of-revenue break is localised to one (company, year, check). REAL DATA recomputed independently from the long table: 211 checks = 148 pass, 5 fail, 58 not testable, exactly the implementer's counts; the Walmart gap is income attributable to non-controlling interests (pretax - tax equals raw ProfitLoss within 0.2 percent and the gap equals ProfitLoss - NetIncomeLoss), the JPM 2018 gap is a change of cash tag (CashAndDueFromBanks to restricted-cash-inclusive).",
+  "limitations": "DEFECT (API, same strict xfail as S15.1.14): infra kind=identities at 120 firms x 15 years answers synchronously in about 18.9 s (budget 6 s, no estimator, no job path). Repro: POST /api/fundlab/infra {\"kind\":\"identities\",\"n_firms\":120,\"n_years\":15}. The mathematics and real-data numbers are verified; only the API cost contract fails.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Support\\ US,\\ Singapore,\\ Japan,\\ South\\ Korea\\ and\\ China",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/jurisdictions.py",
+   "src/fundamentals/filings/",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Matrix of the five markets verified against the registry; Singapore and China links-only enforced in code (see S15.1.01). In progress is HONEST.",
+  "limitations": "Remaining: (1) regime facts (standards, interim frequency, formats) unverified against regulator pages; (2) no live connector check for US/JP/KR (no network); (3) SG and CN are links-and-files by design (permissions), i.e. ingestion there is manual/PDF only. Whether that satisfies \"where reliable sources and permissions allow\" is the owner's call.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Accounting\\ anomaly\\ detection\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/earnings.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_accounting.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Benford chi-square and p equal scipy.stats.chisquare to 1e-9 (digits 1 and 2), MAD equals the definition, leading-digit extraction exact on 17 awkward numbers (1e15, 0.00123, 999999, 1000, 4.2e-9 ...), nominal size 4.8-5 percent over 2000 conforming samples (Wilson containing 0.05); modified-z, p-value and BH q-value of a planted SG&A jump equal the hand values.",
+  "limitations": "Nigrini MAD bands (0.0012/0.0018/0.0022) are labelled rule-of-thumb and unverified. LIMITATION pinned by strict xfail test_a_powered_benford_conforming_sample_is_not_labelled_nonconformity: a perfectly Benford sample of 1000 numbers (powered = true from n=500) has MAD about 0.0026 and is labelled \"nonconformity\" (the band only means something above roughly 2500 numbers); at statement sizes (n=300) the band is always nonconformity and the powered flag is the only guard. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md FL13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Earnings\\ manipulation\\ indicators\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/earnings.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_verify_fundlab_accounting.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Beneish equals an independent line-by-line implementation of the eight published index definitions on 25 random filings in both accrual forms (1e-12), probit and cutoff flag; coefficients and cutoff are those quoted (-4.84, .920, .528, .404, .892, .115, -.172, 4.679, -.327; -1.78) and the docs, API references and limitations state they were confirmed in secondary sources only; banks refused, missing inputs listed. AUC on the SIMULATED world recomputed by brute-force pair count and scikit-learn: all years 0.82-0.85 (4 seeds min >0.7), 1.0 after manipulation starts, null world 0.44-0.55, no honest firm flagged; real AAPL/WMT 19 company-years all below -1.78.",
+  "limitations": "AUC 1.0 after manipulation is a property of the planted design (fictitious credit sales move DSRI and TATA by construction). Cutoff and coefficients not checked against the paper. A screen, not evidence of manipulation. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md FL1",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Accrual\\ quality\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/earnings.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_accounting.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Sloan accruals in both forms by hand; modified Jones equals an independent cross-sectional OLS (lstsq, discretionary = TA - NDA with revenue net of receivables) to 1e-12 on 40 firms; Dechow-Dichev equals an independent OLS (coefficients to 1e-9, residual sd with n-4 dof), recovers the planted coefficients within 0.06 and the planted residual sd within 35 percent, uses only years public on the day (cut book identical).",
+  "limitations": "Dechow-Dichev scales each cash flow by its own year's average assets, so the first year is lost (documented by the test). Formulas from the common forms, not from the papers (DSS 1995 unverified). Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md FL2, FL3, FL4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Earnings\\ quality\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/earnings.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_accounting.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Persistence equals the AR(1) slope np.cov/np.var for 12 simulated companies (1e-10); composite equals the stated equal-weight mean of z-scores with the stated signs.",
+  "limitations": "Equal weights and signs are a transparent convention, not an estimated model. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md FL2",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ nowcasting\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). DESIGN VERIFIED: own-history and nowcast forecasts equal an independent expanding-window OLS at three dates to 1e-10; REWRITING THE FUTURE (y and indicator after t perturbed) leaves every earlier forecast bit-identical and changing the indicator at t changes only the nowcast; informative indicator ratio < 0.7 with DM rejecting in at least 27/30 worlds; irrelevant indicator ratio 1.00 +- 0.04 and at most 4/30 rejections. DM size 5 percent (Wilson) and power checked.",
+  "limitations": "In progress is HONEST. Remaining: (1) DEFECT (minor, strict xfail test_hln_statistic_and_p_value_equal_the_published_formula): the HLN correction is applied twice (the reported dm already equals the HLN-corrected statistic because the variance uses ddof=1, then dm_hln multiplies by sqrt((n-1)/n) again): the p-value is slightly conservative (12.5 percent shrinkage at n=8, 1.5 percent at n=68); (2) no real indicator: the platform holds no alternative data, indicator is typed or simulated; (3) the DM/HLN formula was checked from my knowledge of the published/R convention, not against the paper (FL14 says not verified).",
+  "references": "RESEARCH_REGISTRY.md FL14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ momentum\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_accounting.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Piotroski F-score equals an independent nine-signal reference on 60 random company-years; a missing input removes signals and signals_available reports it (not counted as zero); momentum composite equals the mean of the four same-year z-scores.",
+  "limitations": "Piotroski's definitions are from memory (FL7 NOT verified): this implementation scales ROA/turnover by END-of-year assets and leverage by end-of-year assets where the paper, as I recall, uses beginning-of-year/average assets; disclosed as unverified, not tested against the paper. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md FL7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Earnings\\ revisions\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_accounting.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Mechanism verified by hand on typed estimate vintages (latest on or before the day vs latest on or before day - lookback, scale, breadth, estimates dated after the day ignored, bad inputs refused).",
+  "limitations": "In progress is HONEST but the real blocker is data: the platform holds no analyst estimates, so the row cannot be completed here (consider Blocked, as S11.0.26 and S07.0.15 are). No empirical result.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Revenue\\ and\\ margin\\ surprises\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_accounting.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). SUE equals the hand definition (change vs a year ago minus the mean of the previous changes, over their ddof=1 sd) on an 11-year series and uses only the past (a rewritten last year changes no earlier SUE); availability = filing day + 1.",
+  "limitations": "DEFECT 1 (strict xfail test_a_missing_year_must_not_turn_a_two_year_change_into_a_surprise): surprise_panel differences by POSITION, so a missing fiscal year makes a two-year change look like a one-year change: revenue 100,110,121,133,[2014 missing],160,176,193,212 (steady 10 percent growth) gives change 27 for 2015 against an expected 11 and SUE 16.0 for 2015 and 29.9 on a later step (a spurious surprise). DEFECT 2 (strict xfail test_quarterly_surprise_compares_the_same_fiscal_quarter_when_q4_is_not_a_stored_row): basis=quarterly reads the stored Q1-Q4 rows with season 4 by position; a book holding Q1-Q3 only (Q4 is derived, never stored) compares Q1 with the wrong quarter, and standalone_quarters' derived Q4 is not used. Fix: difference against the row dated one season earlier by period_end, NaN when it is absent. Model-based (seasonal random walk with drift), not analyst-based (disclosed).",
+  "references": "RESEARCH_REGISTRY.md FL8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Cash\\-flow\\ surprises\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_accounting.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Same surprise_panel code path as S15.2.08 (operating and free cash flow over assets).",
+  "limitations": "DEFECT: same as S15.2.08 (missing fiscal year or missing stored quarter makes a spurious surprise; strict xfails test_a_missing_year_must_not_turn_a_two_year_change_into_a_surprise and test_quarterly_surprise_compares_the_same_fiscal_quarter_when_q4_is_not_a_stored_row).",
+  "references": "RESEARCH_REGISTRY.md FL8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Financing\\ surprises\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_accounting.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Net debt issuance, net equity issuance (change in equity - net income + dividends), net external financing and the financing deficit equal an independent computation for 30 random firms; the pecking-order slope and intercept equal np.polyfit per fiscal-year cross-section, residuals mean zero, no regression when the cross-section is smaller than min_group.",
+  "limitations": "Net equity issuance includes other comprehensive income (disclosed). Pecking-order regression named from memory (not read). Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Profitability\\ factors\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Rank IC of the planted factor equals an independent per-date Spearman average to 1e-12 (0.2034), the analytic planted IC gamma/sqrt(gamma^2+sigma^2)=0.196 within 0.04, Holm p-values equal the step-down adjustment of the raw p; factor panels are step functions dated by availability and dropped after 640 days (checked cell by cell for 12 firms x 85 dates).",
+  "limitations": "DEFECT (API cost contract, strict xfail test_the_factor_cost_estimate_holds_for_typed_records_with_staggered_filing_dates): for any source other than simulated, _est_factors assumes a 40 x 10 book (about 0.7 s); factor_events recomputes the pairs for every distinct filing day, so typed records with staggered filing dates are far costlier: 16320 records with 353 filing days took 23.6 s synchronously (estimate 0.7 s); the simulated path is accurate (50 firms x 10 years within 2x of the estimate). Fix: estimate from the number of distinct availability days x rows, or compute factor events once per distinct day set. Also (minor, strict xfail test_the_family_evaluation_warns_when_the_factors_are_collinear): the evaluation card gives raw/Holm/BH p-values for factors whose panels have mean |corr| about 0.6 but no collinearity warning or correlation diagnostic (the docs explain it; the result does not). The factor definitions themselves are verified.",
+  "references": "RESEARCH_REGISTRY.md FL5, FL6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Investment\\ factors\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Definitions (asset growth, capex over prior assets) verified through the same factor_events/IC machinery as S15.2.11; null-world family-wise error over 40 independent noise draws: Holm rejections within the Wilson interval of 5 percent while raw p-values flag a factor in most worlds.",
+  "limitations": "DEFECT (API cost contract, strict xfail test_the_factor_cost_estimate_holds_for_typed_records_with_staggered_filing_dates): for any source other than simulated, _est_factors assumes a 40 x 10 book (about 0.7 s); factor_events recomputes the pairs for every distinct filing day, so typed records with staggered filing dates are far costlier: 16320 records with 353 filing days took 23.6 s synchronously (estimate 0.7 s); the simulated path is accurate (50 firms x 10 years within 2x of the estimate). Fix: estimate from the number of distinct availability days x rows, or compute factor events once per distinct day set. Shared route defect only; the definitions are verified.",
+  "references": "RESEARCH_REGISTRY.md FL6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Quality\\ factors\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). F-score and quality composite verified through S15.2.06 and the same machinery (composite = mean of four same-date z-scores).",
+  "limitations": "DEFECT (API cost contract, strict xfail test_the_factor_cost_estimate_holds_for_typed_records_with_staggered_filing_dates): for any source other than simulated, _est_factors assumes a 40 x 10 book (about 0.7 s); factor_events recomputes the pairs for every distinct filing day, so typed records with staggered filing dates are far costlier: 16320 records with 353 filing days took 23.6 s synchronously (estimate 0.7 s); the simulated path is accurate (50 firms x 10 years within 2x of the estimate). Fix: estimate from the number of distinct availability days x rows, or compute factor events once per distinct day set. Shared route defect only.",
+  "references": "RESEARCH_REGISTRY.md FL7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ growth\\ factors\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Revenue growth, earnings growth, asset-turnover change verified through the same machinery as S15.2.11.",
+  "limitations": "DEFECT (API cost contract, strict xfail test_the_factor_cost_estimate_holds_for_typed_records_with_staggered_filing_dates): for any source other than simulated, _est_factors assumes a 40 x 10 book (about 0.7 s); factor_events recomputes the pairs for every distinct filing day, so typed records with staggered filing dates are far costlier: 16320 records with 353 filing days took 23.6 s synchronously (estimate 0.7 s); the simulated path is accurate (50 firms x 10 years within 2x of the estimate). Fix: estimate from the number of distinct availability days x rows, or compute factor events once per distinct day set. Shared route defect only.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Economic\\ profit\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Economic profit on a simulated firm-year equals NOPAT - WACC x opening invested capital (financing approach) computed independently from the long table, equals (ROIC - WACC) x capital, the effective tax rate clip and a fixed rate; identity residual below 1e-4 across the world; invalid tax rate rejected.",
+  "limitations": "Inputs (WACC) are the caller's assumptions; invested capital at the start of the year; no minority/preferred lines in the simulated world. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^ROIC\\ versus\\ WACC\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). WACC = E/(E+D) ke + D/(E+D) kd (1-t) with CAPM ke by hand; ROIC, spread and creates_value flag equal the independent computation; sensitivity route exercised in the strict-typing fuzz.",
+  "limitations": "All rates are typed assumptions. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Peer\\-relative\\ valuation\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Median, 10 percent trimmed mean, percentile, relative position and the log-multiple regression with its leave-one-out RMSE equal independent numpy computations on 14 peers with a planted growth/margin structure; non-positive multiples excluded and counted; market multiples from the book by hand (EV = market cap + debt - cash).",
+  "limitations": "LIMITATION (library only; multiples_from_book is not exposed by the API; strict xfail test_a_missing_debt_line_must_not_produce_an_enterprise_value_multiple): a missing total_debt or cash line is treated as zero and yields a normal-looking EV multiple. Peer data are typed by the user. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Reverse\\ DCF\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). 150 random (g, r, n, g_T, FCF) round trips against an explicit year-by-year loop: implied growth error below 1e-8, reproduced value to 1e-9; Gordon limit exact for n = 1, 5 and 30; gordon_growth_equivalent equals (EV r - f0)/(EV + f0); monotone in price and discount rate; no bracket and r <= g_T refused.",
+  "limitations": "A conditional statement about assumptions, not a forecast; moves one-for-one with the assumed discount rate (stated in the output). Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Sum\\-of\\-the\\-parts\\ valuation\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/fundamentals/lab/segments.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Low/mid/high EV, equity, per share, corporate-cost capitalisation (default metric-weighted mid multiple, 1.1x/0.9x for low/high) and conglomerate discount 1 - market/mid equal hand values; ordering of multiples enforced.",
+  "limitations": "All multiples are the caller's assumptions. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Segment\\-level\\ valuation\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Value-driver V = NOPAT(1 - g/RONIC)/(WACC - g) equals an explicit 4000-year discounted sum to 1e-9 for four parameter sets; RONIC = WACC gives NOPAT/WACC; the segment sum, shares and aggregation gap equal hand values.",
+  "limitations": "Formula named from memory (Miller-Modigliani/McKinsey form), verified by the explicit sum. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data for these quantities; verified as a MECHANISM on hand-built filings, the four real SEC fixtures (HISTORICAL) and a SIMULATED world, never as evidence about a market; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Filing\\ event\\ studies\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/events.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). MECHANISM VERIFIED: CAR, prediction-error variance (explicit covariance matrix), Patell, BMP, cross-sectional t and the sign test equal an independent textbook implementation to 1e-10 for two windows; event_day (after the close, Saturday, holiday, exactly at the cutoff hour, no later day); 60-run Wilson intervals: all three tests nominal when the event only shifts the mean; with a nine-fold event-day variance Patell over-rejects (lower Wilson bound above 10 percent) while BMP and the plain t stay below 12 percent; power of BMP rises with the effect (above 90 percent at 2 percent); clustered events warned about.",
+  "limitations": "In progress is HONEST: no price history for real filings is bundled, so there is no real event study; every result is a planted-effect demonstration. Not yet checked against a published event-study dataset.",
+  "references": "RESEARCH_REGISTRY.md FL10",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Annual\\ report\\ textual\\ change\\ detection\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). cosine, Jaccard and change share equal independent computations (change share compared with an LCS-based share: never below it, median gap below 5 percent on real FOMC pairs); 171 real FOMC statements loaded and labelled HISTORICAL language, not annual reports; text_change_signal dated filing day + 1 and refuses inconsistent dates.",
+  "limitations": "DEFECT (API, strict xfail test_the_documented_text_cap_is_applied_before_the_quadratic_word_diff): CAPS[\"text_words\"]=15000 is never applied; the route limits only characters (400000) and the library 40000 words, and difflib.SequenceMatcher is super-linear: 3000 words 2.9 s, 6000 words 15.8 s, 8000 words 25 s, 20000 words 111 s (50-word vocabulary) synchronously, with no estimate and no job path. Repro: POST /api/fundlab/events {\"kind\":\"text_change\",\"old\":\"<20000 words>\",\"new\":\"<20000 words>\"}. Fix: enforce the cap, estimate cost and run longer diffs as a job (or diff by sentence/section first).",
+  "references": "RESEARCH_REGISTRY.md FL9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Management\\ discussion\\ analysis\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Item 7 extraction skips a table of contents (longest span wins) and stops at Item 7A; tone counts per 1000 words equal hand counts; the DEMO lexicon is flagged lexicon_is_demo, named \"DEMO LEXICON: ... NOT Loughran-McDonald\" and the page banner says so (browser test); a supplied lexicon is not flagged; Gunning fog equals the hand value 0.4 (10 + 100 x 12/40).",
+  "limitations": "DEFECT (API cost, test_mdna_with_a_previous_report_hits_the_same_quadratic_word_diff_as_text_change documents the scaling): with a previous report the MD&A route runs the same quadratic word diff (6000 words each: about 15 s measured, 3000 words 3.4 s) synchronously; one report alone is linear (0.03 s). Same fix as S15.2.22. Tone words are the author's demo list: not finance-valid (labelled).",
+  "references": "RESEARCH_REGISTRY.md FL12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ knowledge\\ graphs\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/graph.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Graph versions, endings and point-in-time views verified (the later version replaces the earlier only from its own known_from; an ended link is dropped from the day after valid_to; weights above 1 for supplies_to, valid_from after known_from, self-links and unknown relations refused); concentration HHI by hand; propagation equals the matrix power series with its spectral radius.",
+  "limitations": "UI GAP: the page offers only the simulated customer-momentum demonstration; typed knowledge-graph queries (customers, suppliers, concentration, neighbours, propagate) are API-only. No persistence beyond a request (documented). Stays Implemented - unverified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Supplier\\ and\\ customer\\ relationships\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/graph.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Customer momentum equals the hand value (single link: that customer's return; two links: weight-averaged) and is point in time (a link disclosed later changes nothing before its date); planted loading recovered on the SIMULATED supply chain (t 15 or more with kappa 0.4, 3 seeds; reported 33) and quiet with kappa 0 (|t| below 3.5).",
+  "limitations": "In progress is HONEST. DEFECT (strict xfail test_a_link_that_has_ended_stops_feeding_the_customer_momentum_signal): customer_momentum caches the adjacency by (number of known links, latest known_from) and never refreshes when a link's valid_to passes, so an ended link keeps feeding the signal after KnowledgeGraph.as_of has dropped it (repro: one link with valid_to 2020-03-01: as_of shows no customers on 2020-06-01 but the signal is non-NaN on all 11 later dates). No supply-chain data on the platform: no empirical result.",
+  "references": "RESEARCH_REGISTRY.md FL11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ alpha\\ orthogonalisation\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). Sequential residual of ROA on gross profitability equals an independent date-by-date OLS (correlation 1 to 1e-9, residual uncorrelated with the regressor to 1e-8); mean absolute cross-sectional correlation 0.4+ before and below 1e-6 after (symmetric/sequential); incremental IC keeps under 40 percent of ROA's planted-world IC.",
+  "limitations": "DEFECT (API cost contract, strict xfail test_the_factor_cost_estimate_holds_for_typed_records_with_staggered_filing_dates): for any source other than simulated, _est_factors assumes a 40 x 10 book (about 0.7 s); factor_events recomputes the pairs for every distinct filing day, so typed records with staggered filing dates are far costlier: 16320 records with 353 filing days took 23.6 s synchronously (estimate 0.7 s); the simulated path is accurate (50 firms x 10 years within 2x of the estimate). Fix: estimate from the number of distinct availability days x rows, or compute factor events once per distinct day set. Shared route defect only; the orthogonalisation is verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ factor\\ decay\\ and\\ capacity\\.",
+  "status": "Failed verification",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/alphalab/ic.py",
+   "src/alphalab/economics.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_browser.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). CAUSE OF THE LONG HALF-LIFE BIAS ISOLATED (the implementer left it open). In the planted design the population IC at month k is g_k/sqrt(g_k^2+sigma^2), a concave saturating function: the exponential fit to a saturating curve is too long when the first-month signal-to-noise is high. Analytic: fitting alphalab.ic.fit_decay to the population curve gives +28/+30/+38 percent for planted half-lives 1.0/1.94/4.27 months at gamma/sigma = 1 (simulation: +27/+34/+54, the rest from the next filing at 12 months contaminating the long horizons); at gamma/sigma = 0.1 the bias is below 2 percent; fitting IC/sqrt(1-IC^2) = g_k/sigma recovers the half-life EXACTLY (1e-6). The simulated estimator reproduces the high-SNR bias (>15 percent). So it is a genuine estimator bias, not finite-sample noise and not a coding error. The Alpha Lab lagged-IC estimator (about 9 percent short) is a different mechanism: the two are not comparable. Capacity verified against the closed form in the implementer suite (not re-derived).",
+  "limitations": "DEFECT (estimator, avoidable): announcement_decay returns half-lives 28-54 percent too long at high signal-to-noise and says only \"order of magnitude\"; fit the signal-to-noise transform instead of the raw IC (or report the saturation). DEFECT (API cost contract, strict xfail test_the_factor_cost_estimate_holds_for_typed_records_with_staggered_filing_dates): for any source other than simulated, _est_factors assumes a 40 x 10 book (about 0.7 s); factor_events recomputes the pairs for every distinct filing day, so typed records with staggered filing dates are far costlier: 16320 records with 353 filing days took 23.6 s synchronously (estimate 0.7 s); the simulated path is accurate (50 firms x 10 years within 2x of the estimate). Fix: estimate from the number of distinct availability days x rows, or compute factor events once per distinct day set. ",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate\\ fundamental\\ signals\\ into\\ Alpha\\ Lab",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_infra.py tests/test_verify_fundlab_accounting.py tests/test_verify_fundlab_stats.py tests/test_verify_fundlab_valuation_text_graph.py tests/test_verify_fundlab_reused_import.py tests/test_verify_fundlab_api.py tests/test_verify_fundlab_browser.py -q -o addopts=\"\": 121 passed + 13 strict xfail (each xfail pins one defect below) in 252 s; implementer suites tests/test_fund_lab_*.py: 94 passed (101 s); existing fundamentals browser tests + phone test: 34 passed (430 s); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json (all docs numbers reproduced). to_alpha_lab refuses a panel that holds a value before it was public and registers with source fundamentals_lab; ml_feature_records joined with src.ml.pit.vintage_asof gives NaN the day after the period end and the day before release and the value a few days after release (the naive reference-date join would have used it); portfolio_alpha (walk-forward calibration) is point in time - verified NON-VACUOUSLY (alpha starts about 70 monthly dates in; the rewrite starts after it and the 5+ compared rows are non-NaN); ledger commitments are prospective before the outcome and replay after; the API handoff is a dry run (dry_run true, pit_check ok, SIMULATED) and with commit_signal and register monkeypatched no route calls them.",
+  "limitations": "In progress is HONEST. (1) FINDING: the implementer's own test of portfolio_alpha point-in-time (tests/test_fund_lab_research.py::test_handoff_to_alpha_lab_ml_portfolio_and_the_prospective_ledger) is VACUOUS - the alpha is NaN for the first 71 of 109 dates, so comparing iloc[:58] compares NaN with NaN; my test supplies the real check (it passes). (2) GAP (strict xfail test_a_simulated_signal_is_refused_by_the_library_hand_off): commit_to_ledger has no notion of data source, a signal built from a simulated book is accepted as prospective; only the API (dry run, no commit route) prevents it. (3) No API or UI route registers, feeds ML or commits (by design a dry run); no real-data path.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
