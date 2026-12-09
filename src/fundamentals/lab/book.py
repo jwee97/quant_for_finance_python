@@ -153,6 +153,22 @@ class StatementBook:
         w.columns.name = None
         return w.sort_index()
 
+
+    def pairs(self, day, fiscal_period: str = "FY", tickers=None) -> pd.DataFrame:
+        """One row per company-year public on ``day`` with the prior year's figures alongside (columns ``X`` and ``X_p``; the prior year is the row 330 to 400 days earlier), ``available_at`` (the later of
+        the two filings: the pair is usable only from then), ``ticker`` and ``period_end``."""
+        w = self.wide(day, fiscal_period, tickers)
+        if w.empty:
+            return pd.DataFrame()
+        w = w.reset_index().sort_values(["ticker", "period_end"])
+        prev = w.copy()
+        prev["period_end"] = prev["period_end"] + pd.DateOffset(years=1)
+        m = w.merge(prev.drop(columns=[]), on="ticker", suffixes=("", "_p"))
+        m = m[((m["period_end"] - m["period_end_p"]).abs() <= pd.Timedelta(days=35))]
+        m["period_end_prior"] = m["period_end_p"] - pd.DateOffset(years=1)
+        m["available_at"] = m[["available_at", "available_at_p"]].max(axis=1)
+        return m.drop(columns=["period_end_p", "available_at_p"]).reset_index(drop=True)
+
     def vintages(self, ticker: str, metric: str, period_end) -> pd.DataFrame:
         f = self.frame
         sel = f[(f["ticker"] == ticker) & (f["metric_code"] == metric) & (f["period_end"] == ts(period_end))]
@@ -166,15 +182,16 @@ class StatementBook:
 
 # ---------------------------------------------------------------------------------------------------------------------------------- a simulated world
 def simulate_world(n_firms: int = 40, n_years: int = 10, seed: int = 0, manipulators: int = 0, manip_start: int = 4, manip_size: float = 0.12, lag_days: int = 60, start_year: int = 2010,
-                   fiscal_year_end_month: int = 12) -> StatementBook:
+                   fiscal_year_end_month: int = 12, lag_jitter: int = 0) -> StatementBook:
     """SIMULATED annual statements of ``n_firms`` companies over ``n_years`` that satisfy, exactly:
 
     assets = liabilities + equity; operating + investing + financing cash flow = change in cash (cash is the plug of the balance sheet, the cash flow statement is the indirect method); gross profit =
     revenue - cost of revenue; net income = pretax - tax. The first ``manipulators`` firms add fictitious credit sales (``manip_size`` of revenue, growing each year) from year ``manip_start``: revenue
-    and receivables rise, no cost is booked, the cash is never collected, tax is paid in cash. Statements are public ``lag_days`` after the fiscal year end. ``book.truth`` holds the manipulators."""
+    and receivables rise, no cost is booked, the cash is never collected, tax is paid in cash. Statements are public ``lag_days`` (plus up to ``lag_jitter`` random days) after the fiscal year end. ``book.truth`` holds the manipulators."""
     if not (1 <= n_firms <= 400 and 2 <= n_years <= 40 and 0 <= manipulators <= n_firms and 0 <= manip_size <= 1 and manip_start >= 1):
         raise BookError("n_firms 1..400, n_years 2..40, manipulators 0..n_firms, manip_size 0..1, manip_start at least 1")
     rng = np.random.default_rng(seed)
+    jrng = np.random.default_rng(seed + 10_000)
     rows, truth = [], set()
     for i in range(n_firms):
         tk = f"S{i:03d}"
@@ -223,7 +240,7 @@ def simulate_world(n_firms: int = 40, n_years: int = 10, seed: int = 0, manipula
             shares = prev["shares"] * (1 + issuance / max(prev["equity"], 1.0))
             cur = dict(base=base, rev=revenue, cumfake=cumfake, ar=ar, inv=inv, ap=ap, ppe=ppe, debt=debt, cash=cash, shares=shares, equity=equity, rre=prev["rre"] + ni - div)
             end = pd.Timestamp(year=yr, month=fiscal_year_end_month, day=1) + pd.offsets.MonthEnd(0)
-            avail = end + pd.Timedelta(days=lag_days + 1)
+            avail = end + pd.Timedelta(days=lag_days + 1 + (int(jrng.integers(0, lag_jitter + 1)) if lag_jitter else 0))
             vals = {"revenue": revenue, "cost_of_revenue": cogs, "gross_profit": revenue - cogs, "selling_general_admin": sga, "operating_income": ebit, "interest_expense": interest,
                     "income_before_tax": pretax, "income_tax": tax, "net_income": ni, "cash": cash, "cash_and_equivalents": cash, "accounts_receivable": ar, "inventory": inv,
                     "current_assets": cash + ar + inv, "total_assets": cash + ar + inv + ppe + gw, "ppe": ppe, "goodwill": gw, "accounts_payable": ap, "current_liabilities": ap + 0.2 * debt,
