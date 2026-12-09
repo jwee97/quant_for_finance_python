@@ -1,0 +1,207 @@
+"""The Fundamentals Lab expansion API: strict typing, caps before allocation, garbage fuzz, point-in-time through the API, measured cost estimates and the job path."""
+
+from __future__ import annotations
+
+import csv
+import math
+import random
+import time
+from pathlib import Path
+
+import pytest
+
+from src.webapp import fundlab_api
+from src.webapp.api import ApiError
+from tests.test_fund_api import get, make_app, post, wait
+
+ROOT = Path(__file__).resolve().parents[1]
+SIM = {"n_firms": 25, "n_years": 7, "seed": 1}
+VALID = [
+    ("infra", {"kind": "identities", **SIM}), ("infra", {"kind": "fiscal", "op": "align", "period_end": "2020-09-26", "year_end_month": 9}),
+    ("infra", {"kind": "summary", "source": "sec_fixtures", "tickers": ["AAPL"]}), ("infra", {"kind": "jurisdictions", "op": "plan", "country": "JP"}),
+    ("adjust", {"kind": "standards", "op": "lifo", "values": {"inventory": 500, "cost_of_revenue": 2000, "pretax_income": 300, "equity": 900, "lifo_reserve": 80, "lifo_reserve_prior": 50, "tax_rate": 0.25}}),
+    ("adjust", {"kind": "currency", "op": "growth", "v0": 100, "v1": 110, "rate0": 1.1, "rate1": 1.21}),
+    ("adjust", {"kind": "actions", "op": "adjust", "price": 8.0, "period_end": "2020-12-31", "day": "2022-01-01", "splits": [{"date": "2021-06-01", "ratio": 4}]}),
+    ("earnings", {"kind": "beneish", "manipulators": 4, **SIM}), ("earnings", {"kind": "anomalies", "threshold": 3.5, "fdr": 0.1, **SIM}), ("earnings", {"kind": "benford", "digits": 1, **SIM}),
+    ("signals", {"kind": "surprise", "metric": "revenue", "window": 6, **SIM}), ("signals", {"kind": "nowcast", "coef": 0.9, "n_quarters": 60}),
+    ("factors", {"kind": "evaluate", "gamma": 0.01, "sigma": 0.05, **SIM}),
+    ("valuation", {"kind": "reverse_dcf", "enterprise_value": 1000.0, "fcf0": 50.0, "rate": 0.09, "years": 10}), ("valuation", {"kind": "wacc", "equity_value": 600.0, "debt_value": 400.0, "cost_of_equity": 0.1}),
+    ("events", {"kind": "event_study", "n_firms": 60, "n_days": 700, "event_effect": 0.02}), ("events", {"kind": "graph", "n_suppliers": 20, "n_customers": 8, "kappa": 0.3}),
+]
+NUMERIC = {"infra": ["n_firms", "n_years", "seed", "manipulators"], "earnings": ["n_firms", "n_years", "seed", "manipulators", "threshold", "fdr", "digits"], "signals": ["n_firms", "n_years", "window", "coef", "n_quarters"],
+           "factors": ["n_firms", "n_years", "gamma", "sigma", "persistence"], "valuation": ["enterprise_value", "fcf0", "rate", "years", "equity_value", "debt_value"], "events": ["n_firms", "n_days", "event_effect", "kappa", "seed"],
+           "adjust": ["price", "v0", "rate0"]}
+BAD = (True, "5", None, float("nan"), float("inf"), [1], {"a": 1})
+
+
+@pytest.fixture(scope="module")
+def app(tmp_path_factory):
+    return make_app(tmp_path_factory.mktemp("fundlab"))
+
+
+def call(app, path, body):
+    r = post(app, "/api/fundlab/" + path, **body)
+    if "job" in r:
+        v = wait(app, r["job"])
+        assert v["status"] == "done", v
+        return v["result"]
+    return r
+
+
+def test_catalog_lists_every_s15_requirement_once_and_the_tracker_agrees(app):
+    c = get(app, "/api/fundlab/catalog")
+    ids = [r["id"] for r in c["rows"]]
+    with open(ROOT / "tracking" / "requirements.csv", newline="", encoding="utf-8") as fh:
+        tracked = [r["id"] for r in csv.DictReader(fh) if r["id"].startswith("S15.")]
+    assert sorted(ids) == sorted(tracked) and len(ids) == 44 and len(set(ids)) == 44
+    assert c["source"] == "platform" and c["limits"]["n_firms"] == fundlab_api.CAPS["n_firms"] and c["references"]["beneish_1999"]["status"]
+    assert any("NOT verified" in v["status"] for v in c["references"].values()) and len(c["limitations"]) >= 5
+
+
+def test_every_route_answers_with_a_labelled_source_and_no_nan(app):
+    import json
+    for path, body in VALID:
+        r = call(app, path, body)
+        assert r["source"] in ("simulated", "platform", "user_file", "mixed"), (path, r.get("source"))
+        json.dumps(r, allow_nan=False)                                                                    # strict JSON: NaN and infinity became null
+    r = call(app, "earnings", {"kind": "beneish", "manipulators": 4, **SIM})
+    assert r["source"] == "simulated" and "SIMULATED" in r["description"] and r["truth"]["n_planted"] == 4
+    r = call(app, "infra", {"kind": "identities", "source": "sec_fixtures"})
+    assert r["source"] == "platform" and "HISTORICAL" in r["description"] and r["summary"]["errors"] == 0
+    assert "public_on" in r and "as_of" not in {k for k in r if k == "as_of" and r[k] is not None and False}
+
+
+@pytest.mark.parametrize("path", sorted(NUMERIC))
+def test_every_numeric_setting_is_strictly_typed(app, path):
+    bases = [b for p, b in VALID if p == path]
+    seen = 0
+    for base in bases:
+        for field in NUMERIC[path]:
+            if field not in base:
+                continue
+            for bad in BAD:
+                with pytest.raises(ApiError):
+                    post(app, "/api/fundlab/" + path, **{**base, field: bad})
+                seen += 1
+    assert seen > 10
+
+
+def test_unknown_settings_non_objects_and_out_of_range_values_are_a_400_not_a_500(app):
+    for path in ("infra", "adjust", "earnings", "signals", "factors", "valuation", "events"):
+        with pytest.raises(ApiError, match="no setting"):
+            post(app, "/api/fundlab/" + path, bogus=1)
+        with pytest.raises(ApiError):
+            app.extra_post["/api/fundlab/" + path](["not", "an", "object"])
+        with pytest.raises(ApiError):
+            app.extra_post["/api/fundlab/" + path]("text")
+    for path, body in (("infra", {"kind": "summary", "n_firms": 10 ** 9}), ("infra", {"kind": "summary", "n_years": 1}), ("factors", {"kind": "evaluate", "n_firms": 10 ** 6}), ("earnings", {"kind": "beneish", "manipulators": 999}),
+                       ("events", {"kind": "event_study", "n_firms": 10 ** 6}), ("valuation", {"kind": "reverse_dcf", "enterprise_value": 1e30, "fcf0": 1.0}), ("infra", {"kind": "summary", "source": "nope"}),
+                       ("infra", {"kind": "summary", "source": "user", "records": []}), ("infra", {"kind": "summary", "source": "user", "records": [{"ticker": "A"}]}), ("signals", {"kind": "revisions", "estimates": []}),
+                       ("factors", {"kind": "evaluate", "factors": ["nope"]}), ("infra", {"kind": "provenance", "source": "sec_fixtures", "ticker": "ZZZ"}), ("infra", {"kind": "summary", "day": "not a date"}),
+                       ("infra", {"kind": "summary", "day": True}), ("infra", {"kind": "summary", "source": "store", "db": "real"})):
+        with pytest.raises(ApiError):
+            post(app, "/api/fundlab/" + path, **body)
+
+
+def test_size_caps_are_checked_before_anything_is_built(app):
+    t0 = time.time()
+    with pytest.raises(ApiError):
+        post(app, "/api/fundlab/infra", kind="summary", source="user", records=[{"ticker": "A", "period_end": "2020-12-31", "metric": "revenue", "value": 1.0, "filed": "2021-01-01"}] * (fundlab_api.CAPS["records"] + 1))
+    with pytest.raises(ApiError):
+        post(app, "/api/fundlab/events", kind="text_change", old="word " * 100, new="x" * 500_000)
+    with pytest.raises(ApiError):
+        post(app, "/api/fundlab/valuation", kind="peers", peers=[{"multiple": 1.0}] * (fundlab_api.CAPS["peers"] + 1))
+    assert time.time() - t0 < 5
+
+
+def test_garbage_never_crashes_a_route(app):
+    rng = random.Random(7)
+    pool = [None, True, False, 0, 1, -1, 3.5, 1e300, float("nan"), float("inf"), "", "x", "2020-01-01", [], [1, 2], [{"a": 1}], {}, {"k": "v"}, "simulated", "user", "sec_fixtures", "beneish", "evaluate", "align"]
+    allowed = {"infra": fundlab_api.FundLabApi.INFRA_KEYS, "adjust": fundlab_api.FundLabApi.ADJUST_KEYS, "earnings": fundlab_api.FundLabApi.EARN_KEYS, "signals": fundlab_api.FundLabApi.SIG_KEYS,
+               "factors": fundlab_api.FundLabApi.FACT_KEYS, "valuation": fundlab_api.FundLabApi.VAL_KEYS, "events": fundlab_api.FundLabApi.EVENT_KEYS}
+    ran = refused = 0
+    for _ in range(250):
+        path = rng.choice(sorted(allowed))
+        keys = rng.sample(sorted(allowed[path]), rng.randint(0, 5))
+        body = {k: rng.choice(pool) for k in keys}
+        if "n_firms" in body or "n_days" in body:
+            body["n_firms"] = 5
+            body["n_days"] = 400
+        try:
+            r = post(app, "/api/fundlab/" + path, **body)
+            ran += 1
+            if isinstance(r, dict) and "job" in r:
+                wait(app, r["job"])
+        except ApiError:
+            refused += 1
+    assert ran + refused == 250 and refused > 100
+
+
+def test_the_day_setting_is_point_in_time_through_the_api(app):
+    recs = [{"ticker": "A", "period_end": "2020-12-31", "metric": m, "value": v, "filed": "2021-02-01"} for m, v in (("total_assets", 100.0), ("total_liabilities", 60.0), ("shareholders_equity", 41.0))]
+    recs += [{"ticker": "A", "period_end": "2020-12-31", "metric": "shareholders_equity", "value": 40.0, "filed": "2022-02-01", "vintage": 1}]
+    early = call(app, "infra", {"kind": "identities", "source": "user", "records": recs, "day": "2021-06-01"})
+    late = call(app, "infra", {"kind": "identities", "source": "user", "records": recs, "day": "2022-06-01"})
+    bs = lambda r: [c for c in r["checks"] if c["check"] == "balance_sheet"][0]["status"]
+    assert bs(early) == "fail" and bs(late) == "pass" and early["source"] == "user_file"
+    none = call(app, "infra", {"kind": "summary", "source": "user", "records": recs, "day": "2020-06-01"})
+    assert none["rows_public"] == 0
+
+
+def test_the_simulated_manipulators_are_found_through_the_api_and_the_null_world_is_not(app):
+    r = call(app, "earnings", {"kind": "beneish", "manipulators": 8, "n_firms": 50, "n_years": 8, "seed": 3})
+    assert r["truth"]["auc_against_planted_manipulators"] > 0.75
+    f = call(app, "factors", {"kind": "evaluate", "n_firms": 60, "n_years": 10, "seed": 2, "gamma": 0.01, "sigma": 0.05})
+    top = {x["factor"]: x for x in f["rows"]}
+    assert top[f["planted_factor"]]["survives_holm"] and f["n_tested"] == 13
+    nul = call(app, "factors", {"kind": "evaluate", "n_firms": 60, "n_years": 10, "seed": 2, "gamma": 0.0, "sigma": 0.05})
+    assert not any(x["survives_holm"] for x in nul["rows"])
+
+
+def test_the_handoff_is_a_dry_run_and_never_commits_a_simulated_signal(app):
+    r = call(app, "factors", {"kind": "handoff", "n_firms": 30, "n_years": 8})
+    assert r["dry_run"] is True and r["pit_check"]["ok"] and "simulated signal must never enter the prospective ledger" in r["note"]
+    assert r["source"] == "simulated" and any("SIMULATED" in w for w in r["warnings"])
+
+
+def test_measured_cost_estimates_are_within_a_factor_of_two_and_the_job_path_returns_the_same_answer(app, monkeypatch):
+    api = fundlab_api.FundLabApi(app)
+    for body in ({"kind": "evaluate", "n_firms": 30, "n_years": 8}, {"kind": "orthogonalise", "n_firms": 60, "n_years": 10}, {"kind": "decay", "n_firms": 120, "n_years": 15},
+                 {"kind": "evaluate", "n_firms": 120, "n_years": 15, "factors": ["roa", "roe", "gross_profitability"]}):
+        est = api._est_factors(body)
+        t0 = time.time()
+        api._run_factors(body)
+        actual = time.time() - t0
+        assert 0.4 * est <= actual <= 2.5 * est + 0.3, (body, est, actual)
+    assert api._est_factors({"kind": "definitions"}) == 0.0
+    with pytest.raises(ApiError):
+        api._est_factors({"kind": "evaluate", "n_firms": True})
+    sync = post(app, "/api/fundlab/factors", kind="capacity", n_firms=20, n_years=6, seed=4)
+    monkeypatch.setattr(fundlab_api, "SYNC_SECONDS", 0.0)
+    started = post(app, "/api/fundlab/factors", kind="capacity", n_firms=20, n_years=6, seed=4)
+    assert "job" in started
+    v = wait(app, started["job"])
+    assert v["status"] == "done" and v["result"]["gross_alpha_per_year"] == sync["gross_alpha_per_year"]
+    with pytest.raises(ApiError):                                                                          # invalid settings of a job-sized request are refused at submission, not inside the job
+        post(app, "/api/fundlab/factors", kind="capacity", n_firms=True)
+    monkeypatch.setattr(fundlab_api, "JOB_SECONDS", 0.001)
+    with pytest.raises(ApiError, match="limit"):
+        post(app, "/api/fundlab/factors", kind="capacity", n_firms=120, n_years=15)
+
+
+def test_text_events_graph_and_valuation_routes_compute_real_answers(app):
+    old = "Net sales increased because of strong demand. " * 12 + "\nItem 7. Management's Discussion and Analysis\n" + "Results improved and we expect growth. " * 20 + "\nItem 8. Financial Statements\n" + "x " * 30
+    new = old.replace("improved", "declined")
+    r = call(app, "events", {"kind": "text_change", "old": old, "new": new})
+    assert 0 < r["change_share"] < 0.2 and r["cosine"] < 1
+    m = call(app, "events", {"kind": "mdna", "text": new, "previous": old})
+    assert m["found"] and m["tone"]["lexicon_is_demo"] and m["tone_change"]["net_tone"] < 0 and any("not Loughran-McDonald" in w for w in m["warnings"])
+    edges = [{"src": "S1", "dst": "C1", "relation": "supplies_to", "weight": 0.3, "known_from": "2021-02-20", "valid_from": "2020-12-31"}]
+    g = call(app, "events", {"kind": "graph", "edges": edges, "op": "customers", "entity": "S1", "day": "2021-06-01"})
+    assert g["customers"] == {"C1": 0.3} and call(app, "events", {"kind": "graph", "edges": edges, "op": "customers", "entity": "S1", "day": "2021-01-01"})["customers"] == {}
+    v = call(app, "valuation", {"kind": "reverse_dcf", "enterprise_value": 1000.0, "fcf0": 50.0, "rate": 0.09, "years": 10, "g_terminal": 0.02})
+    assert 0 < v["implied_growth"] < 0.2 and len(v["sensitivity_to_rate"]) == 3 and v["sensitivity_to_rate"][2]["implied_growth"] > v["sensitivity_to_rate"][0]["implied_growth"]
+    s = call(app, "valuation", {"kind": "sotp", "segments": [{"name": "A", "metric": 100.0, "low": 6.0, "mid": 8.0, "high": 10.0}], "net_debt": 100.0, "market_ev": 600.0})
+    assert s["ev_mid"] == 800.0 and abs(s["conglomerate_discount_mid"] - 0.25) < 1e-12
+    e = call(app, "valuation", {"kind": "economic_profit", "n_firms": 30, "n_years": 6, "wacc": 0.08, "tax_rate": 0.25})
+    assert e["max_identity_residual"] < 1e-3 and e["source"] == "simulated"

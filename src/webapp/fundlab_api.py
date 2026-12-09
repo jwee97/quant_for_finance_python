@@ -238,6 +238,9 @@ class FundLabApi:
         if "as_of" in data:                                                           # reserved by the payload envelope: the day the figures were public by
             data = {**data, "public_on": data["as_of"]}
             del data["as_of"]
+        clash = {"kind", "source", "sources", "warnings", "notes", "provenance", "data_provenance"} & set(data)
+        if clash:                                                                     # keys the envelope owns: renamed, never dropped
+            data = {(f"{k}_of_data" if k in clash else k): v for k, v in data.items()}
         return clean(common.envelope(kind, data, {"result": source}, warnings, None, notes))
 
     def catalog(self, query=None) -> dict:
