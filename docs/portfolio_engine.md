@@ -244,7 +244,7 @@ Unadjusted 95% bootstrap intervals of the Sharpe difference that exclude zero: r
 
 ### Distributional optimiser fed by predictive densities, net of costs (HISTORICAL (development data): the same 8 ETFs, window 504, rebalance 21 days, 5 bp, long-only cap 0.4, zero expected returns (scenario means centred on them), CRRA 5; the density route refits the model of src/distributional on the window before each decision)
 
-148 decisions. Own family: Holm step-down over 3 comparisons with the benchmark; 'outperforms' needs an adjusted bootstrap p below 0.05 for the Sharpe difference. **Pooled family**: the same sample was also used for the 8 allocators of the previous study, so the last column adjusts the raw bootstrap p-values of all 10 distinct allocators tried on it (zero-mean runs) together; that, not the own-family column, is the honest one.
+148 decisions. Own family: Holm step-down over 3 comparisons with the benchmark; 'outperforms' needs an adjusted bootstrap p below 0.05 for the Sharpe difference. **Pooled family**: the same sample was also used for the 8 allocators of the previous study, so the last column adjusts the raw bootstrap p-values of all 10 distinct allocators tried on it (zero-mean runs) together; that is less optimistic than the own-family column but still understates the search (it counts allocators only, not windows, costs, copulas or density models tried; a 12-variant check by the verifier gave raw p between 0.0025 and 0.035 and an adjusted p near 0.05 for a family of about 20-22).
 
 | method | annualised return | volatility | Sharpe | max drawdown | mean turnover | Sharpe diff vs 1/N [95% bootstrap] | raw bootstrap p | p Holm, own family | p Holm, pooled family |
 |---|---|---|---|---|---|---|---|---|---|

@@ -402,7 +402,7 @@ def render_tables(doc: dict) -> str:
         pooled_p = holm([old[k]["p_bootstrap"] if k in old else w2["comparisons"][k]["p_bootstrap"] for k in pooled_keys])
         pooled = dict(zip(pooled_keys, pooled_p))
         L += ["### Distributional optimiser fed by predictive densities, net of costs (" + w2["setting"] + ")", "", f"{w2['n_decisions']} decisions. Own family: {w2['multiple_testing']}. **Pooled family**: the same sample was also used for the {len(old)} allocators of the "
-              f"previous study, so the last column adjusts the raw bootstrap p-values of all {len(pooled_keys)} distinct allocators tried on it (zero-mean runs) together; that, not the own-family column, is the honest one.", "",
+              f"previous study, so the last column adjusts the raw bootstrap p-values of all {len(pooled_keys)} distinct allocators tried on it (zero-mean runs) together; that is less optimistic than the own-family column but still understates the search (it counts allocators only, not windows, costs, copulas or density models tried; a 12-variant check by the verifier gave raw p between 0.0025 and 0.035 and an adjusted p near 0.05 for a family of about 20-22).", "",
               "| method | annualised return | volatility | Sharpe | max drawdown | mean turnover | Sharpe diff vs 1/N [95% bootstrap] | raw bootstrap p | p Holm, own family | p Holm, pooled family |", "|---|---|---|---|---|---|---|---|---|---|"]
         for k, t in w2["table"].items():
             c = w2["comparisons"].get(k)
