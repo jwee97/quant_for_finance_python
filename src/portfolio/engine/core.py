@@ -24,7 +24,9 @@ much (:func:`diagnose_infeasibility`): the engine never returns a corner solutio
 
 from __future__ import annotations
 
+import threading
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -35,6 +37,56 @@ from ...equity.qp import solve_qp, solve_qp_ipm
 from ..constraints import Constraints
 
 VERSION = "portfolio-engine-core-v1"
+
+
+class _SerialBlas:
+    """Reference-counted single-thread BLAS context. ``threadpoolctl`` changes a PROCESS-wide setting and restores what it saw on entry, so two overlapping requests of a threaded server could leave BLAS at one
+    thread for good (A enters and records 4, B enters and records 1, A exits and restores 4, B exits and restores 1). Here the first entrant's control object holds the true original limits and is restored by
+    the LAST one out; every entrant also applies the limit itself and restores its own control on exit, so the context is correct whether the BLAS in use keeps its limit per process or per thread (both
+    behaviours were observed across builds and test sessions)."""
+
+    _lock = threading.Lock()
+    _count = 0
+    _shared = None
+    _local = threading.local()
+
+    def __enter__(self):
+        try:
+            from threadpoolctl import threadpool_limits
+        except ImportError:                                                           # pragma: no cover - threadpoolctl is a scikit-learn dependency
+            threadpool_limits = None
+        with self._lock:
+            own = None if threadpool_limits is None else threadpool_limits(limits=1, user_api="blas")
+            if _SerialBlas._count == 0:
+                _SerialBlas._shared = own
+            _SerialBlas._count += 1
+        stack = getattr(self._local, "stack", None)
+        if stack is None:
+            stack = self._local.stack = []
+        stack.append(own)
+        return self
+
+    def __exit__(self, *exc):
+        own = self._local.stack.pop()
+        with self._lock:
+            _SerialBlas._count -= 1
+            if own is not None and own is not _SerialBlas._shared:
+                own.restore_original_limits()
+            if _SerialBlas._count == 0:
+                if _SerialBlas._shared is not None:
+                    _SerialBlas._shared.restore_original_limits()
+                _SerialBlas._shared = None
+        return False
+
+
+def blas_serial(size: int = 10 ** 9, threshold: int = 0):
+    """A context in which BLAS uses ONE thread (see :class:`_SerialBlas`) when ``size >= threshold`` (a no-op context otherwise: entering the thread-pool control costs milliseconds).
+
+    Why: the interior-point method factorises dense systems of a few hundred unknowns; on a machine whose cores are shared with other processes a multi-threaded BLAS spins waiting for its siblings, and
+    a 320 x 320 factorisation that takes 1.5 ms alone took 1.4 s (a 17 s solve instead of 0.2 s, measured with OPENBLAS_NUM_THREADS=4 on a shared 4-core machine). The systems here are too small to gain from threads."""
+    return _SerialBlas() if size >= threshold else nullcontext()
+
+
 FAMILIES = ("position", "budget", "leverage", "margin", "group", "turnover", "borrow", "factor", "liquidity", "aux")
 TOL_ACTIVE = 1e-7
 
@@ -428,7 +480,8 @@ def solve(obj: Objective, cons: EngineConstraints | Constraints | None = None, *
     if not ok:
         return Solution("infeasible", None, reason="no book satisfies the constraints: " + msg, infeasibility=diagnose_infeasibility(sys_), solver={"method": "highs (feasibility)"})
     P, q = objective_matrices(assets, obj, sys_, w0)
-    res = solve_qp_ipm(P, q, A=sys_.A, l=sys_.lo, u=sys_.hi, tol=1e-12)
+    with blas_serial(sys_.nv, 120):
+        res = solve_qp_ipm(P, q, A=sys_.A, l=sys_.lo, u=sys_.hi, tol=1e-12)
     method = "interior point (primal-dual, Mehrotra)"
     x, y = res.x, res.y
     cert = kkt_certificate(P, q, sys_.A, sys_.lo, sys_.hi, x, y) if np.isfinite(x).all() else {"ok": False}
@@ -438,7 +491,8 @@ def solve(obj: Objective, cons: EngineConstraints | Constraints | None = None, *
             cert2 = kkt_certificate(P, q, sys_.A, sys_.lo, sys_.hi, alt.x, alt.y)
             if cert2["ok"] or not cert["ok"]:
                 x, y, cert, res, method = alt.x, alt.y, cert2, alt, "ADMM (fallback: the interior-point result was not certified)"
-    x, y, cert = _polish(P, q, sys_, x, y, cert)
+    with blas_serial(sys_.nv, 120):
+        x, y, cert = _polish(P, q, sys_, x, y, cert)
     solver = {"method": method, "status": res.status, "iterations": int(res.iterations), "seconds": time.perf_counter() - t0, "n_variables": sys_.nv, "n_rows": int(len(sys_.lo)), "version": VERSION}
     if not np.isfinite(x).all() or not cert.get("ok", False):
         return Solution("failed", None, kkt=cert, solver=solver, reason="the solver did not return a point that satisfies the optimality conditions (" + res.status + "); the problem may be badly scaled or degenerate")
@@ -455,6 +509,16 @@ def solve(obj: Objective, cons: EngineConstraints | Constraints | None = None, *
         slack_lo = sys_.A[r] @ x - sys_.lo[r] if np.isfinite(sys_.lo[r]) else np.inf
         if act or min(slack_hi, slack_lo) < 1e-8:
             binding.append({"family": sys_.family[r], "constraint": sys_.label[r], "multiplier": float(y[r]), "side": "upper" if slack_hi < slack_lo else "lower", "slack": float(min(slack_hi, slack_lo))})
+    dep = dependent_active_rows(sys_, y)
+    solver["shadow_prices_unique"] = bool(dep["unique"])
+    solver["dependent_active_rows"] = [row for g in dep["groups"] for row in g["rows"]]
+    solver["dependent_groups"] = dep["groups"]
+    if not dep["unique"]:
+        named = set(solver["dependent_active_rows"])
+        for b in binding:
+            if b["constraint"] in named:
+                b["non_unique"] = True
+                b["note"] = "dependent active constraints: the individual shadow price is an arbitrary split; see solver.dependent_groups for the identified sum"
     return Solution("optimal", pd.Series(w, index=assets), parts["utility"], parts, cert, resid, binding, solver, internal={"x": x, "y": y, "system": sys_, "P": P, "q": q, "w0": w0, "assets": assets})
 
 
@@ -479,6 +543,37 @@ def _polish(P, q, sys_: System, x, y, cert, rel: float = 1e-6):
     c2 = kkt_certificate(P, q, sys_.A, sys_.lo, sys_.hi, xn, yn)
     better = c2["ok"] and (not cert.get("ok") or max(c2["stationarity"], c2["primal_feasibility"]) <= max(cert["stationarity"], cert["primal_feasibility"]))
     return (xn, yn, c2) if better else (x, y, cert)
+
+
+def dependent_active_rows(sys_: System, y: np.ndarray, rel: float = 1e-6, tol: float = 1e-9) -> dict:
+    """Is the set of rows with a non-zero multiplier linearly independent? When it is not, ``A_a' y = -grad`` has a whole line of solutions and the individual multipliers are an arbitrary split of an
+    identified total (a long-only book with net exposure 1 and a gross limit of 1 binds both rows, which are the same function of the weights). Returns the dependent groups with the null vector over the
+    rows, and, for the common case of two limits that duplicate each other (a null vector with two non-auxiliary rows of equal and opposite coefficient), the IDENTIFIED sum of their multipliers; the individual
+    values must not be read as shadow prices."""
+    ysc = max(np.abs(y).max(initial=0.0), 1e-300)
+    act = np.where(np.abs(y) > rel * ysc)[0]
+    if len(act) < 2:
+        return {"unique": True, "groups": []}
+    Aa = sys_.A[act]
+    u, sv, _ = np.linalg.svd(Aa, full_matrices=True)
+    r = int((sv > tol * max(sv.max(initial=0.0), 1.0)).sum())
+    null = u[:, r:]
+    if null.shape[1] == 0:
+        return {"unique": True, "groups": []}
+    groups = []
+    for j in range(null.shape[1]):
+        v = null[:, j]
+        v = v / np.abs(v).max()
+        idx = [i for i in range(len(act)) if abs(v[i]) > 1e-7]
+        main = [i for i in idx if sys_.family[act[i]] != "aux"]
+        g = {"rows": [sys_.label[act[i]] for i in main], "aux_rows_involved": int(len(idx) - len(main)), "multipliers": [float(y[act[i]]) for i in main]}
+        if len(main) == 2 and abs(v[main[0]] + v[main[1]]) < 1e-7 * abs(v[main[0]]) + 1e-9:
+            g["identified_sum"] = float(y[act[main[0]]] + y[act[main[1]]])
+            g["note"] = f"'{g['rows'][0]}' and '{g['rows'][1]}' duplicate each other at this solution: only the sum of their shadow prices is identified"
+        else:
+            g["note"] = "these active limits are linearly dependent at this solution: their individual shadow prices are not identified"
+        groups.append(g)
+    return {"unique": False, "groups": groups}
 
 
 def objective_value(x_w, obj: Objective, w0=None) -> float:

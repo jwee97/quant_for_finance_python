@@ -27,7 +27,6 @@ import numpy as np
 import pandas as pd
 
 from ...instruments.base import Instrument
-from ...instruments.crypto import CryptoPerp
 
 SUPPORT = {
     "equity": {"status": "supported", "exposure": "price x quantity", "data_on_platform": "bundled daily ETF/stock prices and volumes (15 ETFs)", "unmodelled": []},
@@ -44,7 +43,7 @@ def exposure_per_unit(inst: Instrument, price: float, *, delta: float = 1.0) -> 
     """Signed currency exposure of one unit: ``multiplier * price * delta`` (sign of the position handled by the quantity)."""
     if price <= 0 or not np.isfinite(price):
         raise ValueError("the price must be positive")
-    if isinstance(inst, CryptoPerp) and getattr(inst, "inverse", False):
+    if getattr(inst, "inverse", False):                                              # perpetuals, dated futures and options alike: any contract settled in the coin it is written on
         raise ValueError("an inverse (coin-margined) contract has a non-linear P&L in the price and is not mapped to a linear exposure")
     return float(inst.contract_multiplier * price * delta)
 

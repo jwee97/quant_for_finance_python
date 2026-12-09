@@ -1,0 +1,342 @@
+[
+ {
+  "section": "S18",
+  "match": "^Black\\-Litterman\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/engine/core.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/static/portfolio_engine.js",
+   "docs/portfolio_engine.md",
+   "scripts/run_portfolio_studies.py",
+   "reports/portfolio_studies.json"
+  ],
+  "tests": [
+   "tests/test_pfe_core.py",
+   "tests/test_pfe_methods.py",
+   "tests/test_pfe_analytics_evaluate.py",
+   "tests/test_pfe_api.py",
+   "tests/test_pfe_fixes.py",
+   "tests/test_pfe_docs.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_api.py",
+   "tests/test_verify_pfe_analytics.py",
+   "tests/test_verify_pfe_studies.py",
+   "tests/test_verify_pfe_qp.py"
+  ],
+  "evidence": "python -m pytest tests/test_pfe_*.py tests/test_webapp_pfe_browser.py tests/test_verify_pfe_*.py -q -o addopts=\"\": 274 passed in 361 s (implementer's run after the verifier's defects were fixed; the verifier's strict xfails for these defects were flipped to normal tests, assertions unchanged except where noted); D1: parse_views refuses a view of an asset against itself (400 naming the view), resolves asset names that contain '-', refuses unknown legs; tests/test_verify_pfe_api.py::test_a_view_of_an_asset_against_itself_is_refused and tests/test_pfe_fixes.py",
+  "limitations": "Equal-weight reference book when no market weights are supplied; example-signal views are not forecasts with evidence. Nothing is validated on independent real data (development data only, protected segments unread); no alpha claim.",
+  "references": "RESEARCH_REGISTRY.md PE1-PE9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Distributional\\ portfolio\\ optimisation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/engine/core.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/static/portfolio_engine.js",
+   "docs/portfolio_engine.md",
+   "scripts/run_portfolio_studies.py",
+   "reports/portfolio_studies.json",
+   "src/portfolio/engine/distributional.py"
+  ],
+  "tests": [
+   "tests/test_pfe_core.py",
+   "tests/test_pfe_methods.py",
+   "tests/test_pfe_analytics_evaluate.py",
+   "tests/test_pfe_api.py",
+   "tests/test_pfe_fixes.py",
+   "tests/test_pfe_docs.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_api.py",
+   "tests/test_verify_pfe_analytics.py",
+   "tests/test_verify_pfe_studies.py",
+   "tests/test_verify_pfe_qp.py"
+  ],
+  "evidence": "python -m pytest tests/test_pfe_*.py tests/test_webapp_pfe_browser.py tests/test_verify_pfe_*.py -q -o addopts=\"\": 274 passed in 361 s (implementer's run after the verifier's defects were fixed; the verifier's strict xfails for these defects were flipped to normal tests, assertions unchanged except where noted); Predictive-density scenarios from src/distributional (a model of the pipeline fitted on the window before the decision, training targets only outcomes known then, Gaussian copula) wired as the scenario source of the expected-utility optimiser (API/UI control scenarios=density_forecast, model choice) and into the walk-forward net of costs (distributional_density); point-in-time test captures the training rows; study density_walk_forward with a pooled-family adjustment (tests/test_pfe_fixes.py, tests/test_pfe_docs.py)",
+  "limitations": "The distribution-driven allocation inside the ML pipeline (S10.0.18, ml.portfolio_alloc.run) is a different path and remains open; the margins are static one-model fits per asset; the copula is Gaussian; one development path. Nothing is validated on independent real data (development data only, protected segments unread); no alpha claim.",
+  "references": "RESEARCH_REGISTRY.md PE1-PE9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Multi\\-period\\ portfolio\\ optimisation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/engine/core.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/static/portfolio_engine.js",
+   "docs/portfolio_engine.md",
+   "scripts/run_portfolio_studies.py",
+   "reports/portfolio_studies.json",
+   "src/portfolio/engine/multiperiod.py"
+  ],
+  "tests": [
+   "tests/test_pfe_core.py",
+   "tests/test_pfe_methods.py",
+   "tests/test_pfe_analytics_evaluate.py",
+   "tests/test_pfe_api.py",
+   "tests/test_pfe_fixes.py",
+   "tests/test_pfe_docs.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_api.py",
+   "tests/test_verify_pfe_analytics.py",
+   "tests/test_verify_pfe_studies.py",
+   "tests/test_verify_pfe_qp.py"
+  ],
+  "evidence": "python -m pytest tests/test_pfe_*.py tests/test_webapp_pfe_browser.py tests/test_verify_pfe_*.py -q -o addopts=\"\": 274 passed in 361 s (implementer's run after the verifier's defects were fixed; the verifier's strict xfails for these defects were flipped to normal tests, assertions unchanged except where noted); D2: the 25x time discrepancy was not the estimator but BLAS thread contention: with OPENBLAS_NUM_THREADS=4 on a shared 4-core machine a 320x320 LU took 1.4 s instead of 1.5 ms (a 17 s plan took 0.2 s serial). The dense solves and every API request now run with single-thread BLAS through a reference-counted context (core.blas_serial); measured CPU n8 T20 0.31 s (estimate 0.68), n10 T30 0.99 s (1.2), n12 T30 1.3 s (1.6); anything over 6 s is a job. tests/test_verify_pfe_api.py::test_multiperiod_estimate_is_within_a_factor_two_of_the_cpu_time and tests/test_pfe_fixes.py",
+  "limitations": "Plans on a given forecast path; the Garleanu-Pedersen closed form is not implemented. Nothing is validated on independent real data (development data only, protected segments unread); no alpha claim.",
+  "references": "RESEARCH_REGISTRY.md PE1-PE9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Factor\\ exposure\\ constraints\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/engine/core.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/static/portfolio_engine.js",
+   "docs/portfolio_engine.md",
+   "scripts/run_portfolio_studies.py",
+   "reports/portfolio_studies.json",
+   "src/portfolio/engine/factors.py"
+  ],
+  "tests": [
+   "tests/test_pfe_core.py",
+   "tests/test_pfe_methods.py",
+   "tests/test_pfe_analytics_evaluate.py",
+   "tests/test_pfe_api.py",
+   "tests/test_pfe_fixes.py",
+   "tests/test_pfe_docs.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_api.py",
+   "tests/test_verify_pfe_analytics.py",
+   "tests/test_verify_pfe_studies.py",
+   "tests/test_verify_pfe_qp.py"
+  ],
+  "evidence": "python -m pytest tests/test_pfe_*.py tests/test_webapp_pfe_browser.py tests/test_verify_pfe_*.py -q -o addopts=\"\": 274 passed in 361 s (implementer's run after the verifier's defects were fixed; the verifier's strict xfails for these defects were flipped to normal tests, assertions unchanged except where noted); Factor bands of one to six Fama-French factors (Mkt-RF, SMB, HML, RMW, CMA, Mom from data/raw/factors) in the API and page, loadings by OLS over the estimation window's own dates only (engine/factors.py; recovery of planted betas, equality with statsmodels OLS, rewrite-the-future, binding two-factor band, API on the platform source; refused on other sources)",
+  "limitations": "Loadings are regression slopes (an association) estimated with error and ETF holdings drift: the band constrains the estimated exposure; the market-beta band remains for every source. Nothing is validated on independent real data (development data only, protected segments unread); no alpha claim.",
+  "references": "RESEARCH_REGISTRY.md PE1-PE9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Capacity\\-aware\\ allocation\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/engine/core.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/static/portfolio_engine.js",
+   "docs/portfolio_engine.md",
+   "scripts/run_portfolio_studies.py",
+   "reports/portfolio_studies.json"
+  ],
+  "tests": [
+   "tests/test_pfe_core.py",
+   "tests/test_pfe_methods.py",
+   "tests/test_pfe_analytics_evaluate.py",
+   "tests/test_pfe_api.py",
+   "tests/test_pfe_fixes.py",
+   "tests/test_pfe_docs.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_api.py",
+   "tests/test_verify_pfe_analytics.py",
+   "tests/test_verify_pfe_studies.py",
+   "tests/test_verify_pfe_qp.py"
+  ],
+  "evidence": "python -m pytest tests/test_pfe_*.py tests/test_webapp_pfe_browser.py tests/test_verify_pfe_*.py -q -o addopts=\"\": 274 passed in 361 s (implementer's run after the verifier's defects were fixed; the verifier's strict xfails for these defects were flipped to normal tests, assertions unchanged except where noted); D3: aum_min >= aum_max refused with a 400 at submission and in the run; the grid is ascending (geomspace) and the first non-positive net return is the smallest AUM (tests/test_pfe_fixes.py)",
+  "limitations": "The impact coefficient is an assumption and off-platform volumes are assumed: the capacity figure is hypothetical. Nothing is validated on independent real data (development data only, protected segments unread); no alpha claim.",
+  "references": "RESEARCH_REGISTRY.md PE1-PE9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Dynamic\\ risk\\ budgets\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/engine/core.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/static/portfolio_engine.js",
+   "docs/portfolio_engine.md",
+   "scripts/run_portfolio_studies.py",
+   "reports/portfolio_studies.json"
+  ],
+  "tests": [
+   "tests/test_pfe_core.py",
+   "tests/test_pfe_methods.py",
+   "tests/test_pfe_analytics_evaluate.py",
+   "tests/test_pfe_api.py",
+   "tests/test_pfe_fixes.py",
+   "tests/test_pfe_docs.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_api.py",
+   "tests/test_verify_pfe_analytics.py",
+   "tests/test_verify_pfe_studies.py",
+   "tests/test_verify_pfe_qp.py"
+  ],
+  "evidence": "python -m pytest tests/test_pfe_*.py tests/test_webapp_pfe_browser.py tests/test_verify_pfe_*.py -q -o addopts=\"\": 274 passed in 361 s (implementer's run after the verifier's defects were fixed; the verifier's strict xfails for these defects were flipped to normal tests, assertions unchanged except where noted); D4: est_risk_budget now includes the hidden-Markov fit that dominates and grows with the window (1.0 s at 300 days, 3.0 at 750, 8.1 at 1500, 21 at 2000, 29 at 3000, measured serial; estimate 1.0 + 0.012 n_obs); requests above 6 s run as jobs; tests/test_verify_pfe_api.py::test_risk_budget_estimate_is_within_a_factor_two_of_the_cpu_time",
+  "limitations": "The stress tilt and volatility targets are choices, not estimates. Nothing is validated on independent real data (development data only, protected segments unread); no alpha claim.",
+  "references": "RESEARCH_REGISTRY.md PE1-PE9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Support\\ equities,\\ FX,\\ futures,\\ options,\\ crypto,\\ rates\\ and\\ swaps\\ where\\ data\\ and\\ models\\ exist\\.$",
+  "status": "In progress",
+  "files": [
+   "src/portfolio/engine/core.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/static/portfolio_engine.js",
+   "docs/portfolio_engine.md",
+   "scripts/run_portfolio_studies.py",
+   "reports/portfolio_studies.json",
+   "src/portfolio/engine/instruments.py"
+  ],
+  "tests": [
+   "tests/test_pfe_core.py",
+   "tests/test_pfe_methods.py",
+   "tests/test_pfe_analytics_evaluate.py",
+   "tests/test_pfe_api.py",
+   "tests/test_pfe_fixes.py",
+   "tests/test_pfe_docs.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_api.py",
+   "tests/test_verify_pfe_analytics.py",
+   "tests/test_verify_pfe_studies.py",
+   "tests/test_verify_pfe_qp.py"
+  ],
+  "evidence": "python -m pytest tests/test_pfe_*.py tests/test_webapp_pfe_browser.py tests/test_verify_pfe_*.py -q -o addopts=\"\": 274 passed in 361 s (implementer's run after the verifier's defects were fixed; the verifier's strict xfails for these defects were flipped to normal tests, assertions unchanged except where noted); D7: exposure_per_unit refuses every inverse contract (getattr inverse: perpetuals, dated futures, options), tests/test_verify_pfe_analytics.py::test_inverse_future_of_the_generic_future_kind_is_refused_too (the verifier's fixture raised in the constructor because of its default maintenance margin, masking the defect: the call now passes maintenance_margin=0.05, intent unchanged)",
+  "limitations": "Partial by design: options first order only, rates and swaps need a supplied PV01 and rate covariance, no bundled FX/futures/options/swap series. Nothing is validated on independent real data (development data only, protected segments unread); no alpha claim.",
+  "references": "RESEARCH_REGISTRY.md PE1-PE9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Validate\\ feasibility,\\ constraint\\ satisfaction,\\ solver\\ status,\\ numerical\\ stability\\ and\\ out\\-of\\-sample\\ economic\\ performance\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/portfolio/engine/core.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/static/portfolio_engine.js",
+   "docs/portfolio_engine.md",
+   "scripts/run_portfolio_studies.py",
+   "reports/portfolio_studies.json"
+  ],
+  "tests": [
+   "tests/test_pfe_core.py",
+   "tests/test_pfe_methods.py",
+   "tests/test_pfe_analytics_evaluate.py",
+   "tests/test_pfe_api.py",
+   "tests/test_pfe_fixes.py",
+   "tests/test_pfe_docs.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_api.py",
+   "tests/test_verify_pfe_analytics.py",
+   "tests/test_verify_pfe_studies.py",
+   "tests/test_verify_pfe_qp.py"
+  ],
+  "evidence": "python -m pytest tests/test_pfe_*.py tests/test_webapp_pfe_browser.py tests/test_verify_pfe_*.py -q -o addopts=\"\": 274 passed in 361 s (implementer's run after the verifier's defects were fixed; the verifier's strict xfails for these defects were flipped to normal tests, assertions unchanged except where noted); D5/D6: section 3 of docs/portfolio_engine.md no longer says the bootstrap intervals include zero: the generated block names the unadjusted intervals that exclude zero and prints the smallest Holm-adjusted p (no outperformance established in the eight-allocator family) and says that at 126 days the sample-mean and Bayes-Stein optimisers are not clearly better than 1/N; the two verifier pins were rewritten to pin the corrected statements (their original assertions asserted the false sentences). Extra (a): every solve now carries shadow_prices_unique, the dependent rows and the identified sum (tests/test_pfe_fixes.py, tests/test_verify_pfe_qp.py). The density-fed optimiser net of costs is reported with its pooled-family adjusted p",
+  "limitations": "Out-of-sample means walk-forward on development data; the density study's pooled adjustment counts allocators, not the other choices made; no holdout read. Nothing is validated on independent real data (development data only, protected segments unread); no alpha claim.",
+  "references": "RESEARCH_REGISTRY.md PE1-PE9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

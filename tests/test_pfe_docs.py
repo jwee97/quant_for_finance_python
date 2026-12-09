@@ -70,3 +70,16 @@ def test_the_prose_of_section_3_matches_the_committed_numbers():
     alpha = s["alpha_combination"]
     assert alpha["independent_errors"]["share_blue_beats_best_single"] >= 0.9 and alpha["correlated_errors_0.8"]["share_blue_beats_best_single"] <= 0.1
     assert alpha["independent_errors"]["mse_equal_weight"]["mean"] > alpha["independent_errors"]["mse_blue_walk_forward"]["mean"]
+
+
+def test_the_density_study_is_reported_with_its_pooled_family_and_without_an_alpha_claim():
+    d = DATA["studies"]["density_walk_forward"]
+    assert set(d["table"]) == {"equal_weight", "min_variance", "distributional_t_copula", "distributional_density_vol_scaled_normal"}
+    assert "Pooled family" in DOC and "p Holm, pooled family" in DOC and "not\n  evidence of alpha" in DOC
+    old = DATA["studies"]["walk_forward_historical"]["results"]["zero"]["comparisons"]
+    assert len(old) == 8 and all(k in d["comparisons"] for k in ("distributional_t_copula", "distributional_density_vol_scaled_normal", "min_variance"))
+    from src.ml.comparison import holm
+    keys = list(old) + ["distributional_t_copula", "distributional_density_vol_scaled_normal"]
+    pooled = dict(zip(keys, holm([old[k]["p_bootstrap"] if k in old else d["comparisons"][k]["p_bootstrap"] for k in keys])))
+    assert f"{pooled['distributional_density_vol_scaled_normal']:.3g}" in DOC and pooled["min_variance"] > 0.05                     # min variance is 'significant' in the small family and not in the pooled one
+    assert d["comparisons"]["min_variance"]["p_bootstrap_holm"] < 0.05 < old["min_variance"]["p_bootstrap_holm"]

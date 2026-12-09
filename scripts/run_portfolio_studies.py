@@ -162,6 +162,19 @@ def study_walk_forward(max_dates) -> dict:
             "data": info, "tickers": tickers, "results": res}
 
 
+def study_density_walk_forward(max_dates) -> dict:
+    """The distributional optimiser fed by the predictive density of src/distributional (refitted on the window before every decision), against its t-copula version, minimum variance and 1/N, net of costs."""
+    tickers = ["SPY", "EFA", "EEM", "IEF", "TLT", "GLD", "DBC", "VNQ"]
+    R, info = platform_returns(tickers)
+    cons = EngineConstraints(min_weight=0.0, max_weight=0.4, gross_leverage=1.0)
+    prm = {"risk_aversion": 5.0, "linear_cost": 5e-4 * 0.1, "utility": "crra", "param": 5.0, "n_scenarios": 1500}
+    specs = {"equal_weight": ("equal_weight", {}), "min_variance": ("min_variance", {}), "distributional_t_copula": ("distributional", {**prm, "scenarios": "student_t_copula"}),
+             "distributional_density_vol_scaled_normal": ("distributional", {**prm, "scenarios": "density_forecast", "density_model": "vol_scaled_normal"})}
+    r = ev.walk_forward(R, specs, cons, window=504, step=21, cov_method="lw_constant_correlation", mu_method="zero", cost_bps=5.0, max_dates=max_dates, seed=0, n_boot=400)
+    return {"setting": "HISTORICAL (development data): the same 8 ETFs, window 504, rebalance 21 days, 5 bp, long-only cap 0.4, zero expected returns (scenario means centred on them), CRRA 5; the density route refits the model of src/distributional on the window before each decision",
+            "data": info, "table": r["table"], "comparisons": r["comparisons"], "n_decisions": r["n_decisions"], "multiple_testing": r["multiple_testing"], "seconds": r["seconds"]}
+
+
 # ------------------------------------------------------------------------------------------------------------------ 4. multi-period versus myopic
 def study_multiperiod(reps: int) -> dict:
     out = {}
@@ -325,7 +338,7 @@ def main() -> None:
     if only:
         studies = json.loads(Path(a.out).read_text())["studies"]
     for name, fn, kw in (("solver_certification", study_solver, {"n_problems": 40 if q else 400}), ("estimation_loss", study_estimation, {"seeds": 4 if q else 30, "windows": (252,) if q else (126, 252, 750)}),
-                         ("walk_forward_historical", study_walk_forward, {"max_dates": 8 if q else 150}), ("multiperiod", study_multiperiod, {"reps": 4 if q else 40}), ("regime", study_regime, {"seeds": 1 if q else 6, "step": 126 if q else 42}),
+                         ("walk_forward_historical", study_walk_forward, {"max_dates": 8 if q else 150}), ("density_walk_forward", study_density_walk_forward, {"max_dates": 6 if q else 150}), ("multiperiod", study_multiperiod, {"reps": 4 if q else 40}), ("regime", study_regime, {"seeds": 1 if q else 6, "step": 126 if q else 42}),
                          ("drawdown_control", study_drawdown, {"seeds": 10 if q else 200}), ("alpha_combination", study_alpha, {"seeds": 2 if q else 12}), ("ellipsoid_coverage", study_coverage, {"reps": 300 if q else 4000}),
                          ("timing", study_timing, {})):
         if only and name not in only:
@@ -364,7 +377,9 @@ def render_tables(doc: dict) -> str:
         for k, v in rows.items():
             m, p = v["mean_loss"], v["paired_loss_minus_equal_weight"]
             L.append(f"| {k} | {m['mean'] * 1e4:.2f} [{m['lo'] * 1e4:.2f}, {m['hi'] * 1e4:.2f}] | {p['mean'] * 1e4:.2f} [{p['lo'] * 1e4:.2f}, {p['hi'] * 1e4:.2f}] | {v['share_better_than_equal_weight']:.2f} [{v['share_better_wilson'][0]:.2f}, {v['share_better_wilson'][1]:.2f}] |")
-        L.append("")
+        better = [k for k, v in rows.items() if k != "equal_weight" and v["paired_loss_minus_equal_weight"]["hi"] < 0]
+        worse = [k for k, v in rows.items() if k != "equal_weight" and v["paired_loss_minus_equal_weight"]["lo"] > 0]
+        L += [f"Paired 95% interval entirely below zero (clearly better than 1/N): {', '.join(better) or 'none'}. Entirely above zero (clearly worse): {', '.join(worse) or 'none'}.", ""]
     w = s["walk_forward_historical"]
     L += ["### Walk-forward on the bundled ETFs (" + w["setting"] + ")", "", f"Data {w['data']['first']} to {w['data']['last']}; the protected test segment starts {w['data']['protected_segments_start']} and is not read.", ""]
     for mu_m, r in w["results"].items():
@@ -373,6 +388,25 @@ def render_tables(doc: dict) -> str:
         for k, t in r["table"].items():
             c = r["comparisons"].get(k)
             L.append(f"| {k} | {t['ann_return']:.4f} | {t['ann_vol']:.4f} | {t['sharpe']:.3f} | {t['max_drawdown']:.3f} | {t['mean_turnover']:.3f} | " + (f"{c['sharpe_diff']:.3f} [{c['sharpe_diff_ci'][0]:.3f}, {c['sharpe_diff_ci'][1]:.3f}] | {_f(c['p_bootstrap_holm'], 3)} | {_f(c['p_hac_holm'], 3)} | {'yes' if c['outperforms'] else ('WORSE' if c['underperforms'] else 'no')} |" if c else "benchmark | | | |"))
+        excl = [k for k, c in r["comparisons"].items() if c["sharpe_diff_ci"][0] > 0 or c["sharpe_diff_ci"][1] < 0]
+        pmin = min(c["p_bootstrap_holm"] for c in r["comparisons"].values())
+        L += [f"Unadjusted 95% bootstrap intervals of the Sharpe difference that exclude zero: {', '.join(excl) or 'none'}. Smallest Holm-adjusted bootstrap p over the family: {pmin:.3f}; allocators with an adjusted p below 0.05: "
+              f"{', '.join(k for k, c in r['comparisons'].items() if c['p_bootstrap_holm'] < 0.05) or 'none'}.", ""]
+    if "density_walk_forward" in s:
+        from src.ml.comparison import holm
+
+        w2 = s["density_walk_forward"]
+        old = s["walk_forward_historical"]["results"]["zero"]["comparisons"]
+        new_k = [k for k in w2["comparisons"] if k not in old]                                           # min_variance is in both families: it stays in the pooled family once
+        pooled_keys = list(old) + new_k
+        pooled_p = holm([old[k]["p_bootstrap"] if k in old else w2["comparisons"][k]["p_bootstrap"] for k in pooled_keys])
+        pooled = dict(zip(pooled_keys, pooled_p))
+        L += ["### Distributional optimiser fed by predictive densities, net of costs (" + w2["setting"] + ")", "", f"{w2['n_decisions']} decisions. Own family: {w2['multiple_testing']}. **Pooled family**: the same sample was also used for the {len(old)} allocators of the "
+              f"previous study, so the last column adjusts the raw bootstrap p-values of all {len(pooled_keys)} distinct allocators tried on it (zero-mean runs) together; that, not the own-family column, is the honest one.", "",
+              "| method | annualised return | volatility | Sharpe | max drawdown | mean turnover | Sharpe diff vs 1/N [95% bootstrap] | raw bootstrap p | p Holm, own family | p Holm, pooled family |", "|---|---|---|---|---|---|---|---|---|---|"]
+        for k, t in w2["table"].items():
+            c = w2["comparisons"].get(k)
+            L.append(f"| {k} | {t['ann_return']:.4f} | {t['ann_vol']:.4f} | {t['sharpe']:.3f} | {t['max_drawdown']:.3f} | {t['mean_turnover']:.3f} | " + (f"{c['sharpe_diff']:.3f} [{c['sharpe_diff_ci'][0]:.3f}, {c['sharpe_diff_ci'][1]:.3f}] | {_f(c['p_bootstrap'], 3)} | {_f(c['p_bootstrap_holm'], 3)} | {_f(pooled.get(k), 3)} |" if c else "benchmark | | | |"))
         L.append("")
     m = s["multiperiod"]
     L += ["### Multi-period plan against myopic trading (" + m["setting"] + ")", "", "| setting | gain of planning (utility) | relative gain | share of worlds with a gain |", "|---|---|---|---|"]

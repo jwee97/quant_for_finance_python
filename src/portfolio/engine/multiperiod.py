@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 from ...equity.qp import solve_qp_ipm
-from .core import EngineConstraints, Objective, build_system, kkt_certificate, feasible_point, diagnose_infeasibility
+from .core import EngineConstraints, Objective, blas_serial, build_system, kkt_certificate
 
 
 def lq_dynamic_program(mu_path, cov_path, risk_aversion: float, quad_cost, w0) -> dict:
@@ -187,7 +187,8 @@ def multiperiod_qp(mu_path, cov_path, cons: EngineConstraints | None, *, risk_av
                  method="highs")
     if lp.status == 2:
         return {"status": "infeasible", "reason": "no path satisfies the constraints from the current book: " + str(lp.message).strip(), "weights": None}
-    res = solve_qp_ipm(P, q, A=A, l=L, u=U, tol=1e-12)
+    with blas_serial(NV, 120):
+        res = solve_qp_ipm(P, q, A=A, l=L, u=U, tol=1e-12)
     cert = kkt_certificate(P, q, A, L, U, res.x, res.y) if np.isfinite(res.x).all() else {"ok": False}
     if not res.ok or not cert["ok"]:
         return {"status": "failed", "reason": "the solver did not return a certified point (" + res.status + ")", "weights": None, "kkt": cert}

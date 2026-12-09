@@ -60,12 +60,21 @@ turnover cap, liquidity (position <= a share of average daily dollar volume; tra
 
 ## 3. Reading the results (what the studies below measured, negatives included)
 
-* **Estimation error dominates.** In worlds whose true means differ across assets, optimisers that use an estimated mean beat 1/N and the gap grows with the window; shrinking the mean (Bayes-Stein) or charging for its
-  standard error helps most with short windows. In the negative control (every true mean equal: nothing to estimate) every optimiser that uses the estimated mean is *worse* than 1/N, while minimum variance,
-  risk parity and HRP are better than 1/N (the truth there *is* the minimum-variance book). Which world a market resembles is not something these tables decide.
-* **Historical walk-forward (development data).** Point estimates of the Sharpe ratio of the minimum-variance family are above 1/N's (mostly lower volatility at a similar mean return), but after adjustment over the family
-  no allocator is shown to outperform 1/N: the Holm-adjusted bootstrap p-values are far from 0.05 and the intervals include zero. 'No' here means *not established with 148 monthly decisions*, not *shown equal*.
-  Using the estimated mean (Bayes-Stein) raises turnover and does not improve on the zero-mean books.
+* **Estimation error dominates.** In worlds whose true means differ across assets, optimisers that use an estimated mean can beat 1/N, but only where the data are long enough: the generated tables list, window by
+  window, which optimisers are *clearly* better than 1/N (the paired 95% interval entirely below zero). At the shortest window (126 days) the sample-mean and Bayes-Stein optimisers are **not** clearly better (their
+  intervals include zero); the advantage is established from the longer windows, and the gap grows with the window. Charging for the mean's standard error helps most at short windows. In the negative control (every
+  true mean equal: nothing to estimate) every optimiser that uses the estimated mean is *worse* than 1/N, while minimum variance and risk parity are better (the truth there *is* the minimum-variance book).
+  Which world a market resembles is not something these tables decide.
+* **Historical walk-forward (development data).** Point estimates of the Sharpe ratio of the minimum-variance family are above 1/N's (mostly lower volatility at a similar mean return). Before any adjustment, some
+  of the 95% bootstrap intervals of the Sharpe difference exclude zero (the generated lines under each table name them) and others, including minimum variance's, include it with an unadjusted p near 0.05. That is
+  eight allocators compared with the same benchmark on the same sample: after the Holm adjustment over the family no allocator is shown to outperform 1/N (the smallest adjusted bootstrap p is printed under each table
+  and is far above 0.05). 'Not established with 148 monthly decisions' is what that means, not 'shown equal'. Using the estimated mean (Bayes-Stein) raises turnover and does not improve on the zero-mean books.
+* **Density-fed distributional optimiser (historical, development data).** Fed by the predictive density of a `src/distributional` model refitted on the window before every decision, the expected-utility
+  optimiser has the highest Sharpe point estimate of the books compared on this sample, with a higher turnover than the others. How strong the evidence looks depends on the family it is judged in: against 1/N
+  with only the two other allocators of its own study (own family) it is clearly significant, while minimum variance, which is *not* established in the eight-allocator family, also becomes 'significant' in that small
+  family. The honest column is the **pooled family** (all distinct allocators tried on this sample, adjusted together), printed in the generated table; whatever it says, it is one development path (overlapping monthly
+  decisions, 2008-2020), counts only the allocators and not the other choices made on the way (utility, risk aversion, centring, scenario count, the optimiser's cost scaling), reads no protected segment, and is **not
+  evidence of alpha**: only a prospective or holdout evaluation could be.
 * **Multi-period.** A joint plan cannot be worse than trading period by period (it is the global optimum of the same objective) and the gain is positive in every simulated setting; it is small unless trading
   costs are large relative to the expected returns. The forecast path is given to both policies, so this measures the optimiser, not the forecast.
 * **Regime-conditioned allocation.** Implemented and point-in-time, with exact mixture moments; in the simulated study it did **not** reduce out-of-sample volatility relative to unconditional minimum variance, even in the
@@ -85,16 +94,21 @@ turnover cap, liquidity (position <= a share of average daily dollar volume; tra
 * Capacity rests on an assumed impact coefficient and, off the platform, assumed volumes. The platform holds no market-impact, borrow or short-availability data: those inputs are assumptions you set.
 * Options enter as delta-equivalent exposures (gamma, vega and theta are not in the risk); rates and swaps need a supplied PV01 and rate covariance; there are no bundled FX, futures, options or swap series; inverse
   contracts are refused.
-* Factor-exposure bands in the page use the window's market beta; Fama-French loadings are available in the repository but not wired here. A beta is a regression slope, an association.
-* Distributional optimisation uses Student-t margins with a Gaussian copula or historical scenarios (descriptions of the sample); the walk-forward density forecasts of `src/distributional` are not yet an input of the
-  engine (S10.0.18 remains open).
+* Factor-exposure bands: the page offers the window's market beta (any source) and Fama-French loadings of one to six factors (platform source, loadings estimated by OLS over the window's own dates only; standard errors
+  shown). A loading is a regression slope, an association, estimated with error, and ETF holdings drift: the band constrains the *estimated* exposure.
+* Distributional optimisation offers three scenario sources: Student-t margins with a Gaussian copula and historical sums (descriptions of the sample) and the predictive density of a `src/distributional` model
+  refitted on the window before the decision (a forecast; only outcomes known at the decision date are training targets). The walk-forward comparison can run the density route net of costs. The distribution-driven
+  allocation inside the ML pipeline (S10.0.18, `ml.portfolio_alloc.run`) is a different code path and remains open.
+* Dense solves run with single-threaded BLAS (reference-counted): on a machine whose cores are shared, a multi-threaded BLAS made a 320 x 320 factorisation a thousand times slower (a 17 s plan took 0.2 s).
+* Dependent active limits (for a long-only book, the net-exposure row and a gross limit are the same function of the weights) make the individual shadow prices an arbitrary split: the solution now carries a
+  per-solve flag, names the rows, and reports the identified sum (checked against the finite difference of moving both limits).
 * References: bibliographic records were verified by web search at abstract level and no paper text was read (see `RESEARCH_REGISTRY.md` PE1-PE9); nothing is claimed as replicated.
 
 ## 5. Studies
 
 <!-- BEGIN:studies (generated by scripts/run_portfolio_studies.py --render-doc; do not edit) -->
 
-Seeded run (`quick` = False); the studies are independent and individually seeded (last invocation re-ran only: regime).
+Seeded run (`quick` = False); the studies are independent and individually seeded (last invocation re-ran only: density_walk_forward).
 
 ### Solver certification (SYNTHETIC random problems)
 
@@ -122,6 +136,7 @@ means_differ (daily sd of the true means 3e-4) | window 126. Loss in units of 1e
 | risk_parity | 53.25 [47.06, 59.44] | -0.12 [-2.41, 2.17] | 0.53 [0.36, 0.70] |
 | hrp | 53.35 [45.80, 60.89] | -0.02 [-3.79, 3.74] | 0.53 [0.36, 0.70] |
 | uncertainty_aware_z0.5_ellipsoid0.9 | 41.54 [34.61, 48.46] | -11.83 [-19.76, -3.91] | 0.77 [0.59, 0.88] |
+Paired 95% interval entirely below zero (clearly better than 1/N): robust_box1, uncertainty_aware_z0.5_ellipsoid0.9. Entirely above zero (clearly worse): none.
 
 means_differ (daily sd of the true means 3e-4) | window 252. Loss in units of 1e-4 (mean with 95% t interval); paired with 1/N.
 
@@ -135,6 +150,7 @@ means_differ (daily sd of the true means 3e-4) | window 252. Loss in units of 1e
 | risk_parity | 53.35 [47.22, 59.49] | -0.02 [-2.13, 2.09] | 0.50 [0.33, 0.67] |
 | hrp | 52.97 [45.48, 60.46] | -0.40 [-4.26, 3.46] | 0.53 [0.36, 0.70] |
 | uncertainty_aware_z0.5_ellipsoid0.9 | 37.83 [30.19, 45.47] | -15.54 [-24.35, -6.74] | 0.87 [0.70, 0.95] |
+Paired 95% interval entirely below zero (clearly better than 1/N): mean_variance_sample_mu, mean_variance_bayes_stein, robust_box1, uncertainty_aware_z0.5_ellipsoid0.9. Entirely above zero (clearly worse): none.
 
 means_differ (daily sd of the true means 3e-4) | window 750. Loss in units of 1e-4 (mean with 95% t interval); paired with 1/N.
 
@@ -148,6 +164,7 @@ means_differ (daily sd of the true means 3e-4) | window 750. Loss in units of 1e
 | risk_parity | 53.52 [47.17, 59.88] | 0.15 [-2.22, 2.52] | 0.47 [0.30, 0.64] |
 | hrp | 52.58 [45.18, 59.99] | -0.79 [-4.53, 2.95] | 0.53 [0.36, 0.70] |
 | uncertainty_aware_z0.5_ellipsoid0.9 | 20.96 [15.71, 26.20] | -32.41 [-40.45, -24.38] | 0.93 [0.79, 0.98] |
+Paired 95% interval entirely below zero (clearly better than 1/N): mean_variance_sample_mu, mean_variance_bayes_stein, robust_box1, uncertainty_aware_z0.5_ellipsoid0.9. Entirely above zero (clearly worse): none.
 
 means_equal (negative control: nothing to estimate in the mean) | window 126. Loss in units of 1e-4 (mean with 95% t interval); paired with 1/N.
 
@@ -161,6 +178,7 @@ means_equal (negative control: nothing to estimate in the mean) | window 126. Lo
 | risk_parity | 0.43 [0.33, 0.53] | -1.86 [-2.29, -1.43] | 1.00 [0.89, 1.00] |
 | hrp | 1.02 [0.79, 1.25] | -1.27 [-1.76, -0.77] | 0.83 [0.66, 0.93] |
 | uncertainty_aware_z0.5_ellipsoid0.9 | 7.73 [5.99, 9.46] | 5.44 [3.56, 7.32] | 0.10 [0.03, 0.26] |
+Paired 95% interval entirely below zero (clearly better than 1/N): min_variance, risk_parity, hrp. Entirely above zero (clearly worse): mean_variance_sample_mu, mean_variance_bayes_stein, robust_box1, uncertainty_aware_z0.5_ellipsoid0.9.
 
 means_equal (negative control: nothing to estimate in the mean) | window 252. Loss in units of 1e-4 (mean with 95% t interval); paired with 1/N.
 
@@ -174,6 +192,7 @@ means_equal (negative control: nothing to estimate in the mean) | window 252. Lo
 | risk_parity | 0.38 [0.29, 0.46] | -1.91 [-2.35, -1.48] | 1.00 [0.89, 1.00] |
 | hrp | 0.82 [0.64, 1.01] | -1.47 [-1.97, -0.96] | 0.83 [0.66, 0.93] |
 | uncertainty_aware_z0.5_ellipsoid0.9 | 8.00 [5.65, 10.35] | 5.71 [3.38, 8.04] | 0.10 [0.03, 0.26] |
+Paired 95% interval entirely below zero (clearly better than 1/N): min_variance, risk_parity, hrp. Entirely above zero (clearly worse): mean_variance_sample_mu, mean_variance_bayes_stein, robust_box1, uncertainty_aware_z0.5_ellipsoid0.9.
 
 means_equal (negative control: nothing to estimate in the mean) | window 750. Loss in units of 1e-4 (mean with 95% t interval); paired with 1/N.
 
@@ -187,6 +206,7 @@ means_equal (negative control: nothing to estimate in the mean) | window 750. Lo
 | risk_parity | 0.33 [0.26, 0.40] | -1.96 [-2.40, -1.51] | 1.00 [0.89, 1.00] |
 | hrp | 0.93 [0.73, 1.14] | -1.36 [-1.87, -0.85] | 0.87 [0.70, 0.95] |
 | uncertainty_aware_z0.5_ellipsoid0.9 | 6.74 [5.30, 8.18] | 4.45 [2.84, 6.07] | 0.13 [0.05, 0.30] |
+Paired 95% interval entirely below zero (clearly better than 1/N): min_variance, risk_parity, hrp. Entirely above zero (clearly worse): mean_variance_sample_mu, mean_variance_bayes_stein, robust_box1, uncertainty_aware_z0.5_ellipsoid0.9.
 
 ### Walk-forward on the bundled ETFs (HISTORICAL (development data: train and validation segments only): 8 bundled ETFs, window 504 days, rebalance every 21 days, 5 bp per unit traded, long-only cap 0.4; comparisons with 1/N by paired HAC and bootstrap, Holm across the family)
 
@@ -205,6 +225,7 @@ Expected returns `zero`; 148 decisions from 2008-02-08 to 2020-05-14. Holm step-
 | mean_variance_bayes_stein | 0.0575 | 0.0650 | 0.884 | 0.131 | 0.048 | 0.473 [0.020, 0.840] | 0.259 | 1 | no |
 | robust_box1 | 0.0578 | 0.0700 | 0.826 | 0.129 | 0.078 | 0.415 [-0.182, 0.976] | 0.359 | 1 | no |
 | cvar | 0.0629 | 0.0708 | 0.889 | 0.164 | 0.085 | 0.478 [0.025, 0.943] | 0.332 | 1 | no |
+Unadjusted 95% bootstrap intervals of the Sharpe difference that exclude zero: risk_parity, mean_variance_bayes_stein, cvar. Smallest Holm-adjusted bootstrap p over the family: 0.259; allocators with an adjusted p below 0.05: none.
 
 Expected returns `bayes_stein`; 148 decisions from 2008-02-08 to 2020-05-14. Holm step-down over 8 comparisons with the benchmark; 'outperforms' needs an adjusted bootstrap p below 0.05 for the Sharpe difference.
 
@@ -219,6 +240,18 @@ Expected returns `bayes_stein`; 148 decisions from 2008-02-08 to 2020-05-14. Hol
 | mean_variance_bayes_stein | 0.0563 | 0.0967 | 0.582 | 0.221 | 0.272 | 0.170 [-0.347, 0.664] | 0.599 | 1 | no |
 | robust_box1 | 0.0669 | 0.0842 | 0.795 | 0.136 | 0.164 | 0.384 [-0.194, 0.931] | 0.599 | 1 | no |
 | cvar | 0.0629 | 0.0708 | 0.889 | 0.164 | 0.085 | 0.478 [0.025, 0.943] | 0.379 | 1 | no |
+Unadjusted 95% bootstrap intervals of the Sharpe difference that exclude zero: risk_parity, cvar. Smallest Holm-adjusted bootstrap p over the family: 0.379; allocators with an adjusted p below 0.05: none.
+
+### Distributional optimiser fed by predictive densities, net of costs (HISTORICAL (development data): the same 8 ETFs, window 504, rebalance 21 days, 5 bp, long-only cap 0.4, zero expected returns (scenario means centred on them), CRRA 5; the density route refits the model of src/distributional on the window before each decision)
+
+148 decisions. Own family: Holm step-down over 3 comparisons with the benchmark; 'outperforms' needs an adjusted bootstrap p below 0.05 for the Sharpe difference. **Pooled family**: the same sample was also used for the 8 allocators of the previous study, so the last column adjusts the raw bootstrap p-values of all 10 distinct allocators tried on it (zero-mean runs) together; that, not the own-family column, is the honest one.
+
+| method | annualised return | volatility | Sharpe | max drawdown | mean turnover | Sharpe diff vs 1/N [95% bootstrap] | raw bootstrap p | p Holm, own family | p Holm, pooled family |
+|---|---|---|---|---|---|---|---|---|---|
+| equal_weight | 0.0550 | 0.1337 | 0.411 | 0.374 | 0.037 | benchmark | | | |
+| min_variance | 0.0575 | 0.0650 | 0.884 | 0.131 | 0.048 | 0.473 [0.014, 0.877] | 0.0224 | 0.0299 | 0.332 |
+| distributional_t_copula | 0.0608 | 0.0651 | 0.933 | 0.134 | 0.036 | 0.521 [0.045, 0.920] | 0.015 | 0.0299 | 0.135 |
+| distributional_density_vol_scaled_normal | 0.0695 | 0.0666 | 1.044 | 0.129 | 0.156 | 0.632 [0.268, 0.982] | 0.00249 | 0.00748 | 0.0249 |
 
 ### Multi-period plan against myopic trading (SIMULATED: forecast path mu_t = mu_0 phi^t given to both policies (so the comparison is of the optimiser, not of the forecast); utility measured on the same path; the plan cannot be worse than the myopic path (global optimum))
 

@@ -167,10 +167,8 @@ def test_linear_perpetual_exposure_and_margin_and_inverse_contract_is_refused():
     assert abs(inv.pnl(60000.0, 66000.0, 1000) + inv.pnl(60000.0, 54000.0, 1000)) > 1e-9
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: an inverse (coin-margined) dated future of the 'future' kind (Future(inverse=True)) is not refused by exposure_per_unit: the guard only tests CryptoPerp. Its notional is "
-                   "the multiplier in USD and its P&L is non-linear, but the engine maps it to multiplier x price like a linear contract.")
 def test_inverse_future_of_the_generic_future_kind_is_refused_too():
-    f = _future(inverse=True, margin_type="percent", initial_margin=0.1)
+    f = _future(inverse=True, margin_type="percent", initial_margin=0.1, maintenance_margin=0.05)      # (the fixture default maintenance margin of 11000 made the constructor itself raise: the defect was masked)
     with pytest.raises(ValueError):
         ins.exposure_per_unit(f, 60000.0)
 

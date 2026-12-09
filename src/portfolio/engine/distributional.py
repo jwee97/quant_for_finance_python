@@ -126,6 +126,40 @@ def expected_utility_weights(scenarios, assets, cons: EngineConstraints | None =
             "kkt": last_sol.kkt, "solution": last_sol, "utility": utility, "param": param}
 
 
+DENSITY_MODELS = ("constant_normal", "vol_scaled_normal", "bayes_linear", "historical", "linear_qr", "dboost_normal")
+
+
+def density_forecast_scenarios(returns: pd.DataFrame, horizon: int = 21, model: str = "vol_scaled_normal", n: int = 3000, seed: int = 0, min_train: int = 250) -> tuple[np.ndarray, dict]:
+    """Scenarios of the next ``horizon``-day return from the PREDICTIVE DENSITY of a model of :mod:`src.distributional.pipeline` fitted to each asset on the window, joined by a Gaussian copula.
+
+    This is the last step of that package's walk-forward: the features of the final row use returns up to the final row only, the training pairs are ``(row t, sum of returns t+1..t+h)`` for ``t + h <=`` the
+    final row (an outcome not yet known at the decision date is never a training target), the fitted model predicts the density of the sum of the next ``h`` log returns, and the copula takes the correlation of
+    the window's daily returns. The result is a forecast, not a description of the sample: it moves with the latest volatility regime of each asset (the ``vol_scaled_normal`` and boosted models) and has a
+    scale and a shape fitted out of sample in the package's own evaluation. A model that cannot be fitted on an asset raises ``ValueError``. Returns the SIMPLE-return scenarios and per-asset predictive
+    mean and standard deviation."""
+    from ...distributional import pipeline as pl
+
+    if model not in DENSITY_MODELS:
+        raise ValueError(f"model must be one of {DENSITY_MODELS}")
+    X = returns.dropna(how="any")
+    if len(X) < min_train + horizon + 70:
+        raise ValueError(f"the density forecast needs at least {min_train + horizon + 70} rows for a {horizon}-day horizon (got {len(X)})")
+    margins, info = [], {}
+    for c in X.columns:
+        r = np.log1p(X[c].to_numpy(dtype=float))
+        F, y = pl.features(r), pl.targets(r, horizon)
+        T = len(r)
+        rows = np.arange(pl.WARMUP - 1, T - horizon)                                    # t + h <= T - 1: every target is an outcome already observed at the decision date
+        rows = rows[~np.isnan(y[rows]) & ~np.isnan(F[rows]).any(axis=1)]
+        mdl = pl.make_model(model, horizon, seed).fit(F[rows], y[rows])
+        pred = mdl.predict(F[[T - 1]])
+        margins.append(pred)
+        info[str(c)] = {"predictive_mean": float(pred.mean()[0]), "predictive_sd": float(pred.std()[0]) if hasattr(pred, "std") else None, "training_rows": int(len(rows)), "model": model}
+    corr = np.corrcoef(X.to_numpy(dtype=float), rowvar=False)
+    scen = dpf.scenarios_from_forecasts(margins, corr, n, seed)
+    return np.expm1(scen), info
+
+
 def historical_scenarios(returns: pd.DataFrame, horizon: int = 1) -> np.ndarray:
     """Overlapping ``horizon``-period sums of the supplied (simple) returns: ``T - h + 1`` rows."""
     R = returns.dropna(how="any").to_numpy(dtype=float)

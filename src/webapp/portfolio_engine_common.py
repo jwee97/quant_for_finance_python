@@ -175,14 +175,45 @@ def parse_views(text_: str, assets: list) -> list | None:
             raise ApiError(f"view {name!r}: {val!r} is not a number") from None
         if not math.isfinite(q) or abs(q) > 1.0:
             raise ApiError("a view is a return over the horizon between -1 and 1")
-        legs = name.split("-")
-        if len(legs) > 2 or any(l.strip() not in assets for l in legs):
-            raise ApiError(f"view {name!r} names an asset that is not in the universe {assets}")
-        w = {legs[0].strip(): 1.0}
-        if len(legs) == 2:
-            w[legs[1].strip()] = -1.0
+        name = name.strip()
+        if name in assets:                                                                  # an absolute view on one asset (the whole text is a name, even one with a '-')
+            w = {name: 1.0}
+        else:
+            splits = [(name[:i].strip(), name[i + 1:].strip()) for i, ch in enumerate(name) if ch == "-"]
+            pairs = [(a, b) for a, b in splits if a in assets and b in assets]
+            if not pairs:
+                raise ApiError(f"view {name!r} names an asset that is not in the universe {assets}")
+            a, b = pairs[0]
+            if a == b:
+                raise ApiError(f"view {name!r} compares an asset with itself: its two legs cancel and it says nothing; name two different assets (A-B)")
+            w = {a: 1.0, b: -1.0}
         views.append({"weights": w, "q": q})
     return views
+
+
+def parse_factor_bands(text_: str) -> list:
+    """``"Mkt-RF:0.3:0.9, SMB:-0.3:0.3"`` -> ``[("Mkt-RF", 0.3, 0.9), ("SMB", -0.3, 0.3)]``: distinct known factors, finite bounds with lo <= hi."""
+    from ..portfolio.engine.factors import FACTOR_NAMES
+
+    out, seen = [], set()
+    parts = [x for x in text_.split(",") if x.strip()]
+    if not 1 <= len(parts) <= len(FACTOR_NAMES):
+        raise ApiError(f"factor bands: give 1 to {len(FACTOR_NAMES)} entries name:lo:hi")
+    for part in parts:
+        f = [x.strip() for x in part.split(":")]
+        if len(f) != 3:
+            raise ApiError(f"factor band {part.strip()!r}: write name:lo:hi")
+        if f[0] not in FACTOR_NAMES or f[0] in seen:
+            raise ApiError(f"factor band {part.strip()!r}: the factor must be a distinct one of {list(FACTOR_NAMES)}")
+        try:
+            lo, hi = float(f[1]), float(f[2])
+        except ValueError:
+            raise ApiError(f"factor band {part.strip()!r}: the bounds must be numbers") from None
+        if not (math.isfinite(lo) and math.isfinite(hi)) or lo > hi or max(abs(lo), abs(hi)) > 10:
+            raise ApiError(f"factor band {part.strip()!r}: need finite bounds with lo <= hi, both within +-10")
+        seen.add(f[0])
+        out.append((f[0], lo, hi))
+    return out
 
 
 def parse_budget(text_: str, assets: list) -> dict | None:
@@ -261,8 +292,12 @@ def book_blocks(res: dict, inp: M.Inputs, ctx: Ctx, params: dict) -> tuple[list,
         blocks.append(kv("Optimality certificate (KKT conditions recomputed from the returned point)", {**cert, **{f"solver {k}": v for k, v in (res.get("solver") or {}).items() if k in ("method", "iterations", "seconds", "n_variables", "n_rows")}},
                          "stationarity, primal feasibility and complementarity are scaled by the problem's own scale"))
     if res.get("binding"):
-        blocks.append(table("Binding constraints and shadow prices", ["family", "constraint", "side", "shadow price"], [[b["family"], b["constraint"], b["side"], b["multiplier"]] for b in res["binding"]],
-                            "shadow price = derivative of the optimal utility with respect to that limit (non-unique when several active constraints are linearly dependent)"))
+        blocks.append(table("Binding constraints and shadow prices", ["family", "constraint", "side", "shadow price", "identified?"], [[b["family"], b["constraint"], b["side"], b["multiplier"], "NO: split of a sum" if b.get("non_unique") else "yes"] for b in res["binding"]],
+                            "shadow price = derivative of the optimal utility with respect to that limit; where limits duplicate each other the individual values are an arbitrary split and only a sum is identified (below)"))
+        for g in ((res.get("solver") or {}).get("dependent_groups") or []):
+            blocks.append(text(g["note"] + (f" (identified sum of the two: {g['identified_sum']:.6g})" if "identified_sum" in g else ""), "warn"))
+        if (res.get("solver") or {}).get("dependent_groups"):
+            warns.append("some active limits duplicate each other: their individual shadow prices are not identified (see the note under the table)")
     cc_ = res.get("constraint_check")
     if cc_:
         blocks.append(kv("Constraint satisfaction of the returned book (largest violation by family)", {**cc_["by_family"], "feasible": cc_["feasible"]}))
