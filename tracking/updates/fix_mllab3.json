@@ -1,0 +1,51 @@
+[
+ {
+  "section": "S14",
+  "match": "^Prevent\\ leakage\\ via\\ scaling,\\ tuning,\\ feature\\ selection,\\ graph\\ construction\\ and\\ overlapping\\ labels;\\ require\\ meaningful\\ benchmarks\\ before\\ complex\\ neural\\ architectures\\.$",
+  "status": "In progress",
+  "files": [
+   "src/mllab/leakage.py",
+   "src/mllab/ablate.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/mllab/core.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json",
+   "src/mllab/gate.py",
+   "src/webapp/training_api.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/ml_api.py",
+   "src/ml/experiments.py"
+  ],
+  "tests": [
+   "tests/test_mllab_leakage.py",
+   "tests/test_mllab_ablate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_mllab_gate.py",
+   "tests/test_verify_mllab_gate_and_reuse.py",
+   "tests/test_verify_mllab_round2.py",
+   "tests/test_verify_mllab_round3.py"
+  ],
+  "evidence": "ROUND-3 FIX after independent verification: (1) the gate looks at every model a request builds (gate.model_kinds: the model's own kind, ensemble members given as a string or list, models nested in settings, the kinds of a search) at the ML API configuration step, in training_api.prepare and in the library guard run_experiment, so members='lstm,ridge' and 'ridge,gcn' are refused under the operator floor; (2) one request scope (MLApi._gated, gate.collect): the request-level benchmark_gate / benchmark_override of the top-level body apply to every sub-step (a comparison's models, a search's trials), and the kinds list of /api/ml/search is checked up front, so /search and /compare-strategies no longer ignore a request-level enforce; (3) every gate record of a request is gathered and the response carries 'benchmark_gate' (status, mode, warning) on every /api/ml/* route that builds a neural model (checkpointing false, tune, search, compare, ...), and refused attempts are logged to mllab/gate_events.jsonl with route, mode and reason (also by the library guard). The three pinned xfails in tests/test_verify_mllab_round3.py are normal tests; one earlier test that pinned 'search accepted, every trial refused by the library guard' now expects the stronger up-front refusal. python -m pytest tests/test_ml_integration.py tests/test_ml_model_params_api.py tests/test_ml_phase4.py tests/test_live_training.py tests/test_mllab_api.py tests/test_verify_mllab_api.py tests/test_verify_mllab_round2.py tests/test_verify_mllab_round3.py tests/test_verify_mllab_gate_and_reuse.py tests/test_sequential_evidence_api.py tests/test_ml_prospective_commitments.py tests/test_ml_advanced_surfaces.py tests/test_webapp_training_browser.py -n 2 (three slow block-size tests deselected): 448 passed, 5 skipped in 566 s; tests/test_mllab_gate.py 11 passed (implementer's runs, not independently verified). Earlier evidence: ROUND-2 FIX after independent verification: round-2 fix: the gate now sits at the choke points, not on one route: MLApi._overrides (every ML route that builds an experiment: train, tune, search, features study, model comparison, optimisation, null controls, plan candidates), training_api.prepare (before the checkpointing early return, so checkpointing=false no longer skips it) and ml.experiments.run_experiment (library callers; the operator's floor); the covered kinds are neural_kinds() = param_schema.DEEP_KINDS + ml.gates.DEEP_KINDS (gcn, gat, ae, vae included); QUANT_BENCHMARK_GATE (flag default, enforce) is a FLOOR the request cannot lower (benchmark_gate flag/off under enforce is refused; the request may raise flag -> enforce; 'off' needs a recorded reason and a non-enforce environment); every neural build through the API is logged to mllab/gate_events.jsonl. The four pinned xfails (checkpointing false, gcn/gat, /api/ml/tune, environment override) now pass as normal tests; python -m pytest tests/test_ml_integration.py tests/test_ml_model_params_api.py tests/test_ml_phase4.py tests/test_live_training.py tests/test_mllab_gate.py tests/test_verify_mllab_round2.py tests/test_mllab_api.py (the three slow block-size tests deselected): 250 passed, 5 skipped in 471 s; tests/test_alpha_ml_docs.py tests/test_mllab_shift.py tests/test_verify_mllab_shift.py tests/test_mllab_gate.py -n 2: 45 passed in 158 s; the verifier's automatic-block-length test at phi 0.97 (30 null panels): 1 passed in 94 s (implementer's runs, not independently verified). Earlier evidence: FIX ROUND after independent verification: a real gate: platform ladder runs are recorded (mllab.gate) and training_api.prepare (every deep model) checks for a ladder at the network's horizon: FLAG by default (status 'missing' with a warning in the saved request and the response, backward compatible), REFUSE in benchmark_gate 'enforce' mode (request field or QUANT_BENCHMARK_GATE), 'off' only with a recorded benchmark_override reason (tests/test_mllab_gate.py, tests/test_verify_mllab_gate_and_reuse.py, tests/test_mllab_api.py); python -m pytest tests/test_alpha_ml_*.py tests/test_mllab_*.py tests/test_verify_alpha_*.py tests/test_verify_mllab_*.py tests/test_webapp_alpha_ml_browser.py -q -n 2 -o addopts=\"\": 567 passed (565 in 672 s, then the 2 corrected API tests re-run: 4 passed) (implementer's run, not independently verified); numbers of docs/alpha_ml_lab.md regenerated by python scripts/run_alpha_ml_studies.py (seed 2026) and compared by tests/test_alpha_ml_docs.py",
+  "limitations": "Audits quantify mistakes on noise panels, certify no platform experiment. No neural architecture is trained. SIMULATED or bundled-ETF HISTORICAL illustration, no empirical alpha claim and no prospective evidence; empirical layer is 'no' because nothing was validated on independent real data. The default mode is 'flag' (training proceeds, marked as unbenchmarked) for backward compatibility with ~30 existing training test files and workflows; 'enforce' is opt-in. The ladder's panel uses the lab's price features, not the network's feature set; the network is not required to win. IN PROGRESS BY POLICY, not by code: the specification says benchmarks are REQUIRED before complex neural architectures, and with the default mode 'flag' that requirement is a recorded WARNING unless the operator sets QUANT_BENCHMARK_GATE=enforce. The default was kept at 'flag' because about 30 existing test files and workflows train deep models without a ladder; whether to make it binding is the owner's decision. The ladder panel is the lab's price features at the network's horizon, not the network's feature set, and the network is not required to win. Library callers outside the ML API are covered only by the environment floor. Round 3: the up-front check of a search's kinds uses the request's dataset horizon (or the horizon in its target name, else 21); library callers outside the ML API are still covered only by the environment floor; a neural model reached only through a saved experiment reference (no model in the request) is not seen. Default stays 'flag' by policy: the owner decides whether REQUIRED is binding.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

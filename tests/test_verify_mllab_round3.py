@@ -207,14 +207,13 @@ def test_direct_run_experiment_refuses_a_neural_model_under_the_floor_before_any
 
 
 def test_search_and_null_controls_cannot_train_neural_trials_under_the_floor(tmp_path, bundle, monkeypatch):
-    """The routes accept the request (the base model is not neural) but every neural trial is refused by the library guard: nothing is trained."""
+    """Round 3: a search that names neural kinds is refused up front under the floor (before: accepted, every neural trial then refused by the library guard); nothing is trained either way. The refusal is logged."""
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
     a = _app(tmp_path, lambda config: bundle, root=tmp_path)
-    r = a.extra_post["/api/ml/search"]({"kinds": ["lstm", "gcn"], "n_random": 2, "n_bayes": 0, "generations": 0, "dataset": DS})
-    job = wait(a, r, 300)
-    assert job["status"] == "done"
-    trials = job["result"]["trials"]
-    assert trials and all("operator requires a benchmark ladder" in str(t.get("error") or t.get("status") or t) for t in trials), trials[:2]
+    with pytest.raises(ApiError, match="benchmark"):
+        a.extra_post["/api/ml/search"]({"kinds": ["lstm", "gcn"], "n_random": 2, "n_bayes": 0, "generations": 0, "dataset": DS})
+    rows = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
+    assert rows[-1]["status"] == "refused" and rows[-1]["mode"] == "enforce" and "gcn" in rows[-1]["kind"] and rows[-1]["route"] == "/api/ml/search" and rows[-1]["reason"]
 
 
 def test_resume_goes_through_the_same_gated_route(app, monkeypatch):
@@ -248,17 +247,12 @@ def test_flag_default_is_visible_on_the_response_and_the_saved_request_of_a_chec
     assert json.loads((Path(res["training_run"]["dir"]) / "request.json").read_text())["benchmark_gate"]["status"] == "missing"
 
 
-@pytest.mark.xfail(strict=True, reason="LIMITATION (S14.0.27, flag visibility): under the default flag a neural model trained with checkpointing=false, through /api/ml/tune, /search, /compare-strategies, /simulate, /features/study "
-                                       "etc. gets NO gate status on the response or in any saved record of the experiment; the only trace is a row in mllab/gate_events.jsonl (and nothing at all from the library guard).")
 def test_flag_is_visible_on_the_response_of_every_route_that_trains_a_neural_model(app):
     for path, body in (("/api/ml/train", {"model": M("tcn"), "dataset": DS, "checkpointing": False}), ("/api/ml/tune", {"model": M("lstm"), "dataset": DS, "n_trials": 4})):
         res = _post(app, path, body)
         assert "benchmark_gate" in json.dumps(res), (path, res)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27, remaining bypass): model_ensemble accepts deep and graph kinds as MEMBERS (members='lstm,ridge' is parsed and built by make_model), but the gate looks only at the "
-                                       "top-level model kind: with QUANT_BENCHMARK_GATE=enforce the request is accepted and a neural network is trained with no ladder, no flag and no event (route level; the library guard "
-                                       "has the same blind spot).")
 @pytest.mark.parametrize("members", ["lstm,ridge", "ridge,gcn"])
 def test_a_neural_ensemble_member_is_covered_by_the_gate(app, monkeypatch, members):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
@@ -266,9 +260,6 @@ def test_a_neural_ensemble_member_is_covered_by_the_gate(app, monkeypatch, membe
         _post(app, "/api/ml/train", {"model": M("model_ensemble", members=members), "dataset": DS})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27, minor API honesty): /api/ml/search and /api/ml/compare-strategies accept a request-level benchmark_gate='enforce' and silently ignore it (their neural kinds "
-                                       "are chosen after the experiment-configuration step); only the operator's environment floor applies there. The evaluation-plan, improvement and null-controls routes refuse the unknown key "
-                                       "instead, which is the honest behaviour.")
 @pytest.mark.parametrize("path,body", [("/api/ml/search", {"kinds": ["lstm"], "n_random": 2, "n_bayes": 0, "dataset": DS}), ("/api/ml/compare-strategies", {"models": [M("lstm"), M("ridge")], "dataset": DS})])
 def test_request_level_enforce_is_never_silently_ignored(app, path, body):
     with pytest.raises(ApiError):

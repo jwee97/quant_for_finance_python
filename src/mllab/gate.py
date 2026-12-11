@@ -23,8 +23,10 @@ the lab's own price features, not the training request's feature set: the identi
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -118,11 +120,13 @@ def check(root, horizon: int, kind: str, body: dict | None = None) -> dict:
     return out
 
 
-def log_event(root, record: dict, route: str = "") -> None:
-    """Append the gate's record for one neural build to ``mllab/gate_events.jsonl`` (flagged, satisfied, overridden or refused)."""
+def log_event(root, record: dict, route: str = "", reason: str | None = None) -> None:
+    """Append the gate's record for one neural build to ``mllab/gate_events.jsonl`` (flagged, satisfied, overridden or REFUSED, with the reason of a refusal)."""
     p = Path(root) / "mllab" / "gate_events.jsonl"
     p.parent.mkdir(parents=True, exist_ok=True)
     row = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), "route": route, **{k: record.get(k) for k in ("mode", "status", "kind", "horizon", "override")}}
+    if reason:
+        row["reason"] = reason
     with p.open("a") as fh:
         fh.write(json.dumps(row) + "\n")
 
@@ -130,10 +134,112 @@ def log_event(root, record: dict, route: str = "") -> None:
 def guard(cfg: dict) -> None:
     """The library choke point (``ml.experiments.run_experiment``): the operator's floor only. With ``QUANT_BENCHMARK_GATE=enforce`` a neural model is refused unless a platform ladder exists at its horizon; the request-level
     modes are applied earlier, at the ML API. Raises ``ValueError``."""
-    kind = (cfg.get("model") or {}).get("kind")
-    if kind not in neural_kinds() or env_mode() != "enforce":
+    kinds = neural_in(model_kinds(cfg.get("model")))
+    if not kinds or env_mode() != "enforce":
         return
     horizon = int((cfg.get("dataset") or {}).get("horizon") or 21)
     ladder = find(ROOT, horizon) if ROOT is not None else None
     if ladder is None:
+        if ROOT is not None:
+            log_event(ROOT, {"mode": "enforce", "status": "refused", "kind": "+".join(kinds), "horizon": horizon}, "ml.experiments.run_experiment", "no benchmark ladder (operator floor)")
         raise ValueError(f"the operator requires a benchmark ladder before a neural network (QUANT_BENCHMARK_GATE=enforce) and none exists for the platform data at horizon {horizon}: run the ML Lab's 'Linear versus nonlinear benchmarks' (source platform) first")
+
+
+# ------------------------------------------------------------------------------------------------------------------ what a request builds
+KEYS = ("benchmark_gate", "benchmark_override")
+_TL = threading.local()
+
+
+def model_kinds(model) -> set:
+    """Every model kind a model spec builds: its own kind, the members of an ensemble (``params.members``, a comma-separated string or a list), and any model nested in its settings (a dict with a ``kind``, or a list
+    of them, or a ``base`` / ``base_model`` kind), to any depth."""
+    out: set = set()
+
+    def walk(x, depth=0):
+        if depth > 6:
+            return
+        if isinstance(x, dict):
+            k = x.get("kind")
+            if isinstance(k, str):
+                out.add(k.strip())
+            for key, v in x.items():
+                if key in ("members", "base", "base_model", "kinds", "models") and isinstance(v, str):
+                    out.update(t.strip().split(":")[0] for t in v.split(",") if t.strip())
+                elif key in ("members", "kinds", "models", "base_models") and isinstance(v, (list, tuple)):
+                    out.update(t.strip().split(":")[0] for t in v if isinstance(t, str))
+                    for t in v:
+                        walk(t, depth + 1)
+                elif isinstance(v, (dict, list)):
+                    walk(v, depth + 1)
+        elif isinstance(x, (list, tuple)):
+            for t in x:
+                walk(t, depth + 1)
+
+    walk(model)
+    return out
+
+
+def neural_in(kinds) -> list:
+    return sorted(set(kinds) & neural_kinds())
+
+
+def body_kinds(body) -> list:
+    """Neural kinds named anywhere in a request body (a ``model`` or ``models`` entry, ensemble members, a ``kinds`` list of a search)."""
+    return neural_in(model_kinds(body)) if isinstance(body, dict) else []
+
+
+def body_horizon(body: dict) -> int:
+    ds = body.get("dataset") if isinstance(body.get("dataset"), dict) else {}
+    h = ds.get("horizon")
+    if isinstance(h, int) and not isinstance(h, bool) and h > 0:
+        return h
+    import re
+
+    m = re.search(r"_(\d+)$", str(ds.get("target") or ""))
+    return int(m.group(1)) if m else 21
+
+
+@contextlib.contextmanager
+def collect(body=None):
+    """Scope of one API request: the request-level gate settings (``benchmark_gate``, ``benchmark_override``) of its top-level body apply to every experiment-building step inside it (sub-bodies of a comparison,
+    a search, candidates), and every gate record made inside is gathered for the response."""
+    prev = (getattr(_TL, "recs", None), getattr(_TL, "request", None))
+    _TL.recs = []
+    _TL.request = {k: body[k] for k in KEYS if isinstance(body, dict) and k in body}
+    try:
+        yield _TL.recs
+    finally:
+        _TL.recs, _TL.request = prev
+
+
+def enforce(root, horizon: int, kinds, body, route: str = "") -> dict | None:
+    """The gate for building the neural ``kinds`` of one request step at ``horizon``. Applies the mode of the request (merged with the request-level settings of the enclosing scope), logs the build in
+    ``gate_events.jsonl`` (a REFUSAL too, with its reason), gathers the record for the response and returns it. Raises ``ValueError`` when the gate refuses. Returns ``None`` when no kind is neural."""
+    kinds = neural_in(kinds)
+    if not kinds:
+        return None
+    own = {k: body[k] for k in KEYS if isinstance(body, dict) and k in body}
+    req = {**(getattr(_TL, "request", None) or {}), **own}
+    label = "+".join(kinds)
+    try:
+        rec = check(root, horizon, label, req)
+    except ValueError as exc:
+        log_event(root, {"mode": req.get("benchmark_gate", os.environ.get("QUANT_BENCHMARK_GATE", "flag")), "status": "refused", "kind": label, "horizon": horizon, "override": req.get("benchmark_override")}, route, str(exc))
+        raise
+    log_event(root, rec, route)
+    recs = getattr(_TL, "recs", None)
+    if recs is not None:
+        item = {k: rec[k] for k in ("mode", "status", "kind", "horizon", "override", "warning") if k in rec}
+        if item not in recs:
+            recs.append(item)
+    return rec
+
+
+def summarise(recs: list) -> dict | None:
+    """The one gate status a response carries for the builds of its request: the record itself when there is one, else the worst status with every build listed."""
+    if not recs:
+        return None
+    if len(recs) == 1:
+        return recs[0]
+    order = {"missing": 0, "overridden": 1, "satisfied": 2}
+    return {"status": min((r["status"] for r in recs), key=lambda s: order.get(s, 0)), "builds": recs, "warning": next((r["warning"] for r in recs if r.get("warning")), None)}
