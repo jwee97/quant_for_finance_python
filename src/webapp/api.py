@@ -296,6 +296,10 @@ class App:
 
         from .portfolio_engine_api import PortfolioEngineApi; extra_parts.append(PortfolioEngineApi(self, ml))
 
+        # slot:observatory
+
+        # slot:engineering
+
         for part in extra_parts:
             self.extra_get.update(part.get_routes())
             self.extra_post.update(part.post_routes())

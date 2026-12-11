@@ -92,6 +92,10 @@ FILES.update({"fundamentals_expansion.js": JS})
 
 FILES.update({"portfolio_engine.js": JS})
 
+# slot:observatory
+
+# slot:engineering
+
 MAX_BODY = 200_000
 MAX_QUERY_FIELDS = 40
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
