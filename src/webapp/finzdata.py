@@ -29,7 +29,7 @@ from urllib import parse
 
 from ..assets.free_data.finzdata import BASE_URL, KEY_VARIABLE
 from ..assets.free_data.http import FetchError
-from .providers import read_secret, redact, tidy_key, urllib_transport
+from ..utils.providers import read_secret, redact, tidy_key, urllib_transport
 
 URL_VARIABLE = "FINZDATA_URL"                             # the vendor's own Python client reads the same variable
 BUDGET_VARIABLE = "FINZDATA_DAILY_CALLS"

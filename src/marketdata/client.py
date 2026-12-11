@@ -25,7 +25,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import requests
 from requests.adapters import HTTPAdapter
 
-from ..webapp.providers import RateLimiter, RateLimitTimeout, read_secret, redact, tidy_key
+from ..utils.providers import RateLimiter, RateLimitTimeout, read_secret, redact, tidy_key
 from .models import MarketDataError
 
 KEY_VARIABLE = "MASSIVE_API_KEY"

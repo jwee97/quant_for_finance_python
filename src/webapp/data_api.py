@@ -52,7 +52,7 @@ from ..marketdata.service import MarketDataService
 from .api import ApiError, Job, _number
 from .finzdata import FinzdataError
 from .payload import clean
-from .providers import RateLimitTimeout
+from ..utils.providers import RateLimitTimeout
 
 MAX_ITEMS = 15
 OPTION_PRESETS = ("SPY", "QQQ", "IWM", "DIA", "TLT", "GLD", "AAPL", "MSFT", "NVDA", "TSLA", "AMZN", "SPX")

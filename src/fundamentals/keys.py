@@ -25,7 +25,7 @@ import re
 import threading
 from pathlib import Path
 
-from ..webapp.providers import read_secret, tidy_key
+from ..utils.providers import read_secret, tidy_key
 from .errors import CreditsExhausted, FundamentalsError, InvalidKey, MissingKey, PlanError, ProviderError, QuotaExhausted, RateLimited, SyncPending
 from .usage import Allowance, UsageLog, allowance
 
