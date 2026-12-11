@@ -1,0 +1,122 @@
+[
+ {
+  "section": "S14",
+  "match": "^Distribution\\ shift\\ detection\\.$",
+  "status": "Verified",
+  "files": [
+   "src/mllab/shift.py",
+   "src/mllab/gate.py",
+   "src/ml/experiments.py",
+   "src/ml/prospective.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/ml_api.py",
+   "src/webapp/training_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/ml_lab_api.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_shift.py",
+   "tests/test_mllab_gate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_verify_mllab_round3.py",
+   "tests/test_verify_mllab_round3_browser.py",
+   "tests/test_verify_mllab_round2.py",
+   "tests/test_verify_mllab_shift.py",
+   "tests/test_verify_mllab_api.py"
+  ],
+  "evidence": "Independent re-measurement through the lab's automatic path (shift.detect_shift with block_plan; my own null panels, seeds 31000+, 20 assets x 300 dates x 4 features, 39 permutations, 60 panels per phi, nominal 5%): phi 0: C2ST 1/60 = 1.7% [0.3, 8.9], MMD 5/60 = 8.3% [3.6, 18.1]; phi 0.5: 6.7% [2.6, 15.9] / 10.0% [4.7, 20.2]; phi 0.9: 6.7% [2.6, 15.9] / 11.7% [5.8, 22.2]; phi 0.97: 8.3% [3.6, 18.1] / 6.7% [2.6, 15.9]; phi 0.99: 16.7% [9.3, 28.0] / 11.7% [5.8, 22.2] with ALL 60 panels flagged size_controlled = false; phi 0.98 (the boundary): the 24 panels flagged controlled rejected 1 (C2ST) and 0 (MMD) times, the 36 flagged uncontrolled 6 and 4; phi 0.985: all 60 flagged uncontrolled (9 / 5 rejections). GBM-C2ST rejected 0/60 at every phi; per-feature KS-BH any-rejection 0-12% (nominal FDR 10%). The flag is a trustworthy warning: no panel set flagged controlled rejected above about 12%, and the regime that over-rejected before (phi >= 0.98) is flagged. Power (feature f0 shifted from the split, 40 panels): phi 0.9 at 0.5 sd C2ST 38/40 [83, 99], MMD 36/40; at 1.0 sd 40/40 both; phi 0.97 at 1.0 sd C2ST 30/40, MMD 18/40 (the fixer's 65/42.5% reproduced within sampling). block_plan equals an independent recomputation (phi by explicit loops, needed = ceil(2/(1-phi)), used = min(needed, n_dates//7), controlled iff used >= 3/4 needed, blocks per sample) for 7 phi/length combinations; an explicit block is judged by the same rule; folds are limited by the number of blocks and distinct arrangements reported (C(5,3) = 10 for 3+2 blocks, p never below ~1/11); short panels (60-250 dates) run or are refused with a message. The warning reaches the page: through the real route a phi 0.99 panel returns warnings = ['... NOT size-controlled ...'], a reading beginning NOT SIZE-CONTROLLED and the table 'Block permutation of the joint tests' (phi, block used and needed, blocks per sample, distinct arrangements, size controlled = no); a phi 0.5 panel has none; in Chromium the banner [data-role=aml-warning] shows the warning, is absent for the controlled panel, and the view fits 390 px in light and dark with no console error. The fixer's change of my automatic-block-length test (xfail removed, assertions unchanged: rc <= 6 and rm <= 6 of 30 panels at phi 0.97) is faithful. Round-3 runs on the merged tip (OMP_NUM_THREADS=1): tests/test_verify_mllab_models|shift|econ_uncertainty|stability_online|existing|leakage|gate_and_reuse|round2|round3 + tests/test_mllab_gate.py + tests/test_mllab_shift.py = 220 passed + 5 strict xfail (all in test_verify_mllab_round3.py); tests/test_verify_mllab_api.py + browser + round3_browser + tests/test_webapp_alpha_ml_browser.py + tests/test_mllab_api.py = 128 passed. Full ML study rerun (python scripts/run_alpha_ml_studies.py --only ml, about 17 minutes under load): every number of the 7 ML studies equals the committed reports/alpha_ml_studies.json (0 numeric differences, seconds excluded).",
+  "limitations": "VERDICT: Verified is justified with the stated limitation: the joint tests are APPROXIMATE (sizes of 7-17% at nominal 5% across phi; MMD's Wilson interval at phi 0.9, [5.8, 22.2], includes 5% and C2ST's [2.6, 15.9] too), the per-feature KS with effective sample sizes stays the exact-size part, and the docs say so and print the measured table including the verifier's numbers; where the history cannot resolve the persistence (phi >= ~0.98 on a few hundred dates) the page withholds the reading. Power falls with persistence (phi 0.97: 45% / 20% at 0.5 sd). The flag's threshold (3/4 of the needed block) is tuned to a 300-date panel; other lengths were not re-measured. Empirical layer n/a: SIMULATED worlds with a known truth; a MECHANISM is verified, no alpha claim. Protected test/forward segments, saved experiments and the NVDA/MU holdout were not read: every test uses a synthetic bundle in a temporary root and no network was trained (job submission stubbed).",
+  "references": "RESEARCH_REGISTRY.md AM10",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Prevent\\ leakage\\ via\\ scaling,\\ tuning",
+  "status": "In progress",
+  "files": [
+   "src/mllab/shift.py",
+   "src/mllab/gate.py",
+   "src/ml/experiments.py",
+   "src/ml/prospective.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/ml_api.py",
+   "src/webapp/training_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/ml_lab_api.py",
+   "docs/alpha_ml_lab.md",
+   "scripts/run_alpha_ml_studies.py",
+   "reports/alpha_ml_studies.json"
+  ],
+  "tests": [
+   "tests/test_mllab_shift.py",
+   "tests/test_mllab_gate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_verify_mllab_round3.py",
+   "tests/test_verify_mllab_round3_browser.py",
+   "tests/test_verify_mllab_round2.py",
+   "tests/test_verify_mllab_shift.py",
+   "tests/test_verify_mllab_api.py",
+   "tests/test_verify_mllab_leakage.py",
+   "tests/test_verify_mllab_gate_and_reuse.py"
+  ],
+  "evidence": "The four round-2 pinned defects are CLOSED and now pass as ordinary tests through the real routes (job submission stubbed): checkpointing=false, the graph networks gcn and gat (and autoencoder, vae, patchtst, nbeats, nhits, itransformer, dlinear, tft, tcn, gru, lstm: 13 kinds x with and without checkpointing = 26 cases refused under request-level enforce); /api/ml/tune, /features/study, /simulate, /evaluation-plan and /compare-strategies refuse a neural model under the operator floor QUANT_BENCHMARK_GATE=enforce; the floor cannot be lowered ('flag' or 'off' with a reason is refused with 'cannot lower'; an invalid or 'off' environment value is refused); a request cannot override the environment. Choke points tested: MLApi._overrides (every route that builds an experiment configuration), training_api.prepare before the early return, ml.experiments.run_experiment (direct call with lstm, gcn, gat, vae refused with ExperimentError before any training under the floor); /api/ml/search and /null-controls with neural kinds are accepted at the route but every neural trial is refused by the library guard ('operator requires a benchmark ladder': job done, all trials failed, nothing trained); resume, warm and restart go through the same gated route (refused after the floor is set); a matching platform ladder at the same horizon satisfies the gate (status satisfied on the response and saved request) and a ladder at another horizon does not; every neural build through the API appends a row (route, mode, status, kind, horizon, override) to mllab/gate_events.jsonl (3+ rows for 3 lstm builds incl. checkpointing=false and tune, gcn, none for ridge). The default flag is visible on the response and the saved request.json of a checkpointed /api/ml/train. Round-3 runs on the merged tip (OMP_NUM_THREADS=1): tests/test_verify_mllab_models|shift|econ_uncertainty|stability_online|existing|leakage|gate_and_reuse|round2|round3 + tests/test_mllab_gate.py + tests/test_mllab_shift.py = 220 passed + 5 strict xfail (all in test_verify_mllab_round3.py); tests/test_verify_mllab_api.py + browser + round3_browser + tests/test_webapp_alpha_ml_browser.py + tests/test_mllab_api.py = 128 passed. Full ML study rerun (python scripts/run_alpha_ml_studies.py --only ml, about 17 minutes under load): every number of the 7 ML studies equals the committed reports/alpha_ml_studies.json (0 numeric differences, seconds excluded).",
+  "limitations": "VERDICT: the row stays In progress by policy (the default 'flag' is a recorded warning, not a requirement), as the fixer and docs state; the docs' policy paragraph is honest. ANYTHING ELSE REMAINING (pinned as strict xfail): (1) model_ensemble accepts deep and graph kinds as MEMBERS (members='lstm,ridge' or 'ridge,gcn' is parsed and built by make_model), but the gate looks only at the top-level kind: with the operator floor set to enforce the request is accepted and a neural network would be trained with no ladder, no flag and no event (route level; the library guard has the same blind spot): a real remaining bypass of 'enforce'; (2) /api/ml/search and /api/ml/compare-strategies accept a request-level benchmark_gate='enforce' and silently ignore it (only the environment floor applies there; the evaluation-plan, improvement and null-controls routes refuse the unknown key, which is the honest behaviour); (3) under flag, a neural model trained with checkpointing=false or through tune/search/compare/simulate/features-study has no gate status on the response or in any saved experiment record, only a row in gate_events.jsonl (and nothing from the library guard); refused attempts are not logged. If the owner sets enforce as policy, the CODE part would be Verified once (1) is closed (and (2)/(3) are cosmetic); with the default flag the row cannot be Verified under the specification's 'REQUIRED'. Not tested: cached/pretrained model loading (no route loads a saved neural network for training; forward/step only predicts) and the Python CLI (src/ml/cli.py goes through run_experiment, covered by the floor). Empirical layer n/a: SIMULATED worlds with a known truth; a MECHANISM is verified, no alpha claim. Protected test/forward segments, saved experiments and the NVDA/MU holdout were not read: every test uses a synthetic bundle in a temporary root and no network was trained (job submission stubbed).",
+  "references": "RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Prospective\\ model\\ evaluation\\.$",
+  "status": "In progress",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "src/ml/prospective.py",
+   "src/webapp/ml_kinds_b.py"
+  ],
+  "tests": [
+   "tests/test_mllab_shift.py",
+   "tests/test_mllab_gate.py",
+   "tests/test_verify_mllab_round3.py",
+   "tests/test_verify_mllab_round2.py",
+   "tests/test_verify_mllab_existing.py"
+  ],
+  "evidence": "Only the docs changed in round 3; the checks are unchanged and green: the docs state that model_created, data_cutoff and fit_cutoff are CALLER-SUPPLIED and unprovable, that the classification is conservative (a commitment written more than one business day after its decision is a replay), that nothing here is prospective evidence until real time has elapsed, and that 'no result is prospective'; ml.prospective.MAX_FILL_LAG_BDAYS == 1 (test_the_prospective_docs_state...); the replay classification tests of rounds 1-2 (2035/2099 label_start replay, on-time commitments prospective, ledger immutable/idempotent) pass on the merged tip. Round-3 runs on the merged tip (OMP_NUM_THREADS=1): tests/test_verify_mllab_models|shift|econ_uncertainty|stability_online|existing|leakage|gate_and_reuse|round2|round3 + tests/test_mllab_gate.py + tests/test_mllab_shift.py = 220 passed + 5 strict xfail (all in test_verify_mllab_round3.py); tests/test_verify_mllab_api.py + browser + round3_browser + tests/test_webapp_alpha_ml_browser.py + tests/test_mllab_api.py = 128 passed. Full ML study rerun (python scripts/run_alpha_ml_studies.py --only ml, about 17 minutes under load): every number of the 7 ML studies equals the committed reports/alpha_ml_studies.json (0 numeric differences, seconds excluded).",
+  "limitations": "STAYS In progress: prospective evidence needs elapsed real time; the lab's route can only record replays. Empirical layer n/a: SIMULATED worlds with a known truth; a MECHANISM is verified, no alpha claim. Protected test/forward segments, saved experiments and the NVDA/MU holdout were not read: every test uses a synthetic bundle in a temporary root and no network was trained (job submission stubbed).",
+  "references": "none",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]
