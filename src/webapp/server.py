@@ -92,7 +92,7 @@ FILES.update({"fundamentals_expansion.js": JS})
 
 FILES.update({"portfolio_engine.js": JS})
 
-# slot:observatory
+FILES.update({"observatory.js": JS})
 
 # slot:engineering
 
