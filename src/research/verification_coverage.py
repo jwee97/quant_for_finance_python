@@ -179,6 +179,13 @@ def _body_facts(fn, lines: list[str]) -> dict:
     }
 
 
+def _rel(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
 def scan_file(path: Path, mods: dict, pkgs: set) -> list[dict]:
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -223,7 +230,7 @@ def scan_file(path: Path, mods: dict, pkgs: set) -> list[dict]:
         got = {names[r] for r in reach(fn) if r in names}
         facts = _body_facts(fn, lines)
         facts["hypothesis"] = mark_hyp
-        out.append({"file": path.relative_to(ROOT).as_posix(), "name": fn.name, "line": fn.lineno, "class": cls, "doc": ast.get_docstring(fn) or "", "stem": stem,
+        out.append({"file": _rel(path), "name": fn.name, "line": fn.lineno, "class": cls, "doc": ast.get_docstring(fn) or "", "stem": stem,
                     "families": sorted({f for f, _ in got}), "modules": sorted({m for _, m in got}), "file_families": file_fams, "facts": facts,
                     "parametrized": any("parametrize" in ast.dump(d) for d in fn.decorator_list)})
     return out
