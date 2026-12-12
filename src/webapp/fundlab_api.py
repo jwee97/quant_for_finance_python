@@ -44,8 +44,10 @@ from .api import ApiError
 from .payload import clean
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 240.0
+WORD_CAP = 15000                                                                    # words of one text: the word diff is bounded per block, but a text of any length is held in memory and tokenised
 CAPS = {"n_firms": 120, "n_years": 15, "records": 20000, "events": 2000, "text_words": 15000, "peers": 500, "segments": 50, "fx_rows": 5000, "estimates": 5000, "days": 3000, "links": 2000}
 SEC_TICKERS = ("AAPL", "WMT", "JPM")
+SIM_LINES = 34                                                                       # statement lines per simulated company-year
 
 ROWS = [
     ("S15.1.01", "International filing ingestion", "reuse + new", "src/fundamentals/filings (connectors) + importer; lab.jurisdictions reads the registry and states access, keys and live-check status per market"),
@@ -203,6 +205,7 @@ SOURCE_KEYS = {"source", "n_firms", "n_years", "seed", "manipulators", "manip_st
 class FundLabApi:
     def __init__(self, app, ml=None):
         self.app, self.ml = app, ml
+        self._cache: dict = {}                                                 # the book built for a request while its cost was estimated (used once by the run)
 
     # ------------------------------------------------------------------------------------------------------------------------------ plumbing
     def get_routes(self) -> dict:
@@ -213,23 +216,24 @@ class FundLabApi:
 
     def _route(self, name: str):
         run = getattr(self, "_run_" + name)
-        est = getattr(self, "_est_" + name, None)
 
         def route(body):
             try:
                 if not isinstance(body, dict):
                     raise ApiError(f"/api/fundlab/{name} takes a JSON object")
-                if est is None:
-                    return run(body)
-                seconds = est(body)
+                self._validate(name, body)                                      # every numeric and choice setting is checked HERE, before any estimate, so a job-sized request never fails inside its job on a bad setting
+                seconds = self._estimate(name, body)
                 if seconds > JOB_SECONDS:
-                    raise ApiError(f"that request would take about {seconds:.0f} s (limit {JOB_SECONDS:.0f} s): use fewer companies, years or dates")
+                    self._cache.pop(id(body), None)
+                    raise ApiError(f"that request would take about {seconds:.0f} s (limit {JOB_SECONDS:.0f} s): use fewer companies, years, records, words or dates")
                 if seconds <= SYNC_SECONDS:
                     return run(body)
                 return self.app.submit_task(f"fundamentals lab: {name} (~{seconds:.0f} s)", lambda progress: run(body))
             except ApiError:
+                self._cache.pop(id(body), None)
                 raise
             except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, IndexError, AttributeError) as error:
+                self._cache.pop(id(body), None)
                 raise ApiError(str(error)) from None
         return route
 
@@ -249,6 +253,141 @@ class FundLabApi:
                 "standards": sorted(ST.STANDARD_ALIASES), "relations": list(GR.RELATIONS)}
         return self._env("fundlab_catalog", data, "platform", None, ["Every simulated demonstration is labelled SIMULATED; nothing here is evidence about a market."])
 
+    # ------------------------------------------------------------------------------------------------------------------------------ settings and cost
+    DEFAULT_KIND = {"infra": "summary", "adjust": "standards", "earnings": "beneish", "signals": "surprise", "factors": "evaluate", "valuation": "reverse_dcf", "events": "event_study"}
+    KINDS = {"infra": ("summary", "identities", "confidence", "provenance", "fiscal", "jurisdictions"), "adjust": ("standards", "currency", "segments", "actions"),
+             "earnings": ("benford", "anomalies", "beneish", "accruals", "dechow_dichev", "quality"), "signals": ("surprise", "financing", "momentum", "revisions", "nowcast"),
+             "factors": ("definitions", "evaluate", "orthogonalise", "decay", "capacity", "handoff"), "valuation": ("wacc", "economic_profit", "reverse_dcf", "peers", "sotp", "segments"),
+             "events": ("event_study", "text_change", "mdna", "graph")}
+    # (low, high, integer) of every numeric setting of every route; a setting that is present is checked at SUBMISSION whatever the request's size
+    NUMERIC = {
+        "infra": {"n_firms": (1, CAPS["n_firms"], True), "n_years": (2, CAPS["n_years"], True), "seed": (0, 10 ** 6, True), "manipulators": (0, CAPS["n_firms"], True), "manip_start": (1, 40, True), "manip_size": (0, 1, False),
+                  "default_lag_days": (0, 400, True), "limit": (1, 2000, True), "year_end_month": (1, 12, True)},
+        "earnings": {"n_firms": (1, CAPS["n_firms"], True), "n_years": (2, CAPS["n_years"], True), "seed": (0, 10 ** 6, True), "manipulators": (0, CAPS["n_firms"], True), "manip_start": (1, 40, True), "manip_size": (0, 1, False),
+                     "default_lag_days": (0, 400, True), "digits": (1, 2, True), "threshold": (1.0, 20.0, False), "fdr": (1e-6, 0.5, False), "min_peers": (5, 200, True), "min_group": (6, 500, True), "min_obs": (5, 60, True),
+                     "min_years": (4, 60, True), "limit": (1, 2000, True)},
+        "signals": {"n_firms": (1, CAPS["n_firms"], True), "n_years": (2, CAPS["n_years"], True), "seed": (0, 10 ** 6, True), "manipulators": (0, CAPS["n_firms"], True), "manip_start": (1, 40, True), "manip_size": (0, 1, False),
+                    "default_lag_days": (0, 400, True), "window": (2, 40, True), "min_obs": (2, 40, True), "min_group": (5, 500, True), "lookback_days": (7, 730, True), "min_train": (8, 200, True), "coef": (0.0, 2.0, False),
+                    "n_quarters": (40, 400, True), "limit": (1, 2000, True)},
+        "factors": {"n_firms": (1, CAPS["n_firms"], True), "n_years": (2, CAPS["n_years"], True), "seed": (0, 10 ** 6, True), "manipulators": (0, CAPS["n_firms"], True), "manip_start": (1, 40, True), "manip_size": (0, 1, False),
+                    "default_lag_days": (0, 400, True), "gamma": (-0.5, 0.5, False), "sigma": (1e-4, 1.0, False), "persistence": (0.0, 0.95, False), "alpha": (0.001, 0.5, False), "n_dates": (36, 240, True), "rho": (0.05, 0.95, False),
+                    "sigma_daily": (1e-4, 0.5, False), "adv": (1e3, 1e14, False), "impact": (0.01, 10.0, False), "linear_cost": (0.0, 0.1, False)},
+        "valuation": {"n_firms": (1, CAPS["n_firms"], True), "n_years": (2, CAPS["n_years"], True), "seed": (0, 10 ** 6, True), "manipulators": (0, CAPS["n_firms"], True), "manip_start": (1, 40, True), "manip_size": (0, 1, False),
+                      "default_lag_days": (0, 400, True), "wacc": (0.0, 0.5, False), "limit": (1, 2000, True)},
+        "events": {"n_firms": (10, 600, True), "n_days": (400, 3000, True), "event_effect": (-0.2, 0.2, False), "seed": (0, 10 ** 6, True), "est_start": (-400, -20, True), "est_end": (-300, -2, True), "win_start": (-20, 0, True),
+                   "win_end": (0, 20, True), "event_variance_mult": (1.0, 25.0, False), "cutoff_hour": (0, 23, True), "n_suppliers": (5, 150, True), "n_customers": (3, 60, True), "kappa": (0.0, 1.0, False), "lookback": (1, 12, True),
+                   "depth": (1, 4, True), "hops": (1, 10, True)},
+        "adjust": {}}
+    CHOICES = {"infra": {"source": ("simulated", "sec_fixtures", "user", "store"), "db": ("real", "demo"), "op": ("matrix", "plan", "align", "calendarize", "quarters", "frequency"), "country": ("US", "JP", "KR", "SG", "CN")},
+               "earnings": {"source": ("simulated", "sec_fixtures", "user", "store"), "db": ("real", "demo"), "tata_method": ("cashflow", "balance_sheet"), "method": ("cashflow", "balance_sheet", "modified_jones")},
+               "signals": {"source": ("simulated", "sec_fixtures", "user", "store"), "db": ("real", "demo"), "basis": ("annual", "quarterly"), "metric": tuple(sorted(SU.SURPRISE_METRICS))},
+               "factors": {"source": ("simulated", "sec_fixtures", "user", "store"), "db": ("real", "demo"), "method": ("sequential", "symmetric")},
+               "valuation": {"source": ("simulated", "sec_fixtures", "user", "store"), "db": ("real", "demo"), "multiple": tuple(sorted(VA.MULTIPLES))},
+               "events": {"op": ("overall", "sections", "customers", "suppliers", "concentration", "neighbours", "propagate")}, "adjust": {}}
+
+    def _keys(self, name: str) -> set:
+        return {"infra": self.INFRA_KEYS, "adjust": self.ADJUST_KEYS, "earnings": self.EARN_KEYS, "signals": self.SIG_KEYS, "factors": self.FACT_KEYS, "valuation": self.VAL_KEYS, "events": self.EVENT_KEYS}[name]
+
+    def _validate(self, name: str, body: dict) -> None:
+        """Unknown settings, the kind, and EVERY numeric and choice setting present, strictly typed and in range, before any estimate or job: a request that would run as a job fails here, with a 400, never inside the job."""
+        _only(body, self._keys(name), f"/api/fundlab/{name}")
+        _choice(body, "kind", self.KINDS[name], self.DEFAULT_KIND[name])
+        for k, (lo, hi, integer) in self.NUMERIC[name].items():
+            if k in body:
+                _num(body, k, None, lo, hi, integer)
+        for k, opts in self.CHOICES[name].items():
+            if k in body:
+                _choice(body, k, opts, opts[0])
+        if "n_firms" in self.NUMERIC[name] and name != "events" and "manipulators" in body and "n_firms" in body and body["manipulators"] > body["n_firms"]:
+            raise ApiError("manipulators cannot exceed n_firms")
+        if name == "infra" and "tolerances" in body:
+            tol = body["tolerances"]
+            if not isinstance(tol, dict) or len(tol) > 20:
+                raise ApiError("tolerances must be an object {identity: tolerance}")
+            for k, v in tol.items():
+                _num({k: v}, k, None, 0.0, 0.5)
+        if name == "events":
+            for k in ("old", "new", "text", "previous"):
+                if body.get(k) is not None:
+                    if not isinstance(body[k], str):
+                        raise ApiError(f"{k} must be text")
+                    if len(body[k]) > 400_000 or TX.count_words(body[k]) > WORD_CAP:
+                        raise ApiError(f"{k} has more than {WORD_CAP} words: cut the report by section (the cap is applied before any work)")
+
+    # measured cost: seconds = c0 + cR * rows/1000 + cD * filing_days + cX * X + cY * Y, least-squares fits to times measured on the development machine (tests/test_fund_lab_api.py re-checks them)
+    COST: dict = {
+        ("infra", "identities"): (0.05, 0.03764, 2e-05, 0.0, 0.0),
+        ("infra", "confidence"): (0.12618, 0.04865, 0.0, 0.0, 0.0),
+        ("infra", "provenance"): (0.05, 0.01507, 0.0, 0.0, 0.0),
+        ("infra", "fiscal"): (0.05, 0.01191, 4e-05, 0.0, 0.0),
+        ("infra", "summary"): (0.05, 0.01659, 0.0, 0.0, 0.0),
+        ("earnings", "benford"): (0.05, 0.0164, 0.0, 0.0, 0.0),
+        ("earnings", "anomalies"): (0.05, 0.04823, 0.00134, 0.0, 0.0),
+        ("earnings", "beneish"): (0.05, 0.02151, 0.00057, 0.0, 0.0),
+        ("earnings", "accruals"): (0.05, 0.01455, 0.00144, 0.0, 0.0),
+        ("earnings", "quality"): (0.28572, 0.01291, 0.0, 0.0, 0.0),
+        ("earnings", "dechow_dichev"): (0.05, 0.01441, 0.0005, 0.0, 0.0),
+        ("signals", "surprise"): (0.3769, 0.03553, 0.0, 0.0, 0.0),
+        ("signals", "financing"): (0.09542, 0.01931, 0.00065, 0.0, 0.0),
+        ("signals", "momentum"): (0.05, 0.0179, 0.00012, 0.0, 0.0),
+        ("valuation", "economic_profit"): (0.05, 0.01501, 0.00059, 0.0, 0.0),
+        ("events", "event_study"): (0.15891, 0.0, 0.0, 0.0359, 0.0),
+        ("events", "text_change"): (0.05, 0.0, 0.0, 0.07451, 0.0),
+        ("events", "mdna"): (0.05, 0.0, 0.0, 0.07071, 0.0),
+        ("events", "graph"): (0.41278, 0.0, 0.0, 0.07077, 0.0),
+        ("signals", "nowcast"): (0.05, 0.0, 0.0, 0.09601, 0.0),
+        ("signals", "revisions"): (0.10452, 0.0, 0.0, 0.00117, 0.0),
+        ("adjust", "currency"): (0.05, 0.66663, 0.0, 0.00359, 0.0),
+        ("adjust", "segments"): (0.05, 0.09153, 0.0, 0.0, 0.0),
+        ("factors", "*"): (0.4886, 0.00322, 0.035, 0.0476, 0.0182),
+    }                                                                           # (c0, cR per 1000 rows, cD per filing day, cX, cY): see tests/test_fund_lab_api.py::test_every_route_estimate_is_within_a_factor_of_two
+
+    def _book_features(self, body: dict) -> tuple[float, float, str]:
+        """(rows, distinct annual filing days, source) of the book a request would build, without building a simulated one; a typed or stored book is built once and kept for the run."""
+        src = _choice(body, "source", ("simulated", "sec_fixtures", "user", "store"), "simulated")
+        if src == "simulated":
+            n, y = _num(body, "n_firms", 30, 1, CAPS["n_firms"], integer=True), _num(body, "n_years", 8, 2, CAPS["n_years"], integer=True)
+            return float(n * y * SIM_LINES), float(y), src
+        book = self._build_book(body)
+        self._cache[id(body)] = book
+        f = book[0].frame
+        return float(len(f)), float(f[f["fiscal_period"] == "FY"]["available_at"].nunique()), src
+
+    def _estimate(self, name: str, body: dict) -> float:
+        kind = body.get("kind", self.DEFAULT_KIND[name])
+        if (name, kind) == ("factors", "definitions"):
+            return 0.0
+        R, D, X, Y = self._features(name, body)
+        c = self.COST.get((name, kind)) or self.COST.get((name, "*")) or (0.05, 0.0, 0.0, 0.0, 0.0)
+        return float(c[0] + c[1] * R / 1000.0 + c[2] * D + c[3] * X + c[4] * Y)
+
+    def _features(self, name: str, body: dict) -> tuple[float, float, float, float]:
+        kind = body.get("kind", self.DEFAULT_KIND[name])
+        R = D = X = Y = 0.0
+        if name == "infra" and kind in ("identities", "confidence", "provenance", "fiscal", "summary"):
+            R, D, _ = self._book_features(body)
+        elif name == "earnings" or (name == "signals" and kind in ("surprise", "financing", "momentum")) or (name == "valuation" and kind == "economic_profit"):
+            R, D, _ = self._book_features(body)
+        elif name == "factors" and kind != "definitions":
+            R, D, _ = self._book_features(body)
+            nf = len(body["factors"]) if isinstance(body.get("factors"), list) and 1 <= len(body["factors"]) <= 20 else 13
+            X, Y = D * nf / 13.0, nf * (R / 1000.0) / 13.0 * _num(body, "n_dates", 108, 36, 240, integer=True) / 108.0
+        elif name == "events":
+            if kind == "event_study":
+                X = _num(body, "n_firms", 150, 10, 600, integer=True) * _num(body, "n_days", 900, 400, 3000, integer=True) / 1e5
+            elif kind in ("text_change", "mdna"):
+                X = sum(TX.count_words(body[k]) for k in ("old", "new", "text", "previous") if isinstance(body.get(k), str)) / 1000.0
+            elif kind == "graph":
+                X = (_num(body, "n_suppliers", 40, 5, 150, integer=True) * _num(body, "n_customers", 15, 3, 60, integer=True) / 1000.0) if not body.get("edges") else len(body["edges"]) / 100.0
+        elif name == "signals" and kind == "nowcast":
+            X = (len(body["y"]) if isinstance(body.get("y"), list) else _num(body, "n_quarters", 80, 40, 400, integer=True)) / 100.0
+        elif name == "signals" and kind == "revisions":
+            X = len(body["estimates"]) / 1000.0 if isinstance(body.get("estimates"), list) else 0.0
+        elif name == "adjust" and kind in ("currency", "segments", "actions"):
+            R = float(len(body["book_records"]) if isinstance(body.get("book_records"), list) else len(body["records"]) if isinstance(body.get("records"), list) else 0)
+            X = len(body["rates"]) / 1000.0 if isinstance(body.get("rates"), list) else 0.0
+        return R, D, X, Y
+
     # ------------------------------------------------------------------------------------------------------------------------------ data
     def _store_book(self, body: dict) -> StatementBook:
         from ..fundamentals.store import FundamentalsStore
@@ -260,6 +399,10 @@ class FundLabApi:
         return StatementBook.from_store(FundamentalsStore(path))
 
     def _book(self, body: dict) -> tuple[StatementBook, str, str]:
+        hit = self._cache.pop(id(body), None)                                  # built while the cost was estimated
+        return hit if hit is not None else self._build_book(body)
+
+    def _build_book(self, body: dict) -> tuple[StatementBook, str, str]:
         src = _choice(body, "source", ("simulated", "sec_fixtures", "user", "store"), "simulated")
         if src == "simulated":
             n, y = _num(body, "n_firms", 30, 1, CAPS["n_firms"], integer=True), _num(body, "n_years", 8, 2, CAPS["n_years"], integer=True)
@@ -519,6 +662,8 @@ class FundLabApi:
             day = self._day(body, book)
             if kind == "surprise":
                 s = SU.surprise_panel(book, day, _choice(body, "metric", sorted(SU.SURPRISE_METRICS), "revenue"), _choice(body, "basis", ("annual", "quarterly"), "annual"), None, _num(body, "window", 8, 2, 40, integer=True), _num(body, "min_obs", 4, 2, 40, integer=True))
+                if s.empty:
+                    raise ApiError("no surprise can be computed yet: each needs a year-ago value and at least min_obs earlier changes (more years, or a smaller min_obs)")
                 top = s.reindex(s["sue"].abs().sort_values(ascending=False).index).head(lim)
                 return self._env("fundlab_surprise", {"view": "surprise", "description": desc, "n": int(len(s)), "rows": top.drop(columns=[c for c in ("value",) if c in top.columns]).to_dict("records"),
                                                       "definition": "SUE = (change vs a year ago - mean of the previous changes) / their sd; the expectation uses only the past (model-based, not analyst-based)"}, src,
@@ -536,17 +681,9 @@ class FundLabApi:
     FACT_KEYS = SOURCE_KEYS | {"kind", "factors", "gamma", "sigma", "persistence", "method", "order", "alpha", "n_dates", "rho", "sigma_daily", "adv", "impact", "linear_cost", "dry_run", "factor", "name", "limit", "horizons"}
 
     def _est_factors(self, body: dict) -> float:
-        """Seconds, from a least-squares fit to measured times (n_firms x n_years x factors; the largest request the caps allow took 1.2 to 2.2 s on the development machine: see tests/test_fund_lab_api.py)."""
-        _only(body, self.FACT_KEYS, "/api/fundlab/factors")
-        _choice(body, "kind", ("definitions", "evaluate", "orthogonalise", "decay", "capacity", "handoff"), "evaluate")
-        if body.get("source", "simulated") == "simulated":
-            n, y = _num(body, "n_firms", 30, 1, CAPS["n_firms"], integer=True), _num(body, "n_years", 8, 2, CAPS["n_years"], integer=True)
-        else:
-            n, y = 40, 10
-        if body.get("kind") == "definitions":
-            return 0.0
-        nf = len(body["factors"]) if isinstance(body.get("factors"), list) and 1 <= len(body["factors"]) <= 20 else 13
-        return 0.1 + 0.9 * (n * y / 1000.0) * (0.3 + 0.1 * nf)
+        """Kept for callers of the earlier interface: the estimate of a factors request (see :meth:`_estimate`)."""
+        self._validate("factors", body)
+        return self._estimate("factors", body)
 
     def _run_factors(self, body: dict) -> dict:
         _only(body, self.FACT_KEYS, "/api/fundlab/factors")
@@ -574,8 +711,9 @@ class FundLabApi:
                 pl = FL.planted_returns(panels[lead], gamma, sigma, rho, seed)
                 rep = FL.evaluate_family(panels, pl["forward"], pl["returns"], 1, _num(body, "alpha", 0.05, 0.001, 0.5))
                 rows = [{k: r[k] for k in ("factor", "rank_ic", "ci_low", "ci_high", "t", "p_raw", "p_holm", "p_bh", "survives_holm", "survives_bh", "long_short", "turnover", "stable", "n_assets_median")} for r in rep["table"]]
-                return self._env("fundlab_factor_eval", {"view": "evaluate", "description": desc, "planted_factor": lead, "planted_gamma": gamma, "n_tested": rep["n_tested"], "rows": rows, "note": rep["note"], "warning": rep["warning"],
-                                                         "sign_notes": {k: v for k, v in FL.SIGN_NOTE.items() if k in panels}}, "simulated", warn)
+                return self._env("fundlab_factor_eval", {"view": "evaluate", "description": desc, "planted_factor": lead, "planted_gamma": gamma, "n_tested": rep["n_tested"], "rows": rows, "note": rep["note"], "warning": rep["warning"], "mean_abs_correlation": rep["mean_abs_correlation"],
+                                                         "max_pair_correlation": rep["max_pair_correlation"], "most_correlated_pair": rep["most_correlated_pair"], "collinear": rep["collinear"],
+                                                         "sign_notes": {k: v for k, v in FL.SIGN_NOTE.items() if k in panels}}, "simulated", warn + ([rep["warning"]] if rep["collinear"] else []))
             if kind == "orthogonalise":
                 if len(panels) < 2:
                     raise ApiError("orthogonalisation needs at least two factors")

@@ -171,11 +171,12 @@ def multiples_from_book(book: StatementBook, day, prices: dict, tickers=None) ->
             continue
         mc = px * float(sh)
         z = lambda c: 0.0 if pd.isna(r.get(c, np.nan)) else float(r[c])
-        ev = mc + z("total_debt") - z("cash_and_equivalents") + z("minority_interest") + z("preferred_equity")
+        missing = [c for c in ("total_debt", "cash_and_equivalents") if pd.isna(r.get(c, np.nan))]
+        ev = mc + z("total_debt") - z("cash_and_equivalents") + z("minority_interest") + z("preferred_equity") if not missing else float("nan")      # a missing debt or cash line is NOT zero: no enterprise value, no EV multiple
         ebitda = z("operating_income") + z("depreciation_amortization")
-        rows.append({"ticker": tk, "ev": ev, "market_cap": mc, "ebitda": ebitda, "sales": z("revenue"), "net_income": z("net_income"), "book_equity": z("shareholders_equity"),
-                     "ev_ebitda": ev / ebitda if ebitda > 0 else np.nan, "ev_sales": ev / z("revenue") if z("revenue") > 0 else np.nan, "pe": mc / z("net_income") if z("net_income") > 0 else np.nan,
-                     "pb": mc / z("shareholders_equity") if z("shareholders_equity") > 0 else np.nan, "period_end": r["period_end"], "available_at": r["available_at"]})
+        rows.append({"ticker": tk, "ev": ev, "ev_missing_reason": ("missing " + ", ".join(missing)) if missing else None, "market_cap": mc, "ebitda": ebitda, "sales": z("revenue"), "net_income": z("net_income"),
+                     "book_equity": z("shareholders_equity"), "ev_ebitda": ev / ebitda if (ebitda > 0 and not missing) else np.nan, "ev_sales": ev / z("revenue") if (z("revenue") > 0 and not missing) else np.nan,
+                     "pe": mc / z("net_income") if z("net_income") > 0 else np.nan, "pb": mc / z("shareholders_equity") if z("shareholders_equity") > 0 else np.nan, "period_end": r["period_end"], "available_at": r["available_at"]})
     return pd.DataFrame(rows)
 
 

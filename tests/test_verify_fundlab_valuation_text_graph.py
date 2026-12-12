@@ -149,8 +149,6 @@ def test_market_multiples_from_the_book_and_prices_by_hand():
     assert V.multiples_from_book(neg, "2021-06-01", {"B": 10.0}).iloc[0][["pe", "ev_ebitda"]].isna().all()                                 # never a negative multiple
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor): a company whose total debt (or cash) is MISSING from the book gets an enterprise value computed as if the line were zero, silently, and a normal-looking EV multiple; "
-                                      "the module's own rule is that nothing is filled")
 def test_a_missing_debt_line_must_not_produce_an_enterprise_value_multiple():
     v = {k: x for k, x in balanced_year().items() if k != "total_debt"}
     b = StatementBook.from_records(filing("A", "2020-12-31", "2021-02-20", v))
@@ -287,8 +285,6 @@ def test_customer_momentum_hand_value_and_point_in_time_link_knowledge():
     pd.testing.assert_series_equal(sig.loc[: dates[6], "S"], sig2.loc[: dates[6], "S"])                  # deleting a link disclosed later changes nothing before its date
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: customer_momentum caches the adjacency by (number of known links, latest known_from) and does not refresh it when a link's valid_to passes, so an ended link keeps feeding the signal after "
-                                      "KnowledgeGraph.as_of has dropped it (the two views of the same graph disagree)")
 def test_a_link_that_has_ended_stops_feeding_the_customer_momentum_signal():
     dates = pd.date_range("2020-01-03", periods=20, freq="W-FRI")
     R = pd.DataFrame(np.random.default_rng(1).normal(size=(20, 2)) * 0.01, index=dates, columns=["S", "C"])
@@ -367,18 +363,17 @@ def test_portfolio_alpha_never_uses_a_return_after_its_date(hand):
 
 def test_ledger_commitments_are_prospective_before_the_outcome_and_replays_after(hand, tmp_path):
     from src.ml import registry as mlreg
-    P = hand["panel"]
+    P = hand["panel"].copy()
+    P.attrs = {}                                                                                       # stands in for a panel built from the platform's own statements (a simulated one is refused: see below)
     reg = mlreg.Registry(tmp_path / "ml")
     d = P.index[30]
-    c = F.commit_to_ledger(reg, "fund_gp", "1", d, P.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=(d + pd.Timedelta(hours=20)).timestamp())
+    c = F.commit_to_ledger(reg, "fund_gp", "1", d, P.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=(d + pd.Timedelta(hours=20)).timestamp(), source="platform")
     assert c["classification"] == "prospective"
     d2 = P.index[31]
-    late = F.commit_to_ledger(reg, "fund_gp", "1", d2, P.loc[d2], 1, model_created=d2 - pd.Timedelta(days=5), now=(P.index[50] + pd.Timedelta(hours=20)).timestamp())
+    late = F.commit_to_ledger(reg, "fund_gp", "1", d2, P.loc[d2], 1, model_created=d2 - pd.Timedelta(days=5), now=(P.index[50] + pd.Timedelta(hours=20)).timestamp(), source="platform")
     assert late["classification"] == "replay"                                                         # made after its outcome: never counts as prospective evidence
 
 
-@pytest.mark.xfail(strict=True, reason="GAP: the library hand-off commit_to_ledger has no notion of data source: a signal built from a SIMULATED book is accepted as a prospective commitment. Only the API route is protected (it is a dry "
-                                      "run and offers no commit). 'A simulated signal can never enter the ledger' therefore holds at the API, not in the library")
 def test_a_simulated_signal_is_refused_by_the_library_hand_off(hand, tmp_path):
     from src.ml import registry as mlreg
     P = hand["panel"]                                                                                    # built from simulate_world: SIMULATED

@@ -66,14 +66,11 @@ def _number(text: str, scale: int, sign: str | None, fmt: str | None) -> float |
             t = t.replace(".", "").replace("'", "").replace(",", ".")
         else:
             t = t.replace(",", "").replace("'", "")
-        negative = t.startswith("(") and t.endswith(")")
-        t = t.strip("()$€£¥")
+        t = t.strip("$€£¥")                                                                       # a currency sign is not part of a number; a parenthesis inside a fact is not either (below)
         try:
-            value = float(t)
+            value = float(t)                                                                      # in inline XBRL the sign of a fact is carried ONLY by its sign attribute: "(300)" inside the tag is not a number under any ixt format
         except ValueError:
             return None
-        if negative:
-            value = -value
     value *= 10.0 ** scale
     if sign == "-":
         value = -value

@@ -273,7 +273,6 @@ def test_dechow_dichev_recovers_planted_coefficients_and_matches_an_independent_
         E.dechow_dichev(StatementBook.from_records(recs[: 6 * 6]), "2030-01-01", "D")
 
 
-@pytest.mark.xfail(strict=True, reason="LIMITATION that misleads: the MAD band is returned (and `powered` is true from n=500) although the MAD of a perfectly Benford sample of ~1000 numbers is about 0.0026, i.e. above the 0.0022 'nonconformity' edge")
 def test_a_powered_benford_conforming_sample_is_not_labelled_nonconformity():
     rng = np.random.default_rng(3)
     bands = [E.benford(10 ** rng.uniform(0, 5, 1000), 2) for _ in range(20)]
@@ -281,10 +280,13 @@ def test_a_powered_benford_conforming_sample_is_not_labelled_nonconformity():
     assert sum(b["nigrini_band"] == "nonconformity" for b in bands) <= 2
 
 
-def test_at_statement_sizes_the_mad_band_of_conforming_data_is_nonconformity_but_unpowered():
+def test_at_statement_sizes_the_mad_band_is_not_applied_to_conforming_data_and_the_flag_says_unpowered():
+    """Replaces the earlier test that pinned the misleading label (a perfectly Benford sample of a few hundred numbers was labelled 'nonconformity' by the fixed MAD band): the band is now applied only
+    when sampling noise is below half of the first edge; below that the label says so."""
     rng = np.random.default_rng(4)
     r = [E.benford(10 ** rng.uniform(0, 5, 300), 2) for _ in range(20)]
-    assert all(x["nigrini_band"] == "nonconformity" and not x["powered"] for x in r)                  # the flag is the only guard: read it
+    assert all(not x["nigrini_assessable"] and not x["powered"] and x["nigrini_band"].startswith("not assessable") for x in r)
+    assert all(x["mad_excess_ratio"] < 1.6 for x in r)                                               # the MAD of conforming data is close to its null expectation
 
 
 def test_dechow_dichev_uses_only_years_public_on_the_day():
@@ -347,7 +349,6 @@ def test_surprise_equals_the_hand_definition_and_uses_only_the_past():
     assert (out["available_at"] == out.index + pd.Timedelta(days=47)).all()                            # filed 15 February, usable on the 16th
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: surprise_panel differences by POSITION (shift(1) on the held observations): a missing fiscal year makes a two-year change look like a one-year change and produces a spurious surprise")
 def test_a_missing_year_must_not_turn_a_two_year_change_into_a_surprise():
     vals = {2010: 100, 2011: 110, 2012: 121, 2013: 133, 2015: 160, 2016: 176, 2017: 193, 2018: 212}              # 2014 not filed; growth is a steady ~10% a year
     out = S.surprise_panel(_annual_book(vals), "2030-01-01", "revenue", "annual", window=8, min_obs=2).set_index("period_end")
@@ -355,7 +356,6 @@ def test_a_missing_year_must_not_turn_a_two_year_change_into_a_surprise():
     assert out["sue"].abs().max() < 5, out[["value", "change", "expected_change", "sue"]]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: quarterly basis reads the Q1-Q4 rows of the book by position with season 4; a company whose book holds Q1-Q3 only (Q4 is derived, not stored) is compared with the wrong quarter, and standalone_quarters' derived Q4 is never used")
 def test_quarterly_surprise_compares_the_same_fiscal_quarter_when_q4_is_not_a_stored_row():
     r = []
     level = {1: 100, 2: 90, 3: 110}                                                                    # seasonal pattern; each year +5%

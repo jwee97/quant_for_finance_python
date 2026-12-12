@@ -205,3 +205,78 @@ def test_text_events_graph_and_valuation_routes_compute_real_answers(app):
     assert s["ev_mid"] == 800.0 and abs(s["conglomerate_discount_mid"] - 0.25) < 1e-12
     e = call(app, "valuation", {"kind": "economic_profit", "n_firms": 30, "n_years": 6, "wacc": 0.08, "tax_rate": 0.25})
     assert e["max_identity_residual"] < 1e-3 and e["source"] == "simulated"
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------ the cost contract (verification round)
+def _words(n, seed=0):
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    vocab = ["".join(chr(97 + (i // 26) % 26) + chr(97 + i % 26) for _ in (0,)) for i in range(60)]
+    return ". ".join(" ".join(rng.choice(vocab, 12)) for _ in range(n // 12)) + "."
+
+
+def test_every_route_has_a_measured_estimate_that_is_within_a_factor_of_two_of_the_time_taken(app):
+    api = fundlab_api.FundLabApi(app)
+    sim_big, sim_small = {"n_firms": 120, "n_years": 15, "seed": 1}, {"n_firms": 20, "n_years": 6, "seed": 1}
+    big = _words(15000)
+    cases = [("infra", {"kind": "identities", **sim_big}), ("infra", {"kind": "confidence", **sim_big}), ("infra", {"kind": "provenance", "ticker": "S000", **sim_big}), ("infra", {"kind": "fiscal", "op": "calendarize", "ticker": "S000", **sim_big}),
+             ("infra", {"kind": "identities", **sim_small}), ("earnings", {"kind": "benford", **sim_big}), ("earnings", {"kind": "anomalies", **sim_big}), ("earnings", {"kind": "beneish", **sim_big}), ("earnings", {"kind": "accruals", "method": "modified_jones", **sim_big}),
+             ("earnings", {"kind": "quality", **sim_big}), ("signals", {"kind": "surprise", **sim_big}), ("signals", {"kind": "financing", **sim_big}), ("signals", {"kind": "momentum", **sim_big}), ("valuation", {"kind": "economic_profit", **sim_big}),
+             ("events", {"kind": "event_study", "n_firms": 600, "n_days": 3000}), ("events", {"kind": "text_change", "old": big, "new": _words(15000, 1)}), ("events", {"kind": "mdna", "text": "Item 7. Management's Discussion and Analysis\n" + _words(14000) + "\nItem 8. X\nx",
+                                                                                                                                                                      "previous": "Item 7. Management's Discussion and Analysis\n" + _words(14000, 2) + "\nItem 8. X\nx"}),
+             ("events", {"kind": "graph", "n_suppliers": 150, "n_customers": 60}), ("signals", {"kind": "nowcast", "n_quarters": 400}), ("factors", {"kind": "evaluate", **sim_big}), ("factors", {"kind": "handoff", **sim_big})]
+    for path, body in cases:
+        api._validate(path, body)
+        est = api._estimate(path, body)
+        t = time.time()
+        getattr(api, "_run_" + path)(dict(body))
+        actual = time.time() - t
+        assert actual <= 2.0 * est + 0.1, (path, body.get("kind"), est, actual)
+        if body.get("kind") not in ("text_change", "mdna"):                                                # a text diff costs by how much CHANGED: the estimate is the worst case (a rewritten text), a similar text is far quicker
+            assert est <= 4.0 * actual + 0.6, (path, body.get("kind"), est, actual)                      # and the estimate is not wildly pessimistic either
+
+
+def test_the_documented_word_cap_is_applied_before_any_diff(app, monkeypatch):
+    from src.fundamentals.lab import textlab as TX
+    called = []
+    monkeypatch.setattr(TX, "compare", lambda *a, **k: called.append(1) or {})
+    monkeypatch.setattr(TX, "mdna_analysis", lambda *a, **k: called.append(1) or {})
+    over = "alpha beta gamma delta " * 4000                                                                # 16000 words
+    ok = "alpha beta gamma delta " * 3000                                                                  # 12000 words
+    t0 = time.time()
+    for body in ({"kind": "text_change", "old": over, "new": ok}, {"kind": "text_change", "old": ok, "new": over}, {"kind": "mdna", "text": ok, "previous": over}, {"kind": "mdna", "text": over}):
+        with pytest.raises(ApiError, match="15000 words"):
+            post(app, "/api/fundlab/events", **body)
+    assert not called and time.time() - t0 < 2
+
+
+def test_every_setting_of_a_job_sized_request_is_refused_at_submission(app, monkeypatch):
+    monkeypatch.setattr(fundlab_api, "SYNC_SECONDS", 0.0)
+    started = []
+    monkeypatch.setattr(app, "submit_task", lambda title, fn: started.append(title) or {"job": "stub"})
+    bad = [("factors", {"kind": "evaluate", "gamma": "x"}), ("factors", {"kind": "evaluate", "sigma": 0}), ("factors", {"kind": "decay", "rho": 2.0}), ("factors", {"kind": "capacity", "adv": True}), ("infra", {"kind": "identities", "n_firms": 1000}),
+           ("infra", {"kind": "identities", "tolerances": 3}), ("earnings", {"kind": "anomalies", "threshold": float("nan")}), ("earnings", {"kind": "accruals", "method": "bogus"}), ("signals", {"kind": "surprise", "window": 1}),
+           ("signals", {"kind": "surprise", "basis": "weekly"}), ("events", {"kind": "event_study", "event_effect": 5.0}), ("events", {"kind": "graph", "kappa": -1}), ("valuation", {"kind": "economic_profit", "wacc": 3})]
+    for path, body in bad:
+        with pytest.raises(ApiError):
+            post(app, "/api/fundlab/" + path, **{**SIM, **body} if path in ("factors", "infra", "earnings", "signals", "valuation") and "n_firms" not in body else body)
+    assert not started
+    ok = post(app, "/api/fundlab/infra", kind="identities", **SIM)
+    assert ok == {"job": "stub"} and started
+
+
+def test_typed_records_with_staggered_filing_dates_are_estimated_from_their_own_size_and_become_a_job(app):
+    from src.fundamentals.lab.book import simulate_world
+    f = simulate_world(40, 8, 3, lag_jitter=90).frame
+    recs = [{"ticker": r.ticker, "period_end": str(r.period_end.date()), "metric": r.metric_code, "value": r.value, "available_at": str(r.available_at.date())} for r in f.itertuples()]
+    body = {"kind": "evaluate", "source": "user", "records": recs, "gamma": 0.01, "sigma": 0.05}
+    api = fundlab_api.FundLabApi(app)
+    api._validate("factors", body)
+    est = api._estimate("factors", body)
+    assert est > fundlab_api.SYNC_SECONDS                                                                    # many filing days: far more than the simulated-world formula would say
+    started = post(app, "/api/fundlab/factors", **body)
+    assert "job" in started
+    t0 = time.time()
+    v = wait(app, started["job"], timeout=300)
+    assert v["status"] == "done" and v["result"]["n_tested"] == 13
+    assert time.time() - t0 <= 2.0 * est + 1.0

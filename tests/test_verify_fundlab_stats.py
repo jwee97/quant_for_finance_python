@@ -29,8 +29,6 @@ def _hln_reference(la, lb):
     return dm, hln, 2 * stats.t.sf(abs(hln), n - 1)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor): the 'dm' field already equals the HLN-corrected statistic (variance with ddof=1 gives exactly the (n-1)/n factor) and 'dm_hln' multiplies by sqrt((n-1)/n) AGAIN: the reported p-value is "
-                                      "from a statistic shrunk by (n-1)/n relative to the published HLN test (conservative: 12.5% at n=8, 1.5% at n=68)")
 def test_hln_statistic_and_p_value_equal_the_published_formula():
     rng = np.random.default_rng(0)
     la, lb = rng.normal(size=30) ** 2 + 0.3, rng.normal(size=30) ** 2
@@ -39,14 +37,15 @@ def test_hln_statistic_and_p_value_equal_the_published_formula():
     assert r["dm_hln"] == pytest.approx(hln, rel=1e-9) and r["p_value"] == pytest.approx(p, rel=1e-9)
 
 
-def test_dm_field_equals_the_hln_value_so_the_double_correction_is_exactly_n_minus_1_over_n():
+def test_dm_field_is_the_raw_statistic_and_dm_hln_applies_the_correction_once():
+    """Replaces the earlier test that pinned the double correction (dm already equalled the HLN value): after the fix `dm` is the raw statistic and `dm_hln` the published corrected one."""
     rng = np.random.default_rng(1)
     for n in (8, 20, 68):
         la, lb = rng.normal(size=n) ** 2 + 0.3, rng.normal(size=n) ** 2
         r = S.diebold_mariano(la, lb)
-        dm, hln, _ = _hln_reference(la, lb)
-        assert r["dm"] == pytest.approx(hln, rel=1e-9)
-        assert r["dm_hln"] == pytest.approx(hln * math.sqrt((n - 1) / n), rel=1e-9)
+        dm, hln, p = _hln_reference(la, lb)
+        assert r["dm"] == pytest.approx(dm, rel=1e-9) and r["dm_hln"] == pytest.approx(hln, rel=1e-9) and r["dm_hln"] == pytest.approx(dm * math.sqrt((n - 1) / n), rel=1e-9)
+        assert r["p_value"] == pytest.approx(p, rel=1e-9) and r["df"] == n - 1
         assert r["mean_loss_difference"] == pytest.approx(np.mean(la - lb))
 
 
@@ -211,8 +210,6 @@ def test_the_other_factors_look_significant_only_through_collinearity_and_residu
     assert inc["share_kept"] < 0.4 and inc["ic_before"]["mean"] > 0.05                         # most of roa's IC is the planted factor's
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, honesty of the card): evaluate_family reports raw/Holm/BH p-values for factors whose panels are strongly collinear (mean |corr| about 0.6 in the planted world) "
-                                      "but emits no collinearity warning or correlation diagnostic; only a generic multiplicity note. The docs explain the effect, the result card does not")
 def test_the_family_evaluation_warns_when_the_factors_are_collinear(world):
     P = world["panels"]
     pl = F.planted_returns(P["gross_profitability"], 0.01, 0.05, 0.0, 1)
@@ -276,22 +273,28 @@ def test_the_long_bias_of_the_event_time_half_life_is_the_saturation_of_the_corr
         assert fit["half_life"] == pytest.approx(true, rel=1e-6)
 
 
-def test_the_simulated_half_life_estimator_reproduces_the_reported_long_bias_and_is_unbiased_at_low_signal_to_noise(world):
+def test_the_transformed_half_life_estimator_removes_the_long_bias_on_the_simulated_worlds(world):
+    """Replaces the earlier test that pinned the long bias (+34% at gamma/sigma = 1): the fit is now made to IC/sqrt(1-IC^2) (after the rank-to-correlation map), so it is close to the planted value at
+    high signal-to-noise and is flagged unreliable, instead of being wrong silently, when the later lags are not distinguishable from noise."""
     ev = world["events"]
     dates = pd.date_range("2011-01-31", "2022-12-31", freq="ME")
 
     def est(gamma, sigma, rho, seeds=3):
-        out = []
+        out, rel = [], []
         for s in range(seeds):
             R = F.planted_event_returns(ev, "gross_profitability", dates, gamma, rho, sigma, s)
-            out.append(F.announcement_decay(ev, "gross_profitability", R)["fit"]["half_life"])
-        return float(np.nanmean(out))
+            f = F.announcement_decay(ev, "gross_profitability", R)["fit"]
+            out.append(f["half_life"])
+            rel.append(f["reliable"])
+        return float(np.nanmean(out)), all(rel)
 
     true = math.log(2) / -math.log(0.7)
-    high = est(0.03, 0.03, 0.7)
-    assert high / true - 1 > 0.15                                                               # reported +34% at this setting
-    low = est(0.006, 0.03, 0.7, seeds=3)
-    assert abs(low / true - 1) < 0.35 and low < high                                            # the low-SNR estimate is far closer (and noisier)
+    high, rel_high = est(0.03, 0.03, 0.7)
+    assert abs(high / true - 1) < 0.10 and rel_high                                             # was +34% before the transform
+    mid, _ = est(0.006, 0.03, 0.7, seeds=3)
+    assert abs(mid / true - 1) < 0.30
+    _, rel_low = est(0.003, 0.05, 0.7, seeds=3)
+    assert not rel_low                                                                            # signal-to-noise 0.06: the estimate is not offered as reliable
 
 
 def test_the_event_time_estimator_is_a_different_estimator_from_the_flat_lagged_ic_of_a_step_panel(world):

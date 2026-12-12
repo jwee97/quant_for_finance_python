@@ -43,9 +43,12 @@ def test_benford_accepts_benford_data_rejects_uniform_digits_and_validates():
     assert abs(sum(r["expected"].values()) - 1) < 1e-12 and abs(r["expected"][1] - math.log10(2)) < 1e-12
     uniform = rng.uniform(1, 10, 5000) * 10 ** rng.integers(0, 5, 5000)
     assert E.benford(uniform, 1)["p_value"] < 1e-10
-    two = E.benford(good, 2)
-    assert two["nigrini_band"] in ("close conformity", "acceptable conformity") and "not re-verified" in two["nigrini_note"]
-    assert E.benford(uniform, 2)["nigrini_band"] == "nonconformity"
+    big = 10 ** rng.uniform(0, 6, 40000)
+    two = E.benford(big, 2)
+    assert two["nigrini_assessable"] and two["nigrini_band"] in ("close conformity", "acceptable conformity") and "not re-verified" in two["nigrini_note"]
+    mid = E.benford(good, 2)                                                                              # 5000 numbers: even a perfect sample has a MAD above the first edge: the band is not applied
+    assert not mid["nigrini_assessable"] and "not assessable" in mid["nigrini_band"] and mid["mad_excess_ratio"] < 1.5
+    assert E.benford(uniform, 2)["nigrini_band"].startswith("nonconformity")
     assert E.benford(good[:50], 2)["powered"] is False
     for bad in (3, True):
         with pytest.raises(E.EarningsError):
@@ -382,7 +385,8 @@ def test_the_event_time_decay_recovers_the_planted_half_life_and_a_lagged_ic_of_
     R = F.planted_event_returns(ev, "gross_profitability", dates, 0.03, rho, 0.03, 1)
     a = F.announcement_decay(ev, "gross_profitability", R)
     true_hl = math.log(2) / -math.log(rho)
-    assert a["fit"]["significant"] and abs(a["fit"]["half_life"] - true_hl) / true_hl < 0.5
+    assert a["fit"]["significant"] and a["fit"]["reliable"] and abs(a["fit"]["half_life"] - true_hl) / true_hl < 0.12 and a["fit"]["transformed"]
+    assert abs(a["fit_on_raw_ic"]["half_life"] - true_hl) > abs(a["fit"]["half_life"] - true_hl)           # the untransformed fit is further from the truth at this signal-to-noise
     ics = [a["curve"][k]["ic"] for k in ("1", "2", "3", "4")]
     assert all(x > y for x, y in zip(ics, ics[1:])) and ics[0] > 0.3
     null = F.planted_event_returns(ev, "gross_profitability", dates, 0.0, rho, 0.03, 2)
@@ -428,16 +432,26 @@ def test_handoff_to_alpha_lab_ml_portfolio_and_the_prospective_ledger(world, tmp
     pl = F.planted_returns(P, 0.01, 0.05, 0.0, 1)
     pa = F.portfolio_alpha(P, pl["returns"], horizon=1, window=36, min_obs=12)
     changed = pl["returns"].copy()
-    changed.iloc[60:] = changed.iloc[60:] * -3.0
+    changed.iloc[90:] = changed.iloc[90:] * -3.0
     pb = F.portfolio_alpha(P, changed, horizon=1, window=36, min_obs=12)
-    assert np.allclose(pa["alpha"].iloc[:58].fillna(0), pb["alpha"].iloc[:58].fillna(0), atol=1e-12)         # nothing at date t uses a return after t
+    early_a, early_b = pa["alpha"].iloc[:88], pb["alpha"].iloc[:88]
+    assert int(early_a.notna().sum().sum()) > 500                                                          # the comparison is not vacuous: the alpha has values before the rewritten returns
+    assert np.allclose(early_a.fillna(0), early_b.fillna(0), atol=1e-12) and not np.allclose(pa["alpha"].iloc[95:].fillna(0), pb["alpha"].iloc[95:].fillna(0))          # nothing at date t uses a return after t
     registry = mlreg.Registry(tmp_path / "ml")
     d = P.index[40]
     now = (d + pd.Timedelta(hours=20)).timestamp()
-    c = F.commit_to_ledger(registry, "fund_gp", "1", d, P.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now)
+    with pytest.raises(F.FactorError, match="simulated"):                                                  # a simulated signal is refused by the library itself
+        F.commit_to_ledger(registry, "fund_gp", "1", d, P.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now)
+    Q = P.copy()
+    Q.attrs = {}                                                                                            # stands in for a panel built from the platform's own statements
+    with pytest.raises(F.FactorError, match="source"):
+        F.commit_to_ledger(registry, "fund_gp", "1", d, Q.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now)
+    c = F.commit_to_ledger(registry, "fund_gp", "1", d, Q.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now, source="platform")
     assert c["classification"] == "prospective"
-    late = F.commit_to_ledger(registry, "fund_gp", "1", P.index[41], P.loc[P.index[41]], 1, model_created=P.index[41] - pd.Timedelta(days=5), now=(P.index[60] + pd.Timedelta(hours=20)).timestamp())
+    late = F.commit_to_ledger(registry, "fund_gp", "1", P.index[41], Q.loc[P.index[41]], 1, model_created=P.index[41] - pd.Timedelta(days=5), now=(P.index[60] + pd.Timedelta(hours=20)).timestamp(), source="platform")
     assert late["classification"] == "replay"
+    with pytest.raises(F.FactorError, match="relabel"):
+        F.commit_to_ledger(registry, "fund_gp", "1", d, P.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now, source="platform")        # a declaration cannot relabel a simulated signal
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ valuation
@@ -745,3 +759,106 @@ def test_customer_momentum_recovers_a_planted_lead_lag_and_uses_only_known_links
     assert abs(icn.mean() / icn.std() * math.sqrt(len(icn))) < 3
     with pytest.raises(G.GraphError):
         G.customer_momentum(kg, sc["returns"], lookback=0)
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------ fixes of the verification round
+def test_sue_is_aligned_by_date_and_uses_the_derived_fourth_quarter():
+    # a year is missing: the change over two years is not a one-year change, the year after the gap has no surprise, and the later ones are the same as without the gap
+    vals = {2010: 100, 2011: 110, 2012: 121, 2013: 133, 2015: 160, 2016: 176, 2017: 193, 2018: 212}
+    x = pd.Series({pd.Timestamp(f"{y}-12-31"): float(v) for y, v in vals.items()})
+    r = S.aligned_sue(x, window=8, min_obs=2)
+    assert r["change"].isna()[pd.Timestamp("2015-12-31")] and r["sue"].isna()[pd.Timestamp("2015-12-31")] and r["sue"].isna()[pd.Timestamp("2016-12-31")]
+    assert r["change"][pd.Timestamp("2016-12-31")] == 16 and r["sue"].abs().max() < 5
+    # a 52/53-week year end still matches the year-ago observation
+    y = pd.Series([100.0, 110.0, 121.0, 133.0], index=pd.to_datetime(["2019-09-28", "2020-09-26", "2021-09-25", "2022-09-24"]))
+    assert S.aligned_sue(y, window=4, min_obs=2)["change"].notna().sum() == 3
+    # cumulative figures: Q1, H1, nine months and year give standalone quarters including Q4, and the quarterly surprise compares like with like
+    recs = []
+    for yr in range(2014, 2021):
+        g = 1.05 ** (yr - 2014)
+        cum = {"Q1": 100 * g, "H1": 190 * g, "Q3YTD": 300 * g, "FY": 420 * g}
+        ends = {"Q1": "03-31", "H1": "06-30", "Q3YTD": "09-30", "FY": "12-31"}
+        for k, v in cum.items():
+            end = f"{yr}-{ends[k]}"
+            filed = f"{yr + 1}-02-20" if k == "FY" else f"{yr}-{int(ends[k][:2]) + 1:02d}-20"
+            for m, val in (("revenue", v), ("total_assets", 1000.0)):
+                recs.append(rec("C", end, m, val, filed, fiscal_period=k))
+    out = S.surprise_panel(StatementBook.from_records(recs), "2030-01-01", "revenue", "quarterly", window=8, min_obs=3)
+    assert set(out["period_end"].dt.month) == {3, 6, 9, 12} and out["surprise"].abs().max() < 6        # Q4 (120 g) is present and compared with last year's Q4, not with another quarter
+    q4 = S.quarterly_long(StatementBook.from_records(recs), "2030-01-01")
+    d = q4[(q4["metric_code"] == "revenue") & (q4["period_end"] == pd.Timestamp("2016-12-31"))]
+    assert d["fiscal_period"].iloc[0] == "Q4" and d["value"].iloc[0] == pytest.approx((420 - 300) * 1.05 ** 2) and d["available_at"].iloc[0] == pd.Timestamp("2017-02-21")
+
+
+def test_the_signal_to_noise_transform_recovers_an_analytic_half_life_exactly():
+    for gamma, sigma, rho in ((0.03, 0.03, 0.7), (0.05, 0.02, 0.85), (0.01, 0.03, 0.5)):
+        ks = np.array([1, 2, 3, 4, 6, 9])
+        g = gamma * rho ** (ks - 1)
+        r = g / np.sqrt(g ** 2 + sigma ** 2)                                                              # population Pearson correlation of a normal signal and return
+        rs = 6 / math.pi * np.arcsin(r / 2)                                                               # the Spearman correlation of a bivariate normal
+        curve = pd.DataFrame({"ic": rs, "se": 0.01, "t": rs / 0.01}, index=ks)
+        fit = F.fit_exponential_signal_to_noise(curve)
+        assert fit["half_life"] == pytest.approx(math.log(2) / -math.log(rho), rel=1e-5) and fit["reliable"]
+
+
+def test_the_family_evaluation_reports_collinearity(world):
+    P = world["panels"]
+    pl = F.planted_returns(P["gross_profitability"], 0.01, 0.05, 0.0, 1)
+    rep = F.evaluate_family(P, pl["forward"], pl["returns"])
+    assert rep["collinear"] and rep["mean_abs_correlation"] > 0.3 and rep["max_pair_correlation"] > 0.7 and "collinear" in rep["warning"] and rep["most_correlated_pair"][0] in rep["warning"]
+    few = F.evaluate_family({k: P[k] for k in ("gross_profitability", "capex_to_assets")}, pl["forward"], pl["returns"])
+    assert few["mean_abs_correlation"] < 0.45 and not few["collinear"] or few["mean_abs_correlation"] < rep["mean_abs_correlation"]
+
+
+def test_the_vectorised_book_confidence_equals_the_scalar_score_row_by_row():
+    from src.fundamentals.lab import identities as ID
+    sb = StatementBook.from_sec_fixtures()
+    v = ID.book_confidence(sb, "2040-01-01")
+    chk = ID.validate(sb, "2040-01-01")
+    st = {}
+    for c in chk["checks"]:
+        if c["status"] in ("pass", "fail"):
+            for m in ID.INPUTS[c["check"]]:
+                st.setdefault((c["ticker"], c["period_end"], m), []).append(c["status"])
+    f = sb.as_of("2040-01-01", ["FY"])
+    idx = v.set_index(["ticker", "period_end", "metric"])["score"]
+    for r in f.head(250).itertuples():
+        method = r.extraction_method if r.extraction_method in ID.METHOD_PRIOR else ("provider" if r.provider in ("sec_edgar", "openfilings") else "derived" if str(r.source_metric).startswith("derived:") else "unknown")
+        s = st.get((r.ticker, str(r.period_end.date()), r.metric_code), [])
+        ref = ID.confidence(method, None if pd.isna(r.confidence) else float(r.confidence), s.count("pass"), s.count("fail"), "none")["score"]
+        assert idx[(r.ticker, str(r.period_end.date()), r.metric_code)] == pytest.approx(ref, abs=1e-12)
+
+
+def test_an_ended_link_leaves_the_customer_momentum_signal_on_the_date_it_ended():
+    edges = [{"src": "S", "dst": "C", "relation": "supplies_to", "weight": 0.3, "valid_from": "2020-01-01", "known_from": "2020-01-10", "valid_to": "2020-03-01"}]
+    kg = G.KnowledgeGraph().add(edges)
+    idx = pd.date_range("2020-01-17", periods=16, freq="W-FRI")
+    rets = pd.DataFrame({"C": 0.01, "S": 0.0}, index=idx)
+    sig = G.customer_momentum(kg, rets)
+    assert sig["S"].notna()[idx < "2020-03-01"].all() and sig["S"].isna()[idx > "2020-03-01"].all()
+
+
+def test_multiples_with_a_missing_debt_or_cash_line_have_no_enterprise_value():
+    full = [rec("M", "2021-12-31", m, v, "2022-02-01") for m, v in (("operating_income", 100.0), ("depreciation_amortization", 20.0), ("net_income", 60.0), ("shareholders_equity", 400.0), ("revenue", 600.0), ("shares_outstanding", 50.0),
+                                                                    ("total_debt", 150.0), ("cash_and_equivalents", 50.0))]
+    m = V.multiples_from_book(StatementBook.from_records(full), "2022-06-01", {"M": 20.0}).iloc[0]
+    assert m["ev_ebitda"] == pytest.approx(1100 / 120) and m["ev_missing_reason"] is None
+    no_debt = [r for r in full if r["metric"] != "total_debt"]
+    m2 = V.multiples_from_book(StatementBook.from_records(no_debt), "2022-06-01", {"M": 20.0}).iloc[0]
+    assert math.isnan(m2["ev"]) and math.isnan(m2["ev_ebitda"]) and "total_debt" in m2["ev_missing_reason"] and m2["pe"] == pytest.approx(1000 / 60)
+
+
+def test_the_change_share_of_long_texts_is_computed_in_near_linear_time_and_small_texts_stay_exact():
+    import time
+    rng = np.random.default_rng(0)
+    vocab = [f"w{i}" for i in range(60)]
+    mk = lambda n: ". ".join(" ".join(rng.choice(vocab, 12)) for _ in range(n // 12)) + "."
+    a = mk(15000)
+    t0 = time.time()
+    same = T.compare(a, a)
+    local = T.compare(a, a.replace("w3 ", "w59 "))
+    assert time.time() - t0 < 5 and same["change_share"] == 0 and 0 < local["change_share"] < 0.1
+    t1 = time.time()
+    other = T.compare(a, mk(15000))
+    assert time.time() - t1 < 6 and other["approximate"] and 0.5 < other["change_share"] <= 1
+    assert T.change_share_text("The cat sat on the mat today. A dog ran in the park near here now.", "The cat sat on the mat today. A dog ran in the park near here now.")["approximate"] is False

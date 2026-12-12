@@ -122,11 +122,17 @@ FLOWS = ("revenue", "net_income", "operating_cash_flow", "cost_of_revenue")
 
 
 def _quarters_to_year(book, day, tickers, tol) -> list[dict]:
-    q = book.as_of(day, ["Q1", "Q2", "Q3", "Q4", "FY"], tickers, FLOWS)
+    qf = book.frame[book.frame["fiscal_period"].isin(["Q1", "Q2", "Q3", "Q4"]) & book.frame["metric_code"].isin(FLOWS)]
     out = []
+    if qf.empty:
+        return out                                                                                    # no standalone quarters held: nothing to close (and no per-company work)
+    with_q = set(zip(qf["ticker"], qf["metric_code"]))
+    q = book.as_of(day, ["Q1", "Q2", "Q3", "Q4", "FY"], tickers, FLOWS)
     if q.empty:
         return out
     for (tk, metric), g in q.groupby(["ticker", "metric_code"]):
+        if (tk, metric) not in with_q:
+            continue
         for fy_end in g[g["fiscal_period"] == "FY"]["period_end"].unique():
             fy = g[(g["fiscal_period"] == "FY") & (g["period_end"] == fy_end)]
             qs = g[(g["fiscal_period"].isin(["Q1", "Q2", "Q3", "Q4"])) & (g["period_end"] <= fy_end) & (g["period_end"] > fy_end - pd.Timedelta(days=380))]
@@ -205,33 +211,45 @@ def confidence(method: str = "unknown", scanner: float | None = None, identities
 
 
 def book_confidence(book: StatementBook, day, tickers=None, identity_checks: dict | None = None) -> pd.DataFrame:
-    """A confidence score for every annual figure public on ``day``: method from ``extraction_method`` (or provider), the book's own ``confidence`` column as the scanner value, the identities the
-    figure takes part in, and agreement between two providers where both hold the figure."""
+    """A confidence score for every annual figure public on ``day`` (vectorised; equal to :func:`confidence` row by row, checked in the tests): method from ``extraction_method`` (or provider), the book's own
+    ``confidence`` column as the scanner value, the identities the figure takes part in, and agreement between two providers where both hold the figure."""
     f = book.as_of(day, ["FY"], tickers)
     if f.empty:
         return pd.DataFrame()
     chk = identity_checks or validate(book, day, tickers)
-    status = {}
-    for c in chk["checks"]:
-        if c["status"] in ("pass", "fail"):
-            for m in INPUTS[c["check"]]:
-                status.setdefault((c["ticker"], c["period_end"], m), []).append(c["status"])
+    rows = [(c["ticker"], c["period_end"], m, c["status"]) for c in chk["checks"] if c["status"] in ("pass", "fail") for m in INPUTS[c["check"]]]
+    if rows:
+        st = pd.DataFrame(rows, columns=["ticker", "pe", "metric_code", "status"])
+        cnt = st.groupby(["ticker", "pe", "metric_code"])["status"].value_counts().unstack(fill_value=0)
+        for c in ("pass", "fail"):
+            if c not in cnt:
+                cnt[c] = 0
+    else:
+        cnt = pd.DataFrame(columns=["pass", "fail"])
+    pe = f["period_end"].dt.strftime("%Y-%m-%d")
+    key = pd.MultiIndex.from_arrays([f["ticker"], pe, f["metric_code"]])
+    passed = pd.Series(cnt["pass"].reindex(key).to_numpy() if len(cnt) else 0, index=f.index).fillna(0).astype(int)
+    failed = pd.Series(cnt["fail"].reindex(key).to_numpy() if len(cnt) else 0, index=f.index).fillna(0).astype(int)
     both = book.frame[(book.frame["available_at"] <= ts(day)) & (book.frame["fiscal_period"] == "FY")]
-    nprov = both.groupby(["ticker", "period_end", "metric_code"])["provider"].nunique()
-    spread = both.groupby(["ticker", "period_end", "metric_code"])["value"].agg(lambda s: (s.max() - s.min()) / max(abs(s).max(), 1e-12))
-    rows = []
-    for r in f.itertuples():
-        method = r.extraction_method if r.extraction_method in METHOD_PRIOR else ("provider" if r.provider in ("sec_edgar", "openfilings") else "derived" if str(r.source_metric).startswith("derived:") else "unknown")
-        key = (r.ticker, str(r.period_end.date()), r.metric_code)
-        st = status.get(key, [])
-        k = (r.ticker, r.period_end, r.metric_code)
-        second = "none"
-        if k in nprov.index and nprov[k] > 1:
-            second = "agree" if spread[k] <= 0.005 else "disagree"
-        c = confidence(method, None if pd.isna(r.confidence) else float(r.confidence), st.count("pass"), st.count("fail"), second)
-        rows.append({"ticker": r.ticker, "period_end": str(r.period_end.date()), "metric": r.metric_code, "value": float(r.value), "method": method, "score": c["score"], "second_source": second,
-                     "identities_passed": st.count("pass"), "identities_failed": st.count("fail"), "available_at": str(r.available_at.date())})
-    return pd.DataFrame(rows)
+    both = both.assign(_abs=both["value"].abs())
+    g = both.groupby(["ticker", "period_end", "metric_code"])
+    nprov = g["provider"].nunique()
+    agg = g.agg(vmax=("value", "max"), vmin=("value", "min"), amax=("_abs", "max"))
+    spread = (agg["vmax"] - agg["vmin"]) / agg["amax"].clip(lower=1e-12)
+    k2 = pd.MultiIndex.from_arrays([f["ticker"], f["period_end"], f["metric_code"]])
+    np_ = pd.Series(nprov.reindex(k2).to_numpy(), index=f.index)
+    sp = pd.Series(spread.reindex(k2).to_numpy(), index=f.index)
+    second = pd.Series("none", index=f.index).mask(np_ > 1, np.where(sp <= 0.005, "agree", "disagree"))
+    method = pd.Series("unknown", index=f.index)
+    method = method.mask(f["source_metric"].astype(str).str.startswith("derived:"), "derived").mask(f["provider"].isin(["sec_edgar", "openfilings"]), "provider").mask(f["extraction_method"].isin(list(METHOD_PRIOR)), f["extraction_method"])
+    w = WEIGHTS
+    z = method.map({k: _logit(v) for k, v in METHOD_PRIOR.items()}).astype(float)
+    sc = f["confidence"].astype(float)
+    z = z + (w["scanner"] * np.log(np.clip(sc, 1e-6, 1 - 1e-6) / (1 - np.clip(sc, 1e-6, 1 - 1e-6)))).fillna(0.0)
+    z = z + w["identity_pass"] * passed.clip(upper=w["max_identities"]) + w["identity_fail"] * failed.clip(upper=w["max_identities"]) + second.map({"agree": w["agree"], "disagree": w["disagree"], "none": 0.0})
+    score = 1.0 / (1.0 + np.exp(-z))
+    return pd.DataFrame({"ticker": f["ticker"].to_numpy(), "period_end": pe.to_numpy(), "metric": f["metric_code"].to_numpy(), "value": f["value"].astype(float).to_numpy(), "method": method.to_numpy(), "score": score.to_numpy(),
+                         "second_source": second.to_numpy(), "identities_passed": passed.to_numpy(), "identities_failed": failed.to_numpy(), "available_at": f["available_at"].dt.strftime("%Y-%m-%d").to_numpy()})
 
 
 def calibration_report(scores, correct, bins: int = 10) -> dict:

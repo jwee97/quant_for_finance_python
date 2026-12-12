@@ -49,6 +49,83 @@ def seasonal_sue(x: pd.Series, season: int = 4, window: int = 8, min_obs: int = 
     return pd.DataFrame({"value": x, "change": d, "expected_change": exp, "surprise": sur, "sd": sd, "sue": sur / sd.where(sd > 0)})
 
 
+def aligned_sue(x: pd.Series, window: int = 8, min_obs: int = 4, months: int = 12, tol_days: int = 35) -> pd.DataFrame:
+    """The SUE of a series indexed by PERIOD END, with the year-ago observation looked up by DATE (the observation ``months`` earlier within ``tol_days``: a 52/53-week year still matches) and not by
+    position. A period whose year-ago observation was not filed has NO change and NO surprise (NaN), and it does not enter the expectation of later periods: a two-year change is never read as a
+    one-year change. The period right after a gap has no surprise either (its trend estimate is two periods stale: the previous period's change must exist). The expectation at ``t`` uses only changes of periods before ``t``."""
+    _int("window", window, 2, 40)
+    _int("min_obs", min_obs, 2, window)
+    x = x.sort_index()
+    idx = pd.DatetimeIndex(x.index)
+    prior = np.full(len(x), np.nan)
+    ends = idx.values
+    for k, t in enumerate(idx):
+        target = (t - pd.DateOffset(months=months)).to_datetime64()
+        j = int(np.argmin(np.abs(ends - target))) if len(ends) else 0
+        if abs((ends[j] - target) / np.timedelta64(1, "D")) <= tol_days and ends[j] < t.to_datetime64():
+            prior[k] = x.iloc[j]
+    d = x - pd.Series(prior, index=x.index)
+    past = d.shift(1)
+    exp = past.rolling(window, min_periods=min_obs).mean()
+    sd = past.rolling(window, min_periods=min_obs).std(ddof=1)
+    gap = pd.Series(idx, index=x.index).diff() / pd.Timedelta(days=1)
+    recent = past.notna() & (gap <= months * 30.5 + tol_days)                        # the previous period must itself have a change: after a missing year the trend is stale, so no surprise is claimed
+    exp, sd = exp.where(recent), sd.where(recent)
+    sur = d - exp
+    return pd.DataFrame({"value": x, "change": d, "expected_change": exp, "surprise": sur, "sd": sd, "sue": sur / sd.where(sd > 0)})
+
+
+def quarterly_long(book: StatementBook, day, tickers=None) -> pd.DataFrame:
+    """Standalone-quarter rows public on ``day``: the stored Q1-Q4 rows plus (where a quarter is NOT stored) the quarter derived from cumulative figures (Q1, H1, Q3YTD, FY: flows differenced with
+    :func:`quarters.decumulate`, public from the latest input's date; balance-sheet items copied from the cumulative period that ends on the same day)."""
+    from ..quarters import decumulate
+    from . import fiscal
+    f = book.as_of(day, ["Q1", "Q2", "Q3", "Q4", "H1", "Q3YTD", "FY"], tickers)
+    if f.empty:
+        return f
+    stored = f[f["fiscal_period"].isin(["Q1", "Q2", "Q3", "Q4"])]
+    extra = []
+    have = {(r.ticker, r.metric_code, r.period_end) for r in stored.itertuples()}
+    from .. import canonical
+    for tk, g in f.groupby("ticker"):
+        fy = g[g["fiscal_period"] == "FY"]
+        if fy.empty:
+            continue
+        ye = fiscal.year_end_month_of(fy["period_end"])
+        from ..importer import periods as ip
+        for metric, h in g.groupby("metric_code"):
+            kind = canonical.METRICS[metric].kind if metric in canonical.METRICS else "flow"
+            cum = {}
+            for r in h.itertuples():
+                key = {"Q1": "Q1", "H1": "H1", "Q3YTD": "Q3YTD", "FY": "FY"}.get(r.fiscal_period)
+                if key is None:
+                    continue
+                yr = ip.fiscal_year_of(r.period_end.date(), ye)
+                cum.setdefault(yr, {})[key] = {"value": float(r.value), "period_end": str(r.period_end.date()), "filing_date": str(r.available_at.date()), "vintage": int(r.vintage)}
+            for yr, c in cum.items():
+                if kind in ("flow", "per_share"):
+                    if "FY" in c and "Q3YTD" in c and "H1" not in c and "Q1" not in c:
+                        pass
+                    dq = decumulate(c)
+                    for name, q in dq.items():
+                        if name not in ("Q1", "Q2", "Q3", "Q4") or not q.get("available_from"):
+                            continue
+                        pe = pd.Timestamp(q["period_end"])
+                        if (tk, metric, pe) in have:
+                            continue
+                        extra.append({"ticker": tk, "metric_code": metric, "period_end": pe, "fiscal_period": name, "value": q["value"], "available_at": pd.Timestamp(q["available_from"]), "vintage": 0})
+                else:
+                    for key, name in (("Q1", "Q1"), ("H1", "Q2"), ("Q3YTD", "Q3"), ("FY", "Q4")):
+                        if key in c:
+                            pe = pd.Timestamp(c[key]["period_end"])
+                            if (tk, metric, pe) not in have:
+                                extra.append({"ticker": tk, "metric_code": metric, "period_end": pe, "fiscal_period": name, "value": c[key]["value"], "available_at": pd.Timestamp(c[key]["filing_date"]), "vintage": 0})
+    out = stored[["ticker", "metric_code", "period_end", "fiscal_period", "value", "available_at", "vintage"]]
+    if extra:
+        out = pd.concat([out, pd.DataFrame(extra)], ignore_index=True)
+    return out.drop_duplicates(["ticker", "metric_code", "period_end"], keep="first").reset_index(drop=True)
+
+
 SURPRISE_METRICS = {
     "revenue": ("revenue", lambda w: w["revenue"]),
     "gross_margin": ("margin", lambda w: (w["revenue"] - w["cost_of_revenue"]) / w["revenue"]),
@@ -65,8 +142,10 @@ def surprise_panel(book: StatementBook, day, metric: str, basis: str = "annual",
         raise SurpriseError(f"metric must be one of {sorted(SURPRISE_METRICS)}")
     if basis not in ("annual", "quarterly"):
         raise SurpriseError("basis must be annual or quarterly")
-    fps = ["FY"] if basis == "annual" else ["Q1", "Q2", "Q3", "Q4"]
-    f = book.as_of(day, fps, tickers)
+    if basis == "annual":
+        f = book.as_of(day, ["FY"], tickers)
+    else:
+        f = quarterly_long(book, day, tickers)
     if f.empty:
         raise SurpriseError("no statements of that basis are public on that day")
     w = f.pivot_table(index=["ticker", "period_end"], columns="metric_code", values="value", aggfunc="last")
@@ -76,16 +155,17 @@ def surprise_panel(book: StatementBook, day, metric: str, basis: str = "annual",
         series = SURPRISE_METRICS[metric][1](w)
     except KeyError as e:
         raise SurpriseError(f"the statements lack {e.args[0]!r}") from None
-    for tk, s in series.replace([np.inf, -np.inf], np.nan).groupby(level=0):
-        s = s.droplevel(0).dropna().sort_index()
-        if len(s) < min_obs + 2:
+    for tk, s_ in series.replace([np.inf, -np.inf], np.nan).groupby(level=0):
+        s_ = s_.droplevel(0).dropna().sort_index()
+        if len(s_) < min_obs + 2:
             continue
-        r = seasonal_sue(s, 1 if basis == "annual" else 4, window, min_obs)
+        r = aligned_sue(s_, window, min_obs)
         r["ticker"] = tk
         r["available_at"] = av.loc[tk].reindex(r.index)
         out.append(r.reset_index().rename(columns={"index": "period_end"}))
+    cols = ["period_end", "value", "change", "expected_change", "surprise", "sd", "sue", "ticker", "available_at"]
     if not out:
-        return pd.DataFrame()
+        return pd.DataFrame(columns=cols)
     return pd.concat(out, ignore_index=True).dropna(subset=["sue"]).reset_index(drop=True)
 
 
@@ -204,17 +284,20 @@ def revisions(estimates: list[dict], day, lookback_days: int = 90, scale: dict |
 
 # ------------------------------------------------------------------------------------------------------------------------------------ nowcast
 def diebold_mariano(loss_a: np.ndarray, loss_b: np.ndarray) -> dict:
-    """One-step DM test of equal expected loss with the Harvey-Leybourne-Newbold correction (t with n-1 degrees of freedom). Positive statistic: A's loss is larger (B is better)."""
+    """One-step (h = 1) Diebold-Mariano test of equal expected loss. ``dm`` is the raw statistic ``mean(d) / sqrt(gamma_0 / n)`` with ``gamma_0`` the variance of the loss differential ``d`` with divisor n;
+    ``dm_hln`` is the Harvey-Leybourne-Newbold small-sample correction applied ONCE, ``dm * sqrt((n + 1 - 2h + h(h-1)/n) / n)`` at h = 1, i.e. ``dm * sqrt((n - 1) / n)``, and ``p_value`` is from
+    ``dm_hln`` against a Student t with n - 1 degrees of freedom (as R's forecast::dm.test does). Positive: A's loss is larger (B is better)."""
     d = np.asarray(loss_a, float) - np.asarray(loss_b, float)
     n = len(d)
     if n < 8:
         raise SurpriseError("at least 8 forecast errors are needed")
-    var = d.var(ddof=1) / n
-    if var <= 0:
+    g0 = float(np.mean((d - d.mean()) ** 2))
+    if g0 <= 0:
         raise SurpriseError("the loss differential has no variance")
-    dm = d.mean() / math.sqrt(var)
+    dm = float(d.mean() / math.sqrt(g0 / n))
     hln = dm * math.sqrt((n - 1) / n)
-    return {"dm": float(dm), "dm_hln": float(hln), "p_value": float(2 * stats.t.sf(abs(hln), n - 1)), "n": n, "mean_loss_difference": float(d.mean())}
+    return {"dm": dm, "dm_hln": float(hln), "p_value": float(2 * stats.t.sf(abs(hln), n - 1)), "n": n, "mean_loss_difference": float(d.mean()), "df": n - 1,
+            "formula": "dm_hln = dm * sqrt((n + 1 - 2h + h(h-1)/n)/n) at h = 1; p from Student t with n-1 df"}
 
 
 def nowcast_backtest(y: pd.Series, indicator: pd.Series, min_train: int = 12, season: int = 4) -> dict:

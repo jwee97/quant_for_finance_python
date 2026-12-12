@@ -215,8 +215,6 @@ def test_the_documented_text_cap_is_applied_before_the_quadratic_word_diff(app, 
     assert not called and FA.CAPS["text_words"] == 15000
 
 
-test_the_documented_text_cap_is_applied_before_the_quadratic_word_diff = pytest.mark.xfail(strict=True, reason="DEFECT: the 15000-word cap listed in CAPS is not enforced by the text_change route; the word diff is quadratic "
-                                                                                                         "and runs synchronously (8000 words ~25 s, 20000 words ~111 s measured)")(test_the_documented_text_cap_is_applied_before_the_quadratic_word_diff)
 
 
 def test_mdna_with_a_previous_report_hits_the_same_quadratic_word_diff_as_text_change():
@@ -259,8 +257,6 @@ def test_a_long_request_with_an_invalid_secondary_setting_is_refused_at_submissi
     assert not started
 
 
-test_a_long_request_with_an_invalid_secondary_setting_is_refused_at_submission_not_after_a_job_starts = pytest.mark.xfail(strict=True, reason="DEFECT (minor): _est_factors validates only kind, n_firms, n_years and factors; every other setting "
-                                                                                                                              "(gamma, sigma, horizons, rho ...) is validated inside the job, so a request that is long enough to be a job is accepted and fails later")(test_a_long_request_with_an_invalid_secondary_setting_is_refused_at_submission_not_after_a_job_starts)
 
 
 def test_the_cost_estimate_of_the_factor_route_is_within_a_factor_of_two_of_the_measured_time_on_simulated_worlds(app):
@@ -274,8 +270,6 @@ def test_the_cost_estimate_of_the_factor_route_is_within_a_factor_of_two_of_the_
         assert actual <= 2.0 * max(est, 0.5), (n, y, est, actual)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: only the factors route has a cost estimate and a job path. infra/identities at the documented caps (120 firms x 15 years) answers synchronously in about 19 s (confidence: about 26 s; text_change "
-                                      "6000 words: about 16 s) against the 6 s synchronous budget the module promises; none of these routes can become a job")
 def test_infra_identities_at_the_documented_caps_is_a_job_or_answers_within_the_synchronous_budget(app, monkeypatch):
     monkeypatch.setattr(app, "submit_task", lambda title, fn: {"job": "stub"})
     t = time.time()
@@ -289,8 +283,6 @@ def test_identities_and_beneish_at_moderate_size_answer_quickly(app):
     assert time.time() - t < 3 * FA.SYNC_SECONDS
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: for any source other than 'simulated' _est_factors assumes a 40 x 10 book (about 0.7 s) whatever was sent; factor_events recomputes the pairs for every distinct filing day, so typed records with "
-                                      "staggered filing dates cost far more (measured: 16320 records, 353 filing days: 23.6 s synchronous against an estimate of 0.7 s)")
 def test_the_factor_cost_estimate_holds_for_typed_records_with_staggered_filing_dates(app):
     from src.fundamentals.lab.book import simulate_world
     f = simulate_world(30, 8, 3, lag_jitter=90).frame
