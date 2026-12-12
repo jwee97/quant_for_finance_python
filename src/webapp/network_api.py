@@ -38,6 +38,9 @@ from ..network import similarity as simi
 from ..network import topology as tp
 from . import network_cost as nc
 from .api import ApiError
+from .typed import choice as _choice
+from .typed import boolean_text as _bool
+from .typed import only as _only
 from .payload import clean
 
 MAX_ROWS, MAX_ASSETS, MAX_COINT_ASSETS = 4000, 30, 20
@@ -65,14 +68,6 @@ BLOCKED = {"supply_chain": simi.SUPPLY_CHAIN_REQUIREMENT,
            "fundamental_data": "The platform bundles no fundamentals. Fundamental similarity runs on a metrics table you supply, on a point-in-time export you have built (fundamentals/pitstore), or on simulated clusters."}
 
 
-def _only(body, allowed: set, path: str) -> None:
-    if not isinstance(body, dict):
-        raise ApiError(f"{path} takes a JSON object")
-    extra = set(body) - allowed
-    if extra:
-        raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
-
-
 def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False):
     """A number in ``[lo, hi]``. An explicit JSON null is refused unless the setting is optional (``default`` None); booleans and strings are not numbers; an integer setting must be a whole number."""
     raw = body.get(key, default)
@@ -88,22 +83,6 @@ def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = Fa
     if integer and v != int(v):
         raise ApiError(f"{key} must be a whole number")
     return int(v) if integer else v
-
-
-def _bool(body: dict, key: str, default: bool = False) -> bool:
-    v = body.get(key, default)
-    if isinstance(v, bool):
-        return v
-    if isinstance(v, str) and v.lower() in ("true", "false"):
-        return v.lower() == "true"
-    raise ApiError(f"{key} must be true or false")
-
-
-def _choice(body: dict, key: str, options, default):
-    v = body.get(key, default)
-    if not isinstance(v, str) or v not in options:
-        raise ApiError(f"{key} must be one of {list(options)}")
-    return v
 
 
 SOURCE_KEYS = {"source", "tickers", "rows", "returns", "columns", "n_obs", "n_assets", "n_factors", "density", "strength", "kappa", "scenario", "tails", "nu", "seed", "factor_set", "factor_tickers"}

@@ -41,6 +41,8 @@ from ..fundamentals.lab import textlab as TX
 from ..fundamentals.lab import valuation as VA
 from ..fundamentals.lab.book import BookError, StatementBook, simulate_world
 from .api import ApiError
+from .typed import only as _only
+from .typed import boolean as _bool, choice as _choice, num as _num
 from .payload import clean
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 240.0
@@ -117,45 +119,6 @@ LIMITATIONS = [
     "No live request was made to any regulator: connectors are tested against stand-ins of the documented response shape. Singapore and China are links-and-files only.",
     "The event-time half-life estimator measured 27% to 54% too long on planted decays (cause not isolated), and horizons of 12 months or more are contaminated by the next annual filing.",
 ]
-
-
-def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False, nullable: bool = False):
-    """A strictly typed JSON number in ``[lo, hi]``: booleans and strings are not numbers; an explicit null is refused unless the setting is nullable."""
-    raw = body.get(key, default)
-    if raw is None:
-        if nullable:
-            return None
-        raise ApiError(f"{key} must be a number, not null")
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ApiError(f"{key} must be a number")
-    v = float(raw)
-    if not math.isfinite(v) or not lo <= v <= hi:
-        raise ApiError(f"{key} must be between {lo:g} and {hi:g}")
-    if integer and v != int(v):
-        raise ApiError(f"{key} must be a whole number")
-    return int(v) if integer else v
-
-
-def _bool(body: dict, key: str, default: bool = False) -> bool:
-    v = body.get(key, default)
-    if isinstance(v, bool):
-        return v
-    raise ApiError(f"{key} must be true or false")
-
-
-def _choice(body: dict, key: str, options, default):
-    v = body.get(key, default)
-    if isinstance(v, bool) or not isinstance(v, str) or v not in options:
-        raise ApiError(f"{key} must be one of {list(options)}")
-    return v
-
-
-def _only(body, allowed: set, path: str) -> None:
-    if not isinstance(body, dict):
-        raise ApiError(f"{path} takes a JSON object")
-    extra = set(body) - allowed
-    if extra:
-        raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 
 
 def _date(body: dict, key: str, default=None):

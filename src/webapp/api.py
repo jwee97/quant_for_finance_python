@@ -41,6 +41,7 @@ from ..ml.deep import context as train_context
 from ..ml.deep.context import TrainingHalted
 from ..ml.live import Telemetry
 from ..store.appdb import AppDb, TrainingLog
+from ..utils import cancellation
 from .jobs import ACTIVE, BEAT, JobLog
 
 RETRYABLE = ("error", "cancelled", "interrupted")
@@ -150,7 +151,7 @@ def parameters(registry_kind: str, name: str, factory) -> list[dict]:
     return out
 
 
-class JobCancelled(BaseException):
+class JobCancelled(cancellation.Cancelled):
     """Raised from a job's ``progress`` call once somebody asked it to stop: a ``BaseException`` so that a ``work`` function that catches ``Exception`` for its own reasons cannot swallow it."""
 
 
@@ -167,6 +168,9 @@ class Job:
         self._saved_at = 0.0
         self.cancel_event = threading.Event()                         # set by ``App.cancel_job``; honoured at the job's next progress message
         self.future = None                                            # the pool's handle: a job that has not started can be taken back
+        self.fraction: float | None = None                            # how much of the work is done (0..1) when the work says so: ``progress(text, fraction)`` or ``cancellation.checkpoint(fraction)``; never goes backwards
+        self.started_at: float | None = None                          # when the work began to run (not when it was queued): the base of the estimate
+        self.progress_at: float | None = None                         # when the work last said anything
         self.session = None                                           # the research session this run belongs to, when the request named one
         self.request = None                                           # {"path", "body"} of the request that started it, so that a failed run can be started again
         self.retry_of = None
@@ -176,6 +180,31 @@ class Job:
 
     def _say(self, text: str) -> None:
         self.message = text
+        self.progress_at = time.time()
+
+    def advance(self, fraction: float | None, text: str | None = None) -> None:
+        """Record progress from the work: a fraction in [0, 1] (ignored when it is not a finite number; kept monotone so that a bar never moves back) and/or a message."""
+        now = time.time()
+        self.progress_at = now
+        if fraction is not None and not isinstance(fraction, bool):
+            try:
+                f = float(fraction)
+            except (TypeError, ValueError):
+                f = float("nan")
+            if f == f and abs(f) != float("inf"):
+                self.fraction = max(self.fraction or 0.0, min(max(f, 0.0), 1.0))
+        if text is not None:
+            self.message = str(text)
+
+    def progress_view(self) -> dict | None:
+        """``{"fraction", "eta_seconds", "idle_seconds"}`` of a running job that has reported a fraction; the estimate is the linear extrapolation of the time since the work started, so it is only an
+        estimate (it is withheld below 2% done, where it would be noise) and is never given for a job that is not running."""
+        if self.fraction is None or self.status != "running":
+            return None
+        now = time.time()
+        run_for = now - (self.started_at or self.created)
+        eta = run_for * (1.0 - self.fraction) / self.fraction if self.fraction >= 0.02 and run_for > 0 else None
+        return {"fraction": round(self.fraction, 4), "eta_seconds": None if eta is None else round(eta, 1), "idle_seconds": round(now - (self.progress_at or self.started_at or self.created), 1)}
 
     def _check(self) -> None:
         if self.cancel_event.is_set():
@@ -206,14 +235,17 @@ class Job:
     def record(self, disk: bool = False) -> dict:
         """The small summary kept on disk and listed by ``/api/jobs`` (never the result). ``disk`` adds the request that started the run (the list does not show it)."""
         out = {"id": self.id, "label": self.label, "kind": self.kind, "status": self.status, "message": self._message, "error": self.error, "created": self.created, "finished": self.finished, "ref": self.ref,
-               "session": self.session, "retry_of": self.retry_of, "training_run": self.training_run or (self.run["id"] if self.run and os.path.isdir(self.run["dir"]) else None), "cancelling": self.cancel_event.is_set() and self.status in ACTIVE}
+               "fraction": self.fraction, "session": self.session, "retry_of": self.retry_of, "training_run": self.training_run or (self.run["id"] if self.run and os.path.isdir(self.run["dir"]) else None), "cancelling": self.cancel_event.is_set() and self.status in ACTIVE}
         if disk and self.request is not None:
             out["request"] = self.request
         return out
 
     def view(self) -> dict:
         out = {"id": self.id, "label": self.label, "kind": self.kind, "status": self.status, "message": self._message, "error": self.error, "result": self.result,
-               "elapsed": round((self.finished or time.time()) - self.created, 1)}
+               "elapsed": round((self.finished or time.time()) - self.created, 1), "fraction": 1.0 if self.status == "done" else self.fraction}
+        progress = self.progress_view()
+        if progress is not None:
+            out["progress"] = progress
         live_view = self.telemetry.snapshot()
         if live_view is not None:
             out["live"] = live_view
@@ -553,11 +585,17 @@ class App:
 
     @staticmethod
     def _run_task(job: Job, work) -> None:
-        def progress(text: str) -> None:
+        def progress(text: str, fraction: float | None = None) -> None:
             if job.cancel_event.is_set():
                 raise JobCancelled()
             resources.watchdog()
-            job.message = str(text)
+            job.advance(fraction, str(text))
+
+        def checkpoint(fraction: float | None, note: str | None) -> None:                    # library code: ``src.utils.cancellation.checkpoint``
+            if job.cancel_event.is_set():
+                raise JobCancelled()
+            resources.watchdog()
+            job.advance(fraction, note)
 
         try:
             if job.cancel_event.is_set():
@@ -566,9 +604,10 @@ class App:
                 job.save(final=True)
                 return
             job.status, job.message = "running", "starting"
+            job.started_at = job.progress_at = time.time()
             job.save()
             run = job.run or {}
-            with live.use(job.telemetry), (train_context.use(run["dir"], run["resume"], run["warm"], run["grad_level"], run["request"]) if run else contextlib.nullcontext()):
+            with live.use(job.telemetry), cancellation.use(checkpoint), (train_context.use(run["dir"], run["resume"], run["warm"], run["grad_level"], run["request"]) if run else contextlib.nullcontext()):
                 job.result = clean(work(progress))
             job.status, job.message = "done", "finished"
             if run:
@@ -685,7 +724,7 @@ class App:
         requests = {r["id"]: bool(r.get("request")) for r in self.joblog.records()}
         for record in self.joblog.records():
             if record["id"] not in live:
-                rows.append({k: record.get(k) for k in ("id", "label", "kind", "status", "message", "error", "created", "finished", "ref", "session", "retry_of")}
+                rows.append({k: record.get(k) for k in ("id", "label", "kind", "status", "message", "error", "created", "finished", "ref", "fraction", "session", "retry_of")}
                             | {"elapsed": round(float(record.get("finished") or record.get("updated") or time.time()) - float(record.get("created") or 0.0), 1)})
         for r in rows:
             r["cancellable"] = r["status"] in ACTIVE and r["id"] in self.jobs                           # only a run that is going in this app can be told to stop

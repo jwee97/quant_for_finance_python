@@ -1,0 +1,1269 @@
+{
+ "python": "3.11.18",
+ "platform": "linux",
+ "measured": true,
+ "echarts": "ECharts (vendored in src/webapp/static/vendor, Apache-2.0) is the charting library of every workspace; it is a browser asset, not a Python dependency",
+ "rows": [
+  {
+   "group": "specification",
+   "name": "NumPy",
+   "distribution": "numpy",
+   "import": "numpy",
+   "installed": true,
+   "version": "2.4.6",
+   "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+   "installed_mb": 57.4,
+   "import_seconds": 0.13,
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 623,
+     "deferred_or_guarded": 4,
+     "examples": [
+      "src/algo/algos.py",
+      "src/algo/basket.py",
+      "src/algo/blackbox.py",
+      "src/algo/factory.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 16,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "scripts/allocator_robustness_study.py",
+      "scripts/benchmark_training.py",
+      "scripts/calibrate_network_costs.py",
+      "scripts/causal_forest_coverage.py"
+     ]
+    },
+    "tests": {
+     "module_level": 569,
+     "deferred_or_guarded": 5,
+     "examples": [
+      "tests/conftest.py",
+      "tests/fake_finzdata.py",
+      "tests/fake_massive.py",
+      "tests/forecast_worlds.py"
+     ]
+    }
+   },
+   "assessment": {
+    "adds": "the array core of every numerical module",
+    "cost": "none: already the foundation",
+    "decision": "keep (required)"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "SciPy",
+   "distribution": "scipy",
+   "import": "scipy",
+   "installed": true,
+   "version": "1.17.1",
+   "licence": "BSD License",
+   "installed_mb": 114.3,
+   "import_seconds": 0.15,
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 166,
+     "deferred_or_guarded": 16,
+     "examples": [
+      "src/algo/basket.py",
+      "src/algo/optimize.py",
+      "src/alphalab/combine.py",
+      "src/alphalab/discover.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 3,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "scripts/run_distributional_studies.py",
+      "scripts/run_portfolio_studies.py",
+      "scripts/run_systemic_studies.py",
+      "scripts/run_alpha_ml_studies.py"
+     ]
+    },
+    "tests": {
+     "module_level": 134,
+     "deferred_or_guarded": 13,
+     "examples": [
+      "tests/test_algo.py",
+      "tests/test_alpha_ml_economics.py",
+      "tests/test_alpha_ml_signal_eval.py",
+      "tests/test_cov_advanced.py"
+     ]
+    }
+   },
+   "assessment": {
+    "adds": "linear algebra, optimisation, special functions, distributions, sparse matrices",
+    "cost": "none: already required",
+    "decision": "keep (required)"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Polars",
+   "distribution": "polars",
+   "import": "polars",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "multi-threaded columnar frames; lazy query plans; lower memory than pandas for wide joins",
+    "cost": "a second DataFrame API next to pandas (pandas 3 is used in every module and every test); conversions at each boundary; no measured bottleneck in this code base that a frame library would remove",
+    "decision": "do not add: no measured need (see reports/benchmarks.json: the expensive methods are numerical loops, not frame operations)"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Arrow",
+   "distribution": "pyarrow",
+   "import": "pyarrow",
+   "installed": true,
+   "version": "26.0.1",
+   "licence": "Apache-2.0",
+   "installed_mb": 171.3,
+   "import_seconds": 0.18,
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 2,
+     "examples": [
+      "src/fundamentals/pitstore.py",
+      "src/marketdata/loaders.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "columnar interchange and the Parquet engine",
+    "cost": "none: already required (pyarrow>=14) for Parquet in the market-data layer",
+    "decision": "keep (required)"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "DuckDB",
+   "distribution": "duckdb",
+   "import": "duckdb",
+   "installed": true,
+   "version": "2.0.1",
+   "licence": "MIT License",
+   "installed_mb": 70.0,
+   "import_seconds": 0.14,
+   "declared_in": [
+    "pyproject extra 'fundamentals-extras'",
+    "requirements-fundamentals-extras.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "src/fundamentals/pitstore.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "SQL over Parquet/CSV without loading a file whole",
+    "cost": "an embedded database engine; a second query language over the same files",
+    "decision": "keep as the optional fundamentals extra it is; do not promote to a base requirement"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Parquet",
+   "distribution": "pyarrow",
+   "import": "pyarrow.parquet",
+   "installed": true,
+   "version": "26.0.1",
+   "licence": "Apache-2.0",
+   "installed_mb": 171.3,
+   "import_seconds": 0.15,
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 2,
+     "examples": [
+      "src/fundamentals/pitstore.py",
+      "src/marketdata/loaders.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "typed columnar files with metadata (used by the market-data store)",
+    "cost": "none beyond Arrow",
+    "decision": "keep (required, through pyarrow)"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Numba",
+   "distribution": "numba",
+   "import": "numba",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "JIT compilation of hot scalar loops (Hawkes likelihood, tree recursions, path simulation loops)",
+    "cost": "a heavy dependency pinned to NumPy versions; compile latency on first call; two code paths (JIT and pure) to keep bit-identical; tracebacks harder to read",
+    "decision": "do not add: the benchmark shows which loops are slow; vectorised NumPy was used where bit-identical (see benchmarks); revisit if a loop stays above 1 s after vectorisation"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "JAX",
+   "distribution": "jax",
+   "import": "jax",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "automatic differentiation and XLA compilation (differentiable hedging, variational inference)",
+    "cost": "a second tensor framework beside PyTorch (already required); large wheels; accelerator configuration",
+    "decision": "do not add: PyTorch already provides autograd for every differentiable model here"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "PyTorch",
+   "distribution": "torch",
+   "import": "torch",
+   "installed": true,
+   "version": "2.15.0+cpu",
+   "licence": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
+   "installed_mb": 752.5,
+   "import_seconds": 1.58,
+   "declared_in": [
+    "pyproject extra 'deep'",
+    "pyproject extra 'ml-extras'",
+    "pyproject extra 'ml-rl'",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 11,
+     "deferred_or_guarded": 15,
+     "examples": [
+      "src/derivatives/deep_hedging.py",
+      "src/ml/deep/checkpoint.py",
+      "src/ml/deep/gradients.py",
+      "src/ml/deep/losses.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 1,
+     "deferred_or_guarded": 2,
+     "examples": [
+      "scripts/benchmark_training.py",
+      "scripts/benchmark_gradient_monitoring.py",
+      "scripts/verify_windows_recovery.py"
+     ]
+    },
+    "tests": {
+     "module_level": 5,
+     "deferred_or_guarded": 9,
+     "examples": [
+      "tests/sb3_compare.py",
+      "tests/test_network_fixes.py",
+      "tests/test_network_gnn_similarity.py",
+      "tests/test_verify_network_gnn_similarity.py"
+     ]
+    }
+   },
+   "assessment": {
+    "adds": "autograd and the deep-learning models",
+    "cost": "the largest dependency by far (see size below)",
+    "decision": "keep (required: models, differentiable hedging, training monitor); imports are deferred so that pages not using it do not pay the import time"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "CVXPY",
+   "distribution": "cvxpy",
+   "import": "cvxpy",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "a modelling language for convex programs with a checked DCP rule set; many solvers behind one interface",
+    "cost": "a dependency tree (solvers) and a modelling layer; the platform's allocators solve small QPs with SciPy and its own active-set / projected solvers, which are tested against closed forms",
+    "decision": "do not add now: no allocator in the code base needs a constraint class the current solvers cannot represent; re-evaluate when a cone or SDP constraint is needed"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Clarabel",
+   "distribution": "clarabel",
+   "import": "clarabel",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "interior-point conic solver (default CVXPY solver)",
+    "cost": "only useful together with CVXPY",
+    "decision": "do not add (see CVXPY)"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "OSQP",
+   "distribution": "osqp",
+   "import": "osqp",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "fast ADMM solver for QPs with warm starts",
+    "cost": "another solver with its own tolerance semantics; precision lower than an interior-point method by design",
+    "decision": "do not add (see CVXPY); solver feasibility is already checked in the portfolio tests"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "CVXPYLayers",
+   "distribution": "cvxpylayers",
+   "import": "cvxpylayers",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "differentiable convex optimisation layers (decision-focused learning)",
+    "cost": "needs CVXPY and PyTorch or JAX; DPP-compliant problems only",
+    "decision": "do not add: no model here trains through a solver layer"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "PyMC",
+   "distribution": "pymc",
+   "import": "pymc",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "MCMC/NUTS and variational inference with a probabilistic-programming language",
+    "cost": "a large dependency stack (PyTensor/compilers); long compile times; sampling cost; reproducibility depends on the backend",
+    "decision": "do not add: the Bayesian models here (BOCPD, hierarchical shrinkage, conjugate and Laplace/Gibbs samplers) are implemented directly and tested against closed-form posteriors"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "NumPyro",
+   "distribution": "numpyro",
+   "import": "numpyro",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "NUTS on JAX",
+    "cost": "needs JAX (see above)",
+    "decision": "do not add"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "MLflow",
+   "distribution": "mlflow",
+   "import": "mlflow",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "experiment tracking server, model registry UI",
+    "cost": "a server process and a second metadata store next to ops.store / ml.registry (which already hash datasets and runs); remote-tracking security surface",
+    "decision": "do not add: the platform's own registry already records run ids as hash(spec, data, config)"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Pandera",
+   "distribution": "pandera",
+   "import": "pandera",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "declarative DataFrame schemas",
+    "cost": "a second validation layer; the data layer already validates and quarantines (research.datalayer, ml.provenance)",
+    "decision": "do not add"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Pydantic",
+   "distribution": "pydantic",
+   "import": "pydantic",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "typed request models with automatic validation and JSON schema",
+    "cost": "a migration of ~40 hand-written validators whose error messages are tested; behaviour changes (coercion rules differ: Pydantic coerces '1' to 1 unless strict)",
+    "decision": "do not add: strict typing is provided by src/webapp/typed.py (no coercion, bool is not a number); see docs/engineering_architecture.md"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Hypothesis",
+   "distribution": "hypothesis",
+   "import": "hypothesis",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "property-based testing with shrinking",
+    "cost": "a development dependency; slower tests unless bounded; flaky-test management (deadlines)",
+    "decision": "candidate dev dependency, not installed here; property checks are written as seeded randomised tests (tests/test_properties_*.py style) until it is available"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Ray",
+   "distribution": "ray",
+   "import": "ray",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [
+    "pyproject extra 'distributed'"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "src/distributed/executor.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "distributed task execution across machines",
+    "cost": "a cluster runtime; serialisation constraints; heavy install",
+    "decision": "keep as the optional 'distributed' extra (src/distributed); not needed on one machine where joblib and the job pool suffice"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Dask",
+   "distribution": "dask",
+   "import": "dask",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [
+    "pyproject extra 'distributed'"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "src/distributed/executor.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "out-of-core and distributed dataframes/arrays",
+    "cost": "scheduler and graph overhead; no dataset here exceeds memory",
+    "decision": "keep as the optional 'distributed' extra only"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "OpenTelemetry",
+   "distribution": "opentelemetry-api",
+   "import": "opentelemetry",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "standard traces/metrics export (OTLP)",
+    "cost": "SDK and exporter dependencies; a collector to receive anything",
+    "decision": "do not add: request correlation ids, a structured request log and per-job telemetry already exist (src/webapp/obs.py); an exporter can be written against the same records if a collector appears"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Import Linter",
+   "distribution": "import-linter",
+   "import": "importlinter",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "declarative import contracts checked in CI",
+    "cost": "a dev dependency; contract syntax separate from the code",
+    "decision": "not installed; its role is covered by scripts/check_architecture.py (layer map + ratcheting baseline, no dependency)"
+   }
+  },
+  {
+   "group": "specification",
+   "name": "Plotly",
+   "distribution": "plotly",
+   "import": "plotly",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": {
+    "adds": "3D surfaces and interactive scientific charts",
+    "cost": "a ~3.5 MB bundle; the app already ships ECharts",
+    "decision": "optional only (as built): the 3D volatility surface uses it when static/vendor/plotly.min.js is present (scripts/vendor_libs.py copies it from a pip install) and falls back to a canvas viewer otherwise"
+   }
+  },
+  {
+   "group": "context",
+   "name": "pandas",
+   "distribution": "pandas",
+   "import": "pandas",
+   "installed": true,
+   "version": "3.1.1",
+   "licence": "BSD-3-Clause",
+   "installed_mb": 43.7,
+   "import_seconds": 0.4,
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 538,
+     "deferred_or_guarded": 9,
+     "examples": [
+      "src/algo/hft.py",
+      "src/algo/liquidation.py",
+      "src/alphalab/attribution.py",
+      "src/alphalab/breadth.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 9,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "scripts/allocator_robustness_study.py",
+      "scripts/measure_network_diagnostics.py",
+      "scripts/nvda_mu_allocation_study.py",
+      "scripts/run_alpha_ml_studies.py"
+     ]
+    },
+    "tests": {
+     "module_level": 423,
+     "deferred_or_guarded": 14,
+     "examples": [
+      "tests/conftest.py",
+      "tests/fake_finzdata.py",
+      "tests/fake_massive.py",
+      "tests/fakes.py"
+     ]
+    }
+   },
+   "assessment": null
+  },
+  {
+   "group": "context",
+   "name": "joblib",
+   "distribution": "joblib",
+   "import": "joblib",
+   "installed": true,
+   "version": "1.6.0",
+   "licence": "BSD-3-Clause",
+   "installed_mb": 0.9,
+   "import_seconds": 0.18,
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 1,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "src/ml/models.py",
+      "src/distributed/executor.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "tests/test_ml_serialization_matrix.py"
+     ]
+    }
+   },
+   "assessment": null
+  },
+  {
+   "group": "context",
+   "name": "scikit-learn",
+   "distribution": "scikit-learn",
+   "import": "sklearn",
+   "installed": true,
+   "version": "1.9.1",
+   "licence": "BSD-3-Clause",
+   "installed_mb": 31.5,
+   "import_seconds": 1.68,
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 15,
+     "deferred_or_guarded": 37,
+     "examples": [
+      "src/finml/importance.py",
+      "src/finml/pipeline.py",
+      "src/ml/complexity.py",
+      "src/ml/deep/model.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 11,
+     "deferred_or_guarded": 7,
+     "examples": [
+      "tests/test_covariance_exact.py",
+      "tests/test_gaussian_process.py",
+      "tests/test_mathlib_dynamics.py",
+      "tests/test_ml_calibration_scores.py"
+     ]
+    }
+   },
+   "assessment": null
+  },
+  {
+   "group": "context",
+   "name": "statsmodels",
+   "distribution": "statsmodels",
+   "import": "statsmodels",
+   "installed": true,
+   "version": "0.15.0",
+   "licence": "BSD-3-Clause",
+   "installed_mb": 41.9,
+   "import_seconds": 0.03,
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 1,
+     "deferred_or_guarded": 10,
+     "examples": [
+      "src/stats/timeseries.py",
+      "src/assets/crypto_validation.py",
+      "src/assets/spread_lab.py",
+      "src/econometrics/var.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 21,
+     "deferred_or_guarded": 13,
+     "examples": [
+      "tests/test_alpha_ml_discover.py",
+      "tests/test_distributional_quantile.py",
+      "tests/test_econometrics.py",
+      "tests/test_ml_statistical_inference.py"
+     ]
+    }
+   },
+   "assessment": null
+  },
+  {
+   "group": "context",
+   "name": "Optuna",
+   "distribution": "optuna",
+   "import": "optuna",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [
+    "pyproject extra 'ml-extras'",
+    "pyproject extra 'ml-tuning'",
+    "requirements-ml-no-ngboost.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "src/ops/hpo.py"
+     ]
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": null
+  },
+  {
+   "group": "context",
+   "name": "pytest-xdist",
+   "distribution": "pytest-xdist",
+   "import": "xdist",
+   "installed": true,
+   "version": "3.8.0",
+   "licence": "MIT",
+   "installed_mb": 0.1,
+   "import_seconds": 0.18,
+   "declared_in": [
+    "pyproject extra 'dev'",
+    "requirements.txt"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": null
+  },
+  {
+   "group": "context",
+   "name": "Playwright",
+   "distribution": "playwright",
+   "import": "playwright",
+   "installed": true,
+   "version": "1.65.2",
+   "licence": "Apache-2.0",
+   "installed_mb": 167.7,
+   "import_seconds": 0.03,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 1,
+     "examples": [
+      "scripts/verify_windows_recovery.py"
+     ]
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": null
+  },
+  {
+   "group": "context",
+   "name": "ruff",
+   "distribution": "ruff",
+   "import": "ruff",
+   "installed": true,
+   "version": "0.17.6",
+   "licence": "MIT",
+   "installed_mb": 25.0,
+   "import_seconds": 0.04,
+   "declared_in": [
+    "pyproject extra 'dev'"
+   ],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": null
+  },
+  {
+   "group": "context",
+   "name": "mypy",
+   "distribution": "mypy",
+   "import": "mypy",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": null
+  },
+  {
+   "group": "context",
+   "name": "pip-audit",
+   "distribution": "pip-audit",
+   "import": "pip_audit",
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
+   "declared_in": [],
+   "used_by": {
+    "src": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "scripts": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    },
+    "tests": {
+     "module_level": 0,
+     "deferred_or_guarded": 0,
+     "examples": []
+    }
+   },
+   "assessment": null
+  }
+ ]
+}

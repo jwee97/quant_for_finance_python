@@ -1,0 +1,333 @@
+{
+ "same_name_in_3plus_modules": {
+  "_cum": [
+   "alpha_kinds_a.py",
+   "alpha_kinds_b.py",
+   "ml_kinds_a.py",
+   "ml_kinds_b.py"
+  ],
+  "_kinds": [
+   "alpha_kinds_a.py",
+   "alpha_kinds_b.py",
+   "ml_kinds_a.py",
+   "ml_kinds_b.py"
+  ],
+  "_number": [
+   "api.py",
+   "forecast_api.py",
+   "fundamentals_api.py",
+   "lab_api.py",
+   "tune_api.py"
+  ],
+  "_choice": [
+   "api.py",
+   "data_api.py",
+   "distributional_api.py",
+   "execution_api.py",
+   "network_api.py",
+   "regimes_api.py",
+   "systemic_api.py"
+  ],
+  "_list": [
+   "asset_api.py",
+   "datalayer_api.py",
+   "execution_api.py",
+   "fundlab_api.py"
+  ],
+  "_wrap": [
+   "asset_api.py",
+   "ml_advanced_api.py",
+   "rates_api.py"
+  ],
+  "_bool": [
+   "covariance_api.py",
+   "network_api.py",
+   "regimes_api.py",
+   "sequential_api.py"
+  ],
+  "_num": [
+   "covariance_api.py",
+   "distributional_api.py",
+   "microstructure_api.py",
+   "ml_api.py",
+   "ml_strategy_api.py",
+   "network_api.py",
+   "regimes_api.py",
+   "sequential_api.py"
+  ],
+  "_only": [
+   "datalayer_api.py",
+   "ml_api.py",
+   "regimes_api.py",
+   "sequential_api.py"
+  ],
+  "_date": [
+   "fundlab_api.py",
+   "ml_api.py",
+   "regimes_api.py"
+  ],
+  "_int": [
+   "microstructure_api.py",
+   "ml_api.py",
+   "regimes_api.py",
+   "store_api.py"
+  ],
+  "_h": [
+   "ml_advanced_api.py",
+   "ml_research_api.py",
+   "ml_strategy_api.py"
+  ],
+  "_thin": [
+   "options_lab_api.py",
+   "regimes_api.py",
+   "tuning.py"
+  ]
+ },
+ "identical_bodies": [
+  [
+   [
+    "alpha_kinds_b.py",
+    "_cum"
+   ],
+   [
+    "ml_kinds_a.py",
+    "_cum"
+   ],
+   [
+    "ml_kinds_b.py",
+    "_cum"
+   ]
+  ],
+  [
+   [
+    "covariance_api.py",
+    "_bool"
+   ],
+   [
+    "network_api.py",
+    "_bool"
+   ],
+   [
+    "sequential_api.py",
+    "_bool"
+   ]
+  ],
+  [
+   [
+    "distributional_api.py",
+    "_choice"
+   ],
+   [
+    "network_api.py",
+    "_choice"
+   ]
+  ],
+  [
+   [
+    "execution_api.py",
+    "_choice"
+   ],
+   [
+    "systemic_api.py",
+    "_choice"
+   ]
+  ],
+  [
+   [
+    "forecast_api.py",
+    "_number"
+   ],
+   [
+    "tune_api.py",
+    "_number"
+   ]
+  ],
+  [
+   [
+    "ml_kinds_a.py",
+    "_first_test"
+   ],
+   [
+    "ml_kinds_b.py",
+    "_ft"
+   ]
+  ],
+  [
+   [
+    "regimes_api.py",
+    "_only"
+   ],
+   [
+    "sequential_api.py",
+    "_only"
+   ]
+  ]
+ ],
+ "identical_copies_of_shared_readers": [
+  [
+   "execution_api.py",
+   "_str"
+  ]
+ ],
+ "divergent_local_readers": [
+  [
+   "api.py",
+   "_choice"
+  ],
+  [
+   "covariance_api.py",
+   "_bool"
+  ],
+  [
+   "covariance_api.py",
+   "_num"
+  ],
+  [
+   "data_api.py",
+   "_choice"
+  ],
+  [
+   "datalayer_api.py",
+   "_only"
+  ],
+  [
+   "distributional_api.py",
+   "_choice"
+  ],
+  [
+   "distributional_api.py",
+   "_num"
+  ],
+  [
+   "execution_api.py",
+   "_choice"
+  ],
+  [
+   "microstructure_api.py",
+   "_num"
+  ],
+  [
+   "ml_api.py",
+   "_num"
+  ],
+  [
+   "ml_api.py",
+   "_only"
+  ],
+  [
+   "ml_strategy_api.py",
+   "_num"
+  ],
+  [
+   "network_api.py",
+   "_bool"
+  ],
+  [
+   "network_api.py",
+   "_choice"
+  ],
+  [
+   "network_api.py",
+   "_num"
+  ],
+  [
+   "regimes_api.py",
+   "_bool"
+  ],
+  [
+   "regimes_api.py",
+   "_choice"
+  ],
+  [
+   "regimes_api.py",
+   "_num"
+  ],
+  [
+   "regimes_api.py",
+   "_only"
+  ],
+  [
+   "sequential_api.py",
+   "_bool"
+  ],
+  [
+   "sequential_api.py",
+   "_num"
+  ],
+  [
+   "sequential_api.py",
+   "_only"
+  ],
+  [
+   "systemic_api.py",
+   "_choice"
+  ]
+ ],
+ "routes": {
+  "get": 174,
+  "post": 304,
+  "by_module": {
+   "GET": {
+    "builtins": 40,
+    "asset_api": 19,
+    "crypto_research_api": 8,
+    "options_studio_api": 1,
+    "ml_api": 47,
+    "training_api": 4,
+    "data_api": 4,
+    "tune_api": 1,
+    "forecast_api": 1,
+    "models_api": 1,
+    "rates_api": 1,
+    "scenarios_api": 1,
+    "signals_api": 3,
+    "research_api": 8,
+    "finml_api": 1,
+    "store_api": 6,
+    "lab_api": 2,
+    "universe_api": 1,
+    "health_api": 9,
+    "sequential_api": 1,
+    "covariance_api": 1,
+    "regimes_api": 1,
+    "microstructure_api": 2,
+    "mathlib_api": 1,
+    "datalayer_api": 1,
+    "network_api": 1,
+    "execution_api": 1,
+    "distributional_api": 1,
+    "systemic_api": 1,
+    "options_lab_api": 1,
+    "alpha_ml_common": 2,
+    "fundlab_api": 1,
+    "portfolio_engine_api": 1
+   },
+   "POST": {
+    "api": 3,
+    "asset_api": 17,
+    "crypto_research_api": 5,
+    "options_studio_api": 4,
+    "ml_api": 35,
+    "training_api": 5,
+    "data_api": 6,
+    "tune_api": 2,
+    "forecast_api": 2,
+    "models_api": 4,
+    "builtins": 137,
+    "scenarios_api": 2,
+    "signals_api": 5,
+    "research_api": 16,
+    "finml_api": 2,
+    "store_api": 2,
+    "lab_api": 7,
+    "universe_api": 1,
+    "health_api": 6,
+    "sequential_api": 9,
+    "covariance_api": 7,
+    "regimes_api": 9,
+    "microstructure_api": 11,
+    "datalayer_api": 7
+   }
+  }
+ }
+}

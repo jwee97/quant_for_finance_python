@@ -31,6 +31,8 @@ from ..systemic import measures as ms
 from ..systemic import scenario as sc
 from ..systemic import stress as st
 from .api import ApiError
+from .typed import only as _only
+from .typed import boolean as _bool, num as _num
 from .payload import clean
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 240.0
@@ -91,23 +93,6 @@ LIMITATIONS = [
 PARAM_TYPES = {k: ("int" if v[3] else "float", v[1], v[2], v[0], v[4], v[5], v[6]) for k, v in sc.PARAMS.items()}
 
 
-def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False, nullable: bool = False):
-    """A strictly typed JSON number in ``[lo, hi]``: booleans and strings are not numbers; an explicit null is refused unless the setting is nullable."""
-    raw = body.get(key, default)
-    if raw is None:
-        if nullable:
-            return None
-        raise ApiError(f"{key} must be a number, not null")
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ApiError(f"{key} must be a number")
-    v = float(raw)
-    if not math.isfinite(v) or not lo <= v <= hi:
-        raise ApiError(f"{key} must be between {lo:g} and {hi:g}")
-    if integer and v != int(v):
-        raise ApiError(f"{key} must be a whole number")
-    return int(v) if integer else v
-
-
 def _nboot(body: dict) -> int:
     """0 (no bootstrap) or a whole number from 2 to the cap: one resample has no interval and no standard error; 200 or more is advisable."""
     n = _num(body, "n_boot", 0, 0, CAPS["n_boot"], integer=True)
@@ -116,26 +101,11 @@ def _nboot(body: dict) -> int:
     return n
 
 
-def _bool(body: dict, key: str, default: bool = False) -> bool:
-    v = body.get(key, default)
-    if isinstance(v, bool):
-        return v
-    raise ApiError(f"{key} must be true or false")
-
-
 def _choice(body: dict, key: str, options, default):
     v = body.get(key, default)
     if isinstance(v, bool) or v not in options:
         raise ApiError(f"{key} must be one of {list(options)}")
     return v
-
-
-def _only(body, allowed: set, path: str) -> None:
-    if not isinstance(body, dict):
-        raise ApiError(f"{path} takes a JSON object")
-    extra = set(body) - allowed
-    if extra:
-        raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 
 
 def _vec(body: dict, key: str, lo_n: int, hi_n: int, positive: bool = False, nonneg: bool = False, default=None) -> list[float]:
