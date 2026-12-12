@@ -62,3 +62,4 @@ chunk,files,exit,passed,failed,errors,skipped,seconds,first_file,last_file
 060,12,1,75,3,0,0,1432,tests/test_webapp_options_lab_browser.py,tests/test_webapp_studio_browser.py
 061,8,0,108,0,0,0,640,tests/test_webapp_systemic_browser.py,tests/test_yahoo_futures.py
 062,7,1,99,1,0,0,343,tests/test_webapp_training_browser.py,tests/test_yahoo_futures.py
+063,12,1,122,1,0,0,725,tests/test_webapp_runs_browser.py,tests/test_yahoo_futures.py
