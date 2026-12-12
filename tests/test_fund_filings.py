@@ -318,11 +318,12 @@ def test_a_connectors_draft_goes_through_review_and_is_stored_with_its_source(tm
 
 
 def test_inline_numbers_in_the_formats_real_reports_use():
-    """Formats seen in a real ESEF report (Hermès 2024): a non-breaking space between digit groups and a decimal comma."""
+    """Formats seen in a real ESEF report (Hermès 2024): a non-breaking space between digit groups and a decimal comma. In inline XBRL only the sign attribute makes a fact negative: a parenthesised number inside
+    the tag ('(12)') is not a number under any ixt format and is unreadable (changed by the S15 fix round; it used to read as -12)."""
     n = xbrl._number
     assert n("15\xa0170", 6, None, "ixt:num-comma-decimal") == 15_170e6 and n("13 427", 6, None, "ixt:num-comma-decimal") == 13_427e6
     assert n("1.234,5", 0, None, "ixt:num-comma-decimal") == 1234.5 and n("1,234.5", 0, None, "ixt:num-dot-decimal") == 1234.5 and n("1\u202f234,5", 0, None, "ixt:numspacecomma") == 1234.5
-    assert n("-", 3, None, "ixt:zerodash") == 0.0 and n("(12)", 0, None, None) == -12.0 and n("5", 3, "-", None) == -5000.0 and n("x", 0, None, None) is None
+    assert n("-", 3, None, "ixt:zerodash") == 0.0 and n("(12)", 0, None, None) is None and n("5", 3, "-", None) == -5000.0 and n("x", 0, None, None) is None
 
 
 TAXONOMIES = {"jppfs": "http://disclosure.edinet-fsa.go.jp/taxonomy/jppfs/2023-12-01/jppfs_cor_2023-12-01.xsd", "jpigp": "http://disclosure.edinet-fsa.go.jp/taxonomy/jpigp/2023-12-01/jpigp_cor_2023-12-01.xsd",

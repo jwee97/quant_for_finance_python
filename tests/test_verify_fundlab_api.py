@@ -103,10 +103,10 @@ def test_every_numeric_setting_that_a_request_uses_refuses_non_numbers_and_never
     assert n > 1000
 
 
-def test_a_setting_that_the_chosen_analysis_does_not_use_is_silently_ignored_even_when_it_is_junk(app, no_jobs):
-    """OBSERVATION (not a failure): a request is validated only for the settings of its own analysis; `rho: true` on an `evaluate` request, for instance, is accepted. Recorded so the contract is explicit."""
-    assert only_400(app, "factors", {"kind": "evaluate", **S2, "rho": True}) == "answered"
-    assert only_400(app, "earnings", {"kind": "beneish", **S2, "digits": "x"}) == "answered"
+def test_a_junk_setting_is_refused_even_when_the_chosen_analysis_does_not_use_it(app, no_jobs):
+    """Replaces the earlier OBSERVATION that pinned silent acceptance: every numeric and choice setting that is present is now validated at submission, whatever the analysis."""
+    assert only_400(app, "factors", {"kind": "evaluate", **S2, "rho": True}) == "refused"
+    assert only_400(app, "earnings", {"kind": "beneish", **S2, "digits": "x"}) == "refused"
 
 
 @pytest.mark.parametrize("path", sorted(ROUTES))
@@ -217,21 +217,20 @@ def test_the_documented_text_cap_is_applied_before_the_quadratic_word_diff(app, 
 
 
 
-def test_mdna_with_a_previous_report_hits_the_same_quadratic_word_diff_as_text_change():
-    """OBSERVATION with a measurement: the MD&A route is linear in the words of one report (6000 words: 0.03 s) but with `previous` it runs the same difflib diff as text_change (6000 words each: about 15 s measured,
-    3000 words: 3.4 s) synchronously. Asserted here at a size that stays cheap: the diff dominates and grows super-linearly."""
+def test_mdna_with_a_previous_report_is_no_longer_quadratic():
+    """Replaces the earlier observation of super-linear growth (6000 words: about 15 s): sentences are aligned first and only the changed sentences are diffed word by word."""
     import numpy as np
     from src.fundamentals.lab import textlab as TX
     rng = np.random.default_rng(0)
-    vocab = [f"w{i}" for i in range(50)]
-    mk = lambda n: "Item 7. Management's Discussion and Analysis\n" + " ".join(rng.choice(vocab, n)) + ". Closing sentence of the section here.\nItem 8. Financial Statements\nx"
+    vocab = ["".join(chr(97 + (i // 26) % 26) + chr(97 + i % 26) for _ in (0,)) for i in range(50)]
+    mk = lambda n: "Item 7. Management's Discussion and Analysis\n" + ". ".join(" ".join(rng.choice(vocab, 12)) for _ in range(n // 12)) + ". Closing sentence of the section here.\nItem 8. Financial Statements\nx"
     t = {}
-    for n in (600, 2400):
+    for n in (1200, 6000):
         a, b = mk(n), mk(n)
         t0 = time.time()
         TX.mdna_analysis(b, None, a)
         t[n] = time.time() - t0
-    assert t[2400] > 6 * t[600]                                                                        # a fourfold longer text costs more than sixfold: quadratic, not linear
+    assert t[6000] < 25 * max(t[1200], 0.02) and t[6000] < 6.0                                          # a fivefold longer text costs well under 25 times more (quadratic would be 25x or more) and stays within the synchronous budget
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- the ledger and the job path

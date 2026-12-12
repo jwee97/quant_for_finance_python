@@ -1,0 +1,720 @@
+[
+ {
+  "section": "S15",
+  "match": "^Filing\\ publication\\ timestamps\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/book.py",
+   "src/fundamentals/pit.py",
+   "src/fundamentals/pitstore.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_pitstore.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "book.py gained a source attribute (simulated, user_file, platform_historical, platform) and wide() carries sector and country; as_of semantics unchanged, PIT tests re-run. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Only the date is modelled (not the time of day) except in the event-study day assignment.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Historical\\ restatements\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/book.py",
+   "src/fundamentals/store.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_pit.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "book.py touched as above; as_of semantics unchanged, restatement tests re-run. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Restatement vintages come from the store or typed records; the SEC company facts carry no restated-as-of series.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Currency\\ conversion\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/fxconv.py",
+   "src/fundamentals/importer/currency.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_import_currency.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "UI: the page now converts a book of typed statements (rates JSON, target, day) and shows converted and unconverted figures; browser test added. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Rates are typed or from the store; no live FX fetch exercised here; the cumulative translation adjustment is reported for one stylised case only.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Segment\\ reporting\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/segments.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "UI: concentration, recast growth and reconciliation to the consolidated statements are on the page; browser test added. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Segment data are typed; none are bundled; the importer does not extract segment tables.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Corporate\\ action\\ reconciliation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/actions.py",
+   "src/fundamentals/corporate_actions.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_corporate_actions.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "UI: share-count reconciliation against splits and the EPS check are on the page (real SEC filings, typed records or the store); browser test added. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Splits only (no mergers, spin-offs, rights issues); detection from prices is the existing module.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Confidence\\ scores\\ for\\ extracted\\ values\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/identities.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "book_confidence is vectorised (26 s -> 1.3 s at 120 firms x 15 years) and equals the scalar score row by row (tested); the API route has a measured estimator and job path. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Weights and priors are heuristic and NOT calibrated on real filings; the simulation shows the recalibration step works, not that the priors are right.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Validation\\ against\\ accounting\\ identities\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/identities.py",
+   "src/fundamentals/quality.py",
+   "src/fundamentals/importer/reconcile.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "validate() no longer loops over every company for the quarters check when no quarter is held (19 s -> 1.0 s at the caps); the route has a measured estimator and a job path; tolerances validated at submission. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Tolerances are conventions; a fail can be the source's mapping, not the filing.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "yes",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Accounting\\ anomaly\\ detection\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/earnings.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Benford: the Nigrini MAD band is applied only when sampling noise is below half of the first edge, else 'not assessable at this n' (nonconformity only if the chi-square rejects); mad_excess_ratio reported. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Anomalies are outliers among peers, not errors; normal reference understates fat tails; Benford needs hundreds of numbers; Nigrini bands unverified.",
+  "references": "RESEARCH_REGISTRY.md FL13",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ nowcasting\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Diebold-Mariano: dm is the raw statistic, dm_hln applies the Harvey-Leybourne-Newbold correction once, p from Student t with n-1 df (tested against the published formula). | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "The indicator is typed or simulated: the platform holds no alternative or high-frequency data, so there is no empirical nowcast.",
+  "references": "RESEARCH_REGISTRY.md FL14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Earnings\\ revisions\\.",
+  "status": "Blocked",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Blocked: the platform holds no analyst estimates and no source for them; only user-typed vintages can be processed (mechanism implemented and tested), which cannot produce a revisions factor from the platform's data. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "BLOCKED: no analyst estimate data on the platform and no provider connected; the mechanism runs on vintages the user types.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Revenue\\ and\\ margin\\ surprises\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "SUE aligned by date: the year-ago observation is looked up by period end (35-day tolerance), a missing year gives NaN and the period after a gap has no surprise; quarterly basis uses the derived Q4 from cumulative figures. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Model-based (seasonal random walk with drift), not analyst-based; no return test.",
+  "references": "RESEARCH_REGISTRY.md FL8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Cash\\-flow\\ surprises\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Same date-aligned SUE and derived quarters as the revenue and margin rows. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Model-based, not analyst-based; no return test.",
+  "references": "RESEARCH_REGISTRY.md FL8",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Profitability\\ factors\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "factor_events recomputes only the companies whose statements arrive each day (typed records with 350 filing days: 23.6 s -> 8-15 s); the factors route estimates from the book's own filing days. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Planted returns only: no empirical premium claimed; definitions from the papers' abstracts or memory.",
+  "references": "RESEARCH_REGISTRY.md FL5, FL6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Investment\\ factors\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Same factor_events speed-up and estimator. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Planted returns only; the expected sign (low asset growth earns more) is documented, not tested on data.",
+  "references": "RESEARCH_REGISTRY.md FL6",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Quality\\ factors\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Same factor_events speed-up and estimator. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "The composite is the author's, not AQR's quality minus junk; planted returns only.",
+  "references": "RESEARCH_REGISTRY.md FL7",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ growth\\ factors\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/factors.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Same factor_events speed-up and estimator. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Planted returns only; no multi-year CAGR factor.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Peer\\-relative\\ valuation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/valuation.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "multiples_from_book: a missing total debt or cash line gives no enterprise value and no EV multiple (NaN with the reason) instead of treating the line as zero. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "No peer data on the platform: multiples are typed or from the book with typed prices; no out-of-sample test that relative value predicts returns.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Annual\\ report\\ textual\\ change\\ detection\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Text diff made near-linear (sentence alignment, then word diff of the changed sentences; blocks above 1500 words are chunked and flagged approximate): 15000 words in up to 3.3 s (111 s before at 20000); 15000-word cap applied before any work. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "In the spirit of, not a replication of, Lazy Prices; no annual reports are bundled; no return test.",
+  "references": "RESEARCH_REGISTRY.md FL9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Management\\ discussion\\ analysis\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Same text cap (15000 words per text, including `previous`) and measured estimator. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Tone uses a lexicon you supply; the built-in DEMO lexicon is not Loughran-McDonald and is labelled so; no MD&A of a real filing was analysed.",
+  "references": "RESEARCH_REGISTRY.md FL12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ knowledge\\ graphs\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/graph.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "UI: typed relations with customers, suppliers, concentration, neighbours and shock propagation queries on the page; browser test added. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Records are sent with each request (no persistent graph store); no real relation data.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Supplier\\ and\\ customer\\ relationships\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/graph.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "customer_momentum now refreshes its adjacency whenever a link is disclosed or ends (the cache is keyed on the counts of known and ended links); a link that ended stops feeding the signal. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "No supply-chain or customer data on the platform (S07.0.15 is Blocked for the same reason): mechanism only.",
+  "references": "RESEARCH_REGISTRY.md FL11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ alpha\\ orthogonalisation\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/alphalab/orthogonal.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "evaluate_family reports the mean and largest pairwise correlation and warns when the factors are collinear. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Planted returns only; reuses the Alpha Lab implementation.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ factor\\ decay\\ and\\ capacity\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/alphalab/ic.py",
+   "src/alphalab/economics.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "Half-life fitted to the signal-to-noise curve IC/sqrt(1-IC^2) (rank IC mapped to a correlation): the verifier's isolated cause (saturation of the IC at high signal-to-noise) is removed. Re-measured: -0%/+3%/+4% at gamma/sigma 1 (was +27/+34/+54%), +10-16% at 0.2, flagged unreliable at 0.06. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Assumes a normal signal and noise; moderate signal-to-noise still +10-16% long; low signal-to-noise estimates are unreliable (flagged); capacity coefficients are hypotheses.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate\\ fundamental\\ signals\\ into\\ Alpha\\ Lab",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "commit_to_ledger refuses, in the library, any signal whose data source is not the platform's own statements (source carried on events and panels; a declaration cannot relabel a simulated signal). | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Library-level hand-off only: the API performs a dry run and the Alpha Lab, ML and portfolio pages do not call it; a simulated signal must never enter the ledger. The library now refuses simulated and typed sources itself.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^XBRL\\ and\\ iXBRL\\.",
+  "status": "Existing — unverified",
+  "files": [
+   "src/fundamentals/importer/xbrl.py"
+  ],
+  "tests": [
+   "tests/test_fund_import.py",
+   "tests/test_fund_real_structures.py",
+   "tests/test_fund_lab_api.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "importer/xbrl._number: a parenthesised number inside an ix:nonFraction is no longer read as negative (only the sign attribute carries the sign); the fact is skipped as unreadable. | Fix round: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_webapp_fundlab_browser.py tests/test_verify_fundlab_*.py -q -o addopts='' (see the report for counts); python scripts/run_fundamentals_studies.py -> reports/fundamentals_studies.json",
+  "limitations": "Not audited beyond running its tests; no lab-specific work.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

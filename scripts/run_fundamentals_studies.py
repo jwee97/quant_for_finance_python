@@ -84,14 +84,18 @@ def factor_study(quick):
         r = F.evaluate_family(P, nl["forward"], nl["returns"])
         fw += any(x["survives_holm"] for x in r["table"])
     decay = {}
-    for rho in (0.5, 0.7, 0.85):
-        est = []
-        for seed in range(3 if quick else 6):
-            R = F.planted_event_returns(ev, "gross_profitability", pd.date_range("2011-01-31", "2022-12-31", freq="ME"), 0.03, rho, 0.03, seed)
-            a = F.announcement_decay(ev, "gross_profitability", R)
-            est.append(a["fit"]["half_life"])
-        true = math.log(2) / -math.log(rho)
-        decay[str(rho)] = {"true_half_life_months": round(true, 3), "estimated_mean": round(float(np.nanmean(est)), 3), "relative_bias": round(float(np.nanmean(est)) / true - 1, 3), "estimates": [round(float(x), 3) for x in est]}
+    for label, gamma, sigma in (("gamma_over_sigma_1", 0.03, 0.03), ("gamma_over_sigma_0.2", 0.01, 0.05), ("gamma_over_sigma_0.06", 0.003, 0.05)):
+        for rho in (0.5, 0.7, 0.85):
+            est, raw, rel = [], [], []
+            for seed in range(3 if quick else 6):
+                R = F.planted_event_returns(ev, "gross_profitability", pd.date_range("2011-01-31", "2022-12-31", freq="ME"), gamma, rho, sigma, seed)
+                a = F.announcement_decay(ev, "gross_profitability", R)
+                est.append(a["fit"]["half_life"])
+                raw.append(a["fit_on_raw_ic"]["half_life"])
+                rel.append(bool(a["fit"]["reliable"]))
+            true = math.log(2) / -math.log(rho)
+            decay[f"{label}/rho_{rho}"] = {"true_half_life_months": round(true, 3), "estimated_mean": round(float(np.nanmean(est)), 3), "relative_bias": round(float(np.nanmean(est)) / true - 1, 3),
+                                           "untransformed_mean": round(float(np.nanmean(raw)), 3), "untransformed_relative_bias": round(float(np.nanmean(raw)) / true - 1, 3), "share_reliable": float(np.mean(rel))}
     flat = F.decay_report(P["gross_profitability"].reindex(dates), F.planted_returns(P["gross_profitability"].reindex(dates), 0.02, 0.05, 0.7, 1)["returns"], lags=(1, 2, 3, 6, 9, 12))
     return {"label": "SIMULATED: 80 firms x 12 years, annual factors on a point-in-time book, planted effect on gross_profitability (gamma 0.01, sigma 0.05)", "top_factors": top, "n_factors": len(P),
             "correlated_factor": {"roa_ic_before": round(inc["ic_before"]["mean"], 4), "roa_ic_after_removing_gross_profitability": round(inc["ic_after"]["mean"], 4), "share_kept": round(inc["share_kept"], 3)},

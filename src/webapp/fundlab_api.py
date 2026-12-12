@@ -117,7 +117,7 @@ LIMITATIONS = [
     "Fundamental factors evaluated here use planted returns: a positive control for the machinery. An interesting factor is not a validated alpha; multiple testing is controlled by Holm and Benjamini-Hochberg over the family evaluated together.",
     "The standards difference table, the Nigrini bands, the Beneish cutoff and several named references come from the author's knowledge or secondary sources and are marked unverified. The extraction-confidence weights are heuristic and uncalibrated.",
     "No live request was made to any regulator: connectors are tested against stand-ins of the documented response shape. Singapore and China are links-and-files only.",
-    "The event-time half-life estimator measured 27% to 54% too long on planted decays (cause not isolated), and horizons of 12 months or more are contaminated by the next annual filing.",
+    "The event-time half-life is fitted to the signal-to-noise curve IC/sqrt(1-IC^2), which assumes a normal signal and noise; it is within about 5% of the planted value at high signal-to-noise, 10-16% long at moderate and unreliable (flagged) at low, and horizons of 12 months or more are contaminated by the next annual filing.",
 ]
 
 
@@ -852,7 +852,7 @@ class FundLabApi:
             day = _date(body, "day") or kg.edges["known_from"].max()
             op = _choice(body, "op", ("customers", "suppliers", "concentration", "neighbours", "propagate"), "customers")
             ent = body.get("entity")
-            if not isinstance(ent, str):
+            if op != "propagate" and not isinstance(ent, str):
                 raise ApiError("entity must be a name")
             if op == "customers":
                 return self._env("fundlab_graph", {"view": "customers", "entity": ent, "customers": kg.customers_of(ent, day), "as_of": str(day.date())}, "user_file")
