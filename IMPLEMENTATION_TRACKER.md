@@ -7,11 +7,11 @@ bullets in `MASTER_SPEC.md` sections 5–23; nothing here is a percentage of any
 
 | Status | Requirements |
 |---|---|
-| Not started | 47 |
+| Not started | 41 |
 | Existing — unverified | 17 |
 | Existing — verified | 0 |
-| In progress | 24 |
-| Implemented — unverified | 46 |
+| In progress | 28 |
+| Implemented — unverified | 48 |
 | Verified | 326 |
 | Blocked | 2 |
 | Failed verification | 12 |
@@ -535,9 +535,9 @@ backend · api · ui · unit_test · integration_test · numerical (analytical/l
 
 | ID | Requirement | Status | B | A | U | UT | IT | NV | EV | D | Files | Tests | Evidence / limitation |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| S20.0.01 | Per-paper record: bibliographic information, DOI or verified source, hypothesis, mathemati | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S20.0.02 | Prioritise: dynamic residual network stat arb; common-factor-adjusted Hawkes; sequential i | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S20.0.03 | Foundational authors: Ramdas et al.; Adams and MacKay; Ledoit and Wolf; Fan et al.; Avella | Not started | · | · | · | · | · | · | · | · |  |  |  |
+| S20.0.01 | Per-paper record: bibliographic information, DOI or verified source, hypothesis, mathemati | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | docs/research_observatory.md<br> src/research/observatory.py<br> src/webapp/observatory_api.py<br> src/webapp/static/observatory.js<br> src/webapp/api.py<br> src/webapp/server.py<br> src/webapp/static/index.html<br> scripts/observatory_report.py<br> RESEARCH_REGISTRY.md<br> tests/fixtures/observatory_labels.json | tests/test_observatory.py<br> tests/test_observatory_api.py<br> tests/test_webapp_observatory_browser.py<br> tests/test_verification_coverage.py | python -m pytest tests/test_observatory.py tests/test_observatory_api.py tests/test_webapp_observatory_browser.py tests/test_verification_coverage.py -q -p no:cacheprovider -o addopts="": 47 passed (o |
+| S20.0.02 | Prioritise: dynamic residual network stat arb; common-factor-adjusted Hawkes; sequential i | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | docs/research_observatory.md<br> src/research/observatory.py<br> src/webapp/observatory_api.py<br> src/webapp/static/observatory.js<br> src/webapp/api.py<br> src/webapp/server.py<br> src/webapp/static/index.html<br> scripts/observatory_report.py<br> RESEARCH_REGISTRY.md<br> tests/fixtures/observatory_labels.json | tests/test_observatory.py<br> tests/test_observatory_api.py<br> tests/test_webapp_observatory_browser.py | GET /api/observatory/coverage and the Registry coverage tab list the 12 priority topics with the registry rows that mention them (python scripts/observatory_report.py): every topic has at least one ro |
+| S20.0.03 | Foundational authors: Ramdas et al.; Adams and MacKay; Ledoit and Wolf; Fan et al.; Avella | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | docs/research_observatory.md<br> src/research/observatory.py<br> src/webapp/observatory_api.py<br> src/webapp/static/observatory.js<br> src/webapp/api.py<br> src/webapp/server.py<br> src/webapp/static/index.html<br> scripts/observatory_report.py<br> RESEARCH_REGISTRY.md<br> tests/fixtures/observatory_labels.json | tests/test_observatory.py<br> tests/test_observatory_api.py<br> tests/test_webapp_observatory_browser.py | All 12 foundational author groups have at least one registry row (Ramdas 10 rows; Adams and MacKay RG1; Ledoit and Wolf RC1-RC4 and DF22; Fan RC7; Avellaneda and Lee N1; Bacry RH4-RH6; Gatheral ML25,  |
 
 ### 21. Engineering and architecture improvements
 
@@ -590,6 +590,6 @@ backend · api · ui · unit_test · integration_test · numerical (analytical/l
 
 | ID | Requirement | Status | B | A | U | UT | IT | NV | EV | D | Files | Tests | Evidence / limitation |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| S23.0.01 | Every model has applicable tests: analytical benchmarks, known solutions, limiting cases,  | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S23.0.02 | Where applicable: property-based tests, finite-difference derivative checks, Monte Carlo c | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| S23.0.03 | Every empirical strategy: walk-forward, purged CV, embargo, out-of-sample, nested selectio | Not started | · | · | · | · | · | · | · | · |  |  |  |
+| S23.0.01 | Every model has applicable tests: analytical benchmarks, known solutions, limiting cases,  | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | docs/research_observatory.md<br> src/research/verification_coverage.py<br> src/webapp/observatory_api.py<br> src/webapp/static/observatory.js<br> scripts/verification_coverage.py<br> tracking/verification_coverage_baseline.json<br> tests/fixtures/verification_labels.json | tests/test_verification_coverage.py<br> tests/test_observatory_api.py<br> tests/test_webapp_observatory_browser.py | python scripts/verification_coverage.py --report: 10101 tests in 768 files scanned by ast (9388 reach a code family by name reachability), 38 model families x 15 categories: 346 of 570 cells have at l |
+| S23.0.02 | Where applicable: property-based tests, finite-difference derivative checks, Monte Carlo c | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | docs/research_observatory.md<br> src/research/verification_coverage.py<br> src/webapp/observatory_api.py<br> src/webapp/static/observatory.js<br> scripts/verification_coverage.py<br> tracking/verification_coverage_baseline.json<br> tests/fixtures/verification_labels.json | tests/test_verification_coverage.py<br> tests/test_observatory_api.py<br> tests/test_webapp_observatory_browser.py | The technique matrix (11 techniques: property-based, finite-difference, Monte Carlo CI, simulation-based calibration, gradient verification, solver feasibility, PSD, no-arbitrage, conservation/account |
+| S23.0.03 | Every empirical strategy: walk-forward, purged CV, embargo, out-of-sample, nested selectio | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | docs/research_observatory.md<br> src/research/verification_coverage.py<br> src/webapp/observatory_api.py<br> src/webapp/static/observatory.js<br> scripts/verification_coverage.py<br> tracking/verification_coverage_baseline.json<br> tests/fixtures/verification_labels.json | tests/test_verification_coverage.py<br> tests/test_observatory_api.py<br> tests/test_webapp_observatory_browser.py | The empirical-strategy matrix (11 requirements: walk-forward, purged CV, embargo, out-of-sample, nested selection, multiple-testing adjustment, costs, liquidity, benchmarks, robustness, prospective) f |
