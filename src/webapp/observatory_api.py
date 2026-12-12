@@ -139,7 +139,7 @@ class ObservatoryApi:
                 time.sleep(0.2)
             return self._job["state"] == "ready"
         with self._lock:
-            if self._job["state"] == "computing":
+            if self._job["state"] == "computing" or (self._job["state"] == "error" and self._job["signature"] == sig):             # an error stays until the files change (the scan is deterministic)
                 return False
             self._job = {"state": "computing", "signature": sig, "started": time.time(), "seconds": None, "error": None}
 
