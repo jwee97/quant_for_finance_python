@@ -1,0 +1,204 @@
+[
+ {
+  "section": "S20",
+  "match": "^Per-paper record: bibliographic information",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "scripts/observatory_report.py",
+   "RESEARCH_REGISTRY.md",
+   "tests/fixtures/observatory_labels.json"
+  ],
+  "tests": [
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_webapp_observatory_browser.py",
+   "tests/test_verification_coverage.py"
+  ],
+  "evidence": "python -m pytest tests/test_observatory.py tests/test_observatory_api.py tests/test_webapp_observatory_browser.py tests/test_verification_coverage.py -q -p no:cacheprovider -o addopts=\"\": 47 passed (observatory 17, verification_coverage 13, api 11, browser 6); python scripts/observatory_report.py prints the numbers of docs/research_observatory.md (240 registry rows parsed, one record each; 20 fields with recorded/partial/not-recorded status; 0 rows read in full, 0 replicated); label rules vs hand labels: tuned sample 60/60 reading depth, 60/60 publication, 57/60 replication; held-out 40-row sample 37/40, 38/40, 38/40; strict JSON typing (bool, string, null, NaN, Infinity, floats) refused with 400 over real HTTP, 250-request garbage fuzz never 500; linked files and tests checked on disk (151 rows resolve an implementation file, 105 name existing tests; 18 of 279 implementation tokens unresolved, counted)",
+  "limitations": "The registry never recorded original sample period, benchmark, reported results, costs, economic significance, statistical evidence, dataset requirements or integration opportunities: those fields read NOT RECORDED for all but OB1-OB4 (from abstracts only). Mathematical formulation and assumptions are 'partial' (a one-line statement) for 23 and 5 rows. Deviations and limitations share one registry column. Reading depth, publication status, maturity and replication status are rule-based labels (held-out accuracy 92.5-95%; the 'mixed' label is unreliable: 0 of 2 correct on the held-out sample). 125 of 240 rows bundle several references. No paper is read in full and none is replicated. numerical n/a: no numerical model; empirical n/a: the labels' accuracy is measured on hand labels, not market data. Not independently verified.",
+  "references": "R: RESEARCH_REGISTRY.md OB1-OB4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S20",
+  "match": "^Prioritise: dynamic residual network stat arb",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "scripts/observatory_report.py",
+   "RESEARCH_REGISTRY.md",
+   "tests/fixtures/observatory_labels.json"
+  ],
+  "tests": [
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "GET /api/observatory/coverage and the Registry coverage tab list the 12 priority topics with the registry rows that mention them (python scripts/observatory_report.py): every topic has at least one row; four rows OB1-OB4 were added after fetching the arXiv abstract pages (arXiv:2611.34209 graph-informed deep factor stat arb; arXiv:2611.32790 delta-vega hedging with PPO; arXiv:2205.05614 gamma and vega hedging with distributional RL) and a web search summary (Hou, Xue, Zhang, Replicating Anomalies, RFS 33(5)); tests/test_observatory.py::test_the_specifications_priority_topics_and_foundational_authors_are_reported_with_their_rows: passed",
+  "limitations": "Matches are keyword matches in rows, not identification of the paper the specification means (it cites none); OB1 is the closest verified match to 'dynamic residual network statistical arbitrage' by inference. Added rows are abstract-level only, no text read, none implemented or replicated (the platform's network and hedging code is the older Avellaneda-Lee residual step and a toy tabular hedging MDP). Candidate rows for liquidity-driven forced selling (arXiv:2311.05977, 2603.14546) surfaced in a search were NOT added: authors not seen, pages not fetched. Not independently verified.",
+  "references": "R: RESEARCH_REGISTRY.md OB1-OB4, R9, RG1, RH8, RC3-RC7, DF1, SY9, OV3, OV9, OV10, PE3, PE4, AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S20",
+  "match": "^Foundational authors: Ramdas et al",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "src/webapp/api.py",
+   "src/webapp/server.py",
+   "src/webapp/static/index.html",
+   "scripts/observatory_report.py",
+   "RESEARCH_REGISTRY.md",
+   "tests/fixtures/observatory_labels.json"
+  ],
+  "tests": [
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "All 12 foundational author groups have at least one registry row (Ramdas 10 rows; Adams and MacKay RG1; Ledoit and Wolf RC1-RC4 and DF22; Fan RC7; Avellaneda and Lee N1; Bacry RH4-RH6; Gatheral ML25, OV1, OV3, OV5, OV16; Buehler OV10; Greenwood SY9; Gibbs and Candes DF7; Gneiting and Raftery DF1; Chernozhukov DF5, ML44): GET /api/observatory/coverage, python scripts/observatory_report.py; no row was missing so none was added for these authors; 'Gibbs' matches the Gibbs sampler (RG4) are excluded by test",
+  "limitations": "The requirement to verify exact bibliographic details against the originals is NOT met: every one of these rows was verified by earlier workstreams at record or abstract level by web search (the Observatory reports the reading depth of each; 0 of 240 rows are read in full), and the repository's textbooks were not consulted here. Distinguishing established from preliminary is implemented as a rule on the record (venue and verification), not a judgement of the result. Not independently verified.",
+  "references": "R: RESEARCH_REGISTRY.md R1-R12, RG1, RC1-RC7, N1, RH4-RH6, ML25, OV1, OV3, OV5, OV10, SY9, DF1, DF5, DF7, ML44",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S23",
+  "match": "^Every model has applicable tests: analytical benchmarks",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/verification_coverage.py",
+   "tracking/verification_coverage_baseline.json",
+   "tests/fixtures/verification_labels.json"
+  ],
+  "tests": [
+   "tests/test_verification_coverage.py",
+   "tests/test_observatory_api.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "python scripts/verification_coverage.py --report: 10101 tests in 768 files scanned by ast (9388 reach a code family by name reachability), 38 model families x 15 categories: 346 of 570 cells have at least one tagged test, 224 have none; python scripts/verification_coverage.py (regression check against tracking/verification_coverage_baseline.json): OK; python -m pytest tests/test_verification_coverage.py tests/test_observatory_api.py tests/test_webapp_observatory_browser.py -q -o addopts=\"\": passed (13, 11, 6); tagging precision on stratified hand-judged samples: categories 48/60 (80%), techniques 20/33 (61%), empirical 24/33 (73%); category recall on a random 30-test sample 8/20 (40%)",
+  "limitations": "The tool exposes the gaps; the requirement (every model has applicable tests of the 15 kinds) is NOT met: 224 of 570 model cells have no tagged test (largest gaps: signalbook 14/15, swaps 13, universelab 13, causal 12, numerics 12, riskengine 12) and 5871 tests carry no category tag. Tags are name- and docstring-based rules (weak recall, 80% precision for categories), attribution is name-reachability not call tracing, there is no line or branch coverage and no mutation testing, and which categories apply to a family is not decided automatically (infrastructure families are excluded from the model totals by a declared list). A tagged test is not a verified model. Not independently verified.",
+  "references": "docs/research_observatory.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S23",
+  "match": "^Where applicable: property-based tests",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/verification_coverage.py",
+   "tracking/verification_coverage_baseline.json",
+   "tests/fixtures/verification_labels.json"
+  ],
+  "tests": [
+   "tests/test_verification_coverage.py",
+   "tests/test_observatory_api.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "The technique matrix (11 techniques: property-based, finite-difference, Monte Carlo CI, simulation-based calibration, gradient verification, solver feasibility, PSD, no-arbitrage, conservation/accounting, leakage, timestamp integrity) per family via GET /api/observatory/verification and the Verification coverage tab; python scripts/verification_coverage.py --report; tag counts over the repository: leakage 446, conservation 371, solver 168, timestamp 89, gradient 68, PSD 67, no-arbitrage 65, Monte Carlo CI 64, finite-difference 34, property-based 19 (name-matched), simulation-based calibration 5; no test imports hypothesis; precision of the technique tags 20/33 (61%) on a hand-judged sample",
+  "limitations": "Technique tags are weak (61% precision, recall not measured) and say a test's name mentions the technique, not that the technique is applied correctly. The repository has no property-based test in the hypothesis sense (0). Applicability per family is not decided. The requirement is not met where the matrix shows zeros. Not independently verified.",
+  "references": "docs/research_observatory.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S23",
+  "match": "^Every empirical strategy: walk-forward",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/verification_coverage.py",
+   "tracking/verification_coverage_baseline.json",
+   "tests/fixtures/verification_labels.json"
+  ],
+  "tests": [
+   "tests/test_verification_coverage.py",
+   "tests/test_observatory_api.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "The empirical-strategy matrix (11 requirements: walk-forward, purged CV, embargo, out-of-sample, nested selection, multiple-testing adjustment, costs, liquidity, benchmarks, robustness, prospective) for the 17 declared strategy-bearing families, via GET /api/observatory/verification and the Verification coverage tab; python scripts/verification_coverage.py --report; counts: costs 533, robustness 236, liquidity 154, benchmarks 153, out-of-sample 110, multiple-testing 93, walk-forward 91, nested selection 53, prospective 51, purged CV 29, embargo 7; precision of the empirical tags 24/33 (73%) on a hand-judged sample",
+  "limitations": "The matrix says which strategy families have tests whose names mention each requirement; it cannot say that every strategy meets them, nor that a high historical Sharpe ratio is not mistaken for alpha. The list of strategy-bearing families is a declared judgement. Per-strategy (not per-family) evaluation against the 11 requirements is NOT implemented. The empirical layer is n/a because no market result is claimed. Not independently verified.",
+  "references": "docs/research_observatory.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

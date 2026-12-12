@@ -296,7 +296,7 @@ class App:
 
         from .portfolio_engine_api import PortfolioEngineApi; extra_parts.append(PortfolioEngineApi(self, ml))
 
-        # slot:observatory
+        from .observatory_api import ObservatoryApi; extra_parts.append(ObservatoryApi(self, ml))
 
         # slot:engineering
 

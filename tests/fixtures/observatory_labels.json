@@ -1,0 +1,508 @@
+{
+ "_note": "Hand labels written by reading each registry row's reference and reproducibility/status cells (seeded random sample of 60 of the 236 rows at the time, seed 20261211). Definitions: reading_depth = the deepest reading the row itself claims; publication_status = venue class; replication_status: not_replicated = implemented/derived/checked with no claim that published numbers were reproduced, not_implemented = the row says the method is not implemented, not_recorded = the cell is empty or says nothing about it. The author of the classifier labelled the sample, so the precision figures are optimistic (no second labeller).",
+ "labels": {
+  "FL4": {
+   "reading_depth": "not_read",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "R12": {
+   "reading_depth": "not_read",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML48": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML11": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RG14": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RC18": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML6": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "N7": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "DF9": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "AM4": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_implemented"
+  },
+  "OV16": {
+   "reading_depth": "not_read",
+   "publication_status": "unknown",
+   "replication_status": "not_replicated"
+  },
+  "ML21": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RC14": {
+   "reading_depth": "mixed",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "OV4": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML4": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RC9": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_implemented"
+  },
+  "OV15": {
+   "reading_depth": "not_read",
+   "publication_status": "unknown",
+   "replication_status": "not_replicated"
+  },
+  "FL2": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "AM2": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_implemented"
+  },
+  "SY18": {
+   "reading_depth": "not_read",
+   "publication_status": "unknown",
+   "replication_status": "not_replicated"
+  },
+  "RC10": {
+   "reading_depth": "read_in_part",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "SY17": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_recorded"
+  },
+  "ML25": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML50": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "unknown",
+   "replication_status": "not_replicated"
+  },
+  "ML61": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "FL13": {
+   "reading_depth": "not_read",
+   "publication_status": "book_or_classical",
+   "replication_status": "not_recorded"
+  },
+  "PE3": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "R4": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "X3": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "AM9": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML58": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "DF1": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "FL12": {
+   "reading_depth": "not_read",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_recorded"
+  },
+  "OV5": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RC24": {
+   "reading_depth": "not_read",
+   "publication_status": "book_or_classical",
+   "replication_status": "not_replicated"
+  },
+  "SY8": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_recorded"
+  },
+  "DF20": {
+   "reading_depth": "not_read",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_recorded"
+  },
+  "FL6": {
+   "reading_depth": "not_read",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "DF7": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RC5": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "OV2": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "X7": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "unknown",
+   "replication_status": "not_recorded"
+  },
+  "DF4": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RG5": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RG8": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "OV6": {
+   "reading_depth": "not_read",
+   "publication_status": "unknown",
+   "replication_status": "not_replicated"
+  },
+  "ML41": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "SY10": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_recorded"
+  },
+  "ML22": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "PE4": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "R1": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RC7": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML9": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "X6": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "unknown",
+   "replication_status": "not_recorded"
+  },
+  "N8": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "N5": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "SY13": {
+   "reading_depth": "abstract_only",
+   "publication_status": "preprint_or_working_paper",
+   "replication_status": "not_replicated"
+  },
+  "AM1": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "DF11": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "DF14": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  }
+ },
+ "heldout_labels": {
+  "FL7": {
+   "reading_depth": "not_read",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RG11": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "OV13": {
+   "reading_depth": "not_read",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "X1": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "AM17": {
+   "reading_depth": "not_recorded",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML16": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RH3": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_recorded"
+  },
+  "AM12": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML26": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "DF5": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "SY15": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "OV12": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "AM7": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "SY11": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_recorded"
+  },
+  "OV11": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "DF12": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "PE6": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "AM10": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RC21": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "unknown",
+   "replication_status": "not_replicated"
+  },
+  "RC19": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "N4": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RG10": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML1": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "DF3": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML37": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "PE7": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "ML52": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RG12": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "PE5": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "preprint_or_working_paper",
+   "replication_status": "not_replicated"
+  },
+  "ML36": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "book_or_classical",
+   "replication_status": "not_replicated"
+  },
+  "AM13": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RH4": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_recorded"
+  },
+  "AM15": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "RH2": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_recorded"
+  },
+  "SY12": {
+   "reading_depth": "abstract_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_implemented"
+  },
+  "ML53": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "N6": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "preprint_or_working_paper",
+   "replication_status": "not_replicated"
+  },
+  "RH6": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "peer_reviewed",
+   "replication_status": "not_replicated"
+  },
+  "X8": {
+   "reading_depth": "not_read",
+   "publication_status": "unknown",
+   "replication_status": "not_replicated"
+  },
+  "RG1": {
+   "reading_depth": "bibliographic_only",
+   "publication_status": "preprint_or_working_paper",
+   "replication_status": "not_replicated"
+  }
+ },
+ "_heldout_note": "A second, fresh sample of 40 rows (seed 77, excluding the first 60) labelled after the classifier had been tuned on the first 60: the held-out accuracy is the honest figure. Same labeller as the classifier's author."
+}
