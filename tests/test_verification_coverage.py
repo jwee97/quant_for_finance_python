@@ -1,0 +1,196 @@
+"""The verification-coverage tool (MASTER_SPEC section 23): the scanner attributes tests to code families only when a test reaches an imported name, the tagging rules are measured against hand-labelled
+samples, the matrices add up, the regression check fails when a count falls, and the repository's own baseline holds."""
+
+from __future__ import annotations
+
+import json
+import textwrap
+from pathlib import Path
+
+import pytest
+
+from scripts import verification_coverage as script
+from src.research import verification_coverage as vc
+
+ROOT = Path(__file__).resolve().parents[1]
+LABELS = json.loads((ROOT / "tests" / "fixtures" / "verification_labels.json").read_text(encoding="utf-8"))
+
+
+def _scan_text(tmp_path, text, name="test_x_sample.py"):
+    p = tmp_path / name
+    p.write_text(textwrap.dedent(text), encoding="utf-8")
+    mods, pkgs = vc._src_index()
+    out = vc.scan_file(p, mods, pkgs)
+    for t in out:
+        t.update(vc.classify(t))
+    return out
+
+
+def test_a_test_is_attributed_to_a_family_only_when_it_reaches_a_name_imported_from_it(tmp_path):
+    ts = {t["name"]: t for t in _scan_text(tmp_path, """
+        import numpy as np
+        import pytest
+        from src.validation.sequential import e_bh
+        from src.derivatives import pricing as pr
+
+        @pytest.fixture
+        def world():
+            return pr.bsm_price(100, 100, 1, 0.01, 0.0, 0.2, True)
+
+        def helper(x):
+            return e_bh(x, 0.05)
+
+        def test_direct(world):
+            assert world > 0
+
+        def test_through_a_helper():
+            assert helper([1.0]) is not None
+
+        def test_reaches_nothing():
+            assert np.zeros(2).sum() == 0
+        """)}
+    assert ts["test_direct"]["families"] == ["derivatives"] and ts["test_direct"]["modules"] == ["derivatives/pricing"]
+    assert ts["test_through_a_helper"]["families"] == ["validation"]
+    assert ts["test_reaches_nothing"]["families"] == [] and ts["test_reaches_nothing"]["file_families"] == ["derivatives", "validation"]
+
+
+def test_class_methods_are_tests_and_nested_helpers_are_not(tmp_path):
+    out = _scan_text(tmp_path, """
+        from src.risk import performance as p
+
+        class TestThing:
+            def test_method(self):
+                assert p
+
+        def not_a_test():
+            def test_inner():
+                pass
+        """)
+    assert [t["name"] for t in out] == ["test_method"] and out[0]["class"] == "TestThing"
+
+
+def test_tags_come_from_the_name_and_docstring_and_body_facts(tmp_path):
+    out = {t["name"]: t for t in _scan_text(tmp_path, '''
+        import pytest
+        def test_closed_form_matches_the_analytic_value():
+            pass
+        def test_refuses_a_negative_volatility():
+            with pytest.raises(ValueError):
+                pass
+        def test_something():
+            """Same seed gives identical results, so the run is reproducible."""
+        def test_inf_input():
+            x = float("inf")
+        def test_nothing_in_particular():
+            assert True
+        ''', "test_walk_forward_embargo.py")}
+    assert "analytical_benchmarks" in out["test_closed_form_matches_the_analytic_value"]["categories"]
+    assert "invalid_inputs" in out["test_refuses_a_negative_volatility"]["categories"]
+    assert "reproducibility" in out["test_something"]["categories"]
+    assert "extreme_values" in out["test_inf_input"]["categories"]
+    assert out["test_nothing_in_particular"]["categories"] == []
+    assert {"walk_forward", "embargo"} <= set(out["test_nothing_in_particular"]["empirical"])           # the file name speaks for the empirical requirement, never for a test category
+
+
+def test_the_scan_finds_every_test_function_and_the_matrix_adds_up():
+    tests = vc.scan()
+    n = sum(len(__import__("re").findall(r"^\s*def (test\w*)\(", p.read_text(encoding="utf-8", errors="replace"), __import__("re").M)) for p in (ROOT / "tests").glob("test_*.py"))
+    assert abs(len(tests) - n) <= 40, (len(tests), n)                                          # nested defs and conditionally defined tests account for the difference
+    mx = vc.matrix()
+    t = mx["totals"]
+    assert t["tests_scanned"] == len(tests) and t["families"] == len(mx["families"]) == len(vc.families())
+    assert len(mx["categories"]) == 15 and len(mx["techniques"]) == 11 and len(mx["empirical_requirements"]) == 11
+    for r in mx["families"]:
+        assert all(v >= 0 for v in r["categories"].values()) and r["categories_with_a_tagged_test"] + len(r["category_gaps"]) == 15
+        assert r["tests_direct"] >= max(r["categories"].values())
+        assert set(r["modules_without_direct_test"]) <= set(vc.families()[r["family"]]["modules"])
+    model = [r for r in mx["families"] if r["kind"] == "model"]
+    assert t["model_cells_with_a_tagged_test"] == sum(r["categories_with_a_tagged_test"] for r in model)
+    assert {"derivatives", "network", "portfolio", "distributional"} <= {r["family"] for r in model}
+    assert {"webapp", "utils"} <= {r["family"] for r in mx["families"] if r["kind"] == "infrastructure"}
+
+
+def test_the_matrix_does_not_say_verified_and_shows_the_trackers_independent_status_beside_it():
+    mx = vc.matrix()
+    assert "adequacy" in mx["reading"] and "Only independent verification" in mx["reading"]
+    d = {r["family"]: r for r in mx["families"]}["derivatives"]
+    assert d["tracker"]["rows"] > 0 and d["tracker_verified_rows"] == d["tracker"]["status"].get("Verified", 0)
+    assert vc.family_detail("derivatives")["examples"]["analytical_benchmarks"] and vc.family_detail("no_such_family") is None
+    assert all(len(v) <= 5 for v in vc.family_detail("derivatives")["examples"].values())
+
+
+def test_property_based_tests_are_counted_only_when_hypothesis_is_really_used():
+    mx = vc.matrix()
+    assert mx["totals"]["property_based_tests"] == sum(1 for t in vc.scan() if t["facts"]["hypothesis"])
+
+
+def test_tagging_precision_on_the_hand_labelled_samples_meets_the_documented_floor():
+    ev = vc.evaluate(LABELS["labels"])
+    assert ev["labels_not_found"] == []
+    assert (ev["categories"]["judged"], ev["techniques"]["judged"], ev["empirical"]["judged"]) == (60, 33, 33)
+    assert ev["categories"]["precision"] >= 0.75 and ev["techniques"]["precision"] >= 0.55 and ev["empirical"]["precision"] >= 0.65
+    rec = vc.evaluate_recall(LABELS["recall_sample"]["truth"])
+    assert rec["tests"] == 30 and rec["recall"] is not None and 0.2 <= rec["recall"] <= 0.7                          # recall is poor and says so; the matrix is an upper bound on what is tagged, not on what exists
+
+
+def test_regression_check_fails_when_a_count_falls_and_reports_improvements():
+    base = vc.snapshot()
+    assert vc.check_regressions(base, base) == {"ok": True, "failures": [], "improvements": []}
+    worse = json.loads(json.dumps(base))
+    fam = next(f for f, v in worse["families"].items() if v["categories"]["analytical_benchmarks"] > 0)
+    worse["families"][fam]["categories"]["analytical_benchmarks"] -= 1
+    res = vc.check_regressions(base, worse)
+    assert not res["ok"] and any(f"{fam}.categories.analytical_benchmarks" in x for x in res["failures"])
+    better = json.loads(json.dumps(base))
+    better["families"][fam]["tests_direct"] += 3
+    res = vc.check_regressions(base, better)
+    assert res["ok"] and any("direct tests" in x for x in res["improvements"])
+    gone = json.loads(json.dumps(base))
+    del gone["families"][fam]
+    assert any("has no tests or source" in x for x in vc.check_regressions(base, gone)["failures"])
+    growing = json.loads(json.dumps(base))
+    growing["families"][fam]["modules_without_direct_test"] += 1
+    assert not vc.check_regressions(base, growing)["ok"]
+    other_rules = {**base, "classifier_version": "0" * 12}
+    r = vc.check_regressions(other_rules, base)
+    assert not r["ok"] and "regenerate" in r["failures"][0]
+
+
+def test_the_repositorys_baseline_holds_and_the_script_exit_codes_say_so(tmp_path, capsys):
+    assert vc.load_baseline() is not None and vc.load_baseline()["classifier_version"] == vc.classifier_version()
+    assert script.main([]) == 0
+    assert "verification coverage: OK" in capsys.readouterr().out
+    mutated = json.loads(json.dumps(vc.load_baseline()))
+    fam = "derivatives"
+    mutated["families"][fam]["tests_direct"] += 10 ** 6
+    p = tmp_path / "baseline.json"
+    p.write_text(json.dumps(mutated), encoding="utf-8")
+    assert script.main(["--baseline", str(p)]) == 1
+    out = capsys.readouterr().out
+    assert "REGRESSION: derivatives: direct tests" in out and "FAILED" in out
+    assert script.main(["--baseline", str(tmp_path / "missing.json")]) == 2
+    assert script.main(["--baseline", str(p), "--update-baseline"]) == 0 and json.loads(p.read_text())["families"][fam]["tests_direct"] == vc.snapshot()["families"][fam]["tests_direct"]
+    assert script.main(["--baseline", str(p)]) == 0
+    assert script.main(["--report"]) == 0 and "classifier precision" in capsys.readouterr().out
+
+
+def test_the_baseline_file_is_the_snapshot_of_a_scan_not_hand_edited():
+    base = vc.load_baseline()
+    assert base["totals"]["tests_scanned"] > 10000 and set(base["families"]) <= set(vc.snapshot()["families"])
+    assert all(set(v) == {"tests_direct", "categories", "techniques", "empirical", "modules_without_direct_test"} for v in base["families"].values())
+
+
+def test_unreadable_or_syntactically_broken_test_files_are_skipped_not_fatal(tmp_path):
+    p = tmp_path / "test_broken.py"
+    p.write_text("def test_x(:\n", encoding="utf-8")
+    mods, pkgs = vc._src_index()
+    assert vc.scan_file(p, mods, pkgs) == []
+    assert vc.load_baseline(tmp_path / "nope.json") is None
+    (tmp_path / "bad.json").write_text("{not json", encoding="utf-8")
+    assert vc.load_baseline(tmp_path / "bad.json") is None
+
+
+@pytest.mark.parametrize("name,expected", [("test_a_closed_form_check", True), ("test_plain", False)])
+def test_classifier_is_case_insensitive_and_name_driven(name, expected):
+    t = {"name": name, "doc": "", "class": None, "stem": "x", "facts": {"raises": False, "inf": False, "hypothesis": False}}
+    assert ("analytical_benchmarks" in vc.classify(t)["categories"]) is expected

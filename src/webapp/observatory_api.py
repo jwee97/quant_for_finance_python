@@ -125,9 +125,20 @@ class ObservatoryApi:
     def _ready(self, block: bool = False) -> bool:
         """True when the verification scan for the current files is cached; otherwise start it (once) in a background thread.  ``block`` runs it in the caller (tests)."""
         sig = vc._signature()
+        if vc.is_cached():
+            with self._lock:
+                self._job = {"state": "ready", "signature": sig, "started": None, "seconds": 0.0, "error": None}
+            return True
         with self._lock:
             if self._job["state"] == "ready" and self._job["signature"] == sig:
                 return True
+            computing = self._job["state"] == "computing"
+        if computing and block:
+            deadline = time.time() + 600
+            while self._job["state"] == "computing" and time.time() < deadline:
+                time.sleep(0.2)
+            return self._job["state"] == "ready"
+        with self._lock:
             if self._job["state"] == "computing":
                 return False
             self._job = {"state": "computing", "signature": sig, "started": time.time(), "seconds": None, "error": None}

@@ -270,8 +270,19 @@ def _signature() -> tuple:
     return (len(st), hashlib.sha1(repr(st).encode()).hexdigest(), classifier_version())
 
 
+_LAST: list = [None]
+
+
 def scan() -> tuple[dict, ...]:
-    return _scan(_signature())
+    sig = _signature()
+    out = _scan(sig)
+    _LAST[0] = sig
+    return out
+
+
+def is_cached() -> bool:
+    """True when a scan of the current files (and rules) is already in memory, so the next ``scan()`` is instant."""
+    return _LAST[0] == _signature() and _scan.cache_info().currsize > 0
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- tracker

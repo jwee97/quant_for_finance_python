@@ -235,7 +235,7 @@ def classify_publication(reference: str) -> str:
 
 
 _POSITIVE = re.compile(r"implemented (?:from|as|in|;|the|and)|\bimplemented\b|derived|checked|compared|tested|simulation|brute force|existing|reused|scikit|statsmodels|re-derived|from the (?:paper|formulas|description|model|algorithm|recursion|idea|abstract)|from memory|\bclassical\b|standard", re.I)
-_NEG_REPL = re.compile(r"not replicated|not a replication|no published (?:number|result)|not against the paper|not reproduced|NOT replicated", re.I)
+_NEG_REPL = re.compile(r"\bnot\b[^.;]{0,40}\breplicat|not replicated|not a replication|no published (?:number|result)|not against the paper|not reproduced|NOT replicated", re.I)
 
 
 def classify_replication(reproducibility: str, implementation: str = "") -> str:
