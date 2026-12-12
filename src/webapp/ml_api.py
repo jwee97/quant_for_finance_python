@@ -314,6 +314,35 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
                 "/api/ml/delay-report": self.delay_report, "/api/ml/allocation/catalog": self.allocation_catalog, "/api/ml/allocation/readiness": self.allocation_readiness, **self.strategy_get_routes(), **self.research_get_routes(), **self.advanced_get_routes(), **self.selection_get_routes(), **self.training.get_routes()}
 
     def post_routes(self) -> dict:
+        return {path: self._gated(path, fn) for path, fn in self._raw_post_routes().items()}
+
+    def _gated(self, path: str, fn):
+        """One request scope for the neural benchmark gate (mllab.gate): the request-level ``benchmark_gate`` / ``benchmark_override`` apply to every experiment-building step inside it (a comparison's models, a
+        search's trials), the neural kinds named in a ``kinds`` list (a search chooses them after the configuration step) are checked up front, every gate record is gathered, and the response carries the
+        status (``benchmark_gate``), so a flagged build is visible on any route that trains a network, not only on a checkpointed ``/api/ml/train``."""
+        import functools
+
+        from ..mllab import gate as bench_gate
+
+        @functools.wraps(fn)
+        def routed(body):
+            with bench_gate.collect(body) as recs:
+                if isinstance(body, dict):
+                    named = bench_gate.neural_in(bench_gate.model_kinds({"kinds": body.get("kinds")}) if body.get("kinds") is not None else [])
+                    if named:
+                        try:
+                            bench_gate.enforce(self.root, bench_gate.body_horizon(body), named, body, path)
+                        except ValueError as exc:
+                            raise ApiError(str(exc)) from None
+                res = fn(body)
+            status = bench_gate.summarise(recs)
+            return {**res, "benchmark_gate": res.get("benchmark_gate", status)} if status and isinstance(res, dict) else res
+
+        if hasattr(fn, "__self__"):
+            routed.__self__ = fn.__self__
+        return routed
+
+    def _raw_post_routes(self) -> dict:
         return {"/api/ml/dataset/build": self.dataset_build, "/api/ml/train": self.train, "/api/ml/rebacktest": self.rebacktest, "/api/ml/allocation/compare": self.allocation_compare, "/api/ml/allocation/calibration": self.allocation_calibration, "/api/ml/search": self.search, "/api/ml/tune": self.tune, "/api/ml/tune/stop": self.tune_stop,
                 "/api/ml/combine": self.combine, "/api/ml/meta-label": self.meta_label, "/api/ml/forward/step": self.forward_step, "/api/ml/promote": self.promote, "/api/ml/verification/run": self.verification_run, "/api/ml/delete": self.delete,
                 "/api/ml/evaluation-plan": self.evaluation_plan, "/api/ml/evaluation-plan/freeze": self.evaluation_plan_freeze, "/api/ml/evaluate": self.evaluate,
@@ -469,12 +498,12 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             raise ApiError(str(exc)) from None
         from ..mllab import gate as bench_gate                                        # S14.0.27: every route that builds an experiment passes here, so a neural model meets the benchmark gate on all of them
 
-        if cfg["model"]["kind"] in bench_gate.neural_kinds():
+        kinds = bench_gate.neural_in(bench_gate.model_kinds(cfg["model"]))            # the model's own kind AND every ensemble member or nested model
+        if kinds:
             try:
-                rec = bench_gate.check(self.root, int(cfg["dataset"]["horizon"]), cfg["model"]["kind"], body)
+                bench_gate.enforce(self.root, int(cfg["dataset"]["horizon"]), kinds, body, "ml:_overrides")
             except ValueError as exc:
                 raise ApiError(str(exc)) from None
-            bench_gate.log_event(self.root, rec, "ml:_overrides")
         guard = self.memory_estimate(cfg)
         if guard["level"] == "stop":                                                     # refused before a job is queued, with what to change: a run that would be killed halfway helps nobody
             raise ApiError(guard["message"])

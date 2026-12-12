@@ -31,12 +31,12 @@ def prepare(root, over: dict, body: dict, path: str, label: str) -> dict | None:
     from ..mllab import gate as bench_gate                                          # S14.0.27: a complex neural architecture needs a benchmark ladder on the same data first (flagged by default, refused in 'enforce' mode)
 
     gate = None
-    if model.get("kind") in bench_gate.neural_kinds():                              # checked BEFORE any early return: checkpointing=false and the graph networks do not skip it
+    kinds = bench_gate.neural_in(bench_gate.model_kinds(model))                     # the model's own kind AND every ensemble member or nested model
+    if kinds:                                                                       # checked BEFORE any early return: checkpointing=false and the graph networks do not skip it
         try:
-            gate = bench_gate.check(root, int((over.get("dataset") or {}).get("horizon") or 21), model["kind"], body)
+            gate = bench_gate.enforce(root, int((over.get("dataset") or {}).get("horizon") or 21), kinds, body, path)
         except ValueError as exc:
             raise ApiError(str(exc)) from None
-        bench_gate.log_event(root, gate, path)
     if model.get("kind") not in DEEP_KINDS or body.get("checkpointing") is False:
         return None
     params = model["params"]

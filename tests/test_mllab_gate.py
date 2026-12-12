@@ -78,7 +78,8 @@ def test_checkpointing_false_and_the_graph_networks_do_not_skip_the_gate(tmp_pat
         over = {"model": {"kind": kind, "params": {}}, "dataset": {"horizon": 21}}
         with pytest.raises(ApiError, match="no benchmark ladder"):
             ta.prepare(tmp_path, over, {"run_id": "gate-x", "benchmark_gate": "enforce", **body_extra}, "/api/ml/train", "t")
-    assert (tmp_path / "mllab" / "gate_events.jsonl").exists() is False                                      # refused requests are not events of a build (nothing was built)
+    refused = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
+    assert [r["status"] for r in refused] == ["refused"] * 3 and [r["kind"] for r in refused] == ["lstm", "gcn", "gat"]          # refused attempts are logged too
     assert ta.prepare(tmp_path, {"model": {"kind": "gcn", "params": {}}, "dataset": {"horizon": 21}}, {"run_id": "gate-y"}, "/api/ml/train", "t") is None          # flag mode: not a checkpointed deep run, but the build is logged
     ev = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
     assert ev[-1]["kind"] == "gcn" and ev[-1]["status"] == "missing" and ev[-1]["mode"] == "flag"
@@ -94,3 +95,42 @@ def test_the_library_choke_point_applies_the_operator_floor(tmp_path, monkeypatc
     bg.guard({"model": {"kind": "ridge"}, "dataset": {"horizon": 21}})                                    # non-neural: never gated
     bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "h")
     bg.guard(cfg)
+
+
+def test_model_kinds_finds_ensemble_members_and_nested_models_to_any_depth():
+    assert bg.model_kinds({"kind": "ridge", "params": {}}) == {"ridge"}
+    assert bg.model_kinds({"kind": "model_ensemble", "params": {"members": "ridge, lstm:default,gcn"}}) == {"model_ensemble", "ridge", "lstm", "gcn"}
+    assert bg.model_kinds({"kind": "model_ensemble", "params": {"members": ["ridge", "tcn"]}}) >= {"tcn"}
+    nested = {"kind": "meta", "params": {"inner": {"kind": "model_ensemble", "params": {"members": "gru,ridge"}}, "base": "lasso"}}
+    assert bg.neural_in(bg.model_kinds(nested)) == ["gru"]
+    assert bg.neural_in(bg.model_kinds({"kinds": ["ridge", "lstm", "gat"]})) == ["gat", "lstm"]
+    assert bg.neural_in(bg.model_kinds(None)) == [] and bg.body_kinds("not a dict") == []
+
+
+def test_enforce_logs_a_refusal_with_its_reason_and_gathers_the_record_for_the_response(tmp_path):
+    body = {"benchmark_gate": "enforce"}
+    with bg.collect(body) as recs:
+        with pytest.raises(ValueError, match="no benchmark ladder"):
+            bg.enforce(tmp_path, 21, ["lstm", "ridge"], body, "/api/ml/x")
+        assert recs == []                                                                                   # a refusal is not a build
+        out = bg.enforce(tmp_path, 21, ["tcn"], {"benchmark_gate": "flag"}, "/api/ml/y")                    # the scope's request-level mode applies unless the step names its own: here the step says flag
+        assert out["status"] == "missing" and recs[0]["kind"] == "tcn" and recs[0]["warning"]
+    rows = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
+    assert rows[0]["status"] == "refused" and rows[0]["kind"] == "lstm" and rows[0]["reason"] and rows[0]["route"] == "/api/ml/x"
+    assert rows[1]["status"] == "missing" and rows[1]["route"] == "/api/ml/y"
+    assert bg.enforce(tmp_path, 21, ["ridge"], {}, "r") is None                                             # nothing neural: nothing logged
+    with bg.collect({"benchmark_gate": "enforce"}):
+        with pytest.raises(ValueError):
+            bg.enforce(tmp_path, 21, ["lstm"], {}, "/api/ml/z")                                             # the enclosing request's enforce reaches a sub-step that names no mode
+    s = bg.summarise([{"status": "satisfied", "kind": "a"}, {"status": "missing", "kind": "b", "warning": "w"}])
+    assert s["status"] == "missing" and s["warning"] == "w" and len(s["builds"]) == 2 and bg.summarise([]) is None
+
+
+def test_the_library_guard_sees_ensemble_members_and_logs_its_refusal(tmp_path, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
+    bg.configure(tmp_path)
+    with pytest.raises(ValueError, match="operator"):
+        bg.guard({"model": {"kind": "model_ensemble", "params": {"members": "ridge,lstm"}}, "dataset": {"horizon": 21}})
+    bg.guard({"model": {"kind": "model_ensemble", "params": {"members": "ridge,lasso"}}, "dataset": {"horizon": 21}})
+    rows = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
+    assert rows[-1]["status"] == "refused" and rows[-1]["kind"] == "lstm"
