@@ -1,0 +1,37 @@
+[
+ {
+  "section": "S14",
+  "match": "^Prevent\\ leakage\\ via\\ scaling,\\ tuning",
+  "status": "In progress",
+  "files": [
+   "src/mllab/gate.py",
+   "src/webapp/ml_api.py",
+   "src/webapp/training_api.py",
+   "src/ml/experiments.py",
+   "src/webapp/ml_lab_api.py",
+   "docs/alpha_ml_lab.md"
+  ],
+  "tests": [
+   "tests/test_mllab_gate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_verify_mllab_round4.py",
+   "tests/test_verify_mllab_round3.py",
+   "tests/test_verify_mllab_round3_browser.py",
+   "tests/test_verify_mllab_gate_and_reuse.py",
+   "tests/test_verify_mllab_api.py"
+  ],
+  "evidence": "Round-4 re-tests on the merged tip (OMP_NUM_THREADS=1; job submission stubbed, nothing trained, no protected segment, saved experiment or holdout read). tests/test_verify_mllab_round4.py = 31 passed + 7 strict xfail; regression tests/test_verify_mllab_round3.py + round3_browser + test_mllab_gate.py + test_mllab_api.py + test_verify_mllab_gate_and_reuse.py + test_training_api.py + test_verify_mllab_round2.py (without its slow shift sizing tests, unchanged since round 3) = 135 passed; tests/test_verify_mllab_api.py = 92 passed and 3 timing assertions that failed at machine load 15 (shift_detection 28.9 s against an estimate of 8.6 s; leakage 9.2 s against 3.4 s) and pass alone in 34 s. FIXED AND VERIFIED: gate.model_kinds reads own kind, ensemble members as a string (also with spaces) or list, nested models and kinds lists to depth 6; the five round-3 xfails (model_ensemble members, request-level enforce on search/compare-strategies, visibility, refusal logging) are closed and now pass as ordinary tests; under flag every route that trains a network (train incl. checkpointing=false and an ensemble with a gcn member, tune, features study, simulate, compare-strategies, search with a neural kind) returns benchmark_gate with status missing and a warning, a comparison of several networks lists every build and the worst status, a non-neural request has no gate block and no event; request-level modes apply to the sub-steps (search and comparison: enforce refused, off needs benchmark_override, off with a reason accepted and recorded as overridden in the response and in the log); refusals are logged (route, mode, kind, horizon, reason) for train, tune, search, compare-strategies and the library guard (route ml.experiments.run_experiment); resume/warm/restart go through the gated route and are refused under the floor; the fixer's change to my test (a search that names neural kinds is refused up front under the floor, logged, and accepted with status satisfied once a ladder exists at the request's horizon, the horizon coming from dataset.horizon or the target suffix) is a strict improvement: refusal before any job exists instead of every trial failing in the library guard; case variants (LSTM), list-valued members, ensembles of ensembles and neural stable_select bases are refused by the platform's own schema; the CLI refuses a plain neural model under the floor (exit 2).",
+  "limitations": "VERDICT: the row stays In progress by owner policy (default flag), and the CODE part would NOT yet be Verified under policy enforce because two bypasses remain (each pinned as a strict xfail): (1) ensemble members with settings. The documented member grammar is kind[setting=value;setting=value]; gate.model_kinds splits on commas and keeps the bracket, so 'lstm[epochs=1]' is not recognised as 'lstm'. With QUANT_BENCHMARK_GATE=enforce, /api/ml/train with members='lstm[epochs=1],ridge' (also 'ridge,gcn[hidden=8]' and 'ridge,patchtst[d_model=16;epochs=1]') is accepted by the route, passes the library guard, and `QUANT_BENCHMARK_GATE=enforce python -m src.cli ml-train --model model_ensemble --param members=lstm[epochs=1],ridge` starts training (still running when stopped at 100 s) while `--model lstm` exits 2. The same blind spot covers every library caller (saved-experiment re-runs: multiseed, retraining, simulate, frozen evaluation, which take the saved configuration to run_experiment). Fix: use ensemble_models.parse_members (or strip the bracket) in model_kinds, or better put the check in models.make_model, the factory every path uses. (2) /api/ml/compare-strategies builds each model's configuration from the sub-body {'model': m}, so the gate looks for a ladder at the recommended default horizon 21 whatever dataset.horizon the request sends: with a platform ladder only at 21, a comparison with an lstm trained at horizon 5 or 42 is accepted (the gate record says horizon 21). With both fixed, I would call the ML-experiment code Verified under enforce. SCOPE NOT COVERED (not tested as bypasses of this row, stated for the owner): other neural training paths outside the ML experiment path are not behind the gate: the Backtest strategy 'deep_window' (src/strategies/deep.py), the distributional probabilistic neural networks, the network GNN, deep hedging and the mathlib neural SDE; the RL agents ppo/sac/recurrent_ppo (neural policies, not in neural_kinds; unavailable here because Stable-Baselines3 is not installed, so not tested). Under enforce the CLI can never satisfy the gate because gate.ROOT is configured only by the web API (no ladder record is found, so it always refuses). The library guard under flag is silent by design. The default remains flag: with it the specification's REQUIRED is a recorded warning.",
+  "references": "RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
