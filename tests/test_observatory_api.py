@@ -175,3 +175,43 @@ def test_a_scan_that_fails_is_reported_not_swallowed(monkeypatch):
 
 def test_the_routes_need_the_session_token(live):
     assert call(live, P + "catalog", token=False)[0] == 403 and call(live, P + "papers", {"q": "a"}, token=False)[0] == 403
+
+
+def test_a_computing_reply_carries_progress_and_a_failed_scan_is_retried_after_a_pause(monkeypatch):
+    import threading
+
+    from src.research import verification_coverage as vc
+    from src.webapp.observatory_api import ObservatoryApi
+
+    gate = threading.Event()
+    calls = []
+
+    def slow_scan():
+        calls.append(1)
+        vc.PROGRESS.update({"state": "scanning", "files_done": 5, "files_total": 10, "tests_found": 50})
+        gate.wait(10)
+        if len(calls) == 1:
+            raise RuntimeError("transient")
+
+    api = ObservatoryApi(None, None)
+    monkeypatch.setattr(vc, "_signature", lambda: ("sig-progress",))
+    monkeypatch.setattr(vc, "is_cached", lambda: False)
+    monkeypatch.setattr(vc, "scan", slow_scan)
+    first = api.verification({})
+    assert first["state"] == "computing"
+    deadline = time.time() + 5
+    while not calls and time.time() < deadline:
+        time.sleep(0.05)
+    mid = api.verification({})
+    assert mid["state"] == "computing" and mid["progress"]["files_done"] == 5 and mid["progress"]["files_total"] == 10 and mid["progress"]["share"] == 0.5 and "started" not in mid["progress"]
+    gate.set()
+    while api._job["state"] == "computing" and time.time() < deadline + 10:
+        time.sleep(0.05)
+    failed = api.verification({})
+    assert failed["state"] == "error" and "transient" in failed["error"] and len(calls) == 1
+    assert api.verification({})["state"] == "error" and len(calls) == 1                         # inside the pause: no new scan on every poll
+    api._job["retry_at"] = time.time() - 1                                                      # the pause is over
+    api.verification({})
+    while api._job["state"] == "computing" and time.time() < deadline + 20:
+        time.sleep(0.05)
+    assert len(calls) == 2 and api._job["state"] == "ready"

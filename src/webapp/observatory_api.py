@@ -107,7 +107,7 @@ class ObservatoryApi:
     def __init__(self, app, ml):
         self.app, self.ml = app, ml
         self._lock = threading.Lock()
-        self._job: dict = {"state": "idle", "signature": None, "started": None, "seconds": None, "error": None}
+        self._job: dict = {"state": "idle", "signature": None, "started": None, "seconds": None, "error": None, "attempts": 0, "retry_at": 0.0}
 
     def get_routes(self) -> dict:
         p = "/api/observatory/"
@@ -139,9 +139,13 @@ class ObservatoryApi:
                 time.sleep(0.2)
             return self._job["state"] == "ready"
         with self._lock:
-            if self._job["state"] == "computing" or (self._job["state"] == "error" and self._job["signature"] == sig):             # an error stays until the files change (the scan is deterministic)
+            if self._job["state"] == "computing":
                 return False
-            self._job = {"state": "computing", "signature": sig, "started": time.time(), "seconds": None, "error": None}
+            attempts = self._job.get("attempts", 0) if self._job["state"] == "error" and self._job["signature"] == sig else 0
+            if self._job["state"] == "error" and self._job["signature"] == sig and time.time() < self._job.get("retry_at", 0.0):         # a failed scan is retried after a growing pause (2, 4, ... 60 s), not on every poll
+                return False
+            self._job = {"state": "computing", "signature": sig, "started": time.time(), "seconds": None, "error": None, "attempts": attempts, "retry_at": 0.0}
+            vc.PROGRESS.update({"state": "starting", "files_done": 0, "tests_found": 0})
 
         def work() -> None:
             t0 = time.time()
@@ -152,12 +156,22 @@ class ObservatoryApi:
                 state, err = "error", f"{type(error).__name__}: {error}"
             with self._lock:
                 self._job.update({"state": state, "seconds": round(time.time() - t0, 2), "error": err})
+                if state == "error":
+                    self._job["attempts"] += 1
+                    self._job["retry_at"] = time.time() + min(60.0, 2.0 ** self._job["attempts"])
 
         if block:
             work()
             return self._job["state"] == "ready"
         threading.Thread(target=work, daemon=True, name="observatory-scan").start()
         return False
+
+    @staticmethod
+    def _progress() -> dict:
+        p = dict(vc.PROGRESS)
+        p["share"] = round(p["files_done"] / p["files_total"], 3) if p["files_total"] else None
+        p.pop("started", None)
+        return p
 
     # ----------------------------------------------------------------------------------------------------------------------------------- routes
     def catalog(self, q: dict) -> dict:
@@ -199,7 +213,7 @@ class ObservatoryApi:
     def verification(self, q: dict) -> dict:
         _only(q, set(), "/api/observatory/verification")
         if not self._ready():
-            return self._envelope("observatory_verification", {"state": self._job["state"], "error": self._job["error"], "retry_after_seconds": 2})
+            return self._envelope("observatory_verification", {"state": self._job["state"], "error": self._job["error"], "retry_after_seconds": 2, "progress": self._progress()})
         mx = vc.matrix()
         slim = []
         for r in mx["families"]:
@@ -219,7 +233,7 @@ class ObservatoryApi:
         if name not in vc.families():
             raise ApiError(f"no code family {name!r}")
         if not self._ready():
-            return self._envelope("observatory_verification_family", {"state": self._job["state"], "error": self._job["error"], "retry_after_seconds": 2})
+            return self._envelope("observatory_verification_family", {"state": self._job["state"], "error": self._job["error"], "retry_after_seconds": 2, "progress": self._progress()})
         d = vc.family_detail(name)
         d["modules_without_direct_test"] = d["modules_without_direct_test"][:200]
         return self._envelope("observatory_verification_family", {"state": "ready", "family_detail": d})
@@ -242,7 +256,7 @@ def measured_precision() -> dict | None:
     if not d.get("labels"):
         return None
     ev = vc.evaluate(d["labels"])
-    out = {g: {"judged": ev[g]["judged"], "correct": ev[g]["correct"], "precision": ev[g]["precision"]} for g in ("categories", "techniques", "empirical")}
+    out = {g: {"judged": ev[g]["judged"], "correct": ev[g]["correct"], "precision": ev[g]["precision"], "per_tag": {k: [v["correct"], v["judged"]] for k, v in ev[g]["per_tag"].items()}} for g in ("categories", "techniques", "empirical")}
     if d.get("recall_sample", {}).get("truth"):
         out["category_recall"] = vc.evaluate_recall(d["recall_sample"]["truth"])
     out["note"] = "one judge, small samples; see docs/research_observatory.md"

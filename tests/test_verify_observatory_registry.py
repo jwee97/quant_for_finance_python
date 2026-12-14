@@ -170,9 +170,6 @@ def test_nothing_is_invented_every_displayed_string_is_a_substring_of_the_regist
                 assert v in norm or v.replace(" | ", " ") in norm, (rid, k, str(v)[:80])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the partial 'assumptions' value is a regex hit over deviations + ' ' + reproducibility, so when a cell has no full stop the displayed text runs into the "
-                   "next cell: X8 'The coefficient is an assumption unless calibrated Arithmetic checked by hand', AM13 '... assumed by the bound, not verified subsampling implemented'. "
-                   "Neither string exists in the registry (violates 'every displayed fact is traceable to one registry cell').")
 def test_every_partial_text_is_a_substring_of_a_single_registry_cell():
     bad = []
     for rid, r in RECS.items():
@@ -276,8 +273,6 @@ def test_the_tracker_links_are_re_derived_from_requirements_csv():
     assert len(cited) == ob.coverage()["records_with_tracker_rows"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (documentation): docs/research_observatory.md says '158 records are cited by at least one tracker row'; scripts/observatory_report.py on the same commit prints 164 "
-                   "(an independent re-derivation from tracking/requirements.csv also gives 164). The docs also still quote 10 101 tests in 768 files; the repository has 10 164 in 773.")
 def test_documentation_states_the_tracker_citation_count_the_script_prints():
     """docs/research_observatory.md quotes numbers printed by scripts/observatory_report.py; the tracker-citation figure must match."""
     doc = (ROOT / "docs" / "research_observatory.md").read_text(encoding="utf-8")
@@ -289,14 +284,12 @@ def test_documentation_states_the_tracker_citation_count_the_script_prints():
 # --------------------------------------------------------------------------------------------------------------------------- derived labels
 def test_reading_depth_counts_reproduce_the_documented_numbers():
     c = ob.facets()["reading_depth"]
-    assert c == {"abstract_only": 39, "bibliographic_only": 152, "not_read": 24, "read_in_part": 7, "mixed": 8, "not_recorded": 10}
+    assert c == {"abstract_only": 39, "bibliographic_only": 157, "not_read": 24, "read_in_part": 5, "mixed": 5, "not_recorded": 10}      # was 152 / 7 (RC1 and RC6 say 'not re-read') / 8 (R5, AM13 are single-reference rows) before the 2026-12-14 fixes
     assert "read_in_full" not in c, "no row claims to be read in full"
     texts = [nolabel(" ".join(str(v) for k, v in r.items() if not k.startswith("_"))).lower() for r in MINE]
     assert not any("read in full" in t and not re.search(r"\bnot\b|\bno\b", t) for t in texts)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: a NEGATED statement ('the paper's text was not re-read', 'formula not re-read in this session') is classified read_in_part (regex _IN_PART "
-                   "'formulas?[^|]{0,120}\\bread in\\b' ignores the negation). RC1 and RC6 say the text was NOT re-read; 2 of the 7 read_in_part rows are wrong, so 'read in part 7' is really 5.")
 def test_a_row_that_says_the_text_was_not_re_read_is_not_labelled_read_in_part():
     wrong = [rid for rid in ("RC1", "RC6") if RECS[rid]["reading_depth"] == "read_in_part"]
     assert wrong == []
@@ -323,10 +316,11 @@ def test_verifier_hand_labels_of_40_fresh_rows_against_the_rule_labels():
     assert min(score.values()) / 40 >= 0.9
 
 
-def test_mixed_is_documented_as_a_bundled_row_but_is_assigned_to_single_reference_rows_too():
-    """The catalogue defines 'mixed' as 'a bundled row with both kinds of claim'.  R5 and AM13 cite a single paper and are 'mixed' because another sentence says something is 'not verified'."""
+def test_mixed_is_assigned_only_to_bundled_rows():
+    """The catalogue defines 'mixed' as 'a bundled row with both kinds of claim'.  R5 and AM13 cite a single paper (one of them says a later extension is 'not verified'): not mixed."""
     single = [rid for rid, r in RECS.items() if r["reading_depth"] == "mixed" and r["bundled_references"] == 1]
-    assert {"R5", "AM13"} <= set(single)
+    assert single == []
+    assert RECS["R5"]["reading_depth"] == "bibliographic_only" and RECS["AM13"]["reading_depth"] == "bibliographic_only"
 
 
 def test_priority_topics_and_foundational_authors_all_have_a_row_and_the_matches_are_real_mentions():
@@ -357,11 +351,11 @@ def test_ob_rows_state_only_what_the_abstracts_state_and_flag_what_was_not_confi
     ob1, ob2, ob3, ob4 = (col(BY_ID[i], "reference") for i in ("OB1", "OB2", "OB3", "OB4"))
     assert "arXiv:2611.34209" in ob1 and "Cucuringu" in ob1 and "v1 25 Nov 2026" in ob1 and "v2 28 Nov 2026" in ob1 and "q-fin.ST" in ob1
     assert "arXiv:2611.32790" in ob2 and "Colombi" in ob2 and "Di Francesco" in ob2 and "v1 24 Nov 2026" in ob2
-    assert "arXiv:2205.05614" in ob3 and "Hull" in ob3 and "v4 4 Jan 2023" in ob3 and "not** confirmed on a publisher page" in ob3.replace("**not**", "not**") or "venue" in ob3 + col(BY_ID["OB3"], "deviations")
+    assert "arXiv:2205.05614" in ob3 and "Hull" in ob3 and "v4 4 Jan 2023" in ob3 and "10.3389/frai.2023.1129370" in ob3 and "Frontiers in Artificial Intelligence" in ob3 and "6 (2023)" in ob3          # updated 2026-12-14: confirmed on Crossref
     assert "33(5):2019-2133" in ob4 and "23394" in ob4 and "DOI was **not** retrieved" in ob4
     for rid in ("OB1", "OB2", "OB3", "OB4"):
         assert RECS[rid]["reading_depth"] == "abstract_only" and RECS[rid]["replication_status"] == "not_implemented"
-    assert RECS["OB3"]["maturity"] == "preliminary" and RECS["OB1"]["maturity"] == "preliminary"
+    assert RECS["OB3"]["maturity"] == "established" and RECS["OB1"]["maturity"] == "preliminary"
     assert RECS["OB4"]["maturity"] == "established"
 
 
@@ -429,23 +423,20 @@ def test_thirty_foundational_and_added_rows_carry_exactly_the_bibliographic_deta
     assert len(VERIFIED_AGAINST_ORIGINALS) == 31
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (label accuracy): classify_publication misclassifies peer-reviewed journals it does not know: RC23 (Advances in Mathematics) is 'book_or_classical', "
-                   "ML1 (Physical Review E) and ML3 (Physical Review Letters) and ML47 (IEE Proceedings F) are 'unknown', ML2 (Physical Review Letters with an arXiv number) is "
-                   "'preprint_or_working_paper'; their maturity is therefore 'preliminary' (an understatement, but a wrong label: the catalogue says peer reviewed = established).")
 def test_peer_reviewed_physics_and_mathematics_journals_are_labelled_peer_reviewed():
     wrong = {rid: RECS[rid]["publication_status"] for rid in ("RC23", "ML1", "ML2", "ML3", "ML47") if RECS[rid]["publication_status"] != "peer_reviewed"}
     assert wrong == {}, wrong
 
 
-def test_ob3_was_confirmed_as_published_by_the_verifier_so_the_row_understates_rather_than_overstates():
-    """Frontiers in Artificial Intelligence 6 (2023), doi 10.3389/frai.2023.1129370 (Crossref/Frontiers search 2026-12-14).  The row says 'not confirmed on a publisher page' and labels the record
-    preliminary: safe, but now stale; pinned so the update is noticed."""
+def test_ob3_row_states_what_the_verifier_confirmed_on_crossref():
+    """Frontiers in Artificial Intelligence 6 (2023), doi 10.3389/frai.2023.1129370 (Crossref, 2026-12-14): the row now says so, no longer 'not confirmed', and the record is peer reviewed / established."""
     ref = col(BY_ID["OB3"], "reference")
-    assert "not** confirmed on a publisher page" in ref and "Frontiers in Artificial Intelligence" in ref
-    assert RECS["OB3"]["publication_status"] == "preprint_or_working_paper" and RECS["OB3"]["maturity"] == "preliminary"
+    assert "not** confirmed on a publisher page" not in ref and "10.3389/frai.2023.1129370" in RECS["OB3"]["fields"]["doi_or_verified_source"]["value"]
+    assert RECS["OB3"]["publication_status"] == "peer_reviewed" and RECS["OB3"]["maturity"] == "established" and RECS["OB3"]["year"] == 2023
+    assert RECS["OB3"]["reading_depth"] == "abstract_only"                                      # the article text was not read: confirmed bibliography is not a deeper reading
 
 
-def test_a_catch_all_row_is_counted_as_a_foundational_author_row_although_it_is_not_a_paper_by_that_author():
-    """OV16 ('Gatheral, J. et al. classical results used in docstrings and NOT re-verified ...') is one of the five 'Gatheral et al.' rows in the coverage; it is a catch-all, not a verified paper."""
+def test_a_catch_all_row_is_not_counted_as_a_foundational_author_row():
+    """OV16 ('Gatheral, J. et al. classical results used in docstrings and NOT re-verified ...') is not a verified paper by that author: listed apart, not counted."""
     gath = next(f for f in ob.coverage()["foundational"] if f["id"] == "gatheral")
-    assert "OV16" in gath["matched_rows"] and RECS["OV16"]["reading_depth"] in ("not_read", "mixed", "not_recorded")
+    assert "OV16" not in gath["matched_rows"] and "OV16" in gath["excluded_unverified_rows"] and gath["n_rows"] == len(gath["matched_rows"]) >= 4

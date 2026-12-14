@@ -179,26 +179,73 @@ def _malformed_lines(text: str) -> list[int]:
 
 # ----------------------------------------------------------------------------------------------------------------------------------- classifiers
 _NOT_READ = re.compile(r"NOT\*{0,2} verified|not\*{0,2} verified|from memory|named from memory|not re-verified|neither re-verified|\*\*not\*\* re-verified|NOT\*{0,2} re-verified|not verified|search refused", re.I)
+_PAREN_YEAR = re.compile(r"\((1[89]\d\d|20[0-3]\d)(?=[;,)])")
+_VENUE_YEAR = re.compile(r"\b(?:ICLR|ICML|NeurIPS|NIPS|AISTATS|KDD|AAAI|ALT|COLT|IJCAI|CVPR|ECML) (1[89]\d\d|20[0-3]\d)\b|\(published (1[89]\d\d|20[0-3]\d)\)|\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\. (1[89]\d\d|20[0-3]\d)\b")
+_SECONDARY = re.compile(r"corrigendum|erratum|working paper|NBER|discussion paper|preprint|SSRN|arXiv|technical report|WP \d", re.I)
+_ARXIV_NEW = re.compile(r"arXiv[: ]\s*(\d{2})(\d{2})\.\d{4,5}")
+_MONTH_YEAR = re.compile(r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec) (1[89]\d\d|20[0-3]\d)\b")
+
+
+def parse_year(reference: str) -> tuple[int | None, str | None]:
+    """The publication year of the *first* citation in a reference cell, from recognised citation positions only, or ``(None, reason)``.
+
+    Recognised: a parenthesised year ``(2004)`` (the first one; a later one counts as a second reference unless it follows a corrigendum, working-paper, NBER, arXiv or similar mention), a
+    conference year, else ``Month YYYY``.  An arXiv identifier is NOT turned into a year (the posting year is not the publication year, and the registry does not state it).  Several different primary years (a bundled row) give ``None``: the row has no single year.
+    Page numbers and other four-digit numbers are never read as years."""
+    years = _primary_years(reference)
+    if len(set(years)) > 1:
+        return None, "several references with different years in one row"
+    if years:
+        return years[0], None
+    mm = _MONTH_YEAR.findall(reference)
+    if len(set(mm)) == 1:
+        return int(mm[0]), None
+    return None, "no year at a recognised citation position"
+
+
+def _primary_years(reference: str) -> list[int]:
+    """Years at recognised citation positions, in the order they appear: a parenthesised year, a conference-year (``ICLR 2017``), ``(published 1995)``, ``Nov. 1990``.  A parenthesised year that follows a
+    corrigendum, working-paper, NBER, arXiv or similar mention inside the same citation (no ``;`` between) is secondary and is not counted."""
+    marks = [(m.start(), int(m.group(1)), "paren") for m in _PAREN_YEAR.finditer(reference)]
+    for m in _VENUE_YEAR.finditer(reference):
+        marks.append((m.start(), int(next(g for g in m.groups() if g)), "venue"))
+    marks.sort()
+    out: list[tuple[int, int]] = []
+    for pos, year, kind in marks:
+        if out:
+            cut = max(reference.rfind(";", 0, pos), 0)
+            ctx = reference[cut:pos]
+            if kind == "paren" and (";" not in ctx or _SECONDARY.search(ctx)):
+                continue
+            if kind == "venue" and ";" not in ctx:
+                continue
+        out.append((year, pos))
+    return [y for y, _ in out]
+
+
 _QUALIFIER = re.compile(r"volume|issue|pages?\b|numbers?\b|month|DOI|details|formula|end page|theorem", re.I)     # "volume and pages NOT verified" qualifies a detail of a verified record, not the record
 _IN_FULL = re.compile(r"(?<!not )(?<!not re-)(?<!re-)\bread in full|(?<!no )(?<!not )\bfull text (?:was )?read\b|\bread the full text", re.I)
-_IN_PART = re.compile(r"read in the (?:published|ESRB|CREATES|arXiv|working|text)|arXiv text read|\*\*arXiv text read\*\*|confirmed from the text of|PDF\b.{0,40}\bread|read in the .{0,30}PDF|formulas?[^|]{0,120}\bread in\b", re.I)
+_IN_PART = re.compile(r"read in the (?:published|ESRB|CREATES|arXiv|working|text)|arXiv text read|\*\*arXiv text read\*\*|confirmed from the text of|PDF\b.{0,40}\bread|read in the .{0,30}PDF|formulas?(?:(?!\bnot\b)[^|]){0,120}\bread in\b", re.I)
+_NEGATED_READ = re.compile(r"\b(?:not|never|no)\b[^.;|]{0,30}$", re.I)
 _ABSTRACT = re.compile(r"abstract", re.I)
 _ABSTRACT_NEG = re.compile(r"abstract not|no abstract", re.I)
 _BIBLIO = re.compile(r"record verified|bibliographic|verified by|verified through|verified against|\(verified|; verified|verified\)|verified;|title, authors|records? (?:and|verified)|confirmed by search", re.I)
 
 
-def classify_reading(text: str) -> str:
+def classify_reading(text: str, bundled: bool = True) -> str:
     """The deepest reading the row claims, or ``mixed`` when it also names references that were not verified.  Rule-based; see the module docstring."""
     claims = set()
     if _IN_FULL.search(text):
         claims.add("read_in_full")
-    if _IN_PART.search(text):
+    if any(not _NEGATED_READ.search(text[max(0, m.start() - 40): m.start()]) for m in _IN_PART.finditer(text)):
         claims.add("read_in_part")
     if _ABSTRACT.search(text) and not _ABSTRACT_NEG.search(text):
         claims.add("abstract_only")
     if _BIBLIO.search(text):
         claims.add("bibliographic_only")
     weak = any(not _QUALIFIER.search(text[max(0, m.start() - 60): m.start()]) for m in _NOT_READ.finditer(text))
+    if not bundled and claims:
+        weak = False                                                                       # one reference with a positive claim: a "not verified" elsewhere in the row is about something else (a constant, a later extension)
     for level in ("read_in_full", "read_in_part", "abstract_only", "bibliographic_only"):
         if level in claims:
             return "mixed" if weak else level
@@ -212,9 +259,9 @@ _PEER = re.compile(r"\*[^*]*(?:Journal|Annals|Econometrica|Review|Quantitative F
                    r"Annals of|Econometrica|Quantitative Finance|JASA|JRSS|JBES|Biometrika|Statistica Sinica|Bernoulli|Technometrics|Quarterly Journal|QJRMS|Mat\. Sbornik|Math\. USSR|Monthly Weather|"
                    r"Accounting Review|Financial Analysts|Management Science|Operations Research|Review of Financial Studies|Physics Reports|Neural Computation|PNAS|Econometrics Journal|Statistical Science|Biostatistics|"
                    r"Scandinavian|Mathematical Programming|Mathematics of Operations|Artificial Intelligence|Finance and Stochastics|Mathematical Finance|Computational Statistics|Machine Learning \d|"
-                   r"Journal of Risk|The Journal of|Journal\b|\bProc\.|Symposium|Conference")
+                   r"Journal of Risk|The Journal of|Journal\b|\bProc\.|Symposium|Conference|Advances in Mathematics|Physical Review|\bPhys\. Rev\.|IEE Proceedings")
 _PREPRINT = re.compile(r"arXiv|SSRN|working[- ]paper|technical report|NBER|discussion paper|preprint|\bWP \d", re.I)
-_BOOK = re.compile(r"\bbook\b|Springer|Wiley|\bOUP\b|Oxford Handbook|Princeton|Cambridge|MIT Press|2nd ed|textbook|Active Portfolio Management|(?-i:\*(?![^*]*(?:Magazine|not ))[A-Z][^*]{10,}\*)", re.I)
+_BOOK = re.compile(r"\bbook\b|Springer|Wiley|\bOUP\b|Oxford Handbook|Princeton|Cambridge|MIT Press|2nd ed|textbook|Active Portfolio Management|(?-i:(?<!\*)\*(?![*\s])(?![^*]*(?:Magazine|not ))[A-Z][^*]{10,}?(?<!\*)\*(?!\*))", re.I)
 
 
 def classify_publication(reference: str) -> str:
@@ -234,7 +281,7 @@ def classify_publication(reference: str) -> str:
     return "unknown"
 
 
-_POSITIVE = re.compile(r"implemented (?:from|as|in|;|the|and)|\bimplemented\b|derived|checked|compared|tested|simulation|brute force|existing|reused|scikit|statsmodels|re-derived|from the (?:paper|formulas|description|model|algorithm|recursion|idea|abstract)|from memory|\bclassical\b|standard", re.I)
+_POSITIVE = re.compile(r"implemented (?:from|as|in|;|the|and)|\bimplemented\b|derived|checked|compared|tested|simulation|brute force|existing|reused|scikit|statsmodels|re-derived|from the (?:paper|formulas|description|model|algorithm|recursion|idea|abstract)|from memory|standard", re.I)
 _NEG_REPL = re.compile(r"\bnot\b[^.;]{0,40}\breplicat|not replicated|not a replication|no published (?:number|result)|not against the paper|not reproduced|NOT replicated", re.I)
 
 
@@ -406,6 +453,14 @@ def _topics(text: str) -> list[str]:
     return [t for t, rx in TOPICS.items() if re.search(rx, text)]
 
 
+def _clause(cell: str, pattern: str) -> str | None:
+    """The first clause (split at a full stop or semicolon) of ONE registry cell that matches ``pattern``, verbatim; cells are never joined.  Clauses holding a labelled fact are skipped."""
+    for piece in re.split(r"(?<=\.)\s+|;\s+", cell.strip()):
+        if "[[" not in piece and re.search(pattern, piece):
+            return piece.strip()
+    return None
+
+
 def _field(status: str, value=None, source: str | None = None, note: str | None = None) -> dict:
     return {"status": status, "value": value, "source": source, "note": note}
 
@@ -420,14 +475,20 @@ def _build(row: dict, rows_by_id: dict, trk: list[dict], docs_text: dict) -> dic
     dev = _strip_labels(row.get("deviations", ""))
     status_txt = _strip_labels(row.get("status", ""))
     evidence_text = " ".join([ref, status_txt, repro, dev])
-    reading = classify_reading(evidence_text)
-    pub = classify_publication(ref)
-    repro_basis = repro or status_txt
-    rep = classify_replication(repro_basis) if repro_basis else "not_recorded"
     dois = sorted(set(_DOI.findall(ref + " " + status_txt)))
     arxiv = sorted(set(_ARXIV.findall(ref + " " + status_txt)))
-    years = sorted(set(_YEAR.findall(ref)))
-    bundled = max(1, len({*years}) if len(years) > 1 else 1, len(dois) + len(arxiv) if len(dois) + len(arxiv) > 1 else 1)
+    n_cites = max(1, len(set(_primary_years(ref))), len(dois) + len(arxiv) if len(dois) + len(arxiv) > 1 else 1)
+    reading = classify_reading(evidence_text, bundled=n_cites > 1)
+    pub = classify_publication(ref)
+    repro_basis = repro or status_txt
+    if repro:
+        rep = classify_replication(repro)
+    elif status_txt:                                                                       # a status cell is mostly about the reference: only an explicit word about replication or implementation counts
+        rep = classify_replication(status_txt) if re.search(r"replicat|implement|reproduc|benchmark|compared|(?:checked|tested) (?:against|by|numerically|on|with)|statsmodels|scikit|brute|simulation|relied on|own construction|our (?:own|simplified)|not the paper|re-proved|re-derived|not read from", status_txt, re.I) else "not_recorded"
+    else:
+        rep = "not_recorded"
+    year, year_note = parse_year(ref)
+    bundled = n_cites
 
     # code and tests
     code_tokens = _TICKS.findall(impl_raw) or (_TICKS.findall(row.get("hypothesis", "")) if not impl_raw else [])
@@ -443,12 +504,11 @@ def _build(row: dict, rows_by_id: dict, trk: list[dict], docs_text: dict) -> dic
     # documentation pointers
     first = re.match(r"([A-Z][A-Za-z\-' ]+?),", ref)
     surname = first.group(1) if first else None
-    year = years[0] if years else None
     pointers = []
     for name, body in docs_text.items():
         hit = any(d in body for d in dois) or any(a in body for a in arxiv)
         if not hit and surname and year:
-            hit = any(surname in ln and year in ln for ln in body.split("\n"))
+            hit = any(surname in ln and str(year) in ln for ln in body.split("\n"))
         if hit:
             pointers.append(name)
     pointers = sorted(pointers)[:8]
@@ -469,10 +529,10 @@ def _build(row: dict, rows_by_id: dict, trk: list[dict], docs_text: dict) -> dic
         return fallback or _field("not_recorded", None, None)
 
     f["hypothesis"] = _field("recorded", hyp, src) if hyp else _field("not_recorded", None, src)
-    formula = re.search(r"[=≈~]|<=|>=|\bsqrt|\bsum\b|\bE\[|\bargmin\b|\^", hyp)
-    f["mathematical_formulation"] = labelled_or("mathematical_formulation", _field("partial", hyp, src, "the registry's one-line statement contains a formula; no derivation is recorded here") if formula else None)
-    asum = re.search(r"[^.;]*\bassum[^.;]*", dev + " " + repro)
-    f["assumptions"] = labelled_or("assumptions", _field("partial", asum.group(0).strip(), src, "an assumption stated inside the deviations or reproducibility cell; not a full assumptions list") if asum else None)
+    formula = _clause(row.get("hypothesis", ""), r"[=\u2248~]|<=|>=|\bsqrt|\bsum\b|\bE\[|\bargmin\b|\^")
+    f["mathematical_formulation"] = labelled_or("mathematical_formulation", _field("partial", formula, src, "a clause of the registry's one-line statement that contains a formula (verbatim from that one cell); no derivation is recorded here") if formula else None)
+    asum = _clause(row.get("deviations", ""), r"\bassum") or _clause(row.get("reproducibility", ""), r"\bassum")
+    f["assumptions"] = labelled_or("assumptions", _field("partial", asum, src, "an assumption stated inside one cell (verbatim); not a full assumptions list") if asum else None)
     f["dataset_requirements"] = labelled_or("dataset_requirements")
     f["original_sample_period"] = labelled_or("original_sample_period")
     f["original_benchmark"] = labelled_or("original_benchmark")
@@ -507,7 +567,7 @@ def _build(row: dict, rows_by_id: dict, trk: list[dict], docs_text: dict) -> dic
     text_all = " ".join([ref, hyp, impl_raw])
     return {
         "id": rid, "registry_group": row["group"], "registry_line": row["line"], "spec_sections": _sections(row["group"]), "topics": _topics(text_all),
-        "year": int(year) if year else None, "bundled_references": bundled, "reading_depth": reading, "publication_status": pub, "maturity": maturity, "replication_status": rep,
+        "year": year, "year_note": year_note, "bundled_references": bundled, "reading_depth": reading, "publication_status": pub, "maturity": maturity, "replication_status": rep,
         "fields": f, "recorded_fields": recorded, "partial_fields": partial, "not_recorded_fields": len(f) - recorded - partial,
         "code_tokens": code, "documentation_pointers": pointers, "tracker_rows": linked,
         "tracker_status_counts": {s: sum(1 for t in linked if t["status"] == s) for s in sorted({t["status"] for t in linked})},
@@ -605,7 +665,11 @@ def search(q: str = "", reading_depth: str | None = None, maturity: str | None =
     keyfn = {"id": lambda r: (re.sub(r"\d+", "", r["id"]), int(re.sub(r"\D", "", r["id"]) or 0)), "year": lambda r: (r["year"] is None, r["year"] or 0),
              "reading_depth": lambda r: (_DEPTH_RANK[r["reading_depth"]], r["id"]), "section": lambda r: (min(r["spec_sections"]) if r["spec_sections"] else 999, r["id"]),
              "completeness": lambda r: (-r["recorded_fields"], r["id"]), "maturity": lambda r: (r["maturity"], r["id"])}[sort]
-    out.sort(key=keyfn, reverse=descending)
+    if sort == "year":                                                                  # undated rows last whichever way the sort runs
+        dated = sorted((r for r in out if r["year"] is not None), key=lambda r: (r["year"], keyfn(r)[1]) if False else (r["year"], r["id"]), reverse=descending)
+        out = dated + [r for r in out if r["year"] is None]
+    else:
+        out.sort(key=keyfn, reverse=descending)
     total = len(out)
     return {"total": total, "limit": limit, "offset": offset, "sort": sort, "descending": descending, "rows": [summary(r) for r in out[offset: offset + limit]]}
 
@@ -653,8 +717,11 @@ def coverage() -> dict:
                      "note": None if best is not None else "no registry row mentions this topic"})
     found = []
     for fid, label, rx in FOUNDATIONAL:
-        hits = sorted((rid for rid, r in reg_rows.items() if re.search(rx, r.get("reference", ""))), key=lambda x: (re.sub(r"\d", "", x), int(re.sub(r"\D", "", x))))
-        found.append({"id": fid, "label": label, "matched_rows": hits, "n_rows": len(hits), "has_row": bool(hits), "readings": sorted({get(h)["reading_depth"] for h in hits})})
+        order = lambda x: (re.sub(r"\d", "", x), int(re.sub(r"\D", "", x)))                      # noqa: E731
+        every = sorted((rid for rid, r in reg_rows.items() if re.search(rx, r.get("reference", ""))), key=order)
+        hits = [h for h in every if get(h)["reading_depth"] != "not_read"]                          # a catch-all row "classical results ... NOT re-verified" is not a paper by that author
+        found.append({"id": fid, "label": label, "matched_rows": hits, "n_rows": len(hits), "has_row": bool(hits), "readings": sorted({get(h)["reading_depth"] for h in hits}),
+                      "excluded_unverified_rows": [h for h in every if h not in hits]})
     missing_files = [(r["id"], c["token"]) for r in recs for c in r["code_tokens"] if c["status"] in ("unresolved", "ambiguous")]
     unresolved_tests = [(r["id"], r["fields"]["tests"]["note"]) for r in recs if r["fields"]["tests"]["status"] == "partial"]
     return {

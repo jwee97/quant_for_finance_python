@@ -114,16 +114,16 @@ def test_filters_sort_pager_and_reset_work_from_the_controls(browser, live):  # 
     assert len(second) == 25 and not set(first_page) & set(second)
     assert pg.locator(f"{CARD} .obs-pager button:has-text('Previous')").is_enabled()
     pg.select_option(f"{CARD} select[data-key=reading_depth]", "read_in_part")
-    _wait_until(pg, f"document.querySelector({CARD!r} + ' [data-role=obs-count]')?.textContent.startsWith('7 records')", timeout=30.0)
+    _wait_until(pg, f"document.querySelector({CARD!r} + ' [data-role=obs-count]')?.textContent.startsWith('5 records')", timeout=30.0)
     ids = pg.locator(f"{CARD} [data-role=obs-results] [data-id]").evaluate_all("els => els.map(e => e.dataset.id)")
-    assert set(ids) == {"R9", "RC1", "RC4", "RC6", "RC10", "SY3", "OV1"}
+    assert set(ids) == {"R9", "RC4", "RC10", "SY3", "OV1"}                       # RC1 and RC6 say their text was NOT re-read: not 'read in part' (fixed 2026-12-14)
     assert not pg.locator(f"{CARD} .obs-pager button:has-text('Next')").is_enabled() and not pg.locator(f"{CARD} .obs-pager button:has-text('Previous')").is_enabled()
     # sort by year ascending: the list shows the year badge; years before 1800 would be visible to a reader
     pg.click(f"{CARD} button:has-text('Reset')")
     pg.select_option(f"{CARD} select[data-key=sort]", "year")
     _wait_until(pg, f"document.querySelectorAll({CARD!r} + ' [data-role=obs-results] [data-id]').length === 25", timeout=30.0)
     text = pg.locator(f"{CARD} [data-role=obs-results]").text_content()
-    assert "ML23" in text                                                    # the oldest-looking record
+    assert "ML23" not in text and "RC6" not in text                           # the records whose arXiv numbers were read as years 1601 / 1610 no longer sort first (fixed 2026-12-14)
     pg.select_option(f"{CARD} select[data-key=maturity]", "preliminary")
     pg.select_option(f"{CARD} select[data-key=has_tests]", "false")
     _wait_until(pg, f"document.querySelector({CARD!r} + ' [data-role=obs-count]')?.textContent.includes('records')", timeout=30.0)
@@ -133,7 +133,6 @@ def test_filters_sort_pager_and_reset_work_from_the_controls(browser, live):  # 
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the year badge on the list shows 1610 for RC6 (an arXiv identifier read as a year); 13 records show a year before 1800.")
 def test_no_record_in_the_list_shows_an_impossible_year(browser, live):  # noqa: F811
     pg = _open(browser, live, 1200)
     pg.select_option(f"{CARD} select[data-key=sort]", "year")
@@ -205,7 +204,7 @@ def test_the_verification_tab_states_that_counts_are_not_verdicts_and_gives_the_
     _tab(pg, "verification")
     pg.wait_for_selector(f"{CARD} [data-role=obs-matrix] tr[data-family]", timeout=180000)
     text = pg.locator(CARD).text_content()
-    assert "upper bound" in text and "adequacy" in text and "Only independent verification" in text
+    assert "approximate in both directions" in text and "upper bound" not in text and "adequacy" in text and "Only independent verification" in text
     pg.click(f"{CARD} [data-role=obs-precision] summary")
     p = pg.locator(f"{CARD} [data-role=obs-precision]").text_content()
     assert "judged tags correct" in p and "recall" in p.lower()
