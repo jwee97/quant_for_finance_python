@@ -1,0 +1,225 @@
+[
+ {
+  "section": "S20",
+  "match": "^Per-paper record: bibliographic information",
+  "status": "Failed verification",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/observatory_report.py",
+   "scripts/verification_coverage.py",
+   "RESEARCH_REGISTRY.md",
+   "tracking/verification_coverage_baseline.json"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Independent verification 2026-12-14: python -m pytest tests/test_verify_observatory_registry.py tests/test_verify_observatory_verification.py tests/test_verify_observatory_api.py tests/test_verify_observatory_browser.py tests/test_observatory.py tests/test_observatory_api.py tests/test_verification_coverage.py tests/test_webapp_observatory_browser.py -q -p no:cacheprovider -o addopts=\"\": 125 passed, 10 xfailed (strict xfail: each pins one defect) in 162 s (the 4 verifier files plus the implementer's 47 tests). Registry layer: an independent parser (tests/test_verify_observatory_registry.py) reproduces the 240 records, line numbers, groups, hypothesis 179 / deviations 198 / DOI-or-arXiv 139 / tests 105 (+135 none) / implementation 72 none / 279 tokens with 18 unresolved / reading-depth counts 39,152,24,7,8,10 / 164 tracker-cited records; every displayed field value is a registry substring except the defects below; labelled facts exist only in OB1-OB4. Hand labels on 40 fresh rows (not in the implementer's samples): reading depth 38/40, publication 38/40, replication 37/40 (implementer: 37,38,38). 31 bibliographic records (all 12 foundational author groups + OB4) checked against Crossref/arXiv API/PMLR/NEJSDS/RePEc: no wrong detail. API: 19 verifier tests incl. strict typing, raw-JSON edge cases, 300-request fuzz (no 5xx), pagination, sort, filters, concurrent cold scan; UI: 390 px light+dark no overflow, min text contrast 4.8, controls, error/computing states.",
+  "limitations": "FAILED on 'never fabricate / every displayed fact traceable': (D1) the displayed publication year is the minimum 16xx-20xx number anywhere in the reference, so arXiv identifiers and page numbers become years: 13 records show a year before 1800 (RC6 1610, ML23 1601, ML24 1603, AM10 1610, N7 1609, SY1 1705, ...), 35 of 237 dated records show a year that is not a year in their reference (R1 2010 for 2024, OB4 2017 for RFS 2020); the year badge and the year sort are wrong for them, and sort-by-year descending lists the 3 undated rows first. (D2) the partial 'assumptions' value is stitched across two registry cells for X8 and AM13 (a string that exists nowhere in the registry). (D3) reading depth: RC1 and RC6 say the text was NOT re-read but are labelled read_in_part (negation ignored): 5 of 7 read_in_part are right. (D4) publication labels: RC23 (Advances in Mathematics) is book_or_classical; ML1, ML3 (Physical Review E/Letters) and ML47 (IEE Proceedings F) are unknown; ML2 (Physical Review Letters + arXiv) is preprint, so their maturity reads preliminary. (D5) docs/research_observatory.md quotes 158 tracker-cited records (script prints 164) and 10 101 tests in 768 files (10 164 in 773 now); the committed baseline is also at 10 101. Minor: 'mixed' is documented as a bundled-row label but is given to single-reference rows (R5, AM13) when any sentence says something is not verified; replication label 'not_replicated' is derived for rows that say nothing of the kind (R11, DL2); OV16 (a not-re-verified catch-all row) counts as a Gatheral et al. foundational row; OB3 can now be confirmed as published (Frontiers in AI 6, 2023, doi 10.3389/frai.2023.1129370, Crossref) so its 'venue unconfirmed' understates. 7 strict xfails pin D1-D5. Not a defect of the design: fields the registry never recorded are NOT RECORDED.",
+  "references": "R: RESEARCH_REGISTRY.md OB1-OB4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S20",
+  "match": "^Prioritise: dynamic residual network stat arb",
+  "status": "Verified",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/observatory_report.py",
+   "scripts/verification_coverage.py",
+   "RESEARCH_REGISTRY.md",
+   "tracking/verification_coverage_baseline.json"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Independent verification 2026-12-14: python -m pytest tests/test_verify_observatory_registry.py tests/test_verify_observatory_verification.py tests/test_verify_observatory_api.py tests/test_verify_observatory_browser.py tests/test_observatory.py tests/test_observatory_api.py tests/test_verification_coverage.py tests/test_webapp_observatory_browser.py -q -p no:cacheprovider -o addopts=\"\": 125 passed, 10 xfailed (strict xfail: each pins one defect) in 162 s (the 4 verifier files plus the implementer's 47 tests). All 12 priority topics have at least one registry row and the matches are keyword mentions of the topic (tests/test_verify_observatory_registry.py, test_verify_observatory_api.py coverage checks; UI Registry coverage tab at 390 px, test_verify_observatory_browser.py). Rows OB1-OB4 re-verified against the originals on 2026-12-14: arXiv:2611.34209 (Zhu, Zhu, Martin, Cucuringu; q-fin.ST; v1 25 Nov 2026, v2 28 Nov 2026; daily US equities 2015-2024; Avellaneda-Lee Sharpe 1.78; no journal reference), arXiv:2611.32790 (Colombi, Di Francesco, Rossi; v1 24 Nov 2026; q-fin.CP/q-fin.RM; PPO; S&P 500 index options; P&L dispersion roughly halved), arXiv:2205.05614 (Cao, Chen, Farghadani, Hull, Poulos, Wang, Yuan; v1 10 May 2022, v4 4 Jan 2023; D4PG with quantile regression), Hou, Xue, Zhang RFS 33(5):2019-2133 (2020) with NBER w23394 (2017), 65% of 452 anomalies fail |t|>1.96 and 82% fail 2.78 (working paper: 447). Every detail the rows state was confirmed; what the rows mark as unconfirmed (DOI of OB4, text not read, OB4 numbers from a summary) is labelled as such.",
+  "limitations": "Matches are keyword matches, not identification of the specification's (uncited) papers; OB1 is an inferred closest match, stated as such. All OB rows are abstract-level (no text read, none implemented or replicated). RH4 (a general Hawkes review) is the match for 'common-factor-adjusted Hawkes' besides RH8; priority rows share the label defects D1-D4 recorded under S20.0.01 (OB4 shows year 2017, the NBER year, not 2020). OB3's venue can be confirmed (Frontiers in AI 2023) but the row says unconfirmed: an understatement. Web access worked for arXiv, Crossref, PMLR, NEJSDS, RePEc; the paper full texts were not read by the verifier either.",
+  "references": "R: RESEARCH_REGISTRY.md OB1-OB4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S20",
+  "match": "^Foundational authors: Ramdas et al",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/observatory_report.py",
+   "scripts/verification_coverage.py",
+   "RESEARCH_REGISTRY.md",
+   "tracking/verification_coverage_baseline.json"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Independent verification 2026-12-14: python -m pytest tests/test_verify_observatory_registry.py tests/test_verify_observatory_verification.py tests/test_verify_observatory_api.py tests/test_verify_observatory_browser.py tests/test_observatory.py tests/test_observatory_api.py tests/test_verification_coverage.py tests/test_webapp_observatory_browser.py -q -p no:cacheprovider -o addopts=\"\": 125 passed, 10 xfailed (strict xfail: each pins one defect) in 162 s (the 4 verifier files plus the implementer's 47 tests). In progress is honest. 31 registry rows covering all 12 foundational author groups (R2-R8, R10, RC1-RC4, RC7, RG1, RH4-RH6, ML25, ML44, N1, DF1, DF5, DF7, DF9, DF12, DF22, SY9, OV1, OV3, OV10 and OB4) were compared with Crossref DOI records, the arXiv API (ids, titles, authors), PMLR and NEJSDS pages: authors in order, venue, volume, issue, pages, year and identifiers all match; no wrong bibliographic detail was found (kept as an offline regression guard in test_thirty_foundational_and_added_rows_carry_exactly_the_bibliographic_details_confirmed_against_the_originals). R1 correctly says volume/pages not verified (the only journal DOI found: 10.1093/jrsssb/qkad009).",
+  "limitations": "Not met: 'use repository textbooks' was not done; 0 of 240 rows are read in full (the verifier read none either); the established-vs-preliminary label is a rule on the record with 5 venue misclassifications (D4) and 'mixed' is unreliable. OV16 counts as a Gatheral et al. row though it is a not-re-verified catch-all. Keep In progress until the texts are consulted and the label rules are fixed.",
+  "references": "R: RESEARCH_REGISTRY.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S23",
+  "match": "^Every model has applicable tests: analytical benchmarks",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/verification_coverage.py",
+   "tracking/verification_coverage_baseline.json"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Independent verification 2026-12-14: python -m pytest tests/test_verify_observatory_registry.py tests/test_verify_observatory_verification.py tests/test_verify_observatory_api.py tests/test_verify_observatory_browser.py tests/test_observatory.py tests/test_observatory_api.py tests/test_verification_coverage.py tests/test_webapp_observatory_browser.py -q -p no:cacheprovider -o addopts=\"\": 125 passed, 10 xfailed (strict xfail: each pins one defect) in 162 s (the 4 verifier files plus the implementer's 47 tests). In progress is honest: the requirement itself (every model has applicable tests of the 15 kinds) is not met (224 of 570 model cells have no tagged test). Tool verified: independent ast count 10 164 tests in 773 files equals the tool's; an independent family attribution agrees on every test except 14 (defect D6); an independent recomputation of all family x category cells agrees exactly except signalbook/(root) (12 cells re-derived exactly); no test imports hypothesis (ast over 773 files); the regression script exits 0 / 1 / 2 as documented, every kind of drop (direct tests, any category/technique/empirical count, a vanished family, modules without a test growing, totals) and a classifier-version change fail, improvements never fail, --update-baseline then check passes. Verifier's own tag samples: categories 28/33 (85%), techniques 15/21 (71%), empirical 15/22 (68%), category recall 8/23 (35%): consistent with the documented 80/61/73/~40%.",
+  "limitations": "D6: `from src import signalbook as sb` (a package imported from the src root) is attributed to the family '(root)', not 'signalbook': 14 tests misattributed (signalbook 4 direct tests instead of 18, (root) 63 instead of 49; the headline 'signalbook 14 of 15 empty' is really 13 of 15). D7 (wording): the docs call counts 'lower bounds on what exists and upper bounds on what is verified'; with 61-85% precision a cell can be filled by false positives only (121 of 346 covered cells have 1-2 tagged tests), so neither bound is strict. conservation_accounting is right in only 3 of 8 judged tags. D5: docs and the committed baseline are stale (10 101 tests/768 files vs 10 164/773). The scan counts a parametrised function once, so it is not pytest's item count. Transient scan errors are sticky until a test file changes. Scan cost measured 10.5 s single-process (docs: about 12 s loaded); the API answers 'computing' at once and offers no partial results or progress.",
+  "references": "R: none",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S23",
+  "match": "^Where applicable: property-based tests",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/verification_coverage.py"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Independent verification 2026-12-14: python -m pytest tests/test_verify_observatory_registry.py tests/test_verify_observatory_verification.py tests/test_verify_observatory_api.py tests/test_verify_observatory_browser.py tests/test_observatory.py tests/test_observatory_api.py tests/test_verification_coverage.py tests/test_webapp_observatory_browser.py -q -p no:cacheprovider -o addopts=\"\": 125 passed, 10 xfailed (strict xfail: each pins one defect) in 162 s (the 4 verifier files plus the implementer's 47 tests). In progress is honest: the requirement is not met where the matrix shows zeros and the repository has no hypothesis-based property test (verified by ast over all test files: 0 imports; the report says 0). Technique tags are weak: verifier-measured precision 15/21 (71%), conservation_accounting 3/8 (37.5%; the same tag the implementer's 61% included), leakage 7/7.",
+  "limitations": "Technique tags are name/docstring matches, recall not measured; counts are not bounds (D7); applicability per family is a declared judgement; see S23.0.01 for D5/D6.",
+  "references": "R: none",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S23",
+  "match": "^Every empirical strategy: walk-forward",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/verification_coverage.py"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Independent verification 2026-12-14: python -m pytest tests/test_verify_observatory_registry.py tests/test_verify_observatory_verification.py tests/test_verify_observatory_api.py tests/test_verify_observatory_browser.py tests/test_observatory.py tests/test_observatory_api.py tests/test_verification_coverage.py tests/test_webapp_observatory_browser.py -q -p no:cacheprovider -o addopts=\"\": 125 passed, 10 xfailed (strict xfail: each pins one defect) in 162 s (the 4 verifier files plus the implementer's 47 tests). In progress is honest: per-strategy evaluation against the 11 requirements is not implemented; the family matrix says which strategy-bearing families have tests whose names mention each requirement. Verifier-measured precision of the empirical tags 15/22 (68%; implementer 24/33, 73%); false tags came from 'bootstrap'/'shuffle' words, 'spread' and 'selection' in file names.",
+  "limitations": "The list of 17 strategy-bearing families is a declared judgement; counts are not bounds (D7); no claim about any strategy's alpha.",
+  "references": "R: none",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
