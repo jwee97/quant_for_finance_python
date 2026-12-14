@@ -25,6 +25,8 @@ from ..validation import evidence_engine as ee
 from ..validation import sequential as sq
 from ..validation import sequential_sim as ss
 from .api import ApiError
+from .typed import only as _only
+from .typed import boolean_text as _bool
 from .payload import clean
 
 SEGMENTS = ("train", "validation")
@@ -41,22 +43,6 @@ def _num(body: dict, key: str, default, lo: float, hi: float, label: str | None 
     if not np.isfinite(v) or not lo <= v <= hi:
         raise ApiError(f"{label or key} must be between {lo:g} and {hi:g}")
     return v
-
-
-def _bool(body: dict, key: str, default: bool = False) -> bool:
-    """A strict boolean: JSON true/false (or the strings 'true'/'false'); anything else is refused (``bool('false')`` would be True)."""
-    v = body.get(key, default)
-    if isinstance(v, bool):
-        return v
-    if isinstance(v, str) and v.lower() in ("true", "false"):
-        return v.lower() == "true"
-    raise ApiError(f"{key} must be true or false")
-
-
-def _only(body: dict, allowed: set, path: str) -> None:
-    extra = set(body) - allowed
-    if extra:
-        raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 
 
 def _values(body: dict, key: str = "values") -> np.ndarray:

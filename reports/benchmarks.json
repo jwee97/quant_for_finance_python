@@ -1,0 +1,267 @@
+{
+ "environment": {
+  "python": "3.11.18",
+  "numpy": "2.4.6",
+  "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+  "cpu_count": 4,
+  "load_average_1m": 5.65625,
+  "omp_num_threads": "4",
+  "commit": "ee3f7ce"
+ },
+ "quick": false,
+ "protocol": "(so that a number can be reproduced and a claim checked):\n* every benchmark builds its input from a seed; the input is built OUTSIDE the timed region;\n* one untimed warm-up call, then ``repeats`` timed calls with ``time.perf_counter``; the report gives the median, the minimum and the inter-quartile range, not a single run;\n* memory is the peak Python allocation (``tracemalloc``) of one extra call (NumPy allocations are traced; BLAS workspaces are not);\n* a result *fingerprint* (SHA-256 of the result's floats at full precision) is stored, so \"bit-identical before and after\" is a comparison of two strings;\n* a benchmark that has a ``reference`` (the implementation as it was before an optimisation, kept in :mod:`scripts.benchmark_reference`) is run in both versions in the same process, in\n  alternating order, and the report gives the speed-up and whether the two results are identical or, if not, the largest absolute / relative difference. An optimisation is claimed only when\n  the difference is within the tolerance stated by the benchmark.\n* the machine is shared: the 1-minute load average before the run and the CPU count are stored, and a speed-up is reported with the spread of the repeats so that noise is visible.",
+ "benchmarks": [
+  {
+   "name": "confidence_sequence_betting",
+   "what": "betting confidence sequence for a mean, n observations x grid points (validation.sequential)",
+   "sizes": {
+    "n": 6000,
+    "grid": 401
+   },
+   "tolerance": [
+    1e-12,
+    1e-12
+   ],
+   "reference": {
+    "median_s": 0.12315094699999918,
+    "min_s": 0.11862187300000926,
+    "iqr_s": 0.004470534999995834,
+    "repeats": 7,
+    "fingerprint": "edb2b4abef3308227d5921084709bb8b94fd77dcfc222ecfa3d6d2a2ed9fbe57"
+   },
+   "current": {
+    "median_s": 0.08104343199998709,
+    "min_s": 0.07786771099999612,
+    "iqr_s": 0.0053722390000103815,
+    "repeats": 7,
+    "fingerprint": "edb2b4abef3308227d5921084709bb8b94fd77dcfc222ecfa3d6d2a2ed9fbe57"
+   },
+   "speedup_median": 1.5195672735085897,
+   "speedup_min": 1.5233769103603825,
+   "bit_identical": true,
+   "max_abs_difference": 0.0,
+   "max_rel_difference": 0.0,
+   "within_tolerance": true,
+   "peak_python_mb": 5.277821,
+   "reference_peak_python_mb": 140.130729
+  },
+  {
+   "name": "peeking_type1",
+   "what": "Monte Carlo of four sequential procedures (validation.sequential_sim)",
+   "sizes": {
+    "n_sims": 120,
+    "n_max": 400
+   },
+   "tolerance": [
+    0.0,
+    0.0
+   ],
+   "current": {
+    "median_s": 0.10427718799999752,
+    "min_s": 0.1004735439999962,
+    "iqr_s": 0.008215975999988245,
+    "repeats": 7,
+    "fingerprint": "a3a8ba75a2403a40ba616d512fb8862d9dfa872b400087939cba40bd7043d1fd"
+   },
+   "peak_python_mb": 0.451344
+  },
+  {
+   "name": "bocpd",
+   "what": "Bayesian online change-point detection, Student-t, max_run 300 (models.regime_bayes)",
+   "sizes": {
+    "n": 3000
+   },
+   "tolerance": [
+    1e-12,
+    1e-12
+   ],
+   "reference": {
+    "median_s": 1.152491114,
+    "min_s": 1.0830672759999942,
+    "iqr_s": 0.07618913199999611,
+    "repeats": 7,
+    "fingerprint": "33572c2944e85d56c2a435f520262bdd6635f9f234f2d0863427b98ba6aa9b36"
+   },
+   "current": {
+    "median_s": 0.3249367810000052,
+    "min_s": 0.31228077200000826,
+    "iqr_s": 0.02463321300000132,
+    "repeats": 7,
+    "fingerprint": "beaa5ff75ace6d50e19a92b3ac00dcea78c7df9a241831abb48f753131d76ef1"
+   },
+   "speedup_median": 3.5468164313475534,
+   "speedup_min": 3.4682483620860447,
+   "bit_identical": false,
+   "max_abs_difference": 2.1600499167107046e-12,
+   "max_rel_difference": 4.804211426529186e-15,
+   "within_tolerance": true,
+   "peak_python_mb": 72.24001,
+   "reference_peak_python_mb": 72.24415
+  },
+  {
+   "name": "nonlinear_shrinkage",
+   "what": "analytical nonlinear shrinkage of a covariance matrix (portfolio.cov_advanced)",
+   "sizes": {
+    "p": 250,
+    "n": 750
+   },
+   "tolerance": [
+    0.0,
+    0.0
+   ],
+   "current": {
+    "median_s": 1.072008726000007,
+    "min_s": 0.9799779979999954,
+    "iqr_s": 0.13216017099999533,
+    "repeats": 7,
+    "fingerprint": "6bed242139a60f33d71668f52419d47f9b65b1fe6901c6c69c21805542469306"
+   },
+   "peak_python_mb": 5.57044
+  },
+  {
+   "name": "hawkes_fit_mle",
+   "what": "maximum likelihood fit of a 2-dimensional exponential Hawkes process (microstructure.hawkes); reference = without the single-thread BLAS context",
+   "sizes": {
+    "T": 600
+   },
+   "tolerance": [
+    1e-10,
+    1e-10
+   ],
+   "reference": {
+    "median_s": 0.5839064529999973,
+    "min_s": 0.5490947649999924,
+    "iqr_s": 0.06599921100000472,
+    "repeats": 7,
+    "fingerprint": "b5a364adf5cf59437a311eb1573a8a166b5354b9b1e5c6fc8c3f5c0bdeebb927"
+   },
+   "current": {
+    "median_s": 0.2107204219999943,
+    "min_s": 0.15165944599999648,
+    "iqr_s": 0.0658944610000134,
+    "repeats": 7,
+    "fingerprint": "b5a364adf5cf59437a311eb1573a8a166b5354b9b1e5c6fc8c3f5c0bdeebb927"
+   },
+   "speedup_median": 2.7710007765645663,
+   "speedup_min": 3.620577415270297,
+   "bit_identical": true,
+   "max_abs_difference": 0.0,
+   "max_rel_difference": 0.0,
+   "within_tolerance": true,
+   "peak_python_mb": 0.318318,
+   "reference_peak_python_mb": 0.315883
+  },
+  {
+   "name": "hawkes_simulate",
+   "what": "thinning simulation of a 2-dimensional Hawkes process (microstructure.hawkes_sim)",
+   "sizes": {
+    "T": 4000
+   },
+   "tolerance": [
+    0.0,
+    0.0
+   ],
+   "current": {
+    "median_s": 0.32419810399998994,
+    "min_s": 0.3211758279999941,
+    "iqr_s": 0.007564819999998917,
+    "repeats": 7,
+    "fingerprint": "f5a8a30f7516f6066a91d046ec5174f5d5c38eccdb6ed2ec487887480c6d96b1"
+   },
+   "peak_python_mb": 0.458775
+  },
+  {
+   "name": "portfolio_engine_qp",
+   "what": "constrained mean-variance QP, interior point with KKT certificate (portfolio.engine.core); reference = without the single-thread BLAS context",
+   "sizes": {
+    "n_assets": 80
+   },
+   "tolerance": [
+    1e-12,
+    1e-12
+   ],
+   "reference": {
+    "median_s": 2.145871485000015,
+    "min_s": 0.9797596109999915,
+    "iqr_s": 1.1153404319999964,
+    "repeats": 7,
+    "fingerprint": "8503f2ddcd3d48496e38e3db63c5a510b718196052dfdb3681dfa05147f3db81"
+   },
+   "current": {
+    "median_s": 0.07223789799999736,
+    "min_s": 0.03137152299999002,
+    "iqr_s": 0.06556221499999992,
+    "repeats": 7,
+    "fingerprint": "ffa947465152c81b3b68603307a2c2613fb5a611a3ed1f4b69cef4e24ed9ed57"
+   },
+   "speedup_median": 29.705619133603435,
+   "speedup_min": 31.230858986358527,
+   "bit_identical": false,
+   "max_abs_difference": 7.528699885739343e-16,
+   "max_rel_difference": 3.5305957852911607e-13,
+   "within_tolerance": true,
+   "peak_python_mb": 6.868904,
+   "reference_peak_python_mb": 6.867913
+  },
+  {
+   "name": "blas_serial_cholesky",
+   "what": "320 x 320 Cholesky x400 inside blas_serial (the engine's BLAS setting)",
+   "sizes": {
+    "reps": 400
+   },
+   "tolerance": [
+    0.0,
+    0.0
+   ],
+   "current": {
+    "median_s": 0.3071322499999951,
+    "min_s": 0.30090800900001113,
+    "iqr_s": 0.04626796700000568,
+    "repeats": 7,
+    "fingerprint": "985f5505e6eeb9da1933f22d6defdc97d814cd800fdfdd57cf6904e38097cf0c"
+   },
+   "peak_python_mb": 1.640554
+  }
+ ],
+ "blas_study": {
+  "load_average_1m": 5.65625,
+  "enter_exit_ms": 1.5172150000068996,
+  "engine_sweep": [
+   {
+    "n_assets": 10,
+    "without_ms": 9.835492000007662,
+    "with_ms": 11.76539799999432,
+    "weights_max_abs_difference": 0.0
+   },
+   {
+    "n_assets": 25,
+    "without_ms": 267.98135000001366,
+    "with_ms": 9.359175000014375,
+    "weights_max_abs_difference": 0.0
+   },
+   {
+    "n_assets": 50,
+    "without_ms": 570.1550820000136,
+    "with_ms": 19.593150000019932,
+    "weights_max_abs_difference": 0.0
+   },
+   {
+    "n_assets": 80,
+    "without_ms": 919.9623860000088,
+    "with_ms": 30.342431999997643,
+    "weights_max_abs_difference": 7.528699885739343e-16
+   },
+   {
+    "n_assets": 120,
+    "without_ms": 9678.965755000007,
+    "with_ms": 88.32967000000735,
+    "weights_max_abs_difference": 5.465593255760126e-13
+   }
+  ],
+  "concurrent_matmul": {
+   "alone_s": 0.4513833219999981,
+   "while_another_thread_holds_the_context_s": 0.2616807720000054,
+   "ratio": 0.5797307061336362
+  }
+ }
+}

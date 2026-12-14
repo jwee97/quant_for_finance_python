@@ -30,7 +30,7 @@ from datetime import datetime, timezone
 from urllib import error as urlerror
 from urllib import parse, request
 
-from ...webapp.providers import redact
+from ...utils.providers import redact
 from .. import canonical
 from ..coverage import ANNUAL_WORDS, QUARTER_LABELS, summarise_answer
 from ..errors import CreditsExhausted, InvalidKey, MissingKey, NotFound, PlanError, ProviderError, RateLimited, SyncPending

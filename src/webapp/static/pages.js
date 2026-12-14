@@ -272,7 +272,8 @@
       for (const j of d.jobs) {
         const tr = h("tr", "", tbody); tr.dataset.job = j.id; h("td", "", tr, j.label); h("td", "", tr, j.kind);
         const st = h("td", "", tr), sp = h("span", "ev " + (j.status === "done" ? "real" : j.status === "error" || j.status === "interrupted" ? "stale" : j.status === "cancelled" ? "na" : "wf"), st, j.status); sp.title = j.status;
-        h("td", "", tr, (j.error || j.message || "") + (j.retry_of ? ` (repeats ${j.retry_of})` : ""));
+        const pg = h("td", "", tr, (j.error || j.message || "") + (j.retry_of ? ` (repeats ${j.retry_of})` : ""));
+        if (j.status === "running" && typeof j.fraction === "number") { const bar = h("progress", "", pg); bar.max = 1; bar.value = j.fraction; bar.dataset.role = "job-progress"; bar.title = `${Math.round(j.fraction * 100)}% of the work reported done (an estimate, not a promise)`; bar.setAttribute("aria-label", "progress"); }
         const sess = R.sessions().find((x) => x.id === j.session); h("td", "", tr, sess ? sess.name : j.session ? "(deleted session)" : "");
         h("td", "", tr, j.created ? secs(j.created) : ""); h("td", "num", tr, j.elapsed === undefined ? "" : `${Math.round(j.elapsed)} s`);
         const last = h("td", "", tr);

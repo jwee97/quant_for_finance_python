@@ -94,7 +94,7 @@ def test_every_analysis_runs_on_each_source_with_defaults_and_labels_its_source(
                 assert r["source"] == expected, (tab, kid, r["source"])
             assert r["source_text"]
             for b in r["blocks"]:
-                assert b["type"] in ("kv", "table", "line", "bars", "text")
+                assert b["type"] in ("kv", "table", "line", "bars", "text", "heatmap", "scatter", "histogram", "ranges")      # heatmap, scatter, histogram and ranges added with blocks.js (section 22)
             n += 1
     assert n >= 40
 

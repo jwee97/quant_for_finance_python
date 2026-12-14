@@ -32,7 +32,7 @@
       form(body, draw);
       const res = h("div", "stack", body); res.dataset.role = "cov-results"; res.setAttribute("aria-live", "polite");
       if (S.errors[S.tab]) h("div", "banner err", res, S.errors[S.tab]);
-      else if (S.results[S.tab]) SHOW[S.tab](res, S.results[S.tab]);
+      else if (S.results[S.tab]) { try { SHOW[S.tab](res, S.results[S.tab]); } catch (e) { res.replaceChildren(); h("div", "banner err", res, "The result could not be drawn (the answer lacks a field this view needs): " + e.message).dataset.role = "cov-error"; } }
       else h("p", "hint", res, "Nothing run yet: choose the data and press Run.");
     };
     if (!S.cat && !S.catError) api("/api/covariance/catalog").then((c) => { S.cat = c; draw(); }, (e) => { S.catError = "The covariance service is not available: " + e.message + " (restart the app if it was just updated)."; draw(); });

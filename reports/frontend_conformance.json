@@ -1,0 +1,4356 @@
+{
+ "workspaces": {
+  "Fundamentals Lab": {
+   "workspace": "Fundamentals Lab",
+   "tab": "fundamentals",
+   "static": {
+    "controls": 7,
+    "controls_named": 7,
+    "hints": 4,
+    "details": 2,
+    "titles": 5,
+    "provenance": true,
+    "assumptions": true,
+    "references": true,
+    "text_length": 1780
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Data and research labChoose an analysis on the left and press Run. Simulated worlds are labelled as such on every result"
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 2.3,
+    "requests": [
+     {
+      "url": "/api/fundlab/infra",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [],
+    "ecs": [],
+    "svgs": [],
+    "tables": [
+     {
+      "rows": 14,
+      "cols": 2,
+      "title": "Numbers",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     },
+     {
+      "rows": 121,
+      "cols": 10,
+      "title": "checks (400)",
+      "head": [
+       "check",
+       "ticker",
+       "period end",
+       "status",
+       "severity",
+       "residual",
+       "relative",
+       "tolerance"
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 0,
+    "banners": [
+     "A failed identity can be the source's mapping (net income attributable to the parent, a bank's cash definition) and not an error in the filing: read the detail column."
+    ],
+    "sources": [
+     "simulated"
+    ],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": true,
+    "text_length": 20236
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 13,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 13
+   },
+   "export": {
+    "chart_cards": 0,
+    "csv": null,
+    "svg": null,
+    "png": null,
+    "table_view": null,
+    "table_csv": {
+     "ok": true,
+     "bytes": 468,
+     "name": "numbers.csv",
+     "tables_with_csv": 2
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "n_firms",
+    "changed_to": 28,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 80,
+      "min_ratio": 4.865728127434661,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 80,
+      "min_ratio": 4.786352128782985,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "experiment controls": [
+     "7 controls on the card"
+    ],
+    "data quality diagnostics": [
+     "diagnostic words in the result"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": true,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "FundamentalsCompany fundamentals from around the world in a local database, tested as factors and searched for alphas, with the evidence counted honestly.OverviewCompany explorerEnter reportsReport importData coverageData healthScreenScenariosFactor labAlpha discoveryAlpha libraryAlpha monitorData managerData and research labSection 15 tools: identities, provenance, fiscal and currency checks, ano",
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "FundamentalsCompany fundamentals from around the world in a local database, tested as factors and searched for alphas, with the evidence counted honestly.OverviewCompany explorerEnter reportsReport importData coverageData healthScreenScenariosFactor labAlpha discoveryAlpha libraryAlpha monitorData managerData and research labSection 15 tools: identities, provenance, fiscal and currency checks, ano",
+     "failure_reported": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": false,
+     "run_enabled": true,
+     "card_text": "FundamentalsCompany fundamentals from around the world in a local database, tested as factors and searched for alphas, with the evidence counted honestly.OverviewCompany explorerEnter reportsReport importData coverageData healthScreenScenariosFactor labAlpha discoveryAlpha libraryAlpha monitorData managerData and research labSection 15 tools: identities, provenance, fiscal and currency checks, ano",
+     "rendered_something": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    }
+   },
+   "probe_seconds": 22.3
+  },
+  "Statistical Evidence Lab": {
+   "workspace": "Statistical Evidence Lab",
+   "tab": "evidence",
+   "static": {
+    "controls": 8,
+    "controls_named": 8,
+    "hints": 4,
+    "details": 0,
+    "titles": 0,
+    "provenance": true,
+    "assumptions": false,
+    "references": false,
+    "text_length": 1294
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: set the inputs and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.1,
+    "requests": [
+     {
+      "url": "/api/evidence/sequential/series",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [
+     {
+      "fn": "line",
+      "keys": [
+       "xs",
+       "xFormat",
+       "xLabel",
+       "series",
+       "baseline",
+       "yFormat",
+       "height"
+      ],
+      "label": "",
+      "series": [
+       "Mixture of bets",
+       "Plug-in bet (aGRAPA)",
+       "Reject at 0.05"
+      ],
+      "n": 3,
+      "title": "Evidence against the null (log10 of the e-process)"
+     },
+     {
+      "fn": "line",
+      "keys": [
+       "xs",
+       "xFormat",
+       "xLabel",
+       "series",
+       "yFormat",
+       "height"
+      ],
+      "label": "",
+      "series": [
+       "Running mean",
+       "Lower",
+       "Upper",
+       "Null"
+      ],
+      "n": 4,
+      "title": "Where the true mean can be (95% confidence sequence)"
+     }
+    ],
+    "ecs": [
+     {
+      "label": "line chart",
+      "types": [
+       "line",
+       "line",
+       "line"
+      ],
+      "names": [
+       "Mixture of bets",
+       "Plug-in bet (aGRAPA)",
+       "Reject at 0.05"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Evidence against the null (log10 of the e-process)"
+     },
+     {
+      "label": "line chart",
+      "types": [
+       "line",
+       "line",
+       "line",
+       "line"
+      ],
+      "names": [
+       "Running mean",
+       "Lower",
+       "Upper",
+       "Null"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Where the true mean can be (95% confidence sequence)"
+     }
+    ],
+    "svgs": [
+     {
+      "label": "line chart",
+      "circles": 0,
+      "lines": 36,
+      "rects": 1,
+      "cls": "chart"
+     },
+     {
+      "label": "line chart",
+      "circles": 0,
+      "lines": 42,
+      "rects": 1,
+      "cls": "chart"
+     }
+    ],
+    "tables": [
+     {
+      "rows": 8,
+      "cols": 2,
+      "title": "Sequential evidence",
+      "head": [
+       "Measure",
+       "Value"
+      ]
+     },
+     {
+      "rows": 7,
+      "cols": 2,
+      "title": "Betting e-process for a bounded mean",
+      "head": [
+       "",
+       ""
+      ]
+     },
+     {
+      "rows": 7,
+      "cols": 2,
+      "title": "Betting e-process for a bounded mean",
+      "head": [
+       "",
+       ""
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 2,
+    "banners": [],
+    "sources": [],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": true,
+    "text_length": 4154
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 9,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 2,
+    "csv": {
+     "ok": true,
+     "bytes": 437,
+     "name": "evidence_against_the_null_log10_of_the_e_process.csv"
+    },
+    "svg": {
+     "ok": true,
+     "bytes": 63783,
+     "name": "evidence_against_the_null_log10_of_the_e_process.svg"
+    },
+    "png": {
+     "ok": true,
+     "bytes": 116588,
+     "name": "evidence_against_the_null_log10_of_the_e_process.png"
+    },
+    "table_view": true,
+    "table_csv": {
+     "ok": true,
+     "bytes": 325,
+     "name": "sequential_evidence.csv",
+     "tables_with_csv": 3
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "nullMean",
+    "changed_to": 3,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 13,
+      "min_ratio": 4.995062729553653,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 13,
+      "min_ratio": 5.408963376272711,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "time series": [
+     "line",
+     "ec:line"
+    ],
+    "confidence band": [
+     "line (name/area)",
+     "ec:line (name/area)"
+    ],
+    "evidence accumulation": [
+     "line titled  evidence against the null (log10 of the",
+     "ec:line titled line chart evidence against the null (lo"
+    ],
+    "experiment controls": [
+     "8 controls on the card"
+    ],
+    "data quality diagnostics": [
+     "diagnostic words in the result"
+    ],
+    "exportable results": [
+     "chart menu saves CSV / SVG / PNG"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Sequential evidenceHow much evidence has accumulated so far, in a form that stays valid however often you look and whenever you stop. A p-value checked after every observation and stopped at the first 0.05 rejects far too often; an e-process does not. The price is that each method names what it needs: bounded observations, a null about the conditional mean, and (for the online FDR rules) independe",
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Sequential evidenceHow much evidence has accumulated so far, in a form that stays valid however often you look and whenever you stop. A p-value checked after every observation and stopped at the first 0.05 rejects far too often; an e-process does not. The price is that each method names what it needs: bounded observations, a null about the conditional mean, and (for the online FDR rules) independe",
+     "failure_reported": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Sequential evidenceHow much evidence has accumulated so far, in a form that stays valid however often you look and whenever you stop. A p-value checked after every observation and stopped at the first 0.05 rejects far too often; an e-process does not. The price is that each method names what it needs: bounded observations, a null about the conditional mean, and (for the online FDR rules) independe",
+     "rendered_something": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    }
+   },
+   "page": {
+    "seconds": 3.6,
+    "settled": true,
+    "charts": [],
+    "tables": 2,
+    "chartcards": 0,
+    "canvases": 0,
+    "families": {},
+    "views_opened": 0,
+    "views_asked": 0,
+    "banners": [
+     "the warm-up training segment would have 514 days but split.min_train_days is 756: the data has 1027 dates, so reduce the validation/test/forward fractions or min_train_days"
+    ],
+    "page_errors": []
+   },
+   "probe_seconds": 23.7
+  },
+  "Covariance Research Lab": {
+   "workspace": "Covariance Research Lab",
+   "tab": "universe",
+   "static": {
+    "controls": 9,
+    "controls_named": 9,
+    "hints": 4,
+    "details": 0,
+    "titles": 0,
+    "provenance": true,
+    "assumptions": true,
+    "references": true,
+    "text_length": 1979
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: choose the data and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.3,
+    "requests": [
+     {
+      "url": "/api/covariance/estimate",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [
+     {
+      "fn": "line",
+      "keys": [
+       "xs",
+       "xFormat",
+       "xLabel",
+       "series",
+       "yFormat",
+       "height",
+       "label"
+      ],
+      "label": "Eigenvalue spectrum",
+      "series": [
+       "Sample",
+       "Estimate",
+       "True",
+       "MP upper edge"
+      ],
+      "n": 4,
+      "title": "Eigenvalue spectrum before and after"
+     },
+     {
+      "fn": "matrix",
+      "keys": [
+       "rows",
+       "cols",
+       "values",
+       "diverging",
+       "min",
+       "max",
+       "format",
+       "label",
+       "cellHeight"
+      ],
+      "label": "Correlation matrix of the estimate",
+      "series": [],
+      "n": 0,
+      "title": "Correlation matrix of the estimate"
+     },
+     {
+      "fn": "matrix",
+      "keys": [
+       "rows",
+       "cols",
+       "values",
+       "diverging",
+       "min",
+       "max",
+       "format",
+       "label",
+       "cellHeight"
+      ],
+      "label": "Sample correlation matrix",
+      "series": [],
+      "n": 0,
+      "title": "Sample correlation matrix"
+     }
+    ],
+    "ecs": [
+     {
+      "label": "Eigenvalue spectrum",
+      "types": [
+       "line",
+       "line",
+       "line",
+       "line"
+      ],
+      "names": [
+       "Sample",
+       "Estimate",
+       "True",
+       "MP upper edge"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Eigenvalue spectrum before and after"
+     },
+     {
+      "label": "Correlation matrix of the estimate",
+      "types": [
+       "custom"
+      ],
+      "names": [
+       ""
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Correlation matrix of the estimate"
+     },
+     {
+      "label": "Sample correlation matrix",
+      "types": [
+       "custom"
+      ],
+      "names": [
+       ""
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Sample correlation matrix"
+     }
+    ],
+    "svgs": [
+     {
+      "label": "Eigenvalue spectrum",
+      "circles": 0,
+      "lines": 41,
+      "rects": 1,
+      "cls": "chart"
+     },
+     {
+      "label": "Correlation matrix of the estimate",
+      "circles": 0,
+      "lines": 401,
+      "rects": 1,
+      "cls": "chart"
+     },
+     {
+      "label": "Sample correlation matrix",
+      "circles": 0,
+      "lines": 401,
+      "rects": 1,
+      "cls": "chart"
+     }
+    ],
+    "tables": [
+     {
+      "rows": 8,
+      "cols": 2,
+      "title": "Validity of the matrix",
+      "head": [
+       "Check",
+       "Result"
+      ]
+     },
+     {
+      "rows": 8,
+      "cols": 2,
+      "title": "What the estimator reports (intensities, counts, constants)",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     },
+     {
+      "rows": 3,
+      "cols": 4,
+      "title": "Loss against the true covariance (simulated data only)",
+      "head": [
+       "",
+       "Frobenius (relative)",
+       "Stein",
+       "Minimum-variance"
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 3,
+    "banners": [],
+    "sources": [
+     "simulated"
+    ],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": false,
+    "text_length": 7840
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 17,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 3,
+    "csv": {
+     "ok": true,
+     "bytes": 518,
+     "name": "eigenvalue_spectrum_before_and_after.csv"
+    },
+    "svg": {
+     "ok": true,
+     "bytes": 34759,
+     "name": "eigenvalue_spectrum_before_and_after.svg"
+    },
+    "png": {
+     "ok": true,
+     "bytes": 103028,
+     "name": "eigenvalue_spectrum_before_and_after.png"
+    },
+    "table_view": true,
+    "table_csv": {
+     "ok": true,
+     "bytes": 272,
+     "name": "validity_of_the_matrix.csv",
+     "tables_with_csv": 2
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "n_obs",
+    "changed_to": 525,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 80,
+      "min_ratio": 4.865728127434661,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 80,
+      "min_ratio": 4.786352128782985,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "time series": [
+     "line",
+     "ec:line"
+    ],
+    "correlation matrix": [
+     "matrix"
+    ],
+    "heatmap": [
+     "matrix"
+    ],
+    "confidence band": [
+     "line (name/area)",
+     "ec:line (name/area)"
+    ],
+    "experiment controls": [
+     "9 controls on the card"
+    ],
+    "exportable results": [
+     "chart menu saves CSV / SVG / PNG"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Covariance researchHow the covariance matrix behind a portfolio is estimated, and how much the choice matters. Estimators range from shrinkage and random-matrix cleaning to factor, robust and Bayesian ones; a comparison out of sample with intervals tells how they behave on a sample. Simulations with a known truth are labelled synthetic and show recovery of a known structure, not performance on mar",
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Covariance researchHow the covariance matrix behind a portfolio is estimated, and how much the choice matters. Estimators range from shrinkage and random-matrix cleaning to factor, robust and Bayesian ones; a comparison out of sample with intervals tells how they behave on a sample. Simulations with a known truth are labelled synthetic and show recovery of a known structure, not performance on mar",
+     "failure_reported": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Covariance researchHow the covariance matrix behind a portfolio is estimated, and how much the choice matters. Estimators range from shrinkage and random-matrix cleaning to factor, robust and Bayesian ones; a comparison out of sample with intervals tells how they behave on a sample. Simulations with a known truth are labelled synthetic and show recovery of a known structure, not performance on mar",
+     "rendered_something": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    }
+   },
+   "page": {
+    "seconds": 5.0,
+    "settled": true,
+    "charts": [
+     "line"
+    ],
+    "tables": 4,
+    "chartcards": 1,
+    "canvases": 0,
+    "families": {
+     "time series": [
+      "line",
+      "ec:line"
+     ],
+     "exposure": [
+      "line titled out-of-sample equity out-of-sample equit",
+      "ec:line titled out-of-sample equity out-of-sample equit"
+     ],
+     "model comparison table": [
+      "table \"Every candidate over the whole history (\" 9x3"
+     ]
+    },
+    "views_opened": 0,
+    "views_asked": 0,
+    "banners": [
+     "The universe is today's list of names, chosen with knowledge of who survived to today. Companies that failed, were acquired or left the index are absent, so returns are conditional on survival (surviv"
+    ],
+    "page_errors": []
+   },
+   "probe_seconds": 22.5
+  },
+  "Regime Research Lab": {
+   "workspace": "Regime Research Lab",
+   "tab": "regime",
+   "static": {
+    "controls": 11,
+    "controls_named": 11,
+    "hints": 3,
+    "details": 1,
+    "titles": 0,
+    "provenance": true,
+    "assumptions": true,
+    "references": true,
+    "text_length": 1545
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: set the inputs and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.7,
+    "requests": [
+     {
+      "url": "/api/requirements",
+      "method": "POST",
+      "status": 200
+     },
+     {
+      "url": "/api/regimes/bayes/bocpd",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [
+     {
+      "fn": "line",
+      "keys": [
+       "dates",
+       "series",
+       "yFormat",
+       "tipFormat",
+       "ylim",
+       "vlines",
+       "regions",
+       "baseline",
+       "height",
+       "label"
+      ],
+      "label": "Series with alarms",
+      "series": [
+       "Series"
+      ],
+      "n": 1,
+      "title": "Series with alarms"
+     },
+     {
+      "fn": "line",
+      "keys": [
+       "dates",
+       "series",
+       "yFormat",
+       "tipFormat",
+       "ylim",
+       "vlines",
+       "regions",
+       "baseline",
+       "height",
+       "label"
+      ],
+      "label": "Changepoint probability (filtered)",
+      "series": [
+       "P(run length = 0)",
+       "P(run length \u2264 5)",
+       "Threshold"
+      ],
+      "n": 3,
+      "title": "Changepoint probability (filtered)"
+     },
+     {
+      "fn": "line",
+      "keys": [
+       "dates",
+       "series",
+       "yFormat",
+       "tipFormat",
+       "ylim",
+       "vlines",
+       "regions",
+       "baseline",
+       "height",
+       "label"
+      ],
+      "label": "Expected run length (filtered)",
+      "series": [
+       "E[run length]",
+       "Most probable run length"
+      ],
+      "n": 2,
+      "title": "Expected run length (filtered)"
+     }
+    ],
+    "ecs": [
+     {
+      "label": "Series with alarms",
+      "types": [
+       "line"
+      ],
+      "names": [
+       "Series"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Series with alarms"
+     },
+     {
+      "label": "Changepoint probability (filtered)",
+      "types": [
+       "line",
+       "line",
+       "line"
+      ],
+      "names": [
+       "P(run length = 0)",
+       "P(run length \u2264 5)",
+       "Threshold"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Changepoint probability (filtered)"
+     },
+     {
+      "label": "Expected run length (filtered)",
+      "types": [
+       "line",
+       "line"
+      ],
+      "names": [
+       "E[run length]",
+       "Most probable run length"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Expected run length (filtered)"
+     }
+    ],
+    "svgs": [
+     {
+      "label": "Series with alarms",
+      "circles": 0,
+      "lines": 44,
+      "rects": 1,
+      "cls": "chart"
+     },
+     {
+      "label": "Changepoint probability (filtered)",
+      "circles": 0,
+      "lines": 30,
+      "rects": 1,
+      "cls": "chart"
+     },
+     {
+      "label": "Expected run length (filtered)",
+      "circles": 0,
+      "lines": 28,
+      "rects": 1,
+      "cls": "chart"
+     }
+    ],
+    "tables": [
+     {
+      "rows": 5,
+      "cols": 2,
+      "title": "Bayesian changepoints and regime models",
+      "head": [
+       "Measure",
+       "Value"
+      ]
+     }
+    ],
+    "canvases": 1,
+    "plotly": 0,
+    "chartcards": 4,
+    "banners": [],
+    "sources": [],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": false,
+    "text_length": 3852
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 18,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 4,
+    "csv": {
+     "ok": true,
+     "bytes": 1280,
+     "name": "series_with_alarms.csv"
+    },
+    "svg": {
+     "ok": true,
+     "bytes": 189385,
+     "name": "series_with_alarms.svg"
+    },
+    "png": {
+     "ok": true,
+     "bytes": 132346,
+     "name": "series_with_alarms.png"
+    },
+    "table_view": true,
+    "table_csv": {
+     "ok": true,
+     "bytes": 204,
+     "name": "bayesian_changepoints_and_regime_models.csv",
+     "tables_with_csv": 1
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "meanRun",
+    "changed_to": 70,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 80,
+      "min_ratio": 4.865728127434661,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 80,
+      "min_ratio": 4.786352128782985,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "time series": [
+     "line",
+     "ec:line"
+    ],
+    "heatmap": [
+     "canvas/plotly element"
+    ],
+    "experiment controls": [
+     "11 controls on the card"
+    ],
+    "exportable results": [
+     "chart menu saves CSV / SVG / PNG"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Bayesian changepoints and regime modelsOnline changepoint detection, Markov and semi-Markov regime models, particle filters and structural-break tests. Every probability is labelled FILTERED (uses data up to its date: real-time) or SMOOTHED (uses the whole sample: retrospective, never tradeable). A series can be an offline ticker, a saved experiment's train or validation returns, or numbers you ty",
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Bayesian changepoints and regime modelsOnline changepoint detection, Markov and semi-Markov regime models, particle filters and structural-break tests. Every probability is labelled FILTERED (uses data up to its date: real-time) or SMOOTHED (uses the whole sample: retrospective, never tradeable). A series can be an offline ticker, a saved experiment's train or validation returns, or numbers you ty",
+     "failure_reported": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Bayesian changepoints and regime modelsOnline changepoint detection, Markov and semi-Markov regime models, particle filters and structural-break tests. Every probability is labelled FILTERED (uses data up to its date: real-time) or SMOOTHED (uses the whole sample: retrospective, never tradeable). A series can be an offline ticker, a saved experiment's train or validation returns, or numbers you ty",
+     "rendered_something": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    }
+   },
+   "page": {
+    "seconds": 3.7,
+    "settled": true,
+    "charts": [
+     "line"
+    ],
+    "tables": 5,
+    "chartcards": 2,
+    "canvases": 0,
+    "families": {
+     "time series": [
+      "line",
+      "ec:line"
+     ]
+    },
+    "views_opened": 0,
+    "views_asked": 0,
+    "banners": [],
+    "page_errors": []
+   },
+   "probe_seconds": 22.4
+  },
+  "Alpha Lab": {
+   "workspace": "Alpha Lab",
+   "tab": "alphalab",
+   "static": {
+    "controls": 10,
+    "controls_named": 10,
+    "hints": 26,
+    "details": 1,
+    "titles": 3,
+    "provenance": true,
+    "assumptions": true,
+    "references": true,
+    "text_length": 7335
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: set the inputs and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.2,
+    "requests": [
+     {
+      "url": "/api/alphaexp/ic",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [
+     {
+      "fn": "line",
+      "keys": [
+       "xs",
+       "xFormat",
+       "xLabel",
+       "series"
+      ],
+      "label": "",
+      "series": [
+       "cumulative IC"
+      ],
+      "n": 1,
+      "title": "Cumulative rank IC"
+     },
+     {
+      "fn": "line",
+      "keys": [
+       "xs",
+       "xFormat",
+       "xLabel",
+       "series"
+      ],
+      "label": "",
+      "series": [
+       "63-day mean IC"
+      ],
+      "n": 1,
+      "title": "63-day mean rank IC"
+     }
+    ],
+    "ecs": [
+     {
+      "label": "line chart",
+      "types": [
+       "line"
+      ],
+      "names": [
+       "cumulative IC"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Cumulative rank IC"
+     },
+     {
+      "label": "line chart",
+      "types": [
+       "line"
+      ],
+      "names": [
+       "63-day mean IC"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "63-day mean rank IC"
+     }
+    ],
+    "svgs": [
+     {
+      "label": "line chart",
+      "circles": 0,
+      "lines": 33,
+      "rects": 1,
+      "cls": "chart"
+     },
+     {
+      "label": "line chart",
+      "circles": 0,
+      "lines": 34,
+      "rects": 1,
+      "cls": "chart"
+     }
+    ],
+    "tables": [
+     {
+      "rows": 17,
+      "cols": 2,
+      "title": "Rank (Spearman) and Pearson IC with HAC inference",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     },
+     {
+      "rows": 8,
+      "cols": 2,
+      "title": "IC information ratio (mean IC / sd IC)",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 2,
+    "banners": [],
+    "sources": [
+     "simulated"
+    ],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": false,
+    "text_length": 8969
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 17,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 2,
+    "csv": {
+     "ok": true,
+     "bytes": 974,
+     "name": "cumulative_rank_ic.csv"
+    },
+    "svg": {
+     "ok": true,
+     "bytes": 69961,
+     "name": "cumulative_rank_ic.svg"
+    },
+    "png": {
+     "ok": true,
+     "bytes": 95698,
+     "name": "cumulative_rank_ic.png"
+    },
+    "table_view": true,
+    "table_csv": {
+     "ok": true,
+     "bytes": 505,
+     "name": "rank_spearman_and_pearson_ic_with_hac_inference.csv",
+     "tables_with_csv": 2
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "n_assets",
+    "changed_to": 42,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 80,
+      "min_ratio": 4.865728127434661,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 80,
+      "min_ratio": 4.786352128782985,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "time series": [
+     "line",
+     "ec:line"
+    ],
+    "experiment controls": [
+     "10 controls on the card"
+    ],
+    "exportable results": [
+     "chart menu saves CSV / SVG / PNG"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Alpha Lab expansionInformation coefficients and their uncertainty, orthogonalisation and neutralisation, marginal contribution and redundancy, interactions, factor timing and crowding, turnover, break-even costs and capacity, combination (Bayesian and regime-conditioned), deterioration monitoring, multiple-testing-adjusted discovery, prospective validation, promotion and retirement, and a comparat",
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Alpha Lab expansionInformation coefficients and their uncertainty, orthogonalisation and neutralisation, marginal contribution and redundancy, interactions, factor timing and crowding, turnover, break-even costs and capacity, combination (Bayesian and regime-conditioned), deterioration monitoring, multiple-testing-adjusted discovery, prospective validation, promotion and retirement, and a comparat",
+     "failure_reported": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": false,
+     "run_enabled": true,
+     "card_text": "Alpha Lab expansionInformation coefficients and their uncertainty, orthogonalisation and neutralisation, marginal contribution and redundancy, interactions, factor timing and crowding, turnover, break-even costs and capacity, combination (Bayesian and regime-conditioned), deterioration monitoring, multiple-testing-adjusted discovery, prospective validation, promotion and retirement, and a comparat",
+     "rendered_something": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    }
+   },
+   "page": {
+    "seconds": 10.2,
+    "settled": true,
+    "charts": [
+     "matrix"
+    ],
+    "tables": 1,
+    "chartcards": 1,
+    "canvases": 0,
+    "families": {
+     "correlation matrix": [
+      "matrix"
+     ],
+     "heatmap": [
+      "matrix"
+     ],
+     "model comparison table": [
+      "table \"8 assets, 2015-01-06 to 2019-12-27, 1299\" 5x9"
+     ]
+    },
+    "views_opened": 0,
+    "views_asked": 0,
+    "banners": [],
+    "page_errors": []
+   },
+   "all_analyses": {
+    "analyses": {
+     "ic/cross_section": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [
+       "line",
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "ic/time_series": {
+      "settled": true,
+      "seconds": 0.4,
+      "charts": [],
+      "tables": 3,
+      "families": [],
+      "problem": []
+     },
+     "ic/conditional": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 2,
+      "families": [],
+      "problem": []
+     },
+     "ic/decay": {
+      "settled": true,
+      "seconds": 0.4,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "factors/orthogonalise": {
+      "settled": true,
+      "seconds": 0.4,
+      "charts": [
+       "matrix",
+       "matrix"
+      ],
+      "tables": 2,
+      "families": [
+       "correlation matrix",
+       "heatmap",
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "factors/neutralise": {
+      "settled": true,
+      "seconds": 0.3,
+      "charts": [
+       "line"
+      ],
+      "tables": 1,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "factors/marginal": {
+      "settled": true,
+      "seconds": 0.5,
+      "charts": [],
+      "tables": 4,
+      "families": [],
+      "problem": []
+     },
+     "factors/redundancy": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [
+       "matrix",
+       "hbars"
+      ],
+      "tables": 1,
+      "families": [
+       "correlation matrix",
+       "heatmap"
+      ],
+      "problem": []
+     },
+     "factors/interactions": {
+      "settled": true,
+      "seconds": 0.5,
+      "charts": [],
+      "tables": 3,
+      "families": [
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "factors/timing": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "factors/crowding": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line",
+       "line"
+      ],
+      "tables": 1,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "factors/bets": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "matrix",
+       "hbars"
+      ],
+      "tables": 1,
+      "families": [
+       "correlation matrix",
+       "heatmap"
+      ],
+      "problem": []
+     },
+     "economics/turnover": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line",
+       "hbars"
+      ],
+      "tables": 1,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "economics/breakeven": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "economics/capacity": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "combine/combination": {
+      "settled": true,
+      "seconds": 0.7,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "model comparison table",
+       "time series"
+      ],
+      "problem": []
+     },
+     "combine/bayes": {
+      "settled": true,
+      "seconds": 1.3,
+      "charts": [
+       "hbars",
+       "hbars",
+       "line"
+      ],
+      "tables": 4,
+      "families": [
+       "data quality diagnostics",
+       "time series"
+      ],
+      "problem": []
+     },
+     "combine/regime": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "evidence/monitor": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [
+       "line",
+       "line",
+       "line"
+      ],
+      "tables": 1,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "evidence/discovery": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [],
+      "tables": 3,
+      "families": [
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "evidence/error_rates": {
+      "settled": true,
+      "seconds": 3.6,
+      "charts": [],
+      "tables": 1,
+      "families": [],
+      "problem": []
+     },
+     "evidence/prospective": {
+      "settled": true,
+      "seconds": 0.4,
+      "charts": [],
+      "tables": 2,
+      "families": [],
+      "problem": []
+     },
+     "evidence/lifecycle": {
+      "settled": true,
+      "seconds": 0.6,
+      "charts": [],
+      "tables": 3,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "dashboard/compare": {
+      "settled": true,
+      "seconds": 1.5,
+      "charts": [
+       "hbars",
+       "hbars"
+      ],
+      "tables": 2,
+      "families": [],
+      "problem": []
+     }
+    },
+    "families": {
+     "time series": [
+      "ic/cross_section",
+      "ic/decay",
+      "factors/neutralise",
+      "factors/timing",
+      "factors/crowding",
+      "economics/turnover",
+      "economics/breakeven",
+      "economics/capacity",
+      "combine/combination",
+      "combine/bayes",
+      "combine/regime",
+      "evidence/monitor"
+     ],
+     "experiment controls": [
+      "ic/cross_section",
+      "ic/time_series",
+      "ic/conditional",
+      "ic/decay",
+      "factors/orthogonalise",
+      "factors/neutralise",
+      "factors/marginal",
+      "factors/redundancy",
+      "factors/interactions",
+      "factors/timing",
+      "factors/crowding",
+      "factors/bets",
+      "economics/turnover",
+      "economics/breakeven",
+      "economics/capacity",
+      "combine/combination",
+      "combine/bayes",
+      "combine/regime",
+      "evidence/monitor",
+      "evidence/discovery",
+      "evidence/error_rates",
+      "evidence/prospective",
+      "evidence/lifecycle",
+      "dashboard/compare"
+     ],
+     "correlation matrix": [
+      "factors/orthogonalise",
+      "factors/redundancy",
+      "factors/bets"
+     ],
+     "heatmap": [
+      "factors/orthogonalise",
+      "factors/redundancy",
+      "factors/bets"
+     ],
+     "model comparison table": [
+      "factors/orthogonalise",
+      "factors/interactions",
+      "combine/combination",
+      "evidence/discovery"
+     ],
+     "data quality diagnostics": [
+      "combine/bayes",
+      "evidence/lifecycle"
+     ]
+    },
+    "n_analyses": 24,
+    "n_with_a_chart": 17,
+    "n_failed": 0
+   },
+   "page_errors_all_analyses": [],
+   "probe_seconds": 45.1
+  },
+  "Machine Learning Lab": {
+   "workspace": "Machine Learning Lab",
+   "tab": "ml",
+   "static": {
+    "controls": 13,
+    "controls_named": 13,
+    "hints": 29,
+    "details": 1,
+    "titles": 3,
+    "provenance": true,
+    "assumptions": true,
+    "references": true,
+    "text_length": 8358
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: set the inputs and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.3,
+    "requests": [
+     {
+      "url": "/api/mllab/ablation",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [
+     {
+      "fn": "hbars",
+      "keys": [
+       "rows",
+       "format"
+      ],
+      "label": "",
+      "series": [],
+      "n": 0,
+      "title": "Loss of IC when the group is removed (refit)"
+     }
+    ],
+    "ecs": [
+     {
+      "label": "bar chart",
+      "types": [
+       "custom"
+      ],
+      "names": [
+       ""
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Loss of IC when the group is removed (refit)"
+     }
+    ],
+    "svgs": [
+     {
+      "label": "bar chart",
+      "circles": 0,
+      "lines": 10,
+      "rects": 1,
+      "cls": "chart"
+     }
+    ],
+    "tables": [
+     {
+      "rows": 7,
+      "cols": 2,
+      "title": "Full model (walk-forward, purged)",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     },
+     {
+      "rows": 3,
+      "cols": 8,
+      "title": "Value of each feature group (full model minus the model without it, same out-of-sample dates)",
+      "head": [
+       "group",
+       "delta_ic",
+       "t",
+       "ci95",
+       "ic_without",
+       "perm_delta_ic",
+       "perm_t",
+       "perm_ci95"
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 1,
+    "banners": [],
+    "sources": [
+     "simulated"
+    ],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": true,
+    "text_length": 9731
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 19,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 1,
+    "csv": {
+     "ok": true,
+     "bytes": 58,
+     "name": "loss_of_ic_when_the_group_is_removed_refit.csv"
+    },
+    "svg": {
+     "ok": true,
+     "bytes": 10253,
+     "name": "loss_of_ic_when_the_group_is_removed_refit.svg"
+    },
+    "png": {
+     "ok": true,
+     "bytes": 24883,
+     "name": "loss_of_ic_when_the_group_is_removed_refit.png"
+    },
+    "table_view": true,
+    "table_csv": {
+     "ok": true,
+     "bytes": 123,
+     "name": "full_model_walk_forward_purged.csv",
+     "tables_with_csv": 1
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "strength",
+    "changed_to": 0.21,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 80,
+      "min_ratio": 4.865728127434661,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 80,
+      "min_ratio": 4.786352128782985,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "model comparison table": [
+     "table \"Value of each feature group (full model \" 3x8"
+    ],
+    "experiment controls": [
+     "13 controls on the card"
+    ],
+    "data quality diagnostics": [
+     "diagnostic words in the result"
+    ],
+    "exportable results": [
+     "chart menu saves CSV / SVG / PNG"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Machine Learning Lab expansionFeature and model ablation, complexity frontiers, benchmark ladders, transfer and domain adaptation, distribution shift, regime-conditioned and economic evaluation, calibration, disagreement and diversity, stability, sensitivity and adversarial robustness, hyperparameter search with a selection report, nested temporal validation, online and continual learning, decay d",
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Machine Learning Lab expansionFeature and model ablation, complexity frontiers, benchmark ladders, transfer and domain adaptation, distribution shift, regime-conditioned and economic evaluation, calibration, disagreement and diversity, stability, sensitivity and adversarial robustness, hyperparameter search with a selection report, nested temporal validation, online and continual learning, decay d",
+     "failure_reported": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": false,
+     "run_enabled": true,
+     "card_text": "Machine Learning Lab expansionFeature and model ablation, complexity frontiers, benchmark ladders, transfer and domain adaptation, distribution shift, regime-conditioned and economic evaluation, calibration, disagreement and diversity, stability, sensitivity and adversarial robustness, hyperparameter search with a selection report, nested temporal validation, online and continual learning, decay d",
+     "rendered_something": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    }
+   },
+   "all_analyses": {
+    "analyses": {
+     "ablation/feature_ablation": {
+      "settled": true,
+      "seconds": 0.3,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "ablation/model_ablation": {
+      "settled": true,
+      "seconds": 2.5,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 1,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "ablation/ladder": {
+      "settled": true,
+      "seconds": 9.2,
+      "charts": [
+       "line"
+      ],
+      "tables": 1,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table",
+       "time series"
+      ],
+      "problem": []
+     },
+     "ablation/frontier": {
+      "settled": true,
+      "seconds": 0.3,
+      "charts": [
+       "line",
+       "line"
+      ],
+      "tables": 1,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table",
+       "time series"
+      ],
+      "problem": []
+     },
+     "transfer/cross_market": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [],
+      "tables": 3,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "transfer/temporal": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table",
+       "time series"
+      ],
+      "problem": []
+     },
+     "transfer/domain_adaptation": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [],
+      "tables": 1,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "transfer/shift_detection": {
+      "settled": false,
+      "seconds": 90.0,
+      "charts": [],
+      "tables": 0,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "evaluation/regime": {
+      "settled": true,
+      "seconds": 3.1,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics",
+       "time series"
+      ],
+      "problem": []
+     },
+     "evaluation/economic": {
+      "settled": true,
+      "seconds": 3.1,
+      "charts": [],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "evaluation/calibration": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [
+       "line",
+       "histogram"
+      ],
+      "tables": 2,
+      "families": [
+       "confidence band",
+       "data quality diagnostics",
+       "distribution",
+       "time series"
+      ],
+      "problem": []
+     },
+     "evaluation/ensemble": {
+      "settled": true,
+      "seconds": 6.1,
+      "charts": [],
+      "tables": 3,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "stability/features": {
+      "settled": true,
+      "seconds": 0.3,
+      "charts": [],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "stability/importance": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [
+       "hbars",
+       "hbars"
+      ],
+      "tables": 3,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "stability/sensitivity": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 1,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table",
+       "trade markers"
+      ],
+      "problem": []
+     },
+     "stability/robustness": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table",
+       "time series"
+      ],
+      "problem": []
+     },
+     "training/hpo": {
+      "settled": true,
+      "seconds": 1.0,
+      "charts": [],
+      "tables": 3,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "training/nested": {
+      "settled": true,
+      "seconds": 0.3,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 1,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "training/repro": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "training/champion": {
+      "settled": true,
+      "seconds": 2.3,
+      "charts": [
+       "line"
+      ],
+      "tables": 1,
+      "families": [
+       "data quality diagnostics",
+       "evidence accumulation",
+       "time series"
+      ],
+      "problem": []
+     },
+     "training/online": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table",
+       "time series"
+      ],
+      "problem": []
+     },
+     "training/decay": {
+      "settled": true,
+      "seconds": 0.2,
+      "charts": [
+       "line",
+       "line"
+      ],
+      "tables": 1,
+      "families": [
+       "data quality diagnostics",
+       "time series"
+      ],
+      "problem": []
+     },
+     "training/continual": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "training/prospective": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [],
+      "tables": 2,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "training/leakage": {
+      "settled": true,
+      "seconds": 1.0,
+      "charts": [],
+      "tables": 3,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     }
+    },
+    "families": {
+     "model comparison table": [
+      "ablation/feature_ablation",
+      "ablation/model_ablation",
+      "ablation/ladder",
+      "ablation/frontier",
+      "transfer/temporal",
+      "evaluation/economic",
+      "evaluation/ensemble",
+      "stability/features",
+      "stability/importance",
+      "stability/sensitivity",
+      "stability/robustness",
+      "training/online"
+     ],
+     "experiment controls": [
+      "ablation/feature_ablation",
+      "ablation/model_ablation",
+      "ablation/ladder",
+      "ablation/frontier",
+      "transfer/cross_market",
+      "transfer/temporal",
+      "transfer/domain_adaptation",
+      "transfer/shift_detection",
+      "evaluation/regime",
+      "evaluation/economic",
+      "evaluation/calibration",
+      "evaluation/ensemble",
+      "stability/features",
+      "stability/importance",
+      "stability/sensitivity",
+      "stability/robustness",
+      "training/hpo",
+      "training/nested",
+      "training/repro",
+      "training/champion",
+      "training/online",
+      "training/decay",
+      "training/continual",
+      "training/prospective",
+      "training/leakage"
+     ],
+     "data quality diagnostics": [
+      "ablation/feature_ablation",
+      "ablation/model_ablation",
+      "ablation/ladder",
+      "ablation/frontier",
+      "transfer/cross_market",
+      "transfer/temporal",
+      "transfer/domain_adaptation",
+      "transfer/shift_detection",
+      "evaluation/regime",
+      "evaluation/economic",
+      "evaluation/calibration",
+      "evaluation/ensemble",
+      "stability/features",
+      "stability/importance",
+      "stability/sensitivity",
+      "stability/robustness",
+      "training/hpo",
+      "training/nested",
+      "training/repro",
+      "training/champion",
+      "training/online",
+      "training/decay",
+      "training/continual",
+      "training/prospective",
+      "training/leakage"
+     ],
+     "time series": [
+      "ablation/ladder",
+      "ablation/frontier",
+      "transfer/temporal",
+      "evaluation/regime",
+      "evaluation/calibration",
+      "stability/robustness",
+      "training/champion",
+      "training/online",
+      "training/decay"
+     ],
+     "distribution": [
+      "evaluation/calibration"
+     ],
+     "confidence band": [
+      "evaluation/calibration"
+     ],
+     "trade markers": [
+      "stability/sensitivity"
+     ],
+     "evidence accumulation": [
+      "training/champion"
+     ]
+    },
+    "n_analyses": 25,
+    "n_with_a_chart": 14,
+    "n_failed": 1
+   },
+   "page_errors_all_analyses": [],
+   "probe_seconds": 143.7
+  },
+  "Options and Volatility Lab": {
+   "workspace": "Options and Volatility Lab",
+   "tab": "options",
+   "static": {
+    "controls": 12,
+    "controls_named": 12,
+    "hints": 31,
+    "details": 1,
+    "titles": 1,
+    "provenance": true,
+    "assumptions": true,
+    "references": true,
+    "text_length": 9980
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: set the inputs and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.4,
+    "requests": [
+     {
+      "url": "/api/optionslab/surface",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [
+     {
+      "fn": "line",
+      "keys": [
+       "xs",
+       "xFormat",
+       "xLabel",
+       "series"
+      ],
+      "label": "",
+      "series": [
+       "Constrained SVI",
+       "Penalty fit (surface.py)"
+      ],
+      "n": 2,
+      "title": "Implied volatility: market, constrained fit, penalty fit"
+     },
+     {
+      "fn": "line",
+      "keys": [
+       "xs",
+       "xFormat",
+       "xLabel",
+       "series"
+      ],
+      "label": "",
+      "series": [
+       "g, constrained",
+       "g, penalty fit"
+      ],
+      "n": 2,
+      "title": "Butterfly density g(k): negative means arbitrage"
+     }
+    ],
+    "ecs": [
+     {
+      "label": "line chart",
+      "types": [
+       "line",
+       "line"
+      ],
+      "names": [
+       "Constrained SVI",
+       "Penalty fit (surface.py)"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Implied volatility: market, constrained fit, penalty fit"
+     },
+     {
+      "label": "line chart",
+      "types": [
+       "line",
+       "line"
+      ],
+      "names": [
+       "g, constrained",
+       "g, penalty fit"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Butterfly density g(k): negative means arbitrage"
+     }
+    ],
+    "svgs": [
+     {
+      "label": "line chart",
+      "circles": 0,
+      "lines": 34,
+      "rects": 1,
+      "cls": "chart"
+     },
+     {
+      "label": "line chart",
+      "circles": 0,
+      "lines": 35,
+      "rects": 1,
+      "cls": "chart"
+     }
+    ],
+    "tables": [
+     {
+      "rows": 17,
+      "cols": 2,
+      "title": "Fits",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 2,
+    "banners": [
+     "g is checked on a finite grid: a violation between grid points or outside it is not seen"
+    ],
+    "sources": [
+     "simulated"
+    ],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": true,
+    "text_length": 11366
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 19,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 2,
+    "csv": {
+     "ok": true,
+     "bytes": 1268,
+     "name": "implied_volatility_market_constrained_fit_penalty_fit.csv"
+    },
+    "svg": {
+     "ok": true,
+     "bytes": 56767,
+     "name": "implied_volatility_market_constrained_fit_penalty_fit.svg"
+    },
+    "png": {
+     "ok": true,
+     "bytes": 107436,
+     "name": "implied_volatility_market_constrained_fit_penalty_fit.png"
+    },
+    "table_view": true,
+    "table_csv": {
+     "ok": true,
+     "bytes": 647,
+     "name": "fits.csv",
+     "tables_with_csv": 1
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "a",
+    "changed_to": 0.014,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 80,
+      "min_ratio": 4.865728127434661,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 80,
+      "min_ratio": 4.786352128782985,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "time series": [
+     "line",
+     "ec:line"
+    ],
+    "volatility surface": [
+     "line titled  implied volatility: market, constrained",
+     "ec:line titled line chart implied volatility: market, c"
+    ],
+    "experiment controls": [
+     "12 controls on the card"
+    ],
+    "data quality diagnostics": [
+     "diagnostic words in the result"
+    ],
+    "exportable results": [
+     "chart menu saves CSV / SVG / PNG"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Options and volatility labArbitrage-constrained SVI, eSSVI and static-arbitrage diagnostics, local volatility, rough Bergomi and rough Heston, forward variance and vol-of-vol, variance and volatility swaps, the variance risk premium, skew, term-structure and dispersion strategies, cross-asset volatility, delta-gamma-vega, cost-aware, reinforcement-learning and deep hedging, calibration stability, ",
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Options and volatility labArbitrage-constrained SVI, eSSVI and static-arbitrage diagnostics, local volatility, rough Bergomi and rough Heston, forward variance and vol-of-vol, variance and volatility swaps, the variance risk premium, skew, term-structure and dispersion strategies, cross-asset volatility, delta-gamma-vega, cost-aware, reinforcement-learning and deep hedging, calibration stability, ",
+     "failure_reported": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": false,
+     "run_enabled": true,
+     "card_text": "Options and volatility labArbitrage-constrained SVI, eSSVI and static-arbitrage diagnostics, local volatility, rough Bergomi and rough Heston, forward variance and vol-of-vol, variance and volatility swaps, the variance risk premium, skew, term-structure and dispersion strategies, cross-asset volatility, delta-gamma-vega, cost-aware, reinforcement-learning and deep hedging, calibration stability, ",
+     "rendered_something": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    }
+   },
+   "page": {
+    "seconds": 28.5,
+    "settled": true,
+    "charts": [
+     "hbars",
+     "line",
+     "matrix"
+    ],
+    "tables": 1,
+    "chartcards": 13,
+    "canvases": 0,
+    "families": {
+     "time series": [
+      "line",
+      "ec:line"
+     ],
+     "volatility surface": [
+      "line titled term structure term structure of at-the-",
+      "line titled volatility smile smile of the first expi",
+      "ec:line titled term structure term structure of at-the-",
+      "ec:line titled volatility smile smile of the first expi",
+      "svg titled term structure",
+      "svg titled volatility smile",
+      "line titled volatility smile smile: 2020-01-03 impli",
+      "line titled skew by expiry skew by expiry 25\u03b4 risk r",
+      "ec:line titled volatility smile smile: 2020-01-03 impli",
+      "ec:line titled skew by expiry skew by expiry 25\u03b4 risk r",
+      "svg titled skew by expiry",
+      "matrix titled implied volatility surface implied volat",
+      "line titled term structure term structure at-the-mon",
+      "ec:custom titled implied volatility surface implied volat",
+      "ec:line titled term structure term structure at-the-mon",
+      "svg titled implied volatility surface",
+      "line titled fitted volatility smile the smile the de",
+      "ec:line titled fitted volatility smile the smile the de",
+      "svg titled fitted volatility smile"
+     ],
+     "heatmap": [
+      "matrix"
+     ],
+     "distribution": [
+      "svg titled implied price distribution"
+     ],
+     "confidence band": [
+      "line with bands",
+      "ec:line (name/area)"
+     ],
+     "trade markers": [
+      "ec:line with events/markers"
+     ]
+    },
+    "views_opened": 8,
+    "views_asked": 8,
+    "banners": [
+     "That did not run. observed-only mode: the option chain of A00 (a model quoted on the ETF's real close) is simulated. Use observed data (a Massive or downloaded chain, your own file), or switch the dat"
+    ],
+    "page_errors": []
+   },
+   "probe_seconds": 46.5
+  },
+  "Portfolio Construction Lab": {
+   "workspace": "Portfolio Construction Lab",
+   "tab": "alphalab",
+   "static": {
+    "controls": 21,
+    "controls_named": 21,
+    "hints": 27,
+    "details": 1,
+    "titles": 6,
+    "provenance": true,
+    "assumptions": true,
+    "references": true,
+    "text_length": 7898
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: set the inputs and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.1,
+    "requests": [
+     {
+      "url": "/api/pfengine/construct",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [
+     {
+      "fn": "hbars",
+      "keys": [
+       "rows",
+       "format"
+      ],
+      "label": "",
+      "series": [],
+      "n": 0,
+      "title": "Weights"
+     }
+    ],
+    "ecs": [
+     {
+      "label": "bar chart",
+      "types": [
+       "custom"
+      ],
+      "names": [
+       ""
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Weights"
+     }
+    ],
+    "svgs": [
+     {
+      "label": "bar chart",
+      "circles": 0,
+      "lines": 16,
+      "rects": 1,
+      "cls": "chart"
+     }
+    ],
+    "tables": [
+     {
+      "rows": 11,
+      "cols": 5,
+      "title": "Weights: detail",
+      "head": [
+       "asset",
+       "weight",
+       "risk share",
+       "MCR (per unit)",
+       "return contribution"
+      ]
+     },
+     {
+      "rows": 11,
+      "cols": 2,
+      "title": "Book summary (per holding horizon, fractions of capital)",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     },
+     {
+      "rows": 7,
+      "cols": 2,
+      "title": "Against the TRUTH of the simulated world",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     },
+     {
+      "rows": 12,
+      "cols": 2,
+      "title": "Optimality certificate (KKT conditions recomputed from the returned point)",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     },
+     {
+      "rows": 2,
+      "cols": 5,
+      "title": "Binding constraints and shadow prices",
+      "head": [
+       "family",
+       "constraint",
+       "side",
+       "shadow price",
+       "identified?"
+      ]
+     },
+     {
+      "rows": 4,
+      "cols": 2,
+      "title": "Constraint satisfaction of the returned book (largest violation by family)",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 1,
+    "banners": [],
+    "sources": [
+     "simulated"
+    ],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": true,
+    "text_length": 10406
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 28,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 1,
+    "csv": {
+     "ok": true,
+     "bytes": 166,
+     "name": "weights.csv"
+    },
+    "svg": {
+     "ok": true,
+     "bytes": 18780,
+     "name": "weights.svg"
+    },
+    "png": {
+     "ok": true,
+     "bytes": 65941,
+     "name": "weights.png"
+    },
+    "table_view": true,
+    "table_csv": {
+     "ok": true,
+     "bytes": 480,
+     "name": "weights_detail.csv",
+     "tables_with_csv": 5
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "n_obs",
+    "changed_to": 525,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 80,
+      "min_ratio": 4.865728127434661,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 80,
+      "min_ratio": 4.786352128782985,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "exposure": [
+     "hbars titled  weights ",
+     "ec:custom titled bar chart weights "
+    ],
+    "experiment controls": [
+     "21 controls on the card"
+    ],
+    "data quality diagnostics": [
+     "diagnostic words in the result"
+    ],
+    "exportable results": [
+     "chart menu saves CSV / SVG / PNG"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Portfolio construction and decision engineAllocation methods under one constraint model: every optimiser solves the same constrained problem and reports an optimality certificate, shadow prices and the constraint check of the book it returns; heuristic allocators are checked against the same limits. Multi-period plans, regime and distributional inputs, marginal contributions, sensitivities, capaci",
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Portfolio construction and decision engineAllocation methods under one constraint model: every optimiser solves the same constrained problem and reports an optimality certificate, shadow prices and the constraint check of the book it returns; heuristic allocators are checked against the same limits. Multi-period plans, regime and distributional inputs, marginal contributions, sensitivities, capaci",
+     "failure_reported": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": false,
+     "run_enabled": true,
+     "card_text": "Portfolio construction and decision engineAllocation methods under one constraint model: every optimiser solves the same constrained problem and reports an optimality certificate, shadow prices and the constraint check of the book it returns; heuristic allocators are checked against the same limits. Multi-period plans, regime and distributional inputs, marginal contributions, sensitivities, capaci",
+     "rendered_something": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    }
+   },
+   "all_analyses": {
+    "analyses": {
+     "construct/mean_variance": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 6,
+      "families": [
+       "data quality diagnostics",
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/min_variance": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 6,
+      "families": [
+       "data quality diagnostics",
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/max_sharpe": {
+      "settled": true,
+      "seconds": 0.3,
+      "charts": [
+       "line",
+       "hbars"
+      ],
+      "tables": 7,
+      "families": [
+       "data quality diagnostics",
+       "exposure",
+       "time series"
+      ],
+      "problem": []
+     },
+     "construct/black_litterman": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 10,
+      "families": [
+       "data quality diagnostics",
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/bayesian": {
+      "settled": true,
+      "seconds": 0.6,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 9,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/hrp": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 5,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/herc": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 5,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/nco": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 6,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/risk_parity": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 7,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/robust": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 8,
+      "families": [
+       "data quality diagnostics",
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/uncertainty_aware": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 9,
+      "families": [
+       "data quality diagnostics",
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/cvar": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 5,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/cdar": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 5,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/maxdd": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 5,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/dro_cvar": {
+      "settled": true,
+      "seconds": 1.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 5,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/distributional": {
+      "settled": true,
+      "seconds": 1.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 7,
+      "families": [
+       "data quality diagnostics",
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/regime": {
+      "settled": true,
+      "seconds": 4.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 7,
+      "families": [
+       "data quality diagnostics",
+       "exposure"
+      ],
+      "problem": []
+     },
+     "construct/model_uncertainty": {
+      "settled": true,
+      "seconds": 1.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 7,
+      "families": [
+       "data quality diagnostics",
+       "exposure"
+      ],
+      "problem": []
+     },
+     "constraints/constrained": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 6,
+      "families": [
+       "data quality diagnostics",
+       "exposure"
+      ],
+      "problem": []
+     },
+     "constraints/capacity": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line",
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "exposure",
+       "time series"
+      ],
+      "problem": []
+     },
+     "dynamic/multiperiod": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line"
+      ],
+      "tables": 3,
+      "families": [
+       "exposure",
+       "time series"
+      ],
+      "problem": []
+     },
+     "dynamic/risk_budget": {
+      "settled": true,
+      "seconds": 4.1,
+      "charts": [
+       "hbars",
+       "hbars"
+      ],
+      "tables": 1,
+      "families": [
+       "exposure"
+      ],
+      "problem": []
+     },
+     "dynamic/drawdown_control": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "line"
+      ],
+      "tables": 1,
+      "families": [
+       "time series"
+      ],
+      "problem": []
+     },
+     "analytics/contributions": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 3,
+      "families": [],
+      "problem": []
+     },
+     "analytics/sensitivity": {
+      "settled": true,
+      "seconds": 0.4,
+      "charts": [],
+      "tables": 5,
+      "families": [
+       "data quality diagnostics"
+      ],
+      "problem": []
+     },
+     "analytics/stress": {
+      "settled": true,
+      "seconds": 0.0,
+      "charts": [],
+      "tables": 1,
+      "families": [],
+      "problem": []
+     },
+     "alpha/combine": {
+      "settled": true,
+      "seconds": 0.6,
+      "charts": [],
+      "tables": 3,
+      "families": [],
+      "problem": []
+     },
+     "validate/walk_forward": {
+      "settled": true,
+      "seconds": 2.1,
+      "charts": [
+       "line"
+      ],
+      "tables": 2,
+      "families": [
+       "model comparison table",
+       "time series"
+      ],
+      "problem": []
+     },
+     "validate/audit": {
+      "settled": true,
+      "seconds": 1.1,
+      "charts": [],
+      "tables": 3,
+      "families": [
+       "data quality diagnostics",
+       "model comparison table"
+      ],
+      "problem": []
+     },
+     "validate/assets": {
+      "settled": true,
+      "seconds": 0.1,
+      "charts": [],
+      "tables": 4,
+      "families": [
+       "model comparison table"
+      ],
+      "problem": []
+     }
+    },
+    "families": {
+     "exposure": [
+      "construct/mean_variance",
+      "construct/min_variance",
+      "construct/max_sharpe",
+      "construct/black_litterman",
+      "construct/bayesian",
+      "construct/hrp",
+      "construct/herc",
+      "construct/nco",
+      "construct/risk_parity",
+      "construct/robust",
+      "construct/uncertainty_aware",
+      "construct/cvar",
+      "construct/cdar",
+      "construct/maxdd",
+      "construct/dro_cvar",
+      "construct/distributional",
+      "construct/regime",
+      "construct/model_uncertainty",
+      "constraints/constrained",
+      "constraints/capacity",
+      "dynamic/multiperiod",
+      "dynamic/risk_budget"
+     ],
+     "experiment controls": [
+      "construct/mean_variance",
+      "construct/min_variance",
+      "construct/max_sharpe",
+      "construct/black_litterman",
+      "construct/bayesian",
+      "construct/hrp",
+      "construct/herc",
+      "construct/nco",
+      "construct/risk_parity",
+      "construct/robust",
+      "construct/uncertainty_aware",
+      "construct/cvar",
+      "construct/cdar",
+      "construct/maxdd",
+      "construct/dro_cvar",
+      "construct/distributional",
+      "construct/regime",
+      "construct/model_uncertainty",
+      "constraints/constrained",
+      "constraints/capacity",
+      "dynamic/multiperiod",
+      "dynamic/risk_budget",
+      "dynamic/drawdown_control",
+      "analytics/contributions",
+      "analytics/sensitivity",
+      "analytics/stress",
+      "alpha/combine",
+      "validate/walk_forward",
+      "validate/audit",
+      "validate/assets"
+     ],
+     "data quality diagnostics": [
+      "construct/mean_variance",
+      "construct/min_variance",
+      "construct/max_sharpe",
+      "construct/black_litterman",
+      "construct/robust",
+      "construct/uncertainty_aware",
+      "construct/distributional",
+      "construct/regime",
+      "construct/model_uncertainty",
+      "constraints/constrained",
+      "analytics/sensitivity",
+      "validate/audit"
+     ],
+     "time series": [
+      "construct/max_sharpe",
+      "constraints/capacity",
+      "dynamic/multiperiod",
+      "dynamic/drawdown_control",
+      "validate/walk_forward"
+     ],
+     "model comparison table": [
+      "validate/walk_forward",
+      "validate/audit",
+      "validate/assets"
+     ]
+    },
+    "n_analyses": 30,
+    "n_with_a_chart": 25,
+    "n_failed": 0
+   },
+   "page_errors_all_analyses": [],
+   "probe_seconds": 40.7
+  },
+  "Market Microstructure Lab": {
+   "workspace": "Market Microstructure Lab",
+   "tab": "exec",
+   "static": {
+    "controls": 23,
+    "controls_named": 23,
+    "hints": 3,
+    "details": 1,
+    "titles": 0,
+    "provenance": true,
+    "assumptions": true,
+    "references": true,
+    "text_length": 1851
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: set the inputs and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.2,
+    "requests": [
+     {
+      "url": "/api/requirements",
+      "method": "POST",
+      "status": 200
+     },
+     {
+      "url": "/api/microstructure/fit",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [
+     {
+      "fn": "line",
+      "keys": [
+       "xs",
+       "xFormat",
+       "xLabel",
+       "series",
+       "yFormat",
+       "height",
+       "include"
+      ],
+      "label": "",
+      "series": [
+       "type0 fitted",
+       "type1 fitted",
+       "type0 rate in bins",
+       "type1 rate in bins"
+      ],
+      "n": 4,
+      "title": "Conditional intensity"
+     },
+     {
+      "fn": "line",
+      "keys": [
+       "xs",
+       "xFormat",
+       "xLabel",
+       "series",
+       "yFormat",
+       "height",
+       "include"
+      ],
+      "label": "",
+      "series": [
+       "type0 -> type0",
+       "type1 -> type0",
+       "type0 -> type1",
+       "type1 -> type1"
+      ],
+      "n": 4,
+      "title": "Excitation kernels"
+     },
+     {
+      "fn": "matrix",
+      "keys": [
+       "rows",
+       "cols",
+       "values",
+       "format",
+       "min",
+       "name",
+       "label",
+       "rowTitle",
+       "cellHeight"
+      ],
+      "label": "kernel-integral matrix",
+      "series": [],
+      "n": 0,
+      "title": "Self- and cross-excitation (kernel-integral matrix)"
+     }
+    ],
+    "ecs": [
+     {
+      "label": "line chart",
+      "types": [
+       "line",
+       "line",
+       "line",
+       "line"
+      ],
+      "names": [
+       "type0 fitted",
+       "type1 fitted",
+       "type0 rate in bins",
+       "type1 rate in bins"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Conditional intensity"
+     },
+     {
+      "label": "line chart",
+      "types": [
+       "line",
+       "line",
+       "line",
+       "line"
+      ],
+      "names": [
+       "type0 -> type0",
+       "type1 -> type0",
+       "type0 -> type1",
+       "type1 -> type1"
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Excitation kernels"
+     },
+     {
+      "label": "kernel-integral matrix",
+      "types": [
+       "custom"
+      ],
+      "names": [
+       ""
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "Self- and cross-excitation (kernel-integral matrix)"
+     }
+    ],
+    "svgs": [
+     {
+      "label": "line chart",
+      "circles": 0,
+      "lines": 40,
+      "rects": 1,
+      "cls": "chart"
+     },
+     {
+      "label": "line chart",
+      "circles": 0,
+      "lines": 42,
+      "rects": 1,
+      "cls": "chart"
+     },
+     {
+      "label": "kernel-integral matrix",
+      "circles": 0,
+      "lines": 6,
+      "rects": 1,
+      "cls": "chart"
+     }
+    ],
+    "tables": [
+     {
+      "rows": 3,
+      "cols": 3,
+      "title": "Market microstructure: Hawkes processes",
+      "head": [
+       "Component",
+       "mu",
+       "alpha row (effect of each source)"
+      ]
+     },
+     {
+      "rows": 3,
+      "cols": 5,
+      "title": "Market microstructure: Hawkes processes",
+      "head": [
+       "Node",
+       "Self",
+       "In strength",
+       "Out strength",
+       "Perron share"
+      ]
+     },
+     {
+      "rows": 3,
+      "cols": 3,
+      "title": "Market microstructure: Hawkes processes",
+      "head": [
+       "Edge (source -> target)",
+       "Weight",
+       "z"
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 3,
+    "banners": [
+     "SIMULATED events (synthetic): this shows how the method behaves under stated assumptions, not how any market behaves."
+    ],
+    "sources": [],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": false,
+    "quality_words": true,
+    "text_length": 3902
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 24,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 3,
+    "csv": {
+     "ok": true,
+     "bytes": 512,
+     "name": "conditional_intensity.csv"
+    },
+    "svg": {
+     "ok": true,
+     "bytes": 78469,
+     "name": "conditional_intensity.svg"
+    },
+    "png": {
+     "ok": true,
+     "bytes": 216001,
+     "name": "conditional_intensity.png"
+    },
+    "table_view": true,
+    "table_csv": null
+   },
+   "controls": {
+    "tested": true,
+    "field": "T",
+    "changed_to": 140,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 80,
+      "min_ratio": 4.995062729553653,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 80,
+      "min_ratio": 5.408963376272711,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "time series": [
+     "line",
+     "ec:line"
+    ],
+    "heatmap": [
+     "matrix"
+    ],
+    "experiment controls": [
+     "23 controls on the card"
+    ],
+    "data quality diagnostics": [
+     "diagnostic words in the result"
+    ],
+    "exportable results": [
+     "chart menu saves CSV / SVG / PNG"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Market microstructure: Hawkes processesSelf- and cross-excitation of order-flow events, estimated by exact maximum likelihood, with the branching ratio, goodness of fit by time-rescaling, forecasts and applications to market making and execution. The events are simulated (synthetic) unless you supply your own: the platform has no timestamped trade, quote or order-book data, and daily bars cannot c",
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Market microstructure: Hawkes processesSelf- and cross-excitation of order-flow events, estimated by exact maximum likelihood, with the branching ratio, goodness of fit by time-rescaling, forecasts and applications to market making and execution. The events are simulated (synthetic) unless you supply your own: the platform has no timestamped trade, quote or order-book data, and daily bars cannot c",
+     "failure_reported": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Market microstructure: Hawkes processesSelf- and cross-excitation of order-flow events, estimated by exact maximum likelihood, with the branching ratio, goodness of fit by time-rescaling, forecasts and applications to market making and execution. The events are simulated (synthetic) unless you supply your own: the platform has no timestamped trade, quote or order-book data, and daily bars cannot c",
+     "rendered_something": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    }
+   },
+   "page": {
+    "seconds": 2.2,
+    "settled": true,
+    "charts": [
+     "hbars",
+     "line"
+    ],
+    "tables": 1,
+    "chartcards": 4,
+    "canvases": 0,
+    "families": {
+     "time series": [
+      "line",
+      "ec:line"
+     ],
+     "trade markers": [
+      "line titled share of the order by slice how each alg",
+      "ec:line titled share of the order by slice how each alg",
+      "svg titled share of the order by slice"
+     ]
+    },
+    "views_opened": 0,
+    "views_asked": 0,
+    "banners": [],
+    "page_errors": []
+   },
+   "probe_seconds": 19.3
+  },
+  "Systemic Risk Lab": {
+   "workspace": "Systemic Risk Lab",
+   "tab": "scenarios",
+   "static": {
+    "controls": 11,
+    "controls_named": 11,
+    "hints": 28,
+    "details": 1,
+    "titles": 4,
+    "provenance": true,
+    "assumptions": true,
+    "references": true,
+    "text_length": 7647
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: set the inputs and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.1,
+    "requests": [
+     {
+      "url": "/api/requirements",
+      "method": "POST",
+      "status": 200
+     },
+     {
+      "url": "/api/systemic/measure",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [],
+    "ecs": [],
+    "svgs": [],
+    "tables": [
+     {
+      "rows": 5,
+      "cols": 4,
+      "title": "CoVaR and DeltaCoVaR (returns: a negative number is a loss)",
+      "head": [
+       "Estimator",
+       "CoVaR",
+       "DeltaCoVaR",
+       "Bootstrap interval of DeltaCoVaR"
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 0,
+    "banners": [
+     "the estimates are statistical ASSOCIATIONS between tail returns, not causal effects"
+    ],
+    "sources": [
+     "simulated"
+    ],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": false,
+    "text_length": 8395
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 20,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 0,
+    "csv": null,
+    "svg": null,
+    "png": null,
+    "table_view": null,
+    "table_csv": {
+     "ok": true,
+     "bytes": 254,
+     "name": "covar_and_deltacovar_returns_a_negative_number_is_a_loss.csv",
+     "tables_with_csv": 1
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "rho",
+    "changed_to": 0.42,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 74,
+      "min_ratio": 4.865728127434661,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 74,
+      "min_ratio": 4.786352128782985,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "model comparison table": [
+     "table \"CoVaR and DeltaCoVaR (returns: a negativ\" 5x4"
+    ],
+    "experiment controls": [
+     "11 controls on the card"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Liquidity contagion and systemic riskSystemic-risk measures (CoVaR, MES, SRISK), liquidity-adjusted risk and the liquidation horizon, reverse stress tests, fire sales, margin spirals, interbank clearing, an agent-based liquidation simulation, collateral and cash-flow stress, and an integration scenario that labels every parameter calibrated or hypothetical. A simulated cascade illustrates a mechan",
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Liquidity contagion and systemic riskSystemic-risk measures (CoVaR, MES, SRISK), liquidity-adjusted risk and the liquidation horizon, reverse stress tests, fire sales, margin spirals, interbank clearing, an agent-based liquidation simulation, collateral and cash-flow stress, and an integration scenario that labels every parameter calibrated or hypothetical. A simulated cascade illustrates a mechan",
+     "failure_reported": true,
+     "requests_tampered": 1,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Liquidity contagion and systemic riskSystemic-risk measures (CoVaR, MES, SRISK), liquidity-adjusted risk and the liquidation horizon, reverse stress tests, fire sales, margin spirals, interbank clearing, an agent-based liquidation simulation, collateral and cash-flow stress, and an integration scenario that labels every parameter calibrated or hypothetical. A simulated cascade illustrates a mechan",
+     "rendered_something": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    }
+   },
+   "page": {
+    "seconds": 15.7,
+    "settled": true,
+    "charts": [
+     "line"
+    ],
+    "tables": 3,
+    "chartcards": 1,
+    "canvases": 0,
+    "families": {
+     "time series": [
+      "line",
+      "ec:line"
+     ],
+     "distribution": [
+      "svg titled distribution of the portfolio's return o"
+     ]
+    },
+    "views_opened": 0,
+    "views_asked": 0,
+    "banners": [],
+    "page_errors": []
+   },
+   "probe_seconds": 31.3
+  },
+  "Mathematical Research Lab": {
+   "workspace": "Mathematical Research Lab",
+   "tab": "modelcompare",
+   "static": {
+    "controls": 11,
+    "controls_named": 11,
+    "hints": 4,
+    "details": 0,
+    "titles": 2,
+    "provenance": true,
+    "assumptions": false,
+    "references": false,
+    "text_length": 1588
+   },
+   "empty_state": {
+    "results_region": true,
+    "says_what_to_do": true,
+    "text": "Nothing run yet: set the inputs and press Run."
+   },
+   "first_run": {
+    "settled": true,
+    "request_sent": true,
+    "seconds": 0.4,
+    "requests": [
+     {
+      "url": "/api/requirements",
+      "method": "POST",
+      "status": 200
+     },
+     {
+      "url": "/api/mathlib/infotheory",
+      "method": "POST",
+      "status": 200
+     }
+    ]
+   },
+   "result": {
+    "calls": [
+     {
+      "fn": "scatter",
+      "keys": [
+       "points",
+       "xLabel",
+       "yLabel",
+       "labels",
+       "height"
+      ],
+      "label": "",
+      "series": [],
+      "n": 0,
+      "title": "The sample"
+     }
+    ],
+    "ecs": [
+     {
+      "label": "scatter plot",
+      "types": [
+       "scatter"
+      ],
+      "names": [
+       ""
+      ],
+      "stacked": false,
+      "area": false,
+      "marks": false,
+      "title": "The sample"
+     }
+    ],
+    "svgs": [
+     {
+      "label": "scatter plot",
+      "circles": 0,
+      "lines": 513,
+      "rects": 1,
+      "cls": "chart"
+     }
+    ],
+    "tables": [
+     {
+      "rows": 8,
+      "cols": 2,
+      "title": "Result",
+      "head": [
+       "Quantity",
+       "Value"
+      ]
+     },
+     {
+      "rows": 2,
+      "cols": 5,
+      "title": "Check against the known answer",
+      "head": [
+       "Check",
+       "Expected",
+       "Computed",
+       "Tolerance",
+       "Result"
+      ]
+     },
+     {
+      "rows": 5,
+      "cols": 2,
+      "title": "Estimates of I(X;Y) in nats",
+      "head": [
+       "Estimator",
+       "Estimate"
+      ]
+     }
+    ],
+    "canvases": 0,
+    "plotly": 0,
+    "chartcards": 1,
+    "banners": [
+     "Synthetic data: generated by the method (seed 0). A demonstration of the mathematics, not market data."
+    ],
+    "sources": [],
+    "provenance_after": true,
+    "assumptions_after": true,
+    "references_after": true,
+    "quality_words": false,
+    "text_length": 3180
+   },
+   "keyboard": {
+    "run_reached_by_tab": true,
+    "tab_presses": 12,
+    "enter_runs_it": true,
+    "unnamed_controls": [],
+    "controls_removed_from_tab_order": 0
+   },
+   "export": {
+    "chart_cards": 1,
+    "csv": {
+     "ok": true,
+     "bytes": 9287,
+     "name": "the_sample.csv"
+    },
+    "svg": {
+     "ok": true,
+     "bytes": 261771,
+     "name": "the_sample.svg"
+    },
+    "png": {
+     "ok": true,
+     "bytes": 255537,
+     "name": "the_sample.png"
+    },
+    "table_view": true,
+    "table_csv": {
+     "ok": true,
+     "bytes": 253,
+     "name": "result.csv",
+     "tables_with_csv": 2
+    }
+   },
+   "controls": {
+    "tested": true,
+    "field": "rho",
+    "changed_to": 0.49,
+    "request_follows_control": true,
+    "posts": 1
+   },
+   "layout": {
+    "themes": {
+     "light": {
+      "sampled": 71,
+      "min_ratio": 4.865728127434661,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     },
+     "dark": {
+      "sampled": 71,
+      "min_ratio": 4.786352128782985,
+      "below_aa": 0,
+      "examples": [],
+      "blank_charts": 0
+     }
+    },
+    "phone": {
+     "document_scroll_width": 390,
+     "card_right": 374,
+     "overflowing_elements": []
+    }
+   },
+   "families": {
+    "scatter": [
+     "scatter",
+     "ec:scatter"
+    ],
+    "experiment controls": [
+     "11 controls on the card"
+    ],
+    "exportable results": [
+     "chart menu saves CSV / SVG / PNG"
+    ]
+   },
+   "page_errors": [],
+   "states": {
+    "slow": {
+     "kind": "slow",
+     "busy_sign": {
+      "disabled": true,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
+     "shows_busy": true,
+     "settled_after": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "error": {
+     "kind": "error",
+     "marker_visible": true,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Mathematical research librarySmall, tested implementations of methods from information theory, optimal transport, path signatures, dynamical systems, topology and stochastic calculus (MASTER_SPEC section 17). Each method runs on data it generates (labelled synthetic: the answer is known, so the result can be checked) or on numbers you type. These are mathematical demonstrations: a method working o",
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "unavailable": {
+     "kind": "unavailable",
+     "marker_visible": false,
+     "error_banner": true,
+     "run_enabled": true,
+     "card_text": "Mathematical research librarySmall, tested implementations of methods from information theory, optimal transport, path signatures, dynamical systems, topology and stochastic calculus (MASTER_SPEC section 17). Each method runs on data it generates (labelled synthetic: the answer is known, so the result can be checked) or on numbers you type. These are mathematical demonstrations: a method working o",
+     "failure_reported": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    },
+    "partial": {
+     "kind": "partial",
+     "marker_visible": false,
+     "error_banner": false,
+     "run_enabled": true,
+     "card_text": "Mathematical research librarySmall, tested implementations of methods from information theory, optimal transport, path signatures, dynamical systems, topology and stochastic calculus (MASTER_SPEC section 17). Each method runs on data it generates (labelled synthetic: the answer is known, so the result can be checked) or on numbers you type. These are mathematical demonstrations: a method working o",
+     "rendered_something": true,
+     "requests_tampered": 2,
+     "page_errors": []
+    }
+   },
+   "page": {
+    "seconds": 3.6,
+    "settled": true,
+    "charts": [],
+    "tables": 0,
+    "chartcards": 0,
+    "canvases": 0,
+    "families": {},
+    "views_opened": 0,
+    "views_asked": 0,
+    "banners": [
+     "the warm-up training segment would have 514 days but split.min_train_days is 756: the data has 1027 dates, so reduce the validation/test/forward fractions or min_train_days"
+    ],
+    "page_errors": []
+   },
+   "probe_seconds": 21.1
+  }
+ },
+ "not_assessed": {
+  "Research Observatory": "built by another workstream in parallel; deliberately not touched or probed here"
+ }
+}

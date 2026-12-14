@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from src.webapp.providers import RateLimiter, RateLimitTimeout, read_secret, redact, urllib_transport
+from src.utils.providers import RateLimiter, RateLimitTimeout, read_secret, redact, urllib_transport
 from tests.fakes import FakeClock
 
 KEY = "TESTKEY123456"

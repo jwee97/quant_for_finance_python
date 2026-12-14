@@ -10,6 +10,7 @@ from __future__ import annotations
 import numpy as np
 from scipy import stats
 
+from ..utils.cancellation import checkpoint
 from . import sequential as sq
 
 __all__ = ["wilson", "peeking_type1", "power_and_delay", "assumption_violations", "online_fdr", "var_es_backtests", "run_all"]
@@ -42,7 +43,9 @@ def peeking_type1(n_sims: int = 1000, n_max: int = 400, alpha: float = 0.05, see
     """
     rng = np.random.default_rng(seed)
     k_fixed = k_peek = k_e = k_cs = 0
-    for _ in range(n_sims):
+    for _i in range(n_sims):
+        if _i % max(n_sims // 50, 1) == 0:
+            checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
         x = rng.uniform(-1, 1, n_max)
         k_fixed += stats.ttest_1samp(x, 0.0).pvalue < alpha
         n = np.arange(1, n_max + 1)
@@ -67,7 +70,9 @@ def power_and_delay(effects=(0.05, 0.1, 0.2), n_sims: int = 300, n_max: int = 80
     rows = []
     for eff in effects:
         stop = []
-        for _ in range(n_sims):
+        for _i in range(n_sims):
+            if _i % max(n_sims // 50, 1) == 0:
+                checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
             x = rng.uniform(-1, 1, n_max) + eff
             c = sq.mixture_e_process(x, 0.0, lo, hi, alpha_levels=(alpha,)).crossing(alpha)
             if c is not None:
@@ -132,7 +137,9 @@ def online_fdr(n_sims: int = 200, n_tests: int = 400, pi1: float = 0.2, effect: 
     """
     rng = np.random.default_rng(seed)
     acc = {k: {"fdp": [], "power": []} for k in ("uncorrected", "bonferroni", "lord_pp", "saffron", "e_lond")}
-    for _ in range(n_sims):
+    for _i in range(n_sims):
+        if _i % max(n_sims // 50, 1) == 0:
+            checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
         non = rng.uniform(size=n_tests) < pi1
         common = rng.standard_normal()
         z = np.sqrt(rho) * common + np.sqrt(1 - rho) * rng.standard_normal(n_tests) + effect * non
@@ -159,7 +166,9 @@ def var_es_backtests(n_sims: int = 300, n: int = 750, level: float = 0.975, alph
     out = {"level": level, "alpha": alpha, "n_sims": n_sims, "n": n}
     for name, scale in (("correct", 1.0), ("vol_understated_20pct", 0.8), ("vol_understated_35pct", 0.65)):
         kv = ke = kj = 0
-        for _ in range(n_sims):
+        for _i in range(n_sims):
+            if _i % max(n_sims // 50, 1) == 0:
+                checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
             loss = rng.standard_normal(n)
             var_f = np.full(n, z * scale)
             es_f = np.full(n, es_unit * scale)

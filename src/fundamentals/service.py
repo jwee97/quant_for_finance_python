@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..webapp.providers import read_secret
+from ..utils.providers import read_secret
 from . import coverage, quality
 from .errors import FundamentalsError, InvalidKey, MissingKey, NotFound, PlanError, ProviderError, QuotaExhausted, RateLimited, SyncPending
 from .keys import KeyPool

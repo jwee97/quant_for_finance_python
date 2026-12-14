@@ -129,6 +129,7 @@
       if (S.errors[key]) h("div", "banner err", res, S.errors[key]).dataset.role = "ovl-error";
       else if (S.results[key]) { try { show(res, S.results[key]); } catch (e) { h("div", "banner err", res, "The result could not be drawn: " + e.message).dataset.role = "ovl-error"; } }
       else h("p", "hint", res, "Nothing run yet: set the inputs and press Run.");
+      if (Q.refsBox) Q.refsBox(body, () => S.cat);
     };
     if (!S.cat && !S.catError) api("/api/optionslab/catalog").then((c) => { S.cat = c; draw(); }, (e) => { S.catError = "The options lab service is not available: " + e.message + " (restart the app if it was just updated)"; draw(); });
     draw();

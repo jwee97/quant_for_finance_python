@@ -12,7 +12,7 @@ from ..mllab import economics as ec
 from ..mllab import frontier as fr
 from ..mllab import shift as sh
 from ..mllab import uncertainty as un
-from .alpha_ml_common import Fld, Kind, bars, df_table, kv, line, table, text
+from .alpha_ml_common import Fld, Kind, bars, df_table, histogram, kv, line, table, text
 from .api import ApiError
 from .ml_kinds_data import DATA, SOURCE, make_panel, manifest, model_field, models_field, names_of, panel_cost, parse_groups, parse_models, r10k, result, wf_cost
 
@@ -201,6 +201,13 @@ def run_economic(app, p):
     return result(blocks, panel, "economic", p, "Economic losses re-rank models when position size and trading costs matter; utility training matters only through costs and caps.")
 
 
+def _pit_values(pred, y, sigma) -> np.ndarray:
+    """The probability integral transform of the outcomes under N(pred, sigma^2) (the values ``un.pit_uniformity`` summarises)."""
+    from scipy import stats
+    ok = pred.notna() & y.notna()
+    return stats.norm.cdf((y[ok] - pred[ok]).to_numpy() / sigma)
+
+
 def run_calibration(app, p):
     panel = make_panel(app, p, concept_shift=False, covariate_shift=0.0)
     pred = cm.walk_forward(panel, lambda: cm.make_model(p["model"], None, p["seed"]), None, _first_test(panel), 42)
@@ -219,7 +226,9 @@ def run_calibration(app, p):
     blocks = [table("Coverage of the claimed interval, by consecutive blocks of dates", ["interval", "overall", "Wilson low", "Wilson high"] + [f"block {i + 1}" for i in range(len(r["gaussian"]["by_block"]))],
                     [["static Gaussian"] + [r["gaussian"]["coverage"], r["gaussian"]["wilson"][0], r["gaussian"]["wilson"][1]] + r["gaussian"]["by_block"], ["rolling conformal"] + [r["conformal"]["coverage"], r["conformal"]["wilson"][0], r["conformal"]["wilson"][1]] + r["conformal"]["by_block"]], r["note"]),
               line("Coverage by date (63-date mean)", r["coverage_series"].index, {"static Gaussian": r["coverage_series"]["gaussian"].rolling(63, min_periods=20).mean().to_numpy(), "rolling conformal": r["coverage_series"]["conformal"].rolling(63, min_periods=20).mean().to_numpy()}, "date"),
-              kv("Probability integral transform under N(pred, sigma^2)", pit, "uniform for a calibrated Gaussian forecaster")]
+              kv("Probability integral transform under N(pred, sigma^2)", pit, "uniform for a calibrated Gaussian forecaster"),
+              histogram("Distribution of the probability integral transform (10 bins)", _pit_values(pred, y, sig), bins=10, xlabel="PIT value",
+                        note="Flat means calibrated; a U shape means the intervals are too narrow, a hump in the middle too wide. The values are treated as independent, which is optimistic.")]
     return result(blocks, panel, "calibration", p, f"Claimed {p['level']:.0%}: static Gaussian covers {r['gaussian']['coverage']:.1%}, rolling conformal {r['conformal']['coverage']:.1%}." + note)
 
 

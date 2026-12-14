@@ -28,6 +28,7 @@ from ..models import regime_policy as rp
 from ..models import regime_sim as rs
 from ..models import regime_smc as smc
 from .api import ApiError
+from .typed import only as _only
 from .payload import clean
 
 SEGMENTS = ("train", "validation")
@@ -116,12 +117,6 @@ def _choice(body, key, default, options):
     if not isinstance(v, str) or v not in options:
         raise ApiError(f"{key} must be one of {list(options)}")
     return v
-
-
-def _only(body, allowed, path):
-    extra = set(body) - allowed
-    if extra:
-        raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 
 
 def _stride(n: int) -> int:

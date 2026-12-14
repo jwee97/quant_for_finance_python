@@ -43,6 +43,9 @@ from ..distributional import scoring as sc
 from ..distributional import sim, tail as tl
 from ..distributional.predictive import MixtureNormal, Normal, StudentT
 from .api import ApiError
+from .typed import choice as _choice
+from .typed import only as _only
+from .typed import boolean as _bool
 from .payload import clean
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 240.0
@@ -56,14 +59,6 @@ REFERENCES = {
     "romano_2019": {"ref": "Romano, Patterson and Candes (2019) Conformalized quantile regression, NeurIPS 32", "status": "see RESEARCH_REGISTRY.md"},
     "mcneil_frey_2000": {"ref": "McNeil and Frey (2000) Estimation of tail-related risk measures for heteroscedastic financial time series, Journal of Empirical Finance 7(3-4):271-300", "status": "see RESEARCH_REGISTRY.md"},
 }
-
-
-def _only(body, allowed: set, path: str) -> None:
-    if not isinstance(body, dict):
-        raise ApiError(f"{path} takes a JSON object")
-    extra = set(body) - allowed
-    if extra:
-        raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 
 
 def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False):
@@ -81,20 +76,6 @@ def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = Fa
     if integer and v != int(v):
         raise ApiError(f"{key} must be a whole number")
     return int(v) if integer else v
-
-
-def _bool(body: dict, key: str, default: bool = False) -> bool:
-    v = body.get(key, default)
-    if isinstance(v, bool):
-        return v
-    raise ApiError(f"{key} must be true or false")
-
-
-def _choice(body: dict, key: str, options, default):
-    v = body.get(key, default)
-    if not isinstance(v, str) or v not in options:
-        raise ApiError(f"{key} must be one of {list(options)}")
-    return v
 
 
 def _vec(body: dict, key: str, lo: int = 20, hi: int = MAX_VECTOR, required: bool = True):

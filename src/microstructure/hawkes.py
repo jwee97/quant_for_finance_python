@@ -37,6 +37,8 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy import optimize
 
+from ..utils.threads import serial_blas
+
 EXP_MAX = 300.0                                    # largest exponent used in a block's rescaling (e^300 ~ 2e130 is far inside double precision)
 
 
@@ -888,6 +890,7 @@ def _initial_params(data: EventData, kernel: str, Z: int, K: int, init_beta: flo
     return HawkesParams(np.tile(mu, (Z, 1)), np.tile(alpha, (Z, 1, 1)), beta0, np.zeros((D, K)), np.zeros(D), ref, kernel=kernel, eta=2.5, c=max(1.0 / (4.0 * rate.sum() / D), 1e-6) if kernel == "power" else 1.0, **(init_kernel or {}))
 
 
+@serial_blas
 def fit_mle(data: EventData, kernel: str = "exp", cov: Covariates | None = None, t_start: float = 0.0, kernel_tie: str | None = None, alpha_mask=None, marked: bool = False,
             fit_factor: bool | None = None, kappa_mask=None, gamma_mask=None, init: HawkesParams | None = None, init_beta: float | None = None, H: float = math.inf, max_branching: float | None = 0.99,
             n_starts: int = 3, maxiter: int = 400, std_errors: bool = False) -> HawkesFit:
@@ -1045,6 +1048,7 @@ def _standard_errors(data, p, cov, t_start, lay: _Layout) -> dict:
 
 
 # ============================================================================================================================================== regularised estimation
+@serial_blas
 def fit_penalised(data: EventData, l1: float, l2: float = 0.0, beta=None, penalise_diagonal: bool = False, max_branching: float = 0.95, maxiter: int = 400, tol: float = 1e-7, t_start: float = 0.0,
                   init: HawkesParams | None = None) -> HawkesFit:
     """Elastic-net estimation of ``mu`` and the branching matrix ``alpha`` with the decay rates ``beta`` held fixed (exponential kernel, one state, unmarked).

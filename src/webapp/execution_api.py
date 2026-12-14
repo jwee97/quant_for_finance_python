@@ -33,6 +33,9 @@ from ..execution_sim import studies as std
 from ..execution_sim.book import BookError, Latency, ZIParams
 from ..research.contracts import ContractError
 from .api import ApiError
+from .typed import text as _str
+from .typed import only as _only
+from .typed import boolean as _bool, num as _num
 from .payload import clean
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 240.0
@@ -97,52 +100,11 @@ SCENARIO_PARAMS = {
 }
 
 
-def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False, nullable: bool = False):
-    """A strictly typed JSON number in ``[lo, hi]``: booleans and strings are not numbers; an explicit null is refused unless the setting is nullable."""
-    raw = body.get(key, default)
-    if raw is None:
-        if nullable:
-            return None
-        raise ApiError(f"{key} must be a number, not null")
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ApiError(f"{key} must be a number")
-    v = float(raw)
-    if not math.isfinite(v) or not lo <= v <= hi:
-        raise ApiError(f"{key} must be between {lo:g} and {hi:g}")
-    if integer and v != int(v):
-        raise ApiError(f"{key} must be a whole number")
-    return int(v) if integer else v
-
-
-def _bool(body: dict, key: str, default: bool = False) -> bool:
-    v = body.get(key, default)
-    if isinstance(v, bool):
-        return v
-    raise ApiError(f"{key} must be true or false")
-
-
 def _choice(body: dict, key: str, options, default):
     v = body.get(key, default)
     if isinstance(v, bool) or v not in options:
         raise ApiError(f"{key} must be one of {list(options)}")
     return v
-
-
-def _str(body: dict, key: str, default: str | None = None, maxlen: int = 200) -> str | None:
-    v = body.get(key, default)
-    if v is None and default is None:
-        return None
-    if not isinstance(v, str) or not v or len(v) > maxlen:
-        raise ApiError(f"{key} must be a non-empty string of at most {maxlen} characters")
-    return v
-
-
-def _only(body, allowed: set, path: str) -> None:
-    if not isinstance(body, dict):
-        raise ApiError(f"{path} takes a JSON object")
-    extra = set(body) - allowed
-    if extra:
-        raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 
 
 def _list(body: dict, key: str, maxlen: int, minlen: int = 1) -> list:

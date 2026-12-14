@@ -27,6 +27,13 @@ A zoom **strip** under every long series, **two-finger pinch** on a touch screen
 shift-drag pans), range buttons (1M ... All), a readout of how much is shown, a crosshair that snaps to the data, tooltips kept inside the screen (on a touch screen a tap shows one and it stays until the next tap),
 line **sampling** for long series, and the keyboard (`+`, `-`, `0` on a focused chart). The old plus, minus and arrow buttons are gone: the strip and the pinch do their work. A theme change repaints every chart.
 
+## Result blocks of the catalogue-driven cards
+
+The Alpha Lab, Machine Learning Lab and Portfolio construction cards draw a result from a list of blocks the server builds (`src/webapp/alpha_ml_common.py`). Besides `kv`, `table`, `line`, `bars` and `text`
+they accept `heatmap` (`df_heatmap`: a labelled matrix with a diverging scale), `scatter` (optional 45-degree line), `histogram` (optional vertical markers) and `ranges` (a football-field chart with a
+reference line). `static/blocks.js` draws them with `C.matrix`, `C.scatter`, `C.histogram` and `C.ranges`, so each has the Chart / Table switch and the Save as SVG / PNG / CSV menu of every chart card. A block of a
+type the page does not know is ignored; a known block whose fields are missing shows an error banner, not a blank card. See [frontend conformance](frontend_conformance.md).
+
 ## Switching back
 
 `localStorage.setItem("ql.charts", "svg")` and a reload draws every chart with the SVG kit; `localStorage.removeItem("ql.charts")` returns to ECharts.

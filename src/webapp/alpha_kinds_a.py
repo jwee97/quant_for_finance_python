@@ -13,7 +13,7 @@ from ..alphalab import orthogonal as og
 from ..alphalab import signal_eval as se
 from ..alphalab.world import simulate_alpha_world
 from .alpha_kinds_data import HORIZON, SOURCE, WORLD, make_ctx, signal_field, signals_field, wc
-from .alpha_ml_common import Fld, Kind, Result, bars, df_table, kv, line, table, text
+from .alpha_ml_common import Fld, Kind, Result, bars, df_heatmap, df_table, kv, line, table, text
 from .api import ApiError
 
 DATA = [SOURCE] + WORLD
@@ -138,7 +138,7 @@ def run_orthogonalise(app, p) -> Result:
         b = icm.ic_series(out[k], ctx.forward, "spearman", 5).dropna()
         ha, hb = se.hac_mean(a.to_numpy(), p["horizon"] - 1), se.hac_mean(b.to_numpy(), p["horizon"] - 1)
         rows.append([k, ha["mean"], ha["t"], hb["mean"], hb["t"]])
-    blocks = [df_table("Mean cross-sectional correlation BEFORE", before.round(3), ""), df_table("... and AFTER orthogonalisation", after.round(3), ""),
+    blocks = [df_heatmap("Mean cross-sectional correlation BEFORE", before.round(3)), df_heatmap("... and AFTER orthogonalisation", after.round(3)),
               table("Rank IC before and after (each signal's IC is what is left of it)", ["signal", "IC before", "t before", "IC after", "t after"], rows,
                     "Sequential: the first signal is kept and each later one is what the earlier ones do not explain, so ORDER MATTERS. Symmetric (Loewdin): the closest orthonormal set to the originals; order does not matter."),
               kv("Check", {"max_abs_deviation_of_Gram_matrix_from_identity": float(max(gram)) if gram else float("nan"), "dates_checked": len(gram)})]
@@ -216,7 +216,7 @@ def run_redundancy(app, p) -> Result:
     ctx = make_ctx(app, p)
     sigs = ctx.pick_many(p["signals"], 2, 8)
     rep = og.redundancy_report(sigs, p["threshold"], p["method"])
-    blocks = [df_table("Mean cross-sectional correlation", rep["corr"].round(3), ""), bars("Variance inflation factor (1 / (1 - R^2) of each signal on the others)", rep["vif"].index, np.minimum(rep["vif"].to_numpy(), 100)),
+    blocks = [df_heatmap("Mean cross-sectional correlation", rep["corr"].round(3)), bars("Variance inflation factor (1 / (1 - R^2) of each signal on the others)", rep["vif"].index, np.minimum(rep["vif"].to_numpy(), 100)),
               kv("Clusters and effective number", {"clusters": "; ".join(", ".join(g) for g in rep["clusters"]), "redundant (not the first of a multi-signal cluster)": ", ".join(rep["redundant"]) or "none", "effective_number_of_signals": rep["effective_number"],
                                                   "participation_ratio": rep["participation_ratio"], "n_signals": rep["n_signals"]})]
     return Result(blocks, ctx.source, ctx.description, f"{rep['n_signals']} signals are about {rep['effective_number']:.2f} distinct ones; redundant: {', '.join(rep['redundant']) or 'none'}.")
@@ -333,7 +333,7 @@ def run_bets(app, p) -> Result:
     sigs = ctx.pick_many(p["signals"], 2, 8)
     R = pd.DataFrame({k: _book(ctx, k, v)["gross"] for k, v in sigs.items()}).dropna()
     r = cr.alpha_bets(R)
-    blocks = [df_table("Correlation of the alpha books' returns", r["corr"].round(3), ""),
+    blocks = [df_heatmap("Correlation of the alpha books' returns", r["corr"].round(3)),
               kv("Independent bets", {"streams": r["n_streams"], "n_effective_equal_risk (K^2 / sum C)": r["n_effective"], "participation_ratio": r["participation_ratio"], "meucci_enb_equal_risk": r["enb_equal_risk"],
                                       "ir_equal_risk_combination": r["ir_equal_risk"], "ir_best_in_sample": r["ir_best_in_sample"], "mean_stand_alone_ir": r["mean_ir"], "n_implied_by_ir": r["n_implied_by_ir"]}, "The IR columns are annualised; n_implied_by_ir equals n_effective when every stream has the same IR."),
               bars("Stand-alone annualised IR of each book", r["ir_each"].index, r["ir_each"].to_numpy())]

@@ -29,6 +29,8 @@ from ..portfolio import cov_realised as cr
 from ..portfolio import cov_registry as reg
 from ..portfolio import cov_spd as spd
 from .api import ApiError
+from .typed import boolean_text as _bool
+from .typed import only as _only
 from .payload import clean
 
 MAX_ROWS = 5000
@@ -41,16 +43,6 @@ REFERENCES = {
     "ledoit_wolf_2004": "Ledoit and Wolf (2004) JMVA 88(2):365-411 and J. Portfolio Management 30(4):110-119", "ledoit_wolf_2020": "Ledoit and Wolf (2020) Annals of Statistics 48(5):3043-3065",
     "poet": "Fan, Liao and Mincheva (2013) JRSS B 75(4):603-680", "tyler": "Tyler (1987) Annals of Statistics 15(1):234-251", "bnhls": "Barndorff-Nielsen, Hansen, Lunde and Shephard (2008) Econometrica 76(6):1481-1536; (2011) J. Econometrics 162(2):149-169",
     "pennec": "Pennec, Fillard and Ayache (2006) IJCV 66(1):41-66", "mp": "Marchenko and Pastur (1967) Mathematics of the USSR-Sbornik 1(4):457-483", "bbp": "Bun, Bouchaud and Potters (2017) Physics Reports 666:1-109"}
-
-
-def _bool(body: dict, key: str, default: bool = False) -> bool:
-    """A strict boolean (mirrors ``sequential_api._bool``): JSON true/false or the strings 'true'/'false'; anything else is refused (``bool('false')`` would be True)."""
-    v = body.get(key, default)
-    if isinstance(v, bool):
-        return v
-    if isinstance(v, str) and v.lower() in ("true", "false"):
-        return v.lower() == "true"
-    raise ApiError(f"{key} must be true or false")
 
 
 def _method_names(raw, lo: int, hi: int) -> list:
@@ -71,14 +63,6 @@ def _params_by_method(body: dict) -> dict | None:
     if not isinstance(raw, dict) or any(not isinstance(v, dict) and v is not None for v in raw.values()):
         raise ApiError("params must be an object mapping an estimator name to an object of its parameters")
     return raw
-
-
-def _only(body: dict, allowed: set, path: str) -> None:
-    if not isinstance(body, dict):
-        raise ApiError(f"{path} takes a JSON object")
-    extra = set(body) - allowed
-    if extra:
-        raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 
 
 def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False):

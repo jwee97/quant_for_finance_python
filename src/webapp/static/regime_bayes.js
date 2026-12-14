@@ -22,6 +22,8 @@
     h("p", "note", card, "Online changepoint detection, Markov and semi-Markov regime models, particle filters and structural-break tests. Every probability is labelled FILTERED (uses data up to its date: real-time) or SMOOTHED (uses the whole sample: "
       + "retrospective, never tradeable). A series can be an offline ticker, a saved experiment's train or validation returns, or numbers you type. Studies on simulated data are marked synthetic; the historical illustration scores nothing.");
     const f = S.form, row = h("div", "params", card), out = h("div", "stack", card); out.dataset.role = "rb-results"; out.setAttribute("aria-live", "polite");
+    { const hint = h("p", "hint", out, "Nothing run yet: set the inputs and press Run."); hint.dataset.role = "empty-hint"; new MutationObserver(() => { if (out.children.length > 1 && hint.parentNode === out) hint.remove(); }).observe(out, { childList: true }); }
+    if (Q.refsBox) Q.refsBox(card, () => S.catalog);
     const status = h("span", "hint", card, "");
     const sel = (label, key, options, on) => { const l = h("label", "f", row, label), s = h("select", "", l); s.dataset.key = key; for (const [v, t] of options) { const o = h("option", "", s, t); o.value = v; if (String(f[key]) === String(v)) o.selected = true; } s.addEventListener("change", () => { f[key] = s.value; if (on) on(); }); return s; };
     const inp = (label, key, type = "number", step = "any") => { const l = h("label", "f", row, label), i = h("input", "", l); i.dataset.key = key; i.type = type; if (step && type === "number") i.step = step; i.value = f[key]; i.addEventListener("input", () => { f[key] = i.value; }); return i; };
