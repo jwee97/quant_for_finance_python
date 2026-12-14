@@ -134,3 +134,64 @@ def test_the_library_guard_sees_ensemble_members_and_logs_its_refusal(tmp_path, 
     bg.guard({"model": {"kind": "model_ensemble", "params": {"members": "ridge,lasso"}}, "dataset": {"horizon": 21}})
     rows = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
     assert rows[-1]["status"] == "refused" and rows[-1]["kind"] == "lstm"
+
+
+def test_member_grammar_with_bracketed_settings_is_read_like_the_platforms_own_parser(tmp_path):
+    from src.ml.ensemble_models import parse_members
+
+    for text in ("lstm[epochs=1],ridge", "ridge,gcn[hidden=8]", "ridge,patchtst[d_model=16;epochs=1]", " lstm [ epochs = 1 ] , ridge", "ridge, tcn[a=1;b=2], lasso[alpha=0.1]", "lstm[epochs=1"):
+        mine = bg.model_kinds({"kind": "model_ensemble", "params": {"members": text}})
+        try:
+            theirs = {k for k, _ in parse_members(text)}
+            assert mine - {"model_ensemble"} == theirs, text                                                # the same kinds as the platform's parser reads
+        except ValueError:
+            assert bg.neural_in(mine) == ["lstm"]                                                           # unreadable text is still not a way past the gate: the neural kind before the bracket is seen
+    assert bg.neural_in(bg.model_kinds({"kind": "model_ensemble", "params": {"members": ["ridge", "gat[hidden=4]"]}})) == ["gat"]
+
+
+def test_the_factory_backstop_refuses_a_neural_model_or_member_under_the_floor_and_logs_it(tmp_path, monkeypatch):
+    from src.ml.models import make_model
+
+    bg.configure(tmp_path)
+    make_model("ridge", {})                                                                                  # flag (default): nothing is checked
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
+    make_model("ridge", {})
+    for kind, params in (("lstm", {}), ("model_ensemble", {"members": "lstm[epochs=1],ridge"}), ("model_ensemble", {"members": "ridge,gcn[hidden=8]"})):
+        with pytest.raises(ValueError, match="operator requires"):
+            make_model(kind, params)
+    rows = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
+    assert [r["status"] for r in rows] == ["refused"] * 3 and rows[0]["route"] == "ml.models.make_model"
+    bg.record_ladder(tmp_path, 5, ["naive", "ridge"], "ridge", [], "h")                                      # a ladder at any horizon opens the factory; the horizon-specific check is made earlier
+    make_model("model_ensemble", {"members": "ridge,lasso"})
+
+
+def test_the_ladder_record_is_found_by_the_library_and_cli_through_the_app_root(tmp_path, monkeypatch):
+    monkeypatch.setattr(bg, "ROOT", None)
+    monkeypatch.delenv("QUANT_APP_ROOT", raising=False)
+    from src.utils.config import project_root
+
+    assert bg.app_root() == project_root()                                                                   # the web app's own default root
+    monkeypatch.setenv("QUANT_APP_ROOT", str(tmp_path))
+    assert bg.app_root() == tmp_path
+    bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "h")
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
+    bg.guard({"model": {"kind": "lstm"}, "dataset": {"horizon": 21}})                                        # the CLI (no web app) satisfies the gate through the same record
+    with pytest.raises(ValueError):
+        bg.guard({"model": {"kind": "lstm"}, "dataset": {"horizon": 5}})
+    monkeypatch.setattr(bg, "ROOT", tmp_path / "elsewhere")                                                  # a configured root (the web app) wins over the environment
+    assert bg.app_root() == tmp_path / "elsewhere"
+
+
+def test_saved_experiment_style_reruns_cannot_build_a_neural_member_under_the_floor(tmp_path, monkeypatch):
+    """multiseed, retraining, simulation and frozen evaluation call run_experiment (the library guard) and make_model (the factory): a synthetic bundle, no saved experiment, no protected segment is read."""
+    from src.ml import multiseed
+    from tests.ml_helpers import make_bundle
+
+    bundle = make_bundle(n_assets=8, n=700, seed=1, alpha=0.0, macro=False)
+    bg.configure(tmp_path)
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
+    over = {"model": {"kind": "model_ensemble", "params": {"members": "ridge,lstm[epochs=1]"}}, "dataset": {"horizon": 5, "target": "fwd_ret_5"}}
+    with pytest.raises(Exception, match="operator requires"):
+        multiseed.run_seeds(over, [1, 2, 3], bundle=bundle, save=False)
+    rows = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
+    assert rows and all(r["status"] == "refused" and r["kind"] == "lstm" for r in rows)

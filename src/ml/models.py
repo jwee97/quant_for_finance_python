@@ -593,6 +593,9 @@ def make_model(kind: str, params: dict | None = None, task: str = "regression", 
     """A fresh, unfitted model. ``task`` is ``regression`` or ``classification`` (chosen by the target). Unknown parameters are refused rather than ignored."""
     if kind not in _INFO:
         raise ValueError(f"unknown model '{kind}'; choose from {[m.kind for m in MODEL_INFO]}")
+    from ..mllab import gate as _benchmark_gate                                     # S14.0.27: the factory every path uses; the operator's floor (QUANT_BENCHMARK_GATE=enforce) applies to a neural model or a neural ensemble member
+
+    _benchmark_gate.guard_model(kind, params)
     info = _INFO[kind]
     if task not in info.tasks and not (task == "classification" and kind in ("linear", "ridge", "lasso", "elasticnet", "ar")):
         raise ValueError(f"{info.label} does not do {task}; it does {list(info.tasks)}")

@@ -95,7 +95,7 @@ class ResearchRoutes:
         for m in models:
             if not isinstance(m, dict):
                 raise ApiError("each model is an object with a kind")
-            over_m = self._overrides({"model": m})
+            over_m = self._overrides({"model": m, **({"dataset": body["dataset"]} if body.get("dataset") else {})})          # the request's dataset (its horizon) decides which ladder the gate asks for
             cleaned.append(over_m["model"])
         draws = int(h._num("draws", body.get("draws", 10), 2, 40, True))
         over = self._overrides({k: v for k, v in body.items() if k not in ("models", "draws", "model")})
