@@ -1,0 +1,38 @@
+[
+ {
+  "section": "S14",
+  "match": "^Prevent\\ leakage\\ via\\ scaling,\\ tuning",
+  "status": "In progress",
+  "files": [
+   "src/mllab/gate.py",
+   "src/ml/models.py",
+   "src/webapp/ml_research_api.py",
+   "src/webapp/ml_api.py",
+   "src/webapp/training_api.py",
+   "src/ml/experiments.py",
+   "src/webapp/ml_lab_api.py",
+   "docs/alpha_ml_lab.md"
+  ],
+  "tests": [
+   "tests/test_mllab_gate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_verify_mllab_round5.py",
+   "tests/test_verify_mllab_round4.py",
+   "tests/test_verify_mllab_round3.py",
+   "tests/test_verify_mllab_gate_and_reuse.py"
+  ],
+  "evidence": "Round-5 re-tests on the merged tip (OMP_NUM_THREADS=1; no network trained to completion; no protected segment, saved experiment of the platform or holdout read). tests/test_verify_mllab_round5.py = 36 passed; the seven round-4 strict xfails, flipped by the fixer, pass as ordinary tests (tests/test_verify_mllab_round4.py, round3, test_mllab_gate.py, gate_and_reuse, ml param schema, stable selection and ensemble tests: 479 passed, 3 skipped); the model-factory users (test_ml_deep, test_ml_deep_modern, test_ml_model_families, test_ml_model_params_api, test_ml_stacked_ensemble, test_ml_model_selection): 323 passed, 2 skipped, so the factory backstop breaks nothing. MEMBER GRAMMAR: against ensemble_models.parse_members on 20,000 random spellings (kinds incl. uppercase and nonexistent, settings [epochs=1], [a=1;b=2.5], [x=a,b] with a comma inside, [ ], spaces around, nested [a=[1,2]], unterminated '[a=1', stray ']', '[[a=1]]', '[a=1][b=2]', separators ',', ' , ', ',,', ',\\n', none): 3000+ spellings accepted by the platform parser, ZERO neural members missed by the gate and zero over-reports (60,000-draw exploratory run: 12,387 accepted, 0 missed); list-valued members (strings, strings with brackets and spaces, dicts) are read; an unterminated bracket is read conservatively (still flagged); case variants and nested-bracket forms the parser rejects are refused by the platform schema; the only spelling not read is a list of lists, which the schema refuses ('members must be text'). FACTORY BACKSTOP (ml.models.make_model -> gate.guard_model): under QUANT_BENCHMARK_GATE=enforce each of 13 neural kinds is refused with exactly one logged event (route ml.models.make_model, status refused); bracketed ensembles (lstm[epochs=1],ridge; ridge,gcn[hidden=8]; ridge,patchtst[d_model=16;epochs=1]) are refused at the route, at the library guard and at the factory; with a platform ladder at ANY horizon the factory builds, while run_experiment's guard stays horizon-specific (a lstm at horizon 5 with a ladder only at 63 is refused); RL kinds ppo, sac, recurrent_ppo are in neural_kinds. NON-NEURAL AND FLAG PATHS: ridge, lasso, random_forest, hist_gb, kalman and a ridge+lasso ensemble build unchanged under unset/flag/enforce; under flag neural builds are not refused and not logged by the factory, and no mllab directory is created; per-call overhead 1500 make_model('ridge') calls: flag/unset within 3x + 50 microseconds, enforce under 0.5 ms; a refused API request leaves exactly one event (no duplicate rows from the layered checks). COMPARE-STRATEGIES: with a ladder at 21 only and the operator floor at enforce, a comparison with an lstm trained at horizon 5 and at 42 is refused (the log row says the request's horizon, status refused) and at horizon 21 (and with no dataset, the default) is accepted with benchmark_gate status satisfied, horizon 21. SAVED-EXPERIMENT RE-RUNS (manual, synthetic bundle, a real flag-mode tiny lstm experiment saved to a temporary registry, 129 s): run_experiment on the saved configuration under enforce is refused with no ladder and with a ladder at horizon 21 only (saved horizon 5), both logged (route ml.experiments.run_experiment); multiseed, retraining, simulation and frozen evaluation reach the same run_experiment/make_model choke points. CLI BY HAND AND IN A SUBPROCESS (timeout, QUANT_APP_ROOT in a temporary directory): `ml-train --model lstm`, the bracketed ensemble and ' ridge , gcn [hidden=8] ' exit 2 with 'operator requires a benchmark ladder' when no ladder exists; a ladder at horizon 21 only does not satisfy the CLI (it trains at horizon 5, exit 2); with a ladder at horizon 5 the CLI passes the gate and training begins (killed by the timeout); the refusals are logged under the temporary root.",
+  "limitations": "VERDICT: the CODE part of S14.0.27 would be Verified under policy enforce for the ML experiment path: every route that builds an experiment (train incl. checkpointing=false, tune, search, features study, simulate, comparison, evaluation plan, null controls), the training start and its resume/warm/restart, run_experiment (saved-experiment re-runs, CLI, library callers) and the model factory refuse a neural model, neural ensemble member in any accepted spelling, graph network or RL agent without a platform ladder, honour the operator floor (a request cannot lower it), check the ladder at the request's horizon where the request is visible, log refusals once, and surface the status on every response. The row stays In progress while the default is flag (a recorded warning, not a requirement), as the owner policy and the docs state. REMAINING, none blocking: (1) neural training outside the ML experiment path is not behind the gate (backtest deep_window, distributional neural networks, the network GNN, deep hedging, the mathlib neural SDE), now stated plainly in the docs and gate docstring; (2) direct Python construction of a network class (not through make_model) bypasses any gate; (3) the factory backstop checks for a ladder at ANY horizon (it does not know the horizon); the horizon-specific checks are at the API and run_experiment; (4) with no configured root the refusal log is written under the repository root (mllab/gate_events.jsonl, the web app's own default root, which is NOT git-ignored: running the CLI in enforce mode without QUANT_APP_ROOT leaves an untracked mllab/ directory: add it to .gitignore); (5) an invalid QUANT_BENCHMARK_GATE value makes every make_model call fail loudly, ridge included (by design: it does not silently disable the floor); (6) the RL kinds could not be exercised here because Stable-Baselines3 is not installed (their coverage is the kind list and the factory guard); (7) a list of lists as members is not read, but the schema refuses it. The tiny LSTM experiment took 129 s, so saved-experiment re-runs were checked by hand, not in the automated suite.",
+  "references": "RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
