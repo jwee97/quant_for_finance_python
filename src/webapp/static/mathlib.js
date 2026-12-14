@@ -17,6 +17,7 @@
     h("p", "note", card, "Small, tested implementations of methods from information theory, optimal transport, path signatures, dynamical systems, topology and stochastic calculus (MASTER_SPEC section 17). Each method runs on data it generates "
       + "(labelled synthetic: the answer is known, so the result can be checked) or on numbers you type. These are mathematical demonstrations: a method working on generated data is not evidence of alpha, and information or dependence is not causation.");
     const form = h("div", "params", card), out = h("div", "stack", card); out.dataset.role = "ml-results"; out.setAttribute("aria-live", "polite");
+    { const hint = h("p", "hint", out, "Nothing run yet: set the inputs and press Run."); hint.dataset.role = "empty-hint"; new MutationObserver(() => { if (out.children.length > 1 && hint.parentNode === out) hint.remove(); }).observe(out, { childList: true }); }
     const status = h("span", "hint", card, "");
 
     const sel = (parent, label, key, options, value, on) => {

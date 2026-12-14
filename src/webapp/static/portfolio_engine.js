@@ -67,6 +67,7 @@
       else if (b.type === "line") lineCard(out, b);
       else if (b.type === "bars") { const c = Q.chartCard(out, b.title, b.note || "", { draw: (box) => C.hbars(box, { rows: b.labels.map((l, i) => ({ label: l, value: b.values[i] === null ? 0 : b.values[i] })), format: (v) => num(v, 4) }), table: (box) => Q.simpleTable(box, [{ label: "Item", get: (i) => b.labels[i] }, { label: "Value", num: true, get: (i) => num(b.values[i], 5) }], b.labels.map((_, i) => i)) }); c.dataset.role = "pfe-bars"; }
       else if (b.type === "text") h("div", "banner" + (b.level === "warn" ? " err" : ""), out, b.text).dataset.role = "pfe-note";
+      else if (Q.drawBlock) Q.drawBlock(out, b, "pfe");
     }
     for (const n of r.notes || []) h("p", "hint", out, n);
   }

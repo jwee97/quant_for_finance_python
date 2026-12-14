@@ -89,6 +89,7 @@
       if (S.errors[S.tab]) h("div", "banner err", res, S.errors[S.tab]).dataset.role = "sys-error";
       else if (S.results[S.tab]) { try { show(res, S.results[S.tab]); } catch (e) { h("div", "banner err", res, "The result could not be drawn: " + e.message).dataset.role = "sys-error"; } }
       else h("p", "hint", res, "Nothing run yet: set the inputs and press Run.");
+      if (Q.refsBox) Q.refsBox(body, () => S.cat);
     };
     if (!S.cat && !S.catError) api("/api/systemic/catalog").then((c) => { S.cat = c; draw(); }, (e) => { S.catError = "The systemic-risk service is not available: " + e.message + " (restart the app if it was just updated)"; draw(); });
     draw();

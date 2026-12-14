@@ -164,6 +164,22 @@ jobs:
       - name: Dashboard in a browser
         run: python -m pytest tests/test_dashboard.py tests/test_webapp_browser.py tests/test_webapp_finzdata_browser.py tests/test_webapp_runs_browser.py tests/test_webapp_tune_browser.py tests/test_webapp_forecast_browser.py tests/test_webapp_workspaces_browser.py tests/test_webapp_models_browser.py tests/test_webapp_ml_models_browser.py tests/test_webapp_ml_execution_browser.py tests/test_webapp_strategy_browser.py tests/test_webapp_universe_browser.py tests/test_webapp_research_pages_browser.py tests/test_webapp_lab_trades_browser.py tests/test_webapp_ml_validation_browser.py tests/test_webapp_ml_alpha_browser.py tests/test_webapp_ml_r7_browser.py tests/test_webapp_ml_r8_browser.py tests/test_webapp_ml_intervals_browser.py tests/test_webapp_ml_selection_browser.py tests/test_webapp_fundamentals_browser.py tests/test_webapp_fundamentals_sec_browser.py tests/test_webapp_fundamentals_enter_browser.py tests/test_webapp_fundamentals_import_browser.py tests/test_webapp_accessibility.py tests/test_webapp_charts_touch_browser.py tests/test_webapp_research_browser.py tests/test_webapp_interactive_charts_browser.py
 
+  engineering:
+    # Engineering gates that need nothing but the standard library and pytest (MASTER_SPEC section 21): the import graph against the layer map (no new upward import, no new member of the import-time cycle), the API
+    # helper audit, the static audit ratchets, and the report generators. They run in seconds and fail before the long jobs do.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pytest
+      - run: python scripts/check_architecture.py
+      - run: python scripts/audit_api_consistency.py
+      - run: python scripts/audit_engineering.py
+      - run: python -m pytest tests/test_architecture.py -q -o addopts=""
+
   docs:
     # The documentation site must build with no broken link or missing page.
     runs-on: ubuntu-latest

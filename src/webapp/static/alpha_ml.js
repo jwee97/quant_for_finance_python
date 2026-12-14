@@ -75,6 +75,7 @@
       else if (b.type === "line") lineCard(out, b);
       else if (b.type === "bars") { const c = Q.chartCard(out, b.title, b.note || "", { draw: (box) => C.hbars(box, { rows: b.labels.map((l, i) => ({ label: l, value: b.values[i] === null ? 0 : b.values[i] })), format: (v) => num(v, 4) }), table: (box) => Q.simpleTable(box, [{ label: "Item", get: (i) => b.labels[i] }, { label: "Value", num: true, get: (i) => num(b.values[i], 5) }], b.labels.map((_, i) => i)) }); c.dataset.role = "aml-chart"; }
       else if (b.type === "text") h("div", "banner" + (b.level === "warn" ? " err" : ""), out, b.text).dataset.role = "aml-note";
+      else if (Q.drawBlock) Q.drawBlock(out, b, "aml");
     }
     for (const n of r.notes || []) h("p", "hint", out, n);
     if (r.manifest) { const d = h("details", "", out); h("summary", "", d, "Run manifest (reproducibility)"); h("p", "hint", d, `request ${r.manifest.request_hash || "n/a"}, data ${r.manifest.data_hash || "n/a"}, seed ${r.manifest.seed ?? "n/a"}; ${r.manifest.reading || ""}`); }

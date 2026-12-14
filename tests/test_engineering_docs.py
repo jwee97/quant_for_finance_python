@@ -77,3 +77,29 @@ def test_every_yaml_configuration_file_parses_and_is_a_mapping():
     for p in sorted((ROOT / "config").glob("*.yaml")):
         data = yaml.safe_load(p.read_text(encoding="utf-8"))
         assert isinstance(data, dict) or data is None, p.name
+
+
+def test_the_architecture_and_dependency_numbers_in_the_document_are_the_ones_the_scripts_compute_now():
+    from scripts import check_architecture as ca
+    report = ca.analyse(ca.build_edges(), packages=ca.packages_of(ca.ROOT / "src"))
+    doc = DOC.read_text(encoding="utf-8")
+    pairs = len(ca.violation_keys(report))
+    assert f"**{len(report['upward'])} upward imports in {pairs} importing-file/package pairs**" in doc
+    cyc = report["cycles_module_level"]
+    assert len(cyc) == 1 and f"one cycle of {len(cyc[0])} packages" in doc
+    rows = [r for r in ed.collect(measure=False)["rows"] if r["group"] == "specification"]
+    installed = [r["name"] for r in rows if r["installed"]]
+    assert f"of the 24 entries, {len(installed)} are installed here" in doc.replace("\n", " ") and len(rows) == 24
+    for name in installed:
+        assert name in doc
+
+
+def test_the_benchmark_tables_in_the_document_are_the_ones_the_committed_report_renders():
+    from scripts import benchmark_methods as bm
+    report = json.loads((ROOT / "reports" / "benchmarks.json").read_text(encoding="utf-8"))
+    doc = DOC.read_text(encoding="utf-8")
+    block = doc[doc.index(bm.BEGIN) + len(bm.BEGIN): doc.index(bm.END)].strip()
+    assert block == bm.render_table(report).strip(), "run python scripts/benchmark_methods.py --render-doc"
+    for r in report["benchmarks"]:
+        if "reference" in r:
+            assert r["within_tolerance"], r["name"]

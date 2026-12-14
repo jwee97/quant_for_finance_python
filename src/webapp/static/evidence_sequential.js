@@ -22,6 +22,7 @@
     const sel = (label, key, options, on) => { const l = h("label", "f", row, label), s = h("select", "", l); s.dataset.key = key; for (const [v, t] of options) { const o = h("option", "", s, t); o.value = v; if (String(f[key]) === String(v)) o.selected = true; } s.addEventListener("change", () => { f[key] = s.value; if (on) on(); }); return s; };
     const inp = (label, key, opts) => { const l = h("label", "f", row, label), i = h("input", "", l); i.dataset.key = key; i.value = f[key]; if (opts && opts.type) i.type = opts.type; if (opts && opts.step) i.step = opts.step; i.addEventListener("input", () => { f[key] = i.value; }); return i; };
     const out = h("div", "stack", card); out.dataset.role = "seq-results"; out.setAttribute("aria-live", "polite");
+    { const hint = h("p", "hint", out, "Nothing run yet: set the inputs and press Run."); hint.dataset.role = "empty-hint"; new MutationObserver(() => { if (out.children.length > 1 && hint.parentNode === out) hint.remove(); }).observe(out, { childList: true }); }
     const runs = () => S.runs || [];
     const expOptions = () => runs().slice(0, 80).map((r) => [r.id, `${r.name || r.id} · ${r.model || ""} · Sharpe ${num(r["oos.sharpe"], 2)}`]);
     f.mode = S.mode;

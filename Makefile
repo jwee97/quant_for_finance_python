@@ -1,4 +1,4 @@
-.PHONY: install test cov lint format pipeline gen1 gen2 gen3 gen4 gen5 db docs demo docker-build docker-test
+.PHONY: architecture benchmark audit install test cov lint format pipeline gen1 gen2 gen3 gen4 gen5 db docs demo docker-build docker-test
 
 install:
 	pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2"
@@ -38,3 +38,14 @@ docker-build:
 
 docker-test: docker-build
 	docker run --rm multi-asset-research
+
+architecture:
+	python scripts/check_architecture.py
+	python scripts/audit_api_consistency.py
+	python scripts/audit_engineering.py
+
+benchmark:
+	python scripts/benchmark_methods.py --blas-study
+
+audit: architecture
+	python scripts/engineering_dependencies.py

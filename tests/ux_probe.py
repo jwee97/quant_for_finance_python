@@ -50,6 +50,10 @@ class Workspace:
     prep: list = field(default_factory=list)    # steps that bring the card to a runnable view: a CSS selector to click, or a function of the page
     numeric: str = "input[type=number]"         # a control whose value is changed to check that the request follows it
     timeout: float = 120.0
+    page_run: str = ""                          # the page's own primary run button (CSS, inside the page's view): its charts are part of the workspace too
+    page_timeout: float = 150.0
+    page_views: list = field(default_factory=list)   # further views of the page to open after the run (CSS selectors to click, in order); the charts of each are recorded
+    tabs: str = ""                              # catalogue-driven cards: CSS selector of the view buttons (``data-tab``); with it ``probe_kinds`` runs every analysis of every view
     app: str = "default"                        # which test application serves it: "default" (synthetic prices) or "fundamentals" (the fundamentals tests' application)
 
 
@@ -72,21 +76,21 @@ def _evidence_values(pg):
 
 
 WORKSPACES: dict[str, Workspace] = {w.name: w for w in [
-    Workspace("Alpha Lab", "alphalab", "[data-role=aml-card][data-lab=aml-alpha]", "[data-role=aml-run]", "[data-role=aml-results]"),
-    Workspace("Machine Learning Lab", "ml", "[data-role=aml-card][data-lab=aml-ml]", "[data-role=aml-run]", "[data-role=aml-results]"),
-    Workspace("Options and Volatility Lab", "options", "[data-role=ovl-card]", "[data-role=ovl-run]", "[data-role=ovl-results]"),
-    Workspace("Portfolio Construction Lab", "alphalab", "[data-role=pfe-card]", "[data-role=pfe-run]", "[data-role=pfe-results]"),
-    Workspace("Covariance Research Lab", "universe", "[data-role=cov-card]", "[data-role=cov-run]", "[data-role=cov-results]"),
-    Workspace("Regime Research Lab", "regime", "[data-role=regime-bayes-card]", "[data-role=rb-run]", "[data-role=rb-results]"),
-    Workspace("Market Microstructure Lab", "exec", "[data-role=micro-card]", "[data-role=micro-run]", "[data-role=micro-results]"),
-    Workspace("Systemic Risk Lab", "scenarios", "[data-role=sys-card]", "[data-role=sys-run]", "[data-role=sys-results]"),
+    Workspace("Alpha Lab", "alphalab", "[data-role=aml-card][data-lab=aml-alpha]", "[data-role=aml-run]", "[data-role=aml-results]", tabs=".aml-tabs button", page_run="[data-role=run-factors]"),
+    Workspace("Machine Learning Lab", "ml", "[data-role=aml-card][data-lab=aml-ml]", "[data-role=aml-run]", "[data-role=aml-results]", tabs=".aml-tabs button"),
+    Workspace("Options and Volatility Lab", "options", "[data-role=ovl-card]", "[data-role=ovl-run]", "[data-role=ovl-results]", page_views=["[data-role=allow-model]", ".tabsmall button:text-is('Smile and skew')", ".tabsmall button:text-is('Surface and term')", ".tabsmall button:text-is('Volatility surface')", ".tabsmall button:text-is('Implied distribution')", ".tabsmall button:text-is('Hedging cost')", ".tabsmall button:text-is('Greeks and risk')", ".tabsmall button:text-is('Structure payoff')"]),
+    Workspace("Portfolio Construction Lab", "alphalab", "[data-role=pfe-card]", "[data-role=pfe-run]", "[data-role=pfe-results]", tabs=".pfe-tabs button"),
+    Workspace("Covariance Research Lab", "universe", "[data-role=cov-card]", "[data-role=cov-run]", "[data-role=cov-results]", page_run="button.btn.primary:text-is('Run the universe study')"),
+    Workspace("Regime Research Lab", "regime", "[data-role=regime-bayes-card]", "[data-role=rb-run]", "[data-role=rb-results]", page_run="button.btn.primary:text-is('Estimate regimes')"),
+    Workspace("Market Microstructure Lab", "exec", "[data-role=micro-card]", "[data-role=micro-run]", "[data-role=micro-results]", page_run="button.btn.primary:text-is('Run the algorithms')"),
+    Workspace("Systemic Risk Lab", "scenarios", "[data-role=sys-card]", "[data-role=sys-run]", "[data-role=sys-results]", page_run="button.btn.primary:text-is('Generate the scenarios')"),
     Workspace("Fundamentals Lab", "fundamentals", "#view-fundamentals", ".runbar button.btn.primary", "#fundamentals-results", prep=[_wait("#fundamentals .panel"), "#fundamentals .labtop button[data-mode=lab15]", _wait("[data-role=lab15-inputs]")], app="fundamentals"),
-    Workspace("Statistical Evidence Lab", "evidence", "[data-role=sequential-card]", "[data-role=seq-run]", "[data-role=seq-results]", prep=[_evidence_values]),
-    Workspace("Mathematical Research Lab", "modelcompare", "[data-role=mathlib-card]", "[data-role=ml-run]", "[data-role=ml-results]"),
+    Workspace("Statistical Evidence Lab", "evidence", "[data-role=sequential-card]", "[data-role=seq-run]", "[data-role=seq-results]", prep=[_evidence_values], page_run="button.btn.primary:text-is('Run the feature study')"),
+    Workspace("Mathematical Research Lab", "modelcompare", "[data-role=mathlib-card]", "[data-role=ml-run]", "[data-role=ml-results]", page_run="button.btn.primary:text-is('Run the comparison')"),
 ]}
 
 PROVENANCE = re.compile(r"\b(simulated|synthetic|historical|platform data|your file|user file|replicated|prospective|typed|illustrat|generated|demonstration)", re.I)
-ASSUMPTIONS = re.compile(r"(assum|relies on|what this (?:relies|shows|means)|valid (?:when|if|under)|limitation|caveat|null hypothesis)", re.I)
+ASSUMPTIONS = re.compile(r"(assum|relies on|rely on|what this (?:relies|shows|means)|valid (?:when|if|under)|limitation|caveat|null hypothesis)", re.I)
 REFERENCES = re.compile(r"(\b[A-Z][a-z]+(?: and [A-Z][a-z]+| et al\.?)?,? \(?(?:19|20)\d\d\)?|\breferences?\b|\barXiv\b|\bdoi\b)", re.I)
 BUSY = re.compile(r"(running|computing|loading|working|calculating|please wait|…|\.\.\.)", re.I)
 
@@ -229,25 +233,25 @@ def families(facts: dict, controls: int, exportable: bool) -> dict[str, list[str
             add("waterfall", fn)
         if fn == "svg" and c.get("circles", 0) >= 3 and c.get("lines", 0) >= 3 and re.search(r"(network|graph|edge|node)", w):
             add("network graph", "svg nodes and edges")
-        if re.search(r"(e-?process|e-?value|evidence|wealth|capital|likelihood ratio)", w):
+        if re.search(r"\b(e-?process|e-?values?|wealth|capital process|likelihood ratio|evidence against)\b", w):
             add("evidence accumulation", fn + " titled " + w[:40])
-        if re.search(r"(exposure|weights?|allocation|leverage|gross|net position|holdings)", w):
+        if re.search(r"\b(exposures?|weights?|allocations?|leverage|gross|net position|holdings)\b", w):
             add("exposure", fn + " titled " + w[:40])
-        if re.search(r"(attribution|contribution|factor)", w):
+        if re.search(r"\b(attribution|contributions?|factor (?:returns?|exposures?|contributions?))\b", w):
             add("factor attribution", fn + " titled " + w[:40])
         if re.search(r"(waterfall|bridge)", w):
             add("waterfall", fn + " titled " + w[:40])
         if re.search(r"(football|valuation range|fair value)", w):
             add("football field", fn + " titled " + w[:40])
-        if re.search(r"(trade|fills?|entries|orders)", w):
+        if re.search(r"\b(trades?|fills?|entries|orders?)\b(?! ?able)", w):
             add("trade markers", fn + " titled " + w[:40])
-        if re.search(r"(scenario|stress)", w):
+        if re.search(r"\b(scenarios?|stress)\b", w):
             add("scenario comparison", fn + " titled " + w[:40])
-        if re.search(r"(sensitiv)", w):
+        if re.search(r"\bsensitiv", w):
             add("parameter sensitivity", fn + " titled " + w[:40])
-        if re.search(r"(surface|smile|skew|term structure)", w):
+        if re.search(r"\b(surface|smile|skew|term structure)\b", w):
             add("volatility surface", fn + " titled " + w[:40])
-        if re.search(r"(histogram|density|distribution|quantile)", w) and base != "line":
+        if re.search(r"\b(histogram|density|distribution|quantiles?)\b", w) and base != "line":
             add("distribution", fn + " titled " + w[:40])
     if facts["canvases"] or facts["plotly"]:
         add("volatility surface" if facts["plotly"] else "heatmap", "canvas/plotly element")
@@ -257,7 +261,7 @@ def families(facts: dict, controls: int, exportable: bool) -> dict[str, list[str
             add("model comparison table", f'table "{t["title"][:40]}" {t["rows"]}x{t["cols"]}')
     if controls >= 3:
         add("experiment controls", f"{controls} controls on the card")
-    if facts["quality_words"]:
+    if facts.get("quality_words"):
         add("data quality diagnostics", "diagnostic words in the result")
     if exportable:
         add("exportable results", "chart menu saves CSV / SVG / PNG")
@@ -315,7 +319,17 @@ def keyboard_probe(pg, ws: Workspace) -> dict:
 def export_probe(pg, ws: Workspace) -> dict:
     """Open the save menu of the first chart card of the result and download its CSV and SVG, then check what arrived."""
     n = pg.locator(f"{ws.card} .chartcard").count()
-    out = {"chart_cards": n, "csv": None, "svg": None, "png": None, "table_view": None}
+    out = {"chart_cards": n, "csv": None, "svg": None, "png": None, "table_view": None, "table_csv": None}
+    btn = pg.locator(f"{ws.card} [data-role=table-csv]")
+    if btn.count():
+        try:
+            with pg.expect_download(timeout=8000) as d:
+                btn.first.click()
+            data = open(d.value.path(), "rb").read()
+            rows = [r for r in data.decode("utf-8", "replace").splitlines() if r.strip()]
+            out["table_csv"] = {"ok": len(rows) >= 2, "bytes": len(data), "name": d.value.suggested_filename, "tables_with_csv": btn.count()}
+        except Exception as e:                                                                              # noqa: BLE001
+            out["table_csv"] = {"ok": False, "error": str(e).splitlines()[0][:120]}
     if not n:
         return out
     card = pg.locator(f"{ws.card} .chartcard").first
@@ -460,8 +474,116 @@ def injected_state(browser, url: str, ws: Workspace, kind: str) -> dict:
         pg.close()
 
 
+
+# ----------------------------------------------------------------------------------------------------------------------------------- the checks
+CHECKS = [
+    ("empty_state", "empty state before a run", lambda r: r["empty_state"]["says_what_to_do"]),
+    ("result", "run produced a result", lambda r: bool(r["first_run"]["settled"] and r["first_run"].get("request_sent"))),
+    ("loading", "loading sign during a slow answer", lambda r: bool(r["states"]["slow"].get("shows_busy"))),
+    ("error_shown", "error message shown on the page (HTTP 400)", lambda r: bool(r["states"]["error"].get("marker_visible"))),
+    ("error_recover", "run button usable again after an error", lambda r: bool(r["states"]["error"].get("run_enabled"))),
+    ("unavailable", "unavailable backend reported (request dropped)", lambda r: bool(r["states"]["unavailable"].get("failure_reported"))),
+    ("partial", "partial answer does not crash the page", lambda r: not r["states"]["partial"]["page_errors"]),
+    ("control_effect", "a changed control changes the request", lambda r: bool(r["controls"].get("request_follows_control"))),
+    ("keyboard_run", "run button reachable and usable from the keyboard", lambda r: bool(r["keyboard"]["run_reached_by_tab"] and r["keyboard"]["enter_runs_it"])),
+    ("control_names", "every control has an accessible name", lambda r: not r["keyboard"]["unnamed_controls"]),
+    ("provenance", "provenance (simulated / historical / ...) stated", lambda r: bool(r["static"]["provenance"] or r["result"]["provenance_after"])),
+    ("assumptions", "assumptions stated", lambda r: bool(r["static"]["assumptions"] or r["result"]["assumptions_after"])),
+    ("references", "references stated", lambda r: bool(r["static"]["references"] or r["result"]["references_after"])),
+    ("phone", "fits a 390 px phone (no horizontal scroll)", lambda r: r["layout"]["phone"]["document_scroll_width"] <= 392),
+    ("contrast_light", "text contrast AA in light", lambda r: r["layout"]["themes"]["light"]["below_aa"] == 0),
+    ("contrast_dark", "text contrast AA in dark", lambda r: r["layout"]["themes"]["dark"]["below_aa"] == 0),
+    ("export_csv", "numbers save as CSV (chart or table)", lambda r: bool((r["export"].get("csv") or {}).get("ok") or (r["export"].get("table_csv") or {}).get("ok"))),
+    ("export_image", "charts save as SVG and PNG (n/a without a chart)", lambda r: r["export"]["chart_cards"] == 0 or bool((r["export"].get("svg") or {}).get("ok") and (r["export"].get("png") or {}).get("ok"))),
+    ("no_page_error", "no uncaught page error during the probes", lambda r: not r["page_errors"]),
+]
+
+
+def failed_checks(result: dict) -> list[str]:
+    """The keys of ``CHECKS`` that a probe result does not satisfy."""
+    return [key for key, _, fn in CHECKS if not fn(result)]
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------- every analysis of a catalogue card
+def probe_kinds(pg, ws: Workspace, per_run_timeout: float = 90.0) -> dict:
+    """For a card built from a server catalogue (views and, in each, a list of analyses): run EVERY analysis with its default settings and record whether it ran, how long it took, which chart-kit
+    functions and tables it produced and the families they make. This is what the chart coverage of such a card really is; the default analysis alone says little."""
+    out: dict = {"analyses": {}, "families": {}}
+    tab_buttons = pg.locator(f"{ws.card} {ws.tabs}")
+    tabs = [tab_buttons.nth(i).get_attribute("data-tab") or tab_buttons.nth(i).inner_text() for i in range(tab_buttons.count())]
+    for tab in tabs:
+        pg.click(f"{ws.card} {ws.tabs}[data-tab='{tab}']") if pg.locator(f"{ws.card} {ws.tabs}[data-tab='{tab}']").count() else pg.click(f"{ws.card} {ws.tabs}:text-is('{tab}')")
+        kinds = pg.eval_on_selector_all(f"{ws.card} select[data-key=kind] option", "(o) => o.map((x) => x.value)")
+        for kind in kinds:
+            key = f"{tab}/{kind}"
+            try:
+                pg.select_option(f"{ws.card} select[data-key=kind]", kind)
+                pg.wait_for_timeout(150)
+                run = run_and_wait(pg, ws, per_run_timeout)
+                facts = result_facts(pg, ws)
+                fam = families(facts, 3, False)
+                err = [b for b in facts["banners"] if b][:1] if not run["settled"] or any(r["status"] != 200 for r in run["requests"]) else []
+                out["analyses"][key] = {"settled": run["settled"], "seconds": run["seconds"], "charts": [c["fn"] for c in facts["calls"]], "tables": len(facts["tables"]), "families": sorted(k for k in fam if k not in ("experiment controls", "exportable results")), "problem": err}
+                for f_ in fam:
+                    out["families"].setdefault(f_, []).append(key)
+            except Exception as e:                                                                              # noqa: BLE001 - recorded
+                out["analyses"][key] = {"settled": False, "problem": [str(e).splitlines()[0][:160]]}
+    out["n_analyses"] = len(out["analyses"])
+    out["n_with_a_chart"] = sum(1 for a in out["analyses"].values() if a.get("charts"))
+    out["n_failed"] = sum(1 for a in out["analyses"].values() if not a.get("settled") or a.get("problem"))
+    return out
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------- the page around the card
+def page_probe(pg, ws: Workspace) -> dict | None:
+    """Run the page's own primary analysis (the card is only one part of a workspace) and record the charts and tables it produced, so that the coverage of a workspace is the union of its page and its card."""
+    if not ws.page_run and not ws.page_views:
+        return None
+    view = f"#view-{ws.tab}"
+    pg.click(f"#tab-{ws.tab}")
+    t0 = time.time()
+    n0 = pg.evaluate("window.__fetches.length")
+    stable = 3
+    if ws.page_run:
+        pg.wait_for_selector(f"{view} {ws.page_run}", timeout=60000)
+        pg.click(f"{view} {ws.page_run}")
+        stable = 0
+    while ws.page_run and time.time() - t0 < ws.page_timeout:
+        pg.wait_for_timeout(700)
+        busy = pg.evaluate("""(view) => { const v = document.querySelector(view); return !!(v.querySelector(".spinner, [aria-busy=true]") || /Running|Computing|Generating|Loading/.test((v.querySelector("#results, [id$=-results]") || {}).textContent || "")); }""", view)
+        try:
+            busy = busy or pg.locator(f"{view} {ws.page_run}").first.is_disabled(timeout=1000)
+        except Exception:                                                                                  # noqa: BLE001
+            pass
+        stable = 0 if busy else stable + 1
+        if stable >= 3 and pg.evaluate("(n) => window.__fetches.length > n", n0):
+            break
+    facts = pg.evaluate(RESULT_FACTS, view)
+    facts.pop("text", None)
+    fam = families(facts, 0, False)
+    charts, tables, cards, canvases = [c["fn"] for c in facts["calls"]], len(facts["tables"]), facts["chartcards"], facts["canvases"]
+    opened = []
+    for sel in ws.page_views:                                                                                 # more views of the same page: each is opened, given time to draw, and read
+        try:
+            pg.click(f"{view} {sel}", timeout=5000)
+            pg.wait_for_timeout(3500)
+            f2 = pg.evaluate(RESULT_FACTS, view)
+            f2.pop("text", None)
+            for k, v in families(f2, 0, False).items():
+                fam.setdefault(k, []).extend(x for x in v if x not in fam.get(k, []))
+            charts += [c["fn"] for c in f2["calls"]]
+            tables += len(f2["tables"])
+            cards += f2["chartcards"]
+            canvases += f2["canvases"]
+            opened.append(sel)
+        except Exception:                                                                                      # noqa: BLE001 - a view that cannot be opened is a finding
+            pass
+    return {"seconds": round(time.time() - t0, 1), "settled": stable >= 3, "charts": sorted(set(charts)), "tables": tables, "chartcards": cards, "canvases": canvases, "families": fam, "views_opened": len(opened), "views_asked": len(ws.page_views),
+            "banners": facts["banners"][:2], "page_errors": [p for p in pg.problems if "Failed to load resource" not in p]}
+
+
 # ----------------------------------------------------------------------------------------------------------------------------------- the whole workspace
-def probe_workspace(browser, url: str, ws: Workspace) -> dict:
+def probe_workspace(browser, url: str, ws: Workspace, all_analyses: bool = False) -> dict:
     pg = new_page(browser, url)
     result: dict = {"workspace": ws.name, "tab": ws.tab}
     try:
@@ -471,13 +593,29 @@ def probe_workspace(browser, url: str, ws: Workspace) -> dict:
         result["first_run"] = run_and_wait(pg, ws)
         result["result"] = result_facts(pg, ws)
         result["keyboard"] = keyboard_probe(pg, ws)
+        result["export"] = export_probe(pg, ws)                                           # before the control probe: that one changes a setting and may leave the card with an error
         result["controls"] = control_probe(pg, ws)
-        result["export"] = export_probe(pg, ws)
         exportable = bool(result["export"].get("csv", {}) and result["export"]["csv"].get("ok"))
         result["layout"] = theme_and_phone_probe(pg, ws)
-        result["families"] = families(result_facts(pg, ws), result["static"]["controls"], exportable)
+        result["families"] = families(result["result"], result["static"]["controls"], exportable)
         result["page_errors"] = [p for p in pg.problems if "Failed to load resource" not in p]
     finally:
         pg.close()
     result["states"] = {k: injected_state(browser, url, ws, k) for k in ("slow", "error", "unavailable", "partial")}
+    if all_analyses and (ws.page_run or ws.page_views):
+        pg = new_page(browser, url)
+        try:
+            result["page"] = page_probe(pg, ws)
+        except Exception as e:                                                                                # noqa: BLE001 - recorded, not hidden
+            result["page"] = {"error": str(e).splitlines()[0][:200]}
+        finally:
+            pg.close()
+    if all_analyses and ws.tabs:
+        pg = new_page(browser, url)
+        try:
+            open_workspace(pg, ws)
+            result["all_analyses"] = probe_kinds(pg, ws)
+            result["page_errors_all_analyses"] = [p for p in pg.problems if "Failed to load resource" not in p]
+        finally:
+            pg.close()
     return result

@@ -1,0 +1,141 @@
+# Frontend conformance (MASTER_SPEC section 22)
+
+An integration audit of the workspaces that already exist, not new demonstration pages. For each lab card on its page, a real Chromium opens the page, drives the card's own controls and records what appears; the
+matrix at the end of this file is generated from those records (`python scripts/frontend_conformance_report.py`, about ten to twenty minutes on a shared machine; `tests/test_webapp_ux_conformance_browser.py`
+runs the same probes as a ratchet). Nothing in the matrix is read from the source: `no` means the browser did not show it.
+
+## Which workspace is which
+
+| Workspace of the specification | Where it lives | Card probed |
+|---|---|---|
+| Alpha Lab | Alpha, Risk and Portfolio Lab page | Alpha Lab expansion (`aml-alpha`) and the page's factor study |
+| Machine Learning Lab | Machine learning page | ML Lab expansion (`aml-ml`) |
+| Fundamentals Lab | Fundamentals page, *Data and research lab* view | the lab view (the application of the fundamentals tests, simulated companies) |
+| Options and Volatility Lab | Options page | Options and Volatility Lab card, plus the page's views (smile, surface, term structure, distribution, hedging, Greeks, payoff) |
+| Portfolio Construction Lab | Alpha, Risk and Portfolio Lab page | Portfolio construction card (`pfe`) |
+| Covariance Research Lab | Stock Universe Explorer page | covariance card, plus the universe study |
+| Regime Research Lab | Market Regime Lab page | Bayesian regimes card, plus *Estimate regimes* |
+| Market Microstructure Lab | Execution lab page | Hawkes card, plus *Run the algorithms* |
+| Systemic Risk Lab | Scenarios page | systemic risk card, plus *Generate the scenarios* |
+| Statistical Evidence Lab | Research Evidence page | sequential evidence card, plus *Run the feature study* |
+| Mathematical Research Lab | Model Comparison page | mathematical library card, plus *Run the comparison* |
+| Research Observatory | built by another workstream | **not probed** |
+
+## What is probed, and how
+
+* **Empty**: before anything is run the results region says what to do. **Loading**: with the answer delayed by 2.5 s a busy sign (disabled button, spinner, progress element, `aria-busy`, or words such as "running") is
+  visible after 0.9 s. **Error**: the answer is replaced by HTTP 400 with a known message; the message must be visible on the page and the run button usable again. **Unavailable**: the request is dropped
+  (`route.abort`); the page must report a failure. **Partial**: a third of the fields of the real answer are removed and a third set to null (to depth two); the page must not throw an uncaught error.
+* **Controls**: the first number field of the card is changed to a value it did not hold and the card is run; the new value must be in the request that was sent. The run button must be reached by pressing Tab at most
+  120 times from the card's start and run with Enter; every visible control needs an accessible name (label, `aria-label`, title or placeholder).
+* **Provenance, assumptions, references**: the words *simulated / synthetic / historical / platform data / your file / replicated / prospective / typed / generated* (provenance), *assum- / relies on / valid when / limitation* and an
+  author-year or *references* pattern, in the card's text before or after a run. A regular expression finds them: a page that states them in other words would show `no` (a false negative); one that uses the words without
+  meaning them would show `yes` (a false positive).
+* **Phone and themes**: at 390 px the document must not scroll horizontally (`scrollWidth <= 392`); in light and in dark, up to 80 text elements of the card are sampled and their contrast against the effective background
+  must reach WCAG AA (4.5, or 3 for large text); no chart may be drawn empty.
+* **Export**: the first chart card's *Save* menu must download a CSV with at least two rows of consistent width, an SVG and a PNG; the Table view must show the numbers.
+* **Chart families**: `window.Charts` is wrapped before the page loads and every call of the chart kit (`line`, `columns`, `mirror`, `hbars`, `ranges`, `stack`, `heatmap`, `matrix`, `scatter`, `histogram`) is recorded
+  with the card it drew into, its option names and the title of its card. Families are derived from the kit function (scatter, histogram, matrix = heat map / correlation matrix, ranges = football field / band, stack and mirror) and
+  from words in titles and series names (evidence accumulation, exposure, factor attribution, waterfall, scenario comparison, sensitivity, surface). **The words rule is a heuristic**: a chart titled "Exposure" is counted as
+  exposure whether or not it is one. Where a catalogue-driven card has many analyses, every analysis of every view is run with its default settings (`--all-analyses`).
+
+## What was fixed in this pass (cheap gaps, reusing the existing chart kit)
+
+* Four cards (Market Microstructure, Mathematical Research, Regime Research, Statistical Evidence) showed an empty results region before the first run; they now say "Nothing run yet: set the inputs and press Run."
+* The covariance card threw an uncaught error when an answer lacked a field (`Cannot read properties of undefined (reading 'map')`); a result that cannot be drawn now shows an error banner on the card.
+* The Alpha, ML and Portfolio construction cards drew only line charts, bar charts and tables. A new script, `static/blocks.js`, adds four block types that the server can send and the chart kit draws with the usual Chart / Table
+  switch and Save menu: **heat map**, **scatter** (optional 45-degree line), **histogram** (with markers) and **ranges** (football field). Used where they were already the right picture: the three correlation tables of the
+  Alpha Lab (orthogonalisation before and after, redundancy, independent bets) are heat maps, and the ML Lab calibration analysis adds the distribution of the probability integral transform. Scatter and ranges are
+  drawn and tested (`tests/test_webapp_ux_conformance_browser.py`) but no analysis sends them yet.
+
+
+
+<!-- matrix:begin -->
+<!-- generated by scripts/frontend_conformance_report.py from reports/frontend_conformance.json: do not edit by hand -->
+
+## Section 22 conformance matrix (measured by browser probes)
+
+Each cell is what Chromium reported for the lab card on its page. `yes` = observed, `no` = not observed. Workspaces that could not be probed are listed under *Probe failures*.
+
+| Check | Alpha Lab | Machine Learning Lab | Options and Volatility Lab | Portfolio Construction Lab | Covariance Research Lab | Regime Research Lab | Market Microstructure Lab | Systemic Risk Lab | Fundamentals Lab | Statistical Evidence Lab | Mathematical Research Lab |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| empty state before a run | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| run produced a result | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| loading sign during a slow answer | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| error message shown on the page (HTTP 400) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| run button usable again after an error | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| unavailable backend reported (request dropped) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| partial answer does not crash the page | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| a changed control changes the request | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| run button reachable and usable from the keyboard | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| every control has an accessible name | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| provenance (simulated / historical / ...) stated | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| assumptions stated | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| references stated | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| fits a 390 px phone (no horizontal scroll) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| text contrast AA in light | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| text contrast AA in dark | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| numbers save as CSV (chart or table) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| charts save as SVG and PNG (n/a without a chart) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| no uncaught page error during the probes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+
+## Chart families observed per workspace
+
+A family counts as observed when the card called the chart-kit function for it (`window.Charts` is wrapped before the page loads and every call is recorded), or an ECharts series / SVG / table / words matched the rule in `tests/ux_probe.families` (heuristic).
+
+| Family | Alpha Lab | Machine Learning Lab | Options and Volatility Lab | Portfolio Construction Lab | Covariance Research Lab | Regime Research Lab | Market Microstructure Lab | Systemic Risk Lab | Fundamentals Lab | Statistical Evidence Lab | Mathematical Research Lab |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| time series | yes | yes | yes | yes | yes | yes | yes | yes | no | yes | no |
+| scatter | no | no | no | no | no | no | no | no | no | no | yes |
+| correlation matrix | yes | no | no | no | yes | no | no | no | no | no | no |
+| heatmap | yes | no | yes | no | yes | yes | yes | no | no | no | no |
+| network graph | no | no | no | no | no | no | no | no | no | no | no |
+| volatility surface | no | no | yes | no | no | no | no | no | no | no | no |
+| distribution | no | yes | yes | no | no | no | no | yes | no | no | no |
+| confidence band | no | yes | yes | no | yes | no | no | no | no | yes | no |
+| evidence accumulation | no | yes | no | no | no | no | no | no | no | yes | no |
+| exposure | no | no | no | yes | yes | no | no | no | no | no | no |
+| factor attribution | no | no | no | no | no | no | no | no | no | no | no |
+| waterfall | no | no | no | no | no | no | no | no | no | no | no |
+| football field | no | no | no | no | no | no | no | no | no | no | no |
+| trade markers | no | yes | yes | no | no | no | yes | no | no | no | no |
+| stacked or mirrored | no | no | no | no | no | no | no | no | no | no | no |
+| scenario comparison | no | no | no | no | no | no | no | no | no | no | no |
+| model comparison table | yes | yes | no | yes | yes | no | no | yes | no | no | no |
+| experiment controls | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| data quality diagnostics | yes | yes | yes | yes | no | no | yes | no | yes | yes | no |
+| parameter sensitivity | no | no | no | no | no | no | no | no | no | no | no |
+| exportable results | yes | yes | yes | yes | yes | yes | yes | no | no | yes | yes |
+
+Evidence per cell is in `reports/frontend_conformance.json` (`families`, `page.families`, `all_analyses.families`).
+
+## Every analysis of the catalogue-driven cards
+
+Each analysis of each view was run with its default settings.
+
+| Workspace | Analyses | Ran | With a chart | Failed or problem |
+|---|---|---|---|---|
+| Alpha Lab | 24 | 24 | 17 | 0 |
+| Machine Learning Lab | 25 | 24 | 14 | 1 |
+| Portfolio Construction Lab | 30 | 30 | 25 | 0 |
+
+## Run facts
+
+| Workspace | Page | First run (s) | Charts drawn | Tables | Probe time (s) |
+|---|---|---|---|---|---|
+| Alpha Lab | alphalab | 0.2 | 4 | 2 | 45.1 |
+| Machine Learning Lab | ml | 0.3 | 2 | 2 | 143.7 |
+| Options and Volatility Lab | options | 0.4 | 4 | 1 | 46.5 |
+| Portfolio Construction Lab | alphalab | 0.1 | 2 | 6 | 40.7 |
+| Covariance Research Lab | universe | 0.3 | 6 | 3 | 22.5 |
+| Regime Research Lab | regime | 0.7 | 6 | 1 | 22.4 |
+| Market Microstructure Lab | exec | 0.2 | 6 | 3 | 19.3 |
+| Systemic Risk Lab | scenarios | 0.1 | 0 | 1 | 31.3 |
+| Fundamentals Lab | fundamentals | 2.3 | 0 | 2 | 22.3 |
+| Statistical Evidence Lab | evidence | 0.1 | 4 | 3 | 23.7 |
+| Mathematical Research Lab | modelcompare | 0.4 | 2 | 3 | 21.1 |
+
+## Not assessed
+
+* Research Observatory: built by another workstream in parallel; deliberately not touched or probed here
+<!-- matrix:end -->

@@ -96,6 +96,7 @@
       const fields = a.nosrc ? a.fields : [...a.fields.filter((f) => !f.k.startsWith("_")), ...SRCF.filter((f) => !a.fields.some((x) => x.k === f.k))];
       for (const f of fields) { if (!(f.k in v)) v[f.k] = f.d; if (f.show && !f.show(v)) continue; field(b, a, f); }
       h("p", "hint", b, "Each request is checked on the server; a number out of range or of the wrong kind is refused with a message, never silently changed.");
+      if (Q.refsBox) { if (!S.cat && !S.catLoading) { S.catLoading = true; api("/api/fundlab/catalog").then((c) => { S.cat = c; }, () => { S.cat = {}; }); } Q.refsBox(b, () => S.cat); }
     };
     function body() {
       const a = BY[S.id], v = val(a.id), out = { ...a.fixed };

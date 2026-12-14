@@ -734,10 +734,10 @@
   function simpleTable(parent, cols, rows) {
     const list = rows.slice(), many = list.length > 14, sortable = list.length > 2;
     let tools = null, shown = null, query = "", order = null;
-    if (many) { tools = h("div", "tbltools", parent); }
+    if (many || list.length >= 3) { tools = h("div", "tbltools", parent); }
     const wrap = h("div", "scroll", parent), t = h("table", "data", wrap), hd = h("tr", "", h("thead", "", t));
     const tb = h("tbody", "", t), text = (r, c) => String(c.get ? c.get(r) : r[c.key]);
-    const heads = cols.map((c, k) => { const th = h("th", c.num ? "num" : "", hd); if (c.title) th.title = c.title; if (sortable) { const b = h("button", "sort", th, c.label); b.type = "button"; b.addEventListener("click", () => sort(k)); } else th.textContent = c.label; return th; });
+    const heads = cols.map((c, k) => { const th = h("th", c.num ? "num" : "", hd); if (c.title) th.title = c.title; if (sortable) { const b = h("button", "sort", th, c.label); b.type = "button"; if (!String(c.label || "").trim()) b.setAttribute("aria-label", `Sort by column ${k + 1}`); b.addEventListener("click", () => sort(k)); } else th.textContent = c.label; return th; });
     const paint = () => {
       tb.replaceChildren();
       const q = query.trim().toLowerCase(); let shownRows = list;
@@ -756,6 +756,14 @@
     if (many) {
       const f = h("input", "", tools); f.type = "search"; f.placeholder = "Filter rows"; f.setAttribute("aria-label", "Filter rows"); f.addEventListener("input", () => { query = f.value; paint(); });
       shown = h("span", "hint", tools, `${list.length} rows`);
+    }
+    if (tools) {                                                                             // the numbers of any table can be saved: what is shown now (filtered and sorted), as CSV
+      const csv = h("button", "link", tools, "Save CSV"); csv.type = "button"; csv.dataset.role = "table-csv"; csv.title = "Save the rows shown as a CSV file"; csv.style.marginLeft = "auto";
+      csv.addEventListener("click", () => {
+        const q = (v) => `"${String(v).replace(/"/g, '""')}"`, rowsNow = [...tb.querySelectorAll("tr")].filter((tr) => !tr.querySelector("td.none")).map((tr) => [...tr.children].map((c) => q(c.textContent)).join(","));
+        const card = wrap.closest(".card"), head = card && card.querySelector("h3, h4");
+        download(fileName(head ? head.textContent : "table") + ".csv", [cols.map((c) => q(c.label)).join(","), ...rowsNow].join("\n") + "\n");
+      });
     }
     paint();
     const guard = () => {                                                                    // a table wider or taller than its card must be scrollable from the keyboard, and its region must have a name of its own

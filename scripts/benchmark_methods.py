@@ -379,6 +379,40 @@ def blas_study(quick: bool = False) -> dict:
     return out
 
 
+DOC = ROOT / "docs" / "engineering_architecture.md"
+BEGIN, END = "<!-- benchmarks:begin -->", "<!-- benchmarks:end -->"
+
+
+def render_table(report: dict) -> str:
+    """The benchmark tables of ``docs/engineering_architecture.md``, generated from the report so that the document cannot disagree with it."""
+    env = report["environment"]
+    lines = [f"Measured at commit `{env.get('commit', '')}` on {env['cpu_count']} CPUs, Python {env['python']}, NumPy {env['numpy']}, 1-minute load average {env['load_average_1m']:.1f} at the start ({'quick sizes' if report['quick'] else 'full sizes'}; "
+             f"`OMP_NUM_THREADS={env.get('omp_num_threads')}`). The machine was shared, so read the spread (inter-quartile range) beside every median.", "",
+             "| Method | Size | Reference median (ms) | Current median (ms) | Speed-up | Identical | Max abs diff | Peak MB ref -> now |", "|---|---|---|---|---|---|---|---|"]
+    for r in report["benchmarks"]:
+        size = ", ".join(f"{k}={v}" for k, v in r["sizes"].items())
+        if "reference" in r:
+            lines.append(f"| {r['name']} | {size} | {r['reference']['median_s'] * 1000:.1f} (iqr {r['reference']['iqr_s'] * 1000:.1f}) | {r['current']['median_s'] * 1000:.1f} (iqr {r['current']['iqr_s'] * 1000:.1f}) | x{r['speedup_median']:.2f} | "
+                         f"{'bit-identical' if r['bit_identical'] else 'within tolerance' if r['within_tolerance'] else 'NOT within tolerance'} | {r['max_abs_difference']:.1e} | {r['reference_peak_python_mb']:.1f} -> {r['peak_python_mb']:.1f} |")
+        else:
+            lines.append(f"| {r['name']} | {size} | - | {r['current']['median_s'] * 1000:.1f} (iqr {r['current']['iqr_s'] * 1000:.1f}) | - | - | - | {r['peak_python_mb']:.1f} |")
+    study = report.get("blas_study")
+    if study:
+        lines += ["", f"BLAS policy study (load average {study['load_average_1m']:.1f}): entering and leaving `blas_serial` costs {study['enter_exit_ms']:.2f} ms. Constrained QP, median over 3 solves:", "", "| Assets | Without the context (ms) | With it (ms) | Weights max abs difference |", "|---|---|---|---|"]
+        for row in study["engine_sweep"]:
+            lines.append(f"| {row['n_assets']} | {row['without_ms']:.1f} | {row['with_ms']:.1f} | {row['weights_max_abs_difference']:.1e} |")
+        cm = study["concurrent_matmul"]
+        lines += ["", f"Price of the process-wide limit: a second thread multiplying 700 x 700 matrices took {cm['alone_s']:.3f} s alone and {cm['while_another_thread_holds_the_context_s']:.3f} s while another thread held the context (x{cm['ratio']:.2f})."]
+    return "\n".join(lines)
+
+
+def write_doc(report: dict) -> None:
+    text = DOC.read_text(encoding="utf-8") if DOC.exists() else ""
+    if BEGIN in text and END in text:
+        text = text[: text.index(BEGIN) + len(BEGIN)] + "\n" + render_table(report) + "\n" + text[text.index(END):]
+        DOC.write_text(text, encoding="utf-8")
+
+
 def environment() -> dict:
     try:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=10).stdout.strip()
@@ -395,8 +429,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--profile", default=None)
     ap.add_argument("--blas-study", action="store_true", help="also run the BLAS policy study (slower)")
+    ap.add_argument("--write-doc", action="store_true", help="write the tables into docs/engineering_architecture.md (between the benchmark markers)")
+    ap.add_argument("--render-doc", action="store_true", help="re-render the document tables from the committed reports/benchmarks.json and exit")
     ap.add_argument("--out", type=Path, default=ROOT / "reports" / "benchmarks.json")
     args = ap.parse_args(argv)
+    if args.render_doc:
+        write_doc(json.loads((ROOT / "reports" / "benchmarks.json").read_text(encoding="utf-8")))
+        return 0
     reg = _registry()
     if args.profile:
         print(profile(reg[args.profile], args.quick))
@@ -412,6 +451,8 @@ def main(argv: list[str] | None = None) -> int:
         report["blas_study"] = blas_study(args.quick)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=1, default=float), encoding="utf-8")
+    if args.write_doc:
+        write_doc(report)
     for r in rows:
         line = f"{r['name']:<30} current {r['current']['median_s'] * 1000:10.1f} ms (min {r['current']['min_s'] * 1000:.1f}, iqr {r['current']['iqr_s'] * 1000:.1f}) peak {r['peak_python_mb']:.1f} MB"
         if "reference" in r:

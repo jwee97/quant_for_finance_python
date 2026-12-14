@@ -19,6 +19,8 @@
     h("p", "note", card, "Self- and cross-excitation of order-flow events, estimated by exact maximum likelihood, with the branching ratio, goodness of fit by time-rescaling, forecasts and applications to market making and execution. "
       + "The events are simulated (synthetic) unless you supply your own: the platform has no timestamped trade, quote or order-book data, and daily bars cannot calibrate an event-level model.");
     const f = S.f, row = h("div", "params", card), out = h("div", "stack", card); out.dataset.role = "micro-results"; out.setAttribute("aria-live", "polite");
+    { const hint = h("p", "hint", out, "Nothing run yet: set the inputs and press Run."); hint.dataset.role = "empty-hint"; new MutationObserver(() => { if (out.children.length > 1 && hint.parentNode === out) hint.remove(); }).observe(out, { childList: true }); }
+    if (Q.refsBox) Q.refsBox(card, () => S.catalog);
     const status = h("span", "hint", card, "");
     const sel = (label, key, options, on) => { const l = h("label", "f", row, label), s = h("select", "", l); s.dataset.key = key; for (const [v, t] of options) { const o = h("option", "", s, t); o.value = v; if (String(f[key]) === String(v)) o.selected = true; } s.addEventListener("change", () => { f[key] = s.value; if (on) on(); }); return s; };
     const inp = (label, key, step) => { const l = h("label", "f", row, label), i = h("input", "", l); i.dataset.key = key; i.type = "number"; if (step) i.step = step; i.value = f[key]; i.addEventListener("input", () => { f[key] = i.value; }); return i; };
