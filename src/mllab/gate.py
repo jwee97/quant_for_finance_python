@@ -18,6 +18,10 @@ Every neural build through the ML API is also appended to ``mllab/gate_events.js
 
 POLICY, stated plainly: the specification says benchmarks are REQUIRED before complex neural architectures. With the default mode ``flag`` that requirement is a recorded WARNING, not a refusal, unless the operator sets ``QUANT_BENCHMARK_GATE=enforce``. The default was kept at ``flag`` because about 30 existing test files and workflows train deep models without a ladder; whether to make the requirement binding is the owner's decision.
 
+WHAT THE GATE COVERS, plainly: the ML EXPERIMENT PATH only (the ML API routes, ``training_api.prepare``, ``ml.experiments.run_experiment`` and the model factory ``ml.models.make_model``, which the CLI, saved-experiment re-runs, multiseed, retraining, simulation and frozen evaluation all use). Neural training elsewhere in the repository is NOT behind
+the gate: the backtest's ``deep_window`` model, the distributional neural networks, the network (graph) similarity GNN, deep hedging in the options lab, the mathlib neural SDE; each is a separate research tool outside the ML experiment path. The CLI and library callers find the ladder record through
+:func:`app_root` (the web app's root when it configured one, else ``QUANT_APP_ROOT``, else the repository root, the web app's own default).
+
 What the gate does not do: it does not require the neural network to beat the baselines (the ladder reports whether a model earns its complexity; whether to deploy it is a decision), and the ladder's panel is
 the lab's own price features, not the training request's feature set: the identity checked is the platform data and the horizon. Protected test and forward segments are never read by the ladder."""
 
@@ -40,12 +44,24 @@ def configure(root) -> None:
     ROOT = Path(root)
 
 
+def app_root() -> Path:
+    """Where the ladder record lives: the root the web app was configured with, else ``QUANT_APP_ROOT``, else the repository root (the web app's own default root), so the CLI and library callers find the same record the web app writes."""
+    if ROOT is not None:
+        return ROOT
+    env = os.environ.get("QUANT_APP_ROOT")
+    if env:
+        return Path(env)
+    from ..utils.config import project_root
+
+    return project_root()
+
+
 def neural_kinds() -> set:
     """Every model kind the gate covers: the deep sequence models and autoencoders of the training path and the graph networks."""
     from ..ml import gates
     from ..ml.param_schema import DEEP_KINDS
 
-    return set(DEEP_KINDS) | set(gates.DEEP_KINDS)
+    return set(DEEP_KINDS) | set(gates.DEEP_KINDS) | set(gates.RL_KINDS)                 # the networks, the graph networks and the reinforcement-learning agents (ppo, sac, recurrent_ppo) of the ML experiment path
 BASELINES = ("naive", "ridge", "lasso", "enet")
 FILE = "ladders.jsonl"
 
@@ -138,16 +154,23 @@ def guard(cfg: dict) -> None:
     if not kinds or env_mode() != "enforce":
         return
     horizon = int((cfg.get("dataset") or {}).get("horizon") or 21)
-    ladder = find(ROOT, horizon) if ROOT is not None else None
+    ladder = find(app_root(), horizon)
     if ladder is None:
-        if ROOT is not None:
-            log_event(ROOT, {"mode": "enforce", "status": "refused", "kind": "+".join(kinds), "horizon": horizon}, "ml.experiments.run_experiment", "no benchmark ladder (operator floor)")
+        log_event(app_root(), {"mode": "enforce", "status": "refused", "kind": "+".join(kinds), "horizon": horizon}, "ml.experiments.run_experiment", "no benchmark ladder (operator floor)")
         raise ValueError(f"the operator requires a benchmark ladder before a neural network (QUANT_BENCHMARK_GATE=enforce) and none exists for the platform data at horizon {horizon}: run the ML Lab's 'Linear versus nonlinear benchmarks' (source platform) first")
 
 
 # ------------------------------------------------------------------------------------------------------------------ what a request builds
 KEYS = ("benchmark_gate", "benchmark_override")
 _TL = threading.local()
+
+
+def _member_kinds(text: str) -> set:
+    """The kinds of a member list in the platform's grammar ``kind[setting=value;setting=value],kind``: the bracketed settings are dropped before the list is split (their values may contain commas), so ``lstm[epochs=1]`` is ``lstm``."""
+    import re
+
+    plain = re.sub(r"\[[^\]]*\]?", "", str(text))                                         # also an unterminated bracket: everything after it belongs to the member's settings
+    return {t.strip().split(":")[0].strip() for t in plain.split(",") if t.strip()}
 
 
 def model_kinds(model) -> set:
@@ -164,9 +187,11 @@ def model_kinds(model) -> set:
                 out.add(k.strip())
             for key, v in x.items():
                 if key in ("members", "base", "base_model", "kinds", "models") and isinstance(v, str):
-                    out.update(t.strip().split(":")[0] for t in v.split(",") if t.strip())
+                    out.update(_member_kinds(v))
                 elif key in ("members", "kinds", "models", "base_models") and isinstance(v, (list, tuple)):
-                    out.update(t.strip().split(":")[0] for t in v if isinstance(t, str))
+                    for t in v:
+                        if isinstance(t, str):
+                            out.update(_member_kinds(t))
                     for t in v:
                         walk(t, depth + 1)
                 elif isinstance(v, (dict, list)):
@@ -243,3 +268,33 @@ def summarise(recs: list) -> dict | None:
         return recs[0]
     order = {"missing": 0, "overridden": 1, "satisfied": 2}
     return {"status": min((r["status"] for r in recs), key=lambda s: order.get(s, 0)), "builds": recs, "warning": next((r["warning"] for r in recs if r.get("warning")), None)}
+
+
+def find_any(root) -> dict | None:
+    """The latest recorded platform ladder at ANY horizon with at least two models, one of them a baseline."""
+    p = _path(root)
+    if not p.exists():
+        return None
+    best = None
+    for line in p.read_text().splitlines():
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if r.get("source") == "platform" and len(r.get("models", [])) >= 2 and any(m in BASELINES for m in r["models"]):
+            best = r
+    return best
+
+
+def guard_model(kind: str, params: dict | None = None) -> None:
+    """The factory-level backstop (``ml.models.make_model``, which every path uses: experiments, saved-experiment re-runs, multiseed, retraining, simulation, frozen evaluation, the CLI). Under the operator's
+    ``QUANT_BENCHMARK_GATE=enforce`` a neural model, or an ensemble with a neural member, is not built unless a platform ladder exists (at ANY horizon here: the factory does not know the horizon; the horizon-specific
+    checks are at the API and in ``run_experiment``). Raises ``ValueError``; under ``flag`` it does nothing."""
+    if env_mode() != "enforce":
+        return
+    kinds = neural_in(model_kinds({"kind": kind, "params": params or {}}))
+    if not kinds:
+        return
+    if find_any(app_root()) is None:
+        log_event(app_root(), {"mode": "enforce", "status": "refused", "kind": "+".join(kinds), "horizon": None}, "ml.models.make_model", "no benchmark ladder (operator floor)")
+        raise ValueError(f"the operator requires a benchmark ladder before a neural network (QUANT_BENCHMARK_GATE=enforce) and none exists for the platform data: run the ML Lab's 'Linear versus nonlinear benchmarks' (source platform) first")

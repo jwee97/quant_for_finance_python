@@ -74,10 +74,6 @@ def test_case_variants_lists_nested_ensembles_and_neural_stable_select_bases_are
         app.extra_post["/api/ml/train"]({"model": model, "dataset": DS})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27, remaining bypass): the ensemble member grammar is kind[setting=value;setting=value] (documented in param_schema and parsed by ensemble_models.parse_members), but "
-                                       "gate.model_kinds splits members on commas and keeps the bracket in the token ('lstm[epochs=1]' is not 'lstm'), so with the operator floor at enforce a neural member WITH ANY SETTING is "
-                                       "accepted by the route, passes the library guard and is built. Measured: members='lstm[epochs=1],ridge', 'ridge,gcn[hidden=8]', 'ridge,patchtst[d_model=16;epochs=1]'; "
-                                       "`QUANT_BENCHMARK_GATE=enforce python -m src.cli ml-train --model model_ensemble --param members=lstm[epochs=1],ridge` starts training (timed out after 100 s), while `--model lstm` exits 2.")
 @pytest.mark.parametrize("members", ["lstm[epochs=1],ridge", "ridge,gcn[hidden=8]", "ridge,patchtst[d_model=16;epochs=1]"])
 def test_a_neural_ensemble_member_with_settings_is_covered_by_the_gate_route(app, monkeypatch, members):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
@@ -85,8 +81,6 @@ def test_a_neural_ensemble_member_with_settings_is_covered_by_the_gate_route(app
         app.extra_post["/api/ml/train"]({"model": M("model_ensemble", members=members), "dataset": DS})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27): same bracket blind spot at the library choke point (ml.experiments.run_experiment -> gate.guard), which is what the CLI, saved-experiment re-runs (multiseed, "
-                                       "retraining, simulate, frozen evaluation) and every other library caller use.")
 @pytest.mark.parametrize("members", ["lstm[epochs=1],ridge", "ridge,gcn[hidden=8]"])
 def test_a_neural_ensemble_member_with_settings_is_covered_by_the_library_guard(app, monkeypatch, members):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
@@ -185,9 +179,6 @@ def test_resume_warm_and_restart_are_gated_and_logged(app, monkeypatch):
     assert len([r for r in _events(app) if r["status"] == "refused"]) >= n + 1
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S14.0.27, remaining, horizon rule): /api/ml/compare-strategies builds each model's configuration from the sub-body {'model': m} alone, so the gate looks for a ladder at the "
-                                       "RECOMMENDED default horizon (21) whatever dataset.horizon the request sends. Measured with the operator floor at enforce and a platform ladder at horizon 21 only: the comparison of an "
-                                       "lstm trained at horizon 5 and at horizon 42 is accepted; the gate's own record says horizon 21. (The other routes use the request's horizon.)")
 @pytest.mark.parametrize("h", [5, 42])
 def test_compare_strategies_checks_the_ladder_at_the_horizon_the_models_are_trained_at(app, monkeypatch, h):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
