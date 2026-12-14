@@ -84,6 +84,30 @@ allocation, and, for an optimised method, runs the pre-optimisation implementati
 most. The table below is generated from the committed report (`python scripts/benchmark_methods.py --render-doc`).
 
 <!-- benchmarks:begin -->
+Measured at commit `ee3f7ce` on 4 CPUs, Python 3.11.18, NumPy 2.4.6, 1-minute load average 5.7 at the start (full sizes; `OMP_NUM_THREADS=4`). The machine was shared, so read the spread (inter-quartile range) beside every median.
+
+| Method | Size | Reference median (ms) | Current median (ms) | Speed-up | Identical | Max abs diff | Peak MB ref -> now |
+|---|---|---|---|---|---|---|---|
+| confidence_sequence_betting | n=6000, grid=401 | 123.2 (iqr 4.5) | 81.0 (iqr 5.4) | x1.52 | bit-identical | 0.0e+00 | 140.1 -> 5.3 |
+| peeking_type1 | n_sims=120, n_max=400 | - | 104.3 (iqr 8.2) | - | - | - | 0.5 |
+| bocpd | n=3000 | 1152.5 (iqr 76.2) | 324.9 (iqr 24.6) | x3.55 | within tolerance | 2.2e-12 | 72.2 -> 72.2 |
+| nonlinear_shrinkage | p=250, n=750 | - | 1072.0 (iqr 132.2) | - | - | - | 5.6 |
+| hawkes_fit_mle | T=600 | 583.9 (iqr 66.0) | 210.7 (iqr 65.9) | x2.77 | bit-identical | 0.0e+00 | 0.3 -> 0.3 |
+| hawkes_simulate | T=4000 | - | 324.2 (iqr 7.6) | - | - | - | 0.5 |
+| portfolio_engine_qp | n_assets=80 | 2145.9 (iqr 1115.3) | 72.2 (iqr 65.6) | x29.71 | within tolerance | 7.5e-16 | 6.9 -> 6.9 |
+| blas_serial_cholesky | reps=400 | - | 307.1 (iqr 46.3) | - | - | - | 1.6 |
+
+BLAS policy study (load average 5.7): entering and leaving `blas_serial` costs 1.52 ms. Constrained QP, median over 3 solves:
+
+| Assets | Without the context (ms) | With it (ms) | Weights max abs difference |
+|---|---|---|---|
+| 10 | 9.8 | 11.8 | 0.0e+00 |
+| 25 | 268.0 | 9.4 | 0.0e+00 |
+| 50 | 570.2 | 19.6 | 0.0e+00 |
+| 80 | 920.0 | 30.3 | 7.5e-16 |
+| 120 | 9679.0 | 88.3 | 5.5e-13 |
+
+Price of the process-wide limit: a second thread multiplying 700 x 700 matrices took 0.451 s alone and 0.262 s while another thread held the context (x0.58).
 <!-- benchmarks:end -->
 
 What each optimisation was and why it is claimed:
@@ -92,17 +116,19 @@ What each optimisation was and why it is claimed:
   blocks of rows with the running sums carried across blocks (the carry is added to the first row before `cumsum`, so the additions are the same in the same order). Result: **bit-identical** in 2,400 tested configurations
   (block sizes from 1 cell, `every`, grid sizes, linear and log spacing); the peak memory no longer grows with the number of observations times the grid.
 * **Bayesian online change-point detection** (`models.regime_bayes`): scipy's `logsumexp` spent most of its time in array-API dispatch (1,800 calls per 600 observations); a lean one-dimensional version does the same
-  arithmetic. The outputs differ from the old ones by at most 1e-13 (not bit-identical, said so in the table), and special cases (all `-inf`, `inf`, NaN, empty) are handed to scipy.
+  arithmetic. The outputs differ from the old ones by at most 2.2e-12 absolute and 4.8e-15 relative (not bit-identical, as the table says), and special cases (all `-inf`, `inf`, NaN, empty) are handed to scipy.
 * **Single-thread BLAS around small dense solves** (`src/utils/threads.py`): see below.
 
-**BLAS thread contention (finding carried over from the portfolio workstream).** `blas_serial` limits OpenBLAS to one thread. On this shared 4-core machine at a load average of 12 to 14, a constrained QP of 50 to
-240 variables took 1.6 to 3.6 s with the default threads and 0.05 to 0.11 s with one, because the matrix products around the solver (not only the interior-point steps) were spinning. Before, only two inner steps
-were covered and only above 120 variables; now the whole `portfolio.engine.core.solve` and the Hawkes fits run inside the context (2-asset exponential Hawkes fit: 5x faster, identical result). The limit is
-**process-wide** (OpenBLAS has no per-thread setting), so while a solve runs another thread's matrix products are single-threaded as well: the study table above measures that price. A safer scope than a whole request handler
-(the previous wrapper in the portfolio API) is a single solve, which is what is done now; running solves in a worker process would remove the process-wide effect at a cost of serialisation, and was not built.
+**BLAS thread contention (finding carried over from the portfolio workstream).** `blas_serial` limits OpenBLAS to one thread. On this shared 4-core machine (load average 5 to 14 during the measurements) a constrained QP of
+25 to 120 assets (50 to 240 variables) took 0.27 to 9.7 s with the default threads and 9 to 88 ms with one (table above), because the matrix products around the solver, not only the interior-point steps, were spinning. Before, only two
+inner steps were covered and only above 120 variables; now the whole `portfolio.engine.core.solve` and the Hawkes fits run inside the context (the 2-asset exponential Hawkes fit was 2.8x faster here, with an identical result).
+Results are **not always bit-identical**: the engine's weights were identical to the last bit at 10 to 50 assets and differed by 7.5e-16 at 80 and 5.5e-13 at 120 (a different summation order in a threaded BLAS); the KKT certificate
+is checked either way. The limit is **process-wide** (OpenBLAS has no per-thread setting), so while a solve runs another thread's matrix products are single-threaded as well. The study measured that price once and got a ratio of
+0.58 (a second thread multiplying matrices was *faster* while the context was held), which means the measurement was dominated by the load of the shared machine; **no price was demonstrated and none can be ruled out**. A safer scope
+than a whole request handler (the previous wrapper in the portfolio API) is a single solve, which is what is done now; running solves in a worker process would remove the process-wide effect at the cost of serialisation, and was not built.
 Defect found and fixed on the way: the context restored libraries through `threadpool_limits.restore_original_limits`, which hands one number to every library of the same kind; NumPy and SciPy each bundle an OpenBLAS,
 and with `OMP_NUM_THREADS=1` overlapping holders left both at one thread for good about one run in six. It now saves and restores each library's own count (`tests/test_benchmarks.py` repeats the overlap 12 times).
-On a quiet machine the benefit of the context is expected to be small (for 10 assets it was slightly negative); that was not measured because no quiet machine was available.
+On a quiet machine the benefit is expected to be small (for 10 assets the context was slightly slower: 11.8 against 9.8 ms, its entry costs about 1.5 ms); that was not measured because no quiet machine was available.
 
 Caching: existing caches were audited, not extended (8 functions use `lru_cache`/`cache`; the sequence of online-FDR spending weights is cached per horizon). Memory efficiency: the betting confidence sequence above; the
 other expensive methods allocate at most a few MB (peak column). Parallel processing: the compute and data lanes, `joblib` in the models that already used it, optional Dask and Ray extras; no new parallelism was added

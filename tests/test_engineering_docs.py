@@ -84,7 +84,7 @@ def test_the_architecture_and_dependency_numbers_in_the_document_are_the_ones_th
     report = ca.analyse(ca.build_edges(), packages=ca.packages_of(ca.ROOT / "src"))
     doc = DOC.read_text(encoding="utf-8")
     pairs = len(ca.violation_keys(report))
-    assert f"**{len(report['upward'])} upward imports in {pairs} importing-file/package pairs**" in doc
+    assert f"{len(report['upward'])} upward imports in {pairs} importing-file/package pairs" in doc
     cyc = report["cycles_module_level"]
     assert len(cyc) == 1 and f"one cycle of {len(cyc[0])} packages" in doc
     rows = [r for r in ed.collect(measure=False)["rows"] if r["group"] == "specification"]

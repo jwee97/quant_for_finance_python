@@ -82,6 +82,8 @@ def merged_families(r: dict) -> dict[str, list[str]]:
     for where, fams in (("card", r.get("families") or {}), ("page", (r.get("page") or {}).get("families") or {}), ("all analyses", (r.get("all_analyses") or {}).get("families") or {})):
         for fam, ev in fams.items():
             out.setdefault(fam, []).append(where if where != "all analyses" else f"{len(ev)} analyses" if isinstance(ev, list) else where)
+    if ((r.get("export") or {}).get("table_csv") or {}).get("ok"):                                       # a table's rows can be saved as CSV even when the card has no chart
+        out.setdefault("exportable results", []).append("table CSV")
     return out
 
 
