@@ -24,9 +24,7 @@ much (:func:`diagnose_infeasibility`): the engine never returns a corner solutio
 
 from __future__ import annotations
 
-import threading
 import time
-from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -39,53 +37,7 @@ from ..constraints import Constraints
 VERSION = "portfolio-engine-core-v1"
 
 
-class _SerialBlas:
-    """Reference-counted single-thread BLAS context. ``threadpoolctl`` changes a PROCESS-wide setting and restores what it saw on entry, so two overlapping requests of a threaded server could leave BLAS at one
-    thread for good (A enters and records 4, B enters and records 1, A exits and restores 4, B exits and restores 1). Here the first entrant's control object holds the true original limits and is restored by
-    the LAST one out; every entrant also applies the limit itself and restores its own control on exit, so the context is correct whether the BLAS in use keeps its limit per process or per thread (both
-    behaviours were observed across builds and test sessions)."""
-
-    _lock = threading.Lock()
-    _count = 0
-    _shared = None
-    _local = threading.local()
-
-    def __enter__(self):
-        try:
-            from threadpoolctl import threadpool_limits
-        except ImportError:                                                           # pragma: no cover - threadpoolctl is a scikit-learn dependency
-            threadpool_limits = None
-        with self._lock:
-            own = None if threadpool_limits is None else threadpool_limits(limits=1, user_api="blas")
-            if _SerialBlas._count == 0:
-                _SerialBlas._shared = own
-            _SerialBlas._count += 1
-        stack = getattr(self._local, "stack", None)
-        if stack is None:
-            stack = self._local.stack = []
-        stack.append(own)
-        return self
-
-    def __exit__(self, *exc):
-        own = self._local.stack.pop()
-        with self._lock:
-            _SerialBlas._count -= 1
-            if own is not None and own is not _SerialBlas._shared:
-                own.restore_original_limits()
-            if _SerialBlas._count == 0:
-                if _SerialBlas._shared is not None:
-                    _SerialBlas._shared.restore_original_limits()
-                _SerialBlas._shared = None
-        return False
-
-
-def blas_serial(size: int = 10 ** 9, threshold: int = 0):
-    """A context in which BLAS uses ONE thread (see :class:`_SerialBlas`) when ``size >= threshold`` (a no-op context otherwise: entering the thread-pool control costs milliseconds).
-
-    Why: the interior-point method factorises dense systems of a few hundred unknowns; on a machine whose cores are shared with other processes a multi-threaded BLAS spins waiting for its siblings, and
-    a 320 x 320 factorisation that takes 1.5 ms alone took 1.4 s (a 17 s solve instead of 0.2 s, measured with OPENBLAS_NUM_THREADS=4 on a shared 4-core machine). The systems here are too small to gain from threads."""
-    return _SerialBlas() if size >= threshold else nullcontext()
-
+from ...utils.threads import _SerialBlas, blas_serial  # noqa: F401,E402  (moved to src/utils/threads.py so that lower layers can use it; re-exported here for existing imports)
 
 FAMILIES = ("position", "budget", "leverage", "margin", "group", "turnover", "borrow", "factor", "liquidity", "aux")
 TOL_ACTIVE = 1e-7
@@ -461,7 +413,16 @@ def constraint_residuals(sys_: System, x: np.ndarray) -> dict:
 # ------------------------------------------------------------------------------------------------------------------------------------------------
 def solve(obj: Objective, cons: EngineConstraints | Constraints | None = None, *, tol: float = 1e-7) -> Solution:
     """Maximise the utility of ``obj`` over ``cons``. Returns a :class:`Solution` with ``status`` ``optimal`` (and a KKT certificate), ``infeasible`` (with the diagnosis) or ``failed`` (the solver did
-    not return a certified point: the weights are None and the reason says why -- nothing is silently replaced)."""
+    not return a certified point: the weights are None and the reason says why -- nothing is silently replaced).
+
+    The whole solve runs with single-threaded BLAS (:func:`blas_serial`). It used to cover only the interior-point and polishing steps and only above 120 variables; ``benchmarks.json`` (and
+    ``docs/engineering_architecture.md``) record that on a shared machine a problem of 50 to 240 variables then took 1.6 to 3.6 s against 0.05 to 0.11 s serial, because the matrix products around
+    the solver were still contending. The weights were bit-identical with one and four BLAS threads on the case checked."""
+    with blas_serial():
+        return _solve(obj, cons, tol=tol)
+
+
+def _solve(obj: Objective, cons: EngineConstraints | Constraints | None, *, tol: float) -> Solution:
     t0 = time.perf_counter()
     assets = list(obj.cov.columns)
     n = len(assets)
@@ -480,8 +441,7 @@ def solve(obj: Objective, cons: EngineConstraints | Constraints | None = None, *
     if not ok:
         return Solution("infeasible", None, reason="no book satisfies the constraints: " + msg, infeasibility=diagnose_infeasibility(sys_), solver={"method": "highs (feasibility)"})
     P, q = objective_matrices(assets, obj, sys_, w0)
-    with blas_serial(sys_.nv, 120):
-        res = solve_qp_ipm(P, q, A=sys_.A, l=sys_.lo, u=sys_.hi, tol=1e-12)
+    res = solve_qp_ipm(P, q, A=sys_.A, l=sys_.lo, u=sys_.hi, tol=1e-12)
     method = "interior point (primal-dual, Mehrotra)"
     x, y = res.x, res.y
     cert = kkt_certificate(P, q, sys_.A, sys_.lo, sys_.hi, x, y) if np.isfinite(x).all() else {"ok": False}
@@ -491,8 +451,7 @@ def solve(obj: Objective, cons: EngineConstraints | Constraints | None = None, *
             cert2 = kkt_certificate(P, q, sys_.A, sys_.lo, sys_.hi, alt.x, alt.y)
             if cert2["ok"] or not cert["ok"]:
                 x, y, cert, res, method = alt.x, alt.y, cert2, alt, "ADMM (fallback: the interior-point result was not certified)"
-    with blas_serial(sys_.nv, 120):
-        x, y, cert = _polish(P, q, sys_, x, y, cert)
+    x, y, cert = _polish(P, q, sys_, x, y, cert)
     solver = {"method": method, "status": res.status, "iterations": int(res.iterations), "seconds": time.perf_counter() - t0, "n_variables": sys_.nv, "n_rows": int(len(sys_.lo)), "version": VERSION}
     if not np.isfinite(x).all() or not cert.get("ok", False):
         return Solution("failed", None, kkt=cert, solver=solver, reason="the solver did not return a point that satisfies the optimality conditions (" + res.status + "); the problem may be badly scaled or degenerate")

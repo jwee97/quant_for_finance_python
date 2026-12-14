@@ -42,12 +42,28 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 import numpy as np
-from scipy.special import gammaln, logsumexp
+from scipy.special import gammaln
+from scipy.special import logsumexp as _scipy_logsumexp
 
 __all__ = ["LookAheadError", "RegimePath", "GaussianKnownVariance", "StudentT", "MultivariateT", "ConstantHazard", "WeibullHazard", "ArrayHazard", "hazard_from_durations",
            "run_bocpd", "bocpd_online", "prior_from_sample", "make_model", "learn_constant_hazard", "learn_weibull_hazard", "alarm_times", "BOCPDOutput", "HazardGridResult"]
 
 LOG_EPS = 1e-300
+
+
+def logsumexp(a) -> float:
+    """``log(sum(exp(a)))`` of a one-dimensional float array, computed as scipy does (shift by the maximum, sum the exponentials, take the logarithm, shift back).
+
+    scipy's version spends most of its time on array-API dispatch and input promotion (about 0.4 ms per call here, 1,800 calls per 600 observations of the recursion below); this one does the arithmetic
+    only. A maximum that is not finite (all ``-inf``, or an ``inf`` / NaN present) is handed to scipy so that its conventions for those cases are kept. ``scripts/benchmark_methods.py`` times the two
+    on the recursion and ``tests/test_benchmarks.py`` checks that the outputs are identical."""
+    a = np.asarray(a, dtype=float)
+    if a.size == 0:
+        return float(_scipy_logsumexp(a))
+    m = a.max()
+    if not np.isfinite(m):
+        return float(_scipy_logsumexp(a))
+    return float(np.log(np.exp(a - m).sum()) + m)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ the contract

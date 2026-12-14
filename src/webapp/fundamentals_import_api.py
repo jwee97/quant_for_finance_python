@@ -322,9 +322,13 @@ class ImportRoutes:
     def events_route(self, q: dict) -> dict:
         """``GET /api/fund/events``: corporate events a person recorded, and large price moves that are not splits and have no record (candidates)."""
         from ..fundamentals import corporate_actions
-        ctx = self._research(q)
-        ctx.market_cap()
-        return {"events": corporate_actions.events(self._wb(q).store), "candidates": corporate_actions.candidates(ctx), "splits": [{**s, "date": str(s["date"])[:10]} for s in ctx.splits]}
+
+        def read():                                                                      # a universe with no company is the user's to fix: a 400 with the reason, not a 500 (found by the route sweep)
+            ctx = self._research(q)
+            ctx.market_cap()
+            return {"events": corporate_actions.events(self._wb(q).store), "candidates": corporate_actions.candidates(ctx), "splits": [{**s, "date": str(s["date"])[:10]} for s in ctx.splits]}
+
+        return self._guard(read)
 
     def event_record(self, body: dict) -> dict:
         """``POST /api/fund/events/record {security_id, event_date, kind, counterparty?, value_fraction?, note?}``."""

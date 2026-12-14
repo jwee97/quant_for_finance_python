@@ -1,0 +1,349 @@
+{
+ "files": 908,
+ "annotation": {
+  "fully_annotated_public_functions": 4875,
+  "public_functions": 8468,
+  "fraction": 0.5757,
+  "by_package": {
+   "algo": {
+    "annotated": 80,
+    "public": 126,
+    "fraction": 0.635
+   },
+   "alphalab": {
+    "annotated": 103,
+    "public": 154,
+    "fraction": 0.669
+   },
+   "assets": {
+    "annotated": 276,
+    "public": 451,
+    "fraction": 0.612
+   },
+   "assistant": {
+    "annotated": 31,
+    "public": 34,
+    "fraction": 0.912
+   },
+   "backtest": {
+    "annotated": 55,
+    "public": 70,
+    "fraction": 0.786
+   },
+   "books": {
+    "annotated": 1,
+    "public": 3,
+    "fraction": 0.333
+   },
+   "cashflow": {
+    "annotated": 13,
+    "public": 24,
+    "fraction": 0.542
+   },
+   "causal": {
+    "annotated": 7,
+    "public": 13,
+    "fraction": 0.538
+   },
+   "cli": {
+    "annotated": 5,
+    "public": 41,
+    "fraction": 0.122
+   },
+   "control": {
+    "annotated": 37,
+    "public": 45,
+    "fraction": 0.822
+   },
+   "data": {
+    "annotated": 86,
+    "public": 104,
+    "fraction": 0.827
+   },
+   "derivatives": {
+    "annotated": 121,
+    "public": 361,
+    "fraction": 0.335
+   },
+   "distributed": {
+    "annotated": 3,
+    "public": 4,
+    "fraction": 0.75
+   },
+   "distributional": {
+    "annotated": 38,
+    "public": 226,
+    "fraction": 0.168
+   },
+   "econometrics": {
+    "annotated": 53,
+    "public": 75,
+    "fraction": 0.707
+   },
+   "engine": {
+    "annotated": 102,
+    "public": 226,
+    "fraction": 0.451
+   },
+   "equity": {
+    "annotated": 76,
+    "public": 137,
+    "fraction": 0.555
+   },
+   "execution_sim": {
+    "annotated": 67,
+    "public": 96,
+    "fraction": 0.698
+   },
+   "features": {
+    "annotated": 72,
+    "public": 78,
+    "fraction": 0.923
+   },
+   "finml": {
+    "annotated": 35,
+    "public": 41,
+    "fraction": 0.854
+   },
+   "forecast": {
+    "annotated": 41,
+    "public": 106,
+    "fraction": 0.387
+   },
+   "framework": {
+    "annotated": 100,
+    "public": 180,
+    "fraction": 0.556
+   },
+   "fundamentals": {
+    "annotated": 671,
+    "public": 936,
+    "fraction": 0.717
+   },
+   "instruments": {
+    "annotated": 79,
+    "public": 120,
+    "fraction": 0.658
+   },
+   "ledger": {
+    "annotated": 22,
+    "public": 38,
+    "fraction": 0.579
+   },
+   "marketdata": {
+    "annotated": 65,
+    "public": 124,
+    "fraction": 0.524
+   },
+   "mathlib": {
+    "annotated": 65,
+    "public": 264,
+    "fraction": 0.246
+   },
+   "microstructure": {
+    "annotated": 64,
+    "public": 121,
+    "fraction": 0.529
+   },
+   "ml": {
+    "annotated": 832,
+    "public": 1327,
+    "fraction": 0.627
+   },
+   "mllab": {
+    "annotated": 50,
+    "public": 81,
+    "fraction": 0.617
+   },
+   "models": {
+    "annotated": 132,
+    "public": 318,
+    "fraction": 0.415
+   },
+   "network": {
+    "annotated": 80,
+    "public": 115,
+    "fraction": 0.696
+   },
+   "numerics": {
+    "annotated": 0,
+    "public": 11,
+    "fraction": 0.0
+   },
+   "ops": {
+    "annotated": 23,
+    "public": 44,
+    "fraction": 0.523
+   },
+   "portfolio": {
+    "annotated": 203,
+    "public": 384,
+    "fraction": 0.529
+   },
+   "probability": {
+    "annotated": 52,
+    "public": 127,
+    "fraction": 0.409
+   },
+   "references": {
+    "annotated": 4,
+    "public": 4,
+    "fraction": 1.0
+   },
+   "research": {
+    "annotated": 87,
+    "public": 114,
+    "fraction": 0.763
+   },
+   "research_db": {
+    "annotated": 6,
+    "public": 6,
+    "fraction": 1.0
+   },
+   "risk": {
+    "annotated": 39,
+    "public": 44,
+    "fraction": 0.886
+   },
+   "riskengine": {
+    "annotated": 18,
+    "public": 22,
+    "fraction": 0.818
+   },
+   "rl": {
+    "annotated": 30,
+    "public": 56,
+    "fraction": 0.536
+   },
+   "scenarios": {
+    "annotated": 8,
+    "public": 17,
+    "fraction": 0.471
+   },
+   "signalbook": {
+    "annotated": 18,
+    "public": 25,
+    "fraction": 0.72
+   },
+   "signals": {
+    "annotated": 44,
+    "public": 51,
+    "fraction": 0.863
+   },
+   "stats": {
+    "annotated": 26,
+    "public": 59,
+    "fraction": 0.441
+   },
+   "store": {
+    "annotated": 22,
+    "public": 27,
+    "fraction": 0.815
+   },
+   "strategies": {
+    "annotated": 39,
+    "public": 233,
+    "fraction": 0.167
+   },
+   "swaps": {
+    "annotated": 18,
+    "public": 62,
+    "fraction": 0.29
+   },
+   "systemic": {
+    "annotated": 26,
+    "public": 77,
+    "fraction": 0.338
+   },
+   "universelab": {
+    "annotated": 14,
+    "public": 18,
+    "fraction": 0.778
+   },
+   "utils": {
+    "annotated": 48,
+    "public": 63,
+    "fraction": 0.762
+   },
+   "validation": {
+    "annotated": 69,
+    "public": 109,
+    "fraction": 0.633
+   },
+   "webapp": {
+    "annotated": 619,
+    "public": 876,
+    "fraction": 0.707
+   }
+  }
+ },
+ "print_calls_outside_cli": {
+  "total": 49,
+  "by_package": {
+   "ml": 37,
+   "webapp": 7,
+   "algo": 1,
+   "alphalab": 1,
+   "books": 1,
+   "framework": 1,
+   "fundamentals": 1
+  }
+ },
+ "hidden_errors": {
+  "bare_except": {
+   "count": 0,
+   "examples": []
+  },
+  "except_exception_pass": {
+   "count": 14,
+   "examples": [
+    "src/__init__.py:7",
+    "src/alphalab/dashboard.py:99",
+    "src/assets/experiments.py:38",
+    "src/framework/dashboard.py:85",
+    "src/framework/data.py:190",
+    "src/ml/deep/checkpoint.py:211",
+    "src/ml/deep/session.py:187",
+    "src/ml/live.py:145"
+   ]
+  }
+ },
+ "randomness": {
+  "global_seed": {
+   "count": 2,
+   "examples": [
+    "src/ml/deep/trainer.py:98",
+    "src/ml/regimes.py:112"
+   ]
+  },
+  "unseeded_default_rng": {
+   "count": 1,
+   "examples": [
+    "src/fundamentals/store.py:97"
+   ]
+  }
+ },
+ "reduced_precision_mentions": {
+  "ml": 37,
+  "rl": 26,
+  "models": 23,
+  "distributional": 6,
+  "network": 5,
+  "strategies": 3,
+  "alphalab": 1,
+  "derivatives": 1
+ },
+ "cached_functions": {
+  "count": 8,
+  "examples": [
+   "src/assets/free_data/finzdata_catalog.py:57 bundled",
+   "src/assets/free_data/yahoo_futures.py:105 bundled",
+   "src/execution_sim/settlement.py:43 _us_settlement_calendar",
+   "src/instruments/calendars.py:211 get_calendar",
+   "src/ml/param_schema.py:331 schema",
+   "src/ml/simplicity.py:100 _needs",
+   "src/portfolio/engine/factors.py:27 french_factors",
+   "src/swaps/contracts.py:37 _leg_tables"
+  ]
+ }
+}
