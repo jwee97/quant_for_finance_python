@@ -109,6 +109,8 @@ def test_the_verification_tab_shows_the_matrices_a_family_and_the_measured_preci
     pg.wait_for_selector(f"{CARD} [data-role=obs-matrix] tr[data-family=derivatives]", timeout=180000)
     text = pg.locator(CARD).text_content()
     assert "Analytical benchmarks" in text and "adequacy" in text and "makes a family verified" in text
+    prec = pg.locator(f"{CARD} tr[data-role=obs-tag-precision]").text_content()
+    assert "Tag precision" in prec and "/" in prec and "1-2" in text                              # the measured precision of each tag sits in the matrix, and thin cells are called hints
     pg.click(f"{CARD} tr[data-family=derivatives] button")
     pg.wait_for_selector(f"{CARD} [data-role=obs-family]", timeout=60000)
     _wait_until(pg, f"document.querySelector({CARD!r} + ' [data-role=obs-family]')?.textContent.includes('do not make a family verified')", timeout=60.0)

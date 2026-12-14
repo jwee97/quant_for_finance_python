@@ -13,9 +13,98 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.research import observatory as ob  # noqa: E402
+from src.research import verification_coverage as vc  # noqa: E402
+
+DOC = ROOT / "docs" / "research_observatory.md"
+
+
+def _pct(a: int, b: int) -> str:
+    return f"{a} of {b} ({round(100 * a / b)}%)" if b else "none judged"
+
+
+def doc_numbers() -> dict:
+    """Every number quoted in ``docs/research_observatory.md``, computed from the repository (markers ``<!--k:key-->123`` and ``<!--n:key-->text<!--/n-->`` and the table ``<!--t:fields-->``)."""
+    recs = ob.records()
+    cov = ob.coverage()
+    li = cov["link_integrity"]
+    mx = vc.matrix()
+    t = mx["totals"]
+    labels = json.loads((ROOT / "tests" / "fixtures" / "observatory_labels.json").read_text(encoding="utf-8"))
+    by = {r["id"]: r for r in recs}
+    acc = {g: [sum(by[i][k] == lab[k] for i, lab in labels[g].items()) for k in ("reading_depth", "publication_status", "replication_status")] for g in ("labels", "heldout_labels")}
+    vl = json.loads((ROOT / "tests" / "fixtures" / "verification_labels.json").read_text(encoding="utf-8"))
+    ev = vc.evaluate(vl["labels"])
+    rec = vc.evaluate_recall(vl["recall_sample"]["truth"])
+    rd, mt, rp = cov["reading_depth"], cov["maturity"], cov["replication_status"]
+    model = sorted((r for r in mx["families"] if r["kind"] == "model"), key=lambda r: (-len(r["category_gaps"]), r["family"]))
+    n = {"rows": len(recs), "bundled": len(cov["bundled_rows"]), "tracker_cited": cov["records_with_tracker_rows"],
+         "rd_abstract": rd.get("abstract_only", 0), "rd_biblio": rd.get("bibliographic_only", 0), "rd_notread": rd.get("not_read", 0), "rd_part": rd.get("read_in_part", 0), "rd_mixed": rd.get("mixed", 0),
+         "rd_notrec": rd.get("not_recorded", 0), "rd_full": rd.get("read_in_full", 0), "mat_est": mt.get("established", 0), "mat_prelim": mt.get("preliminary", 0),
+         "rep_notrep": rp.get("not_replicated", 0), "rep_notimpl": rp.get("not_implemented", 0), "rep_notrec": rp.get("not_recorded", 0), "rep_done": rp.get("replicated", 0),
+         "tok_total": li["code_tokens"], "tok_unres": li["code_tokens_unresolved_or_ambiguous"], "sym_checked": li["symbols_checked"], "no_impl": len(cov["records_without_implementation"]),
+         "no_tests": len(cov["records_without_tests"]), "year_none": sum(1 for r in recs if r["year"] is None),
+         "tests": f"{t['tests_scanned']:,}".replace(",", " "), "files": t["test_files"], "direct": f"{t['tests_with_any_family']:,}".replace(",", " "), "families": t["families"], "model_families": t["model_families"],
+         "cells_cov": t["model_cells_with_a_tagged_test"], "cells_total": t["model_cells_total"], "cells_empty": t["model_cells_total"] - t["model_cells_with_a_tagged_test"],
+         "cells_thin": t["model_cells_thin"], "cells_supp": t["model_cells_supported"], "no_tag": f"{t['tests_with_no_category_tag']:,}".replace(",", " "),
+         "gaps_top": ", ".join(f"{r['family']} ({len(r['category_gaps'])} of 15)" for r in model[:6]), "hyp_tests": t["property_based_tests"],
+         "acc_tuned": f"reading depth {acc['labels'][0]}/60, publication {acc['labels'][1]}/60, replication {acc['labels'][2]}/60",
+         "acc_held": f"reading depth {acc['heldout_labels'][0]}/40, publication {acc['heldout_labels'][1]}/40, replication {acc['heldout_labels'][2]}/40",
+         "p_cat": _pct(ev["categories"]["correct"], ev["categories"]["judged"]), "p_tech": _pct(ev["techniques"]["correct"], ev["techniques"]["judged"]), "p_emp": _pct(ev["empirical"]["correct"], ev["empirical"]["judged"]),
+         "recall": f"{rec['found']} of {rec['true_tags']} ({round(100 * rec['recall'])}%)", "recall_tests": rec["tests"]}
+    rows = ["| Field | recorded | partial | not recorded |", "|---|---|---|---|"] + [f"| {f['label']} | {f['recorded']} | {f['partial']} | {f['not_recorded']} |" for f in cov["field_coverage"]]
+    return {"n": n, "fields": "\n".join(rows)}
+
+
+def write_docs(check: bool = False) -> list[str]:
+    """Rewrite the marked numbers of the documentation; with ``check`` only report the keys that differ (no write)."""
+    import re
+
+    text = DOC.read_text(encoding="utf-8")
+    d = doc_numbers()
+    stale: list[str] = []
+
+    def sub(m):
+        key = m.group(1)
+        if key not in d["n"]:
+            raise KeyError(f"documentation marker {key!r} has no number")
+        new = str(d["n"][key])
+        if m.group(2) != new:
+            stale.append(f"{key}: docs {m.group(2)!r} -> {new!r}")
+        return f"<!--n:{key}-->{new}<!--/n-->"
+
+    text2 = re.sub(r"<!--n:(\w+)-->(.*?)<!--/n-->", sub, text)
+
+    def sub_k(m):                                                                          # <!--k:key-->NUMBER : the number (digits, thin groups) right after the marker
+        key = m.group(1)
+        if key not in d["n"]:
+            raise KeyError(f"documentation marker {key!r} has no number")
+        new = str(d["n"][key])
+        if m.group(2) != new:
+            stale.append(f"{key}: docs {m.group(2)!r} -> {new!r}")
+        return f"<!--k:{key}-->{new}"
+
+    text2 = re.sub(r"<!--k:(\w+)-->([0-9](?:[0-9 ]*[0-9])?)", sub_k, text2)
+
+    def table(m):
+        if m.group(1) != d["fields"]:
+            stale.append("field coverage table")
+        return f"<!--t:fields-->\n{d['fields']}\n<!--/t-->"
+
+    text2 = re.sub(r"<!--t:fields-->\n(.*?)\n<!--/t-->", table, text2, flags=re.S)
+    if not check and text2 != text:
+        DOC.write_text(text2, encoding="utf-8")
+    return stale
 
 
 def main() -> int:
+    if "--write-docs" in sys.argv:
+        stale = write_docs()
+        print("documentation numbers refreshed:" if stale else "documentation numbers already current", *stale, sep="\n  ")
+        return 0
+    if "--check-docs" in sys.argv:
+        stale = write_docs(check=True)
+        print("documentation numbers stale:" if stale else "documentation numbers current", *stale, sep="\n  ")
+        return 1 if stale else 0
     recs = {r["id"]: r for r in ob.records()}
     cov = ob.coverage()
     print(f"registry rows: {len(recs)}; rows citing several references (bundled): {len(cov['bundled_rows'])}; rows with at least one tracker row: {cov['records_with_tracker_rows']}")

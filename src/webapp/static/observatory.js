@@ -148,7 +148,7 @@
     const r = ST.rec;
     h("h4", "", d, `${r.id}: per-paper record`);
     const bs = h("div", "", d); badge(bs, "reading depth: " + lab(r.reading_depth), reading[r.reading_depth]); badge(bs, "maturity: " + r.maturity, r.maturity === "established" ? "good" : "warn"); badge(bs, "publication: " + lab(r.publication_status)); badge(bs, "replication: " + lab(r.replication_status));
-    note(d, `Registry group: ${r.registry_group} · RESEARCH_REGISTRY.md line ${r.registry_line} · topics: ${r.topics.join(", ") || NR}`);
+    note(d, `Registry group: ${r.registry_group} · RESEARCH_REGISTRY.md line ${r.registry_line} · topics: ${r.topics.join(", ") || NR} · year: ${r.year === null ? `${NR} (${r.year_note})` : r.year}`);
     for (const f of ST.cat.fields) {
       const fld = r.fields[f.key], box = h("div", "obs-field", d); box.dataset.field = f.key;
       h("h5", "", box, f.label + (fld.status === "partial" ? "  (partial)" : ""));
@@ -203,7 +203,7 @@
   function verification(card, parent) {
     if (ST.verError) { err(parent, ST.verError); return; }
     if (!ST.ver) { note(parent, "Loading…"); loadVerification(card); return; }
-    if (ST.ver.state === "computing") { const p = note(parent, "Scanning the repository's tests (this takes several seconds the first time)…", "note"); p.dataset.role = "obs-computing"; return; }
+    if (ST.ver.state === "computing") { const pr = ST.ver.progress || {}, p = note(parent, `Scanning the repository's tests${pr.files_total ? `: ${pr.files_done} of ${pr.files_total} files (${pr.tests_found} tests so far)` : ""}. This takes several seconds the first time.`, "note"); p.dataset.role = "obs-computing"; return; }
     if (ST.ver.state === "error") { err(parent, "The scan failed: " + ST.ver.error); return; }
     const v = ST.ver, t = v.totals;
     note(parent, v.reading, "note");
@@ -211,7 +211,7 @@
     for (const [k, l] of [["categories", "15 test categories"], ["techniques", "Techniques where applicable"], ["empirical", "Empirical-strategy requirements"]]) { const b = h("button", "", row, l); b.type = "button"; b.dataset.matrix = k; b.setAttribute("aria-selected", String(ST.matrix === k)); b.style.fontWeight = ST.matrix === k ? "700" : "400"; b.addEventListener("click", () => { ST.matrix = k; draw(card); }); }
     const ks = h("label", "", row, "Families "), sel = h("select", "", ks); sel.dataset.key = "kind"; for (const [k, l] of [["model", "model families"], ["infrastructure", "infrastructure families"], ["all", "all"]]) { const o = h("option", "", sel, l); o.value = k; }
     sel.value = ST.kind; sel.addEventListener("change", () => { ST.kind = sel.value; draw(card); });
-    note(parent, `${t.tests_scanned} tests in ${t.test_files} files; ${t.tests_with_any_family} reach a code family; ${t.tests_with_no_category_tag} carry no category tag. Model families: ${t.model_cells_with_a_tagged_test} of ${t.model_cells_total} family × category cells have at least one tagged test; model families with no direct test: ${t.model_families_with_no_direct_test.length ? t.model_families_with_no_direct_test.join(", ") : "none"}. Property-based (hypothesis) tests: ${t.property_based_tests}.`);
+    note(parent, `${t.tests_scanned} tests in ${t.test_files} files; ${t.tests_with_any_family} reach a code family; ${t.tests_with_no_category_tag} carry no category tag. Model families: ${t.model_cells_with_a_tagged_test} of ${t.model_cells_total} family × category cells have at least one tagged test (${t.model_cells_thin} of them only 1-2, which can be false positives alone: hints, not coverage; ${t.model_cells_supported} have 3 or more); model families with no direct test: ${t.model_families_with_no_direct_test.length ? t.model_families_with_no_direct_test.join(", ") : "none"}. Property-based (hypothesis) tests: ${t.property_based_tests}.`);
     const cols = v[ST.matrix === "categories" ? "categories" : ST.matrix === "techniques" ? "techniques" : "empirical_requirements"];
     const fams = v.families.filter((f) => (ST.kind === "all" || f.kind === ST.kind) && (ST.matrix !== "empirical" || f.empirical_family));
     const sc = h("div", "obs-scroll", parent); sc.dataset.role = "obs-matrix";
@@ -219,6 +219,8 @@
     h("th", "", hd, "Family"); h("th", "", hd, "Tests"); for (const c of cols) { const th = h("th", "", hd, c.label); th.title = c.key; }
     h("th", "", hd, "Tracker rows (verified)");
     const body = h("tbody", "", tb);
+    const mpg = v.measured_precision && v.measured_precision[ST.matrix] && v.measured_precision[ST.matrix].per_tag;
+    if (mpg) { const tr = h("tr", "", body); tr.dataset.role = "obs-tag-precision"; h("td", "", tr, "Tag precision (correct / judged)"); h("td", "", tr, ""); for (const c of cols) { const x = mpg[c.key]; h("td", "", tr, x ? `${x[0]}/${x[1]}` : "not judged"); } h("td", "", tr, ""); }
     for (const f of fams) {
       const tr = h("tr", "", body); tr.dataset.family = f.family;
       const nm = h("td", "", tr); const lk = h("button", "", nm, f.family); lk.type = "button"; lk.style.cssText = "background:none;border:0;cursor:pointer;color:var(--accent);padding:0;font:inherit"; lk.addEventListener("click", () => openFamily(card, f.family));

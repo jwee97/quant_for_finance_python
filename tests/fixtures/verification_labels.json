@@ -626,6 +626,76 @@
 "empirical": {
 "prospective": true
 }
+},
+"tests/test_ml_portfolio_allocation_api.py::test_a_blended_conservative_allocation_records_its_blend_and_a_plain_language_account": {
+"techniques": {
+"conservation_accounting": false
+}
+},
+"tests/test_verify_fundlab_infra.py::test_lifo_to_fifo_preserves_the_balance_sheet_identity_by_hand": {
+"techniques": {
+"conservation_accounting": true
+}
+},
+"tests/test_sequential_evidence_adversarial.py::test_subgaussian_boundary_is_the_mixture_boundary_and_is_conservative_by_the_alpha_over_two": {
+"techniques": {
+"conservation_accounting": false
+}
+},
+"tests/test_fund_sec_edgar.py::test_the_accounting_check_counts_redeemable_equity_and_still_catches_a_real_gap": {
+"techniques": {
+"conservation_accounting": true
+}
+},
+"tests/test_portfolio_allocation_v2.py::test_currency_attribution_costs_and_exposure_reconcile": {
+"techniques": {
+"conservation_accounting": true
+}
+},
+"tests/test_fund_alpha_testing.py::test_a_sharpe_interval_covers_the_true_ratio_about_as_often_as_it_says": {
+"techniques": {
+"monte_carlo_ci": true
+}
+},
+"tests/test_verify_hawkes_estimation.py::test_cross_excitation_lr_size_is_not_inflated_under_a_poisson_null": {
+"techniques": {
+"monte_carlo_ci": true
+}
+},
+"tests/test_spread_lab.py::test_hedge_ratio_recovers_the_true_beta": {
+"techniques": {
+"monte_carlo_ci": false
+}
+},
+"tests/test_regime_strategies.py::test_studentising_is_what_keeps_the_test_honest_for_rare_high_variance_regimes": {
+"techniques": {
+"monte_carlo_ci": false
+}
+},
+"tests/test_webapp_assets_ml.py::test_a_futures_backtest_carries_bootstrap_intervals_and_a_realism_label_that_names_the_missing_frictions": {
+"techniques": {
+"monte_carlo_ci": true
+}
+},
+"tests/test_mathlib_optdiff.py::test_the_adjoint_matches_autograd_when_torch_is_available": {
+"techniques": {
+"gradient_verification": true
+}
+},
+"tests/test_distributional_density.py::test_the_analytic_gradients_match_finite_differences": {
+"techniques": {
+"gradient_verification": true
+}
+},
+"tests/test_verify_mathlib_wave2_optdiff.py::test_qp_gradients_equal_central_finite_differences_for_every_data_block_on_random_problems_with_inequalities": {
+"techniques": {
+"gradient_verification": true
+}
+},
+"tests/test_verify_mathlib_wave2_optdiff.py::test_qp_gradients_equal_the_hand_derived_kkt_sensitivities_for_an_equality_constrained_problem": {
+"techniques": {
+"gradient_verification": true
+}
 }
 },
 "recall_sample": {
@@ -698,5 +768,6 @@
 "analytical_benchmarks"
 ]
 }
-}
+},
+"_note2": "Round 2 (2026-12-14, after the independent verification): conservation_accounting, monte_carlo_ci and gradient_verification were rewritten (the first two were the weakest tags: 3 of 8 and 1 of 3 correct); 5 tests each were judged under the rewritten rules; two false positives of conservation_accounting ('conservative') and of monte_carlo_ci ('recovers the true' matched 'covers the true') were then removed by word-boundary fixes made AFTER seeing them, so those two tags' figures are tuned on their own sample."
 }

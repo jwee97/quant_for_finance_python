@@ -51,6 +51,7 @@ def test_labelled_facts_are_parsed_with_their_source_and_are_the_only_way_to_fil
     assert "1.78" in r["fields"]["original_reported_results"]["value"]
     assert r["fields"]["transaction_cost_assumptions"]["status"] == "not_recorded"            # the abstract does not state costs: not guessed
     assert ob.get("OB3")["fields"]["original_reported_results"]["status"] == "not_recorded"
+    assert "10.3389/frai.2023.1129370" in ob.get("OB3")["fields"]["doi_or_verified_source"]["value"]
     assert "[[" not in r["fields"]["hypothesis"]["value"] and "[[" not in r["fields"]["bibliographic_information"]["value"]
 
 
@@ -59,7 +60,8 @@ def test_the_added_rows_name_only_what_was_verified_and_are_not_claimed_replicat
         r = ob.get(rid)
         assert r["replication_status"] == "not_implemented" and r["reading_depth"] == "abstract_only", rid
         assert "text **not** read" in (ob.REGISTRY.read_text(encoding="utf-8").split(f"| {rid} |")[1].split("\n")[0]), rid
-    assert ob.get("OB1")["maturity"] == "preliminary" and ob.get("OB3")["maturity"] == "preliminary"          # an unconfirmed venue does not make a record peer reviewed
+    assert ob.get("OB1")["maturity"] == "preliminary"
+    assert ob.get("OB3")["maturity"] == "established" and ob.get("OB3")["year"] == 2023                       # venue, volume and DOI confirmed on Crossref on 2026-12-14; the text is still unread (abstract_only)
     assert "2611.34209" in ob.get("OB1")["fields"]["doi_or_verified_source"]["value"][0]
 
 
@@ -190,3 +192,91 @@ def test_garbage_in_a_registry_does_not_crash_the_parser():
     rows = ob._parse_registry_text(junk)
     assert [r["id"] for r in rows] == ["ZZ9"]
     assert ob._malformed_lines(junk) != []
+
+
+def test_a_year_is_read_only_from_a_recognised_citation_position_and_is_otherwise_not_recorded():
+    cases = {
+        'Bun, J. "Cleaning large correlation matrices", *Physics Reports* 666:1-109, arXiv:1610.08104': None,          # neither the number 1610 nor the id's YYMM is a publication year
+        'Hou, K. "Replicating Anomalies", *RFS* 33(5):2019-2133 (2020); NBER working paper 23394 (2017)': 2020,       # the working paper's year is secondary
+        'Andrews, D. *Econometrica* 61(4):821-856 (1993); corrigendum 71(1):395-397 (2003)': 1993,
+        'Krogh, A. "Neural Network Ensembles", NIPS 7 (published 1995), pp. 231-238': 1995,
+        'Giles, M. Smoking adjoints. Risk, Jan. 2006': 2006,
+        'Gretton, A. "Kernel test", ICLR 2017, arXiv:1610.06545; Lopez-Paz, D. (2012)': None,                           # two references with different years
+        'White (2000) *Econometrica*; Hansen (2005) *JBES*': None,
+        'Pages 1601-1610 and 1705 only, doi:10.1000/1705': None,
+        'No year at all': None,
+    }
+    for text, want in cases.items():
+        assert ob.parse_year(text)[0] == want, text
+        assert (ob.parse_year(text)[1] is None) == (want is not None)
+    for r in ob.records():
+        if r["year"] is not None:
+            ref = r["fields"]["bibliographic_information"]["value"]
+            assert 1900 <= r["year"] <= 2030 and (str(r["year"]) in ref or f"arXiv:{str(r['year'])[2:]}" in ref), r["id"]
+        else:
+            assert r["year_note"], r["id"]
+    for rid, year in (("RC6", 2017), ("ML23", 2019), ("N7", 2017), ("R1", 2024), ("OB4", 2020), ("AM14", 2015), ("AM10", None), ("DL2", None)):
+        assert ob.get(rid)["year"] == year, rid
+
+
+def test_sorting_by_year_puts_undated_rows_last_in_both_directions():
+    for desc in (False, True):
+        ys = [r["year"] for r in ob.search(sort="year", descending=desc, limit=200)["rows"]] + [r["year"] for r in ob.search(sort="year", descending=desc, limit=200, offset=200)["rows"]]
+        dated = [y for y in ys if y is not None]
+        assert ys[: len(dated)] == dated == sorted(dated, reverse=desc) and all(y is None for y in ys[len(dated):])
+
+
+def test_every_displayed_partial_text_is_one_verbatim_clause_of_one_registry_cell():
+    text = ob.REGISTRY.read_text(encoding="utf-8")
+    rows = {r["id"]: r for r in ob._parse_registry_text(text)}
+    n = 0
+    for r in ob.records():
+        for key in ("assumptions", "mathematical_formulation"):
+            f = r["fields"][key]
+            if f["status"] == "partial":
+                n += 1
+                cells = [v for k, v in rows[r["id"]].items() if isinstance(v, str)]
+                assert sum(f["value"] in c for c in cells) >= 1, (r["id"], key)
+    assert n > 20
+    assert ob.get("X8")["fields"]["assumptions"]["value"] == "The coefficient is an assumption unless calibrated"
+    assert ob._clause("one. two assumed; three", r"assum") == "two assumed" and ob._clause("[[Assumptions: x]] assumed", r"assum") is None
+
+
+def test_a_negated_statement_of_reading_is_not_a_reading():
+    assert ob.classify_reading("formula transcribed from the paper; the paper's text was not re-read in this session (record verified)") == "bibliographic_only"
+    assert ob.classify_reading("formula as recalled; formula not re-read in this session (verified by search)") == "bibliographic_only"
+    assert ob.classify_reading("(formulas (3.1), (4.3) read in the published PDF; verified)") == "read_in_part"
+    assert ob.get("RC1")["reading_depth"] == "bibliographic_only" and ob.get("RC6")["reading_depth"] == "bibliographic_only"
+    assert ob.facets()["reading_depth"].get("read_in_part") == 5
+    assert ob.classify_reading("X (verified); Y (**NOT verified**)", bundled=True) == "mixed" and ob.classify_reading("X (verified; a later extension **NOT verified**)", bundled=False) == "bibliographic_only"
+
+
+def test_peer_reviewed_journals_the_rules_did_not_know_are_recognised_and_magazines_are_not():
+    for rid in ("RC23", "ML1", "ML2", "ML3", "ML47"):
+        assert ob.get(rid)["publication_status"] == "peer_reviewed" and ob.get(rid)["maturity"] == "established", rid
+    for rid in ("OV15", "OV6", "ML50", "FL14"):
+        assert ob.get(rid)["publication_status"] == "unknown", rid
+    assert ob.get("FL13")["publication_status"] == "book_or_classical"                          # a bold "**NOT verified**" is not an italic book title
+
+
+def test_rows_that_say_nothing_about_replication_are_not_labelled_not_replicated():
+    for rid in ("R11", "DL2"):
+        assert ob.get(rid)["replication_status"] == "not_recorded", rid
+
+
+def test_a_catch_all_row_is_listed_apart_from_the_foundational_authors_rows():
+    g = next(f for f in ob.coverage()["foundational"] if f["id"] == "gatheral")
+    assert "OV16" not in g["matched_rows"] and g["excluded_unverified_rows"] == ["OV16"]
+
+
+def test_the_documentation_numbers_are_the_ones_the_scripts_compute():
+    """docs/research_observatory.md carries its numbers between markers; scripts/observatory_report.py --write-docs rewrites them.  Stale numbers fail here (and the fix is that one command)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("observatory_report", ROOT / "scripts" / "observatory_report.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.write_docs(check=True) == [], "run: python scripts/observatory_report.py --write-docs"
+    doc = (ROOT / "docs" / "research_observatory.md").read_text(encoding="utf-8")
+    m = __import__("re").search(r"<!--k:tracker_cited-->(\d+) records are cited", doc)
+    assert m and int(m.group(1)) == ob.coverage()["records_with_tracker_rows"]

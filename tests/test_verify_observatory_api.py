@@ -230,8 +230,6 @@ def test_every_sort_is_ordered_by_its_key_in_both_directions(live):
             assert keys == sorted(keys, reverse=(order == "desc")), (sort, order)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: sorting by year DESCENDING lists the three records with no year (DL2, X8, SY18) FIRST (the key is (year is None, year) and reverse=True flips it), so "
-                   "'newest first' starts with undated rows.")
 def test_sorting_by_year_descending_does_not_put_undated_rows_first(live):
     total, rows = all_rows(live, sort="year", order="desc")
     assert rows[0]["year"] is not None
@@ -244,9 +242,6 @@ def test_sorting_by_year_ascending_puts_undated_rows_last(live):
     assert ys[: len(dated)] == dated == sorted(dated) and all(y is None for y in ys[len(dated):])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (invented facts): the displayed publication year is the MINIMUM four-digit number 16xx-20xx anywhere in the reference text, so arXiv identifiers and page numbers become "
-                   "years: RC6 'arXiv:1610.08104' shows year 1610, ML23 1601, ML24 1603, AM10 1610, N7 1609, SY1 1705 ... (13 records show a year before 1800) and 35 records show a year that is not a "
-                   "year in their reference (R1 2010 for a 2024 paper, OB4 2017 for RFS 2020). The year badge in the list and the 'year' sort are wrong for them; the registry states no such year.")
 def test_no_record_shows_a_year_that_is_an_arxiv_number_or_a_page_number(live):
     total, rows = all_rows(live)
     absurd = [(r["id"], r["year"]) for r in rows if r["year"] and r["year"] < 1800]
@@ -254,7 +249,7 @@ def test_no_record_shows_a_year_that_is_an_arxiv_number_or_a_page_number(live):
 
 
 def test_most_years_are_right_but_the_number_that_are_wrong_is_known():
-    """The measured extent of the year defect: 35 of 237 dated rows have a year that does not occur as a stand-alone year in the reference (arXiv id / page number / earliest of several)."""
+    """The year defect is fixed: every displayed year occurs as a stand-alone year in the reference (before the fix 35 of 237 dated rows did not: arXiv id / page number / earliest of several)."""
     wrong = 0
     for r in ob.records():
         ref = r["fields"]["bibliographic_information"]["value"]
@@ -263,7 +258,8 @@ def test_most_years_are_right_but_the_number_that_are_wrong_is_known():
         stripped = re.sub(r"arXiv[: ]\s*\d{4}\.\d{4,5}", "", ref)
         if not re.search(r"(?<![\d.:\-–])" + str(r["year"]) + r"(?![\d.])", stripped):
             wrong += 1
-    assert wrong == 35
+    assert wrong == 0
+    assert sum(1 for r in ob.records() if r['year'] is None) <= 40 and min(r['year'] for r in ob.records() if r['year']) >= 1900
 
 
 # ------------------------------------------------------------------------------------------------------------------------ record detail
@@ -421,7 +417,8 @@ def test_the_verification_payload_carries_the_reading_and_the_precision_so_count
     assert api._ready(block=True)
     s, v = call(live, P + "verification")
     assert s == 200 and v["state"] == "ready"
-    assert "upper bound" in v["reading"] and "adequacy" in v["reading"] and "Only independent verification" in v["reading"]
+    # 2026-12-14: 'upper bound' was the wording the verification found wrong (counts are approximate in both directions); the other two statements are kept
+    assert "approximate in both directions" in v["reading"] and "upper bound" not in v["reading"] and "adequacy" in v["reading"] and "Only independent verification" in v["reading"]
     mp = v["measured_precision"]
     assert mp["note"].startswith("one judge") and mp["category_recall"]["recall"] is not None
     assert any("not a verdict" in n for n in v.get("notes", []))

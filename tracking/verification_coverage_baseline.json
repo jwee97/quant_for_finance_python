@@ -1,9 +1,9 @@
 {
- "classifier_version": "42409a6a0f64",
+ "classifier_version": "e61fd0512dbc",
  "families": {
   "(root)": {
    "categories": {
-    "analytical_benchmarks": 1,
+    "analytical_benchmarks": 0,
     "boundary_conditions": 1,
     "computational_performance": 0,
     "constraint_satisfaction": 3,
@@ -12,7 +12,7 @@
     "extreme_values": 0,
     "invalid_inputs": 10,
     "known_solutions": 0,
-    "limiting_cases": 2,
+    "limiting_cases": 1,
     "parameter_recovery": 0,
     "reproducibility": 0,
     "stability": 0,
@@ -21,9 +21,9 @@
    },
    "empirical": {
     "benchmarks": 2,
-    "costs": 4,
+    "costs": 3,
     "embargo": 0,
-    "liquidity": 1,
+    "liquidity": 0,
     "multiple_testing": 0,
     "nested_selection": 0,
     "out_of_sample": 0,
@@ -34,10 +34,10 @@
    },
    "modules_without_direct_test": 1,
    "techniques": {
-    "conservation_accounting": 2,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
-    "leakage_detection": 2,
+    "leakage_detection": 1,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
     "property_based": 0,
@@ -46,7 +46,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 0
    },
-   "tests_direct": 63
+   "tests_direct": 49
   },
   "algo": {
    "categories": {
@@ -81,7 +81,7 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 2,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 0,
@@ -128,11 +128,11 @@
    },
    "modules_without_direct_test": 1,
    "techniques": {
-    "conservation_accounting": 12,
+    "conservation_accounting": 1,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 33,
-    "monte_carlo_ci": 9,
+    "monte_carlo_ci": 4,
     "no_arbitrage": 0,
     "property_based": 4,
     "psd_checks": 4,
@@ -175,7 +175,7 @@
    },
    "modules_without_direct_test": 1,
    "techniques": {
-    "conservation_accounting": 5,
+    "conservation_accounting": 1,
     "finite_difference": 3,
     "gradient_verification": 0,
     "leakage_detection": 6,
@@ -269,7 +269,7 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 22,
+    "conservation_accounting": 5,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 3,
@@ -457,7 +457,7 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 2,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 0,
@@ -551,11 +551,11 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 8,
+    "conservation_accounting": 2,
     "finite_difference": 5,
     "gradient_verification": 0,
     "leakage_detection": 11,
-    "monte_carlo_ci": 8,
+    "monte_carlo_ci": 3,
     "no_arbitrage": 40,
     "property_based": 0,
     "psd_checks": 2,
@@ -645,11 +645,11 @@
    },
    "modules_without_direct_test": 1,
    "techniques": {
-    "conservation_accounting": 3,
+    "conservation_accounting": 0,
     "finite_difference": 3,
-    "gradient_verification": 5,
+    "gradient_verification": 2,
     "leakage_detection": 22,
-    "monte_carlo_ci": 3,
+    "monte_carlo_ci": 1,
     "no_arbitrage": 0,
     "property_based": 0,
     "psd_checks": 0,
@@ -739,7 +739,7 @@
    },
    "modules_without_direct_test": 18,
    "techniques": {
-    "conservation_accounting": 10,
+    "conservation_accounting": 8,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 7,
@@ -786,7 +786,7 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 1,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 4,
@@ -833,7 +833,7 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 6,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 5,
@@ -880,7 +880,7 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 1,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 13,
@@ -974,7 +974,7 @@
    },
    "modules_without_direct_test": 1,
    "techniques": {
-    "conservation_accounting": 1,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 0,
@@ -1021,7 +1021,7 @@
    },
    "modules_without_direct_test": 7,
    "techniques": {
-    "conservation_accounting": 7,
+    "conservation_accounting": 2,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 42,
@@ -1068,11 +1068,11 @@
    },
    "modules_without_direct_test": 14,
    "techniques": {
-    "conservation_accounting": 59,
+    "conservation_accounting": 16,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 27,
-    "monte_carlo_ci": 5,
+    "monte_carlo_ci": 3,
     "no_arbitrage": 0,
     "property_based": 0,
     "psd_checks": 0,
@@ -1115,7 +1115,7 @@
    },
    "modules_without_direct_test": 2,
    "techniques": {
-    "conservation_accounting": 44,
+    "conservation_accounting": 13,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 10,
@@ -1162,7 +1162,7 @@
    },
    "modules_without_direct_test": 4,
    "techniques": {
-    "conservation_accounting": 61,
+    "conservation_accounting": 4,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 2,
@@ -1209,7 +1209,7 @@
    },
    "modules_without_direct_test": 5,
    "techniques": {
-    "conservation_accounting": 8,
+    "conservation_accounting": 6,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 6,
@@ -1256,11 +1256,11 @@
    },
    "modules_without_direct_test": 11,
    "techniques": {
-    "conservation_accounting": 7,
+    "conservation_accounting": 0,
     "finite_difference": 5,
-    "gradient_verification": 16,
+    "gradient_verification": 6,
     "leakage_detection": 2,
-    "monte_carlo_ci": 6,
+    "monte_carlo_ci": 1,
     "no_arbitrage": 3,
     "property_based": 2,
     "psd_checks": 11,
@@ -1303,11 +1303,11 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 3,
+    "conservation_accounting": 0,
     "finite_difference": 3,
-    "gradient_verification": 5,
+    "gradient_verification": 3,
     "leakage_detection": 2,
-    "monte_carlo_ci": 4,
+    "monte_carlo_ci": 2,
     "no_arbitrage": 0,
     "property_based": 0,
     "psd_checks": 0,
@@ -1350,11 +1350,11 @@
    },
    "modules_without_direct_test": 9,
    "techniques": {
-    "conservation_accounting": 93,
+    "conservation_accounting": 19,
     "finite_difference": 0,
-    "gradient_verification": 29,
+    "gradient_verification": 0,
     "leakage_detection": 53,
-    "monte_carlo_ci": 5,
+    "monte_carlo_ci": 1,
     "no_arbitrage": 0,
     "property_based": 1,
     "psd_checks": 1,
@@ -1397,7 +1397,7 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 2,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 34,
@@ -1444,9 +1444,9 @@
    },
    "modules_without_direct_test": 3,
    "techniques": {
-    "conservation_accounting": 10,
+    "conservation_accounting": 0,
     "finite_difference": 1,
-    "gradient_verification": 4,
+    "gradient_verification": 2,
     "leakage_detection": 27,
     "monte_carlo_ci": 2,
     "no_arbitrage": 0,
@@ -1491,11 +1491,11 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 1,
+    "conservation_accounting": 0,
     "finite_difference": 1,
-    "gradient_verification": 1,
+    "gradient_verification": 2,
     "leakage_detection": 30,
-    "monte_carlo_ci": 3,
+    "monte_carlo_ci": 2,
     "no_arbitrage": 0,
     "property_based": 2,
     "psd_checks": 2,
@@ -1632,11 +1632,11 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 26,
+    "conservation_accounting": 2,
     "finite_difference": 12,
-    "gradient_verification": 4,
+    "gradient_verification": 1,
     "leakage_detection": 19,
-    "monte_carlo_ci": 2,
+    "monte_carlo_ci": 0,
     "no_arbitrage": 0,
     "property_based": 3,
     "psd_checks": 32,
@@ -1683,7 +1683,7 @@
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 9,
-    "monte_carlo_ci": 3,
+    "monte_carlo_ci": 0,
     "no_arbitrage": 1,
     "property_based": 0,
     "psd_checks": 0,
@@ -1708,7 +1708,7 @@
     "parameter_recovery": 2,
     "reproducibility": 2,
     "stability": 2,
-    "statistical_calibration": 3,
+    "statistical_calibration": 2,
     "synthetic_recovery": 1
    },
    "empirical": {
@@ -1726,19 +1726,19 @@
    },
    "modules_without_direct_test": 1,
    "techniques": {
-    "conservation_accounting": 2,
+    "conservation_accounting": 1,
     "finite_difference": 0,
     "gradient_verification": 0,
-    "leakage_detection": 10,
+    "leakage_detection": 11,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
     "property_based": 2,
     "psd_checks": 0,
     "simulation_based_calibration": 0,
     "solver_feasibility": 1,
-    "timestamp_integrity": 1
+    "timestamp_integrity": 2
    },
-   "tests_direct": 195
+   "tests_direct": 208
   },
   "research_db": {
    "categories": {
@@ -1820,7 +1820,7 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 2,
+    "conservation_accounting": 0,
     "finite_difference": 1,
     "gradient_verification": 0,
     "leakage_detection": 1,
@@ -1916,7 +1916,7 @@
    "techniques": {
     "conservation_accounting": 0,
     "finite_difference": 0,
-    "gradient_verification": 2,
+    "gradient_verification": 0,
     "leakage_detection": 0,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
@@ -1977,7 +1977,7 @@
   },
   "signalbook": {
    "categories": {
-    "analytical_benchmarks": 0,
+    "analytical_benchmarks": 1,
     "boundary_conditions": 0,
     "computational_performance": 0,
     "constraint_satisfaction": 0,
@@ -1986,7 +1986,7 @@
     "extreme_values": 0,
     "invalid_inputs": 4,
     "known_solutions": 0,
-    "limiting_cases": 0,
+    "limiting_cases": 1,
     "parameter_recovery": 0,
     "reproducibility": 0,
     "stability": 0,
@@ -1995,9 +1995,9 @@
    },
    "empirical": {
     "benchmarks": 0,
-    "costs": 0,
+    "costs": 1,
     "embargo": 0,
-    "liquidity": 0,
+    "liquidity": 1,
     "multiple_testing": 0,
     "nested_selection": 0,
     "out_of_sample": 0,
@@ -2008,10 +2008,10 @@
    },
    "modules_without_direct_test": 1,
    "techniques": {
-    "conservation_accounting": 1,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
-    "leakage_detection": 0,
+    "leakage_detection": 1,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
     "property_based": 0,
@@ -2020,7 +2020,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 0
    },
-   "tests_direct": 4
+   "tests_direct": 18
   },
   "signals": {
    "categories": {
@@ -2055,11 +2055,11 @@
    },
    "modules_without_direct_test": 2,
    "techniques": {
-    "conservation_accounting": 2,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 8,
-    "monte_carlo_ci": 1,
+    "monte_carlo_ci": 0,
     "no_arbitrage": 0,
     "property_based": 0,
     "psd_checks": 0,
@@ -2106,7 +2106,7 @@
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 2,
-    "monte_carlo_ci": 2,
+    "monte_carlo_ci": 1,
     "no_arbitrage": 0,
     "property_based": 0,
     "psd_checks": 1,
@@ -2200,7 +2200,7 @@
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 7,
-    "monte_carlo_ci": 1,
+    "monte_carlo_ci": 0,
     "no_arbitrage": 1,
     "property_based": 0,
     "psd_checks": 0,
@@ -2243,7 +2243,7 @@
    },
    "modules_without_direct_test": 2,
    "techniques": {
-    "conservation_accounting": 2,
+    "conservation_accounting": 1,
     "finite_difference": 2,
     "gradient_verification": 0,
     "leakage_detection": 0,
@@ -2290,11 +2290,11 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 4,
+    "conservation_accounting": 2,
     "finite_difference": 0,
-    "gradient_verification": 4,
+    "gradient_verification": 1,
     "leakage_detection": 3,
-    "monte_carlo_ci": 4,
+    "monte_carlo_ci": 2,
     "no_arbitrage": 0,
     "property_based": 1,
     "psd_checks": 6,
@@ -2384,9 +2384,9 @@
    },
    "modules_without_direct_test": 3,
    "techniques": {
-    "conservation_accounting": 19,
+    "conservation_accounting": 2,
     "finite_difference": 0,
-    "gradient_verification": 2,
+    "gradient_verification": 0,
     "leakage_detection": 17,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
@@ -2431,11 +2431,11 @@
    },
    "modules_without_direct_test": 0,
    "techniques": {
-    "conservation_accounting": 3,
+    "conservation_accounting": 0,
     "finite_difference": 0,
     "gradient_verification": 0,
     "leakage_detection": 33,
-    "monte_carlo_ci": 3,
+    "monte_carlo_ci": 0,
     "no_arbitrage": 1,
     "property_based": 0,
     "psd_checks": 1,
@@ -2478,9 +2478,9 @@
    },
    "modules_without_direct_test": 25,
    "techniques": {
-    "conservation_accounting": 24,
+    "conservation_accounting": 4,
     "finite_difference": 0,
-    "gradient_verification": 2,
+    "gradient_verification": 0,
     "leakage_detection": 20,
     "monte_carlo_ci": 1,
     "no_arbitrage": 1,
@@ -2490,13 +2490,13 @@
     "solver_feasibility": 3,
     "timestamp_integrity": 4
    },
-   "tests_direct": 1356
+   "tests_direct": 1358
   }
  },
  "totals": {
-  "model_cells_with_a_tagged_test": 346,
+  "model_cells_with_a_tagged_test": 348,
   "test_files": 788,
-  "tests_scanned": 10370,
-  "tests_with_any_family": 9605
+  "tests_scanned": 10383,
+  "tests_with_any_family": 9618
  }
 }

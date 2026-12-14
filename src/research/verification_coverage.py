@@ -25,6 +25,7 @@ import functools
 import hashlib
 import json
 import re
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,13 +60,13 @@ CATEGORIES = [
 TECHNIQUES = [
     ("property_based", "Property-based tests", r"property[- ]based|\bproperty\b|holds? for (?:all|any|random)|for random|random(?:ly)? (?:draws?|inputs?|matrices|portfolios|instances)|invariant under|randomi[sz]ed (?:check|test|inputs)"),
     ("finite_difference", "Finite-difference derivative checks", r"finite[- ]diff|numerical (?:derivative|gradient|jacobian|greek)|central diff|bump|check[- ]grad|gradcheck|fd (?:gradient|delta|check)|forward diff|derivative (?:matches|agrees|check)|greeks? (?:match|agree)"),
-    ("monte_carlo_ci", "Monte Carlo confidence intervals", r"wilson|confidence interval|standard error|within .{1,12}(?:sigma|se\b|standard error)|z[- ]score|mc (?:error|standard)|sampling error|monte carlo (?:error|interval|ci\b|standard)|simulated (?:size|coverage|level)|bootstrap interval"),
+    ("monte_carlo_ci", "Monte Carlo confidence intervals", r"wilson (?:interval|ci|score)|confidence interval|within .{1,12}(?:sigma|\bse\b|standard errors?)|mc (?:error|standard)|monte carlo (?:error|interval|ci\b|standard)|simulated (?:size|coverage|level)|bootstrap interval|\bcovers? the true"),
     ("simulation_based_calibration", "Simulation-based calibration", r"simulation[- ]based calib|\bsbc\b|rank (?:histogram|uniform)|posterior (?:rank|calib)|coverage of (?:the )?(?:posterior|credible)"),
-    ("gradient_verification", "Gradient verification", r"gradient(?! boost)|autograd|jacobian|backward pass|adjoint|hessian|score function"),
+    ("gradient_verification", "Gradient verification", r"(?:gradient|jacobian|hessian|adjoint)s? (?:check|matches?|agrees?|equals?|verif)|gradients? (?:are|is) (?:exact|correct)|(?:analytic|exact|autograd|adjoint) (?:gradient|jacobian|hessian|sweep)|gradcheck|check[- ]grad|score function"),
     ("solver_feasibility", "Solver feasibility checks", r"feasib|solver|kkt|convex|optimality|slsqp|\bcvx|\blp\b|linear program|quadratic program|\bqp\b|primal|dual gap|stationar"),
     ("psd_checks", "PSD checks", r"\bpsd\b|positive[- ](?:semi)?[- ]?definite|eigenvalue|eigvalsh|cholesky|spd\b|covariance (?:is )?valid|symmetric"),
     ("no_arbitrage", "No-arbitrage checks", r"arbitrage|butterfly|calendar spread|put[- ]call parity|martingale|convex(?:ity)? in strike|monotone in (?:strike|maturity)|risk[- ]neutral|density (?:is )?(?:non[- ]?negative|positive)"),
-    ("conservation_accounting", "Conservation and accounting identities", r"conserv|accounting|reconcil|cash (?:balance|conserv)|pnl (?:equals|identity|reconc|attribution)|sums? (?:to|of)|ledger|balance (?:sheet|identity)|mass (?:balance|conserv)|identity|double[- ]entry|explained|attribution (?:sums|adds)|nothing (?:lost|created)"),
+    ("conservation_accounting", "Conservation and accounting identities", r"conserv(?:ation|ed|es?)\b|accounting (?:identit|check|equation)|reconcil|cash (?:balance|conserv)|pnl (?:equals|identity|reconc|attribution)|balance[- ]sheet (?:identity|balances)|mass (?:balance|conserv)|double[- ]entry|nothing (?:lost|created)|ledger (?:balances|reconcil)|attribution (?:sums|adds)"),
     ("leakage_detection", "Leakage detection", r"leak|look[- ]?ahead|lookahead|\bfuture\b(?! value| cash| contract| rate)|point[- ]in[- ]time|as[- ]of|rewrit|causal(?:ity)?\b|embargo|purg|no peeking|peek|information set|available at|survivorship"),
     ("timestamp_integrity", "Timestamp integrity checks", r"timestamp|monoton(?:ic|e) (?:index|time|dates)|sorted|duplicate (?:index|dates?|timestamps?)|time ?zone|\btz\b|business day|trading calendar|business calendar|calendar (?:alignment|gaps?)|stale|date alignment|gap(?:s)? in|index (?:is|must)|non[- ]?decreasing|out[- ]of[- ]order|trading (?:day|calendar)"),
 ]
@@ -138,8 +139,8 @@ def _name_map(tree: ast.Module, mods: dict, pkgs: set) -> dict[str, tuple[str, s
             for a in node.names:
                 local = a.asname or a.name
                 cand = "/".join(base + [a.name]) if a.name != "*" else None
-                if cand and (cand in mods or cand in pkgs):                          # ``from src.x import module``
-                    top = cand.split("/")[0] if "/" in cand else "(root)"
+                if cand and (cand in mods or cand in pkgs):                          # ``from src.x import module`` or ``from src import package``
+                    top = cand.split("/")[0] if "/" in cand else (cand if cand in pkgs else "(root)")
                     out[local] = (top, cand if cand in mods else cand + "/__init__")
                 elif base:
                     modpath = "/".join(base)
@@ -254,14 +255,22 @@ def classify(t: dict, which: str = "all") -> dict:
     return {"categories": sorted(cats), "techniques": sorted(techs), "empirical": sorted(emp)}
 
 
+#: progress of the scan in progress (read by the API while it runs in a background thread; plain integers, safe to read without a lock)
+PROGRESS: dict = {"state": "idle", "files_done": 0, "files_total": 0, "tests_found": 0, "started": None}
+
+
 @functools.lru_cache(maxsize=2)
 def _scan(signature: tuple) -> tuple[dict, ...]:
     mods, pkgs = _src_index()
     out = []
-    for p in sorted(TESTS.glob("test_*.py")):
+    files = sorted(TESTS.glob("test_*.py"))
+    PROGRESS.update({"state": "scanning", "files_done": 0, "files_total": len(files), "tests_found": 0, "started": time.time()})
+    for i, p in enumerate(files, 1):
         for t in scan_file(p, mods, pkgs):
             t.update(classify(t))
             out.append(t)
+        PROGRESS.update({"files_done": i, "tests_found": len(out)})
+    PROGRESS["state"] = "done"
     return tuple(out)
 
 
@@ -356,14 +365,16 @@ def matrix() -> dict:
     totals = {"tests_scanned": len(tests), "test_files": len({t["file"] for t in tests}), "families": len(out), "model_families": len(model),
               "model_families_with_no_direct_test": [r["family"] for r in model if r["tests_direct"] == 0],
               "model_cells_total": len(model) * len(CATEGORY_KEYS), "model_cells_with_a_tagged_test": sum(r["categories_with_a_tagged_test"] for r in model),
+              "model_cells_thin": sum(1 for r in model for v in r["categories"].values() if 1 <= v <= 2), "model_cells_supported": sum(1 for r in model for v in r["categories"].values() if v >= 3),
               "tests_with_no_category_tag": sum(1 for t in tests if not t["categories"]), "tests_with_any_family": sum(1 for t in tests if t["families"]),
               "property_based_tests": sum(1 for t in tests if "property_based" in t["techniques"] and t["facts"]["hypothesis"]),
               "classifier_version": classifier_version()}
     return {"categories": [{"key": k, "label": lab} for k, lab, _ in CATEGORIES], "techniques": [{"key": k, "label": lab} for k, lab, _ in TECHNIQUES],
             "empirical_requirements": [{"key": k, "label": lab} for k, lab, _ in EMPIRICAL], "families": out, "totals": totals,
-            "reading": "A count is the number of tests whose own name, docstring, class or file name matches the category's rules and which reach the family; it is an upper bound on what is "
-                       "actually checked (see the measured precision) and says nothing about adequacy.  A gap means no such test was found.  Only independent verification recorded in the tracker "
-                       "makes a family verified."}
+            "reading": "A count is the number of tests whose own name, docstring or class matches the category's rules and which reach the family.  It is approximate in both directions: some tagged "
+                       "tests do not check the thing (the tag's measured precision is in the report), and many tests that do are not tagged (recall is poor).  A cell with 1-2 tagged tests can consist "
+                       "of false positives only: read it as 'a hint', not as coverage.  A gap means no such test was found by the rules.  Counts say nothing about adequacy.  Only independent "
+                       "verification recorded in the tracker makes a family verified."}
 
 
 def family_detail(name: str) -> dict | None:

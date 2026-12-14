@@ -112,7 +112,7 @@ def test_the_scan_finds_every_test_function_and_the_matrix_adds_up():
 
 def test_the_matrix_does_not_say_verified_and_shows_the_trackers_independent_status_beside_it():
     mx = vc.matrix()
-    assert "adequacy" in mx["reading"] and "Only independent verification" in mx["reading"]
+    assert "adequacy" in mx["reading"] and "independent verification recorded in the tracker makes a family verified" in mx["reading"]
     d = {r["family"]: r for r in mx["families"]}["derivatives"]
     assert d["tracker"]["rows"] > 0 and d["tracker_verified_rows"] == d["tracker"]["status"].get("Verified", 0)
     assert vc.family_detail("derivatives")["examples"]["analytical_benchmarks"] and vc.family_detail("no_such_family") is None
@@ -127,7 +127,7 @@ def test_property_based_tests_are_counted_only_when_hypothesis_is_really_used():
 def test_tagging_precision_on_the_hand_labelled_samples_meets_the_documented_floor():
     ev = vc.evaluate(LABELS["labels"])
     assert ev["labels_not_found"] == []
-    assert (ev["categories"]["judged"], ev["techniques"]["judged"], ev["empirical"]["judged"]) == (60, 33, 33)
+    assert (ev["categories"]["judged"], ev["techniques"]["judged"], ev["empirical"]["judged"]) == (60, 35, 33)
     assert ev["categories"]["precision"] >= 0.75 and ev["techniques"]["precision"] >= 0.55 and ev["empirical"]["precision"] >= 0.65
     rec = vc.evaluate_recall(LABELS["recall_sample"]["truth"])
     assert rec["tests"] == 30 and rec["recall"] is not None and 0.2 <= rec["recall"] <= 0.7                          # recall is poor and says so; the matrix is an upper bound on what is tagged, not on what exists
@@ -194,3 +194,47 @@ def test_unreadable_or_syntactically_broken_test_files_are_skipped_not_fatal(tmp
 def test_classifier_is_case_insensitive_and_name_driven(name, expected):
     t = {"name": name, "doc": "", "class": None, "stem": "x", "facts": {"raises": False, "inf": False, "hypothesis": False}}
     assert ("analytical_benchmarks" in vc.classify(t)["categories"]) is expected
+
+
+def test_a_package_imported_from_the_src_root_is_attributed_to_that_package(tmp_path):
+    ts = _scan_text(tmp_path, """
+        from src import signalbook as sb
+        from src import cli
+
+        def test_pkg():
+            assert sb
+
+        def test_loose_module():
+            assert cli
+        """)
+    got = {t["name"]: t["families"] for t in ts}
+    assert got == {"test_pkg": ["signalbook"], "test_loose_module": ["(root)"]}
+    fam = {r["family"]: r for r in vc.matrix()["families"]}
+    assert fam["signalbook"]["tests_direct"] >= 18
+
+
+def test_the_matrix_separates_thin_cells_from_supported_ones_and_says_counts_are_approximate():
+    mx = vc.matrix()
+    t = mx["totals"]
+    assert t["model_cells_thin"] + t["model_cells_supported"] == t["model_cells_with_a_tagged_test"] > 0
+    assert "approximate in both directions" in mx["reading"] and "upper bound" not in mx["reading"]
+
+
+def test_the_conservation_and_monte_carlo_rules_do_not_fire_on_look_alike_words():
+    def tags(name, doc=""):
+        t = {"name": name, "doc": doc, "class": None, "stem": "x", "facts": {"raises": False, "inf": False, "hypothesis": False}}
+        return vc.classify(t)["techniques"]
+
+    assert "conservation_accounting" not in tags("test_a_conservative_allocation_records_its_blend")
+    assert "conservation_accounting" in tags("test_the_balance_sheet_identity_by_hand_and_the_accounting_check")
+    assert "monte_carlo_ci" not in tags("test_hedge_ratio_recovers_the_true_beta")
+    assert "monte_carlo_ci" in tags("test_a_sharpe_interval_covers_the_true_ratio_about_as_often_as_it_says")
+    assert "gradient_verification" not in tags("test_overfitting_needs_falling_training_loss_in_the_gradient_monitor")
+    assert "gradient_verification" in tags("test_the_analytic_gradient_matches_finite_differences")
+
+
+def test_the_scan_reports_progress_while_it_runs_and_when_it_is_done():
+    vc.scan()
+    p = vc.PROGRESS
+    assert p["state"] in ("done", "scanning", "starting") and (p["state"] != "done" or (p["files_done"] == p["files_total"] > 700 and p["tests_found"] > 10000))
+    assert vc.is_cached()
