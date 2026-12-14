@@ -549,7 +549,7 @@ def test_the_alpha_and_portfolio_lab_runs_each_study_and_shows_what_it_found(bro
         page.locator("[data-role=lab-pf-equity] .legend [role=button]").nth(1).click()                      # the shared chart kit: a legend that hides a series
         assert page.locator("[data-role=lab-pf-equity] .legend [aria-pressed=false]").count() == 1
         page.click("#alphalab .seg button[data-mode=trading]")
-        assert page.locator("#alphalab input[data-key=cost_bps]").count() == 1 and "Long only" in page.inner_text("[data-role=lab-form]")
+        assert page.locator("#alphalab [data-role=lab-form] input[data-key=cost_bps]").count() == 1 and "Long only" in page.inner_text("[data-role=lab-form]")      # scoped to the study form: later workstreams mount their own cards on this page with their own data-key inputs
     finally:
         assert not page.problems, page.problems
         page.close()
