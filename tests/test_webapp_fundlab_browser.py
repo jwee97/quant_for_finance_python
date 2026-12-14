@@ -45,6 +45,7 @@ def _pick(pg, analysis):
 
 
 def _run(pg):
+    pg.evaluate("document.querySelectorAll('[data-role=lab15-source], [data-role=lab15-error]').forEach((e) => e.remove())")      # a result of an earlier run must not be mistaken for this one
     pg.click("#fundamentals .runbar button.btn.primary")
     pg.wait_for_selector(SETTLE, timeout=60_000)
 
@@ -124,5 +125,42 @@ def test_a_phone_sees_no_horizontal_overflow_in_either_theme(browser, live, them
         _run(pg)
         width = pg.evaluate("document.documentElement.scrollWidth")
         assert width <= 392, (a, width)
+    assert not pg.problems, pg.problems
+    pg.close()
+
+
+def _opt(pg, key, value):
+    pg.select_option(f"[data-role=lab15-inputs] select[data-key={key}]", value)
+    pg.wait_for_selector("[data-role=lab15-inputs]")
+
+
+def test_the_page_offers_the_book_conversion_segment_share_count_and_graph_tools(browser, live):  # noqa: F811
+    pg = _open(browser, live)
+    n = pg.locator("[data-role=lab15-inputs] [data-key=analysis] option").count()
+    assert n == 19                                                                                         # the number the docs state
+    _pick(pg, "currency")                                                                                  # default tool: convert a book of statements
+    _run(pg)
+    assert pg.locator("[data-role=lab15-error]").count() == 0 and "converted" in pg.locator("[data-role=lab15-numbers]").inner_text().lower()
+    assert pg.locator("[data-role=lab15-table]").count() >= 1                                              # the converted figures
+    _pick(pg, "segments")
+    for op, expect in (("concentration", "effective segments"), ("growth", "growth as recast"), ("reconcile", "segment sum")):
+        _opt(pg, "op", op)
+        _run(pg)
+        pg.wait_for_function("(t) => document.querySelector('#fundamentals').innerText.toLowerCase().includes(t)", arg=expect, timeout=20_000)
+        assert pg.locator("[data-role=lab15-error]").count() == 0, op
+    _pick(pg, "actions")
+    _opt(pg, "op", "reconcile_shares")
+    _run(pg)
+    assert pg.locator("[data-role=lab15-error]").count() == 0 and pg.locator("[data-role=lab15-source]").get_attribute("data-source") == "platform"
+    _opt(pg, "op", "eps_check")
+    _run(pg)
+    assert pg.locator("[data-role=lab15-error]").count() == 0
+    _pick(pg, "graph")
+    _opt(pg, "mode", "typed")
+    _run(pg)
+    assert pg.locator("[data-role=lab15-error]").count() == 0 and "S1" in pg.locator("#fundamentals").inner_text()
+    _opt(pg, "op", "propagate")
+    _run(pg)
+    assert pg.locator("[data-role=lab15-error]").count() == 0 and "spectral radius" in pg.locator("#fundamentals").inner_text().lower()
     assert not pg.problems, pg.problems
     pg.close()

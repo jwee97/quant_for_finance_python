@@ -1,6 +1,6 @@
 # Fundamentals Lab expansion: data infrastructure and fundamental research (MASTER_SPEC section 15)
 
-Open the **Fundamentals** tab and choose **Data and research lab**. Backend: `src/fundamentals/lab/`; API: `/api/fundlab/*` (`src/webapp/fundlab_api.py`); numbers below: `python scripts/run_fundamentals_studies.py`
+Open the **Fundamentals** tab and choose **Data and research lab** (19 analyses; book currency conversion, segment reconciliation, concentration and recast growth, share-count and EPS reconciliation and typed knowledge-graph queries are all on the page). Backend: `src/fundamentals/lab/`; API: `/api/fundlab/*` (`src/webapp/fundlab_api.py`); numbers below: `python scripts/run_fundamentals_studies.py`
 (seeded; writes `reports/fundamentals_studies.json`; about 100 s). What was already there and what was added: `docs/fundamentals_lab_audit.md`.
 
 **Read this first.** There is no analyst, supply-chain, intraday or filing-day price data on the platform and no network access to any regulator from where this was built. So: statements are either the
@@ -44,7 +44,7 @@ Tests rewrite the future: deleting every filing after a day cannot change what t
 
 ## 15.2 Fundamental research
 All scores read `StatementBook.pairs(day)` (a company-year with its prior year, usable from the later filing's date).
-* **Anomalies**: Benford first and first-two-digit tests (chi-square, MAD; Nigrini's bands are a rule of thumb not re-verified, and a statement has few numbers: low power, reported), and robust (median/MAD) outliers of
+* **Anomalies**: Benford first and first-two-digit tests (chi-square, MAD). The MAD of a perfectly conforming sample is not zero (about `sqrt(0.007/n)` for two digits), so Nigrini's bands (a rule of thumb, not re-verified) are applied only when that sampling noise is below half of the first edge (about 20,000 numbers); below that the label says `not assessable at this n` unless the chi-square test rejects, and `mad_excess_ratio` (MAD over its expectation for a conforming sample) is reported. A statement has few numbers: low power, reported, and robust (median/MAD) outliers of
   year-on-year ratio changes within the same fiscal year, p-values from the normal reference, Benjamini-Hochberg q-values over every test.
 * **Beneish M-score** (eight variables, coefficients as published: -4.84 + 0.920 DSRI + 0.528 GMI + 0.404 AQI + 0.892 SGI + 0.115 DEPI - 0.172 SGAI + 4.679 TATA - 0.327 LVGI; cutoff -1.78). Confirmed in secondary
   sources only; the paper's tables were not read. TATA defaults to (net income - operating cash flow)/assets because taxes payable and current maturities are not in the canonical vocabulary. Financial
@@ -53,29 +53,38 @@ All scores read `StatementBook.pairs(day)` (a company-year with its prior year, 
 * **Accruals and quality**: Sloan accruals (cash-flow and balance-sheet forms), the modified Jones residual estimated per fiscal year across the companies public (the manipulators are in the fit), Dechow-Dichev
   accrual quality (residual sd of working-capital change on last, current and next year's cash flow; recovers planted coefficients and residual sd in the test), and an earnings-quality panel
   (persistence, predictability, smoothness, cash conversion, accrual ratio, equal-weight composite). The AR(1) persistence estimate is biased downward in small samples (the test accepts 0.15 around the planted 0.9 at 100 years; at 40 years it estimated 0.67).
-* **Surprises**: `SUE = (d_t - mean of the previous d) / their sd`, `d_t = X_t - X_{t-s}`, expectation from the past only: **model-based, not analyst-based**. Revenue, gross and operating margin, operating cash
+* **Surprises**: `SUE = (d_t - mean of the previous d) / their sd`, `d_t` the change against the SAME fiscal period a year earlier, found by DATE (the observation twelve months earlier within 35 days, so a 52/53-week
+  year still matches), never by position: a period whose year-ago observation was not filed has no change and no surprise, and neither has the period after a gap (its trend is two periods stale). The quarterly basis
+  uses the stored Q1-Q4 rows and, where a quarter is not stored, the standalone quarter derived from cumulative figures (Q1, H1, nine months, year: Q4 = year minus nine months), public from the latest input's
+  date. Expectation from the past only: **model-based, not analyst-based**. Revenue, gross and operating margin, operating cash
   flow, free cash flow, net income over assets. Financing: net external financing over average assets = net debt issuance + net equity issuance (the change in equity not explained by income and dividends: it
   includes other comprehensive income) and its surprise, the residual on the financing deficit per cross-section. Momentum: changes in ROA, margin, turnover, Piotroski's nine signals and a composite.
   Earnings **revisions** run on estimate vintages you type (**none are held**; the empirical side is Blocked).
 * **Nowcasting**: expanding-window pseudo-real-time regression of year-on-year log growth on an indicator's growth and the previous quarter's growth, tested against the company's own-history model with
-  Diebold-Mariano (Harvey-Leybourne-Newbold). Simulated, 40 runs of 80 quarters: informative indicator RMSE ratio 0.32, rejection 40/40; irrelevant indicator ratio 1.007, rejection 1/40 (2.5%, Wilson 95%
+  Diebold-Mariano with the Harvey-Leybourne-Newbold correction applied once: `dm = mean(d)/sqrt(gamma_0/n)` (gamma_0 with divisor n), `dm_hln = dm sqrt((n - 1)/n)` at one step, p-value from a Student t with n - 1 degrees of freedom. Simulated, 40 runs of 80 quarters: informative indicator RMSE ratio 0.32, rejection 40/40; irrelevant indicator ratio 1.007, rejection 1/40 (2.5%, Wilson 95%
   0.4% to 12.9%). The indicator is typed or simulated: the platform holds no alternative data.
 * **Factors** (`lab/factorlab.py`): profitability (gross profitability, ROA, ROE, operating profitability), investment (asset growth, capex/assets), quality (F-score, negated cash accruals, low leverage,
   composite), growth (revenue, earnings, turnover change), each dated by the day its inputs were public and carried as a step function (dropped after 640 days). Evaluation reuses the Alpha Lab (HAC rank IC,
   Holm and BH over the family). **Simulated**, 80 firms x 12 years, a planted effect on gross profitability: its rank IC is 0.20 and it survives Holm; **the other twelve factors also look significant (ROA IC
   0.089) because they are correlated with it (mean absolute correlation 0.63); after removing gross profitability ROA keeps 2.6% of its IC.** A null world (no effect): the family-wise false-positive rate over
-  40 runs is 2/40 = 5% (Wilson 0.014 to 0.165) against a nominal 5%. Orthogonalisation (sequential or symmetric) brings the mean absolute correlation from 0.63 to 2e-16.
+  40 runs is 2/40 = 5% (Wilson 0.014 to 0.165) against a nominal 5%. The evaluation now reports the mean and largest pairwise correlation of the factors and warns when they are collinear (mean above 0.3 or a pair above 0.7). Orthogonalisation (sequential or symmetric) brings the mean absolute correlation from 0.63 to 2e-16.
 * **Decay**: a lagged IC of a step-function panel is flat (IC 0.78 at one month and 0.76 at twelve in the simulation) because the panel barely changes between filings, so the decay is measured in **event
-  time**: IC of a filing's value against the return k months after its release, over filing cohorts (horizons up to 9 months: 12 and beyond are contaminated by the next annual filing). **The estimator is
-  biased long:** planted half-lives of 1.0, 1.9 and 4.3 months were estimated at 1.27, 2.60 and 6.56 (+27%, +34%, +54%; six seeds each); the cause was not isolated (saturation of the rank IC at high signal-to-noise
-  is a candidate). The Alpha Lab's lagged-IC estimator was about 9% short in its own verification: the two do not agree in sign, so read either as an order of magnitude.
+  time**: IC of a filing's value against the return k months after its release, over filing cohorts (horizons up to 9 months: 12 and beyond are contaminated by the next annual filing). **Cause of an earlier
+  long bias, isolated by the independent verifier and fixed:** with a normal signal and normal noise the population IC at month k is `g_k / sqrt(g_k^2 + s^2)`, which saturates when the signal-to-noise `g/s` is
+  high, so an exponential fitted to the IC itself is too long. The fit is now made to the signal-to-noise curve `r / sqrt(1 - r^2)` where `r = 2 sin(pi * rank_IC / 6)` (the exact map from a Spearman to a Pearson
+  correlation for a bivariate normal); on a planted geometric decay that curve is exactly exponential (an analytic test recovers the half-life to 1e-5). **The price is an assumption: normal signal and noise.**
+  Re-measured on the planted worlds (six seeds each): at `gamma/sigma = 1` planted half-lives of 1.0, 1.9 and 4.3 months were estimated at 1.00, 2.00 and 4.45 (-0%, +3%, +4%; untransformed 1.27, 2.60 and 6.56:
+  +27%, +34%, +54%). At `gamma/sigma = 0.2` the bias is +10%, +14% and +16% (the first-lag IC is barely above noise, the fit is flagged `reliable` in 17%, 33% and 100% of the runs), and at `gamma/sigma = 0.06` the
+  later lags are indistinguishable from noise and the estimates (5.7, 7.4 and 10.2 months) are wrong and flagged not reliable in every run but one. `reliable` needs the first lag and at least four lags to be significant.
+  The Alpha Lab's lagged-IC estimator was about 9% short in its own verification, a different estimator on a different design.
 * **Capacity**: the Alpha Lab square-root-impact closed form on the book the signal implies; the market-impact coefficients are hypotheses.
 * **Hand-off**: `to_alpha_lab` registers a factor panel only after a point-in-time check; `ml_feature_records` gives the records `src.ml.pit.vintage_asof` joins on availability; `portfolio_alpha` is the Alpha Lab's
   walk-forward calibration (nothing at date t uses a return after t: tested by rewriting later returns); `commit_to_ledger` writes to the immutable prospective ledger, where a commitment made before its
-  outcome is prospective and a later one is a replay. The API endpoint is a **dry run** and never commits a simulated signal.
+  outcome is prospective and a later one is a replay. **The library itself refuses** a signal whose data source is not the platform's own statements (`StatementBook.source`, carried on the factor events and panels; a
+  declared `source=` cannot relabel a simulated one). The API endpoint is a **dry run**.
 * **Valuation** (`lab/valuation.py`): invested capital (financing and operating approach, with the gap reported), NOPAT, economic profit `EP = NOPAT - WACC x IC_{t-1} = (ROIC - WACC) IC_{t-1}` (checked), WACC
   by CAPM from typed inputs; **reverse DCF** (the stage-one growth that equates a two-stage DCF to the observed enterprise value, bracketed root: 200 random round trips, maximum error 2.7e-15; the Gordon limit is
-  checked); peers (median, trimmed mean, leave-one-out log-multiple regression on growth and margin, non-positive multiples excluded and counted); sum of the parts with low/mid/high multiples and the implied
+  checked); peers (median, trimmed mean, leave-one-out log-multiple regression on growth and margin, non-positive multiples excluded and counted); sum of the parts with low/mid/high multiples (a missing debt or cash line gives no enterprise value and no EV multiple, with the reason) and the implied
   conglomerate discount; value-driver segment valuation `V = NOPAT_1 (1 - g/RONIC)/(WACC - g)` against an explicit sum (relative error 1.2e-15). Every input is the caller's assumption.
 * **Event study** (`lab/events.py`): market model, exact forecast-error variance of the CAR, plain cross-sectional t, Patell, **BMP** (Boehmer, Musumeci and Poulsen 1991) and a sign test; a filing accepted after
   the close or on a non-trading day is dated the next trading day. Simulated panels of 60 firms, 120 runs: type-I error 2.5% for every test with no event-induced variance (Wilson 0.9% to 7.1%); with a nine-fold
@@ -86,11 +95,19 @@ All scores read `StatementBook.pairs(day)` (a company-year with its prior year, 
   the Loughran-McDonald dictionary is licensed and not bundled; the built-in lexicon is the author's illustration and is labelled DEMO), Gunning fog readability, forward-looking and numeric density.
   Exercised on the 171 real FOMC statements bundled for the macro code (HISTORICAL language, not annual reports): median change share between consecutive statements 0.13, between statements 40 apart 0.79.
 * **Graph** (`lab/graph.py`): typed, dated, versioned relations; `as_of(day)` shows only links disclosed by then and the latest version of each; customer concentration, propagation of a customer shock
-  (equal to the matrix power series), and the customer-momentum signal of Cohen and Frazzini (2008) built only from links known at each date. Simulated, 60 suppliers, planted loading 0.4: IC t-statistic 33 (32 to
+  (equal to the matrix power series), and the customer-momentum signal of Cohen and Frazzini (2008) built only from links known at each date; a link that has ended (`valid_to`) leaves the signal on that date, as it leaves `as_of`. Simulated, 60 suppliers, planted loading 0.4: IC t-statistic 33 (32 to
   35, eight seeds); no loading: t 0.4 (-1.4 to 1.9). The platform holds no supply-chain data: no empirical result.
 
+## The API cost contract
+Every route has a measured estimator (`COST` in `fundlab_api.py`: seconds = c0 + c1 rows/1000 + c2 filing days + c3 X + c4 Y, least-squares/NNLS fits to times measured here, times 1.4-1.5) and a job path: a
+request estimated above 6 s runs as a job, above 240 s it is refused, and every numeric and choice setting present is checked, strictly typed, at submission whatever the size. Word counts of texts (15000 per
+text) and record, rate, estimate and peer counts are capped before any work. Measured at the caps: identities 1.0 s (it was 19 s: a per-company loop for a check that needs quarters), confidence 1.3 s (26 s), a 15000-word
+text diff up to 3.3 s (it was 111 s at 20000: sentences are aligned first and only changed sentences are diffed word by word; blocks above 1500 words are cut into pieces at equal fractions and flagged
+`approximate`, which can overstate the change when an insertion shifts the cut), typed factor records with 250+ filing days 8-15 s (a job; the estimate uses the book's own filing days). `tests/test_fund_lab_api.py`
+checks that actual time is at most twice the estimate for each kind.
+
 ## Not done, and why
-* S15.1.03 XBRL/iXBRL and S15.1.04 PDF extraction were found and reused, not re-verified; the existing import tests were run (320 passed).
+* S15.1.03 XBRL/iXBRL and S15.1.04 PDF extraction were found and reused, not re-verified; the existing import tests were run (320 passed). One change to the iXBRL reader: a parenthesised number INSIDE a fact (`(300)`) is no longer read as -300 (in inline XBRL only the sign attribute carries the sign: the fact is now unreadable and is skipped).
 * No live regulator request; EDINET and OpenDART need keys; SEC refused automated access from the build environment (earlier audit).
 * Earnings revisions, nowcasting indicators, supplier-customer links, filing event studies, return-based factor tests: mechanism only, on typed or simulated data; the empirical rows are Blocked or unevidenced.
 * The standards table, Nigrini bands, Beneish cutoff, Piotroski, Bernard-Thomas, Fama-French and Loughran-McDonald citations are from secondary sources or memory (see `RESEARCH_REGISTRY.md`).

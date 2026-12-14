@@ -70,8 +70,6 @@ def test_xbrl_number_parser_follows_the_transformation_rules():
     assert n("15 170", 0, None, "ixt:num-comma-decimal") == 15170.0 and n("-", 0, None, "ixt:zerodash") == 0.0 and n("abc", 0, None, None) is None and n("2", -2, None, None) == 0.02
 
 
-@pytest.mark.xfail(strict=True, reason="OBSERVATION (minor, deviates from the iXBRL specification): a displayed '(300)' INSIDE an ix:nonFraction without sign='-' is read as -300; in inline XBRL the sign of a fact is carried only "
-                                      "by the sign attribute, so such a tag is a filer error that the reader silently turns into a negative number instead of refusing or flagging it")
 def test_parentheses_inside_a_fact_without_a_sign_attribute_are_not_a_negative_value():
     r = xbrl.extract(doc(nf("StockholdersEquity", "I23", "USD", "(300)", scale=3) + nf("Revenues", "FY23", "USD", "5")), "a.htm")
     assert r["periods"][0]["values"].get("shareholders_equity", 300_000.0) == 300_000.0

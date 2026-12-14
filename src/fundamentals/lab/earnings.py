@@ -67,11 +67,25 @@ def benford(values, digits: int = 1) -> dict:
     chi2 = float(n * np.sum((observed - expected) ** 2 / expected))
     dof = len(support) - 1
     mad = float(np.mean(np.abs(observed - expected)))
-    out = {"n": int(n), "digits": digits, "chi2": chi2, "dof": dof, "p_value": float(stats.chi2.sf(chi2, dof)), "mad": mad, "min_n": MIN_BENFORD_N,
+    p_value = float(stats.chi2.sf(chi2, dof))
+    out = {"n": int(n), "digits": digits, "chi2": chi2, "dof": dof, "p_value": p_value, "mad": mad, "min_n": MIN_BENFORD_N,
            "powered": bool(n >= MIN_BENFORD_N * (1 if digits == 1 else 5)), "observed": {int(d): float(o) for d, o in zip(support, observed)}, "expected": {int(d): float(e) for d, e in zip(support, expected)}}
+    # the MAD of a PERFECTLY conforming sample is not zero: E|obs - exp| = sqrt(2 p (1 - p) / (pi n)) per digit, so a fixed MAD band means different things at different n
+    exp_mad = float(np.mean(np.sqrt(2 * expected * (1 - expected) / (math.pi * n))))
+    out["mad_expected_if_conforming"] = exp_mad
+    out["mad_excess_ratio"] = mad / exp_mad
     if digits == 2:
-        out["nigrini_band"] = next(label for hi, label in NIGRINI_MAD_TWO_DIGITS if mad <= hi)
-        out["nigrini_note"] = "rule-of-thumb bands for first-two-digit MAD, not re-verified against the source"
+        assessable = exp_mad <= NIGRINI_MAD_TWO_DIGITS[0][0] / 2                                    # the bands can only separate conformity from non-conformity once sampling noise is well below the first edge
+        out["nigrini_assessable"] = bool(assessable)
+        out["nigrini_basis"] = "MAD band" if assessable else "not assessable"
+        if assessable:
+            out["nigrini_band"] = next(label for hi, label in NIGRINI_MAD_TWO_DIGITS if mad <= hi)
+        elif p_value < 0.001:
+            out["nigrini_band"] = "nonconformity"
+            out["nigrini_basis"] = "the chi-square test rejects at 0.001; the MAD bands themselves are not assessable at this n"
+        else:
+            out["nigrini_band"] = "not assessable at this n (even a perfectly conforming sample has a MAD of about %.4f)" % exp_mad
+        out["nigrini_note"] = "rule-of-thumb bands for first-two-digit MAD, not re-verified against the source; they are applied only when the sample is large enough that sampling noise is below half of the first edge"
     return out
 
 

@@ -89,7 +89,7 @@
     "severity": "warning"
    }
   ],
-  "seconds": 1.3
+  "seconds": 0.2
  },
  "beneish": {
   "label": "SIMULATED world, 60 firms x 8 years, 10 planted manipulators from year 4",
@@ -119,7 +119,7 @@
    "median_m": -2.717,
    "note": "JPM is a bank and is refused by design only when its sector is recorded; here no sector is stored, so its inputs are simply missing"
   },
-  "seconds": 4.3
+  "seconds": 3.0
  },
  "factors": {
   "label": "SIMULATED: 80 firms x 12 years, annual factors on a point-in-time book, planted effect on gross_profitability (gamma 0.01, sigma 0.05)",
@@ -188,51 +188,84 @@
    "nominal": 0.05
   },
   "event_time_decay": {
-   "0.5": {
+   "gamma_over_sigma_1/rho_0.5": {
     "true_half_life_months": 1.0,
-    "estimated_mean": 1.274,
-    "relative_bias": 0.274,
-    "estimates": [
-     1.17,
-     1.416,
-     1.241,
-     1.219,
-     1.285,
-     1.313
-    ]
+    "estimated_mean": 0.999,
+    "relative_bias": -0.001,
+    "untransformed_mean": 1.274,
+    "untransformed_relative_bias": 0.274,
+    "share_reliable": 0.8333333333333334
    },
-   "0.7": {
+   "gamma_over_sigma_1/rho_0.7": {
     "true_half_life_months": 1.943,
-    "estimated_mean": 2.604,
-    "relative_bias": 0.34,
-    "estimates": [
-     2.49,
-     2.816,
-     2.576,
-     2.478,
-     2.687,
-     2.58
-    ]
+    "estimated_mean": 2.0,
+    "relative_bias": 0.029,
+    "untransformed_mean": 2.604,
+    "untransformed_relative_bias": 0.34,
+    "share_reliable": 1.0
    },
-   "0.85": {
+   "gamma_over_sigma_1/rho_0.85": {
     "true_half_life_months": 4.265,
-    "estimated_mean": 6.558,
-    "relative_bias": 0.538,
-    "estimates": [
-     6.416,
-     7.186,
-     6.592,
-     6.033,
-     7.036,
-     6.085
-    ]
+    "estimated_mean": 4.448,
+    "relative_bias": 0.043,
+    "untransformed_mean": 6.558,
+    "untransformed_relative_bias": 0.538,
+    "share_reliable": 1.0
+   },
+   "gamma_over_sigma_0.2/rho_0.5": {
+    "true_half_life_months": 1.0,
+    "estimated_mean": 1.097,
+    "relative_bias": 0.097,
+    "untransformed_mean": 1.111,
+    "untransformed_relative_bias": 0.111,
+    "share_reliable": 0.16666666666666666
+   },
+   "gamma_over_sigma_0.2/rho_0.7": {
+    "true_half_life_months": 1.943,
+    "estimated_mean": 2.213,
+    "relative_bias": 0.139,
+    "untransformed_mean": 2.243,
+    "untransformed_relative_bias": 0.154,
+    "share_reliable": 0.3333333333333333
+   },
+   "gamma_over_sigma_0.2/rho_0.85": {
+    "true_half_life_months": 4.265,
+    "estimated_mean": 4.927,
+    "relative_bias": 0.155,
+    "untransformed_mean": 5.024,
+    "untransformed_relative_bias": 0.178,
+    "share_reliable": 1.0
+   },
+   "gamma_over_sigma_0.06/rho_0.5": {
+    "true_half_life_months": 1.0,
+    "estimated_mean": 5.732,
+    "relative_bias": 4.732,
+    "untransformed_mean": 5.685,
+    "untransformed_relative_bias": 4.685,
+    "share_reliable": 0.0
+   },
+   "gamma_over_sigma_0.06/rho_0.7": {
+    "true_half_life_months": 1.943,
+    "estimated_mean": 7.413,
+    "relative_bias": 2.814,
+    "untransformed_mean": 7.378,
+    "untransformed_relative_bias": 2.797,
+    "share_reliable": 0.0
+   },
+   "gamma_over_sigma_0.06/rho_0.85": {
+    "true_half_life_months": 4.265,
+    "estimated_mean": 10.228,
+    "relative_bias": 1.398,
+    "untransformed_mean": 10.219,
+    "untransformed_relative_bias": 1.396,
+    "share_reliable": 0.16666666666666666
    }
   },
   "lagged_ic_of_step_panel": {
    "ic_lag1": 0.7793,
    "ic_lag12": 0.7585
   },
-  "seconds": 71.1
+  "seconds": 115.2
  },
  "event_study": {
   "label": "SIMULATED panels of 60 firms, one event each",
@@ -304,7 +337,7 @@
     1.0
    ]
   },
-  "seconds": 16.2
+  "seconds": 17.0
  },
  "nowcast": {
   "label": "SIMULATED quarterly series, 80 quarters; test of the indicator against the company's own-history model",
@@ -326,7 +359,7 @@
    ],
    "runs": 40
   },
-  "seconds": 1.6
+  "seconds": 1.8
  },
  "customer_momentum": {
   "label": "SIMULATED supply chain, 60 suppliers, 20 customers, 300 weeks",
@@ -340,7 +373,7 @@
    "t_min": -1.4,
    "t_max": 1.85
   },
-  "seconds": 6.1
+  "seconds": 4.7
  },
  "valuation": {
   "label": "analytical checks",
@@ -374,7 +407,7 @@
    "ece_after_isotonic_recalibration": 0.0237,
    "brier_after": 0.0662
   },
-  "seconds": 0.0
+  "seconds": 0.1
  },
- "total_seconds": 101.1
+ "total_seconds": 142.6
 }

@@ -59,12 +59,15 @@ class StatementBook:
             raise BookError(f"{bad['ticker']} {bad['metric_code']} period ending {bad['period_end'].date()} is dated available on {bad['available_at'].date()}, before the period ended: look-ahead in the source dates")
         self.frame = f[COLUMNS].reset_index(drop=True)
         self.truth: set = set()
+        self.source: str = "unknown"                                                  # where the figures came from: simulated, user_file, platform_historical (bundled real filings) or platform (the database)
 
     # ------------------------------------------------------------------------------------------------------------------------------ constructors
     @classmethod
     def from_store(cls, store, settings=None) -> "StatementBook":
         from .. import pitstore
-        return cls(pitstore.frame(store, settings))
+        b = cls(pitstore.frame(store, settings))
+        b.source = "platform"
+        return b
 
     @classmethod
     def from_records(cls, records: list[dict], default_lag_days: int | None = None) -> "StatementBook":
@@ -103,7 +106,9 @@ class StatementBook:
             raise BookError("no records")
         f = pd.DataFrame(rows)
         f["security_id"] = f["ticker"].astype("category").cat.codes + 1
-        return cls(f)
+        b = cls(f)
+        b.source = "user_file"
+        return b
 
     @classmethod
     def from_sec_fixtures(cls, names=("AAPL", "WMT", "JPM")) -> "StatementBook":
@@ -120,7 +125,9 @@ class StatementBook:
                     periods, _ = parse_companyfacts(json.load(h))
                 sid = store.upsert_security(CompanyProfile("sec_edgar", t, t, name=t, exchange="US", country="US", currency="USD"))
                 store.store_financials(sid, "sec_edgar", periods)
-            return cls.from_store(store)
+            b = cls.from_store(store)
+            b.source = "platform_historical"
+            return b
 
     # ------------------------------------------------------------------------------------------------------------------------------ queries
     @property
@@ -179,6 +186,7 @@ class StatementBook:
     def with_rows(self, rows: pd.DataFrame) -> "StatementBook":
         b = StatementBook(pd.concat([self.frame, rows], ignore_index=True))
         b.truth = set(self.truth)
+        b.source = self.source
         return b
 
 
@@ -257,4 +265,5 @@ def simulate_world(n_firms: int = 40, n_years: int = 10, seed: int = 0, manipula
     f["security_id"] = f["ticker"].astype("category").cat.codes + 1
     book = StatementBook(f)
     book.truth = truth
+    book.source = "simulated"
     return book

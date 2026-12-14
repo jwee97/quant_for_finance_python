@@ -139,11 +139,15 @@ def customer_momentum(graph: KnowledgeGraph, returns: pd.DataFrame, lookback: in
     out = pd.DataFrame(np.nan, index=returns.index, columns=returns.columns)
     last_key, rows, Wm = None, None, None
     cols = list(cum.columns)
+    kf = graph.edges["known_from"].to_numpy("datetime64[ns]")
+    vt = pd.to_datetime(graph.edges["valid_to"]).to_numpy("datetime64[ns]")
     for pos, d in enumerate(returns.index):
-        known = graph.edges[graph.edges["known_from"] <= d]
-        if known.empty:
+        dn = np.datetime64(pd.Timestamp(d))
+        known = kf <= dn
+        if not known.any():
             continue
-        key = (len(known), known["known_from"].max())
+        ended = known & ~np.isnat(vt) & (vt < dn)
+        key = (int(known.sum()), int(ended.sum()))                                   # both sets only grow with the date: the pair of counts changes exactly when the as-of graph changes (new disclosures, links that ended)
         if key != last_key:
             A = graph.adjacency(d)
             rows = [s for s in A.index if s in out.columns]

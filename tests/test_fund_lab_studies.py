@@ -42,5 +42,9 @@ def test_the_docs_quote_the_committed_numbers():
     assert f"of {ident['n']} checks, {ident['pass']} pass" in doc and f"{ident['not_testable']} are not testable" in doc and f"{ident['fail']} fail" in doc
     assert f"{c['confidence']['held_out']['ece_heuristic']:.3f}" in doc and f"{c['confidence']['held_out']['ece_after_isotonic_recalibration']:.3f}" in doc
     assert c["factors"]["null_world_family_wise_false_positive"]["rejections"] == 2 and "2/40" in doc
-    for rho, d in c["factors"]["event_time_decay"].items():
-        assert f"{d['estimated_mean']:.2f}" in doc and f"{d['relative_bias'] * 100:.0f}%" in doc
+    for key in ("gamma_over_sigma_1/rho_0.5", "gamma_over_sigma_1/rho_0.7", "gamma_over_sigma_1/rho_0.85"):
+        d = c["factors"]["event_time_decay"][key]
+        assert f"{d['estimated_mean']:.2f}" in doc and f"{d['untransformed_mean']:.2f}" in doc and f"{d['untransformed_relative_bias'] * 100:.0f}%" in doc, key
+    for key, share in (("gamma_over_sigma_0.2/rho_0.5", 0.17), ("gamma_over_sigma_0.2/rho_0.7", 0.33), ("gamma_over_sigma_0.2/rho_0.85", 1.0)):
+        d = c["factors"]["event_time_decay"][key]
+        assert f"+{d['relative_bias'] * 100:.0f}%" in doc and abs(d["share_reliable"] - share) < 0.01, key

@@ -70,8 +70,9 @@ def factor_events(book: StatementBook, names: list[str], tickers=None, until=Non
         days = [d for d in days if d <= np.datetime64(ts(until))]
     rows = []
     want = [n for n in names if n != "quality_composite"] + (["gross_profitability", "roe", "cash_accruals", "low_leverage"] if "quality_composite" in names else [])
+    arrivals = fy.groupby("available_at")["ticker"].unique()
     for d in days:
-        p = book.pairs(pd.Timestamp(d), "FY", tickers)
+        p = book.pairs(pd.Timestamp(d), "FY", list(arrivals[d]))                    # only the companies whose statements arrive that day: the rest cannot produce a new event
         if p.empty:
             continue
         p = p[p["available_at"] == pd.Timestamp(d)]
@@ -87,7 +88,9 @@ def factor_events(book: StatementBook, names: list[str], tickers=None, until=Non
             v = pd.Series(v, index=p.index).replace([np.inf, -np.inf], np.nan)
             rows.append(pd.DataFrame({"ticker": p["ticker"], "period_end": p["period_end"], "available_at": p["available_at"], "factor": n, "value": v}))
     if not rows:
-        return pd.DataFrame(columns=["ticker", "period_end", "available_at", "factor", "value"])
+        out = pd.DataFrame(columns=["ticker", "period_end", "available_at", "factor", "value"])
+        out.attrs["source"] = book.source
+        return out
     ev = pd.concat(rows, ignore_index=True).dropna(subset=["value"])
     if "quality_composite" in names:
         wide = ev[ev["factor"].isin(["gross_profitability", "roe", "cash_accruals", "low_leverage"])].pivot_table(index=["ticker", "period_end", "available_at"], columns="factor", values="value").reset_index()
@@ -97,7 +100,9 @@ def factor_events(book: StatementBook, names: list[str], tickers=None, until=Non
         wide["value"] = wide.groupby("available_at")[["gross_profitability", "roe", "cash_accruals", "low_leverage"]].transform(_z).mean(axis=1)
         comp = wide[["ticker", "period_end", "available_at", "value"]].assign(factor="quality_composite")
         ev = pd.concat([ev[ev["factor"].isin(names)], comp], ignore_index=True)
-    return ev[ev["factor"].isin(names)].reset_index(drop=True)
+    ev = ev[ev["factor"].isin(names)].reset_index(drop=True)
+    ev.attrs["source"] = book.source
+    return ev
 
 
 def factor_panel(events: pd.DataFrame, name: str, dates, max_age_days: int = 640) -> pd.DataFrame:
@@ -110,6 +115,7 @@ def factor_panel(events: pd.DataFrame, name: str, dates, max_age_days: int = 640
     ev = pd.DataFrame({"security_id": e["ticker"].map(pos), "available_date": pd.to_datetime(e["available_at"]), "period_end": e["period_end"], "value": e["value"]})
     out = step_panel(ev, pd.DatetimeIndex(dates), list(range(len(tick))), max_age_days=max_age_days)
     out.columns = tick
+    out.attrs["source"] = events.attrs.get("source", "unknown")
     return out
 
 
@@ -133,6 +139,28 @@ def planted_returns(signal: pd.DataFrame, gamma: float, sigma: float, persistenc
     return {"returns": ret, "forward": ret.shift(-1)}
 
 
+def correlation_summary(panels: dict[str, pd.DataFrame], min_assets: int = 8, step: int = 3) -> dict:
+    """Mean absolute pairwise cross-sectional correlation of the factors (every ``step``-th date), and the most correlated pair: how much of the family is one signal seen several times."""
+    names = list(panels)
+    acc = np.zeros((len(names), len(names)))
+    cnt = 0
+    for t in panels[names[0]].index[::step]:
+        m = pd.concat([panels[n].loc[t] for n in names], axis=1).dropna()
+        if len(m) >= min_assets and len(names) > 1:
+            acc += np.abs(m.corr().to_numpy())
+            cnt += 1
+    if not cnt:
+        return {"mean_abs": float("nan"), "max_abs": float("nan"), "pair": None}
+    c = acc / cnt
+    iu = np.triu_indices(len(names), 1)
+    k = int(np.argmax(c[iu]))
+    return {"mean_abs": float(c[iu].mean()), "max_abs": float(c[iu][k]), "pair": [names[iu[0][k]], names[iu[1][k]]]}
+
+
+def mean_abs_correlation(panels: dict[str, pd.DataFrame], min_assets: int = 8, step: int = 3) -> float:
+    return correlation_summary(panels, min_assets, step)["mean_abs"]
+
+
 def evaluate_family(panels: dict[str, pd.DataFrame], forward: pd.DataFrame, returns=None, horizon: int = 1, alpha: float = 0.05, controls=None, min_assets: int = 8) -> dict:
     """Rank IC with HAC standard errors for every factor and Holm / Benjamini-Hochberg adjusted p-values over the whole family (see :func:`src.alphalab.factors.compare_factors`)."""
     from ...alphalab import factors as af
@@ -143,6 +171,13 @@ def evaluate_family(panels: dict[str, pd.DataFrame], forward: pd.DataFrame, retu
     except af.FactorError as e:
         raise FactorError(str(e)) from None
     out["warning"] = "A factor evaluated with others is judged by its adjusted p-value; the raw column is shown only to display what multiplicity costs."
+    cs = correlation_summary(panels, min_assets)
+    mac = cs["mean_abs"]
+    out["mean_abs_correlation"], out["max_pair_correlation"], out["most_correlated_pair"] = mac, cs["max_abs"], cs["pair"]
+    out["collinear"] = bool(np.isfinite(mac) and (mac > 0.3 or cs["max_abs"] > 0.7))
+    if out["collinear"]:
+        out["warning"] += (f" The factors are collinear (mean absolute cross-sectional correlation {mac:.2f}; the most correlated pair, {cs['pair'][0]} and {cs['pair'][1]}, {cs['max_abs']:.2f}): when one of them carries a real effect the others inherit it and look significant too. "
+                           "Holm and Benjamini-Hochberg control the number of tests, not this: orthogonalise before reading any single factor as an independent finding.")
     return out
 
 
@@ -238,10 +273,46 @@ def announcement_decay(events: pd.DataFrame, name: str, returns: pd.DataFrame, h
         se = float(np.std(ics, ddof=1) / np.sqrt(n)) if n > 2 else float("nan")
         rows[int(k)] = {"ic": mean, "se": se, "t": mean / se if se and se > 0 else float("nan"), "n": n}
     curve = pd.DataFrame(rows).T.rename_axis("lag")
-    fit = aic.fit_decay(curve)
-    fit = {k: (v if not isinstance(v, pd.Series) else {str(i): float(x) for i, x in v.items()}) for k, v in fit.items()}
-    return {"factor": name, "curve": {str(int(k)): {c: float(v) for c, v in r.items()} for k, r in curve.iterrows()}, "fit": fit,
-            "note": "measured bias on planted decays: the half-life came out 27% to 54% too long (cause not isolated; saturation of the rank IC at high signal-to-noise is a candidate); read it as an order of magnitude"}
+    fit = fit_exponential_signal_to_noise(curve)
+    raw = aic.fit_decay(curve)
+    raw = {k: (v if not isinstance(v, pd.Series) else {str(i): float(x) for i, x in v.items()}) for k, v in raw.items()}
+    return {"factor": name, "curve": {str(int(k)): {c: float(v) for c, v in r.items()} for k, r in curve.iterrows()}, "fit": fit, "fit_on_raw_ic": raw,
+            "note": "The half-life is fitted to the signal-to-noise curve IC/sqrt(1-IC^2) (after mapping the rank IC to a correlation, r = 2 sin(pi rho_s / 6), exact for a bivariate normal), not to the IC itself: "
+                    "with normal signal and noise the population IC saturates at high signal-to-noise and an exponential fitted to it is too long (28-38% in the verification at gamma/sigma = 1); the "
+                    "transformed curve is exactly exponential. The assumption (normal signal and noise) is the price of that."}
+
+
+def fit_exponential_signal_to_noise(curve: pd.DataFrame) -> dict:
+    """Fit ``z_k = z_1 exp(-(k - k_1)/tau)`` to ``z = r / sqrt(1 - r^2)`` where ``r = 2 sin(pi * rank_IC / 6)``: for a bivariate normal ``(signal, return)`` with return = effect_k * signal + noise, ``r_k`` is
+    ``g_k / sqrt(g_k^2 + s^2)`` so ``z_k = g_k / s``, and an effect that decays geometrically makes ``z_k`` exactly exponential. Weighted by the delta-method standard errors. ``significant`` needs the first-lag t above 2."""
+    from scipy.optimize import curve_fit
+    c = curve.dropna(subset=["ic"])
+    out = {"ic1": float("nan"), "z1": float("nan"), "tau": float("nan"), "half_life": float("nan"), "r2": float("nan"), "significant": False, "transformed": True}
+    if len(c) < 3:
+        return out
+    k = c.index.to_numpy(float)
+    rs = c["ic"].to_numpy(float)
+    r = 2.0 * np.sin(np.pi * np.clip(rs, -0.999, 0.999) / 6.0)
+    z = r / np.sqrt(1.0 - r ** 2)
+    dz = (1.0 / (1.0 - r ** 2) ** 1.5) * (2.0 * np.pi / 6.0) * np.cos(np.pi * rs / 6.0)
+    se = c["se"].to_numpy(float) * np.abs(dz)
+    se = np.where(np.isfinite(se) & (se > 0), se, np.nanmedian(se[np.isfinite(se) & (se > 0)]) if np.isfinite(se).any() else 1.0)
+    out["ic1"] = float(rs[0])
+    t0 = c["t"].iloc[0]
+    out["significant"] = bool(np.isfinite(t0) and abs(t0) > 2)
+    out["lags_significant"] = int((c["t"].abs() > 2).sum())
+    out["reliable"] = bool(out["significant"] and out["lags_significant"] >= 4)                  # a decay rate needs the later lags to be distinguishable from noise too
+    if not out["significant"]:
+        return out
+    k0 = k - k[0]
+    try:
+        (z1, tau), _ = curve_fit(lambda x, a, b: a * np.exp(-x / b), k0, z, p0=(z[0], max(k0[-1] / 2.0, 1.0)), sigma=se, bounds=([-50.0, 1e-3], [50.0, 1e6]), maxfev=4000)
+    except (RuntimeError, ValueError):
+        return out
+    fit = z1 * np.exp(-k0 / tau)
+    ss_res, ss_tot = float(((z - fit) ** 2).sum()), float(((z - z.mean()) ** 2).sum())
+    out.update(z1=float(z1), tau=float(tau), half_life=float(tau * np.log(2.0)) if tau < 1e5 else float("inf"), r2=1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan"), periods_to_90pct=float(-tau * np.log(0.1)))
+    return out
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ hand-off
@@ -276,7 +347,18 @@ def portfolio_alpha(panel: pd.DataFrame, returns: pd.DataFrame, horizon: int = 1
     return {"alpha": f.alpha, "ic_hat": f.ic_hat, "omega": f.omega}
 
 
-def commit_to_ledger(ml_registry, name: str, version: str, decision_ts, signal_row: pd.Series, horizon: int = 1, model_created=None, now: float | None = None) -> dict:
-    """Commit one date's factor values to the platform's immutable prospective ledger (the Alpha Lab lifecycle): a commitment made before its outcome is PROSPECTIVE, later ones are replays and never count."""
+COMMITTABLE_SOURCES = ("platform", "platform_historical")
+
+
+def commit_to_ledger(ml_registry, name: str, version: str, decision_ts, signal_row: pd.Series, horizon: int = 1, model_created=None, now: float | None = None, source: str | None = None) -> dict:
+    """Commit one date's factor values to the platform's immutable prospective ledger (the Alpha Lab lifecycle): a commitment made before its outcome is PROSPECTIVE, later ones are replays and never count.
+    REFUSED for any signal whose data source is not the platform's own statements (``source`` or the ``attrs['source']`` that ``factor_events`` / ``factor_panel`` carry): a simulated or typed signal is never prospective evidence."""
     from ...alphalab import lifecycle as lc
+    carried = signal_row.attrs.get("source")
+    src = carried if carried is not None else (source if source is not None else "unknown")
+    if carried is not None and source is not None and carried != source:
+        raise FactorError(f"the signal carries the data source {carried!r} but source={source!r} was declared: a declaration cannot relabel a signal")
+    if src not in COMMITTABLE_SOURCES:
+        raise FactorError(f"the signal's data source is {src!r}: only a signal built from the platform's own statements (sources {list(COMMITTABLE_SOURCES)}) may enter the prospective ledger; "
+                          "simulated or typed data never counts as prospective evidence (say where the signal came from with source=, or build it from a platform book)")
     return lc.commit_signal(ml_registry, name, version, decision_ts, signal_row, horizon, model_created=model_created, now=now)
