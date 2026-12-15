@@ -32,7 +32,7 @@
       "[data-role=obs-card] .obs-row { display: block; width: 100%; text-align: left; background: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; color: var(--ink); font: inherit; }",
       "[data-role=obs-card] .obs-row[aria-current=true] { border-color: var(--accent); background: var(--ghost); }",
       "[data-role=obs-card] .obs-ref { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }",
-      "[data-role=obs-card] .obs-badge { display: inline-block; font-size: 11px; border: 1px solid var(--axis); border-radius: 999px; padding: 0 7px; margin: 0 4px 2px 0; color: var(--ink-2); white-space: nowrap; }",
+      "[data-role=obs-card] .obs-badge { display: inline-block; font-size: 11px; border: 1px solid var(--axis); border-radius: 999px; padding: 0 7px; margin: 0 4px 2px 0; color: var(--ink-2); white-space: normal; max-width: 100%; overflow-wrap: anywhere; box-sizing: border-box; }",
       "[data-role=obs-card] .obs-badge.warn { color: var(--warn); border-color: var(--warn); } [data-role=obs-card] .obs-badge.good { color: var(--good-text); border-color: var(--good-text); }",
       "[data-role=obs-card] .obs-field { border-top: 1px solid var(--border); padding: 6px 0; } [data-role=obs-card] .obs-field h5 { margin: 0 0 2px; font-size: 12px; color: var(--ink-2); font-weight: 600; }",
       "[data-role=obs-card] .obs-field p, [data-role=obs-card] .obs-field li { margin: 0; overflow-wrap: anywhere; font-size: 13px; } [data-role=obs-card] .obs-field ul { margin: 0; padding-left: 18px; }",

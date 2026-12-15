@@ -240,10 +240,6 @@ def test_round2_an_undated_record_says_not_recorded_with_the_reason_and_a_dated_
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (UI, new in round 2; present before the fixes but missed in round 1, which opened a record without partial fields): the 'partial: ...' badge of a record "
-                   "is white-space: nowrap, so on a 390 px phone the page scrolls horizontally as soon as a record with a partial field is open: DL2 scrollWidth 451, X8/R6 492, RC6 773 (the badge "
-                   "text 'partial: a clause of the registry's one-line statement that contains a formula (verbatim from that one cell); no derivation is recorded here' is 150 characters). "
-                   "28 records have a partial formulation/assumption and 17 a partial implementation field.")
 def test_round2_a_record_with_a_partial_field_does_not_overflow_a_phone(browser, live):  # noqa: F811
     pg = _open(browser, live, 390)
     worst = []
