@@ -95,6 +95,7 @@ def read_facts(data: bytes) -> dict:
     contexts: dict[str, dict] = {}
     units: dict[str, str] = {}
     facts: list[dict] = []
+    dropped_parenthesised: list[str] = []
     cover: dict[str, str] = {}
     inline = False
     for el in root.iter():
@@ -126,7 +127,10 @@ def read_facts(data: bytes) -> dict:
                 continue
             if el.get("{http://www.w3.org/2001/XMLSchema-instance}nil") == "true":
                 continue
-            value = _number("".join(el.itertext()), int(el.get("scale") or 0), el.get("sign"), el.get("format"))
+            shown = "".join(el.itertext())
+            value = _number(shown, int(el.get("scale") or 0), el.get("sign"), el.get("format"))
+            if value is None and re.fullmatch(r"\s*\(\s*[\d.,\u00a0\u202f ]+\)\s*", shown):
+                dropped_parenthesised.append(f"{tax}:{local}")                                             # a filer error under the iXBRL rules: reported, never read as a negative number
             if value is not None and len(facts) < MAX_FACTS:
                 facts.append({"field": f"{tax}:{local}", "value": value, "context": el.get("contextRef"), "unit": el.get("unitRef"), "decimals": el.get("decimals")})
     if not inline:                                                                                     # a plain XBRL instance: the facts are the elements that carry a contextRef
@@ -152,7 +156,7 @@ def read_facts(data: bytes) -> dict:
                 facts.append({"field": f"{tax}:{name}", "value": value, "context": el.get("contextRef"), "unit": el.get("unitRef"), "decimals": el.get("decimals")})
     if not facts:
         raise FundamentalsError("no tagged numbers were found: this is not an XBRL instance or an inline-XBRL filing (or it has no financial facts)")
-    return {"contexts": contexts, "units": units, "facts": facts, "cover": cover, "inline": inline}
+    return {"contexts": contexts, "units": units, "facts": facts, "cover": cover, "inline": inline, "dropped_parenthesised": dropped_parenthesised}
 
 
 def extract(data: bytes, name: str = "", accession: str | None = None, comparatives: bool = False) -> dict:
@@ -179,6 +183,9 @@ def extract(data: bytes, name: str = "", accession: str | None = None, comparati
         doc_type = doc_type or ("10-K" if jp_type == "FY" else "")
     standard = cover.get("AccountingStandardsDEI")
     notes: list[str] = []
+    dropped_parenthesised = raw.get("dropped_parenthesised", [])
+    if dropped_parenthesised:
+        notes.append(f"{len(dropped_parenthesised)} inline fact(s) were not read because the number inside the tag is in parentheses (e.g. {dropped_parenthesised[0]}): in inline XBRL the sign of a fact is carried only by its sign attribute, so such a tag is a filer error; check them against the printed statements")
     per_period: dict[tuple, dict] = {}                                                               # (end, kind) -> {field: (value, unit, context)}
     jp_facts = [f for f in facts if f["field"].startswith(("jppfs_cor:", "jpigp_cor:"))]
     parent_only = bool(jp_facts) and not any(contexts.get(f["context"], {}).get("dimensional") is False for f in jp_facts)                # only the parent's own statements are filed

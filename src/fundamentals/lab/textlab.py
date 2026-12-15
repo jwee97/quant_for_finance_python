@@ -3,7 +3,7 @@
 Change detection between two versions of a report (this year's and last year's):
 
 * ``cosine`` of term-frequency vectors, ``jaccard`` of word sets and ``change_share`` = (words deleted + words added) / (words in the old + words in the new), from a word-level diff
-  (:class:`difflib.SequenceMatcher`, no auto-junk). This is the SPIRIT of the measure of Cohen, Malloy and Nguyen (2020, "Lazy Prices", Journal of Finance 75(3):1371-1415; bibliographic details
+  (the longest common subsequence of the words, computed exactly by a bit-parallel algorithm whose cost does not depend on repetition). This is the SPIRIT of the measure of Cohen, Malloy and Nguyen (2020, "Lazy Prices", Journal of Finance 75(3):1371-1415; bibliographic details
   verified by search; the abstract describes counting words added or deleted against the total) but NOT their tool or their similarity set: no replication of their numbers is claimed.
 * sentence-level additions and removals, and the same measures section by section (``Item 1A`` ... headings recognised by pattern).
 A change between two reports is a statement about wording, not about the business; boilerplate, reordering and a changed layout move it. A trading signal needs an out-of-sample test with the
@@ -72,28 +72,33 @@ def jaccard(a: list[str], b: list[str]) -> float:
     return len(sa & sb) / len(sa | sb) if sa | sb else float("nan")
 
 
-MAX_EXACT_BLOCK = 1500                                                    # words per side of one replaced block diffed exactly; difflib's word diff is quadratic, so larger blocks are bounded by counts
+def lcs_length(a: list, b: list) -> int:
+    """Length of the longest common subsequence of two token lists, EXACT, by the bit-parallel algorithm of Crochemore et al. / Hyyro: one bit per position of the shorter list, one pass over the longer, a
+    handful of big-integer operations per token. The work is about len(a) * len(b) / 64 machine words and does not depend on how repetitive the text is (difflib's block search is quadratic or worse on
+    repeated tokens: 14400 repeated words per side took 40 s), so the cost of a 15000-word pair is a fraction of a second whatever the words are."""
+    if len(a) < len(b):
+        a, b = b, a
+    m = len(b)
+    if m == 0:
+        return 0
+    masks: dict = {}
+    for j, x in enumerate(b):
+        masks[x] = masks.get(x, 0) | (1 << j)
+    full = (1 << m) - 1
+    v = full
+    for x in a:
+        mk = masks.get(x)
+        if mk is None:
+            continue
+        u = v & mk
+        v = ((v + u) | (v - u)) & full
+    return m - bin(v).count("1")
 
 
 def _word_diff(a: list[str], b: list[str]) -> tuple[int, int, bool]:
-    """(words deleted, words added, approximate). Exact (difflib, no auto-junk) while both sides are at most MAX_EXACT_BLOCK words; beyond that the two sides are cut into pieces at the same fractions of
-    their length and each pair is diffed exactly (linear time; an insertion that shifts the alignment across a cut is counted as change, so the result can OVERSTATE the change), flagged approximate."""
-    if len(a) <= MAX_EXACT_BLOCK and len(b) <= MAX_EXACT_BLOCK:
-        deleted = added = 0
-        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
-            if tag in ("delete", "replace"):
-                deleted += i2 - i1
-            if tag in ("insert", "replace"):
-                added += j2 - j1
-        return deleted, added, False
-    k = max(2, math.ceil(max(len(a), len(b)) / (MAX_EXACT_BLOCK * 0.66)))                  # both sides cut into k pieces at the same fractions of their length, each pair diffed exactly
-    deleted = added = 0
-    for c in range(k):
-        pa, pb = a[len(a) * c // k: len(a) * (c + 1) // k], b[len(b) * c // k: len(b) * (c + 1) // k]
-        d, ad, _ = _word_diff(pa, pb)
-        deleted += d
-        added += ad
-    return deleted, added, True
+    """(words deleted, words added, approximate): exact, from the longest common subsequence (so deleted + added is the minimum number of word edits); ``approximate`` is always False."""
+    c = lcs_length(a, b)
+    return len(a) - c, len(b) - c, False
 
 
 def change_share(a: list[str], b: list[str]) -> dict:
@@ -103,24 +108,8 @@ def change_share(a: list[str], b: list[str]) -> dict:
 
 
 def change_share_text(old: str, new: str) -> dict:
-    """The same measure for two texts in near-linear time: sentences are aligned first (a diff of a few hundred sentence keys), and only the sentences that changed are diffed word by word, so the cost grows
-    with the amount of CHANGE, not with the square of the text. For small texts it equals :func:`change_share` of the word lists whenever the changed sentences are aligned the same way (a sentence-level
-    alignment can keep a pair of unchanged sentences that the pure word diff would match differently, but never produces a smaller change than the longest common subsequence allows)."""
-    so, sn = [words(x) for x in sentences(old)], [words(x) for x in sentences(new)]
-    so, sn = [s for s in so if s], [s for s in sn if s]
-    ka, kb = [" ".join(s) for s in so], [" ".join(s) for s in sn]
-    deleted = added = 0
-    approx = False
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ka, kb, autojunk=False).get_opcodes():
-        if tag == "equal":
-            continue
-        d, ad, ap = _word_diff([w for s in so[i1:i2] for w in s], [w for s in sn[j1:j2] for w in s])
-        deleted += d
-        added += ad
-        approx = approx or ap
-    n_old, n_new = sum(len(s) for s in so), sum(len(s) for s in sn)
-    tot = n_old + n_new
-    return {"deleted": deleted, "added": added, "change_share": (deleted + added) / tot if tot else float("nan"), "words_old": n_old, "words_new": n_new, "approximate": approx}
+    """The same measure for two texts (exact; see :func:`lcs_length`)."""
+    return change_share(words(old), words(new))
 
 
 def sentences(text: str) -> list[str]:

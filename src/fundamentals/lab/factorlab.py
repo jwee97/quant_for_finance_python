@@ -28,7 +28,7 @@ import pandas as pd
 
 from ..pit import step_panel
 from ..quality import IDENTITY_TOLERANCE  # noqa: F401  (documented dependency: the same balance-sheet tolerance family)
-from .book import StatementBook, ts
+from .book import StatementBook, ts, verify_provenance
 from .surprise import piotroski
 
 FACTORS = {
@@ -89,7 +89,7 @@ def factor_events(book: StatementBook, names: list[str], tickers=None, until=Non
             rows.append(pd.DataFrame({"ticker": p["ticker"], "period_end": p["period_end"], "available_at": p["available_at"], "factor": n, "value": v}))
     if not rows:
         out = pd.DataFrame(columns=["ticker", "period_end", "available_at", "factor", "value"])
-        out.attrs["source"] = book.source
+        out.attrs["source"], out.attrs["provenance"] = book.source, book.provenance()
         return out
     ev = pd.concat(rows, ignore_index=True).dropna(subset=["value"])
     if "quality_composite" in names:
@@ -101,7 +101,7 @@ def factor_events(book: StatementBook, names: list[str], tickers=None, until=Non
         comp = wide[["ticker", "period_end", "available_at", "value"]].assign(factor="quality_composite")
         ev = pd.concat([ev[ev["factor"].isin(names)], comp], ignore_index=True)
     ev = ev[ev["factor"].isin(names)].reset_index(drop=True)
-    ev.attrs["source"] = book.source
+    ev.attrs["source"], ev.attrs["provenance"] = book.source, book.provenance()
     return ev
 
 
@@ -115,7 +115,7 @@ def factor_panel(events: pd.DataFrame, name: str, dates, max_age_days: int = 640
     ev = pd.DataFrame({"security_id": e["ticker"].map(pos), "available_date": pd.to_datetime(e["available_at"]), "period_end": e["period_end"], "value": e["value"]})
     out = step_panel(ev, pd.DatetimeIndex(dates), list(range(len(tick))), max_age_days=max_age_days)
     out.columns = tick
-    out.attrs["source"] = events.attrs.get("source", "unknown")
+    out.attrs["source"], out.attrs["provenance"] = events.attrs.get("source", "unknown"), events.attrs.get("provenance")
     return out
 
 
@@ -282,6 +282,9 @@ def announcement_decay(events: pd.DataFrame, name: str, returns: pd.DataFrame, h
                     "transformed curve is exactly exponential. The assumption (normal signal and noise) is the price of that."}
 
 
+MAX_TAU_REL_SE = 0.25   # largest relative standard error of the fitted decay time (from the weighted fit's covariance) for which the half-life is called reliable; chosen on a grid of 24 planted cases, then checked on other seeds (docs/fundamentals_lab.md)
+
+
 def fit_exponential_signal_to_noise(curve: pd.DataFrame) -> dict:
     """Fit ``z_k = z_1 exp(-(k - k_1)/tau)`` to ``z = r / sqrt(1 - r^2)`` where ``r = 2 sin(pi * rank_IC / 6)``: for a bivariate normal ``(signal, return)`` with return = effect_k * signal + noise, ``r_k`` is
     ``g_k / sqrt(g_k^2 + s^2)`` so ``z_k = g_k / s``, and an effect that decays geometrically makes ``z_k`` exactly exponential. Weighted by the delta-method standard errors. ``significant`` needs the first-lag t above 2."""
@@ -301,17 +304,27 @@ def fit_exponential_signal_to_noise(curve: pd.DataFrame) -> dict:
     t0 = c["t"].iloc[0]
     out["significant"] = bool(np.isfinite(t0) and abs(t0) > 2)
     out["lags_significant"] = int((c["t"].abs() > 2).sum())
-    out["reliable"] = bool(out["significant"] and out["lags_significant"] >= 4)                  # a decay rate needs the later lags to be distinguishable from noise too
+    out["reliable"] = bool(out["significant"] and out["lags_significant"] >= 4)                  # a decay rate needs the later lags to be distinguishable from noise too (and the half-life must lie within the lags measured: see below)
     if not out["significant"]:
         return out
     k0 = k - k[0]
     try:
-        (z1, tau), _ = curve_fit(lambda x, a, b: a * np.exp(-x / b), k0, z, p0=(z[0], max(k0[-1] / 2.0, 1.0)), sigma=se, bounds=([-50.0, 1e-3], [50.0, 1e6]), maxfev=4000)
+        (z1, tau), pcov = curve_fit(lambda x, a, b: a * np.exp(-x / b), k0, z, p0=(z[0], max(k0[-1] / 2.0, 1.0)), sigma=se, bounds=([-50.0, 1e-3], [50.0, 1e6]), maxfev=4000)
     except (RuntimeError, ValueError):
         return out
     fit = z1 * np.exp(-k0 / tau)
     ss_res, ss_tot = float(((z - fit) ** 2).sum()), float(((z - z.mean()) ** 2).sum())
     out.update(z1=float(z1), tau=float(tau), half_life=float(tau * np.log(2.0)) if tau < 1e5 else float("inf"), r2=1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan"), periods_to_90pct=float(-tau * np.log(0.1)))
+    try:
+        out["tau_rel_se"] = float(np.sqrt(pcov[1, 1]) / tau)
+    except (ValueError, FloatingPointError, TypeError):
+        out["tau_rel_se"] = float("nan")
+    out["largest_lag"] = float(k[-1])
+    out["extrapolating"] = bool(not np.isfinite(out["half_life"]) or out["half_life"] > k[-1])
+    if out["extrapolating"]:                                                                       # a half-life longer than the longest lag measured is not measured: it is a guess beyond the data
+        out["reliable"] = False
+    if not (out["tau_rel_se"] <= MAX_TAU_REL_SE):                                                  # a decay time known only to within a large fraction of itself is not a measurement either
+        out["reliable"] = False
     return out
 
 
@@ -352,13 +365,17 @@ COMMITTABLE_SOURCES = ("platform", "platform_historical")
 
 def commit_to_ledger(ml_registry, name: str, version: str, decision_ts, signal_row: pd.Series, horizon: int = 1, model_created=None, now: float | None = None, source: str | None = None) -> dict:
     """Commit one date's factor values to the platform's immutable prospective ledger (the Alpha Lab lifecycle): a commitment made before its outcome is PROSPECTIVE, later ones are replays and never count.
-    REFUSED for any signal whose data source is not the platform's own statements (``source`` or the ``attrs['source']`` that ``factor_events`` / ``factor_panel`` carry): a simulated or typed signal is never prospective evidence."""
+
+    REFUSED unless the signal carries a valid provenance token (``attrs['provenance']``, set by ``factor_events`` / ``factor_panel`` from the book that built it): a token signed in this process for a book
+    that the platform's own loaders sealed as ``platform`` or ``platform_historical`` and whose rows have not changed since. A simulated or typed book has no such token, a panel whose attributes were
+    stripped has none, and a ``source=`` argument can neither supply nor override one. The token is an integrity check against careless relabelling, not a defence against code that can read this process's memory."""
     from ...alphalab import lifecycle as lc
-    carried = signal_row.attrs.get("source")
-    src = carried if carried is not None else (source if source is not None else "unknown")
-    if carried is not None and source is not None and carried != source:
-        raise FactorError(f"the signal carries the data source {carried!r} but source={source!r} was declared: a declaration cannot relabel a signal")
-    if src not in COMMITTABLE_SOURCES:
-        raise FactorError(f"the signal's data source is {src!r}: only a signal built from the platform's own statements (sources {list(COMMITTABLE_SOURCES)}) may enter the prospective ledger; "
-                          "simulated or typed data never counts as prospective evidence (say where the signal came from with source=, or build it from a platform book)")
+    token = signal_row.attrs.get("provenance") if hasattr(signal_row, "attrs") else None
+    proven = verify_provenance(token)
+    if proven not in COMMITTABLE_SOURCES:
+        shown = proven or signal_row.attrs.get("source", "unknown")
+        raise FactorError(f"the signal's data source is {shown!r} and it carries {'no valid provenance token' if proven is None else 'a valid token'}: only a signal built from the platform's own statements (a book sealed as "
+                          f"{list(COMMITTABLE_SOURCES)}, unchanged since) may enter the prospective ledger; simulated or typed data never counts as prospective evidence, and a declared source cannot relabel a signal")
+    if source is not None and source != proven:
+        raise FactorError(f"source={source!r} does not match the signal's proven source {proven!r}: a declaration cannot relabel a signal")
     return lc.commit_signal(ml_registry, name, version, decision_ts, signal_row, horizon, model_created=model_created, now=now)

@@ -44,6 +44,7 @@ from .api import ApiError
 from .payload import clean
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 240.0
+TRIVIAL_SECONDS = 0.3                                                               # a request estimated at no more than this always runs inline: its typed payload is then validated by the run itself, never accepted as a job and failed later
 WORD_CAP = 15000                                                                    # words of one text: the word diff is bounded per block, but a text of any length is held in memory and tokenised
 CAPS = {"n_firms": 120, "n_years": 15, "records": 20000, "events": 2000, "text_words": 15000, "peers": 500, "segments": 50, "fx_rows": 5000, "estimates": 5000, "days": 3000, "links": 2000}
 SEC_TICKERS = ("AAPL", "WMT", "JPM")
@@ -226,7 +227,7 @@ class FundLabApi:
                 if seconds > JOB_SECONDS:
                     self._cache.pop(id(body), None)
                     raise ApiError(f"that request would take about {seconds:.0f} s (limit {JOB_SECONDS:.0f} s): use fewer companies, years, records, words or dates")
-                if seconds <= SYNC_SECONDS:
+                if seconds <= max(SYNC_SECONDS, TRIVIAL_SECONDS):
                     return run(body)
                 return self.app.submit_task(f"fundamentals lab: {name} (~{seconds:.0f} s)", lambda progress: run(body))
             except ApiError:
@@ -283,7 +284,7 @@ class FundLabApi:
                "signals": {"source": ("simulated", "sec_fixtures", "user", "store"), "db": ("real", "demo"), "basis": ("annual", "quarterly"), "metric": tuple(sorted(SU.SURPRISE_METRICS))},
                "factors": {"source": ("simulated", "sec_fixtures", "user", "store"), "db": ("real", "demo"), "method": ("sequential", "symmetric")},
                "valuation": {"source": ("simulated", "sec_fixtures", "user", "store"), "db": ("real", "demo"), "multiple": tuple(sorted(VA.MULTIPLES))},
-               "events": {"op": ("overall", "sections", "customers", "suppliers", "concentration", "neighbours", "propagate")}, "adjust": {}}
+               "events": {"op": ("overall", "sections", "customers", "suppliers", "concentration", "neighbours", "propagate", "customer_momentum")}, "adjust": {}}
 
     def _keys(self, name: str) -> set:
         return {"infra": self.INFRA_KEYS, "adjust": self.ADJUST_KEYS, "earnings": self.EARN_KEYS, "signals": self.SIG_KEYS, "factors": self.FACT_KEYS, "valuation": self.VAL_KEYS, "events": self.EVENT_KEYS}[name]
@@ -313,6 +314,59 @@ class FundLabApi:
                         raise ApiError(f"{k} must be text")
                     if len(body[k]) > 400_000 or TX.count_words(body[k]) > WORD_CAP:
                         raise ApiError(f"{k} has more than {WORD_CAP} words: cut the report by section (the cap is applied before any work)")
+            if body.get("edges") is not None:
+                self._check_edges(body)
+            if body.get("returns") is not None:
+                self._returns_frame(body)
+            if body.get("op") == "customer_momentum" and (not body.get("edges") or body.get("returns") is None):
+                raise ApiError("customer_momentum needs your relations (edges) and your returns")
+        kind = body.get("kind", self.DEFAULT_KIND[name])
+        if name == "factors":
+            names = list(FL.FACTORS) + ["quality_composite"]
+            fl = body.get("factors")
+            if fl is not None and (not isinstance(fl, list) or not 1 <= len(fl) <= 20 or not all(isinstance(x, str) and x in names for x in fl) or len(set(fl)) != len(fl)):
+                raise ApiError(f"factors must be a list of 1 to 20 distinct names from {names}")
+            hz = body.get("horizons")
+            if hz is not None and (not isinstance(hz, list) or not 3 <= len(hz) <= 11 or not all(isinstance(h, int) and not isinstance(h, bool) and 1 <= h <= 11 for h in hz)):
+                raise ApiError("horizons must be 3 to 11 whole numbers from 1 to 11 (12 months or more are contaminated by the next filing)")
+            od = body.get("order")
+            if od is not None:
+                use = fl if fl is not None else names
+                if not isinstance(od, list) or not all(isinstance(x, str) for x in od) or sorted(od) != sorted(use):
+                    raise ApiError("order must list each of the factors evaluated exactly once")
+        if name == "signals" and kind == "nowcast" and body.get("y") is not None:
+            y = _nums(body, "y", 20, 400, True)
+            ind = _nums(body, "indicator", len(y), len(y), True)
+        if name == "adjust" and body.get("kind") == "currency" and body.get("op", "convert") == "convert":
+            FX.FxTable(pd.DataFrame(_dicts(body, "rates", CAPS["fx_rows"])))                      # raises ValueError (a 400) on a malformed table
+            StatementBook.from_records(_dicts(body, "book_records", CAPS["records"]), None if body.get("default_lag_days") is None else _num(body, "default_lag_days", None, 0, 400, integer=True))
+
+    def _check_edges(self, body: dict) -> None:
+        GR.KnowledgeGraph().add(_dicts(body, "edges", CAPS["links"], 0))
+
+    def _returns_frame(self, body: dict) -> pd.DataFrame:
+        """Typed returns ``{"dates": [...], "series": {ticker: [...]}}`` as a frame; strictly typed, capped before allocation (at most 600 dates and 200 series)."""
+        r = body.get("returns")
+        if not isinstance(r, dict) or set(r) - {"dates", "series"} or not isinstance(r.get("dates"), list) or not isinstance(r.get("series"), dict):
+            raise ApiError("returns must be an object {dates: [...], series: {ticker: [numbers]}}")
+        dates, series = r["dates"], r["series"]
+        if not 20 <= len(dates) <= 600 or not 2 <= len(series) <= 200:
+            raise ApiError("returns need 20 to 600 dates and 2 to 200 series")
+        try:
+            idx = pd.DatetimeIndex([pd.Timestamp(d) for d in dates])
+        except Exception:
+            raise ApiError("returns.dates must be dates such as 2021-03-26") from None
+        if not idx.is_monotonic_increasing or idx.has_duplicates:
+            raise ApiError("returns.dates must be increasing and distinct")
+        cols = {}
+        for k, v in series.items():
+            if not isinstance(k, str) or not isinstance(v, list) or len(v) != len(dates):
+                raise ApiError(f"returns.series[{k!r}] must be a list with one number per date")
+            for x in v:
+                if x is not None and (isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)) or not -0.95 <= float(x) <= 10):
+                    raise ApiError(f"returns.series[{k!r}] must hold simple returns (numbers between -0.95 and 10) or null")
+            cols[k] = [np.nan if x is None else float(x) for x in v]
+        return pd.DataFrame(cols, index=idx)
 
     # measured cost: seconds = c0 + cR * rows/1000 + cD * filing_days + cX * X + cY * Y, least-squares fits to times measured on the development machine (tests/test_fund_lab_api.py re-checks them)
     COST: dict = {
@@ -332,12 +386,12 @@ class FundLabApi:
         ("signals", "momentum"): (0.05, 0.0179, 0.00012, 0.0, 0.0),
         ("valuation", "economic_profit"): (0.05, 0.01501, 0.00059, 0.0, 0.0),
         ("events", "event_study"): (0.15891, 0.0, 0.0, 0.0359, 0.0),
-        ("events", "text_change"): (0.05, 0.0, 0.0, 0.07451, 0.0),
-        ("events", "mdna"): (0.05, 0.0, 0.0, 0.07071, 0.0),
+        ("events", "text_change"): (0.05, 0.0, 0.0, 0.012, 0.0),
+        ("events", "mdna"): (0.05, 0.0, 0.0, 0.012, 0.0),
         ("events", "graph"): (0.41278, 0.0, 0.0, 0.07077, 0.0),
         ("signals", "nowcast"): (0.05, 0.0, 0.0, 0.09601, 0.0),
         ("signals", "revisions"): (0.10452, 0.0, 0.0, 0.00117, 0.0),
-        ("adjust", "currency"): (0.05, 0.66663, 0.0, 0.00359, 0.0),
+        ("adjust", "currency"): (0.05, 0.094, 0.0, 0.0255, 0.0),
         ("adjust", "segments"): (0.05, 0.09153, 0.0, 0.0, 0.0),
         ("factors", "*"): (0.4886, 0.00322, 0.035, 0.0476, 0.0182),
     }                                                                           # (c0, cR per 1000 rows, cD per filing day, cX, cY): see tests/test_fund_lab_api.py::test_every_route_estimate_is_within_a_factor_of_two
@@ -379,6 +433,8 @@ class FundLabApi:
                 X = sum(TX.count_words(body[k]) for k in ("old", "new", "text", "previous") if isinstance(body.get(k), str)) / 1000.0
             elif kind == "graph":
                 X = (_num(body, "n_suppliers", 40, 5, 150, integer=True) * _num(body, "n_customers", 15, 3, 60, integer=True) / 1000.0) if not body.get("edges") else len(body["edges"]) / 100.0
+                if isinstance(body.get("returns"), dict) and isinstance(body["returns"].get("dates"), list) and isinstance(body["returns"].get("series"), dict):
+                    X += len(body["returns"]["dates"]) * len(body["returns"]["series"]) / 20000.0
         elif name == "signals" and kind == "nowcast":
             X = (len(body["y"]) if isinstance(body.get("y"), list) else _num(body, "n_quarters", 80, 40, 400, integer=True)) / 100.0
         elif name == "signals" and kind == "revisions":
@@ -805,7 +861,7 @@ class FundLabApi:
             raise ApiError(str(e)) from None
 
     # ------------------------------------------------------------------------------------------------------------------------------ 15.2 events, text, graph
-    EVENT_KEYS = {"kind", "n_firms", "n_days", "event_effect", "seed", "est_start", "est_end", "win_start", "win_end", "event_variance_mult", "cutoff_hour", "old", "new", "op", "lexicon", "previous", "text", "edges", "day", "entity",
+    EVENT_KEYS = {"kind", "n_firms", "n_days", "event_effect", "seed", "est_start", "est_end", "win_start", "win_end", "event_variance_mult", "cutoff_hour", "old", "new", "op", "lexicon", "previous", "text", "edges", "returns", "day", "entity",
                   "depth", "shock", "hops", "supplier", "n_suppliers", "n_customers", "kappa", "lookback"}
 
     def _run_events(self, body: dict) -> dict:
@@ -850,7 +906,22 @@ class FundLabApi:
                                                    "t": t, "n_dates": int(len(ic)), "links": sc["links"][:50]}, "simulated", ["The platform holds no supply-chain data (the S7 supply-chain row is Blocked for the same reason)."])
             kg = GR.KnowledgeGraph().add(edges)
             day = _date(body, "day") or kg.edges["known_from"].max()
-            op = _choice(body, "op", ("customers", "suppliers", "concentration", "neighbours", "propagate"), "customers")
+            if body.get("op") == "customer_momentum":
+                rets = self._returns_frame(body)
+                sig = GR.customer_momentum(kg, rets, _num(body, "lookback", 1, 1, 12, integer=True))
+                sup = [c for c in sig.columns if sig[c].notna().any()]
+                if len(sup) < 5:
+                    raise ApiError(f"the signal exists for {len(sup)} supplier(s) in these returns; at least 5 are needed for a cross-sectional rank (a link needs its customer's and its supplier's returns, and must be known by the dates)")
+                from ..alphalab.ic import ic_series
+                ic = ic_series(sig[sup].dropna(how="all"), rets.shift(-1)[sup], min_assets=5).dropna()
+                if len(ic) < 5:
+                    raise ApiError("fewer than 5 dates have a cross-section of suppliers with a signal and a next-period return")
+                t = float(ic.mean() / ic.std() * math.sqrt(len(ic))) if ic.std() > 0 else float("nan")
+                last = sig[sup].dropna(how="all").iloc[-1].dropna().sort_values(ascending=False)
+                return self._env("fundlab_graph", {"view": "customer_momentum_typed", "description": f"TYPED: your {len(edges)} relations and your returns ({len(rets)} dates, {rets.shape[1]} series); the signal uses only the links known on each date",
+                                                   "n_suppliers_with_signal": len(sup), "n_dates": int(len(ic)), "mean_ic": float(ic.mean()), "ic_t": t, "last_signal": [{"supplier": k, "signal": float(v)} for k, v in last.head(30).items()]},
+                                 "user_file", ["TYPED data: neither the relations nor the returns come from the platform (it holds no supply-chain data). The IC is an association over the dates you typed, not evidence of an alpha."])
+            op = _choice(body, "op", ("customers", "suppliers", "concentration", "neighbours", "propagate", "customer_momentum"), "customers")
             ent = body.get("entity")
             if op != "propagate" and not isinstance(ent, str):
                 raise ApiError("entity must be a name")

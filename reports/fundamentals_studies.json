@@ -89,7 +89,7 @@
     "severity": "warning"
    }
   ],
-  "seconds": 0.2
+  "seconds": 0.1
  },
  "beneish": {
   "label": "SIMULATED world, 60 firms x 8 years, 10 planted manipulators from year 4",
@@ -119,7 +119,7 @@
    "median_m": -2.717,
    "note": "JPM is a bank and is refused by design only when its sector is recorded; here no sector is stored, so its inputs are simply missing"
   },
-  "seconds": 3.0
+  "seconds": 2.0
  },
  "factors": {
   "label": "SIMULATED: 80 firms x 12 years, annual factors on a point-in-time book, planted effect on gross_profitability (gamma 0.01, sigma 0.05)",
@@ -218,7 +218,7 @@
     "relative_bias": 0.097,
     "untransformed_mean": 1.111,
     "untransformed_relative_bias": 0.111,
-    "share_reliable": 0.16666666666666666
+    "share_reliable": 0.0
    },
    "gamma_over_sigma_0.2/rho_0.7": {
     "true_half_life_months": 1.943,
@@ -226,7 +226,7 @@
     "relative_bias": 0.139,
     "untransformed_mean": 2.243,
     "untransformed_relative_bias": 0.154,
-    "share_reliable": 0.3333333333333333
+    "share_reliable": 0.16666666666666666
    },
    "gamma_over_sigma_0.2/rho_0.85": {
     "true_half_life_months": 4.265,
@@ -234,7 +234,7 @@
     "relative_bias": 0.155,
     "untransformed_mean": 5.024,
     "untransformed_relative_bias": 0.178,
-    "share_reliable": 1.0
+    "share_reliable": 0.16666666666666666
    },
    "gamma_over_sigma_0.06/rho_0.5": {
     "true_half_life_months": 1.0,
@@ -258,14 +258,14 @@
     "relative_bias": 1.398,
     "untransformed_mean": 10.219,
     "untransformed_relative_bias": 1.396,
-    "share_reliable": 0.16666666666666666
+    "share_reliable": 0.0
    }
   },
   "lagged_ic_of_step_panel": {
    "ic_lag1": 0.7793,
    "ic_lag12": 0.7585
   },
-  "seconds": 115.2
+  "seconds": 127.9
  },
  "event_study": {
   "label": "SIMULATED panels of 60 firms, one event each",
@@ -337,7 +337,7 @@
     1.0
    ]
   },
-  "seconds": 17.0
+  "seconds": 26.1
  },
  "nowcast": {
   "label": "SIMULATED quarterly series, 80 quarters; test of the indicator against the company's own-history model",
@@ -359,7 +359,7 @@
    ],
    "runs": 40
   },
-  "seconds": 1.8
+  "seconds": 1.7
  },
  "customer_momentum": {
   "label": "SIMULATED supply chain, 60 suppliers, 20 customers, 300 weeks",
@@ -373,7 +373,7 @@
    "t_min": -1.4,
    "t_max": 1.85
   },
-  "seconds": 4.7
+  "seconds": 3.6
  },
  "valuation": {
   "label": "analytical checks",
@@ -390,10 +390,10 @@
   "consecutive_change_share": {
    "median": 0.129,
    "q10": 0.048,
-   "q90": 0.483
+   "q90": 0.472
   },
   "forty_statements_apart": {
-   "median": 0.788,
+   "median": 0.737,
    "n": 14
   },
   "seconds": 0.4
@@ -409,5 +409,5 @@
   },
   "seconds": 0.1
  },
- "total_seconds": 142.6
+ "total_seconds": 161.9
 }

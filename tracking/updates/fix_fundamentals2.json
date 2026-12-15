@@ -1,0 +1,209 @@
+[
+ {
+  "section": "S15",
+  "match": "^Annual\\ report\\ textual\\ change\\ detection\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_webapp_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py"
+  ],
+  "evidence": "Word diff is now the EXACT longest common subsequence by a bit-parallel recurrence, independent of repetition: 15000 words per side in 0.01-0.16 s for repetitive (alpha beta repeated, 14400 words), near-distinct and prose texts (was 39.7 s and 22.4 s on the verifier's cases); LCS checked against a dynamic-programming reference on 300 random cases; the estimate (0.012 s per 1000 words) covers the worst case and actual <= 2x estimate on the three repetitive cases in tests/test_fund_lab_api.py. No approximate path remains (flag kept, always false). | Round 3 (fix round 2) runs: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,round2}.py tests/test_fund_import.py tests/test_fund_real_structures.py tests/test_fund_filings.py tests/test_fund_api.py -q -o addopts='': 347 passed in 585 s; python -m pytest tests/test_webapp_fundlab_browser.py tests/test_webapp_fundamentals_browser.py tests/test_verify_fundlab_browser.py tests/test_verify_fundlab_round2_browser.py -q -o addopts='': 54 passed in 463 s; python scripts/run_fundamentals_studies.py regenerated reports/fundamentals_studies.json. The verifier's strict xfails for the text cost estimate, the half-life extrapolation, the currency estimate and list-valued validation were flipped to normal tests (markers removed, assertions unchanged).",
+  "limitations": "Exact word diff (no chunking); the cost no longer depends on repetition. Bit-vector recurrence of Crochemore, Iliopoulos, Pinzon and Reid (2001): bibliographic record confirmed by search, paper not read; correctness rests on the tests against a DP LCS. No return test of textual change (no price history for filings).",
+  "references": "RESEARCH_REGISTRY.md FL9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Management\\ discussion\\ analysis\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_webapp_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py"
+  ],
+  "evidence": "MD&A analysis uses the same exact diff (mdna at 15000 words <= 0.16 s measured; estimate 0.012 s per 1000 words); cost-contract test with repetitive MD&A text passes. | Round 3 (fix round 2) runs: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,round2}.py tests/test_fund_import.py tests/test_fund_real_structures.py tests/test_fund_filings.py tests/test_fund_api.py -q -o addopts='': 347 passed in 585 s; python -m pytest tests/test_webapp_fundlab_browser.py tests/test_webapp_fundamentals_browser.py tests/test_verify_fundlab_browser.py tests/test_verify_fundlab_round2_browser.py -q -o addopts='': 54 passed in 463 s; python scripts/run_fundamentals_studies.py regenerated reports/fundamentals_studies.json. The verifier's strict xfails for the text cost estimate, the half-life extrapolation, the currency estimate and list-valued validation were flipped to normal tests (markers removed, assertions unchanged).",
+  "limitations": "The tone lexicon is supplied by the user (the licensed Loughran-McDonald dictionary is not bundled); the built-in lexicon is a labelled DEMO.",
+  "references": "RESEARCH_REGISTRY.md FL12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ factor\\ decay\\ and\\ capacity\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_webapp_fundlab_browser.py",
+   "tests/test_fund_lab_studies.py"
+  ],
+  "evidence": "`reliable` now also requires the half-life to lie within the longest lag measured (extrapolating fits are never reliable) and the decay time's relative standard error tau_rel_se <= 0.25. Verifier case (gamma/sigma 0.2, rho 0.85, world 21, return 105): 33 months, now NOT reliable. Grid tests: tuned grid (24 cases, seeds 21/11) and a held-out grid (54 cases, seeds 5/33/44 never used to set the rule): every flagged estimate within the 9-month horizon; on the held-out grid 26 flagged, 25 within 30% (one +43%); none flagged at gamma/sigma 0.06. | Round 3 (fix round 2) runs: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,round2}.py tests/test_fund_import.py tests/test_fund_real_structures.py tests/test_fund_filings.py tests/test_fund_api.py -q -o addopts='': 347 passed in 585 s; python -m pytest tests/test_webapp_fundlab_browser.py tests/test_webapp_fundamentals_browser.py tests/test_verify_fundlab_browser.py tests/test_verify_fundlab_round2_browser.py -q -o addopts='': 54 passed in 463 s; python scripts/run_fundamentals_studies.py regenerated reports/fundamentals_studies.json. The verifier's strict xfails for the text cost estimate, the half-life extrapolation, the currency estimate and list-valued validation were flipped to normal tests (markers removed, assertions unchanged).",
+  "limitations": "The flag is a screen, not a guarantee (about 96% precision at 30% on the held-out grid; the 0.25 threshold was set on the first grid, so the held-out grid is the fair estimate); designs are simulations with normal signal and noise. Capacity uses the Alpha Lab closed form with hypothesised impact coefficients.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ nowcasting\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_webapp_fundlab_browser.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_stats.py"
+  ],
+  "evidence": "New UI control: Nowcasting and revisions -> Indicator 'My own series' takes typed y and indicator JSON (20-400 quarters, equal length); result labelled user_file. Tests: API (planted loading beats own history, ratio < 0.7; unrelated typed indicator ratio > 0.9; 8 malformed payloads refused with 400), browser (typed path runs, source user_file, wrong-length series refused on the page). | Round 3 (fix round 2) runs: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,round2}.py tests/test_fund_import.py tests/test_fund_real_structures.py tests/test_fund_filings.py tests/test_fund_api.py -q -o addopts='': 347 passed in 585 s; python -m pytest tests/test_webapp_fundlab_browser.py tests/test_webapp_fundamentals_browser.py tests/test_verify_fundlab_browser.py tests/test_verify_fundlab_round2_browser.py -q -o addopts='': 54 passed in 463 s; python scripts/run_fundamentals_studies.py regenerated reports/fundamentals_studies.json. The verifier's strict xfails for the text cost estimate, the half-life extrapolation, the currency estimate and list-valued validation were flipped to normal tests (markers removed, assertions unchanged).",
+  "limitations": "Mechanism only: the platform holds no alternative data, so there is no real indicator and no empirical result. The DM/HLN formula was checked from knowledge of the paper and R convention, not the paper (RESEARCH_REGISTRY FL14).",
+  "references": "RESEARCH_REGISTRY.md FL14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Supplier\\ and\\ customer\\ relationships\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/graph.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_webapp_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py"
+  ],
+  "evidence": "New route/UI path: POST /api/fundlab/events {kind: graph, op: customer_momentum, edges, returns, lookback} and page control (Relations I type -> Customer momentum signal against my returns): typed edges AND returns, links known on each date only, result labelled TYPED (source user_file, warning 'not evidence of an alpha'). Planted lead recovered (10 suppliers, 60 dates: IC 0.7-0.74, t > 25 via the page's own example); no planted link: |t| < 3.5; links known after the last date -> refused; 17 malformed inputs refused with 400; browser test of the typed path. | Round 3 (fix round 2) runs: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,round2}.py tests/test_fund_import.py tests/test_fund_real_structures.py tests/test_fund_filings.py tests/test_fund_api.py -q -o addopts='': 347 passed in 585 s; python -m pytest tests/test_webapp_fundlab_browser.py tests/test_webapp_fundamentals_browser.py tests/test_verify_fundlab_browser.py tests/test_verify_fundlab_round2_browser.py -q -o addopts='': 54 passed in 463 s; python scripts/run_fundamentals_studies.py regenerated reports/fundamentals_studies.json. The verifier's strict xfails for the text cost estimate, the half-life extrapolation, the currency estimate and list-valued validation were flipped to normal tests (markers removed, assertions unchanged).",
+  "limitations": "Mechanism only: no supply-chain data on the platform; typed relations and returns give an association over the typed dates, not an alpha. Cache key (known count, ended count) relies on the as-of graph changing only when those counts change (verified by brute-force equality earlier).",
+  "references": "RESEARCH_REGISTRY.md FL11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate\\ fundamental\\ signals\\ into\\ Alpha\\ Lab,\\ ML,\\ portfolio\\ construction\\ and\\ prospective\\ evaluation\\.",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/fundamentals/lab/book.py",
+   "src/webapp/fundlab_api.py"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_webapp_fundlab_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py"
+  ],
+  "evidence": "Ledger guard strengthened: commit_to_ledger needs a valid HMAC-signed provenance token {source, digest of rows, signature} put on factor_events/factor_panel by the book that built the signal; refused when missing, forged, or when its source label was edited; a source= argument can neither supply nor override; a platform loader seals the book and a later row change breaks the seal. Verifier's loophole test (simulated signal, attrs stripped, source='platform') now refuses; test renamed and the loophole assertion replaced by a refusal. | Round 3 (fix round 2) runs: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,round2}.py tests/test_fund_import.py tests/test_fund_real_structures.py tests/test_fund_filings.py tests/test_fund_api.py -q -o addopts='': 347 passed in 585 s; python -m pytest tests/test_webapp_fundlab_browser.py tests/test_webapp_fundamentals_browser.py tests/test_verify_fundlab_browser.py tests/test_verify_fundlab_round2_browser.py -q -o addopts='': 54 passed in 463 s; python scripts/run_fundamentals_studies.py regenerated reports/fundamentals_studies.json. The verifier's strict xfails for the text cost estimate, the half-life extrapolation, the currency estimate and list-valued validation were flipped to normal tests (markers removed, assertions unchanged).",
+  "limitations": "STAYS In progress. (1) The token is an integrity check, not a security boundary: code in the same process can call StatementBook.seal('platform') on its own book (the tests do, as an explicit stand-in) or read the key. (2) No API or UI path registers, feeds ML or commits (the endpoint is a dry run by design), and no real-data path exists beyond the bundled SEC fixtures.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^XBRL\\ and\\ iXBRL\\.",
+  "status": "Existing — unverified",
+  "files": [
+   "src/fundamentals/importer/xbrl.py"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_reused_import.py",
+   "tests/test_fund_filings.py"
+  ],
+  "evidence": "xbrl.read_facts now counts facts whose displayed number is parenthesised inside the tag (not read: the sign attribute decides the sign) and extract() adds a note naming the count and the first concept; tests: dropped fact reported, clean and signed facts give no note. | Round 3 (fix round 2) runs: python -m pytest tests/test_fund_lab_infra.py tests/test_fund_lab_research.py tests/test_fund_lab_api.py tests/test_fund_lab_studies.py tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,round2}.py tests/test_fund_import.py tests/test_fund_real_structures.py tests/test_fund_filings.py tests/test_fund_api.py -q -o addopts='': 347 passed in 585 s; python -m pytest tests/test_webapp_fundlab_browser.py tests/test_webapp_fundamentals_browser.py tests/test_verify_fundlab_browser.py tests/test_verify_fundlab_round2_browser.py -q -o addopts='': 54 passed in 463 s; python scripts/run_fundamentals_studies.py regenerated reports/fundamentals_studies.json. The verifier's strict xfails for the text cost estimate, the half-life extrapolation, the currency estimate and list-valued validation were flipped to normal tests (markers removed, assertions unchanged).",
+  "limitations": "No real iXBRL document is bundled, so the row stays Existing - unverified; the Report import API and page were not re-verified. A parenthesised fact is still not read (by design, per the inline XBRL sign rules from my knowledge of the specification, not its text) but is now reported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

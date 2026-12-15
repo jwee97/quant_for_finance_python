@@ -215,9 +215,10 @@ def test_inline_xbrl_sign_comes_only_from_the_sign_attribute():
     assert n("12", 0, None, None) == 12.0                                                                       # no sign attribute: positive
 
 
-def test_the_ledger_guard_refuses_unlabelled_and_mislabelled_signals_but_a_false_declaration_passes(tmp_path):
-    """HONEST FINDING: the source guard is declarative. A simulated signal that carries its provenance (attrs) is refused, an UNLABELLED one is refused, a declaration that contradicts the carried label is refused - but a signal whose
-    attrs were stripped and which is then DECLARED source='platform' is accepted as prospective. There is no API or UI route to commit, so only library callers can do this."""
+def test_the_ledger_guard_demands_a_valid_provenance_token_and_a_false_declaration_no_longer_passes(tmp_path):
+    """Round 2 pinned a HONEST FINDING here: the source guard was declarative, so a simulated signal whose attrs were stripped and which was then DECLARED source='platform' was accepted as prospective. The guard now
+    needs the signed provenance token that the book which built the signal puts on its panel; this test (renamed, the loophole assertion replaced by a refusal) pins the new behaviour. What remains: a library caller
+    can still call StatementBook.seal('platform') on its own book - the token is an integrity check, not a defence against code in the same process (documented in docs/fundamentals_lab.md)."""
     from src.ml import registry as mlreg
     b = simulate_world(30, 8, 4, lag_jitter=60)
     ev = F.factor_events(b, ["gross_profitability"])
@@ -228,16 +229,33 @@ def test_the_ledger_guard_refuses_unlabelled_and_mislabelled_signals_but_a_false
     reg = mlreg.Registry(tmp_path / "ml")
     with pytest.raises(F.FactorError, match="simulated"):
         F.commit_to_ledger(reg, "g", "1", d, P.loc[d], 1, **kw)
-    with pytest.raises(F.FactorError, match="relabel"):
+    with pytest.raises(F.FactorError, match="relabel|simulated"):
         F.commit_to_ledger(reg, "g", "1", d, P.loc[d], 1, source="platform", **kw)
     bare = pd.Series(P.loc[d].to_numpy(), index=P.columns)                                                      # provenance lost
     with pytest.raises(F.FactorError, match="source"):
         F.commit_to_ledger(reg, "g", "1", d, bare, 1, **kw)
-    for src in ("user_file", "simulated", "unknown", "demo"):
+    for src in ("user_file", "simulated", "unknown", "demo", "platform", "platform_historical"):                 # a declaration, even the committable ones, supplies no provenance
         with pytest.raises(F.FactorError):
             F.commit_to_ledger(reg, "g", "1", d, bare, 1, source=src, **kw)
-    out = F.commit_to_ledger(reg, "g", "1", d, bare, 1, source="platform", **kw)                                # the loophole: a false declaration
+    forged = bare.copy()
+    forged.attrs = {"source": "platform", "provenance": {"source": "platform", "digest": b.digest(), "signature": "0" * 64}}
+    with pytest.raises(F.FactorError):
+        F.commit_to_ledger(reg, "g", "1", d, forged, 1, **kw)                                                    # a hand-made token is not signed by this process
+    relabelled = P.loc[d].copy()
+    tok = dict(P.attrs["provenance"])
+    relabelled.attrs = {"source": "platform", "provenance": {**tok, "source": "platform"}}                      # the signature covers the source label: editing it breaks the token
+    with pytest.raises(F.FactorError):
+        F.commit_to_ledger(reg, "g", "1", d, relabelled, 1, **kw)
+    sealed = simulate_world(30, 8, 4, lag_jitter=60).seal("platform")                                           # the explicit test stand-in for a platform book
+    Pp = F.factor_panel(F.factor_events(sealed, ["gross_profitability"]), "gross_profitability", pd.date_range("2012-06-30", "2019-06-30", freq="ME"))
+    assert Pp.attrs["source"] == "platform"
+    out = F.commit_to_ledger(reg, "g", "1", d, Pp.loc[d], 1, **kw)
     assert out["classification"] == "prospective"
+    with pytest.raises(F.FactorError, match="relabel"):
+        F.commit_to_ledger(reg, "g", "2", d, Pp.loc[d], 1, source="platform_historical", **kw)                  # a declaration cannot override the proven source
+    mutated = simulate_world(30, 8, 4, lag_jitter=60).seal("platform")
+    mutated.frame.loc[mutated.frame.index[0], "value"] += 1.0                                                   # a row changed after sealing breaks the seal
+    assert mutated.source.startswith("unknown") and mutated.provenance() is None
     # a book built from typed records or the simulated generator is never labelled committable
     assert simulate_world(5, 3, 0).source == "simulated" and StatementBook.from_records(filing("A", "2020-12-31", "2021-02-01", {"revenue": 1.0})).source == "user_file"
     assert StatementBook.from_sec_fixtures(("AAPL",)).source == "platform_historical"
@@ -295,32 +313,29 @@ def test_sentence_aligned_change_share_equals_the_exact_word_diff_on_random_edit
         m = _lcs(a, b)
         lower = (len(a) - m + len(b) - m) / (len(a) + len(b))
         assert got["change_share"] >= lower - 1e-12 and not got["approximate"]
-        worst = max(worst, abs(got["change_share"] - _exact_share(a, b)))
+        worst = max(worst, abs(got["change_share"] - lower))                                           # now EXACTLY the longest-common-subsequence share (was compared with difflib's)
         assert T.compare(" ".join(base), " ".join(new))["change_share"] == got["change_share"]
         n += 1
     assert n > 50 and worst < 0.02                                                                              # equal to the exact word diff to within 2 points (measured: exactly equal on 66 such texts)
 
 
-def test_the_approximate_path_is_flagged_never_below_the_lcs_bound_and_overstates_by_at_most_the_cut_misalignment():
+def test_the_word_diff_is_exact_at_every_size_and_never_flagged_approximate():
+    """Replaces the test of the approximate (chunked) path: the diff is now the exact longest-common-subsequence share by a bit-parallel algorithm, so there is no approximate path below the word cap."""
     rng = np.random.default_rng(2)
-    for n, ins in ((3000, 100), (6000, 200), (6000, 600)):
+    for n, ins in ((3000, 100), (6000, 200), (6000, 600), (15000, 900)):
         base = list(rng.choice([f"u{i}x" for i in range(20000)], n))
         pos = int(rng.integers(0, n))
         new = base[:pos] + list(rng.choice([f"v{i}y" for i in range(2000)], ins)) + base[pos:]
-        r = T.change_share_text(" ".join(base).replace("0", "a").replace("1", "b").replace("2", "c").replace("3", "d").replace("4", "e").replace("5", "f").replace("6", "g").replace("7", "h").replace("8", "i").replace("9", "j"),
-                                " ".join(new).replace("0", "a").replace("1", "b").replace("2", "c").replace("3", "d").replace("4", "e").replace("5", "f").replace("6", "g").replace("7", "h").replace("8", "i").replace("9", "j"))
-        true = ins / (len(base) + len(new))
-        k = math.ceil(max(len(base), len(new)) / (T.MAX_EXACT_BLOCK * 0.66))
-        assert r["approximate"] is True
-        assert r["change_share"] >= true - 1e-12                                                                 # never below the true change of a pure insertion
-        assert r["change_share"] - true <= 2 * (k - 1) * ins / (len(base) + len(new)) + 0.01, (n, ins, r["change_share"], true)      # the overstatement is bounded by the misalignment at the cuts
-    exact = T.change_share(["a"] * 100, ["a"] * 90 + ["b"] * 10)
-    assert exact["approximate"] is False
-    assert T.change_share(list("abcdefghij" * 200), list("abcdefghij" * 200))["approximate"] is True              # a 2000-word block is above the exact limit: flagged even when identical
+        mp = {str(d): c for d, c in zip("0123456789", "abcdefghij")}
+        enc = lambda ws: " ".join(ws).translate(str.maketrans(mp))
+        r = T.change_share_text(enc(base), enc(new))
+        assert r["approximate"] is False
+        assert r["change_share"] == pytest.approx(ins / (len(base) + len(new)), abs=1e-12)                       # a pure insertion: exactly the inserted words over all words
+    assert T.change_share(["a"] * 100, ["a"] * 90 + ["b"] * 10)["approximate"] is False
+    assert T.change_share(list("abcdefghij" * 200), list("abcdefghij" * 200)) == {"deleted": 0, "added": 0, "change_share": 0.0, "words_old": 2000, "words_new": 2000, "approximate": False}
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (cost contract): the text routes estimate 0.07 s per 1000 words, but the word diff of HIGHLY REPETITIVE text (a table-like run of the same few tokens) is far slower inside the 1500-word blocks: "
-                                      "14400 repeated words per side took 40 s against an estimate of 2.2 s (18x) and 'Alpha beta gamma.' x4800 vs 'Alpha beta delta.' x4800 took 22 s (10x), both within the 15000-word cap and the 6 s synchronous budget")
+
 def test_the_text_cost_estimate_holds_for_highly_repetitive_text():
     app = make_app(__import__("pathlib").Path(__import__("tempfile").mkdtemp()))
     api = FA.FundLabApi(app)
@@ -445,8 +460,6 @@ def test_half_life_re_measured_on_planted_worlds_across_signal_to_noise(decay_wo
     assert (rel["err"].abs() <= 0.30).mean() >= 0.85                                                            # precision of the flag at 30 percent: 93 percent in the larger measurement (50 of 54)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, the 'reliable' flag is not a guarantee): at gamma/sigma 0.2, rho 0.85 (planted half-life 4.27 months), world seed 21, return seed 105, the fit is flagged reliable with six significant "
-                                      "lags yet returns a half-life of 33 months (+673 percent), far beyond the 9-month horizon of the data; a reliable estimate should not extrapolate beyond the largest lag")
 def test_a_reliable_half_life_is_not_an_extrapolation_beyond_the_horizon(decay_world):
     ev, dates = decay_world
     R = F.planted_event_returns(ev, "gross_profitability", dates, 0.2 * 0.05, 0.85, 0.05, 105)
@@ -522,8 +535,6 @@ def test_requests_above_the_job_limit_are_refused_and_requests_between_the_budge
     assert r["source"] == "simulated" and len(started) == 1                                                       # a cheap request is answered inline
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, overestimate): the book-conversion estimate (0.67 s per 1000 records) is 12x the measured time (16320 records and 5000 rates: estimate 10.9 s, measured 0.89 s), so a request that runs "
-                                      "in under a second is submitted as a job; the estimator should be within 4x")
 def test_the_currency_conversion_estimate_is_not_wildly_pessimistic(api_app):
     api = FA.FundLabApi(api_app)
     f3 = simulate_world(60, 8, 5).frame.head(16000)
@@ -533,8 +544,6 @@ def test_the_currency_conversion_estimate_is_not_wildly_pessimistic(api_app):
     assert est <= 4 * max(actual, 0.5), (est, actual)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor): choice settings that are LISTS (factors names, decay horizons, orthogonalisation order) and the contents of typed payloads (nowcast y, estimates, peers, segments, edges, rates) are still validated "
-                                      "only inside the run: with the synchronous budget at zero every one of them is accepted at submission as a job and would fail later (the scalar numeric and choice settings are validated at submission)")
 def test_list_valued_choice_settings_are_validated_at_submission(api_app, monkeypatch):
     monkeypatch.setattr(FA, "SYNC_SECONDS", 0.0)
     monkeypatch.setattr(api_app, "submit_task", lambda title, fn: {"job": "stub"})

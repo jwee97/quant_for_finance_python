@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 
 from src.fundamentals.lab import factorlab as F
+from src.fundamentals.lab.book import simulate_world
 from src.fundamentals.lab import graph as G
 from src.fundamentals.lab import textlab as T
 from src.fundamentals.lab import valuation as V
@@ -363,14 +364,15 @@ def test_portfolio_alpha_never_uses_a_return_after_its_date(hand):
 
 def test_ledger_commitments_are_prospective_before_the_outcome_and_replays_after(hand, tmp_path):
     from src.ml import registry as mlreg
-    P = hand["panel"].copy()
-    P.attrs = {}                                                                                       # stands in for a panel built from the platform's own statements (a simulated one is refused: see below)
+    b = simulate_world(40, 9, 4, lag_jitter=60).seal("platform")                                       # explicit stand-in for a book the platform's own loader sealed (a simulated one is refused: see below)
+    P = F.factor_panel(F.factor_events(b, ["gross_profitability"]), "gross_profitability", hand["dates"])
+    assert P.attrs["source"] == "platform"
     reg = mlreg.Registry(tmp_path / "ml")
     d = P.index[30]
-    c = F.commit_to_ledger(reg, "fund_gp", "1", d, P.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=(d + pd.Timedelta(hours=20)).timestamp(), source="platform")
+    c = F.commit_to_ledger(reg, "fund_gp", "1", d, P.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=(d + pd.Timedelta(hours=20)).timestamp())
     assert c["classification"] == "prospective"
     d2 = P.index[31]
-    late = F.commit_to_ledger(reg, "fund_gp", "1", d2, P.loc[d2], 1, model_created=d2 - pd.Timedelta(days=5), now=(P.index[50] + pd.Timedelta(hours=20)).timestamp(), source="platform")
+    late = F.commit_to_ledger(reg, "fund_gp", "1", d2, P.loc[d2], 1, model_created=d2 - pd.Timedelta(days=5), now=(P.index[50] + pd.Timedelta(hours=20)).timestamp())
     assert late["classification"] == "replay"                                                         # made after its outcome: never counts as prospective evidence
 
 

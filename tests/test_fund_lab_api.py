@@ -252,6 +252,7 @@ def test_the_documented_word_cap_is_applied_before_any_diff(app, monkeypatch):
 
 def test_every_setting_of_a_job_sized_request_is_refused_at_submission(app, monkeypatch):
     monkeypatch.setattr(fundlab_api, "SYNC_SECONDS", 0.0)
+    monkeypatch.setattr(fundlab_api, "TRIVIAL_SECONDS", 0.0)                                                # force every request down the job path so submission-time validation is what is tested
     started = []
     monkeypatch.setattr(app, "submit_task", lambda title, fn: started.append(title) or {"job": "stub"})
     bad = [("factors", {"kind": "evaluate", "gamma": "x"}), ("factors", {"kind": "evaluate", "sigma": 0}), ("factors", {"kind": "decay", "rho": 2.0}), ("factors", {"kind": "capacity", "adv": True}), ("infra", {"kind": "identities", "n_firms": 1000}),
@@ -280,3 +281,114 @@ def test_typed_records_with_staggered_filing_dates_are_estimated_from_their_own_
     v = wait(app, started["job"], timeout=300)
     assert v["status"] == "done" and v["result"]["n_tested"] == 13
     assert time.time() - t0 <= 2.0 * est + 1.0
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------ round 2: typed customer momentum, typed nowcast, payload validation
+def _typed_world(kappa=1.0, n_dates=60, seed=3, n_sup=10):
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    dates = [str(d.date()) for d in __import__("pandas").bdate_range("2021-03-01", periods=n_dates)]
+    cust = {f"C{j}": list(np.round(0.02 * rng.standard_normal(n_dates), 5)) for j in range(1, 4)}
+    sup, edges = {}, []
+    for i in range(1, n_sup + 1):
+        c = f"C{(i % 3) + 1}"
+        edges.append({"src": f"S{i}", "dst": c, "relation": "supplies_to", "weight": 0.3, "valid_from": "2020-12-31", "known_from": "2021-02-20"})
+        prev = [0.0] + cust[c][:-1]
+        sup[f"S{i}"] = list(np.round(kappa * np.array(prev) + 0.01 * rng.standard_normal(n_dates), 5))
+    return edges, {"dates": dates, "series": {**cust, **sup}}
+
+
+def test_the_typed_customer_momentum_recovers_a_planted_lead_and_finds_nothing_when_none_is_planted(app):
+    edges, rets = _typed_world(kappa=1.0)
+    r = post(app, "/api/fundlab/events", kind="graph", op="customer_momentum", edges=edges, returns=rets, lookback=1)
+    assert r["source"] == "user_file" and r["view"] == "customer_momentum_typed" and "TYPED" in r["description"]
+    assert r["mean_ic"] > 0.3 and r["ic_t"] > 5 and r["n_suppliers_with_signal"] == 10
+    assert any("TYPED" in w and "not evidence of an alpha" in w for w in r["warnings"])
+    edges0, rets0 = _typed_world(kappa=0.0, seed=4)
+    r0 = post(app, "/api/fundlab/events", kind="graph", op="customer_momentum", edges=edges0, returns=rets0)
+    assert abs(r0["ic_t"]) < 3.5                                                                            # the negative control: no planted link, no detection
+
+
+def test_the_typed_customer_momentum_uses_only_links_known_on_each_date(app):
+    edges, rets = _typed_world(kappa=1.0)
+    late = [{**e, "known_from": "2030-01-01"} for e in edges]                                                # every link becomes known after the last date: no signal may exist
+    with pytest.raises(ApiError, match="at least 5"):
+        post(app, "/api/fundlab/events", kind="graph", op="customer_momentum", edges=late, returns=rets)
+
+
+def test_the_typed_customer_momentum_refuses_malformed_inputs_with_400(app):
+    edges, rets = _typed_world()
+    base = dict(kind="graph", op="customer_momentum", edges=edges, returns=rets)
+    bads = [{"returns": None}, {"returns": []}, {"returns": {"dates": rets["dates"][:5], "series": rets["series"]}}, {"returns": {"dates": rets["dates"], "series": {"C1": rets["series"]["C1"]}}},
+            {"returns": {"dates": rets["dates"][::-1], "series": rets["series"]}}, {"returns": {"dates": rets["dates"], "series": {**rets["series"], "C1": ["x"] * len(rets["dates"])}}},
+            {"returns": {"dates": rets["dates"], "series": {**rets["series"], "C1": [float("nan")] + rets["series"]["C1"][1:]}}}, {"returns": {"dates": rets["dates"], "series": {**rets["series"], "C1": [-2.0] * len(rets["dates"])}}},
+            {"returns": {"dates": ["2021-03-01"] * 60, "series": rets["series"]}}, {"returns": {"dates": rets["dates"], "series": {**rets["series"], "C1": [True] * len(rets["dates"])}}},
+            {"edges": []}, {"edges": [{"src": "A"}]}, {"edges": "x"}, {"lookback": 0}, {"lookback": True}, {"lookback": 99}, {"returns": {"dates": [f"2021-01-{d:02d}" for d in range(1, 29)] * 30, "series": {}}}]
+    for bad in bads:
+        with pytest.raises(ApiError):
+            post(app, "/api/fundlab/events", **{**base, **bad})
+    with pytest.raises(ApiError):
+        post(app, "/api/fundlab/events", **{**base, "edges": edges[:3]})                                     # fewer than 5 suppliers
+
+
+def test_the_typed_nowcast_runs_on_typed_series_and_a_useless_indicator_is_not_credited(app):
+    import numpy as np
+    rng = np.random.default_rng(2)
+    n = 70
+    g = 0.02 * rng.standard_normal(n)
+    ind = list(np.round(100 * np.exp(np.cumsum(g + 0.01)), 4))
+    y = list(np.round(100 * np.exp(np.cumsum(0.9 * g + 0.01 + 0.004 * rng.standard_normal(n))), 4))
+    r = post(app, "/api/fundlab/signals", kind="nowcast", y=y, indicator=ind)
+    assert r["source"] == "user_file" and f"your {n} quarters" in r["description"] and r["ratio"] < 0.7
+    noise = list(np.round(100 * np.exp(np.cumsum(0.02 * rng.standard_normal(n) + 0.01)), 4))
+    r2 = post(app, "/api/fundlab/signals", kind="nowcast", y=y, indicator=noise)
+    assert r2["ratio"] > 0.9                                                                                 # an unrelated indicator does not beat the company's own history
+    for bad in ({"y": y[:10], "indicator": ind[:10]}, {"y": y, "indicator": ind[:-1]}, {"y": y, "indicator": [True] * n}, {"y": y, "indicator": [None] * n}, {"y": y, "indicator": "x"}, {"y": y, "indicator": [float("inf")] * n},
+                {"y": [0.0] * n, "indicator": ind}, {"y": y + [1.0] * 400, "indicator": ind + [1.0] * 400}):
+        with pytest.raises(ApiError):
+            post(app, "/api/fundlab/signals", kind="nowcast", **bad)
+
+
+def test_list_and_payload_contents_are_refused_at_submission_when_the_request_is_a_job(app, monkeypatch):
+    monkeypatch.setattr(fundlab_api, "SYNC_SECONDS", 0.0)
+    monkeypatch.setattr(fundlab_api, "TRIVIAL_SECONDS", 0.0)
+    started = []
+    monkeypatch.setattr(app, "submit_task", lambda title, fn: started.append(title) or {"job": "stub"})
+    S = {"n_firms": 20, "n_years": 6, "seed": 1}
+    edges, rets = _typed_world()
+    bad = [("factors", {"kind": "evaluate", "factors": ["nope"], **S}), ("factors", {"kind": "evaluate", "factors": [], **S}), ("factors", {"kind": "evaluate", "factors": ["gross_profitability"] * 3, **S}),
+           ("factors", {"kind": "evaluate", "factors": [1], **S}), ("factors", {"kind": "decay", "horizons": [1, 2], **S}), ("factors", {"kind": "decay", "horizons": [1, 2, True, 4], **S}), ("factors", {"kind": "decay", "horizons": [1, 2, 99], **S}),
+           ("factors", {"kind": "orthogonalise", "order": ["gross_profitability"], "factors": ["gross_profitability", "asset_growth"], **S}), ("factors", {"kind": "orthogonalise", "order": "x", **S}),
+           ("events", {"kind": "graph", "op": "customers", "edges": [{"src": "A"}]}), ("events", {"kind": "graph", "op": "customers", "edges": [{"src": "A", "dst": "B", "relation": "supplies_to", "weight": "x", "valid_from": "2020-01-01", "known_from": "2020-01-02"}]}),
+           ("events", {"kind": "graph", "op": "customer_momentum", "edges": edges, "returns": {"dates": ["x"] * 30, "series": {}}}),
+           ("adjust", {"kind": "currency", "op": "convert", "book_records": [{"ticker": "E"}], "rates": [{"date": "2020-01-15", "currency": "EUR", "per_usd": 0.9}], "target": "USD"}),
+           ("adjust", {"kind": "currency", "op": "convert", "book_records": [{"ticker": "E", "period_end": "2020-12-31", "metric": "revenue", "value": 5, "filed": "2021-02-15", "currency": "EUR"}], "rates": [{"date": "2020-01-15", "currency": "EUR", "per_usd": -1}], "target": "USD"}),
+           ("signals", {"kind": "nowcast", "y": [1.0] * 30, "indicator": [1.0] * 29})]
+    for path, body in bad:
+        with pytest.raises(ApiError):
+            post(app, "/api/fundlab/" + path, **body)
+    assert not started
+
+
+def test_the_currency_estimate_is_within_a_factor_of_four_of_the_measured_time(app):
+    recs = [{"ticker": f"T{i % 40}", "period_end": f"{2000 + (i // 40) % 20}-12-31", "metric": "revenue", "value": 100.0 + i, "filed": f"{2001 + (i // 40) % 20}-02-15", "currency": "EUR"} for i in range(8000)]
+    rates = [{"date": f"{2000 + k // 12}-{k % 12 + 1:02d}-15", "currency": "EUR", "per_usd": 0.9 + 0.0001 * k} for k in range(240)]
+    api = fundlab_api.FundLabApi(app)
+    body = {"kind": "currency", "op": "convert", "book_records": recs, "rates": rates, "target": "USD"}
+    api._validate("adjust", body)
+    est = api._estimate("adjust", body)
+    t = time.time()
+    api._run_adjust(dict(body))
+    actual = time.time() - t
+    assert actual <= 2.0 * est + 0.1 and est <= 4.0 * actual + 0.6, (est, actual)
+
+
+def test_the_text_cost_estimate_covers_repetitive_text(app):
+    api = fundlab_api.FundLabApi(app)
+    for old, new in (("alpha beta " * 7200, "alpha beta " * 7200 + "gamma "), ("Alpha beta gamma. " * 4800, "Alpha beta delta. " * 4800), ("wa " * 14000, "wb " * 14000)):
+        body = {"kind": "text_change", "old": old, "new": new}
+        api._validate("events", body)
+        est = api._estimate("events", body)
+        t = time.time()
+        api._run_events(dict(body))
+        assert time.time() - t <= 2.0 * est + 0.1
