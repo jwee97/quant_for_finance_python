@@ -1,0 +1,254 @@
+[
+ {
+  "section": "S15",
+  "match": "^Annual\\ report\\ textual\\ change\\ detection\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_verify_fundlab_round3.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,browser,round2,round2_browser,round3,round3_browser}.py + tests/test_fund_lab_*.py + tests/test_webapp_fundlab_browser.py + the existing import suites -q -o addopts=\"\": 499 passed, 0 xfail left (every defect pinned in rounds 1 and 2 is fixed; two further tests added afterwards, run alone: pass); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json. FIX VERIFIED: the word diff is the EXACT longest-common-subsequence share by a bit-parallel algorithm; lcs_length equals a dynamic-programming LCS on 1500 random cases (alphabets 1, 2, 3, 5, 20, 5000, lengths 0 to 90), 14 adversarial cases (empty, one-sided, identical, disjoint, reversed, periodic, 129-vs-64 repeats, [0..199] vs reversed) and sizes around the 64-bit word boundaries; change_share = (|a| + |b| - 2 LCS)/(|a| + |b|) unchanged; cost at 15000 words per side: random 50-word vocabulary, 5000-word vocabulary, \"alpha beta\" repeated vs \"alpha beta gamma\" repeated (was 40 s), \"Alpha beta gamma\" x5000 vs \"... delta\" x5000 (was 22 s), identical repeated word, one side empty, disjoint vocabularies: every case under 3 s and the slowest heavy case within 12x of the fastest (cost independent of repetition); the route estimate covers the repetitive shapes (repeated sentences, repeated words, table-like digits): actual <= 2x estimate for text_change and for mdna with a previous report; the approximate flag is gone (never true) and a pure insertion gives exactly inserted/total at 15000 words.",
+  "limitations": "The exact LCS change share can differ slightly from the earlier difflib-based numbers (difflib is not an optimal alignment); the FOMC study numbers were regenerated and reproduce. A change in wording is not a change in the business (stated by the module). 15000-word cap per text. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data; verified as a MECHANISM; the typed inputs the page offers are invented examples to be replaced; no alpha claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md FL9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Management\\ discussion\\ analysis\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/textlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_verify_fundlab_round3.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,browser,round2,round2_browser,round3,round3_browser}.py + tests/test_fund_lab_*.py + tests/test_webapp_fundlab_browser.py + the existing import suites -q -o addopts=\"\": 499 passed, 0 xfail left (every defect pinned in rounds 1 and 2 is fixed; two further tests added afterwards, run alone: pass); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json. FIX VERIFIED: the word diff is the EXACT longest-common-subsequence share by a bit-parallel algorithm; lcs_length equals a dynamic-programming LCS on 1500 random cases (alphabets 1, 2, 3, 5, 20, 5000, lengths 0 to 90), 14 adversarial cases (empty, one-sided, identical, disjoint, reversed, periodic, 129-vs-64 repeats, [0..199] vs reversed) and sizes around the 64-bit word boundaries; change_share = (|a| + |b| - 2 LCS)/(|a| + |b|) unchanged; cost at 15000 words per side: random 50-word vocabulary, 5000-word vocabulary, \"alpha beta\" repeated vs \"alpha beta gamma\" repeated (was 40 s), \"Alpha beta gamma\" x5000 vs \"... delta\" x5000 (was 22 s), identical repeated word, one side empty, disjoint vocabularies: every case under 3 s and the slowest heavy case within 12x of the fastest (cost independent of repetition); the route estimate covers the repetitive shapes (repeated sentences, repeated words, table-like digits): actual <= 2x estimate for text_change and for mdna with a previous report; the approximate flag is gone (never true) and a pure insertion gives exactly inserted/total at 15000 words. MD&A with a previous report measured against its estimate on the same repetitive shapes (digit-only sections are legitimately refused by the readability measure).",
+  "limitations": "Tone uses the DEMO lexicon unless the user supplies one (labelled on the page). Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data; verified as a MECHANISM; the typed inputs the page offers are invented examples to be replaced; no alpha claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md FL12",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ factor\\ decay\\ and\\ capacity\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_fund_lab_studies.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_verify_fundlab_round3.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,browser,round2,round2_browser,round3,round3_browser}.py + tests/test_fund_lab_*.py + tests/test_webapp_fundlab_browser.py + the existing import suites -q -o addopts=\"\": 499 passed, 0 xfail left (every defect pinned in rounds 1 and 2 is fixed; two further tests added afterwards, run alone: pass); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json. FIX VERIFIED on MY OWN fresh grid (two new simulated worlds of 60x10 and 80x12 firms, 160 planted runs: gamma/sigma 0.06, 0.2, 1, 3 x rho 0.5, 0.7, 0.85, 0.95 x 5 new seeds): the reliable flag was raised in 60 of 160 runs (38 percent; 0/40 at 0.06, 3/40 at 0.2, 27/40 at 1, 30/40 at 3; never for rho 0.95 whose half-life of 13.5 months exceeds the 9-month horizon) and PRECISION WAS 60/60 within 30 percent (56/60 within 20 percent, maximum error 28 percent); recall among runs that were within 30 percent: 60 of 92 (the flag is conservative). A second, smaller grid inside the test suite (48 runs, third world) gives precision at least 95 percent and no flag at gamma/sigma 0.06 or rho 0.95. The case that failed in round 2 (gamma/sigma 0.2, rho 0.85, world seed 21, return seed 105: reliable at +673 percent) is now NOT reliable (extrapolating or tau_rel_se above 0.25); by-construction curves (half-life 40 months, noisy lags) are not reliable. Rank-to-correlation map and analytic recovery verified in round 2. Capacity verified against its closed form in the implementer suite (not re-derived).",
+  "limitations": "The flag is conservative by design (it is silent where the signal is weak, and in the realistic regime of small signal-to-noise nearly always) and was tuned on a first grid of 24 cases: my precision of 100 percent on 160 unseen runs is a measurement, not a guarantee (assumes normal signal and noise). A residual long bias of about +14 percent remains at gamma/sigma 3, rho 0.85 (the next filing contaminates long lags). Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data; verified as a MECHANISM; the typed inputs the page offers are invented examples to be replaced; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Fundamental\\ nowcasting\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/surprise.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_round3.py",
+   "tests/test_verify_fundlab_round3_browser.py",
+   "tests/test_verify_fundlab_stats.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,browser,round2,round2_browser,round3,round3_browser}.py + tests/test_fund_lab_*.py + tests/test_webapp_fundlab_browser.py + the existing import suites -q -o addopts=\"\": 499 passed, 0 xfail left (every defect pinned in rounds 1 and 2 is fixed; two further tests added afterwards, run alone: pass); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json. Typed nowcast through the API and the page (\"My own series\" mode, labelled user_file / \"your 80 quarters\", the warning that the indicator is typed or simulated): over 12 worlds an informative indicator gives an RMSE ratio below 0.7 (mean below 0.7, maximum below 0.8) and an unrelated one above 0.9 (mean within 0.05 of 1); point in time: rewriting y and the indicator after quarter 55 leaves every earlier own-history, nowcast and actual value bit-identical through the API; 17 malformed payloads (short, mismatched, null, string, bool, zero, negative, NaN, infinity, oversized, wrong types, bad min_train) are all a 400; in the browser at 390 px in both themes the page's invented 60-quarter example runs and the displayed ratio and forecast count equal my independent expanding-window OLS (abs 1e-4), a malformed series is refused on the page; DM/HLN verified in round 2.",
+  "limitations": "The platform holds no alternative data: the indicator is the user's (the page's example is invented and says so). The DM/HLN formula was checked from my knowledge of the paper and the R convention, not against the paper.",
+  "references": "RESEARCH_REGISTRY.md FL14",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Supplier\\ and\\ customer\\ relationships\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/graph.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_verify_fundlab_round3.py",
+   "tests/test_verify_fundlab_round3_browser.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,browser,round2,round2_browser,round3,round3_browser}.py + tests/test_fund_lab_*.py + tests/test_webapp_fundlab_browser.py + the existing import suites -q -o addopts=\"\": 499 passed, 0 xfail left (every defect pinned in rounds 1 and 2 is fixed; two further tests added afterwards, run alone: pass); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json. Typed customer momentum through POST /api/fundlab/events kind=graph op=customer_momentum and the page: mean IC and IC t equal an independent brute-force computation (as-of graph rebuilt on every date, Spearman per date) to 1e-9 on links that begin and end inside the sample and have later versions; a link first known after the last date changes nothing; a link ending inside the sample matters exactly as the brute force says and one ending after the sample does not; planted lead (kappa 0.6) recovered with t above 8 on four worlds; with no link effect 40 worlds give |t| below 3.5 and a mean t within 0.6 of zero; 17 malformed inputs (returns missing/mis-shaped/too short/unsorted/bad dates/ragged/bool/string/out-of-range, empty edges, missing known_from, unknown relation, weight above 1, lookback 0) are all a 400 and a graph none of whose suppliers appear in the returns is refused; labelled user_file with the TYPED description and the warnings \"association\" and \"not evidence of an alpha\"; the page at 390 px in both themes shows values equal to my independent computation (mean IC, IC t, number of dates and suppliers) and refuses malformed returns on the page.",
+  "limitations": "No supply-chain data on the platform: the relations and returns are the user's (the page's example is invented). Customer momentum is an association over typed dates, not an alpha. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data; verified as a MECHANISM; the typed inputs the page offers are invented examples to be replaced; no alpha claim is made or supported.",
+  "references": "RESEARCH_REGISTRY.md FL11",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate\\ fundamental\\ signals\\ into\\ Alpha\\ Lab",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_verify_fundlab_round3.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,browser,round2,round2_browser,round3,round3_browser}.py + tests/test_fund_lab_*.py + tests/test_webapp_fundlab_browser.py + the existing import suites -q -o addopts=\"\": 499 passed, 0 xfail left (every defect pinned in rounds 1 and 2 is fixed; two further tests added afterwards, run alone: pass); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json. THE TOKEN: commit_to_ledger demands a valid HMAC provenance token that the book puts on its panel; missing, malformed, edited-source, edited-digest, zero-signature and attrs-only tokens are all refused; a declared source can neither supply nor override a token (platform, platform_historical, simulated and None on a bare series all refused; a mismatching declaration on a valid token is refused as relabelling); a typed or simulated book carries a token for what it is, which the ledger refuses; a row changed after sealing breaks the seal; a token signed under another key is refused; an honest sealed book commits as prospective and a later commit is a replay. portfolio_alpha point in time (non-vacuous), ML point-in-time join and the dry-run API (no route commits or seals) verified as before.",
+  "limitations": "KEPT In progress. Verified as a library MECHANISM, but (1) honest limit CONFIRMED BY TEST: seal() and sign_provenance() are public, so code in the same process can seal a SIMULATED book as \"platform\" (test_the_provenance_token_is_an_integrity_check...: the sealed simulated panel commits as prospective, and a token signed with the public helper is accepted): the token is an integrity check against careless relabelling and edited rows, not a security boundary, and is documented as such; (2) there is still no API or UI route that registers a fundamental signal in the Alpha Lab, feeds it to ML or commits it (the hand-off route is a dry run by design), so the integration into those four systems exists only as library functions and a dry run; no real-data path. What would complete it: either a route/button that performs the registration for a platform-sealed book only (refusing simulated and typed), or an explicit scope statement that the hand-off is library-level plus a dry run, and loaders (not callers) as the only users of seal().",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^XBRL\\ and\\ iXBRL\\.",
+  "status": "Existing — verified",
+  "files": [
+   "src/fundamentals/importer/xbrl.py"
+  ],
+  "tests": [
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_reused_import.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_verify_fundlab_round3.py",
+   "tests/test_verify_fundlab_round3_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,browser,round2,round2_browser,round3,round3_browser}.py + tests/test_fund_lab_*.py + tests/test_webapp_fundlab_browser.py + the existing import suites -q -o addopts=\"\": 499 passed, 0 xfail left (every defect pinned in rounds 1 and 2 is fixed; two further tests added afterwards, run alone: pass); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json. Backend (round 1 and 2), the Report import API and the Report import PAGE are now verified independently for the changed path: an inline filing with a parenthesised number inside a fact is read through /api/fund/import/* as a job; the draft carries the note \"1 inline fact(s) were not read because the number inside the tag is in parentheses (StockholdersEquity)\", the figure is absent from the draft values while revenue and total assets are read at their scales, and the page shows the same note in the review at 390 px without overflow; _extract note unit test: two dropped facts counted, ordinary filings carry no note; the existing import suites (test_fund_import, test_fund_real_structures, test_fund_filings, test_fund_import_api, the import browser test) pass.",
+  "limitations": "No real inline-XBRL document is bundled (the SEC fixtures are company-facts JSON), so the reader is verified on filings built from the specification and on the platform's own stand-ins; the specification text was not read (sign-attribute rule from my knowledge). Judging the changed existing test: right, and the fact is now REPORTED, no longer silent.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Currency\\ conversion\\.",
+  "status": "Verified",
+  "files": [
+   "src/fundamentals/lab/fxconv.py",
+   "src/fundamentals/importer/currency.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_infra.py",
+   "tests/test_verify_fundlab_infra.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_verify_fundlab_round2_browser.py",
+   "tests/test_verify_fundlab_round3.py",
+   "tests/test_webapp_fundlab_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,browser,round2,round2_browser,round3,round3_browser}.py + tests/test_fund_lab_*.py + tests/test_webapp_fundlab_browser.py + the existing import suites -q -o addopts=\"\": 499 passed, 0 xfail left (every defect pinned in rounds 1 and 2 is fixed; two further tests added afterwards, run alone: pass); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json. REFITTED ESTIMATE re-checked at 500, 5000, 16000 and 20000 records (400 to 5000 rates): actual <= 2x estimate and estimate <= 4x actual at every size (it was 12x pessimistic); the page control, hand values (500 EUR to 523.5602 USD at the average rate, unconverted closing balance listed) and backend verified earlier are unchanged and still pass.",
+  "limitations": "As before. Empirical n/a: the platform holds no price, analyst, supply-chain or filing-time data; verified as a MECHANISM; the typed inputs the page offers are invented examples to be replaced; no alpha claim is made or supported.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
