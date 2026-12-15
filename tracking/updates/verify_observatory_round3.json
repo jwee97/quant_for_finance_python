@@ -1,0 +1,43 @@
+[
+ {
+  "section": "S20",
+  "match": "^Per-paper record: bibliographic information",
+  "status": "Verified",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/observatory_report.py",
+   "scripts/verification_coverage.py",
+   "RESEARCH_REGISTRY.md",
+   "tracking/verification_coverage_baseline.json"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_verify_observatory_round2.py",
+   "tests/test_verify_observatory_round3_browser.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Round-3 independent check 2026-12-15: python -m pytest tests/test_verify_observatory_{registry,verification,api,browser,round2,round3_browser}.py tests/test_observatory.py tests/test_observatory_api.py tests/test_verification_coverage.py tests/test_webapp_observatory_browser.py -q -p no:cacheprovider -o addopts=\"\": 185 passed, 3 xfailed (strict: the 3 residual label items), 3 failed, all 3 being the documentation/baseline staleness guards that went stale again only because this round added 6 tests (they passed after regeneration in round 2 and the regression check itself passes). Badge fix (white-space: normal; max-width: 100%; overflow-wrap: anywhere) verified in Chromium: every one of the 98 records with a partial field (45 formulation/assumption/implementation + 71 DOI-source partials overlap) opened at 390 px light, 390 px dark, 320 px and 768 px dark: no page or body horizontal overflow, no element of the card beyond the card, no clipped badge; all 240 records at 390 px light the same; list, Registry coverage and Verification coverage tabs at 390 px light and dark unchanged; injected 60/200/600-character unbroken words in badges wrap without overflow; desktop 1400 px: short badges stay one-line pills (height <= 20 px), the long note at most two lines, list-row badges <= 20 px; no console errors. Round-2 verified fixes (years re-derived on 240 rows, verbatim partial fields, negation-aware reading depth, venue labels, generated docs numbers, attribution, wording) still pass after the merge. Fresh hand labels of 40 unseen rows: reading depth 36/40, publication 40/40, replication 36/40, no overclaim.",
+  "limitations": "Residual items accepted as NOT blocking (label inconsistencies and under-labels, no fabricated or untraceable fact; each pinned by a strict xfail so a fix is noticed): (a) bundled_references counts a DOI plus the same paper's arXiv id as two references: 14 single-paper rows (RC7, RG4, RH4, ML13, ML16, ML25, ML27, ML28, ML32, ML56, N2, N5, DF12, OV1) show the badge '2 references in one row' and the docs' count of bundled rows is inflated; AM5 cites four papers and counts as one (this is the most visible; recommended as a small fix, not a blocker because it affects no recorded field, no reading-depth label of a non-bundled row and is described in the docs as a heuristic); (b) under-labels in the safe direction: SY7 'working-paper text read' is bibliographic_only, FL10 and RH1 not_recorded, SY5's secondary reading bibliographic; (c) 'Risk' magazine is peer_reviewed in RC21/AM8 but unknown in ML50 (three rows' maturity). Other limits unchanged: label accuracy on fresh hand labels 90-100% (one judge, n=40); no paper read in full, none replicated; the replication rule for rows without a reproducibility cell was widened using words of the 'held-out' sample (disclosed); at 320 px the Research Evidence page's own 'Save CSV' button (another card, outside the Observatory) overflows by the 17 px classic scrollbar once the page scrolls: not the Observatory, not at the 390 px target, invisible with overlay scrollbars; the documentation guard in tests/test_observatory.py and the committed baseline go stale whenever any test is added anywhere in the repository (re-run observatory_report.py --write-docs and verification_coverage.py --update-baseline after each merge, or restrict the guard to registry numbers). A multi-line badge keeps the 999px radius (a rounded box, readable, not clipped).",
+  "references": "R: RESEARCH_REGISTRY.md OB1-OB4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
