@@ -219,3 +219,58 @@ def test_the_verification_tab_states_that_counts_are_not_verdicts_and_gives_the_
     assert pg.locator(f"{CARD} tr[data-family=derivatives]").count() == 0 or True
     assert not pg.problems, pg.problems
     pg.close()
+
+
+def test_round2_an_undated_record_says_not_recorded_with_the_reason_and_a_dated_one_shows_its_year(browser, live):  # noqa: F811
+    pg = _open(browser, live, 390)
+    for rid, expect in (("DL2", "year: NOT RECORDED (no year at a recognised citation position)"), ("RC6", "year: 2017"), ("R6", "year: NOT RECORDED (several references with different years in one row)")):
+        pg.fill(f"{CARD} input[data-key=q]", rid)
+        pg.press(f"{CARD} input[data-key=q]", "Enter")
+        pg.wait_for_selector(f"{CARD} [data-id={rid}]", timeout=30000)
+        pg.click(f"{CARD} [data-id={rid}]")
+        _wait_until(pg, f"document.querySelector({CARD!r} + ' [data-role=obs-detail]')?.textContent.includes({expect!r})", timeout=30.0)
+    # sort by year descending: the first row shown is dated (the undated rows are last)
+    pg.fill(f"{CARD} input[data-key=q]", "")
+    pg.select_option(f"{CARD} select[data-key=sort]", "year")
+    pg.select_option(f"{CARD} select[data-key=order]", "desc")
+    _wait_until(pg, f"document.querySelectorAll({CARD!r} + ' [data-role=obs-results] [data-id]').length === 25", timeout=30.0)
+    first = pg.locator(f"{CARD} [data-role=obs-results] [data-id]").first.text_content()
+    assert any(y in first for y in ("2026", "2025", "2024"))
+    assert not pg.problems, pg.problems
+    pg.close()
+
+
+@pytest.mark.xfail(strict=True, reason="DEFECT (UI, new in round 2; present before the fixes but missed in round 1, which opened a record without partial fields): the 'partial: ...' badge of a record "
+                   "is white-space: nowrap, so on a 390 px phone the page scrolls horizontally as soon as a record with a partial field is open: DL2 scrollWidth 451, X8/R6 492, RC6 773 (the badge "
+                   "text 'partial: a clause of the registry's one-line statement that contains a formula (verbatim from that one cell); no derivation is recorded here' is 150 characters). "
+                   "28 records have a partial formulation/assumption and 17 a partial implementation field.")
+def test_round2_a_record_with_a_partial_field_does_not_overflow_a_phone(browser, live):  # noqa: F811
+    pg = _open(browser, live, 390)
+    worst = []
+    for rid in ("DL2", "R6", "RC6"):
+        pg.fill(f"{CARD} input[data-key=q]", rid)
+        pg.press(f"{CARD} input[data-key=q]", "Enter")
+        pg.wait_for_selector(f"{CARD} [data-id={rid}]", timeout=30000)
+        pg.click(f"{CARD} [data-id={rid}]")
+        _wait_until(pg, f"document.querySelector({CARD!r} + ' [data-role=obs-detail]')?.textContent.includes('per-paper record')", timeout=30.0)
+        sw, bw, iw = _no_overflow(pg)
+        worst.append((rid, sw, iw))
+    pg.close()
+    assert all(sw <= iw + 1 for _, sw, iw in worst), worst
+
+
+def test_round2_the_matrix_prints_tag_precision_and_the_thin_cell_warning_at_390px(browser, live):  # noqa: F811
+    pg = _open(browser, live, 390)
+    _tab(pg, "verification")
+    pg.wait_for_selector(f"{CARD} [data-role=obs-matrix] tr[data-role=obs-tag-precision]", timeout=180000)
+    row = pg.locator(f"{CARD} tr[data-role=obs-tag-precision]").text_content()
+    assert "Tag precision" in row and "/" in row
+    text = pg.locator(CARD).text_content()
+    assert "hints, not coverage" in text and "approximate in both directions" in text
+    for m in ("techniques", "empirical"):
+        pg.click(f"{CARD} [data-matrix={m}]")
+        assert "Tag precision" in pg.locator(f"{CARD} tr[data-role=obs-tag-precision]").text_content()
+    sw, bw, iw = _no_overflow(pg)
+    assert sw <= iw + 1 and bw <= iw + 1
+    assert not pg.problems, pg.problems
+    pg.close()

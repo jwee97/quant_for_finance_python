@@ -1,0 +1,229 @@
+{
+ "_note": "Round-2 verifier hand judgements (2026-12-15) of the three technique tags the fixer rewrote, on tests NOT in any earlier label set. labels: 12 random tests tagged by the REWRITTEN rule per tag, judged correct/incorrect. lost_true_positive: 12 random tests the OLD rule tagged and the rewritten rule does not, judged whether the tag truly applied (a lost true positive = recall cost of the rewrite). One judge.",
+ "labels": {
+  "tests/test_lifecycle.py::test_every_lifecycle_run_conserves_cash_and_positions_with_costs_on": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_engine_reconciliation.py::test_sizing_at_the_decision_and_at_the_fill_differ_only_by_the_move_between_the_two_closes": {
+   "techniques": {
+    "conservation_accounting": false
+   }
+  },
+  "tests/test_derivatives.py::test_every_strategy_runs_without_skipped_orders_and_the_accounting_identity_holds": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_systemic_api.py::test_agents_endpoint_conservation_and_job_for_a_large_population": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_ledger.py::test_journal_identity_holds_for_every_entry_and_reconciles": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_verify_fundlab_round2_browser.py::test_share_count_reconciliation_and_the_eps_check_run_on_the_real_filings": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_fund_lab_research.py::test_economic_profit_identity_roic_spread_and_capital_reconciliation": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_fund_lab_infra.py::test_lifo_to_fifo_preserves_the_balance_sheet_identity": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_engine_reconciliation.py::test_a_whole_number_of_fractional_lots_is_not_rounded_down_by_one_lot": {
+   "techniques": {
+    "conservation_accounting": false
+   }
+  },
+  "tests/test_ml_fx_integration.py::test_a_hedge_is_an_explicit_overlay_whose_cash_flows_reconcile_with_the_net_result": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_ml_execution_pipeline.py::test_a_realistic_rerun_is_a_child_with_its_own_id_artifacts_manifest_and_a_reconciled_ledger": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_verify_pfe_analytics.py::test_linear_exposure_pnl_identity_margin_and_lot_rounding_for_a_future": {
+   "techniques": {
+    "conservation_accounting": true
+   }
+  },
+  "tests/test_ml_simplicity.py::test_the_non_inferiority_test_rejects_at_about_its_level_on_the_margin_and_has_power_inside_it": {
+   "techniques": {
+    "monte_carlo_ci": true
+   }
+  },
+  "tests/test_regime_smc.py::test_loglik_and_filtered_mean_agree_with_the_kalman_filter_within_monte_carlo_error": {
+   "techniques": {
+    "monte_carlo_ci": true
+   }
+  },
+  "tests/test_systemic_measures.py::test_quantreg_covar_is_consistent_in_the_normal_world": {
+   "techniques": {
+    "monte_carlo_ci": true
+   }
+  },
+  "tests/test_verify_network_leadlag_coint.py::test_engle_granger_size_and_power_by_simulation_with_wilson_intervals": {
+   "techniques": {
+    "monte_carlo_ci": true
+   }
+  },
+  "tests/test_verify_fundlab_stats.py::test_type_i_error_and_power_with_wilson_intervals_and_bmp_versus_patell_under_event_induced_variance": {
+   "techniques": {
+    "monte_carlo_ci": true
+   }
+  },
+  "tests/test_distributional_scoring.py::test_pit_of_the_true_model_is_uniform_with_the_nominal_rejection_rate": {
+   "techniques": {
+    "monte_carlo_ci": true
+   }
+  },
+  "tests/test_verify_mllab_models.py::test_frontier_one_standard_error_rule_picks_the_simplest_within_one_se_of_the_best": {
+   "techniques": {
+    "monte_carlo_ci": false
+   }
+  },
+  "tests/test_options_volstrat.py::test_wilson_interval": {
+   "techniques": {
+    "monte_carlo_ci": false
+   }
+  },
+  "tests/test_verify_options_volstrat.py::test_wilson_interval_matches_known_values": {
+   "techniques": {
+    "monte_carlo_ci": false
+   }
+  },
+  "tests/test_alpha_ml_discover.py::test_wilson_interval_known_values": {
+   "techniques": {
+    "monte_carlo_ci": false
+   }
+  },
+  "tests/test_verify_execsim_impact.py::test_simulation_with_my_own_price_process_matches_the_formulas": {
+   "techniques": {
+    "monte_carlo_ci": true
+   }
+  },
+  "tests/test_hawkes.py::test_parametric_bootstrap_interval_contains_the_estimate": {
+   "techniques": {
+    "monte_carlo_ci": true
+   }
+  },
+  "tests/test_verify_hawkes_likelihood.py::test_power_law_gradient_matches_finite_differences_of_the_independent_reference": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_verify_hawkes_likelihood.py::test_exponential_gradient_matches_finite_differences_of_the_independent_reference": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_pfe_analytics_evaluate.py::test_weight_jacobian_equals_the_closed_form_on_a_free_set_and_finite_differences_on_a_long_short_book": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_verify_network_gnn_similarity.py::test_gcn_layer_equals_the_dense_kipf_welling_formula_and_passes_gradcheck": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_hawkes.py::test_analytic_gradient_equals_finite_differences_for_every_parameter_block": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_verify_distributional_models.py::test_nll_gradient_matches_finite_difference_and_natural_gradient_is_g_over_fisher": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_regime_hmm.py::test_the_tvtp_m_step_gradient_matches_finite_differences": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_network_gnn_similarity.py::test_gcn_gradient_check_in_double_precision": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_mathlib_survival.py::test_the_cox_partial_likelihood_matches_the_brute_force_definition_with_ties_and_its_gradient_is_exact": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_gaussian_process.py::test_analytic_gradients_of_the_marginal_likelihood_match_numerical_ones": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_verify_mathlib_wave2_optdiff.py::test_qp_gradients_with_one_active_inequality_follow_the_hand_derivation_and_inactive_constraints_get_zero_gradient": {
+   "techniques": {
+    "gradient_verification": true
+   }
+  },
+  "tests/test_verify_systemic_stress.py::test_delta_gamma_near_hard_case_moderate_gradient_matches_ray_search": {
+   "techniques": {
+    "gradient_verification": false
+   }
+  }
+ },
+ "lost_true_positive": {
+  "conservation_accounting": {
+   "tests/test_verify_fundlab_accounting.py::test_modified_jones_matches_an_independent_cross_sectional_regression": false,
+   "tests/test_ledger.py::test_option_premium_is_paid_and_short_option_is_a_liability": true,
+   "tests/test_ledger.py::test_spot_fx_balances_are_the_position_and_translation_is_tracked": true,
+   "tests/test_webapp_workspaces_browser.py::test_a_request_the_server_refuses_is_explained_on_the_page": false,
+   "tests/test_verify_fundlab_accounting.py::test_dechow_dichev_uses_only_years_public_on_the_day": false,
+   "tests/test_fund_lab_research.py::test_handoff_to_alpha_lab_ml_portfolio_and_the_prospective_ledger": false,
+   "tests/test_adaptive_integration.py::test_regime_spread_scale_shrink_one_is_the_identity_and_bad_input_is_rejected": false,
+   "tests/test_generation2_report.py::test_decision_ledger_matches_the_registry": false,
+   "tests/test_verify_fundlab_valuation_text_graph.py::test_sum_of_the_parts_by_hand_and_the_conglomerate_discount": false,
+   "tests/test_generation5_report.py::test_report_names_its_identity_and_every_figure_has_a_question": false,
+   "tests/test_ledger_operations.py::test_a_fee_is_in_the_instruments_currency_when_none_is_named": false,
+   "tests/test_ml_statistical_cli.py::test_a_forward_step_commits_to_the_ledger_and_calls_simulated_history_a_replay": false
+  },
+  "monte_carlo_ci": {
+   "tests/test_verify_systemic_agents_scenario.py::test_calibrate_returns_estimates_and_standard_errors_from_data_and_no_future": false,
+   "tests/test_verify_alpha_ic.py::test_ic_ir_standard_error_matches_the_sampling_sd_of_the_ratio_for_iid_ics": true,
+   "tests/test_verify_alpha_ic.py::test_conditional_ic_bins_and_z_scores_use_only_the_past": false,
+   "tests/test_verify_fundlab_stats.py::test_the_long_bias_of_the_event_time_half_life_is_the_saturation_of_the_correlation_not_a_coding_error": false,
+   "tests/test_ml_statistical_inference.py::test_the_hac_standard_error_of_the_mean_is_statsmodels_bartlett_hac": false,
+   "tests/test_ml_calibrated_sizing.py::test_the_standard_error_of_the_calibration_widens_with_the_horizon_because_labels_overlap": false,
+   "tests/test_verify_distributional_scoring.py::test_mz_documented_58pct_naive_and_hac_numbers_reproduce_within_sampling_error": true,
+   "tests/test_mathlib_survival.py::test_cox_standard_errors_and_the_likelihood_ratio_test_are_calibrated": true,
+   "tests/test_verify_options_volstrat.py::test_hac_with_horizon_minus_one_lags_understates_the_long_run_variance_of_overlapping_windows_by_one_third": false,
+   "tests/test_fund_transforms.py::test_changes_percentage_changes_and_historical_z_scores_look_only_backwards": false,
+   "tests/test_ml_parsimony.py::test_one_standard_error_rule_by_hand": false,
+   "tests/test_stats.py::test_two_pass_shanken_widens_standard_errors_and_grs_accepts_true_model": false
+  },
+  "gradient_verification": {
+   "tests/test_mathlib_optdiff.py::test_riemannian_gradient_descent_on_the_sphere_finds_the_smallest_eigenpair": false,
+   "tests/test_gradient_diagnostics.py::test_one_large_gradient_is_a_spike_not_an_explosion": false,
+   "tests/test_gradient_diagnostics.py::test_global_statistics_match_numpy_on_a_hand_set_gradient": false,
+   "tests/test_gradient_diagnostics.py::test_frozen_parameters_are_left_out_and_a_missing_gradient_is_not_a_zero_gradient": false,
+   "tests/test_gradient_diagnostics_families.py::test_a_pinn_reports_adam_and_lbfgs_as_separate_optimizers_with_finite_stable_gradients": false,
+   "tests/test_mathlib_optdiff.py::test_implicit_gradients_of_every_qp_parameter_match_finite_differences": true,
+   "tests/test_mathlib_optdiff.py::test_the_adjoint_rejects_an_unknown_payoff": false,
+   "tests/test_webapp_training_browser.py::test_the_gradient_views_survive_a_reload": false,
+   "tests/test_gradient_diagnostics.py::test_layers_are_grouped_by_module_in_depth_order_and_compared_by_rms": false,
+   "tests/test_mathlib_optdiff.py::test_riemannian_gradient_descent_on_spd_finds_the_sample_covariance": false,
+   "tests/test_verify_hawkes_likelihood.py::test_marked_power_law_gradient_in_gamma": true,
+   "tests/test_verify_systemic_stress.py::test_delta_gamma_hard_case_zero_gradient_along_the_most_concave_direction": false
+  }
+ }
+}
