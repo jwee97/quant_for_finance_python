@@ -140,7 +140,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 2
    },
-   "tests_direct": 278
+   "tests_direct": 279
   },
   "assets": {
    "categories": {
@@ -1044,9 +1044,9 @@
     "convergence": 0,
     "dimensional_consistency": 4,
     "extreme_values": 21,
-    "invalid_inputs": 298,
-    "known_solutions": 8,
-    "limiting_cases": 6,
+    "invalid_inputs": 302,
+    "known_solutions": 9,
+    "limiting_cases": 7,
     "parameter_recovery": 11,
     "reproducibility": 6,
     "stability": 0,
@@ -1055,7 +1055,7 @@
    },
    "empirical": {
     "benchmarks": 5,
-    "costs": 36,
+    "costs": 38,
     "embargo": 1,
     "liquidity": 7,
     "multiple_testing": 6,
@@ -1080,7 +1080,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 9
    },
-   "tests_direct": 1014
+   "tests_direct": 1024
   },
   "instruments": {
    "categories": {
@@ -1326,9 +1326,9 @@
     "convergence": 0,
     "dimensional_consistency": 4,
     "extreme_values": 48,
-    "invalid_inputs": 381,
+    "invalid_inputs": 382,
     "known_solutions": 13,
-    "limiting_cases": 15,
+    "limiting_cases": 16,
     "parameter_recovery": 14,
     "reproducibility": 19,
     "stability": 0,
@@ -1362,7 +1362,7 @@
     "solver_feasibility": 7,
     "timestamp_integrity": 15
    },
-   "tests_direct": 1349
+   "tests_direct": 1350
   },
   "mllab": {
    "categories": {
@@ -2453,8 +2453,8 @@
     "constraint_satisfaction": 25,
     "convergence": 1,
     "dimensional_consistency": 6,
-    "extreme_values": 72,
-    "invalid_inputs": 638,
+    "extreme_values": 73,
+    "invalid_inputs": 642,
     "known_solutions": 3,
     "limiting_cases": 9,
     "parameter_recovery": 13,
@@ -2465,7 +2465,7 @@
    },
    "empirical": {
     "benchmarks": 14,
-    "costs": 36,
+    "costs": 37,
     "embargo": 0,
     "liquidity": 8,
     "multiple_testing": 7,
@@ -2490,13 +2490,13 @@
     "solver_feasibility": 3,
     "timestamp_integrity": 4
    },
-   "tests_direct": 1377
+   "tests_direct": 1385
   }
  },
  "totals": {
   "model_cells_with_a_tagged_test": 348,
-  "test_files": 790,
-  "tests_scanned": 10431,
-  "tests_with_any_family": 9650
+  "test_files": 792,
+  "tests_scanned": 10452,
+  "tests_with_any_family": 9666
  }
 }
