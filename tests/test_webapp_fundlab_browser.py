@@ -164,3 +164,32 @@ def test_the_page_offers_the_book_conversion_segment_share_count_and_graph_tools
     assert pg.locator("[data-role=lab15-error]").count() == 0 and "spectral radius" in pg.locator("#fundamentals").inner_text().lower()
     assert not pg.problems, pg.problems
     pg.close()
+
+
+def test_the_typed_nowcast_and_typed_customer_momentum_run_from_their_controls_labelled_as_typed(browser, live):  # noqa: F811
+    pg = _open(browser, live)
+    _pick(pg, "nowcast")
+    assert pg.locator("[data-role=lab15-inputs] [data-key=y]").count() == 0                                # simulated by default: no typed series on show
+    _opt(pg, "mode", "typed")
+    assert pg.locator("[data-role=lab15-inputs] [data-key=y]").count() == 1 and pg.locator("[data-role=lab15-inputs] [data-key=indicator]").count() == 1
+    _run(pg)
+    assert pg.locator("[data-role=lab15-error]").count() == 0
+    assert pg.locator("[data-role=lab15-source]").get_attribute("data-source") == "user_file"             # typed numbers are never presented as platform data
+    assert "your 60 quarters" in pg.locator("#fundamentals").inner_text()
+    pg.fill("[data-role=lab15-inputs] [data-key=indicator]", "[1, 2, 3]")                                  # a series of the wrong length is refused on the page
+    _run(pg)
+    assert pg.locator("[data-role=lab15-error]").count() == 1
+    _pick(pg, "graph")
+    _opt(pg, "mode", "typed")
+    _opt(pg, "op", "customer_momentum")
+    assert pg.locator("[data-role=lab15-inputs] [data-key=returns]").count() == 1 and pg.locator("[data-role=lab15-inputs] [data-key=entity]").count() == 0
+    _run(pg)
+    assert pg.locator("[data-role=lab15-error]").count() == 0
+    assert pg.locator("[data-role=lab15-source]").get_attribute("data-source") == "user_file"
+    text = pg.locator("#fundamentals").inner_text()
+    assert "TYPED" in text and "association" in text.lower()
+    pg.fill("[data-role=lab15-inputs] [data-key=returns]", '{"dates": ["2021-03-01"], "series": {}}')
+    _run(pg)
+    assert pg.locator("[data-role=lab15-error]").count() == 1
+    assert not [p for p in pg.problems if "status of 400" not in p], pg.problems                       # the refused requests are deliberate; nothing else may reach the console
+    pg.close()

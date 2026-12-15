@@ -12,8 +12,12 @@ exactly (the cash balance is the plug of the balance sheet and the cash flow sta
 from __future__ import annotations
 
 import gzip
+import hashlib
+import hmac
 import json
 import math
+import os
+import secrets
 import tempfile
 from pathlib import Path
 
@@ -30,6 +34,22 @@ FIXTURES = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "sec"
 
 class BookError(ValueError):
     pass
+
+
+# A signing key for provenance tokens. It is read from FUNDLAB_SIGNING_KEY or drawn at random for the life of the process: a token proves that a signal was built, in this process, from a book that the
+# platform's own loaders sealed with a data source and whose rows have not changed since. It is NOT a defence against code that can read this module's memory; it stops accidental or careless relabelling.
+_KEY = (os.environ.get("FUNDLAB_SIGNING_KEY") or "").encode() or secrets.token_bytes(32)
+
+
+def sign_provenance(source: str, digest: str) -> str:
+    return hmac.new(_KEY, f"{source}|{digest}".encode(), hashlib.sha256).hexdigest()
+
+
+def verify_provenance(token) -> str | None:
+    """The data source a provenance token proves, or None when the token is missing, malformed or not signed by this process."""
+    if not isinstance(token, dict) or not all(isinstance(token.get(k), str) for k in ("source", "digest", "signature")):
+        return None
+    return token["source"] if hmac.compare_digest(token["signature"], sign_provenance(token["source"], token["digest"])) else None
 
 
 def ts(x) -> pd.Timestamp:
@@ -59,15 +79,38 @@ class StatementBook:
             raise BookError(f"{bad['ticker']} {bad['metric_code']} period ending {bad['period_end'].date()} is dated available on {bad['available_at'].date()}, before the period ended: look-ahead in the source dates")
         self.frame = f[COLUMNS].reset_index(drop=True)
         self.truth: set = set()
-        self.source: str = "unknown"                                                  # where the figures came from: simulated, user_file, platform_historical (bundled real filings) or platform (the database)
+        self.declared_source: str = "unknown"                                         # what the constructor says: simulated or user_file (anything else is unknown until the platform's own loaders SEAL the book)
+        self._sealed: tuple | None = None                                                # (source, digest of the rows at the time), set only by seal(): platform_historical (bundled real filings) or platform (the database)
+
+    def digest(self) -> str:
+        cols = ["ticker", "period_end", "fiscal_period", "metric_code", "value", "vintage", "available_at"]
+        return hashlib.sha256(pd.util.hash_pandas_object(self.frame[cols], index=False).to_numpy().tobytes()).hexdigest()
+
+    def seal(self, source: str) -> "StatementBook":
+        """Called by the platform's own loaders (``from_store``, ``from_sec_fixtures``): records the data source together with a digest of the rows. A later change of any row breaks the seal."""
+        self._sealed = (source, self.digest())
+        return self
+
+    @property
+    def source(self) -> str:
+        if self._sealed is not None:
+            return self._sealed[0] if self._sealed[1] == self.digest() else "unknown (rows changed after the book was sealed)"
+        return self.declared_source
+
+    def provenance(self) -> dict | None:
+        """A signed token ``{source, digest, signature}`` for the book as it is now; the signature exists only for a sealed, unchanged book (and for a simulated or typed one, signed under its own label, so the
+        prospective ledger can tell what it is refusing)."""
+        src = self.source
+        if src.startswith("unknown"):
+            return None
+        d = self.digest()
+        return {"source": src, "digest": d, "signature": sign_provenance(src, d)}
 
     # ------------------------------------------------------------------------------------------------------------------------------ constructors
     @classmethod
     def from_store(cls, store, settings=None) -> "StatementBook":
         from .. import pitstore
-        b = cls(pitstore.frame(store, settings))
-        b.source = "platform"
-        return b
+        return cls(pitstore.frame(store, settings)).seal("platform")
 
     @classmethod
     def from_records(cls, records: list[dict], default_lag_days: int | None = None) -> "StatementBook":
@@ -107,7 +150,7 @@ class StatementBook:
         f = pd.DataFrame(rows)
         f["security_id"] = f["ticker"].astype("category").cat.codes + 1
         b = cls(f)
-        b.source = "user_file"
+        b.declared_source = "user_file"
         return b
 
     @classmethod
@@ -126,8 +169,7 @@ class StatementBook:
                 sid = store.upsert_security(CompanyProfile("sec_edgar", t, t, name=t, exchange="US", country="US", currency="USD"))
                 store.store_financials(sid, "sec_edgar", periods)
             b = cls.from_store(store)
-            b.source = "platform_historical"
-            return b
+            return b.seal("platform_historical")
 
     # ------------------------------------------------------------------------------------------------------------------------------ queries
     @property
@@ -186,7 +228,7 @@ class StatementBook:
     def with_rows(self, rows: pd.DataFrame) -> "StatementBook":
         b = StatementBook(pd.concat([self.frame, rows], ignore_index=True))
         b.truth = set(self.truth)
-        b.source = self.source
+        b.declared_source = self.declared_source if self._sealed is None else "unknown"        # new rows: a sealed book is no longer sealed
         return b
 
 
@@ -265,5 +307,5 @@ def simulate_world(n_firms: int = 40, n_years: int = 10, seed: int = 0, manipula
     f["security_id"] = f["ticker"].astype("category").cat.codes + 1
     book = StatementBook(f)
     book.truth = truth
-    book.source = "simulated"
+    book.declared_source = "simulated"
     return book

@@ -454,3 +454,17 @@ def test_ingestion_plan_is_validated_and_names_the_key_or_the_manual_route():
             jurisdictions.ingestion_plan(*bad)
     cov = jurisdictions.book_coverage(simulate_world(3, 3, 0))
     assert cov["rows"][0]["companies"] == 3
+
+
+def test_a_parenthesised_inline_fact_that_is_dropped_is_reported_not_silent():
+    """Round 2: an inline fact whose displayed number is a parenthesised number inside the tag is not read (the sign attribute, not the parentheses, decides the sign), and the extraction says so."""
+    from tests.test_verify_fundlab_reused_import import doc, nf
+    from src.fundamentals.importer import xbrl
+    r = xbrl.extract(doc(nf("StockholdersEquity", "I23", "USD", "(300)", scale=3) + nf("Revenues", "FY23", "USD", "5")), "a.htm")
+    assert "shareholders_equity" not in r["periods"][0]["values"] and r["periods"][0]["values"]["revenue"] == 5.0
+    joined = " ".join(r.get("notes", []))
+    assert "parenthes" in joined and "StockholdersEquity" in joined and "1 inline fact" in joined
+    clean = xbrl.extract(doc(nf("StockholdersEquity", "I23", "USD", "300", scale=3) + nf("Revenues", "FY23", "USD", "5")), "a.htm")
+    assert "parenthes" not in " ".join(clean.get("notes", []))
+    signed = xbrl.extract(doc(nf("StockholdersEquity", "I23", "USD", "300", scale=3, sign="-") + nf("Revenues", "FY23", "USD", "5")), "a.htm")
+    assert signed["periods"][0]["values"]["shareholders_equity"] == -300_000.0 and "parenthes" not in " ".join(signed.get("notes", []))

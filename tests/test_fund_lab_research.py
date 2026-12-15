@@ -443,12 +443,17 @@ def test_handoff_to_alpha_lab_ml_portfolio_and_the_prospective_ledger(world, tmp
     with pytest.raises(F.FactorError, match="simulated"):                                                  # a simulated signal is refused by the library itself
         F.commit_to_ledger(registry, "fund_gp", "1", d, P.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now)
     Q = P.copy()
-    Q.attrs = {}                                                                                            # stands in for a panel built from the platform's own statements
+    Q.attrs = {}                                                                                            # attributes stripped: no provenance token, so refused even with a declared source
     with pytest.raises(F.FactorError, match="source"):
         F.commit_to_ledger(registry, "fund_gp", "1", d, Q.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now)
-    c = F.commit_to_ledger(registry, "fund_gp", "1", d, Q.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now, source="platform")
+    with pytest.raises(F.FactorError):
+        F.commit_to_ledger(registry, "fund_gp", "1", d, Q.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now, source="platform")
+    sealed = simulate_world(80, 12, 11, lag_jitter=75).seal("platform")                                     # explicit test stand-in for a book the platform's own loader sealed (the same world)
+    Q = F.factor_panel(F.factor_events(sealed, ["gross_profitability"]), "gross_profitability", P.index)
+    assert Q.attrs["source"] == "platform" and P.attrs["source"] == "simulated"
+    c = F.commit_to_ledger(registry, "fund_gp", "1", d, Q.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now)
     assert c["classification"] == "prospective"
-    late = F.commit_to_ledger(registry, "fund_gp", "1", P.index[41], Q.loc[P.index[41]], 1, model_created=P.index[41] - pd.Timedelta(days=5), now=(P.index[60] + pd.Timedelta(hours=20)).timestamp(), source="platform")
+    late = F.commit_to_ledger(registry, "fund_gp", "1", P.index[41], Q.loc[P.index[41]], 1, model_created=P.index[41] - pd.Timedelta(days=5), now=(P.index[60] + pd.Timedelta(hours=20)).timestamp())
     assert late["classification"] == "replay"
     with pytest.raises(F.FactorError, match="relabel"):
         F.commit_to_ledger(registry, "fund_gp", "1", d, P.loc[d], 1, model_created=d - pd.Timedelta(days=5), now=now, source="platform")        # a declaration cannot relabel a simulated signal
@@ -848,7 +853,7 @@ def test_multiples_with_a_missing_debt_or_cash_line_have_no_enterprise_value():
     assert math.isnan(m2["ev"]) and math.isnan(m2["ev_ebitda"]) and "total_debt" in m2["ev_missing_reason"] and m2["pe"] == pytest.approx(1000 / 60)
 
 
-def test_the_change_share_of_long_texts_is_computed_in_near_linear_time_and_small_texts_stay_exact():
+def test_the_change_share_of_long_texts_is_exact_and_fast_even_for_repetitive_text():
     import time
     rng = np.random.default_rng(0)
     vocab = [f"w{i}" for i in range(60)]
@@ -860,5 +865,39 @@ def test_the_change_share_of_long_texts_is_computed_in_near_linear_time_and_smal
     assert time.time() - t0 < 5 and same["change_share"] == 0 and 0 < local["change_share"] < 0.1
     t1 = time.time()
     other = T.compare(a, mk(15000))
-    assert time.time() - t1 < 6 and other["approximate"] and 0.5 < other["change_share"] <= 1
+    assert time.time() - t1 < 6 and not other["approximate"] and 0.3 < other["change_share"] <= 1
+    rep = T.change_share(["alpha", "beta"] * 7200, ["alpha", "beta", "gamma"] * 4800)                          # 14400 repeated words per side took 40 s with difflib
+    assert rep["change_share"] == pytest.approx(1 / 3) and not rep["approximate"]
     assert T.change_share_text("The cat sat on the mat today. A dog ran in the park near here now.", "The cat sat on the mat today. A dog ran in the park near here now.")["approximate"] is False
+
+
+def _decay_grid(wseeds, ratios, rhos, rseeds):
+    rows = []
+    dates = pd.date_range("2011-01-31", "2022-12-31", freq="ME")
+    for wseed in wseeds:
+        ev = F.factor_events(simulate_world(60, 10, wseed, lag_jitter=75), ["gross_profitability"])
+        for ratio, sigma in ratios:
+            for rho in rhos:
+                for rseed in rseeds:
+                    R = F.planted_event_returns(ev, "gross_profitability", dates, ratio * sigma, rho, sigma, rseed)
+                    f = F.announcement_decay(ev, "gross_profitability", R)["fit"]
+                    true = math.log(2) / -math.log(rho)
+                    rows.append((ratio, rho, wseed, rseed, bool(f["reliable"]), f["half_life"], f["half_life"] / true - 1))
+    return rows
+
+
+def test_the_reliable_flag_has_precision_across_a_grid_and_never_flags_an_extrapolation():
+    """The rule (first lag significant, at least 4 lags significant, the half-life within the longest lag measured and the decay time's relative standard error at most MAX_TAU_REL_SE) was set on the first grid
+    (world seeds 21 and 11); the second grid uses seeds the rule never saw, with a different mix of signal-to-noise ratios. The flag is a screen, not a guarantee: one held-out case is flagged reliable at +43 percent."""
+    tuned = _decay_grid((21, 11), ((1.0, 0.03), (0.2, 0.05), (0.06, 0.05)), (0.5, 0.7, 0.85), (105, 2))
+    held = _decay_grid((5, 33), ((1.0, 0.03), (0.2, 0.05), (0.5, 0.04)), (0.5, 0.7, 0.85), (7, 40))
+    for rows in (tuned, held):
+        rel = [r for r in rows if r[4]]
+        assert len(rel) >= 12
+        assert all(r[5] <= 9.0 for r in rel)                                                                # a reliable half-life lies within the lags measured
+        assert sum(abs(r[6]) <= 0.30 for r in rel) / len(rel) >= 0.90                                      # precision of the flag at 30 percent
+    assert not any(r[4] for r in tuned if r[0] == 0.06)                                                    # signal-to-noise 0.06: never offered as reliable
+    hi = [r for r in tuned + held if r[0] == 1.0]
+    assert sum(r[4] for r in hi) / len(hi) >= 0.8                                                           # a strong signal is usually flagged reliable
+    case = [r for r in tuned if (r[0], r[1], r[2], r[3]) == (0.2, 0.85, 21, 105)][0]                       # the verifier's case: +673 percent and flagged reliable before
+    assert not case[4]
