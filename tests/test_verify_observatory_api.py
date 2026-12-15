@@ -331,7 +331,7 @@ def test_a_cold_cache_answers_computing_at_once_starts_exactly_one_scan_and_ends
     assert d["state"] == "ready" and d["totals"]["tests_scanned"] >= 10101 and d["measured_precision"]["categories"]["judged"] == 60
 
 
-def test_a_failing_scan_is_reported_as_error_and_stays_error_until_the_files_change(monkeypatch):
+def test_a_failing_scan_is_reported_as_error_and_is_not_retried_in_a_loop(monkeypatch):
     _quiesce()
     vc._scan.cache_clear()
     vc._LAST[0] = None
@@ -370,9 +370,9 @@ def test_a_failing_scan_is_reported_as_error_and_stays_error_until_the_files_cha
     assert len(calls) == n + 1
 
 
-def test_a_transient_failure_is_not_retried_until_a_file_changes_documented_limit(monkeypatch):
-    """The module says 'the scan is deterministic', so an error is sticky.  A transient I/O error (a test file being rewritten during the scan) therefore blocks the card until some file changes or the
-    server restarts.  This test pins the behaviour so a later change is noticed; it is reported as a limitation, not as a failure."""
+def test_a_failed_scan_is_not_retried_inside_the_backoff_pause(monkeypatch):
+    """Round 2 (2026-12-15): the old behaviour (an error stays until a file changes) was replaced by a retry after a growing pause (2, 4, ... 60 s); inside the first 2 s the scan is not retried.
+    Recovery after the pause is verified in tests/test_verify_observatory_round2.py."""
     _quiesce()
     vc._scan.cache_clear()
     vc._LAST[0] = None

@@ -1,0 +1,155 @@
+[
+ {
+  "section": "S20",
+  "match": "^Per-paper record: bibliographic information",
+  "status": "Failed verification",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/observatory_report.py",
+   "scripts/verification_coverage.py",
+   "RESEARCH_REGISTRY.md",
+   "tracking/verification_coverage_baseline.json"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_verify_observatory_round2.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Round-2 independent verification 2026-12-15, python -m pytest tests/test_verify_observatory_{registry,verification,api,browser,round2}.py tests/test_observatory.py tests/test_observatory_api.py tests/test_verification_coverage.py tests/test_webapp_observatory_browser.py -q -p no:cacheprovider -o addopts=\"\": 171 passed, 4 xfailed (strict, residual defects), 6 failed, all 6 being staleness guards (docs numbers, committed baseline, regression check) that the verifier's own new/renamed tests made stale; after `observatory_report.py --write-docs` and `verification_coverage.py --update-baseline` the 6 pass (6 passed in 50 s; files reverted, the lead must regenerate both after merging). Round-1 defects D1-D5 re-checked and FIXED: (D1) years re-derived on all 240 rows with the verifier's own tokenizer (not part of arXiv ids, DOIs, page ranges): every displayed year is a stand-alone year of its reference (0 wrong, was 35; none before 1900, was 13 before 1800); 202 single-year rows show that year except 3 conservative drops (X1, X7, SY13: NOT RECORDED, never wrong); the 31 undated rows carry a reason (zero years or several different primary years: R6, R11, R12, RC23, N9, DF17, DF21, AM5 ...); R1 2024, OB4 2020, RC6 2017, OB3 2023, ML33 1981 correct; bundled rows show the first citation's year; the arXiv-prefix fallback is gone and costs one row (R9); sort=year puts the 31 undated rows last ascending and descending over all 240 rows. (D2) every partial formulation/assumption is a verbatim substring of one cell (X8, AM13 fixed; 25+ partial fields checked). (D3) read_in_part is exactly R9, RC4, RC10, SY3, OV1, each with a non-negated reading statement; RC1/RC6/R5/AM13 bibliographic_only; mixed = RC14, RC23, RG11, DF19, AM6, all bundled and each naming an unverified reference. (D4) RC23, ML1, ML2, ML3, ML47, OB3 peer_reviewed; the 6 book rows are books; no bold 'NOT verified' read as a title. (D5) docs numbers are generated (--write-docs) and guarded; guard mutation-tested on a copy (stale number, changed table cell, check mode never writes). Also OV16 excluded from Gatheral et al. (listed apart), R11/DL2 replication not_recorded, OB3 matches Crossref (Frontiers in AI 6 (2023), 10.3389/frai.2023.1129370). Fresh hand labels of 40 rows in none of the earlier samples (labelled before reading the rule output): reading depth 36/40, publication 40/40, replication 36/40 (no overclaim; the 7 disagreements are under-labels or tuned-word misses); the round-1 verifier sample now 40/38/39 (the fixer tuned on it).",
+  "limitations": "NOT yet Verified because of one defect found in round 2 (pinned by a strict xfail, test_round2_a_record_with_a_partial_field_does_not_overflow_a_phone): the 'partial: ...' badge of the record view is white-space: nowrap, so at 390 px the page scrolls horizontally as soon as a record with a partial field is open (DL2 scrollWidth 451, R6/X8 492, RC6 773; the badge text is up to 150 characters). 45 records have a partial field (28 formulation/assumption, 17 implementation). The badge CSS predates the fixes (round 1 opened a record without partial fields and missed it); the longer verbatim notes made it worse. The fix is one CSS rule (normal white-space, overflow-wrap) and a rerun of the browser tests. Residual, not blocking: (a) bundled_references counts a DOI plus the same paper's arXiv id as two references (14 single-paper rows, e.g. RC7, RH4, ML25, OV1, show '2 references in one row'; AM5 cites four papers and counts as one), strict xfail; (b) under-labels in the safe direction: SY7 ('working-paper text read: Proposition 1') is bibliographic_only, FL10/RH1 are not_recorded, SY5 secondary reading, strict xfail; (c) 'Risk' (magazine) is peer_reviewed in RC21/AM8 but unknown in ML50, strict xfail; (d) the replication rule for rows without a reproducibility cell was widened using words of five rows of the 'held-out' sample, disclosed in the docs; (e) the documentation guard (tests/test_observatory.py) fails whenever any test file in the repository is added (the page quotes the scan totals), so every merge by any workstream needs a --write-docs; (f) OV16 and similar catch-all rows still have a displayed year (first citation) although they cite several. Not independently verified: full paper texts.",
+  "references": "R: RESEARCH_REGISTRY.md OB1-OB4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S20",
+  "match": "^Foundational authors: Ramdas et al",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/observatory_report.py",
+   "scripts/verification_coverage.py",
+   "RESEARCH_REGISTRY.md",
+   "tracking/verification_coverage_baseline.json"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_verify_observatory_round2.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Round-2 2026-12-15 (suite as for S20.0.01). The bibliographic part holds: 31 rows covering all 12 foundational groups plus OB4 were compared with Crossref, the arXiv API, PMLR, NEJSDS and RePEc in round 1 (no wrong detail; offline regression guard in tests/test_verify_observatory_registry.py, still passing on the fixed registry); the venue-label defects that affected the 'established vs preliminary' distinction are fixed (RC23, ML1-3, ML47, OB3), OV16 is no longer counted as a Gatheral et al. paper, the docs foundational list matches coverage (Ramdas et al. 10 rows, Gatheral 4).",
+  "limitations": "Spec items still not met: 'use repository textbooks' (not consulted by anyone); no source is read in full (5 rows read in part, 39 at abstract level, 157 bibliographic only); established/preliminary is a rule on the record (peer-reviewed venue + verified record), still inconsistent for the 'Risk' magazine (RC21, AM8 peer_reviewed; ML50 unknown). Keep In progress until the foundational papers' texts are read and the textbooks consulted.",
+  "references": "R: RESEARCH_REGISTRY.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S23",
+  "match": "^Every model has applicable tests: analytical benchmarks",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/verification_coverage.py",
+   "tracking/verification_coverage_baseline.json"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_verify_observatory_round2.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Round-2 2026-12-15 (suite as for S20.0.01). Fixes verified: attribution of `from src import <package>` agrees with the independent scanner on EVERY test (0 differences over 10 400+ tests; signalbook 18 direct, (root) 49) and the whole family x category matrix equals my recomputation exactly; thin/supported cells re-derived from my own attribution (123 thin, 225 supported, 348 with a tagged test, 222 empty; thin = 35% of covered); the wording 'upper/lower bound' is gone from payload, page and docs and replaced by 'approximate in both directions ... hints, not coverage'; the page prints each tag's precision in the matrix (browser test at 390 px) and the thin-cell warning; scan progress (files_done/files_total/tests_found) rises across polls and a failed scan is retried after a 2, 4, ... 60 s pause and recovers (a transient failure no longer blocks the card); the three rewritten technique rules on FRESH hand-judged tests (12 each, in no earlier label set): conservation_accounting 10/12, monte_carlo_ci 8/12, gradient_verification 11/12 (29/36 = 81%; conservation was 3/8 on the round-1 sample).",
+  "limitations": "The spec requirement (every model has applicable tests of the 15 kinds) is NOT met: 222 of 570 model cells have no tagged test and a third of the covered ones are hints (1-2 tags); no line/branch coverage or mutation testing; attribution is name reachability. Costs of the fix: the technique rewrite roughly halves recall for conservation_accounting (of 12 random tests the old rule tagged and the new does not, 2 were true; 294 such tests), 3/12 for monte_carlo_ci (35), 2/12 for gradient_verification (48); the file name still leaks into technique tags (every test of test_engine_reconciliation.py is conservation_accounting: 2 of the 12 fresh errors); monte_carlo_ci tags tests OF a Wilson function (3 of 4 errors). The fixer's 13/13 technique precision on my round-1 sample is NOT independent (rules tuned on it); the fresh figure is 29/36. Regression guards are brittle: renaming one of my own tests (to a more accurate name) lowered three tag counts (research/webapp reproducibility, webapp leakage) and the baseline check FAILED, and the docs/baseline staleness guards fail on any added test file; the lead must run `python scripts/verification_coverage.py --update-baseline` and `python scripts/observatory_report.py --write-docs` after merging (the drops are explained by renamed tests, not by lost coverage).",
+  "references": "R: none",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S23",
+  "match": "^Where applicable: property-based tests",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/verification_coverage.py",
+   "src/webapp/observatory_api.py",
+   "src/webapp/static/observatory.js",
+   "scripts/verification_coverage.py"
+  ],
+  "tests": [
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py",
+   "tests/test_verify_observatory_round2.py",
+   "tests/test_observatory.py",
+   "tests/test_observatory_api.py",
+   "tests/test_verification_coverage.py",
+   "tests/test_webapp_observatory_browser.py"
+  ],
+  "evidence": "Round-2 2026-12-15 (suite as for S20.0.01). Technique tags after the rewrite: fresh-sample precision conservation_accounting 10/12, monte_carlo_ci 8/12, gradient_verification 11/12; leakage_detection 7/7 on the round-1 sample; per-tag precision is printed on the page (techniques tab, 390 px). Still no test imports hypothesis (ast over every test file): property-based (hypothesis) tests 0.",
+  "limitations": "Requirement not met: zero hypothesis property-based tests, the technique matrix shows many zero cells, applicability per family is a declared judgement, technique recall is not measured (rewrite cost above). Keep In progress.",
+  "references": "R: none",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
