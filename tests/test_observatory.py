@@ -247,7 +247,7 @@ def test_a_negated_statement_of_reading_is_not_a_reading():
     assert ob.classify_reading("formula as recalled; formula not re-read in this session (verified by search)") == "bibliographic_only"
     assert ob.classify_reading("(formulas (3.1), (4.3) read in the published PDF; verified)") == "read_in_part"
     assert ob.get("RC1")["reading_depth"] == "bibliographic_only" and ob.get("RC6")["reading_depth"] == "bibliographic_only"
-    assert ob.facets()["reading_depth"].get("read_in_part") == 5
+    assert ob.facets()["reading_depth"].get("read_in_part") == 6
     assert ob.classify_reading("X (verified); Y (**NOT verified**)", bundled=True) == "mixed" and ob.classify_reading("X (verified; a later extension **NOT verified**)", bundled=False) == "bibliographic_only"
 
 
@@ -280,3 +280,33 @@ def test_the_documentation_numbers_are_the_ones_the_scripts_compute():
     doc = (ROOT / "docs" / "research_observatory.md").read_text(encoding="utf-8")
     m = __import__("re").search(r"<!--k:tracker_cited-->(\d+) records are cited", doc)
     assert m and int(m.group(1)) == ob.coverage()["records_with_tracker_rows"]
+
+
+def test_bundled_references_counts_distinct_papers_not_identifiers():
+    assert ob.count_papers('Fan, J. "T", *JRSS B* 75(4) (2013), doi:10.1111/rssb.12016; arXiv 1201.0175 (verified)') == 1                      # DOI and arXiv of one paper
+    assert ob.count_papers('Wang, Q. "E-backtesting", arXiv:2209.00991; published in *Management Science* (DOI 10.1287/x; volume not verified)') == 1
+    assert ob.count_papers("Benjamini-Hochberg (JRSS B 57(1), 1995), Benjamini-Yekutieli (Ann. Stat. 29(4), 2001), Holm (Scand. J. Stat. 6, 1979), White (Econometrica 68(5), 2000)") == 4
+    assert ob.count_papers('Andrews, D. *Econometrica* 61(4) (1993); corrigendum 71(1):395-397 (2003)') == 1                                        # a corrigendum is not another paper
+    assert ob.count_papers('Hou, K. "Replicating Anomalies", *RFS* 33(5) (2020); NBER working paper 23394 (2017)') == 1
+    assert ob.count_papers('Kupiec, P. (1995) Techniques; Christoffersen, P. (1998) Evaluating interval forecasts') == 2
+    single = ("RC7", "RG4", "RH4", "ML13", "ML16", "ML25", "ML27", "ML28", "ML32", "ML56", "N2", "N5", "DF12", "OV1", "OB3", "R9", "ML14")
+    assert [rid for rid in single if ob.get(rid)["bundled_references"] != 1] == []
+    assert ob.get("AM5")["bundled_references"] >= 4 and ob.get("RH9")["bundled_references"] >= 4 and ob.get("RC23")["bundled_references"] == 3
+
+
+def test_rows_that_state_a_reading_or_a_search_record_are_not_under_labelled():
+    assert ob.classify_reading("(working-paper text read: Proposition 1, eq. (8)-(10); record verified)") == "read_in_part"
+    assert ob.classify_reading("(record by search; text **not** read)") == "bibliographic_only"
+    assert ob.classify_reading("verified (a different paper of the same year exists)") == "bibliographic_only"
+    assert ob.classify_reading("(**NOT verified**, named from memory)") == "not_read"                       # a plain 'verified' must not rescue an unverified row
+    assert ob.classify_reading("(not re-verified here)") == "not_read" and ob.classify_reading("(text not read)") == "not_recorded"
+    for rid, want in (("SY7", "read_in_part"), ("FL10", "bibliographic_only"), ("RH1", "bibliographic_only")):
+        assert ob.get(rid)["reading_depth"] == want, rid
+
+
+def test_a_trade_magazine_is_labelled_the_same_in_every_row():
+    magazine = {rid: ob.get(rid)["publication_status"] for rid in ("RC21", "AM8", "ML50", "OV7", "OV15", "OV6")}
+    assert set(magazine.values()) == {"unknown"}, magazine                                                 # Risk, Wilmott and a bank's notes: practitioner publications, not peer reviewed
+    assert ob.get("SY17")["publication_status"] == "peer_reviewed"                                          # the *Journal of Risk* is a journal
+    assert ob.classify_publication('A. B. "T", *Risk* 13(1):92-95 (2000)') == "unknown" and ob.classify_publication("A. B. T. Risk, January 2006") == "unknown"
+    assert ob.classify_publication('A. B. "T", *Journal of Risk* 3(2):5-39 (2001)') == "peer_reviewed"

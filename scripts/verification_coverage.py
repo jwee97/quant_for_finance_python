@@ -6,7 +6,7 @@
 ``python scripts/verification_coverage.py --json PATH``      write the full matrices to PATH
 
 What is counted: tests (``tests/test_*.py`` functions) attributed to a code family by the names they reach from ``src``, and tagged by a rule-based classifier (``src/research/verification_coverage.py``).
-A count is not a verdict that a family is verified.  Fails when: a family's direct test count or any category / technique / empirical count falls, the number of modules without a direct test
+A count is not a verdict that a family is verified.  A failure names the tests that caused it (from ``tracking/verification_coverage_baseline.tests.json.gz``); a test renamed inside its file with its tags kept is not a cause.  Fails when: a family's direct test count or any category / technique / empirical count falls, the number of modules without a direct test
 grows, a family disappears, or the baseline was made with other classifier rules.
 """
 
@@ -58,13 +58,14 @@ def main(argv=None) -> int:
     path = Path(a.baseline)
     if a.update_baseline:
         path.write_text(json.dumps(cur, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-        print(f"baseline written: {cur['totals']}")
+        vc.save_baseline_tests(vc.tests_path_for(path), vc.snapshot_tests())
+        print(f"baseline written: {cur['totals']}  (per-test detail: {vc.tests_path_for(path).name}); then refresh the documentation numbers: python scripts/observatory_report.py --write-docs")
         return 0
     base = vc.load_baseline(path)
     if base is None:
         print(f"no readable baseline at {path}; create one with --update-baseline", file=sys.stderr)
         return 2
-    res = vc.check_regressions(base, cur)
+    res = vc.check_regressions(base, cur, vc.load_baseline_tests(vc.tests_path_for(path)), vc.snapshot_tests() if base.get("classifier_version") == cur["classifier_version"] else None)
     for line in res["improvements"][:40]:
         print("improved:", line)
     if len(res["improvements"]) > 40:
@@ -72,6 +73,8 @@ def main(argv=None) -> int:
     for line in res["failures"]:
         print("REGRESSION:", line)
     print("verification coverage:", "OK" if res["ok"] else "FAILED", f"({cur['totals']['tests_scanned']} tests; {len(res['failures'])} regressions, {len(res['improvements'])} improvements)")
+    if not res["ok"]:
+        print("A drop caused by a deliberate removal or rewording of tests is accepted by regenerating the baseline: python scripts/verification_coverage.py --update-baseline (review the diff first), then python scripts/observatory_report.py --write-docs", file=sys.stderr)
     return 0 if res["ok"] else 1
 
 

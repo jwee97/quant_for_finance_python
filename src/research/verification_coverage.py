@@ -366,7 +366,7 @@ def matrix() -> dict:
               "model_families_with_no_direct_test": [r["family"] for r in model if r["tests_direct"] == 0],
               "model_cells_total": len(model) * len(CATEGORY_KEYS), "model_cells_with_a_tagged_test": sum(r["categories_with_a_tagged_test"] for r in model),
               "model_cells_thin": sum(1 for r in model for v in r["categories"].values() if 1 <= v <= 2), "model_cells_supported": sum(1 for r in model for v in r["categories"].values() if v >= 3),
-              "tests_with_no_category_tag": sum(1 for t in tests if not t["categories"]), "tests_with_any_family": sum(1 for t in tests if t["families"]),
+              "tests_with_no_category_tag": sum(1 for t in tests if not t["categories"]), "tests_with_any_family": sum(1 for t in tests if any(f in rows for f in t["families"])),                       # a test that reaches only a name that is no listed family (src/cli.py) is not counted
               "property_based_tests": sum(1 for t in tests if "property_based" in t["techniques"] and t["facts"]["hypothesis"]),
               "classifier_version": classifier_version()}
     return {"categories": [{"key": k, "label": lab} for k, lab, _ in CATEGORIES], "techniques": [{"key": k, "label": lab} for k, lab, _ in TECHNIQUES],
@@ -388,42 +388,115 @@ def family_detail(name: str) -> dict | None:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- regression
+#: totals whose FALL is a regression (the other totals in a snapshot are descriptive: they feed the documentation and may move either way)
+REGRESSION_TOTALS = ("tests_scanned", "test_files", "model_cells_with_a_tagged_test", "tests_with_any_family")
+TAG_KEYS = CATEGORY_KEYS + TECHNIQUE_KEYS + EMPIRICAL_KEYS
+
+
 def snapshot() -> dict:
     mx = matrix()
-    return {"classifier_version": classifier_version(), "totals": {k: mx["totals"][k] for k in ("tests_scanned", "test_files", "model_cells_with_a_tagged_test", "tests_with_any_family")},
+    t = mx["totals"]
+    keep = REGRESSION_TOTALS + ("tests_with_no_category_tag", "property_based_tests", "model_cells_total", "model_cells_thin", "model_cells_supported", "families", "model_families")
+    return {"classifier_version": classifier_version(), "totals": {k: t[k] for k in keep}, "family_kinds": {r["family"]: r["kind"] for r in mx["families"]},
             "families": {r["family"]: {"tests_direct": r["tests_direct"], "categories": r["categories"], "techniques": r["techniques"], "empirical": r["empirical"],
                                        "modules_without_direct_test": len(r["modules_without_direct_test"])} for r in mx["families"]}}
 
 
-def check_regressions(baseline: dict, current: dict) -> dict:
+def snapshot_tests() -> dict:
+    """Per-test detail kept beside the baseline so that a drop can be traced to the tests that caused it: ``{"families": [...], "tags": [...], "tests": {"<file>::<name>": [[family index, ...], tag bit mask]}}``."""
+    fams = sorted(families())
+    idx = {f: i for i, f in enumerate(fams)}
+    out = {}
+    for t in scan():
+        mask = 0
+        for j, tag in enumerate(TAG_KEYS):
+            if tag in t["categories"] or tag in t["techniques"] or tag in t["empirical"]:
+                mask |= 1 << j
+        out[f"{t['file']}::{t['name']}"] = [sorted(idx[f] for f in t["families"] if f in idx), mask]
+    return {"families": fams, "tags": TAG_KEYS, "tests": out}
+
+
+def _causes(fam: str, tag: str | None, base_tests: dict, cur_tests: dict, limit: int = 5) -> list[str]:
+    """Tests that carried ``tag`` (or any test, when ``tag`` is None) for ``fam`` in the baseline and no longer do.  A test that disappeared but whose file gained a test with the same family and tags is a
+    rename that kept its category: it is not a cause."""
+    if not base_tests or not cur_tests or fam not in base_tests["families"] or base_tests["tags"] != cur_tests["tags"]:
+        return []
+    bi = base_tests["families"].index(fam)
+    ci = cur_tests["families"].index(fam) if fam in cur_tests["families"] else -1
+    bit = 1 << base_tests["tags"].index(tag) if tag else 0
+    new = {k: v for k, v in cur_tests["tests"].items() if k not in base_tests["tests"]}
+    out = []
+    for key, (fams, mask) in base_tests["tests"].items():
+        if bi not in fams or (bit and not mask & bit):
+            continue
+        now = cur_tests["tests"].get(key)
+        if now is None:
+            f = key.split("::")[0]
+            if any(k.startswith(f + "::") and ci in v[0] and (not bit or v[1] & bit) for k, v in new.items()):
+                continue                                                                          # renamed (or replaced) inside the same file with the same family and tag
+            out.append(f"{key} (not found: removed or renamed)")
+        elif ci not in now[0]:
+            out.append(f"{key} (no longer reaches {fam})")
+        elif bit and not now[1] & bit:
+            out.append(f"{key} (tag lost: its name or docstring changed)")
+    return out[:limit]
+
+
+def check_regressions(baseline: dict, current: dict, base_tests: dict | None = None, cur_tests: dict | None = None) -> dict:
     """Compare a fresh snapshot with a baseline.  Failures: a family or count that fell, a family that vanished, a baseline made with other classifier rules.  ``modules_without_direct_test``
-    failing means it *grew*.  Improvements are listed; they never fail."""
+    failing means it *grew*.  Improvements are listed; they never fail.  With the per-test details (``snapshot_tests``) of both sides, each failure names up to five tests that caused it."""
     fails, gains = [], []
     if baseline.get("classifier_version") != current["classifier_version"]:
         return {"ok": False, "failures": [f"the baseline was made with classifier {baseline.get('classifier_version')} but the rules are now {current['classifier_version']}: regenerate it with --update-baseline and review the diff"], "improvements": []}
-    for k, v in baseline["totals"].items():
+
+    def why(fam, tag):
+        c = _causes(fam, tag, base_tests, cur_tests)
+        return " [caused by: " + "; ".join(c) + "]" if c else ""
+
+    for k in REGRESSION_TOTALS:
+        v = baseline["totals"].get(k)
         c = current["totals"].get(k, 0)
-        (fails if c < v else gains).append(f"total {k}: {v} -> {c}") if c != v else None
+        if v is not None and c != v:
+            (fails if c < v else gains).append(f"total {k}: {v} -> {c}")
     for fam, b in baseline["families"].items():
         c = current["families"].get(fam)
         if c is None:
             fails.append(f"family {fam} has no tests or source any more")
             continue
         if c["tests_direct"] != b["tests_direct"]:
-            (fails if c["tests_direct"] < b["tests_direct"] else gains).append(f"{fam}: direct tests {b['tests_direct']} -> {c['tests_direct']}")
+            (fails if c["tests_direct"] < b["tests_direct"] else gains).append(f"{fam}: direct tests {b['tests_direct']} -> {c['tests_direct']}" + (why(fam, None) if c["tests_direct"] < b["tests_direct"] else ""))
         for group in ("categories", "techniques", "empirical"):
             for k, v in b[group].items():
                 n = c[group].get(k, 0)
                 if n < v:
-                    fails.append(f"{fam}.{group}.{k}: {v} -> {n}")
+                    fails.append(f"{fam}.{group}.{k}: {v} -> {n}" + why(fam, k))
                 elif n > v:
                     gains.append(f"{fam}.{group}.{k}: {v} -> {n}")
         if c["modules_without_direct_test"] > b["modules_without_direct_test"]:
-            fails.append(f"{fam}: modules without a direct test {b['modules_without_direct_test']} -> {c['modules_without_direct_test']}")
+            fails.append(f"{fam}: modules without a direct test {b['modules_without_direct_test']} -> {c['modules_without_direct_test']} (a module was added, or the only test that reached one was removed)")
     for fam in current["families"]:
         if fam not in baseline["families"]:
             gains.append(f"new family {fam}")
     return {"ok": not fails, "failures": fails, "improvements": gains}
+
+
+def tests_path_for(baseline_path: Path = BASELINE) -> Path:
+    return Path(baseline_path).with_suffix(".tests.json.gz")
+
+
+def save_baseline_tests(path: Path, detail: dict) -> None:
+    import gzip
+
+    path.write_bytes(gzip.compress(json.dumps(detail, separators=(",", ":"), sort_keys=True).encode(), mtime=0))
+
+
+def load_baseline_tests(path: Path) -> dict | None:
+    import gzip
+
+    try:
+        return json.loads(gzip.decompress(path.read_bytes()))
+    except (OSError, ValueError, EOFError):
+        return None
 
 
 def load_baseline(path: Path = BASELINE) -> dict | None:

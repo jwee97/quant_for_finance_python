@@ -156,22 +156,82 @@ def test_regression_check_fails_when_a_count_falls_and_reports_improvements():
     assert not r["ok"] and "regenerate" in r["failures"][0]
 
 
-def test_the_repositorys_baseline_holds_and_the_script_exit_codes_say_so(tmp_path, capsys):
-    assert vc.load_baseline() is not None and vc.load_baseline()["classifier_version"] == vc.classifier_version()
-    assert script.main([]) == 0
+def test_the_script_exit_codes_say_so_on_a_baseline_made_now(tmp_path, capsys):
+    """The live comparison of the repository with the COMMITTED baseline is the CI script itself (python scripts/verification_coverage.py); a unit test of it would fail at every merge that removes or
+    renames a test.  Here the baseline is made from the repository as it is now, so the test is about the script, not about the day's tests."""
+    p = tmp_path / "baseline.json"
+    assert script.main(["--baseline", str(p), "--update-baseline"]) == 0
+    assert p.is_file() and vc.tests_path_for(p).is_file() and script.main(["--baseline", str(p)]) == 0
     assert "verification coverage: OK" in capsys.readouterr().out
-    mutated = json.loads(json.dumps(vc.load_baseline()))
+    mutated = json.loads(p.read_text())
     fam = "derivatives"
     mutated["families"][fam]["tests_direct"] += 10 ** 6
-    p = tmp_path / "baseline.json"
-    p.write_text(json.dumps(mutated), encoding="utf-8")
-    assert script.main(["--baseline", str(p)]) == 1
+    q = tmp_path / "mutated.json"
+    q.write_text(json.dumps(mutated), encoding="utf-8")
+    assert script.main(["--baseline", str(q)]) == 1
     out = capsys.readouterr().out
     assert "REGRESSION: derivatives: direct tests" in out and "FAILED" in out
     assert script.main(["--baseline", str(tmp_path / "missing.json")]) == 2
-    assert script.main(["--baseline", str(p), "--update-baseline"]) == 0 and json.loads(p.read_text())["families"][fam]["tests_direct"] == vc.snapshot()["families"][fam]["tests_direct"]
-    assert script.main(["--baseline", str(p)]) == 0
     assert script.main(["--report"]) == 0 and "classifier precision" in capsys.readouterr().out
+
+
+def test_a_drop_names_the_tests_that_caused_it_and_a_rename_that_keeps_the_tags_is_not_a_cause():
+    cur = vc.snapshot_tests()
+    key, (fams, mask) = next((k, v) for k, v in cur["tests"].items() if v[0] and v[1] & 1)                         # a test that reaches a family and carries the first tag
+    fam = cur["families"][fams[0]]
+    tag = vc.TAG_KEYS[0]
+    base_snap = vc.snapshot()
+    worse = json.loads(json.dumps(base_snap))
+    worse["families"][fam]["categories"][tag] = max(0, worse["families"][fam]["categories"][tag] - 1)
+    base = json.loads(json.dumps(base_snap))
+    base["families"][fam]["categories"][tag] += 1                                  # the baseline had one more tagged test than now
+    # (a) the baseline had one more test (a ghost) with the same family and tag: it is reported as not found
+    base_tests = json.loads(json.dumps(cur))
+    ghost = key.split("::")[0] + "::test_a_ghost_that_was_removed"
+    other_file = "tests/test_nowhere_at_all.py::test_ghost_in_another_file"
+    base_tests["tests"][other_file] = [fams, mask]
+    res = vc.check_regressions(base, vc.snapshot(), base_tests, cur)
+    msg = " ".join(res["failures"])
+    assert not res["ok"] and "caused by" in msg and other_file in msg and "not found" in msg
+    # (b) the same ghost, but its file gained a test with the same family and tags: a rename, not a cause
+    base_tests2 = json.loads(json.dumps(cur))
+    del base_tests2["tests"][key]                                                  # in the baseline the test had the old name; today's name is `key`
+    base_tests2["tests"][ghost] = [fams, mask]
+    res2 = vc.check_regressions(base, vc.snapshot(), base_tests2, cur)
+    assert ghost not in " ".join(res2["failures"])
+    # (c) a test that lost its tag is named as such
+    base_tests3 = json.loads(json.dumps(cur))
+    cur3 = json.loads(json.dumps(cur))
+    cur3["tests"][key][1] = mask & ~1
+    res3 = vc.check_regressions(base, vc.snapshot(), base_tests3, cur3)
+    assert key in " ".join(res3["failures"]) and "tag lost" in " ".join(res3["failures"])
+    # without per-test detail the failures still stand, just without the explanation
+    assert not vc.check_regressions(base, vc.snapshot())["ok"] and "caused by" not in " ".join(vc.check_regressions(base, vc.snapshot())["failures"])
+    assert worse  # (kept for symmetry: a baseline with fewer tags is an improvement)
+    assert vc.check_regressions(worse, vc.snapshot())["ok"]
+
+
+def test_descriptive_totals_may_move_either_way_and_only_the_listed_totals_can_fail():
+    base = vc.snapshot()
+    other = json.loads(json.dumps(base))
+    other["totals"]["tests_with_no_category_tag"] += 500
+    other["totals"]["model_cells_thin"] += 500
+    assert vc.check_regressions(other, vc.snapshot())["ok"] and vc.check_regressions(base, other)["ok"]
+    assert set(vc.REGRESSION_TOTALS) <= set(base["totals"])
+    dropped = json.loads(json.dumps(base))
+    dropped["totals"]["test_files"] -= 1
+    assert not vc.check_regressions(base, dropped)["ok"]
+
+
+def test_the_committed_baseline_is_consistent_and_agrees_with_the_docs_without_comparing_with_the_live_repository():
+    base = vc.load_baseline()
+    assert base is not None and base["classifier_version"] == vc.classifier_version()
+    detail = vc.load_baseline_tests(vc.tests_path_for(vc.BASELINE))
+    assert detail is not None and len(detail["tests"]) == base["totals"]["tests_scanned"] and detail["tags"] == vc.TAG_KEYS
+    assert base["totals"]["model_cells_thin"] + base["totals"]["model_cells_supported"] == base["totals"]["model_cells_with_a_tagged_test"]
+    doc = (ROOT / "docs" / "research_observatory.md").read_text(encoding="utf-8")
+    shown = f"{base['totals']['tests_scanned']:,}".replace(",", " ")
+    assert f"<!--k:tests-->{shown} tests in <!--k:files-->{base['totals']['test_files']} files" in doc
 
 
 def test_the_baseline_file_is_the_snapshot_of_a_scan_not_hand_edited():

@@ -114,9 +114,9 @@ def test_filters_sort_pager_and_reset_work_from_the_controls(browser, live):  # 
     assert len(second) == 25 and not set(first_page) & set(second)
     assert pg.locator(f"{CARD} .obs-pager button:has-text('Previous')").is_enabled()
     pg.select_option(f"{CARD} select[data-key=reading_depth]", "read_in_part")
-    _wait_until(pg, f"document.querySelector({CARD!r} + ' [data-role=obs-count]')?.textContent.startsWith('5 records')", timeout=30.0)
+    _wait_until(pg, f"document.querySelector({CARD!r} + ' [data-role=obs-count]')?.textContent.startsWith('6 records')", timeout=30.0)
     ids = pg.locator(f"{CARD} [data-role=obs-results] [data-id]").evaluate_all("els => els.map(e => e.dataset.id)")
-    assert set(ids) == {"R9", "RC4", "RC10", "SY3", "OV1"}                       # RC1 and RC6 say their text was NOT re-read: not 'read in part' (fixed 2026-12-14)
+    assert set(ids) == {"R9", "RC4", "RC10", "SY3", "OV1", "SY7"}                       # RC1 and RC6 say their text was NOT re-read: not 'read in part' (fixed 2026-12-14)
     assert not pg.locator(f"{CARD} .obs-pager button:has-text('Next')").is_enabled() and not pg.locator(f"{CARD} .obs-pager button:has-text('Previous')").is_enabled()
     # sort by year ascending: the list shows the year badge; years before 1800 would be visible to a reader
     pg.click(f"{CARD} button:has-text('Reset')")
