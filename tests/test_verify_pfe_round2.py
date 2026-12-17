@@ -518,6 +518,7 @@ def test_the_document_discloses_what_the_pooled_column_does_not_count_and_claims
     assert "development data" in text and "only a prospective or holdout evaluation could be" in text
     assert "protected" in text
     assert "outperform" not in text.split("Density-fed distributional optimiser")[1].split("Multi-period")[0].replace("outperformance", "")
-    # the own-family column is labelled as the less honest one in the generated block
-    assert "that, not the own-family column, is the honest one" in text
+    # the pooled column is called "less optimistic", not "the honest one" (the verifier found "honest" stronger than the evidence: it counts allocators only)
+    assert "less optimistic than the own-family column but still understates the search" in text
+    assert "is the honest one" not in text
     # "honest" overstates: the pooled column ignores the other choices (utility, risk aversion, centring, scenario count, cost scaling, density model, window, copula) -> recorded in the report as a limitation
