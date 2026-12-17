@@ -145,6 +145,34 @@ def test_the_modules_that_were_migrated_import_the_shared_readers():
         assert mod._num is typed.num and mod._only is typed.only and mod._bool is typed.boolean
 
 
-def test_the_divergent_local_readers_are_listed_not_hidden():
-    found = audit.scan()["divergent_local_readers"]
-    assert ("execution_api.py", "_choice") in found       # integer options (side = 1 / -1): not a string choice, deliberately not shared
+def test_every_remaining_divergent_local_reader_is_documented_with_a_reason_and_none_is_stale():
+    found = audit.scan()
+    assert found["undocumented_divergent_readers"] == [], "migrate it to src/webapp/typed.py or add a reason to DIVERGENCE_REASONS in scripts/audit_api_consistency.py"
+    assert set(audit.DIVERGENCE_REASONS) == set(found["divergent_local_readers"]), "a documented divergence no longer exists (or is missing): keep the list exact"
+    assert all(len(r) > 20 for r in audit.DIVERGENCE_REASONS.values())
+
+
+def test_a_huge_or_exact_integer_is_never_passed_through_a_float():
+    assert typed.num({"k": 2 ** 62 + 1}, "k", 1, 0, 2 ** 63, integer=True) == 2 ** 62 + 1
+    for huge in (10 ** 400, -(10 ** 400)):
+        for kw in ({}, {"integer": True}, {"nullable": True}):
+            with pytest.raises(ApiError):
+                typed.num({"k": huge}, "k", 0, -1e308, 1e308, **kw)
+    with pytest.raises(ApiError):                                                                    # infinite bounds let a huge integer through the range test; the conversion must still be refused
+        typed.num({"k": 10 ** 400}, "k", 0, float("-inf"), float("inf"))
+    assert typed.num({"k": 5}, "k", 0, 0, 10) == 5.0 and isinstance(typed.num({"k": 5}, "k", 0, 0, 10), float)
+
+
+def test_option_accepts_numeric_options_but_never_a_boolean_or_an_unhashable_value():
+    assert typed.option({"s": -1}, "s", (1, -1), 1) == -1 and typed.option({}, "s", (1, -1), 1) == 1
+    for bad in (True, 0, [1], {"a": 1}, "1", None):
+        with pytest.raises(ApiError):
+            typed.option({"s": bad}, "s", (1, -1), 1)
+    with pytest.raises(ApiError):
+        typed.option({"s": [1]}, "s", {1, -1}, 1)                                                    # a list against a set would be a TypeError
+
+
+def test_num_optional_allows_null_exactly_when_the_default_is_none():
+    assert typed.num_optional({"k": None}, "k", None, 0, 1) is None
+    with pytest.raises(ApiError):
+        typed.num_optional({"k": None}, "k", 0.5, 0, 1)

@@ -28,21 +28,40 @@ def only(body, allowed, path: str) -> None:
         raise ApiError(f"{path} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 
 
-def num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False, nullable: bool = False):
-    """A strictly typed JSON number in ``[lo, hi]`` (see the module docstring); ``integer`` returns an ``int``, ``nullable`` allows an explicit null (returned as ``None``)."""
+def num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False, nullable: bool = False, label: str | None = None):
+    """A strictly typed JSON number in ``[lo, hi]`` (see the module docstring); ``integer`` returns an ``int``, ``nullable`` allows an explicit null (returned as ``None``), ``label`` names the setting in messages.
+
+    The type and the range are checked BEFORE any conversion to float: an integer literal of 400 digits is refused with the range message (not an OverflowError, which would be an HTTP 500), and an integer
+    setting keeps an integer exactly (``2**62 + 1`` stays ``2**62 + 1``: it is never passed through a float)."""
+    name = label or key
     raw = body.get(key, default)
     if raw is None:
         if nullable:
             return None
-        raise ApiError(f"{key} must be a number, not null")
+        raise ApiError(f"{name} must be a number, not null")
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ApiError(f"{key} must be a number")
-    v = float(raw)
-    if not math.isfinite(v) or not lo <= v <= hi:
-        raise ApiError(f"{key} must be between {lo:g} and {hi:g}")
-    if integer and v != int(v):
-        raise ApiError(f"{key} must be a whole number")
-    return int(v) if integer else v
+        raise ApiError(f"{name} must be a number")
+    if isinstance(raw, int):                                                                   # exact comparison with the bounds: Python compares an int with a float without converting the int
+        if not lo <= raw <= hi:
+            raise ApiError(f"{name} must be between {lo:g} and {hi:g}")
+        if integer:
+            return int(raw)
+        try:
+            return float(raw)
+        except OverflowError:                                                                 # bounds of +-inf let a huge integer through the range test
+            raise ApiError(f"{name} must be between {lo:g} and {hi:g}") from None
+    if not math.isfinite(raw) or not lo <= raw <= hi:
+        raise ApiError(f"{name} must be between {lo:g} and {hi:g}")
+    if integer:
+        if raw != int(raw):
+            raise ApiError(f"{name} must be a whole number")
+        return int(raw)
+    return float(raw)
+
+
+def num_optional(body: dict, key: str, default, lo: float, hi: float, integer: bool = False):
+    """:func:`num` where an explicit null is allowed exactly when the default is ``None`` (the optional-setting convention of several labs)."""
+    return num(body, key, default, lo, hi, integer=integer, nullable=default is None)
 
 
 def boolean(body: dict, key: str, default: bool = False) -> bool:
@@ -65,6 +84,18 @@ def boolean_text(body: dict, key: str, default: bool = False) -> bool:
 def choice(body: dict, key: str, options, default):
     v = body.get(key, default)
     if isinstance(v, bool) or not isinstance(v, str) or v not in options:
+        raise ApiError(f"{key} must be one of {list(options)}")
+    return v
+
+
+def option(body: dict, key: str, options, default):
+    """A value that is one of ``options`` of ANY hashable type (``1`` / ``-1`` for a side); a boolean is never accepted for a numeric option, and an unhashable value (list, dict) is refused, not looked up in a set."""
+    v = body.get(key, default)
+    try:
+        ok = not isinstance(v, bool) and v in options
+    except TypeError:
+        ok = False
+    if not ok:
         raise ApiError(f"{key} must be one of {list(options)}")
     return v
 

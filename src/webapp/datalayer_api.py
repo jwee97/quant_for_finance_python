@@ -24,6 +24,7 @@ from ..research import datalayer as dl
 from ..research import pipeline as pl
 from ..validation import sequential as sq
 from .api import ApiError
+from .typed import only as _only
 from .payload import clean
 
 MAX_ROWS = 20000
@@ -51,12 +52,6 @@ def _dates(values: list, key: str) -> pd.DatetimeIndex:
         return pd.DatetimeIndex(pd.to_datetime(values))
     except (ValueError, TypeError):
         raise ApiError(f"{key} must be dates") from None
-
-
-def _only(body: dict, allowed: set, route: str) -> None:
-    extra = set(body) - allowed
-    if extra:
-        raise ApiError(f"{route} has no setting {sorted(extra)[0]!r}; it takes {sorted(allowed)}")
 
 
 def _env(name: str, data: dict, notes: list[str]) -> dict:

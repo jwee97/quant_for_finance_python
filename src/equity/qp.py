@@ -19,6 +19,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.linalg import LinAlgWarning, cho_factor, cho_solve, lu_factor, lu_solve
 
+from ..utils.threads import serial_blas
+
 
 @dataclass
 class QPResult:
@@ -183,6 +185,7 @@ def _polish(P, q, A, l, u, x, y, zs, delta: float = 1e-7, refine: int = 4):
 
 
 # ------------------------------------------------------------------------------------------------------------------ an interior-point method for small, degenerate problems
+@serial_blas                                                                                  # the dense factorisations are small: single-thread BLAS around THIS solve only (src/utils/threads.py)
 def solve_qp_ipm(P, q, A=None, l=None, u=None, lb=None, ub=None, tol: float = 1e-12, max_iter: int = 100, delta: float = 1e-11) -> QPResult:
     """The same problem as :func:`solve_qp`, solved by a primal-dual interior-point method (Mehrotra's predictor-corrector) with a dense Newton system.
 

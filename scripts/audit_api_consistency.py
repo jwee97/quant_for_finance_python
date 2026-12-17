@@ -25,6 +25,20 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 WEBAPP = ROOT / "src" / "webapp"
 SHARED = {"_only": "only", "_num": "num", "_bool": "boolean", "_choice": "choice", "_str": "text"}
+# Every local reader that keeps its own body although a shared one exists, and why. A NEW divergent reader that is not listed here fails tests/test_webapp_typed.py: migrate it to typed.py or say why not.
+DIVERGENCE_REASONS = {
+    ("api.py", "_choice"): "coerces to str and treats None or '' as the default (the page sends blank selects); typed.choice is strict",
+    ("data_api.py", "_choice"): "same: str() coercion and blank = default, part of the data page's contract",
+    ("ml_api.py", "_num"): "reads a raw value for a nested path (not a body key) and rounds an integer setting (2.6 -> 3); a different function with the same name",
+    ("ml_api.py", "_only"): "its refusal text ('does not take [...]') is part of the tested contract of the machine-learning routes",
+    ("ml_strategy_api.py", "_num"): "not a request reader: converts a value for output (None / non-finite -> None)",
+    ("observatory_api.py", "_bool"): "reads query strings ('true'/'false') as well as bodies; another workstream's file, not edited here",
+    ("observatory_api.py", "_choice"): "takes the raw value and a label, not (body, key); another workstream's file, not edited here",
+    ("observatory_api.py", "_only"): "identical to typed.only; another workstream's file, not edited here (migrate when that workstream next touches it)",
+    ("regimes_api.py", "_choice"): "argument order (default, options) differs from typed.choice (options, default): same checks, 10 call sites",
+    ("regimes_api.py", "_num"): "also refuses values above that card's MAX_ABS through its own _scalar reader",
+}
+
 
 
 def _norm(fn: ast.FunctionDef) -> str:
@@ -66,6 +80,8 @@ def scan(webapp: Path = WEBAPP) -> dict:
         "identical_bodies": [v for v in by_body.values() if len({m for m, _ in v}) > 1],
         "identical_copies_of_shared_readers": local_copies,
         "divergent_local_readers": sorted(divergent),
+        "undocumented_divergent_readers": sorted(d for d in divergent if d not in DIVERGENCE_REASONS),
+        "documented_divergent_readers": {f"{m}:{n}": DIVERGENCE_REASONS[(m, n)] for m, n in sorted(divergent) if (m, n) in DIVERGENCE_REASONS},
     }
 
 
@@ -98,11 +114,11 @@ def main(argv=None) -> int:
         print(f"  {k}: {len(v)} modules")
     print(f"groups of identical function bodies across modules: {len(result['identical_bodies'])}")
     print(f"byte-identical local copies of a shared reader: {result['identical_copies_of_shared_readers']}")
-    print(f"local readers named like a shared one but behaving differently: {result['divergent_local_readers']}")
+    print(f"local readers named like a shared one but behaving differently: {len(result['divergent_local_readers'])}, undocumented: {result['undocumented_divergent_readers']}")
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(result, indent=1), encoding="utf-8")
-    return 1 if result["identical_copies_of_shared_readers"] else 0
+    return 1 if result["identical_copies_of_shared_readers"] or result["undocumented_divergent_readers"] else 0
 
 
 if __name__ == "__main__":

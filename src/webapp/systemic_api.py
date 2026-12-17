@@ -32,6 +32,7 @@ from ..systemic import scenario as sc
 from ..systemic import stress as st
 from .api import ApiError
 from .typed import only as _only
+from .typed import option as _choice
 from .typed import boolean as _bool, num as _num
 from .payload import clean
 
@@ -99,13 +100,6 @@ def _nboot(body: dict) -> int:
     if n == 1:
         raise ApiError("n_boot must be 0 (none) or at least 2; use 200 or more for a usable interval")
     return n
-
-
-def _choice(body: dict, key: str, options, default):
-    v = body.get(key, default)
-    if isinstance(v, bool) or v not in options:
-        raise ApiError(f"{key} must be one of {list(options)}")
-    return v
 
 
 def _vec(body: dict, key: str, lo_n: int, hi_n: int, positive: bool = False, nonneg: bool = False, default=None) -> list[float]:

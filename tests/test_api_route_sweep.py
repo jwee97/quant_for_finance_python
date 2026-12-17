@@ -88,3 +88,46 @@ def test_every_post_route_refuses_what_is_not_a_json_object_without_running_anyt
             assert status in (400, 415), (path, body, status, text[:100])
             assert isinstance(json.loads(text).get("error"), str)
     assert len(app.jobs) == before, "refused bodies must not start jobs"
+
+
+# ------------------------------------------------------------------------------------------------------------------ wrong-typed and huge values INSIDE object bodies, all POST routes
+HUGE_INT = 10 ** 400
+GENERIC_KEYS = ["kind", "n", "seed", "ticker", "tickers", "horizon", "window", "alpha", "level", "method", "source", "start", "end", "id", "name", "tab", "n_obs", "n_assets", "n_sims", "n_boot", "rho", "lam", "signal_lag",
+                "periods", "days", "limit", "k", "q", "threshold", "capital", "cost", "weights", "values", "returns", "rows", "columns", "model", "models", "params", "spec", "universe", "session", "run_id", "db", "family"]
+WRONG = {"huge_int": HUGE_INT, "neg_huge_int": -HUGE_INT, "string": "x" * 5, "list": [1, "a"], "dict": {"a": 1}, "null": None, "true": True, "int": 1, "float_big": 1e308, "nan_text": "NaN"}
+TAKES = re.compile(r"takes \[([^\]]*)\]")
+
+
+def _keys_taken(running, path):
+    status, body = _call(running, "POST", path, json.dumps({"zz_unknown_key_1": 1}).encode(), {"Content-Type": "application/json"})
+    m = TAKES.search(body.decode("utf-8", "replace"))
+    return [k.strip().strip("'\"") for k in m.group(1).split(",") if k.strip()] if m else []
+
+
+def _stop_jobs(app):
+    for jid in list(app.jobs):
+        try:
+            app.jobs_cancel({"id": jid})
+        except Exception:                                                                              # noqa: BLE001 - a job that already ended
+            pass
+
+
+def test_no_post_route_answers_5xx_for_wrong_typed_or_huge_values_inside_an_object(live):
+    """For every POST route: the keys it announces in its own refusal message (plus a generic list) are each set, all at once, to ten kinds of wrong value (a 400-digit integer, a string, a list, a dict, null, a boolean,
+    ...), and, for the keys it announces, one at a time to a 400-digit integer. The answer must be a refusal or a success: never a 5xx. (Routes that accept the garbage and start a job have the job cancelled.)"""
+    running, app = live
+    bad, sent = [], 0
+    for path in sorted(app.extra_post):
+        if path in ("/api/jobs/clear", "/api/reload"):
+            continue
+        keys = _keys_taken(running, path)
+        pool = list(dict.fromkeys(keys + GENERIC_KEYS))
+        bodies = [{k: v for k in pool} for v in WRONG.values()] + [{k: HUGE_INT} for k in keys[:15]]
+        for body in bodies:
+            status, text = _call(running, "POST", path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+            sent += 1
+            if status >= 500 or status == 0:
+                bad.append((path, status, str(list(body.items())[:1])[:60], text[:120].decode("utf-8", "replace")))
+        _stop_jobs(app)
+    assert sent > 3000
+    assert not bad, bad[:10]

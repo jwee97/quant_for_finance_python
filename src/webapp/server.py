@@ -335,6 +335,14 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
             except ApiError as error:
                 self._error_kind = "rejected"
                 self._json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+            except (OverflowError, TypeError, ValueError, KeyError) as error:
+                # What Python raises for a value of the wrong type or size that a legacy handler did not check (a number with 400 digits, a ticker given as a number, a missing key) is the caller's to fix: HTTP 400
+                # with the reason, not 500. The traceback is logged all the same (with the request id), so that a genuine bug that happens to raise one of these is not hidden from the log, only from the status code.
+                self._error_kind = "rejected:" + type(error).__name__
+                rid = getattr(self, "_rid", "") or obs.new_id()
+                reqlog.error(rid, urlparse(self.path).path[:200], error)
+                detail = obs.scrub(error.args[0] if isinstance(error, KeyError) and error.args else error, roots)
+                self._json(HTTPStatus.BAD_REQUEST, {"error": f"the request could not be processed ({type(error).__name__}): {detail} (ref {rid})", "request_id": rid})
             except Exception as error:                             # reach the page as a message, not a dropped connection
                 self._error_kind = type(error).__name__
                 rid = getattr(self, "_rid", "") or obs.new_id()

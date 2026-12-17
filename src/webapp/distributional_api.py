@@ -44,6 +44,7 @@ from ..distributional import sim, tail as tl
 from ..distributional.predictive import MixtureNormal, Normal, StudentT
 from .api import ApiError
 from .typed import choice as _choice
+from .typed import num_optional as _num
 from .typed import only as _only
 from .typed import boolean as _bool
 from .payload import clean
@@ -59,23 +60,6 @@ REFERENCES = {
     "romano_2019": {"ref": "Romano, Patterson and Candes (2019) Conformalized quantile regression, NeurIPS 32", "status": "see RESEARCH_REGISTRY.md"},
     "mcneil_frey_2000": {"ref": "McNeil and Frey (2000) Estimation of tail-related risk measures for heteroscedastic financial time series, Journal of Empirical Finance 7(3-4):271-300", "status": "see RESEARCH_REGISTRY.md"},
 }
-
-
-def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False):
-    """A number in ``[lo, hi]``. An explicit JSON null is refused unless the setting is optional (``default`` None); booleans and strings are not numbers; an integer setting must be a whole number."""
-    raw = body.get(key, default)
-    if raw is None:
-        if default is not None:
-            raise ApiError(f"{key} must be a number, not null")
-        return None
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ApiError(f"{key} must be a number")
-    v = float(raw)
-    if not math.isfinite(v) or not lo <= v <= hi:
-        raise ApiError(f"{key} must be between {lo:g} and {hi:g}")
-    if integer and v != int(v):
-        raise ApiError(f"{key} must be a whole number")
-    return int(v) if integer else v
 
 
 def _vec(body: dict, key: str, lo: int = 20, hi: int = MAX_VECTOR, required: bool = True):

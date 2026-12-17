@@ -29,6 +29,7 @@ from ..models import regime_sim as rs
 from ..models import regime_smc as smc
 from .api import ApiError
 from .typed import only as _only
+from .typed import boolean as _bool
 from .payload import clean
 
 SEGMENTS = ("train", "validation")
@@ -66,13 +67,6 @@ def _int(body, key, default, lo, hi):
     if isinstance(raw, float) and not raw.is_integer():
         raise ApiError(f"{key} must be a whole number")
     return int(v)
-
-
-def _bool(body, key, default=False):
-    v = body.get(key, default)
-    if not isinstance(v, bool):
-        raise ApiError(f"{key} must be true or false")
-    return v
 
 
 def _array(raw, label, ndim=1):

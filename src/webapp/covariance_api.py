@@ -19,6 +19,8 @@ Sizes are capped so that a request answers in seconds (rows <= 5000, assets <= 4
 
 from __future__ import annotations
 
+from functools import partial
+
 import numpy as np
 import pandas as pd
 
@@ -30,7 +32,10 @@ from ..portfolio import cov_registry as reg
 from ..portfolio import cov_spd as spd
 from .api import ApiError
 from .typed import boolean_text as _bool
+from .typed import num as _typed_num
 from .typed import only as _only
+
+_num = partial(_typed_num, nullable=True)                                                  # an explicit null means "not given" for this card (strict type, range and whole-number checks otherwise)
 from .payload import clean
 
 MAX_ROWS = 5000
@@ -63,19 +68,6 @@ def _params_by_method(body: dict) -> dict | None:
     if not isinstance(raw, dict) or any(not isinstance(v, dict) and v is not None for v in raw.values()):
         raise ApiError("params must be an object mapping an estimator name to an object of its parameters")
     return raw
-
-
-def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False):
-    raw = body.get(key, default)
-    if raw is None:
-        return None
-    try:
-        v = float(raw)
-    except (TypeError, ValueError):
-        raise ApiError(f"{key} must be a number") from None
-    if not np.isfinite(v) or not lo <= v <= hi:
-        raise ApiError(f"{key} must be between {lo:g} and {hi:g}")
-    return int(v) if integer else v
 
 
 SOURCE_KEYS = {"source", "tickers", "rows", "returns", "columns", "n_obs", "n_assets", "n_factors", "tails", "nu", "seed", "factor_strength", "sparse_pairs"}

@@ -34,6 +34,7 @@ from ..execution_sim.book import BookError, Latency, ZIParams
 from ..research.contracts import ContractError
 from .api import ApiError
 from .typed import text as _str
+from .typed import option as _choice
 from .typed import only as _only
 from .typed import boolean as _bool, num as _num
 from .payload import clean
@@ -98,13 +99,6 @@ SCENARIO_PARAMS = {
     "corporate_actions": {"split_ratio": ("float", 1.5, 10.0, 2.0), "dividend": ("float", 0.0, 5.0, 0.8), "seed": ("int", 0, 10 ** 6, 3)},
     "multi_currency": {"fx1": ("float", 0.2, 5.0, 1.21), "p1": ("float", 1.0, 1000.0, 105.0)},
 }
-
-
-def _choice(body: dict, key: str, options, default):
-    v = body.get(key, default)
-    if isinstance(v, bool) or v not in options:
-        raise ApiError(f"{key} must be one of {list(options)}")
-    return v
 
 
 def _list(body: dict, key: str, maxlen: int, minlen: int = 1) -> list:
@@ -193,6 +187,9 @@ class ExecutionApi:
         if data_status is not None and (not isinstance(data_status, str) or len(data_status) > 80):
             raise ApiError("data_status must be a short string")
         shorts = _bool(body, "has_shorts", False)
+        for key, lo, hi, whole in (("signal_lag", 0, 20, True), ("cost_bps", 0.0, 1000.0, False)):          # a setting that is present must be valid even for a source that does not use it
+            if key in body:
+                _num(body, key, None, lo, hi, integer=whole)
         if src == "declared":
             conv = _choice(body, "fill_convention", tuple(asm.CONVENTIONS), "next_close")
             lag = _num(body, "lag_sessions", 1, 0, 50, integer=True, nullable=True)

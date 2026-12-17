@@ -498,15 +498,21 @@ def test_typed_new_readers_equal_the_replaced_copies_on_adversarial_inputs():
                 if not _same(a, b):
                     diffs.append((mod, name, body, a, b))
         elif name == "_num":
+            has_nullable = "nullable" in fn.__code__.co_varnames[:fn.__code__.co_argcount]
+            has_integer = "integer" in fn.__code__.co_varnames[:fn.__code__.co_argcount]                  # microstructure_api's copy had no ``integer`` argument
             for v in GARBAGE:
-                for kw in ({}, {"integer": True}, {"nullable": True}, {"integer": True, "nullable": True}):
+                for kw in (({}, {"integer": True}, {"nullable": True}, {"integer": True, "nullable": True}) if has_nullable else (({}, {"integer": True}) if has_integer else ({},))):
                     for lo, hi in ((0, 10), (-1e300, 1e300)):
-                        n_checked += 1
-                        a, b = _call(fn, {"k": v}, "k", 3, lo, hi, **kw), _call(typed.num, {"k": v}, "k", 3, lo, hi, **kw)
-                        if not _same(a, b):
-                            diffs.append((mod, name, v, kw, a, b))
+                        for dflt in ((3,) if has_nullable else (3, None)):
+                            n_checked += 1
+                            # the copies of distributional_api / network_api had no ``nullable`` argument ("null allowed when the default is None"): their replacement is typed.num_optional (updated with the fix of the huge-integer defect)
+                            new = typed.num if has_nullable else typed.num_optional
+                            a, b = _call(fn, {"k": v}, "k", dflt, lo, hi, **kw), _call(new, {"k": v}, "k", dflt, lo, hi, **kw)
+                            if not _same(a, b):
+                                diffs.append((mod, name, v, kw, a, b))
             assert _same(_call(fn, {}, "k", 3, 0, 10), _call(typed.num, {}, "k", 3, 0, 10))
-            assert _same(_call(fn, {}, "k", None, 0, 10, nullable=True), _call(typed.num, {}, "k", None, 0, 10, nullable=True))
+            if has_nullable:
+                assert _same(_call(fn, {}, "k", None, 0, 10, nullable=True), _call(typed.num, {}, "k", None, 0, 10, nullable=True))
         elif name == "_choice":
             for v in GARBAGE:
                 n_checked += 1
@@ -525,7 +531,10 @@ def test_typed_new_readers_equal_the_replaced_copies_on_adversarial_inputs():
                         diffs.append((mod, name, v, a, b))
     assert n_checked > 1000
     # every difference must be an intended one: the old copies of _only in regimes/sequential had NO isinstance(dict) check -> they raised TypeError/AttributeError or let a non-dict through
-    unexpected = [d for d in diffs if not (d[1] == "_only" and d[0] in ("regimes_api", "sequential_api"))]
+    # UPDATED after the fix: covariance_api and sequential_api now use the strict shared num, so they differ from their old lenient copies exactly where float() used to coerce (null, booleans, numeric strings, bytes)
+    lenient = lambda d: d[1] == "_num" and d[0] in ("covariance_api", "sequential_api") and (d[2] is None or isinstance(d[2], (bool, str, bytes)) or (isinstance(d[2], float) and d[3].get("integer")))      # noqa: E731  (the old copies also truncated 1.5 to 1 for an integer setting)
+    unhashable = lambda d: d[1] == "_choice" and len(d) == 6 and d[4][:2] == ("err", "TypeError")      # noqa: E731  (an unhashable value against a set of options was a TypeError, i.e. an HTTP 500; now an ApiError)
+    unexpected = [d for d in diffs if not ((d[1] == "_only" and d[0] in ("regimes_api", "sequential_api")) or lenient(d) or unhashable(d))]
     assert unexpected == [], unexpected[:5]
     only_diffs = [d for d in diffs if d[1] == "_only"]
     print("DIFFERENCES in _only (old copies without the dict check):", [(d[0], repr(d[2]), d[3][:2], d[4][:2]) for d in only_diffs][:6])
@@ -548,7 +557,7 @@ def test_typed_divergent_local_readers_are_really_different_from_the_shared_ones
     from scripts import audit_api_consistency as aac
     res = aac.scan()
     div = dict.fromkeys(res["divergent_local_readers"])
-    assert len(div) >= 15
+    assert len(div) >= 10                                                            # 19 at the time of the verification; 9 were migrated or documented since (the list is pinned exactly by tests/test_webapp_typed.py)
     from src.webapp import typed
     reasons = {}
     for mod, name in sorted(div):
@@ -577,10 +586,15 @@ def test_typed_divergent_local_readers_are_really_different_from_the_shared_ones
 
 
 def test_typed_lenient_local_num_readers_accept_booleans_and_numeric_strings():
-    """Documentation of the remaining contract split (not a regression): three modules coerce, the shared reader does not."""
+    """Documentation of the contract split. UPDATED after the fix: covariance_api and sequential_api now use the strict shared reader (a boolean or a numeric string is refused); only ml_api._num, which reads a raw value
+    for a nested path, still coerces (and is listed with its reason in scripts/audit_api_consistency.py)."""
     from src.webapp import covariance_api, ml_api, sequential_api, typed
-    assert covariance_api._num({"k": True}, "k", 1, 0, 10) == 1.0 and covariance_api._num({"k": "2"}, "k", 1, 0, 10) == 2.0
-    assert sequential_api._num({"k": True}, "k", 1, 0, 10) == 1.0 and sequential_api._num({"k": "2"}, "k", 1, 0, 10) == 2.0
+    for module in (covariance_api, sequential_api):
+        with pytest.raises(Exception):
+            module._num({"k": True}, "k", 1, 0, 10)
+        with pytest.raises(Exception):
+            module._num({"k": "2"}, "k", 1, 0, 10)
+    assert covariance_api._num({"k": None}, "k", 1, 0, 10) is None                       # the covariance card keeps its null = "not given"
     assert ml_api._num("k", "2", 0, 10, False) == 2.0
     with pytest.raises(Exception):
         typed.num({"k": True}, "k", 1, 0, 10)
@@ -606,7 +620,6 @@ def test_typed_fuzz_never_raises_anything_but_apierror_and_never_coerces():
     assert typed.num({"k": 2 ** 70}, "k", 0, 0, 2 ** 80) == float(2 ** 70)                # a huge int is accepted as a float without OverflowError
 
 
-@pytest.mark.xfail(strict=True, raises=OverflowError, reason="DEFECT: typed.num does float(raw) before any range check: an integer literal beyond 1.8e308 in a JSON body raises OverflowError (not ApiError) -> HTTP 500 instead of 400; the replaced copies had the same flaw, so it is a latent bug carried into the shared reader")
 def test_typed_huge_json_integer_is_refused_with_apierror_not_overflowerror():
     from src.webapp import typed
     from src.webapp.api import ApiError
@@ -614,7 +627,6 @@ def test_typed_huge_json_integer_is_refused_with_apierror_not_overflowerror():
         typed.num({"k": 10 ** 400}, "k", 0, 0, 1e308)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: integer=True goes through float(): 2**62+1 becomes 2**62 (silent precision loss for integer settings above 2**53)")
 def test_typed_integer_flag_rounds_nothing_and_huge_int_setting_does_not_lose_precision():
     from src.webapp import typed
     from src.webapp.api import ApiError

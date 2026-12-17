@@ -29,6 +29,7 @@ from ..microstructure import hawkes_apps as ha
 from ..microstructure import hawkes_diag as hd
 from ..microstructure import hawkes_sim as hs
 from .api import ApiError
+from .typed import num as _num
 from .payload import clean
 from .sequential_api import _bool, _only
 
@@ -68,17 +69,6 @@ REFERENCES = ["Hawkes (1971) Biometrika 58(1):83-90", "Ogata (1981) IEEE Trans. 
 
 def _is_number(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
-
-
-def _num(body: dict, key: str, default, lo: float, hi: float) -> float:
-    """A strictly typed number in [lo, hi]: JSON numbers only (no strings, booleans or lists)."""
-    v = body.get(key, default)
-    if not _is_number(v):
-        raise ApiError(f"{key} must be a number")
-    v = float(v)
-    if not math.isfinite(v) or not lo <= v <= hi:
-        raise ApiError(f"{key} must be between {lo:g} and {hi:g}")
-    return v
 
 
 def _int(body: dict, key: str, default, lo: int, hi: int) -> int:

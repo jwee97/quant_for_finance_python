@@ -26,23 +26,13 @@ from ..validation import sequential as sq
 from ..validation import sequential_sim as ss
 from .api import ApiError
 from .typed import only as _only
+from .typed import num as _num
 from .typed import boolean_text as _bool
 from .payload import clean
 
 SEGMENTS = ("train", "validation")
 MAX_VALUES = 20000
 SIM_LIMITS = {"peeking": (50, 600), "power": (20, 300), "violations": (50, 600), "fdr": (20, 120), "var_es": (20, 200)}
-
-
-def _num(body: dict, key: str, default, lo: float, hi: float, label: str | None = None) -> float:
-    raw = body.get(key, default)
-    try:
-        v = float(raw)
-    except (TypeError, ValueError):
-        raise ApiError(f"{label or key} must be a number") from None
-    if not np.isfinite(v) or not lo <= v <= hi:
-        raise ApiError(f"{label or key} must be between {lo:g} and {hi:g}")
-    return v
 
 
 def _values(body: dict, key: str = "values") -> np.ndarray:

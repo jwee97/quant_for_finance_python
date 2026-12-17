@@ -54,26 +54,22 @@ def test_route_counts_are_what_the_audit_reports_now(live):
     assert len(app.extra_get) >= 174 and len(app.extra_post) >= 304
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: POST /api/finml/run {\"ticker\": 1} -> HTTP 500 (TypeError: 'int' object is not iterable) instead of a 400 naming the setting; found by typed-garbage sweep (the implementer's sweep sends only non-object bodies to POST routes)")
 def test_finml_run_with_a_numeric_ticker_is_a_400_not_a_500(live):
     running, _ = live
     assert post(running, "/api/finml/run", {"ticker": 1})[0] == 400
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: POST /api/finml/structure {\"ticker\": 1} -> HTTP 500 (TypeError)")
 def test_finml_structure_with_a_numeric_ticker_is_a_400_not_a_500(live):
     running, _ = live
     assert post(running, "/api/finml/structure", {"ticker": 1})[0] == 400
 
 
 @pytest.mark.parametrize("path, key", [("/api/forecast/run", "horizon"), ("/api/rates/dynamic", "horizon"), ("/api/scenarios/run", "seed"), ("/api/scenarios/run", "n"), ("/api/scenarios/run", "horizon")])
-@pytest.mark.xfail(strict=True, reason="DEFECT: an integer literal of 400 digits for a numeric setting -> HTTP 500 (OverflowError: int too large to convert to float) instead of 400; the legacy handlers do float()/int arithmetic without a range check")
 def test_a_400_digit_integer_setting_is_a_400_not_a_500(live, path, key):
     running, _ = live
     assert post(running, path, b"{" + json.dumps(key).encode() + b":" + HUGE + b"}")[0] == 400
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the shared reader typed.num does float(raw) before its range check, so a 400-digit integer in a JSON body raises OverflowError; the execution API route does not catch it -> HTTP 500 (POST /api/execsim/audit {\"signal_lag\": <400 digits>}). The replaced copy had the same flaw: latent, carried into the shared module")
 def test_execsim_audit_refuses_a_400_digit_integer_with_a_400(live):
     running, _ = live
     status, body = post(running, "/api/execsim/audit", b'{"signal_lag":' + HUGE + b"}")

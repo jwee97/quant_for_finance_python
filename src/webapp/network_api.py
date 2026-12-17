@@ -39,6 +39,7 @@ from ..network import topology as tp
 from . import network_cost as nc
 from .api import ApiError
 from .typed import choice as _choice
+from .typed import num_optional as _num
 from .typed import boolean_text as _bool
 from .typed import only as _only
 from .payload import clean
@@ -66,23 +67,6 @@ REFERENCES = {
 }
 BLOCKED = {"supply_chain": simi.SUPPLY_CHAIN_REQUIREMENT,
            "fundamental_data": "The platform bundles no fundamentals. Fundamental similarity runs on a metrics table you supply, on a point-in-time export you have built (fundamentals/pitstore), or on simulated clusters."}
-
-
-def _num(body: dict, key: str, default, lo: float, hi: float, integer: bool = False):
-    """A number in ``[lo, hi]``. An explicit JSON null is refused unless the setting is optional (``default`` None); booleans and strings are not numbers; an integer setting must be a whole number."""
-    raw = body.get(key, default)
-    if raw is None:
-        if default is not None:
-            raise ApiError(f"{key} must be a number, not null")
-        return None
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ApiError(f"{key} must be a number")
-    v = float(raw)
-    if not np.isfinite(v) or not lo <= v <= hi:
-        raise ApiError(f"{key} must be between {lo:g} and {hi:g}")
-    if integer and v != int(v):
-        raise ApiError(f"{key} must be a whole number")
-    return int(v) if integer else v
 
 
 SOURCE_KEYS = {"source", "tickers", "rows", "returns", "columns", "n_obs", "n_assets", "n_factors", "density", "strength", "kappa", "scenario", "tails", "nu", "seed", "factor_set", "factor_tickers"}

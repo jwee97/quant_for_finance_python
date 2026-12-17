@@ -438,7 +438,6 @@ def test_blas_serial_restores_the_exact_per_library_state_after_nested_exception
     assert out["count_after"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the process-wide limit is lifted for a holder that is still inside as soon as an overlapping holder leaves first (each holder restores the counts it FOUND on entry): the remaining holder's BLAS runs multi-threaded again, which is exactly the contention the context exists to prevent")
 def test_blas_serial_keeps_the_limit_for_the_remaining_holder_when_an_overlapping_holder_leaves_first():
     out = _run_blas({"OMP_NUM_THREADS": "4"})
     assert all(n == 1 for _, n in out["limit_while_b_inside_after_a_left"]), out["limit_while_b_inside_after_a_left"]
@@ -480,7 +479,6 @@ def test_portfolio_engine_solve_and_hawkes_fits_are_wrapped_not_whole_request_ha
     assert core.solve(None) == "sentinel" and entered == [1]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (documentation contradicts code): docs/engineering_architecture.md and src/utils/threads.py say the context is 'never around a whole request handler' / 'the previous wrapper in the portfolio API' was replaced, but src/webapp/portfolio_engine_api.py::_reply still wraps EVERY portfolio-lab analysis in blas_serial() (unchanged from the base)")
 def test_no_whole_request_handler_is_wrapped_in_the_process_wide_blas_limit():
     from src.webapp import portfolio_engine_api
     assert "blas_serial" not in Path(portfolio_engine_api.__file__).read_text(encoding="utf-8")
@@ -521,7 +519,6 @@ def test_the_limit_is_process_wide_while_a_worker_thread_holds_it_in_a_fresh_pro
     assert all(n == 4 for n in res["after"])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT / environment hazard: in this OpenBLAS build, once the MAIN thread has entered blas_serial (any script, test or benchmark that calls a solver from the main thread), set_num_threads(1) from a WORKER thread is ignored: the context reports 4 threads inside and the 'x30 under load' benefit is silently lost for jobs run on the pool thread. Measured also as cpu/wall 1.9 (unlimited) vs 1.0 (limited)")
 def test_a_worker_thread_context_still_limits_blas_after_the_main_thread_used_it():
     res = _probe("main_first")
     assert all(n == 1 for n in res["inside"]), res
@@ -548,7 +545,6 @@ _RESTORE_RACE = textwrap.dedent('''
 ''')
 
 
-@pytest.mark.xfail(strict=False, reason="DEFECT (intermittent; the implementer's restore fix is incomplete): three overlapping holders in worker threads sometimes leave BLAS at 1 thread for good (the final restore of the original count is ignored). Measured: first failing round after about 1 to 50 rounds; the implementer's own tests/test_benchmarks.py::test_the_blas_context_restores_the_original_limit_even_with_overlapping_holders (12 rounds) failed in 1 of 3 isolated runs and once inside a 184-test regression batch here. strict=False because the failure is a race (an XPASS must not fail the suite)")
 def test_blas_serial_overlapping_worker_holders_always_restore_the_original_thread_counts():
     r = subprocess.run([sys.executable, "-c", _RESTORE_RACE, "400"], cwd=ROOT, capture_output=True, text=True, timeout=900, env={**os.environ, "OMP_NUM_THREADS": "1"})
     assert r.returncode == 0, r.stderr[-600:]

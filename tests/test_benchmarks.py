@@ -147,8 +147,7 @@ def test_the_blas_context_restores_libraries_with_different_counts_each_to_its_o
         pytest.skip("only one BLAS library is loaded")
     original = [lib.num_threads for lib in libs]
     try:
-        libs[0].set_num_threads(2)
-        libs[1].set_num_threads(3)
+        threads._GOVERNOR.call(lambda: (libs[0].set_num_threads(2), libs[1].set_num_threads(3)))        # the governor thread owns the setting in this process: only it can change it
         with threads.blas_serial():
             assert [lib.num_threads for lib in libs] == [1] * len(libs)
             with threads.blas_serial():
@@ -156,8 +155,7 @@ def test_the_blas_context_restores_libraries_with_different_counts_each_to_its_o
             assert [lib.num_threads for lib in libs] == [1] * len(libs)
         assert [lib.num_threads for lib in libs][:2] == [2, 3]
     finally:
-        for lib, n in zip(libs, original):
-            lib.set_num_threads(n)
+        threads._GOVERNOR.call(lambda: [lib.set_num_threads(n) for lib, n in zip(libs, original)])
 
 
 def test_the_serial_blas_decorator_exposes_the_undecorated_function_and_returns_the_same_value():
