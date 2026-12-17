@@ -94,7 +94,7 @@ FILES.update({"portfolio_engine.js": JS})
 
 FILES.update({"observatory.js": JS})
 
-FILES.update({"blocks.js": JS})        # slot:engineering
+FILES.update({"blocks.js": JS, "workspaces.js": JS})        # slot:engineering
 
 MAX_BODY = 200_000
 MAX_QUERY_FIELDS = 40

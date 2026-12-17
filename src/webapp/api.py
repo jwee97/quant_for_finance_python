@@ -186,13 +186,9 @@ class Job:
         """Record progress from the work: a fraction in [0, 1] (ignored when it is not a finite number; kept monotone so that a bar never moves back) and/or a message."""
         now = time.time()
         self.progress_at = now
-        if fraction is not None and not isinstance(fraction, bool):
-            try:
-                f = float(fraction)
-            except (TypeError, ValueError):
-                f = float("nan")
-            if f == f and abs(f) != float("inf"):
-                self.fraction = max(self.fraction or 0.0, min(max(f, 0.0), 1.0))
+        f = cancellation.clean_fraction(fraction)
+        if f is not None:
+            self.fraction = max(self.fraction or 0.0, f)
         if text is not None:
             self.message = str(text)
 
@@ -235,7 +231,7 @@ class Job:
     def record(self, disk: bool = False) -> dict:
         """The small summary kept on disk and listed by ``/api/jobs`` (never the result). ``disk`` adds the request that started the run (the list does not show it)."""
         out = {"id": self.id, "label": self.label, "kind": self.kind, "status": self.status, "message": self._message, "error": self.error, "created": self.created, "finished": self.finished, "ref": self.ref,
-               "fraction": self.fraction, "session": self.session, "retry_of": self.retry_of, "training_run": self.training_run or (self.run["id"] if self.run and os.path.isdir(self.run["dir"]) else None), "cancelling": self.cancel_event.is_set() and self.status in ACTIVE}
+               "fraction": 1.0 if self.status == "done" else self.fraction, "session": self.session, "retry_of": self.retry_of, "training_run": self.training_run or (self.run["id"] if self.run and os.path.isdir(self.run["dir"]) else None), "cancelling": self.cancel_event.is_set() and self.status in ACTIVE}
         if disk and self.request is not None:
             out["request"] = self.request
         return out
@@ -330,7 +326,7 @@ class App:
 
         from .observatory_api import ObservatoryApi; extra_parts.append(ObservatoryApi(self, ml))
 
-        # slot:engineering
+        from .workspaces_api import WorkspacesApi; extra_parts.append(WorkspacesApi(self))  # slot:engineering
 
         for part in extra_parts:
             self.extra_get.update(part.get_routes())

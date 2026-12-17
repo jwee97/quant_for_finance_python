@@ -80,6 +80,14 @@
     if (ST.catError) { h("div", "banner err", card, ST.catError).dataset.role = "pfe-error"; return; }
     if (!ST.cat) { h("p", "hint", card, "Loading…"); return; }
     if (!ST.tab) ST.tab = Object.keys(ST.cat.tabs)[0];
+    const ho = Q.handoff && Q.handoff.take("Portfolio Construction Lab");                      // settings handed over by another workspace (Q.handoff in workspaces.js)
+    if (ho) {
+      ST.tab = "construct"; if (!ST.kinds.construct) ST.kinds.construct = ST.cat.tabs.construct[0].id;
+      const kd = ST.cat.tabs.construct.find((k) => k.id === ST.kinds.construct) || ST.cat.tabs.construct[0], vv = valsOf(kd.id), applied = [], refused = [];
+      for (const [k, val] of Object.entries(ho.fields)) { const f = kd.fields.find((x) => x.key === k); if (!f) refused.push([k, val, "this analysis has no such setting"]); else if (f.type === "select" && !f.options.includes(val)) refused.push([k, val, "not an option here"]); else { vv[k] = val; applied.push([k, val]); } }
+      ST.handoff = { ho, applied, refused };
+    }
+    if (ST.handoff) Q.handoffBanner(card, ST.handoff.ho, ST.handoff.applied, ST.handoff.refused, "pfe-handoff");
     const tabs = h("div", "pfe-tabs", card); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Portfolio engine views");
     for (const t of Object.keys(ST.cat.tabs)) { const b = h("button", "", tabs, t.charAt(0).toUpperCase() + t.slice(1)); b.type = "button"; b.dataset.tab = t; if (ST.tab === t) b.setAttribute("aria-current", "true"); b.addEventListener("click", () => { ST.tab = t; draw(card); }); }
     const [kind, kid] = kindOf();
@@ -116,7 +124,8 @@
   function mount() {
     const root = document.querySelector("#alphalab"); if (!root || root.querySelector("[data-role=pfe-card]")) return;
     style();
-    const card = h("div", "card", root); card.dataset.role = "pfe-card"; card.style.marginTop = "20px"; card.style.gridColumn = "1 / -1";
+    const card = h("div", "card", root); card.dataset.role = "pfe-card";
+    ST.card = card; if (!ST.listening) { ST.listening = true; window.addEventListener("ql-handoff", (e) => { if (e.detail && e.detail.to === "Portfolio Construction Lab" && ST.card && ST.card.isConnected) draw(ST.card); }); } card.style.marginTop = "20px"; card.style.gridColumn = "1 / -1";
     if (!ST.cat && !ST.catError && !ST.loading) { ST.loading = true; api("/api/pfengine/catalog").then((c) => { ST.cat = c; ST.loading = false; draw(card); }, (e) => { ST.loading = false; ST.catError = `The portfolio engine service is not available: ${e.message} (restart the app if it was just updated)`; draw(card); }); }
     draw(card);
   }

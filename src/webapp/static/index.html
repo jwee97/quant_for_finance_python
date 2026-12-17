@@ -27,6 +27,7 @@
         <button role="tab" id="tab-overview" aria-selected="false" aria-controls="view-overview" data-keywords="dashboard home widgets summary status"><span class="ico" aria-hidden="true">Ov</span><span class="lbl">Overview</span></button>
         <button role="tab" id="tab-saved" aria-selected="false" aria-controls="view-saved" data-keywords="sessions workspace notes resume projects"><span class="ico" aria-hidden="true">Sr</span><span class="lbl">Saved research</span></button>
         <button role="tab" id="tab-experiments" aria-selected="false" aria-controls="view-experiments" data-keywords="registry models runs history"><span class="ico" aria-hidden="true">Ex</span><span class="lbl">Recent experiments</span></button>
+        <button role="tab" id="tab-workspaces" aria-selected="false" aria-controls="view-workspaces" data-keywords="workspaces labs status verified tracker overview map hand-off"><span class="ico" aria-hidden="true">Ws</span><span class="lbl">Research workspaces</span></button>
       </div>
     </div>
     <div class="navgroup" data-group="research" data-label="Research">
@@ -99,6 +100,7 @@
   <section role="tabpanel" id="view-exec" aria-labelledby="tab-exec" hidden><div class="lab" id="exec"></div></section>
   <section role="tabpanel" id="view-cash" aria-labelledby="tab-cash" hidden><div class="lab" id="cash"></div></section>
   <section role="tabpanel" id="view-guides" aria-labelledby="tab-guides" hidden><div class="guides" id="guides"></div></section>
+  <section role="tabpanel" id="view-workspaces" aria-labelledby="tab-workspaces" hidden><div class="stack page" id="workspaces"></div></section>
   <section role="tabpanel" id="view-overview" aria-labelledby="tab-overview" hidden><div class="stack page" id="overview"></div></section>
   <section role="tabpanel" id="view-saved" aria-labelledby="tab-saved" hidden><div class="stack page" id="saved"></div></section>
   <section role="tabpanel" id="view-experiments" aria-labelledby="tab-experiments" hidden><div class="stack page" id="experiments"></div></section>
@@ -170,7 +172,7 @@
 <script src="/static/fundamentals_expansion.js"></script>
 <script src="/static/portfolio_engine.js"></script>
 <script src="/static/observatory.js"></script>
-<script src="/static/blocks.js"></script><!-- slot:engineering -->
+<script src="/static/blocks.js"></script><script src="/static/workspaces.js"></script><!-- slot:engineering -->
 <script src="/static/compare.js"></script>
 <script src="/static/health.js"></script>
 <script src="/static/libs.js"></script>

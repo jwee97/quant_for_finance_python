@@ -112,7 +112,7 @@
     }
     run.addEventListener("click", async () => {
       S.errors[S.tab] = null; status.textContent = "Computing…"; run.disabled = true;
-      try { const [path, body] = request(); S.results[S.tab] = await api(path, body); }
+      try { const [path, body] = request(); S.lastBody = body; S.results[S.tab] = await api(path, body); }
       catch (e) { S.errors[S.tab] = e.message; S.results[S.tab] = null; }
       redraw();
     });
@@ -142,6 +142,11 @@
 
   function showEstimate(out, r) {
     provenance(out, r);
+    if (Q.handoff && r.method) {                                                                // hand-off to Portfolio construction: the estimator and the data source, with the request's fingerprint; typed numbers are refused there
+      const row = h("p", "hint", out), btn = h("button", "btn", row, "Use this estimator in Portfolio construction"); btn.type = "button"; btn.dataset.role = "cov-handoff";
+      btn.title = "Opens the Portfolio construction card with this covariance method and data source selected (settings only; nothing is computed for you)";
+      btn.addEventListener("click", () => { Q.handoff.send({ id: "cov_to_pfe", fields: { cov_method: r.method, source: r.source }, provenance: r.source, request: S.lastBody || { method: r.method, source: r.source }, label: r.label }); });
+    }
     h("p", "hint", out, `${r.label} (${r.family === "existing" ? "an estimator the platform already had" : "added for section 8"}): ${r.n_obs} days, ${r.n_assets} assets, q = N/T = ${num(r.q, 2)}. Units: ${r.units}.`);
     const sp = r.spectrum, xs = sp.sample.map((_, i) => i + 1), q = r.q;
     Q.chartCard(out, "Eigenvalue spectrum before and after", `Sample eigenvalues against those of the ${r.label.toLowerCase()} estimate, largest first (log scale in the table view's units). The dashed line is the upper edge of the Marchenko-Pastur bulk of pure noise at the fitted noise variance ${sci(sp.noise_variance)}; ${sp.n_above_mp} sample eigenvalue(s) lie above it.`, {

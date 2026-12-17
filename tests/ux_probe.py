@@ -103,7 +103,7 @@ def new_page(browser, url: str, width: int = 1400, height: int = 1000):
     pg.on("pageerror", lambda e: pg.problems.append(f"pageerror: {e}"))
     pg.on("console", lambda m: pg.problems.append(f"console {m.type}: {m.text}") if m.type == "error" else None)
     pg.goto(url)
-    pg.wait_for_selector(".chip", timeout=60000)
+    pg.wait_for_selector(".chip", timeout=60000, state="attached")                                # attached, not visible: a deep link opens a page in which the first chip may be hidden
     return pg
 
 

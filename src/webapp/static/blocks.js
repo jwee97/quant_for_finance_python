@@ -23,10 +23,11 @@
 
   function scatter(out, b, prefix) {
     const pts = (b.points || []).filter((p) => p.x !== null && p.y !== null);
-    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), lo = Math.min(...xs, ...ys), hi = Math.max(...xs, ...ys);
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), lo = Math.min(...xs, ...ys), hi = Math.max(...xs, ...ys), pad = (hi - lo) * 0.08 || 0.5;
+    const common = b.diagonal && pts.length ? [lo - pad, hi + pad] : null;                    // the reference line y = x is only a diagonal, and only inside the plot, when both axes use the SAME scale
     const c = Q.chartCard(out, b.title, b.note || "", {
       draw: (box) => C.scatter(box, { points: pts.map((p) => ({ x: p.x, y: p.y, label: p.label || "", color: Q.css("--s1"), r: 3, tip: [[b.xlabel || "x", n4(p.x)], [b.ylabel || "y", n4(p.y)]] })), xLabel: b.xlabel || "", yLabel: b.ylabel || "", label: b.title,
-        labels: "none", lines: b.diagonal && pts.length ? [{ x1: lo, y1: lo, x2: hi, y2: hi, dash: true, name: "45 degree line" }] : [] }),
+        labels: "none", xRange: common || undefined, yRange: common || undefined, lines: b.diagonal && pts.length ? [{ x1: lo, y1: lo, x2: hi, y2: hi, dash: true, name: "y = x" }] : [] }),
       table: (box) => Q.simpleTable(box, [{ label: b.xlabel || "x", num: true, get: (i) => n4(pts[i].x) }, { label: b.ylabel || "y", num: true, get: (i) => n4(pts[i].y) }], pts.map((_, i) => i)),
     });
     c.dataset.role = prefix + "-chart"; c.dataset.kind = "scatter";
@@ -41,10 +42,12 @@
     c.dataset.role = prefix + "-chart"; c.dataset.kind = "histogram";
   }
 
+  const refOf = (r) => { if (r === null || r === undefined) return undefined; if (typeof r === "object" && typeof r.value === "number" && isFinite(r.value)) return { value: r.value, label: typeof r.label === "string" ? r.label : "" }; throw new Error("the reference line must be {value, label}"); };   // a malformed ref is a banner, not a crash
+
   function ranges(out, b, prefix) {
     const rows = b.rows || [];
     const c = Q.chartCard(out, b.title, b.note || "", {
-      draw: (box) => C.ranges(box, { rows: rows.map((r) => ({ label: r.label, low: r.low, high: r.high, point: r.point, missing: r.low === null ? "no value" : undefined })), ref: b.ref || undefined, format: n4, label: b.title }),
+      draw: (box) => C.ranges(box, { rows: rows.map((r) => ({ label: r.label, low: r.low, high: r.high, point: r.point, missing: r.low === null ? "no value" : undefined })), ref: refOf(b.ref), format: n4, label: b.title }),
       table: (box) => Q.simpleTable(box, [{ label: "", get: (i) => rows[i].label }, { label: "low", num: true, get: (i) => n4(rows[i].low) }, { label: "point", num: true, get: (i) => n4(rows[i].point) }, { label: "high", num: true, get: (i) => n4(rows[i].high) }], rows.map((_, i) => i)),
     });
     c.dataset.role = prefix + "-chart"; c.dataset.kind = "ranges";

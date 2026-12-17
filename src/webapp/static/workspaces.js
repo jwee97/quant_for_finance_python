@@ -1,0 +1,99 @@
+/* The research-workspace overview page and the hand-offs between workspaces (MASTER_SPEC section 22: workspaces behave as one product).
+
+   * The page "Research workspaces" lists every workspace, where it lives (a link to its page, a deep link that survives reload and the back button) and the status of the requirements it implements EXACTLY as
+     the project tracker records them (GET /api/workspaces/status: counts by status, the reason of every Blocked row). Read-only; nothing is computed or inferred here.
+   * Q.handoff carries SETTINGS from one workspace to another (never a result passed off as the receiver's own): the sender names the receiver, the provenance of what it carries and a fingerprint of the request that
+     produced it; the table GET /api/workspaces/handoffs says which provenance each receiver accepts, and a hand-off with another one is REFUSED with the reason. The receiver applies what it can use, shows a banner
+     saying where it came from, and refuses (visibly) a value it does not offer. Nothing handed over is simulated-as-real: the labels travel with it.
+   * Q.openWorkspace(name | section) opens the page of a workspace (the Research Observatory uses it to open the workspace that implements a paper's specification section).
+   Server text goes in with textContent only. */
+(() => {
+  "use strict";
+  const Q = window.QL;
+  if (!Q || !Q.h || !Q.registerPage) return;
+  const { h, api } = Q;
+  let STATUS = null, HANDOFFS = null, LOADING = null;
+
+  const load = () => LOADING || (LOADING = Promise.all([api("/api/workspaces/status"), api("/api/workspaces/handoffs")]).then(([s, t]) => { STATUS = s; HANDOFFS = t.handoffs; return s; }, (e) => { LOADING = null; throw e; }));
+  const byName = (n) => STATUS && STATUS.workspaces.find((w) => w.name === n);
+
+  /* a 53-bit fingerprint (cyrb53) of the canonical JSON of a request: it identifies WHICH request produced the carried settings; it is not a security hash */
+  function fingerprint(obj) {
+    const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
+    const s = JSON.stringify(canon(obj)); let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(16).padStart(14, "0");
+  }
+
+  let PENDING = null;
+  const handoff = {
+    fingerprint,
+    /* send({ id, to, fields, provenance, request, label }): checks the table, stores the payload, opens the receiver's page. Returns { ok, reason }. */
+    async send(msg) {
+      let rule;
+      try { await load(); rule = HANDOFFS.find((x) => x.id === msg.id); } catch (e) { return { ok: false, reason: "the hand-off table could not be read: " + e.message }; }
+      if (!rule) return { ok: false, reason: "unknown hand-off " + msg.id };
+      if (!rule.accepts.includes("any") && !rule.accepts.includes(msg.provenance)) { const reason = `${rule.to} does not accept ${msg.provenance} data from ${rule.from}` + (rule.why_refused ? ` (${rule.why_refused})` : ""); Q.toast(reason); return { ok: false, reason }; }
+      const extra = Object.keys(msg.fields || {}).filter((k) => !rule.fields.includes(k));
+      if (extra.length) { const reason = `${msg.id} does not carry ${extra.join(", ")}`; Q.toast(reason); return { ok: false, reason }; }
+      PENDING = { id: msg.id, from: rule.from, to: rule.to, fields: { ...msg.fields }, provenance: msg.provenance, fingerprint: msg.request ? fingerprint(msg.request) : null, label: msg.label || "" };
+      const ws = byName(rule.to); if (ws) Q.showTab(ws.page);
+      setTimeout(() => window.dispatchEvent(new CustomEvent("ql-handoff", { detail: { to: rule.to } })), 0);                 // the receiving card redraws and takes it
+      return { ok: true, reason: "" };
+    },
+    /* take(receiverName): the pending hand-off for this receiver (once), or null */
+    take(receiver) { if (PENDING && PENDING.to === receiver) { const p = PENDING; PENDING = null; return p; } return null; },
+    pending: () => PENDING,
+  };
+  Q.handoff = handoff;
+  /* a banner for the receiver's card: where the settings came from, with which provenance and fingerprint, and what was applied or refused */
+  Q.handoffBanner = (parent, p, applied, refused, role) => {
+    const b = h("div", "banner", parent); b.dataset.role = role || "handoff-banner";
+    b.textContent = `Received from ${p.from} (${p.provenance}; request ${p.fingerprint || "n/a"}): ` + (applied.length ? "applied " + applied.map(([k, v]) => `${k} = ${v}`).join(", ") : "nothing could be applied") + (refused.length ? `; refused ${refused.map(([k, v, why]) => `${k} = ${v} (${why})`).join(", ")}` : "") + ". Settings only: nothing was computed for you.";
+    return b;
+  };
+
+  Q.openWorkspace = async (what, args) => {
+    try { await load(); } catch (e) { Q.toast(e.message); return false; }
+    const ws = typeof what === "string" && what.match(/^S?\d+$/) ? STATUS.workspaces.find((w) => w.sections.includes("S" + String(what).replace(/^S/, "").padStart(2, "0"))) : byName(what);
+    if (!ws) { Q.toast("No workspace for " + what); return false; }
+    Q.showTab(ws.page, args);
+    return true;
+  };
+  Q.workspaceForSection = (n) => (STATUS ? STATUS.workspaces.find((w) => w.sections.includes("S" + String(n).padStart(2, "0"))) || null : null);
+  Q.loadWorkspaces = load;
+
+  // ----------------------------------------------------------------------------------------------------------------------------- the page
+  const LABEL = { "Verified": "verified", "Existing — verified": "existing, verified", "Implemented — unverified": "implemented, not independently verified", "Existing — unverified": "existing, unverified", "In progress": "in progress", "Blocked": "blocked", "Failed verification": "failed verification", "Not started": "not started" };
+  async function render() {
+    const root = Q.$("#workspaces"); root.replaceChildren();
+    h("h2", "", root, "Research workspaces");
+    h("p", "note", root, "Every workspace of the platform, where it lives, and the status of the requirements it implements as the project tracker records them. A status is about the software requirement, never about a market, a strategy or alpha.");
+    const body = h("div", "stack", root); body.dataset.role = "ws-body"; body.setAttribute("aria-live", "polite");
+    h("p", "hint", body, "Loading the workspaces…");
+    let s;
+    try { s = await load(); } catch (e) { body.replaceChildren(); h("div", "banner err", body, "The workspace overview is not available: " + e.message).dataset.role = "ws-error"; return; }
+    body.replaceChildren();
+    for (const w of s.warnings || []) h("div", "banner", body, w).dataset.role = "ws-warning";
+    const wrap = h("div", "scroll", body), t = h("table", "data", wrap), hd = h("tr", "", h("thead", "", t));
+    for (const c of ["Workspace", "Page", "Requirements", "Verified", "Status counts", "Documentation"]) h("th", "", hd, c);
+    const tb = h("tbody", "", t);
+    for (const w of s.workspaces) {
+      const tr = h("tr", "", tb); tr.dataset.workspace = w.name; tr.dataset.listed = String(w.listed_in_section_22);
+      const a = h("a", "", h("td", "", tr), w.name); a.href = "#/" + w.page; a.dataset.role = "ws-open"; a.title = "Open the page of this workspace";
+      h("td", "", tr, w.page + (w.card ? " · " + w.card : ""));
+      h("td", "num", tr, w.total === null ? "n/a" : String(w.total)); h("td", "num", tr, w.verified === null ? "n/a" : `${w.verified}`);
+      h("td", "", tr, Object.entries(w.counts).map(([k, v]) => `${v} ${LABEL[k] || k}`).join(" · ") || "no tracker rows");
+      h("td", "", tr, w.documentation || "none");
+    }
+    const blocked = s.workspaces.flatMap((w) => w.blocked.map((b) => ({ ...b, ws: w.name })));
+    if (blocked.length) { const d = h("details", "", body); d.open = true; h("summary", "", d, `Blocked requirements (${blocked.length}) and why`); for (const b of blocked) h("p", "hint", d, `${b.id} (${b.ws}): ${b.text} — ${b.reason || "no reason recorded"}`); }
+    const failed = s.workspaces.flatMap((w) => w.failed.map((f) => ({ ...f, ws: w.name })));
+    if (failed.length) { const d = h("details", "", body); d.open = true; h("summary", "", d, `Failed verification (${failed.length})`); for (const f of failed) h("p", "hint", d, `${f.id} (${f.ws}): ${f.text}`); }
+    const hd2 = h("details", "", body); h("summary", "", hd2, "Hand-offs between workspaces (what travels, which provenance is accepted)");
+    for (const x of HANDOFFS) h("p", "hint", hd2, `${x.from} → ${x.to}: carries ${x.carries}; accepts ${x.accepts.join(", ")}${x.refuses.length ? "; refuses " + x.refuses.join(", ") + (x.why_refused ? " (" + x.why_refused + ")" : "") : ""}.`);
+    h("p", "hint", body, `${s.reading} Tracker file fingerprint ${s.tracker_digest || "n/a"}, ${s.tracker_rows ?? "n/a"} rows.`);
+  }
+  Q.registerPage("workspaces", { render });
+})();

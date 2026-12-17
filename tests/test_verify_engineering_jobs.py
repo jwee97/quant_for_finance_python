@@ -73,7 +73,6 @@ def test_job_advance_does_not_treat_numpy_bool_or_strings_as_fractions_edge_case
     print("string '0.5' accepted as fraction:", job2.fraction)
 
 
-@pytest.mark.xfail(strict=True, raises=(ValueError, TypeError, OverflowError), reason="DEFECT (minor): cancellation.checkpoint does float(fraction) unguarded, so a string / list / huge int raises inside the library loop (and kills the job), whereas Job.advance for the same garbage ignores it; the docstring promises only NaN/bool handling")
 def test_checkpoint_ignores_every_kind_of_garbage_fraction_like_job_advance():
     got = []
     with cancellation.use(lambda f, n: got.append(f)):
@@ -135,7 +134,6 @@ def test_fractions_observed_by_a_poller_during_a_real_job_are_monotone_and_the_l
     _wait_status(app, jid, ("done",))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, API inconsistency): /api/job/<id> reports fraction 1.0 for a finished job but /api/jobs and the on-disk record keep the last REPORTED fraction (0.5 here)")
 def test_a_finished_job_has_the_same_fraction_in_the_list_and_in_the_job_view(app):
     jid = app.submit_task("half", lambda progress: (progress("half", 0.5), {"ok": 1})[1])["job"]
     v = _wait_status(app, jid, ("done",))

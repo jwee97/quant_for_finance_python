@@ -157,6 +157,10 @@
     }
     const tr = h("div", "obs-field", d); h("h5", "", tr, "Tracker rows that cite this paper (status of the implementing requirement, not of the paper)");
     if (!r.tracker_rows.length) h("p", "obs-nr", tr, NR); else { const ul = h("ul", "", tr); for (const t of r.tracker_rows) h("li", "", ul, `${t.id} · ${t.status} · ${t.text}`); }
+    if (Q.loadWorkspaces && (r.spec_sections || []).length) {                                // navigation only: open the workspace of each specification section that cites the paper (workspaces.js)
+      const ow = h("div", "obs-field", d); ow.dataset.role = "obs-workspaces"; h("h5", "", ow, "Open the workspace that implements it (navigation only)");
+      Q.loadWorkspaces().then(() => { for (const sec of r.spec_sections) { const w = Q.workspaceForSection(sec); if (!w) { h("span", "hint", ow, `section ${sec}: no workspace page `); continue; } const b = h("button", "btn", ow, `${w.name} (section ${sec})`); b.type = "button"; b.dataset.role = "obs-open-workspace"; b.addEventListener("click", () => Q.openWorkspace(w.name)); } }, (e) => h("span", "hint", ow, e.message));
+    }
     const dp = h("div", "obs-field", d); h("h5", "", dp, "Documentation that mentions this paper"); if (!r.documentation_pointers.length) h("p", "obs-nr", dp, NR); else { const ul = h("ul", "", dp); for (const x of r.documentation_pointers) h("li", "", ul, x); }
     note(d, r.limitations_notice);
   }

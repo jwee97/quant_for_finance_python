@@ -470,7 +470,6 @@ def test_scatter_series_holds_exactly_the_points_given_and_the_diagonal_joins_th
     assert o["marks"] > len(pts)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, visual): the scatter block scales each axis to its own data, so with unequal extents the 'diagonal' is not at 45 degrees and its end (hi, hi) lies OUTSIDE the y axis range (here y axis max 0.87 < 0.9): the line is clipped and the picture suggests a miscalibration that is not in the data")
 def test_scatter_diagonal_end_points_lie_inside_both_axes_so_the_line_is_the_45_degree_line(block_page):
     pg, ws = block_page
     o = _option(pg, ws, "scatter")
@@ -602,7 +601,6 @@ def test_blocks_with_degenerate_data_do_not_draw_nonsense_or_crash(browser, apps
         pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor, robustness): a ranges block whose `ref` is a bare number (the contract is {value, label}) is caught by drawBlock's try/catch (an error banner appears) but the chart kit then raises an UNCAUGHT page error ('Cannot read properties of undefined (reading coord)')")
 def test_a_ranges_block_with_a_numeric_ref_shows_a_banner_without_an_uncaught_page_error(browser, apps):  # noqa: F811
     ws = ux.WORKSPACES["Alpha Lab"]
     pg = ux.new_page(browser, apps["default"].url)

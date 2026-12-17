@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import contextvars
+import logging
 import math
 from collections.abc import Callable, Iterator
 
@@ -22,14 +23,35 @@ class Cancelled(BaseException):
     """Somebody asked the running job to stop. A ``BaseException`` on purpose (see the module docstring)."""
 
 
+def clean_fraction(fraction) -> float | None:
+    """A fraction in [0, 1], or ``None`` when ``fraction`` is not a finite real number (a string, a list, a boolean, NaN, infinity, an integer too large for a float): such a value is ignored, never raised, so a
+    careless caller cannot break the job it is reporting on; the first one seen is logged. Values outside [0, 1] are clamped."""
+    if fraction is None:
+        return None
+    try:
+        if isinstance(fraction, bool):
+            raise TypeError("a boolean is not a fraction")
+        f = float(fraction) if isinstance(fraction, (int, float)) else float("nan")
+    except (TypeError, ValueError, OverflowError):
+        f = float("nan")
+    if not math.isfinite(f):
+        global _warned
+        if not _warned:
+            _warned = True
+            logging.getLogger(__name__).warning("a progress fraction that is not a finite number was ignored: %.60r", fraction)
+        return None
+    return min(max(f, 0.0), 1.0)
+
+
+_warned = False
+
+
 def checkpoint(fraction: float | None = None, note: str | None = None) -> None:
     """Report ``fraction`` of the work done (0 to 1, or ``None`` when unknown) and optionally say what it is doing; raises :class:`Cancelled` if the running job was asked to stop. A no-op outside a job."""
     hook = _hook.get()
     if hook is None:
         return
-    if fraction is not None and (isinstance(fraction, bool) or not math.isfinite(float(fraction))):
-        fraction = None
-    hook(None if fraction is None else min(max(float(fraction), 0.0), 1.0), note)
+    hook(clean_fraction(fraction), note)
 
 
 @contextlib.contextmanager
