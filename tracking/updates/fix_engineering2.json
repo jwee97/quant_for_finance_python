@@ -1,0 +1,257 @@
+[
+ {
+  "section": "S21",
+  "match": "^Parallel processing",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/mathlib/demo_extras.py",
+   "src/microstructure/hawkes.py",
+   "src/portfolio/engine/core.py",
+   "src/utils/threads.py"
+  ],
+  "tests": [
+   "scripts/stress_blas_context.py",
+   "tests/test_benchmarks.py",
+   "tests/test_blas_context_stress.py",
+   "tests/test_workspaces_handoffs.py"
+  ],
+  "evidence": "Single-thread BLAS around the whole QP solve and the Hawkes fits: QP of 25-120 assets 0.27-9.7 s -> 9-88 ms under load (reports/benchmarks.json blas_study), Hawkes fit 2.8x; restore defect (two bundled OpenBLAS libraries) found by test and fixed; tests/test_benchmarks.py 40 passed | Fix round (after independent verification): BLAS context redesigned: one lock-protected refcount, original limit captured on 0->1 and restored on 1->0, all sets through one governor thread because OpenBLAS ignores set_num_threads from non-owner threads; whole-handler wrap in portfolio_engine_api removed, scope is one solve. scripts/stress_blas_context.py: 12 variants x 500 rounds clean; 200 consecutive runs (rotating OMP settings) ok=200 bad=0; tests/test_blas_context_stress.py 14 passed. Process-wide effect on other threads' matrix products remains and its price was not demonstrated. | demo_extras (DML confounding demo) now uses the BLAS governor (blas_serial) with OpenMP limited separately instead of threadpool_limits for both; tests/test_workspaces_handoffs.py::test_the_mathlib_demo_uses_the_blas_governor_and_leaves_blas_restored; tests/test_verify_engineering_round2.py scope set updated.",
+  "limitations": "The limit is process-wide (no per-thread setting in OpenBLAS); the study could not demonstrate or rule out its price (ratio 0.58, noise); measured under load only, no quiet machine; no worker-process alternative built; no new parallelism added.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Alpha Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/distributional.js",
+   "src/webapp/static/execution_realism.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_pfe_external_alpha.py",
+   "tests/test_webapp_handoffs_browser.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/test_workspaces_handoffs.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; the Alpha Lab card passes every check; 24 analyses run, 17 draw a chart; three correlation tables are now heat maps | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs. | Hand-off round: cross-workspace hand-offs with provenance and fingerprint (Q.handoff, Q.handoffRow, GET /api/workspaces/handoffs): Distributional->Portfolio density, Execution->Portfolio constraints, Regime->Portfolio regime settings and Regime->Alpha Lab (regime-conditioned and adaptive weighting), Alpha Lab->Portfolio external alpha (new strictly typed, dated, point-in-time mu_method=external); python -m pytest tests/test_webapp_handoffs_browser.py (9 passed, 1400 px and 390 px), tests/test_workspaces_handoffs.py, tests/test_pfe_external_alpha.py (21 passed), tests/test_alpha_ml_api.py. Fundamentals->Alpha Lab NOT wired (the Alpha Lab has no input field for an external signal, and a typed or simulated signal must never reach a ledger). (alpha signal->portfolio hand-off button on the cross-sectional IC result (platform data only))",
+  "limitations": "Chart families not observed in any probed view: network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity (see docs/frontend_conformance.md). 7 analyses return tables only. Hand-offs wired: Covariance, Distributional, Execution, Regime and Alpha Lab to Portfolio construction; Regime to Alpha Lab; Observatory to workspaces. NOT wired: Fundamentals -> Alpha Lab dry run (no receiving field), simulated alpha -> portfolio (refused: different assets), the filtered regime path itself (no point-in-time receiving field; settings only), Systemic scenario -> Portfolio constraints. The regime card does not keep a result across a page change. Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Portfolio Construction Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/distributional.js",
+   "src/webapp/static/execution_realism.js",
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_pfe_external_alpha.py",
+   "tests/test_webapp_handoffs_browser.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/test_workspaces_handoffs.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; 30 analyses, all ran, 25 draw a chart (exposure bars) | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs. | Hand-off round: cross-workspace hand-offs with provenance and fingerprint (Q.handoff, Q.handoffRow, GET /api/workspaces/handoffs): Distributional->Portfolio density, Execution->Portfolio constraints, Regime->Portfolio regime settings and Regime->Alpha Lab (regime-conditioned and adaptive weighting), Alpha Lab->Portfolio external alpha (new strictly typed, dated, point-in-time mu_method=external); python -m pytest tests/test_webapp_handoffs_browser.py (9 passed, 1400 px and 390 px), tests/test_workspaces_handoffs.py, tests/test_pfe_external_alpha.py (21 passed), tests/test_alpha_ml_api.py. Fundamentals->Alpha Lab NOT wired (the Alpha Lab has no input field for an external signal, and a typed or simulated signal must never reach a ledger). (receiver side for four senders with banner, back button and no silent reset)",
+  "limitations": "Chart families not observed in any probed view: network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity (see docs/frontend_conformance.md). sensitivity and stress return tables, not charts. Hand-offs wired: Covariance, Distributional, Execution, Regime and Alpha Lab to Portfolio construction; Regime to Alpha Lab; Observatory to workspaces. NOT wired: Fundamentals -> Alpha Lab dry run (no receiving field), simulated alpha -> portfolio (refused: different assets), the filtered regime path itself (no point-in-time receiving field; settings only), Systemic scenario -> Portfolio constraints. The regime card does not keep a result across a page change. Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Regime Research Lab\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/distributional.js",
+   "src/webapp/static/execution_realism.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_pfe_external_alpha.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_webapp_handoffs_browser.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/test_workspaces_handoffs.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; empty-state hint and a references section added | Fix round (after independent verification): Canvas-chart SVG/PNG export fixed (run-length posterior); every chart card of every workspace is probed for every offered export (export_every_card). tests/test_verify_engineering_browser.py 8+ passed, tests/test_webapp_ux_conformance_browser.py 16 passed. | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs. | Hand-off round: cross-workspace hand-offs with provenance and fingerprint (Q.handoff, Q.handoffRow, GET /api/workspaces/handoffs): Distributional->Portfolio density, Execution->Portfolio constraints, Regime->Portfolio regime settings and Regime->Alpha Lab (regime-conditioned and adaptive weighting), Alpha Lab->Portfolio external alpha (new strictly typed, dated, point-in-time mu_method=external); python -m pytest tests/test_webapp_handoffs_browser.py (9 passed, 1400 px and 390 px), tests/test_workspaces_handoffs.py, tests/test_pfe_external_alpha.py (21 passed), tests/test_alpha_ml_api.py. Fundamentals->Alpha Lab NOT wired (the Alpha Lab has no input field for an external signal, and a typed or simulated signal must never reach a ledger). (regime settings to portfolio and alpha lab; a saved-experiment source with none saved now shows a visible alert; the regime-conditioned and adaptive alpha weightings are reachable from the regime card (their analyses live in the Alpha Lab))",
+  "limitations": "Chart families: time series and heat maps only among the section's list. Hand-offs wired: Covariance, Distributional, Execution, Regime and Alpha Lab to Portfolio construction; Regime to Alpha Lab; Observatory to workspaces. NOT wired: Fundamentals -> Alpha Lab dry run (no receiving field), simulated alpha -> portfolio (refused: different assets), the filtered regime path itself (no point-in-time receiving field; settings only), Systemic scenario -> Portfolio constraints. The regime card does not keep a result across a page change. Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Interactive time-series charts",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/distributional.js",
+   "src/webapp/static/execution_realism.js",
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_pfe_external_alpha.py",
+   "tests/test_webapp_handoffs_browser.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/test_workspaces_handoffs.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; new block types heatmap, scatter, histogram and ranges drawn by the chart kit with Chart/Table switch and SVG/PNG/CSV export (tests/test_blocks.py 6 passed; every type drawn in Chromium); observed: time series, scatter, correlation matrices, heat maps, volatility surface, distribution, confidence bands, evidence accumulation, exposure, trade markers (heuristic), model comparison tables, exportable results | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs. | Hand-off round: cross-workspace hand-offs with provenance and fingerprint (Q.handoff, Q.handoffRow, GET /api/workspaces/handoffs): Distributional->Portfolio density, Execution->Portfolio constraints, Regime->Portfolio regime settings and Regime->Alpha Lab (regime-conditioned and adaptive weighting), Alpha Lab->Portfolio external alpha (new strictly typed, dated, point-in-time mu_method=external); python -m pytest tests/test_webapp_handoffs_browser.py (9 passed, 1400 px and 390 px), tests/test_workspaces_handoffs.py, tests/test_pfe_external_alpha.py (21 passed), tests/test_alpha_ml_api.py. Fundamentals->Alpha Lab NOT wired (the Alpha Lab has no input field for an external signal, and a typed or simulated signal must never reach a ledger). (result exports unchanged)",
+  "limitations": "Chart families not observed in any probed view: network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity (see docs/frontend_conformance.md). Scatter and ranges blocks are drawn and tested but no analysis sends them yet; family detection by title words is a heuristic. Hand-offs wired: Covariance, Distributional, Execution, Regime and Alpha Lab to Portfolio construction; Regime to Alpha Lab; Observatory to workspaces. NOT wired: Fundamentals -> Alpha Lab dry run (no receiving field), simulated alpha -> portfolio (refused: different assets), the filtered regime path itself (no point-in-time receiving field; settings only), Systemic scenario -> Portfolio constraints. The regime card does not keep a result across a page change. Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^All metrics from real backend computations",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/distributional.js",
+   "src/webapp/static/execution_realism.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_pfe_external_alpha.py",
+   "tests/test_webapp_handoffs_browser.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/test_workspaces_handoffs.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; every probed card: empty, loading, error, unavailable and partial-answer states, controls change the request, provenance stated, assumptions/references on the page, 390 px phone, light and dark contrast AA, keyboard run, CSV/SVG/PNG export; a table CSV export and references boxes were added | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs. | Hand-off round: cross-workspace hand-offs with provenance and fingerprint (Q.handoff, Q.handoffRow, GET /api/workspaces/handoffs): Distributional->Portfolio density, Execution->Portfolio constraints, Regime->Portfolio regime settings and Regime->Alpha Lab (regime-conditioned and adaptive weighting), Alpha Lab->Portfolio external alpha (new strictly typed, dated, point-in-time mu_method=external); python -m pytest tests/test_webapp_handoffs_browser.py (9 passed, 1400 px and 390 px), tests/test_workspaces_handoffs.py, tests/test_pfe_external_alpha.py (21 passed), tests/test_alpha_ml_api.py. Fundamentals->Alpha Lab NOT wired (the Alpha Lab has no input field for an external signal, and a typed or simulated signal must never reach a ledger). (every hand-off labelled with provenance and fingerprint)",
+  "limitations": "Probes change one number field per card and use default settings: not every control was exercised; assumptions/references are detected by regular expression; the matrix covers 11 of 12 workspaces and the Fundamentals Lab only in one view; no screen reader was used. Hand-offs wired: Covariance, Distributional, Execution, Regime and Alpha Lab to Portfolio construction; Regime to Alpha Lab; Observatory to workspaces. NOT wired: Fundamentals -> Alpha Lab dry run (no receiving field), simulated alpha -> portfolio (refused: different assets), the filtered regime path itself (no point-in-time receiving field; settings only), Systemic scenario -> Portfolio constraints. The regime card does not keep a result across a page change. Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
