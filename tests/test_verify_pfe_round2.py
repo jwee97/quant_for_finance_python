@@ -157,22 +157,23 @@ def test_blas_context_restores_the_original_thread_count_after_exceptions_nestin
 def test_blas_is_serial_exactly_while_any_context_is_held_and_every_api_request_leaves_it_restored(app):
     original = _blas_threads()
     seen = []
-    orig_reply = type(PortfolioEngineApi(app).routes).__mro__[1]._reply
+    # The context now wraps a single solve (portfolio.engine.core.solve and equity.qp.solve_qp_ipm), not the whole request handler (WORKSTREAM fix round: a handler-wide wrap
+    # slowed other threads' matrix products for the whole request). The spy therefore sits inside the solve.
+    orig_solve = core._solve
 
-    def spy(self, tab, kind, params):
+    def spy(*a, **k):
         seen.append(_blas_threads())
-        return orig_reply(self, tab, kind, params)
+        return orig_solve(*a, **k)
 
-    import src.webapp.alpha_ml_common as amc
-    amc.LabRoutes._reply, saved = spy, amc.LabRoutes._reply
+    core._solve = spy
     try:
         post(app, "construct", {"kind": "min_variance", "n_obs": 300, "n_assets": 4})
         with pytest.raises(ApiError):
             app.extra_post[P + "construct"]({"kind": "mean_variance", "n_obs": 300, "n_assets": 4, "max_weight": 0.1})      # infeasible: a normal reply, not an error
             raise ApiError("force the error path")
     finally:
-        amc.LabRoutes._reply = saved
-    assert seen and all(s == {1} for s in seen), seen          # inside the request BLAS is serial (the spy sits inside the wrapper)
+        core._solve = orig_solve
+    assert seen and all(s == {1} for s in seen), seen          # inside the solve BLAS is serial (the spy sits inside the context)
     assert _blas_threads() == original
 
 

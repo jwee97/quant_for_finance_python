@@ -1,0 +1,747 @@
+[
+ {
+  "section": "S21",
+  "match": "^Module boundaries and dependency direction",
+  "status": "Implemented — unverified",
+  "files": [
+   "scripts/check_architecture.py",
+   "config/architecture_baseline.json",
+   "src/utils/providers.py",
+   "src/webapp/providers.py",
+   "docs/engineering_architecture.md"
+  ],
+  "tests": [
+   "tests/test_architecture.py",
+   "tests/test_verify_engineering_static.py"
+  ],
+  "evidence": "python scripts/check_architecture.py: 1201 cross-package imports, 72 upward imports in 52 file/package pairs against the layer map, one import-time cycle of 10 packages; tests/test_architecture.py 13 passed (synthetic trees prove detection of upward, deferred, relative, cyclic and unmapped); providers moved to utils so marketdata/fundamentals no longer import the web layer (177 provider/market-data/fundamentals tests passed); python -m pytest tests/test_jobs_progress.py tests/test_api_route_sweep.py tests/test_blocks.py tests/test_architecture.py tests/test_webapp_typed.py tests/test_benchmarks.py tests/test_engineering_docs.py tests/test_providers.py tests/test_jobs_control.py tests/test_jobs.py -q -o addopts=\"\" -> 142 passed in 117 s | Fix round (after independent verification): Ratchet keyed on (importing file, imported module, deferred|module-level); package __init__ imports reported under their own layer; src/__init__ no longer imports ml (resources moved to src/utils/resources.py, ml alias kept). python -m pytest tests/test_architecture.py tests/test_verify_engineering_static.py -> pass. Still 72 upward imports and a 10-package import cycle: recorded, not refactored.",
+  "limitations": "The layer map is the author's statement of intent (revised once, for ops/algo/swaps, after reading them). 72 upward imports and the 10-package import-time cycle are recorded in a ratcheting baseline, NOT refactored. Import Linter not installed.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Shared abstractions",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/webapp/typed.py",
+   "src/utils/cancellation.py",
+   "src/utils/threads.py",
+   "src/webapp/static/blocks.js",
+   "scripts/audit_api_consistency.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_blocks.py",
+   "tests/test_jobs_progress.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_webapp_typed.py"
+  ],
+  "evidence": "Byte-identical copies of _only/_num/_bool/_choice/_str in 8 API modules replaced by src/webapp/typed.py; tests/test_webapp_typed.py 29 cases incl. differential check against the replaced copies; the 15 API test files of the migrated modules: 1043 passed, 1 load-sensitive timing failure (passes alone); python -m pytest tests/test_jobs_progress.py tests/test_api_route_sweep.py tests/test_blocks.py tests/test_architecture.py tests/test_webapp_typed.py tests/test_benchmarks.py tests/test_engineering_docs.py tests/test_providers.py tests/test_jobs_control.py tests/test_jobs.py -q -o addopts=\"\" -> 142 passed in 117 s | Fix round (after independent verification): typed.num checks type and range before float conversion (400-digit ints -> HTTP 400, integer=True exact); one shared option/num_optional/only set; audit_api_consistency exits 1 for an undocumented divergent reader (10 documented in DIVERGENCE_REASONS); doc no longer claims byte-identical copies. tests/test_webapp_typed.py + tests/test_verify_engineering_static.py pass.",
+  "limitations": "Local readers that behave differently (integer options, argument order, a lenient null) are listed by scripts/audit_api_consistency.py and kept so no client contract changes; 11 helper names still appear in 3+ modules.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Type safety",
+  "status": "In progress",
+  "files": [
+   "src/webapp/typed.py",
+   "scripts/audit_engineering.py",
+   "reports/engineering_audit.json"
+  ],
+  "tests": [
+   "tests/test_webapp_typed.py",
+   "tests/test_engineering_docs.py"
+  ],
+  "evidence": "Strict runtime typing at the API boundary (no coercion; bool is not a number): tests/test_webapp_typed.py fuzzes 21 garbage values; python scripts/audit_engineering.py: 4876 of 8472 public functions fully annotated (57.6%), ratchet in tests/test_engineering_docs.py",
+  "limitations": "No static type checker (mypy/pyright) is installed here, so none was run; 42% of public functions are not fully annotated.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Numerical precision",
+  "status": "In progress",
+  "files": [
+   "scripts/benchmark_methods.py",
+   "scripts/benchmark_reference.py",
+   "scripts/audit_engineering.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_engineering_docs.py"
+  ],
+  "evidence": "Every optimisation is compared with the implementation it replaced: betting confidence sequence bit-identical in 2,400 configurations; bocpd within 2.2e-12 abs / 4.8e-15 rel (not identical, reported as such); QP weights within 5.5e-13 (identical at 10-50 assets); float32/float16 confined to ml, rl, models, distributional, network, strategies (audit); tests/test_benchmarks.py 40 passed",
+  "limitations": "No systematic precision study (conditioning, compensated summation) of the whole library; float32 uses in the ML packages were counted, not reviewed.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Error handling",
+  "status": "Implemented — unverified",
+  "files": [
+   "tests/test_api_route_sweep.py",
+   "src/webapp/fundamentals_import_api.py"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_security_audit.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Sweep of 174 GET routes with clean and garbage queries and all 304 POST routes with non-object bodies over HTTP: found /api/fund/events answering 500 for a user-fixable condition, fixed to 400; afterwards no 5xx, every refusal JSON with a text error, no path leak outside 3 deliberate status pages; tests/test_api_route_sweep.py 3 passed | Fix round (after independent verification): server._call converts OverflowError/TypeError/ValueError/KeyError to HTTP 400 (logged with traceback); new test sends 10 wrong-typed kinds and per-key huge ints inside objects to all 304 POST routes: zero 5xx (tests/test_api_route_sweep.py, 136 s; tests/test_verify_engineering_sweep.py 16 passed).",
+  "limitations": "14 `except Exception: pass` handlers remain (ratcheted, not removed); POST routes were swept only with non-object bodies (a typed-garbage fuzz of every key of every route was not built); GET sweep ran on an offline application.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Logging",
+  "status": "In progress",
+  "files": [
+   "src/webapp/obs.py",
+   "scripts/audit_engineering.py"
+  ],
+  "tests": [
+   "tests/test_observability.py",
+   "tests/test_engineering_docs.py"
+  ],
+  "evidence": "Existing correlation ids and structured request log (tests/test_observability.py) plus audit: 49 print calls outside the CLI (37 in ml, 7 in webapp), ratchet forbids more",
+  "limitations": "The 49 prints were not converted; jobs log only through the job record, not a structured log line.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Caching",
+  "status": "In progress",
+  "files": [
+   "scripts/audit_engineering.py"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py"
+  ],
+  "evidence": "Audit: 8 functions use lru_cache/cache; the online-FDR spending sequence is cached per horizon",
+  "limitations": "Caching was audited, not extended: no new cache was added and no cache hit-rate was measured.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Parallel processing",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/utils/threads.py",
+   "src/portfolio/engine/core.py",
+   "src/microstructure/hawkes.py"
+  ],
+  "tests": [
+   "scripts/stress_blas_context.py",
+   "tests/test_benchmarks.py",
+   "tests/test_blas_context_stress.py"
+  ],
+  "evidence": "Single-thread BLAS around the whole QP solve and the Hawkes fits: QP of 25-120 assets 0.27-9.7 s -> 9-88 ms under load (reports/benchmarks.json blas_study), Hawkes fit 2.8x; restore defect (two bundled OpenBLAS libraries) found by test and fixed; tests/test_benchmarks.py 40 passed | Fix round (after independent verification): BLAS context redesigned: one lock-protected refcount, original limit captured on 0->1 and restored on 1->0, all sets through one governor thread because OpenBLAS ignores set_num_threads from non-owner threads; whole-handler wrap in portfolio_engine_api removed, scope is one solve. scripts/stress_blas_context.py: 12 variants x 500 rounds clean; 200 consecutive runs (rotating OMP settings) ok=200 bad=0; tests/test_blas_context_stress.py 14 passed. Process-wide effect on other threads' matrix products remains and its price was not demonstrated.",
+  "limitations": "The limit is process-wide (no per-thread setting in OpenBLAS); the study could not demonstrate or rule out its price (ratio 0.58, noise); measured under load only, no quiet machine; no worker-process alternative built; no new parallelism added.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Configuration management",
+  "status": "In progress",
+  "files": [
+   "tests/test_engineering_docs.py"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py"
+  ],
+  "evidence": "All 25 config/*.yaml files parse as mappings (tests/test_engineering_docs.py)",
+  "limitations": "No schema per file and no check that every key is used.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Data versioning",
+  "status": "In progress",
+  "files": [
+   "src/research/datalayer.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py"
+  ],
+  "evidence": "Existing content-addressed dataset versions with lineage (section 5.1 rows); no new work",
+  "limitations": "ARCHITECTURE.md records that the ML pipeline does not yet persist its datasets through the data layer: unchanged.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^API consistency",
+  "status": "In progress",
+  "files": [
+   "src/webapp/typed.py",
+   "scripts/audit_api_consistency.py",
+   "reports/api_consistency.json",
+   "tests/test_api_route_sweep.py"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_jobs_progress.py",
+   "tests/test_webapp_typed.py"
+  ],
+  "evidence": "python scripts/audit_api_consistency.py --routes: 174 GET + 304 POST routes, duplicated helpers listed, byte-identical copies of the shared readers = 0 (ratchet); route sweep: uniform {error: text} refusals; python -m pytest tests/test_jobs_progress.py tests/test_api_route_sweep.py tests/test_blocks.py tests/test_architecture.py tests/test_webapp_typed.py tests/test_benchmarks.py tests/test_engineering_docs.py tests/test_providers.py tests/test_jobs_control.py tests/test_jobs.py -q -o addopts=\"\" -> 142 passed in 117 s | Fix round (after independent verification): Request readers unified in typed.py (10 divergent readers documented with reasons, audit fails on an undocumented one); job fraction contract consistent between /api/job and /api/jobs (clean_fraction). Not unified: the divergent readers (changing them would change what clients may send).",
+  "limitations": "Divergent local readers remain (listed); success-reply envelopes were not unified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Test automation",
+  "status": "In progress",
+  "files": [
+   "tests/test_architecture.py",
+   "tests/test_api_route_sweep.py",
+   "tests/test_benchmarks.py",
+   "tests/test_engineering_docs.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "Makefile"
+  ],
+  "tests": [
+   "tests/test_architecture.py",
+   "tests/test_benchmarks.py"
+  ],
+  "evidence": "New automated suites: architecture 13, typed readers 29, benchmarks 40, jobs progress 8, route sweep 3, blocks 6, docs 8, UX conformance browser 16 (214 s); regression runs: hawkes/regimes/sequential 340 passed 1 xfailed; 17 API files 1043 passed 1 load-sensitive; browser regression 82 run, 1 failure present at the base commit (tests/test_webapp_research_browser.py::test_the_alpha_and_portfolio_lab_runs_each_study_and_shows_what_it_found)",
+  "limitations": "The whole suite was NOT run (python scripts/run_baseline.py remains the way); no 'baseline green' claim; 2 timing tests (fund lab cost estimate, covariance browser) fail under load and pass alone.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Continuous integration",
+  "status": "In progress",
+  "files": [
+   ".github/workflows/ci.yml",
+   "Makefile"
+  ],
+  "tests": [
+   "tests/test_architecture.py"
+  ],
+  "evidence": "An `engineering` job (architecture checker, API and engineering audits, tests/test_architecture.py) was added to ci.yml and parses as YAML; the same commands pass locally",
+  "limitations": "The workflow was NOT executed on GitHub from this environment; the new browser conformance test was not added to the browser job list.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "n/a",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Security",
+  "status": "In progress",
+  "files": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_security_audit.py",
+   ".github/workflows/dependency-audit.yml"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_security_audit.py"
+  ],
+  "evidence": "Sweep: every route refuses a request without the page token (403), no response shows a machine path outside 3 deliberate status pages, non-JSON and non-object bodies refused without starting a job; existing tests/test_security_audit.py and the weekly pip-audit workflow; tests/test_api_route_sweep.py 3 passed",
+  "limitations": "No penetration test; authentication is the page token and the optional access code; TLS only when a certificate is configured; the pip-audit job was not run here.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Documentation",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/engineering_architecture.md",
+   "docs/engineering_dependencies.md",
+   "docs/frontend_conformance.md",
+   "docs/charts.md"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py"
+  ],
+  "evidence": "Documents quote numbers produced by scripts and tests/test_engineering_docs.py recomputes them (audit counts, architecture counts, dependency table, benchmark tables); 8 passed | Fix round (after independent verification): docs/engineering_architecture.md numbers regenerated from scripts (annotation, cached functions 16, upward imports 72 in 65 entries), BLAS and typed.num sections rewritten, docs/free_data.md names src/utils/providers.py, reports/engineering_audit.json regenerated and pinned by tests/test_engineering_docs.py, mkdocs nav entries added, mkdocs build --strict completes.",
+  "limitations": "mkdocs.yml navigation was not edited and `mkdocs build --strict` was not run.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Alpha Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; the Alpha Lab card passes every check; 24 analyses run, 17 draw a chart; three correlation tables are now heat maps | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "Chart families not observed in any probed view: network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity (see docs/frontend_conformance.md). 7 analyses return tables only. Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Machine Learning Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; 25 analyses, 24 ran, 14 draw a chart; calibration adds a PIT histogram | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "Distribution-shift detection did not finish inside the probe's 90 s limit (a long job, not a defect found); Chart families not observed in any probed view: network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity (see docs/frontend_conformance.md). The Train-a-model flow was not driven. Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Fundamentals Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/fundamentals_expansion.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; only the Data and research lab view was probed (simulated companies); it passes every check and now shows references | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "The Factor lab, Alpha discovery, Alpha library, Company explorer and valuation views need a populated database and were not driven; the lab view draws no chart; football-field and waterfall charts of the valuation views were not observed. Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Options and Volatility Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; the card and 8 views of the page (smile, surface, term structure, distribution, hedging, Greeks, payoff) were probed; volatility-surface charts observed | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "The real-data download flow was not driven; the 3D surface needs the optional Plotly bundle (not vendored here) and falls back to a canvas viewer. Chart families not observed in any probed view: network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity (see docs/frontend_conformance.md). Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Portfolio Construction Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; 30 analyses, all ran, 25 draw a chart (exposure bars) | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "Chart families not observed in any probed view: network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity (see docs/frontend_conformance.md). sensitivity and stress return tables, not charts. Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Regime Research Lab\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; empty-state hint and a references section added | Fix round (after independent verification): Canvas-chart SVG/PNG export fixed (run-length posterior); every chart card of every workspace is probed for every offered export (export_every_card). tests/test_verify_engineering_browser.py 8+ passed, tests/test_webapp_ux_conformance_browser.py 16 passed. | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "Chart families: time series and heat maps only among the section's list. Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Systemic Risk Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/systemic.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; references section added; the default analysis is a table (Save CSV now available) | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "The interbank-network analysis (a network graph) and the fire-sale analyses were not run by the probe. Chart families not observed in any probed view: network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity (see docs/frontend_conformance.md). Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Research Observatory\\.",
+  "status": "In progress",
+  "files": [
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py"
+  ],
+  "tests": [
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": " | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "Built by another workstream in parallel; deliberately not touched or probed here. Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {}
+ },
+ {
+  "section": "S22",
+  "match": "^Interactive time-series charts",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; new block types heatmap, scatter, histogram and ranges drawn by the chart kit with Chart/Table switch and SVG/PNG/CSV export (tests/test_blocks.py 6 passed; every type drawn in Chromium); observed: time series, scatter, correlation matrices, heat maps, volatility surface, distribution, confidence bands, evidence accumulation, exposure, trade markers (heuristic), model comparison tables, exportable results | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "Chart families not observed in any probed view: network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity (see docs/frontend_conformance.md). Scatter and ranges blocks are drawn and tested but no analysis sends them yet; family detection by title words is a heuristic. Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^All metrics from real backend computations",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/app.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_webapp_ux_conformance_browser.py -q -o addopts=\"\" -> 16 passed in 214 s (11 workspaces probed in Chromium for states, controls, provenance, phone, themes, keyboard, export; ratchet with no known gaps); python scripts/frontend_conformance_report.py --all-analyses regenerated the matrix; every probed card: empty, loading, error, unavailable and partial-answer states, controls change the request, provenance stated, assumptions/references on the page, 390 px phone, light and dark contrast AA, keyboard run, CSV/SVG/PNG export; a table CSV export and references boxes were added | Integration pass: Workspaces overview page (tracker-backed, GET /api/workspaces/status), hash routes and nav for all 12 section-22 workspaces incl. the Research Observatory, covariance->portfolio hand-off with request fingerprint and refused provenance, Observatory paper->workspace buttons, every page mounts each card once with no duplicate ids (tests/test_webapp_integration_browser.py 10 passed); conformance suite 16 passed incl. value-aware control sweep; phone/theme test passed with 32 tabs.",
+  "limitations": "Probes change one number field per card and use default settings: not every control was exercised; assumptions/references are detected by regular expression; the matrix covers 11 of 12 workspaces and the Fundamentals Lab only in one view; no screen reader was used. Hand-offs wired: Covariance->Portfolio (risk model), Observatory->implementing workspace. NOT wired: Alpha signal->Portfolio alpha input, Distributional->Portfolio density, Regime->Portfolio regime books, Systemic/Execution scenario->Portfolio constraints, Fundamentals->Alpha Lab dry-run (the receiving controls do not exist or need new API fields). Conformance control sweep could not tie view/mode selectors and renamed fields to request fields in 4 workspaces (recorded in KNOWN_GAPS); Fundamentals other views, ML train flow and real-data options flow are not driven by the probes.",
+  "references": "",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

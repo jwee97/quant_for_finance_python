@@ -681,7 +681,6 @@ def test_audit_numbers_are_reproduced_by_an_independent_ast_count_and_the_doc_ma
     print(f"annotation {pct:.2f}%  (document says: {quoted})")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (documentation): the fraction quoted next to '4925 of 8533' in docs/engineering_architecture.md is 57.6% but 4925/8533 = 57.72% (57.6% was the earlier 4876/8472 = 57.55%)")
 def test_audit_the_percentage_quoted_in_the_document_matches_the_counts_quoted_beside_it():
     doc = (ROOT / "docs" / "engineering_architecture.md").read_text(encoding="utf-8")
     m = re.search(r"\*\*(\d+) of (\d+)\*\* public functions and methods are fully annotated \((\d+\.\d)%", doc)
@@ -701,7 +700,6 @@ def test_audit_ratchet_thresholds_would_fail_on_a_worse_tree(tmp_path):
     assert r["annotation"]["fully_annotated_public_functions"] == 0 and r["annotation"]["public_functions"] == 1
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (minor): reports/engineering_audit.json is stale (8472 public functions committed, 8533 now) and no test guards the JSON; the document was refreshed, the report was not")
 def test_audit_committed_json_reports_are_current():
     """The committed reports/engineering_audit.json should equal what the script computes now (other workstreams merged code since it was written)."""
     from scripts import audit_engineering as ae
