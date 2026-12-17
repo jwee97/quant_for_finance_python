@@ -46,6 +46,22 @@ WORKSPACES = [
 HANDOFFS = [
     {"id": "cov_to_pfe", "from": "Covariance Research Lab", "to": "Portfolio Construction Lab", "carries": "the covariance estimator and the data source of the analysis", "fields": ["cov_method", "source"],
      "accepts": ["simulated", "platform"], "refuses": ["user_file"], "why_refused": "typed numbers are not carried: the receiving card cannot see them"},
+    {"id": "dist_to_pfe", "from": "Distributional forecasting", "to": "Portfolio Construction Lab", "carries": "the density model of a walk-forward comparison (the one with the best mean CRPS that the portfolio engine can use), the holding horizon and the data source; "
+     "the portfolio then draws scenarios from that model's predictive density", "fields": ["scenarios", "density_model", "horizon", "source"], "target": {"tab": "construct", "kind": "distributional"},
+     "accepts": ["simulated", "platform"], "refuses": ["user_file", "mixed"], "why_refused": "your own typed returns are not visible to the portfolio engine, so the density could not be reproduced there"},
+    {"id": "exec_to_pfe", "from": "Execution and backtesting realism", "to": "Portfolio Construction Lab", "carries": "execution assumptions as constraints: the session volume limit becomes the largest trade as a share of daily volume, "
+     "the borrow fee becomes the borrow cost, the leverage of the margin scenario becomes a margin rate of 1/leverage against the whole capital", "fields": ["use_liquidity", "max_participation", "use_borrow", "borrow_bps", "use_margin", "margin_rate", "margin_budget"],
+     "target": {"tab": "constraints", "kind": "constrained"}, "accepts": ["simulated", "platform", "user_file"], "refuses": ["mixed"], "why_refused": "an assumption of mixed provenance cannot be labelled in the receiving book"},
+    {"id": "regime_to_pfe", "from": "Regime Research Lab", "to": "Portfolio Construction Lab", "carries": "SETTINGS of the regime-conditioned allocation (allocation mode, number of regimes, regime-conditional means) and the data source; the filtered regime path itself is NOT passed: "
+     "the portfolio engine fits its own hidden-Markov model on its own window (no point-in-time field for an external regime path exists)", "fields": ["mode", "n_states", "use_means", "source"], "target": {"tab": "construct", "kind": "regime"},
+     "accepts": ["simulated", "platform"], "refuses": ["user_file", "mixed"], "why_refused": "numbers typed into the regime lab are not visible to the portfolio engine"},
+    {"id": "alpha_to_pfe", "from": "Alpha Lab", "to": "Portfolio Construction Lab", "carries": "the latest cross-section of a platform signal as z-scores with its date and the measured rank IC (the portfolio uses an IC you set), as the expected-return input of a mean-variance book",
+     "fields": ["source", "tickers", "horizon", "mu_method", "alpha_text", "alpha_asof", "alpha_ic", "alpha_origin", "alpha_ref"], "target": {"tab": "construct", "kind": "mean_variance"}, "accepts": ["platform"], "refuses": ["simulated", "user_file", "mixed"],
+     "why_refused": "a simulated alpha world has its own assets (S000, S001, ...) that are not the assets of the portfolio's world, and typed numbers have no data window to check the signal date against"},
+    {"id": "regime_to_alpha", "from": "Regime Research Lab", "to": "Alpha Lab", "carries": "opens the regime-conditioned alpha weighting analysis with the data source of the regime study (the alpha lab runs it on its own library signals)", "fields": ["source"],
+     "target": {"tab": "combine", "kind": "regime"}, "accepts": ["simulated", "platform"], "refuses": ["user_file", "mixed"], "why_refused": "the alpha lab's analyses run on its own library signals, not on numbers typed into the regime lab"},
+    {"id": "regime_to_alpha_adaptive", "from": "Regime Research Lab", "to": "Alpha Lab", "carries": "opens the walk-forward alpha combination (equal, IC, IC-IR, optimal and Bayesian adaptive weights) with the data source of the regime study", "fields": ["source"],
+     "target": {"tab": "combine", "kind": "combination"}, "accepts": ["simulated", "platform"], "refuses": ["user_file", "mixed"], "why_refused": "the alpha lab's analyses run on its own library signals, not on numbers typed into the regime lab"},
     {"id": "observatory_to_workspace", "from": "Research Observatory", "to": "the workspace of each specification section the paper is cited by", "carries": "navigation only (the page and the card)", "fields": [],
      "accepts": ["any"], "refuses": [], "why_refused": ""},
 ]

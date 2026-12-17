@@ -8,6 +8,7 @@ feasibility and numerical-stability audit, asset-class support).
 
 from __future__ import annotations
 
+import dataclasses
 import numpy as np
 import pandas as pd
 
@@ -25,7 +26,7 @@ from ..portfolio.engine import regime as rg
 from ..portfolio.engine import scenario as scen
 from .alpha_ml_common import Fld, Kind, Result, bars, df_table, kv, line, table, text
 from .api import ApiError
-from .portfolio_engine_common import (COV_CHOICES, CONSTRAINTS, DATA, ESTIMATION, MAX_ASSETS, Ctx, book_blocks, estimated_seconds_inputs, load, make_constraints, make_inputs, parse_budget, parse_factor_bands, parse_views,
+from .portfolio_engine_common import (ALPHA_FIELDS, COV_CHOICES, CONSTRAINTS, DATA, ESTIMATION, MAX_ASSETS, Ctx, book_blocks, estimated_seconds_inputs, load, make_constraints, make_inputs, parse_budget, parse_factor_bands, parse_views,
                                       reading)
 
 COMMON = DATA + ESTIMATION + CONSTRAINTS
@@ -124,11 +125,16 @@ def run_construct(mid: str):
     return run
 
 
+EXTERNAL_ALPHA_KINDS = ('mean_variance', 'max_sharpe', 'robust')
+
+
 def _construct_kinds() -> list:
     out = []
     for mid in ["mean_variance", "min_variance", "max_sharpe", "black_litterman", "bayesian", "hrp", "herc", "nco", "risk_parity", "robust", "uncertainty_aware", "cvar", "cdar", "maxdd", "dro_cvar",
                 "distributional", "regime", "model_uncertainty"]:
         fields = COMMON + SPECIFIC.get(mid, [])
+        if mid in EXTERNAL_ALPHA_KINDS:                                                  # an externally supplied, dated signal may drive the expected returns of these books (make_inputs checks it)
+            fields = [dataclasses.replace(f, options=list(f.options) + ["external"], help=f.help + " external: a dated signal's z-scores scaled by an assumed IC (fields below)") if f.key == "mu_method" else f for f in fields] + ALPHA_FIELDS
         out.append(Kind(mid, LABEL[mid], ROWS_OF[mid], fields, run_construct(mid), (lambda mid: (lambda p: _cost_seconds(mid, p)))(mid), SUMMARY[mid]))
     return out
 

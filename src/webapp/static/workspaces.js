@@ -37,7 +37,7 @@
       if (!rule.accepts.includes("any") && !rule.accepts.includes(msg.provenance)) { const reason = `${rule.to} does not accept ${msg.provenance} data from ${rule.from}` + (rule.why_refused ? ` (${rule.why_refused})` : ""); Q.toast(reason); return { ok: false, reason }; }
       const extra = Object.keys(msg.fields || {}).filter((k) => !rule.fields.includes(k));
       if (extra.length) { const reason = `${msg.id} does not carry ${extra.join(", ")}`; Q.toast(reason); return { ok: false, reason }; }
-      PENDING = { id: msg.id, from: rule.from, to: rule.to, fields: { ...msg.fields }, provenance: msg.provenance, fingerprint: msg.request ? fingerprint(msg.request) : null, label: msg.label || "" };
+      PENDING = { id: msg.id, from: rule.from, to: rule.to, fields: { ...msg.fields }, provenance: msg.provenance, fingerprint: msg.request ? fingerprint(msg.request) : null, label: msg.label || "", target: rule.target || null, note: msg.note || rule.carries || "" };
       const ws = byName(rule.to); if (ws) Q.showTab(ws.page);
       setTimeout(() => window.dispatchEvent(new CustomEvent("ql-handoff", { detail: { to: rule.to } })), 0);                 // the receiving card redraws and takes it
       return { ok: true, reason: "" };
@@ -46,11 +46,39 @@
     take(receiver) { if (PENDING && PENDING.to === receiver) { const p = PENDING; PENDING = null; return p; } return null; },
     pending: () => PENDING,
   };
+  /* applyHandoffFields(kind, vals, fields, applied, refused): write each handed setting into the receiver's values IF the kind has such a control and the value fits it (option, range, type, length); anything else is
+     listed in `refused` with the reason. Settings the hand-off does not name are left exactly as they are. */
+  Q.applyHandoffFields = (kd, vv, fields, applied, refused) => {
+    for (const [k, val] of Object.entries(fields)) {
+      const f = kd.fields.find((x) => x.key === k);
+      if (!f) refused.push([k, val, "this analysis has no such setting"]);
+      else if (f.type === "select" && !f.options.includes(val)) refused.push([k, val, "not an option here"]);
+      else if ((f.type === "number" || f.type === "int") && (typeof val !== "number" || !isFinite(val) || (f.lo !== undefined && f.lo !== null && val < f.lo) || (f.hi !== undefined && f.hi !== null && val > f.hi) || (f.type === "int" && !Number.isInteger(val)))) refused.push([k, val, `outside ${f.lo ?? "-inf"} to ${f.hi ?? "inf"}`]);
+      else if (f.type === "check" && typeof val !== "boolean") refused.push([k, val, "not a yes/no setting"]);
+      else if (f.type === "text" && (typeof val !== "string" || val.length > (f.hi || 200))) refused.push([k, String(val).slice(0, 40), "too long for this setting"]);
+      else { vv[k] = val; applied.push([k, typeof val === "string" && val.length > 40 ? val.slice(0, 37) + "..." : val]); }
+    }
+  };
   Q.handoff = handoff;
+  /* handoffRow(parent, { id, label, build, controls }): one row with a button that sends a hand-off. build() returns { fields, provenance, request, label } or throws an Error that is shown beside the button;
+     a hand-off the table refuses shows its reason there as well (and in a toast), so a refusal is never silent. */
+  Q.handoffRow = (parent, spec) => {
+    const row = h("div", "handoff-row", parent); row.dataset.role = "handoff-row"; row.dataset.handoff = spec.id; row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0";
+    if (spec.controls) spec.controls(row);
+    const btn = h("button", "btn", row, spec.label); btn.type = "button"; btn.dataset.role = "handoff-send"; btn.dataset.handoff = spec.id;
+    const why = h("span", "hint", row, ""); why.dataset.role = "handoff-reason"; why.setAttribute("role", "status");
+    btn.addEventListener("click", async () => {
+      why.textContent = "";
+      try { const msg = spec.build(); const r = await handoff.send({ id: spec.id, ...msg }); if (!r.ok) why.textContent = "Not sent: " + r.reason; }
+      catch (e) { why.textContent = "Not sent: " + e.message; }
+    });
+    return row;
+  };
   /* a banner for the receiver's card: where the settings came from, with which provenance and fingerprint, and what was applied or refused */
   Q.handoffBanner = (parent, p, applied, refused, role) => {
     const b = h("div", "banner", parent); b.dataset.role = role || "handoff-banner";
-    b.textContent = `Received from ${p.from} (${p.provenance}; request ${p.fingerprint || "n/a"}): ` + (applied.length ? "applied " + applied.map(([k, v]) => `${k} = ${v}`).join(", ") : "nothing could be applied") + (refused.length ? `; refused ${refused.map(([k, v, why]) => `${k} = ${v} (${why})`).join(", ")}` : "") + ". Settings only: nothing was computed for you.";
+    b.textContent = `Received from ${p.from} (${p.provenance}; request ${p.fingerprint || "n/a"}): ` + (applied.length ? "applied " + applied.map(([k, v]) => `${k} = ${v}`).join(", ") : "nothing could be applied") + (refused.length ? `; refused ${refused.map(([k, v, why]) => `${k} = ${v} (${why})`).join(", ")}` : "") + ". Settings only: nothing was computed for you." + (p.note ? " " + p.note : "");
+    const back = h("button", "btn", b, "Open " + p.from); back.type = "button"; back.dataset.role = "handoff-back"; back.style.marginLeft = "8px"; back.addEventListener("click", () => { Q.openWorkspace(p.from); });
     return b;
   };
 

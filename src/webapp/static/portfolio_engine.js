@@ -82,9 +82,13 @@
     if (!ST.tab) ST.tab = Object.keys(ST.cat.tabs)[0];
     const ho = Q.handoff && Q.handoff.take("Portfolio Construction Lab");                      // settings handed over by another workspace (Q.handoff in workspaces.js)
     if (ho) {
-      ST.tab = "construct"; if (!ST.kinds.construct) ST.kinds.construct = ST.cat.tabs.construct[0].id;
-      const kd = ST.cat.tabs.construct.find((k) => k.id === ST.kinds.construct) || ST.cat.tabs.construct[0], vv = valsOf(kd.id), applied = [], refused = [];
-      for (const [k, val] of Object.entries(ho.fields)) { const f = kd.fields.find((x) => x.key === k); if (!f) refused.push([k, val, "this analysis has no such setting"]); else if (f.type === "select" && !f.options.includes(val)) refused.push([k, val, "not an option here"]); else { vv[k] = val; applied.push([k, val]); } }
+      const prevVals = valsOf(kindOf()[1]), tgt = ho.target || { tab: "construct", kind: null }, applied = [], refused = [];          // the receiver's own settings, read before the view changes
+      if (ST.cat.tabs[tgt.tab]) ST.tab = tgt.tab;
+      const list = ST.cat.tabs[ST.tab], kd = list.find((k) => k.id === (tgt.kind || ST.kinds[ST.tab])) || list.find((k) => k.id === ST.kinds[ST.tab]) || list[0];
+      ST.kinds[ST.tab] = kd.id;
+      const vv = valsOf(kd.id);
+      for (const f of kd.fields) if (!(f.key in vv) && f.key in prevVals && !(f.key in ho.fields)) vv[f.key] = prevVals[f.key];            // settings the user already made carry over to the new view; nothing is reset
+      Q.applyHandoffFields(kd, vv, ho.fields, applied, refused);
       ST.handoff = { ho, applied, refused };
     }
     if (ST.handoff) Q.handoffBanner(card, ST.handoff.ho, ST.handoff.applied, ST.handoff.refused, "pfe-handoff");

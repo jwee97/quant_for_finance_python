@@ -81,6 +81,24 @@
     if (r.manifest) { const d = h("details", "", out); h("summary", "", d, "Run manifest (reproducibility)"); h("p", "hint", d, `request ${r.manifest.request_hash || "n/a"}, data ${r.manifest.data_hash || "n/a"}, seed ${r.manifest.seed ?? "n/a"}; ${r.manifest.reading || ""}`); }
   }
 
+  /* Hand-off to the Portfolio Construction Lab: the latest cross-section of the signal as z-scores, dated, as the expected-return input of a mean-variance book. Only a signal computed from the platform's prices is
+     accepted there (a simulated alpha world has assets the portfolio does not have). The IC that scales the z-scores is set here, shown next to the one measured, and is an assumption of the book. */
+  function portfolioHandoff(out, r, kind, v) {
+    const hnd = r.handoff; if (!Q.handoffRow || !hnd || !hnd.z) return;
+    const box = h("div", "card", out); box.dataset.role = "aml-handoff-card"; h("h4", "", box, "Use this signal in portfolio construction");
+    h("p", "hint", box, `${hnd.signal} on ${hnd.as_of}: ${Object.keys(hnd.z).length} assets, standardised on that date (${hnd.source}). Measured mean rank IC ${hnd.rank_ic_mean === null ? "n/a" : num(hnd.rank_ic_mean, 4)}: an in-sample association, not a forecast; the book's IC is an assumption you set.`);
+    let ic;
+    Q.handoffRow(box, { id: "alpha_to_pfe", label: "Use as the expected-return input in Portfolio construction",
+      controls: (row) => { const l = h("label", "f", row, "IC assumed in the book"); ic = h("input", "", l); ic.type = "number"; ic.step = "any"; ic.min = "0"; ic.max = "0.5"; ic.value = "0.02"; ic.dataset.handoffKey = "ic"; },
+      build: () => {
+        const x = Number(ic.value); if (ic.value === "" || !isFinite(x) || x < 0 || x > 0.5) throw new Error("the IC must be a number from 0 to 0.5");
+        let names = Object.keys(hnd.z), txt = "", tick = []; for (const n of names) { if (tick.join(", ").length + n.length + 2 > 190 || tick.length >= 30) break; tick.push(n); }
+        txt = tick.map((n) => `${n}:${hnd.z[n].toFixed(4)}`).join(", ");
+        const req = body(kind, v), h2 = Number(req.horizon);
+        return { fields: { source: "platform", tickers: tick.join(", "), mu_method: "external", alpha_text: txt, alpha_asof: hnd.as_of, alpha_ic: x, alpha_origin: hnd.source === "platform" ? "historical" : hnd.source === "simulated" ? "simulated" : "typed", alpha_ref: Q.handoff.fingerprint(req), ...(h2 >= 1 && h2 <= 63 ? { horizon: Math.round(h2) } : {}) }, provenance: hnd.source, request: req, label: `${hnd.signal} as of ${hnd.as_of}` };
+      } });
+  }
+
   // ------------------------------------------------------------------------------------------------------------------------ card
   function draw(cfg, card) {
     const st = state(cfg.id);
@@ -90,6 +108,18 @@
     if (st.catError) { h("div", "banner err", card, st.catError).dataset.role = "aml-error"; return; }
     if (!st.cat) { h("p", "hint", card, "Loading…"); return; }
     if (!st.tab) st.tab = Object.keys(st.cat.tabs)[0];
+    const ho = cfg.id === "aml-alpha" && Q.handoff && Q.handoff.take("Alpha Lab");                        // settings handed over by another workspace (Q.handoff in workspaces.js)
+    if (ho) {
+      const prevTab = st.tab, prevVals = valsOf(st, fieldsOf(st)[1]), tgt = ho.target || {}, applied = [], refused = [];
+      if (st.cat.tabs[tgt.tab]) st.tab = tgt.tab;
+      const list = st.cat.tabs[st.tab], kd = list.find((k) => k.id === tgt.kind) || list[0];
+      st.kinds[st.tab] = kd.id;
+      const vv = valsOf(st, kd.id);
+      for (const f of kd.fields) if (!(f.key in vv) && f.key in prevVals && !(f.key in ho.fields)) vv[f.key] = prevVals[f.key];
+      Q.applyHandoffFields(kd, vv, ho.fields, applied, refused);
+      st.handoff = { ho, applied, refused };
+    }
+    if (st.handoff && cfg.id === "aml-alpha") Q.handoffBanner(card, st.handoff.ho, st.handoff.applied, st.handoff.refused, "aml-handoff");
     const tabs = h("div", "aml-tabs", card); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", cfg.title + " views");
     for (const t of Object.keys(st.cat.tabs)) { const b = h("button", "", tabs, t.charAt(0).toUpperCase() + t.slice(1)); b.type = "button"; b.dataset.tab = t; if (st.tab === t) b.setAttribute("aria-current", "true"); b.addEventListener("click", () => { st.tab = t; draw(cfg, card); }); }
     const [kind, kid] = fieldsOf(st);
@@ -117,7 +147,7 @@
     });
     const res = h("div", "stack", card); res.dataset.role = "aml-results"; res.setAttribute("aria-live", "polite");
     if (st.errors[key]) h("div", "banner err", res, st.errors[key]).dataset.role = "aml-error";
-    else if (st.results[key]) { try { show(res, st.results[key]); } catch (e) { h("div", "banner err", res, "The result could not be drawn: " + e.message).dataset.role = "aml-error"; } }
+    else if (st.results[key]) { try { show(res, st.results[key]); if (cfg.id === "aml-alpha") portfolioHandoff(res, st.results[key], kind, v); } catch (e) { h("div", "banner err", res, "The result could not be drawn: " + e.message).dataset.role = "aml-error"; } }
     else h("p", "hint", res, "Nothing run yet: set the inputs and press Run.");
     const det = h("details", "", card); det.dataset.role = "aml-limits"; h("summary", "", det, "Limitations and references");
     for (const l of st.cat.limitations || []) h("p", "hint", det, l);
@@ -128,6 +158,7 @@
     style();
     const card = h("div", "card", root); card.dataset.role = "aml-card"; card.dataset.lab = cfg.id; card.style.marginTop = "20px"; card.style.gridColumn = "1 / -1";
     const st = state(cfg.id);
+    if (cfg.id === "aml-alpha" && !st.listening) { st.listening = true; window.addEventListener("ql-handoff", (e) => { const c = document.querySelector(`[data-role=aml-card][data-lab=${cfg.id}]`); if (e.detail && e.detail.to === "Alpha Lab" && c) draw(cfg, c); }); }
     if (!st.cat && !st.catError && !st.loading) { st.loading = true; api(`/api/${cfg.lab}/catalog`).then((c) => { st.cat = c; st.loading = false; draw(cfg, card); }, (e) => { st.loading = false; st.catError = `The ${cfg.title} service is not available: ${e.message} (restart the app if it was just updated)`; draw(cfg, card); }); }
     draw(cfg, card);
   }

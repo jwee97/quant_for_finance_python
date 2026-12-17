@@ -154,6 +154,7 @@ def confounding(p):
     from threadpoolctl import threadpool_limits
 
     from ..causal.estimators import dml_plr, naive_ols
+    from ..utils.threads import blas_serial
     r = np.random.default_rng(p["seed"])
     n = p["n"]
     X = r.standard_normal((n, 3))
@@ -162,7 +163,7 @@ def confounding(p):
     Xo = X[:, 2:3] if p["hidden"] == "hidden" else X                                 # hidden: only an irrelevant covariate is observed
     naive = naive_ols(y, d)
     lin = naive_ols(y, d, Xo)
-    with threadpool_limits(limits=1):                                                  # tiny boosted trees: threading only adds contention
+    with blas_serial(), threadpool_limits(limits=1, user_api="openmp"):          # tiny boosted trees: threading only adds contention (BLAS through the process-wide governor, OpenMP separately)
         dml = dml_plr(y, d, Xo, learner="gbm", folds=3, seed=p["seed"])
     rows = [["Naive regression of Y on D (predictive association)", naive["theta"], naive["se"]], ["Linear regression adjusting for the observed covariates", lin["theta"], lin["se"]], ["Double machine learning (cross-fitted gradient boosting)", dml["theta"], dml["se"]], ["True causal effect", p["effect"], None]]
     ids = [["Event study", "An exogenous, dated event; no anticipation; a valid counterfactual return model", "not implemented here"], ["Difference-in-differences", "Parallel trends absent the treatment; no spillovers", "`causal/estimators.py: did_2x2`"],

@@ -1374,7 +1374,7 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 1.0,
+    "seconds": 0.8,
     "requests": [
      {
       "url": "/api/alphaexp/ic",
@@ -1491,7 +1491,7 @@
     "assumptions_after": true,
     "references_after": true,
     "quality_words": false,
-    "text_length": 8969
+    "text_length": 9275
    },
    "keyboard": {
     "run_reached_by_tab": true,
@@ -1648,7 +1648,8 @@
      "card_text": "Alpha Lab expansionInformation coefficients and their uncertainty, orthogonalisation and neutralisation, marginal contribution and redundancy, interactions, factor timing and crowding, turnover, break-even costs and capacity, combination (Bayesian and regime-conditioned), deterioration monitoring, multiple-testing-adjusted discovery, prospective validation, promotion and retirement, and a comparat",
      "error_banner": false,
      "new_text": [
-      "SIMULATED: a seeded synthetic world with a known truth; not a market"
+      "SIMULATED: a seeded synthetic world with a known truth (assumptions stated); not a market",
+      "An IC is a prediction statistic: association between a signal and a later return, not causation."
      ],
      "rendered_something": true,
      "requests_tampered": 1,
@@ -1656,7 +1657,7 @@
     }
    },
    "page": {
-    "seconds": 11.0,
+    "seconds": 11.1,
     "settled": true,
     "charts": [
      "matrix"
@@ -1697,7 +1698,7 @@
      },
      "ic/time_series": {
       "settled": true,
-      "seconds": 0.6,
+      "seconds": 0.5,
       "charts": [],
       "tables": 3,
       "families": [],
@@ -1727,7 +1728,7 @@
      },
      "factors/orthogonalise": {
       "settled": true,
-      "seconds": 0.6,
+      "seconds": 0.5,
       "charts": [
        "matrix",
        "matrix"
@@ -1742,7 +1743,7 @@
      },
      "factors/neutralise": {
       "settled": true,
-      "seconds": 0.5,
+      "seconds": 0.4,
       "charts": [
        "line"
       ],
@@ -1754,7 +1755,7 @@
      },
      "factors/marginal": {
       "settled": true,
-      "seconds": 0.7,
+      "seconds": 0.6,
       "charts": [],
       "tables": 4,
       "families": [],
@@ -1762,7 +1763,7 @@
      },
      "factors/redundancy": {
       "settled": true,
-      "seconds": 0.4,
+      "seconds": 0.2,
       "charts": [
        "matrix",
        "hbars"
@@ -1776,7 +1777,7 @@
      },
      "factors/interactions": {
       "settled": true,
-      "seconds": 0.7,
+      "seconds": 0.6,
       "charts": [],
       "tables": 3,
       "families": [
@@ -1811,7 +1812,7 @@
      },
      "factors/bets": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.1,
       "charts": [
        "matrix",
        "hbars"
@@ -1862,7 +1863,7 @@
      },
      "combine/combination": {
       "settled": true,
-      "seconds": 1.0,
+      "seconds": 0.7,
       "charts": [
        "line"
       ],
@@ -1875,7 +1876,7 @@
      },
      "combine/bayes": {
       "settled": true,
-      "seconds": 1.9,
+      "seconds": 1.4,
       "charts": [
        "hbars",
        "hbars",
@@ -1890,7 +1891,7 @@
      },
      "combine/regime": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.1,
       "charts": [
        "line"
       ],
@@ -1916,7 +1917,7 @@
      },
      "evidence/discovery": {
       "settled": true,
-      "seconds": 0.3,
+      "seconds": 0.2,
       "charts": [],
       "tables": 3,
       "families": [
@@ -1926,7 +1927,7 @@
      },
      "evidence/error_rates": {
       "settled": true,
-      "seconds": 5.2,
+      "seconds": 4.0,
       "charts": [],
       "tables": 1,
       "families": [],
@@ -1934,7 +1935,7 @@
      },
      "evidence/prospective": {
       "settled": true,
-      "seconds": 0.6,
+      "seconds": 0.4,
       "charts": [],
       "tables": 2,
       "families": [],
@@ -1942,7 +1943,7 @@
      },
      "evidence/lifecycle": {
       "settled": true,
-      "seconds": 1.2,
+      "seconds": 0.8,
       "charts": [],
       "tables": 3,
       "families": [
@@ -1952,7 +1953,7 @@
      },
      "dashboard/compare": {
       "settled": true,
-      "seconds": 1.8,
+      "seconds": 1.4,
       "charts": [
        "hbars",
        "hbars"
@@ -2029,7 +2030,7 @@
     "n_failed": 0
    },
    "page_errors_all_analyses": [],
-   "probe_seconds": 58.5
+   "probe_seconds": 52.6
   },
   "Machine Learning Lab": {
    "workspace": "Machine Learning Lab",

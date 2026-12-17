@@ -335,3 +335,13 @@ def test_cost_estimates_are_honest_actual_time_never_exceeds_twice_the_estimate_
         assert actual <= 2 * est + 1.0, (tab, kid, actual, est)
         checked += 1
     assert checked == 24
+
+
+def test_the_cross_section_result_carries_the_latest_standardised_signal_for_the_portfolio_lab(app):
+    r = post(app, "ic", {"kind": "cross_section", "source": "platform"})
+    h = r["handoff"]
+    assert r["source"] == "platform" and h["source"] == "platform" and h["signal"] and len(h["z"]) >= 5
+    z = np.array(list(h["z"].values()))
+    assert abs(z.mean()) < 1e-9 and abs(z.std(ddof=1) - 1) < 1e-6 or np.abs(z).max() == 8.0           # standardised on that date alone
+    s = post(app, "ic", {"kind": "cross_section", "source": "simulated"})
+    assert s["handoff"]["source"] == "simulated"                                                      # the receiver refuses it; the label travels with it

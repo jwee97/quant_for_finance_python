@@ -101,7 +101,8 @@
           res = await api(P + "illustration", { ticker: f.illTicker, start: f.illStart || undefined, end: f.illEnd || undefined }); showIllustration(out, res);
         }
         if (res && res.notes) for (const n of res.notes) h("p", "hint", out, n);
-      } catch (e) { h("div", "banner err", out, e.message); }
+        if (res && ["bocpd", "hmm", "hierarchical", "switching", "smc", "breaks"].includes(m)) regimeHandoffs(out, f, m);
+      } catch (e) { const b = h("div", "banner err", out, e.message); b.dataset.role = "rb-error"; b.setAttribute("role", "alert"); b.scrollIntoView && b.scrollIntoView({ block: "nearest" }); }
       status.textContent = ""; go.disabled = false;
     };
     if (S.catalog === null) { S.catalog = false; api("/api/regimes/bayes/catalog").then((c) => { S.catalog = c; mk(); }, () => { S.catalog = {}; mk(); }); }
@@ -110,6 +111,21 @@
     mk();
   };
 
+  /* Hand-offs from the regime study to the other workspaces that use regimes. Settings only: the filtered regime path is NOT passed on (the portfolio engine and the alpha lab fit their own models on their own
+     windows; there is no point-in-time field for an external regime path), and a series of numbers typed here is refused by the receivers. */
+  function regimeHandoffs(out, f, mode) {
+    if (!Q.handoffRow) return;
+    const prov = f.source === "values" ? "user_file" : "platform", box = h("div", "card", out); box.dataset.role = "rb-handoffs";
+    h("h4", "", box, "Use regimes in other workspaces");
+    let allocation, means;
+    Q.handoffRow(box, { id: "regime_to_pfe", label: "Regime-conditioned allocation in Portfolio construction",
+      controls: (row) => { const l = h("label", "f", row, "Allocation"); allocation = h("select", "", l); allocation.dataset.handoffKey = "mode"; for (const [v, t] of [["mixture", "Mixture of regime books"], ["blend", "Blend"], ["current", "Current regime"]]) h("option", "", allocation, t).value = v;
+        const c = h("label", "inline", row, " Regime-conditional means"); means = h("input", "", c); means.type = "checkbox"; means.dataset.handoffKey = "use_means"; },
+      build: () => ({ fields: { mode: allocation.value, n_states: Math.min(3, Math.max(2, Math.round(+f.states || 2))), use_means: !!means.checked, source: "platform" }, provenance: prov, request: { mode, source: f.source, ticker: f.ticker, model: f.hmmModel, states: f.states }, label: `${f.source} series, ${mode}` }) });
+    Q.handoffRow(box, { id: "regime_to_alpha", label: "Regime-conditioned alpha weighting in the Alpha Lab", build: () => ({ fields: { source: "platform" }, provenance: prov, request: { mode, source: f.source, ticker: f.ticker }, label: "regime-conditioned alpha weighting" }) });
+    Q.handoffRow(box, { id: "regime_to_alpha_adaptive", label: "Adaptive (Bayesian) alpha combination in the Alpha Lab", build: () => ({ fields: { source: "platform" }, provenance: prov, request: { mode, source: f.source, ticker: f.ticker }, label: "adaptive alpha combination" }) });
+    h("p", "hint", box, "These carry settings and the data source (" + prov + ") only; the regime probabilities estimated here are not passed on, because each receiver fits its own model on its own window.");
+  }
   /* ------------------------------------------------------------------ chart helpers */
   const badge = (card, kind) => { const b = h("span", "ev " + (kind === "filtered" ? "wf" : "is"), card._extra || card, kind === "filtered" ? "Filtered (real-time)" : kind === "filtered_partial" ? "Filtered: real-time only from the out-of-sample start" : kind === "filtered_insample" ? "Filtered with parameters fitted on the whole series (not real-time)" : kind === "smoothed" ? "Smoothed (retrospective)" : kind === "simulated" ? "Synthetic" : kind); b.dataset.role = "kind-" + kind; };
   const sampleIdx = (n, k = 60) => Array.from({ length: n }, (_, i) => i).filter((i) => i % Math.max(1, Math.ceil(n / k)) === 0);

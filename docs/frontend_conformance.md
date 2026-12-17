@@ -50,6 +50,22 @@ runs the same probes as a ratchet). Nothing in the matrix is read from the sourc
 
 
 
+## Hand-offs between workspaces (integration pass)
+
+A hand-off carries SETTINGS and a fingerprint of the request that produced them, never a result presented as the receiver's own. The table is served by `GET /api/workspaces/handoffs` (`src/webapp/workspaces_api.py`); the page helpers are `Q.handoff`, `Q.handoffRow`, `Q.handoffBanner` and `Q.applyHandoffFields` (`workspaces.js`). The sender's button shows the reason beside it when the table refuses the provenance; the receiver shows a banner (where the values came from, provenance, fingerprint, what was applied and what was refused, a button back to the sender), applies only values that fit its own controls (option, range, type, length) and leaves every other setting as the user made it. `tests/test_webapp_handoffs_browser.py` drives each one in a browser at 1400 px and 390 px, rewrites the sender's source and checks the receiver, and checks the refusals; `tests/test_workspaces_handoffs.py` checks that every carried field exists in the receiving catalogue.
+
+| hand-off | sender -> receiver | what it carries | accepted provenance |
+|---|---|---|---|
+| `cov_to_pfe` | Covariance -> Portfolio construction | covariance estimator, data source | simulated, platform |
+| `dist_to_pfe` | Distributional forecasting -> Portfolio construction (distributional) | density model with the best mean CRPS that the engine can use (or the one you pick), horizon, source | simulated, platform |
+| `exec_to_pfe` | Execution realism -> Portfolio construction (constrained) | participation limit -> largest trade share; borrow fee -> borrow cost; margin-scenario leverage L -> margin rate 1/L against all capital | simulated, platform, user_file |
+| `regime_to_pfe` | Regime -> Portfolio construction (regime) | allocation mode, number of regimes, regime-conditional means, source (the filtered regime path is NOT passed: the engine fits its own HMM on its own window and has no point-in-time field for an external path) | simulated, platform |
+| `regime_to_alpha`, `regime_to_alpha_adaptive` | Regime -> Alpha Lab | opens the regime-conditioned alpha weighting or the adaptive (Bayesian) combination with the source | simulated, platform |
+| `alpha_to_pfe` | Alpha Lab (cross-sectional IC) -> Portfolio construction (mean-variance) | the latest cross-section as z-scores with its date, the horizon and tickers; expected return = IC you set x volatility x z, covariance on data up to the signal date | platform only |
+| `observatory_to_workspace` | Research Observatory -> implementing workspace | navigation | any |
+
+Not wired: Fundamentals -> Alpha Lab dry run. The Alpha Lab accepts only its own library signals (no input field for an external signal), and a simulated or typed signal must never reach a ledger; the Fundamentals Lab has its own hand-off dry run (Factors view). Simulated alpha -> Portfolio is refused on purpose: the alpha world's assets (S000, ...) are not the portfolio world's. The Regime lab does not keep a result when you leave the page (you run it again after coming back), a gap recorded here.
+
 ## What the matrix shows, and what is not done
 
 **States and controls.** After the fixes above every probed workspace passes every state, control, phone, contrast, keyboard and export check of the matrix. That is a statement about the *card on its page under
@@ -153,7 +169,7 @@ Each analysis of each view was run with its default settings.
 
 | Workspace | Page | First run (s) | Charts drawn | Tables | Probe time (s) |
 |---|---|---|---|---|---|
-| Alpha Lab | alphalab | 1.0 | 4 | 2 | 58.5 |
+| Alpha Lab | alphalab | 0.8 | 4 | 2 | 52.6 |
 | Machine Learning Lab | ml | 0.4 | 2 | 2 | 58.7 |
 | Options and Volatility Lab | options | 1.4 | 4 | 1 | 65.3 |
 | Portfolio Construction Lab | alphalab | 0.2 | 2 | 6 | 52.8 |

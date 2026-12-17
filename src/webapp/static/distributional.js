@@ -53,7 +53,7 @@
     evidence: { label: "Sequential evidence", path: "evidence", noSource: true, required: ["score_a", "score_b"], fields: [["score_a", "Scores of forecaster A (lower is better), one per forecast", "list", "", null, ""], ["score_b", "Scores of forecaster B on the same targets", "list", "", null, ""], ["bound", "Declared bound on |A - B| (blank: from the data, NOT anytime-valid)", "number", "", null, ""], ["alpha", "Level", "number", "0.05", null, ""]] },
   };
   const ORDER = ["score", "propriety", "worlds", "walkforward", "conformal", "ensemble", "tail", "joint", "multivariate", "bayes", "portfolio", "audit", "evidence"];
-  const S = { tab: "score", cat: null, catError: "", results: {}, errors: {}, vals: {} };
+  const S = { tab: "score", cat: null, catError: "", results: {}, errors: {}, vals: {}, lastReq: {} };
 
   Q.distributionalLab = (root) => {
     if (!root || root.querySelector("[data-role=dist-card]")) return;
@@ -99,7 +99,8 @@
     run.addEventListener("click", async () => {
       S.errors[S.tab] = null; status.textContent = "Computing…"; run.disabled = true;
       try {
-        let r = await api("/api/distribution/" + t.path, request(t));
+        const req = request(t); S.lastReq[S.tab] = req;
+        let r = await api("/api/distribution/" + t.path, req);
         if (r && r.job) { status.textContent = "This is a longer request: running it as a background job…"; r = await Q.waitJob(r.job, (v) => { status.textContent = `${v.message || "running"} (${Math.round(v.elapsed || 0)} s)`; }, 1000); }
         S.results[S.tab] = r;
       } catch (e) { S.errors[S.tab] = e.message; S.results[S.tab] = null; }
@@ -129,6 +130,19 @@
     const label = { simulated: "SIMULATED (synthetic): a world with a known truth, not a market", platform: "Historical: the platform's bundled daily prices", user_file: "Your data" }[r.source] || r.source;
     const p = h("p", "note", out, `${label}. ${r.source_description || ""}`); p.dataset.role = "dist-source"; p.dataset.source = r.source;
     for (const w of r.warnings || []) { const b = h("div", "banner", out, w); b.dataset.role = "dist-warning"; }
+  }
+  /* Hand-off to the Portfolio Construction Lab: the density model of this comparison (best mean CRPS among the models the portfolio engine can use) as the scenario generator of its distributional allocation. Settings only. */
+  const PFE_DENSITY = ["constant_normal", "vol_scaled_normal", "bayes_linear", "historical", "linear_qr", "dboost_normal"];
+  function handoffToPortfolio(out, r) {
+    if (!Q.handoffRow) return;
+    const usable = Object.keys(r.models).filter((m) => PFE_DENSITY.includes(m) && typeof r.models[m].crps === "number").sort((a, b) => r.models[a].crps - r.models[b].crps);
+    const box = h("div", "card", out); box.dataset.role = "dist-handoff"; h("h4", "", box, "Use this forecast in portfolio construction");
+    if (!usable.length) { h("p", "hint", box, "None of the models compared here is a density model the Portfolio Construction Lab can use as a scenario generator (it offers " + PFE_DENSITY.join(", ") + ")."); return; }
+    let pick;
+    Q.handoffRow(box, { id: "dist_to_pfe", label: "Use this density model in Portfolio construction",
+      controls: (row) => { const l = h("label", "f", row, "Density model (best mean CRPS first)"); pick = h("select", "", l); pick.dataset.handoffKey = "model"; for (const m of usable) h("option", "", pick, m).value = m; },
+      build: () => ({ fields: { scenarios: "density_forecast", density_model: pick.value, ...(r.horizon >= 1 && r.horizon <= 63 ? { horizon: r.horizon } : {}), source: r.source }, provenance: r.source, request: S.lastReq.walkforward || { model: pick.value }, label: `${pick.value}, ${r.source}` }) });
+    h("p", "hint", box, "Carries the model choice, the horizon and the data source (" + r.source + "); the portfolio draws its own scenarios from that model fitted on ITS window. Nothing computed here is passed on as a result.");
   }
   const foot = (out, r) => { for (const n of r.notes || []) h("p", "hint", out, n); };
   const table = (out, title, cols, rows, role) => { const c = h("div", "card", out); if (role) c.dataset.role = role; if (title) h("h4", "", c, title); Q.simpleTable(c, cols, rows); return c; };
@@ -181,6 +195,7 @@
       const series = Object.keys(r.per_origin_crps).filter((m) => m !== r.baseline).map((m) => { let a = 0; return { name: m, values: r.per_origin_crps[m].map((v, i) => (a += base[i] - v)) }; });
       if (series.length) lines(out, "Cumulative CRPS gain over the baseline", "Sum of (baseline CRPS - model CRPS) over the origins: rising means the model beats the baseline; flat or falling means it does not.", xs, series, (v) => num(v, 4));
       const pit = r.pit[names.find((m) => r.pit[m] && m !== r.baseline) || r.baseline]; if (pit) { const bins = 10, c = new Array(bins).fill(0); for (const p of pit) c[Math.min(bins - 1, Math.floor(p * bins))]++; hist(out, "PIT histogram of the first model", "Share of the PITs in each tenth.", c.map((x) => x / pit.length), Array.from({ length: bins + 1 }, (_, i) => i / bins)); }
+      handoffToPortfolio(out, r);
       foot(out, r);
     },
     conformal(out, r) {

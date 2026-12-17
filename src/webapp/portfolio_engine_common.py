@@ -7,6 +7,7 @@ out-of-sample figure on it is a look at development data, not a holdout) and ``u
 
 from __future__ import annotations
 
+import datetime
 import math
 import re
 from dataclasses import dataclass, field
@@ -144,10 +145,72 @@ def load(app, p: dict, min_assets: int = 3) -> Ctx:
     raise ApiError("source must be simulated, platform or user_file")
 
 
+ALPHA_ORIGINS = ["historical", "simulated", "typed"]
+ALPHA_FIELDS = [
+    Fld("alpha_text", "External alpha: cross-sectional z-scores 'SPY:1.2, TLT:-0.4' (every asset of the book, as of the date below)", "text", "", hi=4000, show=("mu_method", ["external"]),
+        help="a signal's standardised cross-section, e.g. handed over from the Alpha Lab; expected return per holding horizon = IC x asset volatility x z (Grinold-Kahn)"),
+    Fld("alpha_asof", "Date the signal was known (YYYY-MM-DD, required)", "text", "", hi=10, show=("mu_method", ["external"]),
+        help="point-in-time: the moments are estimated on data up to this date only; a date after the last day of the window is refused"),
+    Fld("alpha_ic", "Information coefficient assumed", "number", 0.02, 0.0, 0.5, show=("mu_method", ["external"]), help="the scale of the signal: a stated assumption, not a measurement of this book"),
+    Fld("alpha_origin", "What the signal is", "select", "typed", options=ALPHA_ORIGINS, show=("mu_method", ["external"]), help="historical: computed from platform prices; simulated: from a seeded world; typed: numbers you wrote. Labelled in the result; none of them is evidence of alpha."),
+    Fld("alpha_ref", "Reference of the request that produced the signal (optional label)", "text", "", hi=40, show=("mu_method", ["external"])),
+]
+
+
+def external_alpha(ctx: Ctx, p: dict) -> tuple[pd.DataFrame, pd.Series, list[str]]:
+    """The expected returns of an externally supplied signal, strictly typed and point-in-time: ``(returns up to the signal date, mu per horizon, notes)``."""
+    text_ = str(p.get("alpha_text", ""))
+    asof_text = str(p.get("alpha_asof", "")).strip()
+    if not text_.strip():
+        raise ApiError("mu_method 'external' needs alpha_text: z-scores as 'NAME:value' pairs for every asset of the book")
+    if not asof_text:
+        raise ApiError("mu_method 'external' needs alpha_asof (YYYY-MM-DD): the date the signal was known; a signal without a date cannot be checked against the data window")
+    try:
+        asof = pd.Timestamp(datetime.date.fromisoformat(asof_text))
+    except ValueError:
+        raise ApiError("alpha_asof must be a date written YYYY-MM-DD") from None
+    R = ctx.returns
+    if not isinstance(R.index, pd.DatetimeIndex):
+        raise ApiError("an external alpha needs dated returns; your own table (user_file) has no dates, so the signal could not be checked against the window")
+    if asof > R.index[-1]:
+        raise ApiError(f"the signal is dated {asof.date()}, after the last day of the data window ({R.index[-1].date()}): that would be information from the future")
+    win = R.loc[:asof]
+    if len(win) < 120:
+        raise ApiError(f"only {len(win)} days of the window end on or before {asof.date()}; at least 120 are needed")
+    z = {}
+    for name, val in _parse_pairs(text_, list(R.columns), "alpha_text"):
+        name = name.strip()
+        if name in z:
+            raise ApiError(f"alpha_text names {name!r} twice")
+        try:
+            v = float(val)
+        except ValueError:
+            raise ApiError(f"alpha_text: {val!r} for {name!r} is not a number") from None
+        if not math.isfinite(v) or abs(v) > 8.0:
+            raise ApiError(f"alpha_text: the z-score of {name!r} must be a finite number within +-8")
+        z[name] = v
+    unknown = [n for n in z if n not in R.columns]
+    missing = [n for n in R.columns if n not in z]
+    if missing:
+        raise ApiError(f"alpha_text has no value for {missing}: every asset of the book needs one (no asset is given a silent zero)")
+    notes = [f"EXTERNAL ALPHA ({p.get('alpha_origin', 'typed')}{', ' + str(p['alpha_ref']) if p.get('alpha_ref') else ''}): expected return per horizon = IC {float(p['alpha_ic']):g} x volatility x z-score, signal dated {asof.date()}; "
+             f"covariance estimated on {len(win)} days up to that date. It is an input assumption of this book, not evidence that the signal earns anything."]
+    if unknown:
+        notes.append(f"the signal also named {unknown}, which are not in this book and were not used")
+    vol = win.std() * math.sqrt(int(p["horizon"]))
+    mu = float(p["alpha_ic"]) * vol * pd.Series(z).reindex(R.columns)
+    return win, mu, notes
+
+
 def make_inputs(ctx: Ctx, p: dict, mu_given: pd.Series | None = None) -> M.Inputs:
     n = len(ctx.returns.columns)
     w0 = pd.Series(1.0 / n if p.get("start_book") == "equal" else 0.0, index=ctx.returns.columns)
     try:
+        if p.get("mu_method") == "external" and mu_given is None:
+            win, mu, notes = external_alpha(ctx, p)
+            inp = M.estimate_inputs(win, int(p["horizon"]), p["cov_method"], "given", mu_given=mu, w0=w0)
+            inp.notes.extend(notes)
+            return inp
         return M.estimate_inputs(ctx.returns, int(p["horizon"]), p["cov_method"], p["mu_method"] if mu_given is None else "given", mu_given=mu_given, w0=w0)
     except ValueError as error:
         raise ApiError(str(error)) from None

@@ -290,4 +290,4 @@ def test_blas_scope_is_a_single_solve_not_a_handler():
     hits = subprocess.run(["grep", "-rln", "--include=*.py", r"blas_serial\|serial_blas", "src"], cwd=ROOT, capture_output=True, text=True).stdout.split()
     print("files using the BLAS context:", hits)
     assert not [h for h in hits if h.startswith("src/webapp/")]
-    assert set(hits) == {"src/utils/threads.py", "src/equity/qp.py", "src/portfolio/engine/core.py", "src/portfolio/engine/multiperiod.py", "src/microstructure/hawkes.py"}
+    assert set(hits) == {"src/utils/threads.py", "src/equity/qp.py", "src/portfolio/engine/core.py", "src/portfolio/engine/multiperiod.py", "src/microstructure/hawkes.py", "src/mathlib/demo_extras.py"}   # demo_extras joined at the coordinator's request: the DML demo used threadpool_limits directly

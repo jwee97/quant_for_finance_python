@@ -29,6 +29,22 @@ def _book(ctx, name, sig, lag=1, scheme="zscore"):
 
 
 # ===================================================================================================================== ic
+def latest_cross_section(ctx, name: str, sig, rank_ic: float) -> dict | None:
+    """The signal's most recent cross-section as z-scores with its date (what the Portfolio Construction Lab can take as an external alpha): only dates on which the signal is observed for at least five assets,
+    standardised across assets on that date alone (no later information), with the provenance of the data it came from."""
+    ok = sig.notna().sum(axis=1) >= 5
+    if not ok.any():
+        return None
+    date = sig.index[ok.to_numpy()][-1]
+    row = sig.loc[date].dropna().astype(float)
+    sd = float(row.std(ddof=1))
+    if not np.isfinite(sd) or sd <= 0 or len(row) > 60:
+        return None
+    z = ((row - row.mean()) / sd).clip(-8, 8)
+    return {"signal": name, "as_of": str(pd.Timestamp(date).date()), "source": ctx.source, "z": {str(k): float(v) for k, v in z.items()}, "rank_ic_mean": float(rank_ic) if np.isfinite(rank_ic) else None,
+            "note": "z-scores of the last cross-section on which at least five assets have a value, standardised on that date alone; a hand-off carries settings, not a result"}
+
+
 def run_cross_section(app, p) -> Result:
     ctx = make_ctx(app, p)
     name, sig = ctx.pick(p["signal"])
@@ -47,7 +63,7 @@ def run_cross_section(app, p) -> Result:
         rho = b / np.sqrt(sum(x * x for x in ctx.truth["betas"][:3]) + 1.0)
         truth = f" Truth in this world: population Pearson IC {rho:.4f}, Spearman {se.spearman_from_pearson(rho):.4f}."
     return Result(blocks, ctx.source, ctx.description, f"{name}: rank IC {rep['rank_ic']['mean']:.4f} (t {rep['rank_ic']['t']:.2f}), Pearson {rep['pearson_ic']['mean']:.4f}, IC IR {ir['ir']:.3f} per period." + truth,
-                  notes=["An IC is a prediction statistic: association between a signal and a later return, not causation."])
+                  notes=["An IC is a prediction statistic: association between a signal and a later return, not causation."], data={"handoff": latest_cross_section(ctx, name, sig, rep["rank_ic"]["mean"])})
 
 
 def run_time_series(app, p) -> Result:
