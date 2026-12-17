@@ -1,0 +1,1231 @@
+[
+ {
+  "section": "S21",
+  "match": "^Evaluate existing dependencies before adding",
+  "status": "Verified",
+  "files": [
+   "scripts/engineering_dependencies.py",
+   "docs/engineering_dependencies.md",
+   "reports/engineering_dependencies.json"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "importlib.metadata AND importlib.util.find_spec agree with reports/engineering_dependencies.json for all 24 entries (installed: NumPy, SciPy, Arrow, Parquet (both pyarrow), DuckDB, PyTorch = 6; 18 not installed); script rerun with --no-measure reproduces installed/version/declared/assessment; git diff 0ca38ef..HEAD on requirements*.txt and pyproject.toml is EMPTY (nothing added); own AST count of importing src files reproduces the reported counts (reported <= actual, within 3% = later merges); pyproject extras parsed with tomllib equal the 'declared in' column (a first mismatch was my regex matching `timesfm[torch]`; the report is right); adds/cost/decision columns are labelled 'author's assessment ... not measured' in the generated document. python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "Judgement columns (adds/cost/decision) are the author's opinion and were not checked beyond consistency with the code (e.g. torch imports are deferred: importing src.webapp.api does not load torch, confirmed). The specification names 25 items; ECharts is reported as a finding (vendored in static/vendor, confirmed present), not a table row. Import-time measurements were not re-measured. n/a layers: api and ui (no endpoint or page is part of this row), empirical (engineering row: no empirical claim).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Module boundaries and dependency direction",
+  "status": "Failed verification",
+  "files": [
+   "scripts/check_architecture.py",
+   "config/architecture_baseline.json",
+   "src/utils/providers.py",
+   "src/webapp/providers.py",
+   "docs/engineering_architecture.md"
+  ],
+  "tests": [
+   "tests/test_architecture.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Independent ast walker (own relative-import resolution, TYPE_CHECKING and function bodies deferred) reproduces the checker: 1207 cross-package edges (780 module level, 427 deferred), 72 upward imports in 52 (file, package) pairs, one 10-package module-level cycle, baseline file identical. providers.py moved byte-for-byte to src/utils (git diff of the module body empty), every old public name is the same object through src.webapp.providers, 7 different first-imports in fresh interpreters work, and importing marketdata/fundamentals no longer loads any src.webapp module. Ratchet on a mirror of the real tree: new violation -> exit 1; fixed-but-listed -> exit 1; unmapped -> flagged. DEFECTS (strict xfail in tests/test_verify_engineering_static.py): (1) a second upward import from a file that is already listed for the same package (e.g. src/models/pinn.py -> ml) is NOT detected (key = file + package); (2) a listed deferred upward import turned into a module-level one is NOT detected; (3) src/__init__.py imports src.ml.resources, so importing ANY module, even foundation src.utils.cancellation, loads package ml (layer 5): the checker files src/__init__.py under layer 7 and never reports it, so the documented rule 'a module imports only its own or a lower layer' is false at run time for every package (pre-existing, unreported). Information: the 10-package cycle is a PACKAGE-level cycle; at file level only two 2-module cycles exist at import time (equity.dcf<->equity.factors, ml.catalog_extra<->ml.models). A dynamic import-closure test (7+10 packages) found nothing the static graph cannot reach. python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "Not refactored by design: 72 upward imports and the cycle remain (recorded, not fixed); the layer map is the author's intent. The row is failed because the delivered ratchet does not do what the document claims ('fails on any new upward import') in the two cases above and because the root-package import is invisible to it. Import Linter not installed (the checker is dependency-free; its CI job needs only pytest, confirmed by import inspection). n/a layers: api and ui (no endpoint or page is part of this row), empirical (engineering row: no empirical claim).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Shared abstractions",
+  "status": "Failed verification",
+  "files": [
+   "src/webapp/typed.py",
+   "src/utils/cancellation.py",
+   "src/utils/threads.py",
+   "src/webapp/static/blocks.js",
+   "scripts/audit_api_consistency.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_blocks.py",
+   "tests/test_jobs_progress.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_typed.py"
+  ],
+  "evidence": "Differential test of the 22 replaced local readers (re-extracted by ast from git commit 0ca38ef, 8 modules) against src/webapp/typed.py on 30 adversarial values (None, bool, 0, +-2**70, floats, nan, +-inf, 1e308, 1e-320, str variants, list/dict/tuple/bytes/complex) x defaults x integer/nullable x options as tuple and set: 1,370 comparisons, behaviour identical except `_only` of regimes_api and sequential_api, whose old copies had NO dict check (non-dict body: TypeError/AttributeError -> now ApiError 400): an improvement, but those two copies were NOT byte-identical as claimed. The divergent local readers the audit lists (19) are real: covariance_api/sequential_api/ml_api `_num` accept True and numeric strings (coercion), execution/systemic `_choice` accept non-str options, regimes/observatory readers have other signatures; distributional_api._num and network_api._num are behaviourally equal to typed.num(nullable=default is None) on 30 inputs (could be thin adapters). DEFECTS (strict xfail): typed.num does float(raw) before the range check, so a 400-digit JSON integer raises OverflowError (not ApiError): POST /api/execsim/audit {\"signal_lag\": 9...9} -> HTTP 500 (the contract in the module docstring says everything raises ApiError); and integer=True goes through float: 2**62+1 becomes 2**62 (silent precision loss). Both flaws existed in the replaced copies (latent, now shared). python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "The row is failed on the module's own stated contract (everything raises ApiError, nothing coerces). Fix: check isinstance(int) before float conversion, compare ints exactly. docs/engineering_architecture.md says copies in 'six modules', the tracker evidence says 8: the 8 is right (covariance, distributional, execution, fundlab, network, regimes, sequential, systemic). n/a layers: api and ui (no endpoint or page is part of this row), empirical (engineering row: no empirical claim).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Type safety",
+  "status": "In progress",
+  "files": [
+   "src/webapp/typed.py",
+   "scripts/audit_engineering.py",
+   "reports/engineering_audit.json"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_typed.py"
+  ],
+  "evidence": "Honest status kept. typed.py fuzz: 30 garbage values never raise anything but ApiError EXCEPT the huge-integer OverflowError (pinned). Own AST count of public functions: 4925 of 8533 fully annotated = 57.72% (implementer's script identical; the tracker evidence 4876/8472 and the document's '57.6%' next to '4925 of 8533' are stale/inconsistent: pinned xfail; committed reports/engineering_audit.json also stale). No mypy/pyright installed, none run. python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "42% of public functions unannotated; no static type checker; the integer-precision and OverflowError defects of typed.num (see S21.0.03).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Numerical precision",
+  "status": "In progress",
+  "files": [
+   "scripts/benchmark_methods.py",
+   "scripts/benchmark_reference.py",
+   "scripts/audit_engineering.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Honest status kept. Independent equality checks against the ACTUAL pre-optimisation source from git (not scripts/benchmark_reference.py): betting confidence sequence BIT-IDENTICAL on 260 random configurations x 4 block sizes (n 1..350, grid 3..129, every, linear/log, clip, bounds), BOCPD lean logsumexp vs the base module: worst abs 4.0e-13 / rel 2.9e-14 (never claimed identical), lean logsumexp vs scipy on 3000 random vectors: worst abs 1.1e-13 / rel 2.3e-15 and special cases (empty, -inf, inf, nan, 1e308) delegated correctly; Hawkes fit with and without the BLAS context bit-identical to the git base fit; QP weights identical at 10/25/50 assets, 7.5e-16 at 80, 5.5e-13 at 120 (reproduced exactly on a quiet machine). python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "No systematic precision study; float32 counts are static counts. The QP result is not bit-identical across BLAS thread counts at >= 80 assets (documented).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Error handling",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_api_route_sweep.py",
+   "src/webapp/fundamentals_import_api.py"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_security_audit.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "tests/test_api_route_sweep.py (3 tests) passes and the /api/fund/events 500->400 fix is confirmed (no 5xx). My typed-garbage sweep (not sent by the implementer's sweep) of all 304 POST routes x 3 bodies (wrong types, 400-digit integers/1e999, unknown key; ~12 min) and a GET sample with numeric garbage found HTTP 500 on: POST /api/finml/run {\"ticker\":1} and /api/finml/structure {\"ticker\":1} (TypeError), /api/forecast/run, /api/rates/dynamic {\"horizon\": <400 digits>}, /api/scenarios/run {seed|n|horizon: <400 digits>} (OverflowError), /api/execsim/audit {\"signal_lag\": <400 digits>} (typed.num OverflowError); the systemic routes turn the same overflow into 400. 35 legacy POST routes accept an unknown key with 200 and 27 accept wrong-typed values (defaults used): not 5xx, but no strict validation. The GET sample (60 routes x 3 hostile queries) had no 5xx and no path leak. Each 500 pinned with a strict xfail. python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "The implementer disclosed that POST bodies were swept only with non-objects; that disclosure is honest, but the claim 'no 5xx' holds only for that scope and user-fixable 5xx exist. 14 except-Exception-pass handlers: recounted = 14 (ratchet verified on a synthetic tree). Sweep covered 304 POST routes with 3 fixed bodies, not every key of every route.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Logging",
+  "status": "In progress",
+  "files": [
+   "src/webapp/obs.py",
+   "scripts/audit_engineering.py"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_observability.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Honest status kept. Recount: 49 print calls outside cli (own AST count equal), 0 bare except; structured request log/correlation ids exist (tests/test_observability.py passed in the regression batch: 184 tests, 183 passed). The error response of the server carries a request id (observed in the sweep: '(ref xxxx)'). python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "49 prints not converted; jobs log only through the job record.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Profiling",
+  "status": "Verified",
+  "files": [
+   "scripts/benchmark_methods.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "python scripts/benchmark_methods.py --profile portfolio_engine_qp --only portfolio_engine_qp prints the cProfile top-12 (solve -> _solve -> solve_qp_ipm, lstsq, linprog, np.linalg.solve) on a quiet machine; tracemalloc peaks are recorded per benchmark and re-measured independently: betting CS 140.13 MB (base) vs 5.28 MB (new), same output sums. python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "cProfile and tracemalloc only (no sampling or BLAS-internal profile). n/a layers: api and ui (no endpoint or page is part of this row), empirical (engineering row: no empirical claim).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Caching",
+  "status": "In progress",
+  "files": [
+   "scripts/audit_engineering.py"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Honest status kept. Recount of lru_cache/cache decorators: 16 now (committed audit report 8 and the document say 8: stale after other workstreams merged; no test guards it). No cache added, none measured.",
+  "limitations": "No hit-rate measurement.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Memory efficiency",
+  "status": "Verified",
+  "files": [
+   "src/validation/sequential.py",
+   "scripts/benchmark_reference.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "confidence_sequence_betting vs the git-base implementation: peak tracemalloc 140.13 MB -> 5.28 MB at n=6000, grid=401 (claim 140.1 -> 5.3 reproduced), identical sums; BIT-IDENTICAL output on 260 random configurations x block sizes 1, 7, 50000, 1e9 (including every, spacing log, clip, constant data, bounds at the edge). Quiet-machine rerun: x1.62 faster. python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "One method reworked; peak = Python allocations, not RSS or BLAS workspace. n/a layers: api and ui (no endpoint or page is part of this row), empirical (engineering row: no empirical claim).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Parallel processing",
+  "status": "In progress",
+  "files": [
+   "src/utils/threads.py",
+   "src/portfolio/engine/core.py",
+   "src/microstructure/hawkes.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Honest status kept; the BLAS-context part has real defects (strict xfail / non-strict xfail): (1) the restore fix is INCOMPLETE: three overlapping holders in worker threads leave BLAS at 1 thread for good about once in 1-50 rounds (OMP_NUM_THREADS 1, 2, 4 or unset, after `import src.webapp.api`); the implementer's own tests/test_benchmarks.py::test_the_blas_context_restores_the_original_limit_even_with_overlapping_holders failed in 1 of 3 isolated runs and once in a 184-test regression batch; (2) once the MAIN thread has entered blas_serial, set_num_threads(1) from a worker thread is ignored in this OpenBLAS build (inside the context the worker still sees 4 threads; cpu/wall 1.9 limited vs 1.9 unlimited): the x30 benefit is silently lost for jobs on the pool thread in any process whose main thread used the context (tests, scripts, benchmarks measure in the main thread); (3) when an overlapping holder leaves first the remaining holder's limit is lifted; (4) docs/engineering_architecture.md and src/utils/threads.py say the context is never around a whole request handler, but src/webapp/portfolio_engine_api.py::_reply still wraps EVERY portfolio-lab analysis (unchanged since the base). Independent stress of the fixed path (per-library restore, nested, exception, asymmetric initial counts, 60 rounds x 6 environments) passes. Quiet-machine rerun (load 1.5-1.9): QP with/without the context 5.6/6.8 ms (10 assets), 7.7/9.8 (25), 15.2/16.2 (50), 244/33 (80, x7.3), 653/75 (120, x8.7): the benefit exists only from about 80 assets and is 7-9x quiet vs the 30x/110x measured under load 5.7; the Hawkes 'x2.8' is x1.00 on a quiet machine (pure load artefact). python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "Process-wide limit: another thread's BLAS is affected while a holder is inside (confirmed: the other thread reports 1 thread); the concurrent-matmul 'price' study again measured no cost (ratio 0.95), so neither price nor benefit is demonstrated for the shared server. No new parallelism added.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Reproducibility",
+  "status": "Verified",
+  "files": [
+   "scripts/benchmark_methods.py",
+   "src/utils/cancellation.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_jobs_progress.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Seeded results inside a job and outside are bit-identical for the four checkpointed simulations (peeking_type1, power_and_delay, online_fdr, var_es_backtests) AND identical to the pre-change module from git (checkpoint calls consume no randomness): json equal for 4 simulations x 3 contexts; tests/test_benchmarks.py rerun: 39 of 40 passed (the failing one is the BLAS restore race, S21.0.11); global-seed count 2 and unseeded default_rng 1 recounted. python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "Alpha/ML manifests (request hash, data hash, seed) not re-verified; reproducibility checked for the benchmarked and job paths only. n/a layers: api and ui (no endpoint or page is part of this row), empirical (engineering row: no empirical claim).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Configuration management",
+  "status": "In progress",
+  "files": [
+   "tests/test_engineering_docs.py"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Honest status kept; all 25 config/*.yaml parse (test_engineering_docs passed in the regression batch).",
+  "limitations": "No schema, no unused-key check.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Data versioning",
+  "status": "In progress",
+  "files": [
+   "src/research/datalayer.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Honest status kept; unchanged work (research/datalayer), not part of this verification.",
+  "limitations": "ML pipeline does not persist datasets through the data layer.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^API consistency",
+  "status": "In progress",
+  "files": [
+   "src/webapp/typed.py",
+   "scripts/audit_api_consistency.py",
+   "reports/api_consistency.json",
+   "tests/test_api_route_sweep.py"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_typed.py"
+  ],
+  "evidence": "Downgraded from Implemented - unverified. Audit script recount: 0 byte-identical copies; 19 divergent local readers (real: 3 modules coerce booleans and numeric strings, others differ in signature/semantics); route count now 180 GET / 305 POST (174/304 at the time of the claim; observatory merged). Failures of the strict-input rule found by the typed-garbage sweep (see S21.0.06/.03). Success envelopes not unified (disclosed). python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "The shared module exists and is correct for ordinary input; the row is in progress because the contract is not uniform (coercing readers remain) and typed.num breaks its own contract on huge integers.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Background research jobs",
+  "status": "Verified",
+  "files": [
+   "src/webapp/api.py",
+   "src/webapp/jobs.py",
+   "src/utils/cancellation.py"
+  ],
+  "tests": [
+   "tests/test_job_lanes.py",
+   "tests/test_jobs.py",
+   "tests/test_jobs_control.py",
+   "tests/test_jobs_progress.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Own tests: Job.advance monotone/bounded under 3000 random garbage inputs; ETA rules checked with a mocked clock (none below 2%, linear extrapolation from the start of the WORK not the queue time, 0 at 100%, none unless running); 40 jobs cancelled at random times (some twice): every job ends done (result present, fraction 1.0) or cancelled (result None), none stuck; a job finishing while being cancelled never keeps a result (15 trials); cancel endpoint: unknown id, finished job, double cancel, queued job taken off the queue at once and never run; progress after a cancel raises JobCancelled and does not advance the fraction; restart recovery: an 'other process' record without sign of life is listed interrupted with its fraction and message and is not cancellable; a second App on the same root reads the first app's fraction; a job that never reports is not interrupted but its result is dropped (documented). 28+ job tests passed; implementer's tests/test_jobs*.py, test_job_lanes pass in the 184-test regression batch (183 passed). python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "One compute worker thread by design; a silent job cannot be stopped mid-computation. Minor pinned inconsistency: /api/job/<id> says fraction 1.0 for a finished job but /api/jobs and the disk record keep the last reported value. n/a layers: api (no new endpoint; existing /api/jobs* exercised) and numerical, empirical.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Progress reporting",
+  "status": "Verified",
+  "files": [
+   "src/webapp/api.py",
+   "src/webapp/jobs.py",
+   "src/webapp/static/pages.js",
+   "src/utils/cancellation.py",
+   "src/validation/sequential_sim.py"
+  ],
+  "tests": [
+   "tests/test_jobs_progress.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Mechanism verified: monotone, clamped fractions; NaN/inf/bool ignored by Job.advance; ETA only from 2% and only while running; fraction in /api/job, /api/jobs and the disk record. Browser test written here (the implementer had none): the Background jobs page shows a <progress data-role=job-progress> with max 1 and value 0.25 then 0.8 for a running job (title '25% ...', aria-label), removes it when the job is cancelled, and the Cancel button stops the job (result None). python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "Only the sequential-evidence simulations call checkpoint; every other long job still reports messages without a fraction (so the platform-wide goal is not met, the mechanism is). The ETA is not shown in the page (title only shows the percentage). Pinned minor defect: cancellation.checkpoint raises ValueError/TypeError/OverflowError for a string, list or 400-digit int fraction while Job.advance ignores the same garbage. n/a layers: api, numerical, empirical.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Cancellation and recovery",
+  "status": "Verified",
+  "files": [
+   "src/utils/cancellation.py",
+   "src/webapp/api.py",
+   "src/validation/sequential_sim.py"
+  ],
+  "tests": [
+   "tests/test_jobs_control.py",
+   "tests/test_jobs_progress.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "100,000-simulation jobs of all four checkpointed simulations (peeking_type1 200,000; power_and_delay, online_fdr, var_es_backtests 100,000) stop within 10 s of a cancel with fraction < 1 and result None (parametrised test); Cancelled is a BaseException and JobCancelled derives from it; a loop that swallows Exception cannot swallow the stop; results bit-identical inside/outside the queue and to the base source; races/double cancel/cancel after finish/queued cancel/restart marking verified (see S21.0.16). python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "A loop that never calls checkpoint is stopped only when it ends; no automatic resume except deep-network checkpoints (existing). n/a layers: api (existing endpoint), numerical, empirical.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Test automation",
+  "status": "In progress",
+  "files": [
+   "tests/test_architecture.py",
+   "tests/test_api_route_sweep.py",
+   "tests/test_benchmarks.py",
+   "tests/test_engineering_docs.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "Makefile"
+  ],
+  "tests": [
+   "tests/test_architecture.py",
+   "tests/test_benchmarks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Honest status kept. Regression batch run here: tests/test_architecture.py, test_webapp_typed.py, test_jobs_progress.py, test_jobs_control.py, test_jobs.py, test_blocks.py, test_engineering_docs.py, test_api_route_sweep.py, test_benchmarks.py, test_providers.py, test_webapp.py -> 183 passed, 1 failed (test_benchmarks BLAS restore race: a real intermittent defect, not load); browser: test_webapp_ux_conformance_browser.py (16), test_webapp_interactive_charts_browser.py, test_webapp_accessibility.py and the 31-page phone test test_every_page_old_and_new_fits_a_phone_in_both_themes -> 33 passed in 303 s on a quiet machine (load 1.5-2.4). Whole suite NOT run.",
+  "limitations": "No 'baseline green' claim possible; the intermittent BLAS test can fail CI.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Continuous integration",
+  "status": "In progress",
+  "files": [
+   ".github/workflows/ci.yml",
+   "Makefile"
+  ],
+  "tests": [
+   "tests/test_architecture.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "ci.yml 'engineering' job parsed as YAML: steps are exactly pip install pytest + the three scripts + tests/test_architecture.py; all three scripts and the test import only the standard library and pytest (AST check) and the two scripts that write nothing exit 0 locally. The workflow was NOT executed on GitHub; the conformance browser test is not in the browser job list (confirmed). Note: scripts/audit_engineering.py rewrites reports/engineering_audit.json when run (in CI this dirties only the runner).",
+  "limitations": "Not executed on GitHub.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "n/a",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Security",
+  "status": "In progress",
+  "files": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_security_audit.py",
+   ".github/workflows/dependency-audit.yml"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_security_audit.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Honest status kept. Sweep (implementer's and mine): page token required (403) on sampled GET/POST routes, no machine path in any GET reply of a 60-route hostile-query sample outside the three listed pages, non-object / non-JSON bodies refused. No penetration test. 500 replies carry the exception type and message (scrubbed of paths) plus a request id.",
+  "limitations": "No penetration test; authentication is the page token and optional code.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Documentation",
+  "status": "Failed verification",
+  "files": [
+   "docs/engineering_architecture.md",
+   "docs/engineering_dependencies.md",
+   "docs/frontend_conformance.md",
+   "docs/charts.md"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Documents were checked against code. Contradiction: docs/engineering_architecture.md section 6 and src/utils/threads.py state the BLAS limit is never applied around a whole request handler / the previous portfolio wrapper was replaced; src/webapp/portfolio_engine_api.py::_reply still wraps every portfolio-lab analysis in blas_serial() (pinned xfail). Stale numbers although the document says tests recompute them: '(57.6%)' beside '4925 of 8533' (=57.72%), '8 functions use lru_cache' (16 now), 'six modules' for the typed readers (8), tracker evidence '1201 imports / 4876 of 8472 / 8 functions' versus 1207 / 4925 of 8533 / 16; committed reports/engineering_audit.json stale (8472 functions); docs/free_data.md still says the shared helpers are src/webapp/providers.py. The benchmark and architecture tables ARE recomputed by tests (verified) and the dependency document is accurate. python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "mkdocs navigation was not edited and mkdocs build --strict not run. Fix the five stale statements and the BLAS-scope paragraph, extend tests/test_engineering_docs.py to the percentage and cache count.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Benchmark expensive methods before and after optimisation",
+  "status": "Verified",
+  "files": [
+   "scripts/benchmark_methods.py",
+   "scripts/benchmark_reference.py",
+   "reports/benchmarks.json"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "python scripts/benchmark_methods.py --blas-study --out <scratch> rerun on a quiet 4-CPU machine (load 1.5-1.9, OMP_NUM_THREADS=4): betting CS x1.62 bit-identical (claim x1.52), peak 140.1 -> 5.3 MB; BOCPD x3.81 abs diff 2.16e-12 (claim x3.55, 2.2e-12); Hawkes fit x1.00 (claim x2.77: a load artefact, disclosed as measured under load); QP x6.03 with diff 7.5e-16 (claim x29.7 under load 5.7). BLAS study: 80 assets 244 -> 33 ms, 120 assets 653 -> 75 ms, weights diff 7.5e-16 and 5.5e-13 (exact claims); below 50 assets the context is equal or 7-20% slower. Equality claims re-derived against the GIT BASE source (not the implementer's reference copy): see S21.0.05. Variance: iqr 7-25% of the median for the fast methods. python -m pytest tests/test_verify_engineering_static.py tests/test_verify_engineering_jobs.py tests/test_verify_engineering_bench.py tests/test_verify_engineering_sweep.py -q -o addopts=\"\" -p no:cacheprovider -> 77 passed, 21 xfailed (strict pins of defects) in 178 s; tests/test_verify_engineering_browser.py (not the 11 workspace probes) -> 8 passed, 3 xfailed in 40 s; the 11 workspace probes (VERIFY_UX_ONLY, two processes) -> 11 passed in 153 s and 191 s",
+  "limitations": "Speed-ups are load dependent (reported with load average and iqr); the Hawkes and QP 'speed-ups' compare the current code with the same code without the BLAS context, not with historical code (equality to historical code verified separately); the BLAS defects of S21.0.11 mean the QP speed-up is not guaranteed in worker threads. n/a layers: api and ui (no endpoint or page is part of this row), empirical (engineering row: no empirical claim).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Alpha Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/alpha_kinds_a.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Alpha Lab: 7 of 10 fields change the exact request key; 24 analyses run per the implementer's matrix (not rerun). The three correlation heat maps draw the matrix at the right (column,row) cells. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Kept In progress:  Only 4-7 controls per workspace were changed (of 7-23 data-key fields; 70 of 136 fields over the 11 workspaces); keyboard, loading and provenance wording not exhaustively verified; Playwright default Chromium only; no screen reader. Chart families still missing (row S22.0.13).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Machine Learning Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/ml_kinds_a.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. ML Lab: 7 of 13 fields verified; calibration PIT histogram series equals the data as a density; 'distribution shift detection' not run; 'Train a model' flow not driven. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Kept In progress:  Only 4-7 controls per workspace were changed (of 7-23 data-key fields; 70 of 136 fields over the 11 workspaces); keyboard, loading and provenance wording not exhaustively verified; Playwright default Chromium only; no screen reader.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Fundamentals Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Fundamentals (data and research lab view): 6 of 7 fields verified (one renamed key checked by body change); draws NO chart on its default analysis; other views need a populated database and were not driven. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Kept In progress: only one view of the lab probed.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Options and Volatility Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/options_lab.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Options: 6 of 12 fields verified; provenance 'mixed' source of one payload is not named on the page (strict label check); 3D surface needs optional Plotly. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Kept In progress:  Only 4-7 controls per workspace were changed (of 7-23 data-key fields; 70 of 136 fields over the 11 workspaces); keyboard, loading and provenance wording not exhaustively verified; Playwright default Chromium only; no screen reader.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Portfolio Construction Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/portfolio_engine.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Portfolio construction: 7 of 21 fields verified, weights chart exports verified. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Kept In progress:  Only 4-7 controls per workspace were changed (of 7-23 data-key fields; 70 of 136 fields over the 11 workspaces); keyboard, loading and provenance wording not exhaustively verified; Playwright default Chromium only; no screen reader.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Covariance Research Lab\\.",
+  "status": "Verified",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/covariance_lab.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Covariance: 7 of 9 fields change the exact request key; 3 charts incl. two 20x20 correlation matrices export SVG (403 marks) / PNG / CSV with 400/400 numbers in the table view; provenance: payload source 'simulated' and the word shown; no uncaught page error. Browser regression: tests/test_webapp_ux_conformance_browser.py 16 passed. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Probed on the synthetic application and default settings; 2 of 9 fields not changed; the real-data path was not driven. n/a layers: backend, api (no backend change in this row), numerical and empirical (frontend conformance, no numerical claim).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Regime Research Lab\\.",
+  "status": "Failed verification",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/regime_bayes.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Regime: 5 of 6 tested controls verified (4 through renamed keys: body changed), 'source = experiment' sends no request and the card text does not say why. DEFECT (strict xfail test_regime_lab_every_chart_saves_as_svg_and_png): the chart 'Run-length posterior (filtered)' offers Save as SVG / PNG but no download is produced (CSV works); the implementer's export probe tests only the first chart card, so its 'charts save as SVG and PNG: yes' hides it. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Chart exports of the other 3 charts verified. Regime-conditioned alpha / adaptive weighting have no UI (existing limitation).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Market Microstructure Lab\\.",
+  "status": "Verified",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/microstructure.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Microstructure: 7 of 23 fields verified (3 exact key, 4 renamed with body change); 3 charts export; provenance 'simulated' shown; all results are simulated events and say so. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "16 of 23 controls (kernel and estimator options) not exercised; simulated events only. n/a layers: backend, api, numerical, empirical.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Systemic Risk Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/systemic.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Systemic: 7 of 11 fields verified; the default analysis is a table (Save CSV equals the table); NO chart is drawn on the default analysis, interbank-network analysis not run. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Kept In progress: no network graph observed.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Statistical Evidence Lab\\.",
+  "status": "Verified",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/evidence_sequential.js",
+   "src/webapp/static/app.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Evidence: 4 of 8 fields verified (bound, alpha, sharpe exact; nullMean renamed), mode=compare sends no request and the card says 'Choose two experiments'; 2 charts (e-process, confidence sequence) export and equal their table views; Save CSV buttons of tables in the inactive Chart/Table view are not visible (expected). Provenance: the payload source labels 'platform'/'user_file' are not shown verbatim (words like 'typed' are), noted. Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Only the sequential evidence card (S6), not the lab's other tools; 4 of 8 fields changed. n/a layers: backend, api, numerical, empirical.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Mathematical Research Lab\\.",
+  "status": "Verified",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/mathlib.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Independent probe: unavailable-backend banner 'Failed to fetch' shown; HTTP 400 marker visible in the card and run button re-enabled; slow answer disables the run button (a NEW busy sign, tested by diffing against the pre-click state); partial answers raise no page error; 390 px: document scrollWidth 390 (no horizontal scroll); text contrast over EVERY visible text node (not the first 80): min 4.87 light / 4.79 dark, 0 below AA; every table with >= 3 rows: Save CSV equals the displayed table cell by cell; every chart: Save as SVG parses as XML with marks, PNG has the PNG signature, Save numbers (CSV) numbers all occur in the Table view. Mathematical lab: 7 of 11 fields verified (area renamed, body changed); scatter chart of 500 points exports (SVG 515 marks, CSV 501 rows = table view). Probes used: own states/controls/layout/export/provenance probes (tests/test_verify_engineering_browser.py, Chromium, 1400 px and 390 px, light and dark) on the same workspace card.",
+  "limitations": "Only the default method probed in depth; the comparison page run draws no chart. n/a layers: backend, api, numerical, empirical.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Research Observatory\\.",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Existence only (test_the_research_observatory_exists_in_the_app...): 6 GET + 1 POST /api/observatory routes registered, /static/observatory.js served (>1 kB), the page HTML mentions the observatory. Not probed for conformance. The implementer's 'Not started' is accurate for THIS workstream (nothing touched) but not for the product: the workspace exists (S20), so the row is set In progress pending its own conformance verification.",
+  "limitations": "Conformance of the Observatory NOT assessed here.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Interactive time-series charts",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/alpha_ml_common.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "New block types verified by reading the ECharts option of the drawn charts (tests/test_verify_engineering_browser.py): heatmap cells at (column,row) = values[row][col] for all 16 cells, axes carry the labels, row 0 on top; scatter holds exactly the points and the diagonal joins (min over both axes) to (max over both axes); histogram steps are count/sum/width (a density: unequal bins verified: equal counts, 4x wider bin = 1/4 height), x range = edges, marker at 1.5; ranges rows [i, low, high, point], labels, reference line at ref.value; Table view and Save numbers (CSV) equal the data; degenerate blocks (one point, empty, zeros, one cell, nulls, inverted/half-null ranges) draw or banner without NaN/undefined text and without page errors. DEFECTS (strict xfail): scatter axes are scaled to each axis' own data so the 'diagonal' end (hi,hi) can lie outside the y axis (0.9 > 0.87) and is not 45 degrees; a ranges block with a numeric `ref` (contract is {value,label}) shows the banner but the kit then throws an uncaught page error. Chart-family detection is a heuristic from title/series words (read ux_probe.families): 'exposure' = any chart titled weights/allocation/gross, 'scenario comparison' = any title with scenario/stress, 'volatility surface' = smile/skew/term structure words, 'distribution' = the word on a non-line chart, 'data quality diagnostics' = words anywhere in the result text, 'exportable results' = the save menu exists; so 'observed' for those families is evidence of wording, not of the chart. Families not observed at all (agreed): network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity.",
+  "limitations": "Not Verified: 7 families absent; scatter and ranges blocks are sent by no analysis yet.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^All metrics from real backend computations",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "tests/ux_probe.py",
+   "src/webapp/static/app.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Coverage achieved and not achieved: 11 of 12 workspaces probed independently (Observatory only for existence); 70 of 136 data-key controls changed and shown to alter the request (0 dead among those; 8 renamed keys verified by body change; 2 runs send no request and say why or are silent); provenance label from the response's source/source_text shown on the page for most cards (strict check: 'mixed' in Options and Evidence's 'platform'/'user_file' are not shown verbatim). Vacuity of the implementer's regex detectors, measured: before any run the 'loading' regex already matches the card text of 4 workspaces (Alpha, Portfolio, Systemic, Mathematical) and the 'failure reported' regex matches the card/page text of 8 (Alpha, ML, Options, Portfolio, Microstructure, Systemic, Fundamentals, Evidence), so those two checks pass vacuously there; my diff-based checks (run button disabled after the click; a banner 'Failed to fetch' appearing) confirm the behaviour is nevertheless real in all 11. The 'control changes the request' check is a substring test of the value in the body (a value such as 3 matches almost anything); mine compares the exact key or the whole body. 'All metrics from real backend computations' CANNOT be verified in full: the numbers of every analysis were not recomputed, only that cards send the controls and show the response's own source label and the exported numbers equal the displayed ones. Regime chart export defect (S22.0.07).",
+  "limitations": "Not Verified: statement is unverifiable in full; half of the controls not exercised; no screen reader; Fundamentals other views, ML train flow, options real-data flow not driven.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
