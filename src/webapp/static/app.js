@@ -690,6 +690,16 @@
       if (!rows.length) { toast("There are no numbers to save for this chart"); return; }
       download(base + ".csv", rows.join("\n") + "\n"); return;
     }
+    if (kind === "svg" && !card.querySelector("svg.chart")) {                              // a chart drawn on a canvas has no vector form: the SVG file wraps its picture (stated in the menu item's tooltip)
+      const cv = card.querySelector("canvas"); if (!cv) { toast("There is no chart to save"); return; }
+      const out = document.createElement("canvas"); out.width = cv.width; out.height = cv.height; const g = out.getContext("2d"); g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, 0, 0);
+      download(base + ".svg", `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${out.width}" height="${out.height}" viewBox="0 0 ${out.width} ${out.height}"><image width="${out.width}" height="${out.height}" xlink:href="${out.toDataURL("image/png")}"/></svg>`); return;
+    }
+    if (kind === "png" && !card.querySelector("svg.chart")) {                              // a chart drawn on a canvas (a heat map of many cells): save the canvas itself, on the page's background
+      const cv = card.querySelector("canvas"); if (!cv) { toast("There is no chart to save"); return; }
+      const out = document.createElement("canvas"); out.width = cv.width; out.height = cv.height; const g = out.getContext("2d"); g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, 0, 0);
+      out.toBlob((b) => (b ? download(base + ".png", b) : toast("The image could not be made")), "image/png"); return;
+    }
     const got = chartSvg(card, kind === "png" ? 2 : 1); if (!got) { toast("There is no chart to save"); return; }
     if (kind !== "png") { download(base + ".svg", got.text); return; }
     const img = new Image();
@@ -707,8 +717,9 @@
     save.addEventListener("click", () => {
       if (menu) { closeMenu(); return; }
       menu = h("div", "savemenu", host); menu.setAttribute("role", "menu");
-      const items = [["svg", "Save as SVG"], ["png", "Save as PNG"], ["csv", "Save numbers (CSV)"]].filter(([k]) => k !== "csv" || card._table);
-      for (const [k, label] of items) { const b = h("button", "", menu, label); b.type = "button"; b.setAttribute("role", "menuitem"); b.addEventListener("click", () => { closeMenu(); exportChart(card, title, k); }); }
+      const hasSvg = !!card.querySelector("svg.chart"), hasCanvas = !!card.querySelector("canvas");                    // offer only what can be made: SVG needs a vector chart, PNG a vector chart or a canvas
+      const items = [["svg", "Save as SVG"], ["png", "Save as PNG"], ["csv", "Save numbers (CSV)"]].filter(([k]) => (k === "csv" ? card._table : hasSvg || hasCanvas));
+      for (const [k, label] of items) { const b = h("button", "", menu, label); b.type = "button"; b.setAttribute("role", "menuitem"); if (!hasSvg && k !== "csv") b.title = "This chart is drawn as a picture (many cells): the file holds that picture";  b.addEventListener("click", () => { closeMenu(); exportChart(card, title, k); }); }
       save.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true);
       menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeMenu(); save.focus(); } });
       menu.querySelector("button").focus();

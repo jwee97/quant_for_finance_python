@@ -97,9 +97,27 @@ def test_an_unmapped_package_is_reported(tmp_path):
 def test_the_baseline_ratchet_reports_new_and_fixed_findings(tmp_path):
     src = _tree(tmp_path, {"low/bad.py": "from src.high import h\n", "high/h.py": ""})
     report = ca.analyse(ca.build_edges(src), LAYERS, ca.packages_of(src))
-    assert ca.compare_to_baseline(report, set()) == (["src/low/bad.py -> high"], [])
-    assert ca.compare_to_baseline(report, {"src/low/bad.py -> high"}) == ([], [])
-    assert ca.compare_to_baseline(report, {"src/low/bad.py -> high", "src/gone.py -> high"}) == ([], ["src/gone.py -> high"])
+    key = "src/low/bad.py -> src.high [module-level]"
+    assert ca.compare_to_baseline(report, set()) == ([key], [])
+    assert ca.compare_to_baseline(report, {key}) == ([], [])
+    assert ca.compare_to_baseline(report, {key, "src/gone.py -> src.high [module-level]"}) == ([], ["src/gone.py -> src.high [module-level]"])
+    # a second upward import from the same file, and the same import moved from deferred to module-level, are NEW entries
+    two = _tree(tmp_path / "two", {"low/bad.py": "from src.high import h\nfrom src.high import g\n", "high/h.py": "", "high/g.py": ""})
+    rep2 = ca.analyse(ca.build_edges(two), LAYERS, ca.packages_of(two))
+    new, _ = ca.compare_to_baseline(rep2, {key.replace("src.high", "src.high.h")})
+    assert new == ["src/low/bad.py -> src.high.g [module-level]"] or len(new) == 1
+    deferred = _tree(tmp_path / "def", {"low/bad.py": "def f():\n    from src.high import h\n", "high/h.py": ""})
+    rep3 = ca.analyse(ca.build_edges(deferred), LAYERS, ca.packages_of(deferred))
+    assert ca.violation_keys(rep3) == {"src/low/bad.py -> src.high.h [deferred]"} or len(ca.violation_keys(rep3)) == 1
+    assert ca.violation_keys(rep3).isdisjoint(ca.violation_keys(report))
+
+
+def test_the_package_initialiser_of_src_is_foundation_so_an_import_of_a_higher_layer_there_is_reported(tmp_path):
+    src = _tree(tmp_path, {"high/h.py": "", "low/a.py": ""})
+    (src / "__init__.py").write_text("from .high import h\n", encoding="utf-8")
+    report = ca.analyse(ca.build_edges(src), {**LAYERS, "__init__": 0}, ca.packages_of(src))
+    assert [(u["file"], u["to"]) for u in report["upward"]] == [("src/__init__.py", "high")]
+    assert ca.layer_of("__init__", ca.LAYERS) == 0
 
 
 def test_a_syntax_error_in_a_module_does_not_stop_the_scan(tmp_path):

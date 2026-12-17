@@ -266,7 +266,8 @@ def test_arch_independent_graph_reproduces_the_counts_the_documentation_states(o
     assert cyc[0] == ["alphalab", "derivatives", "distributional", "equity", "forecast", "fundamentals", "ml", "models", "portfolio", "signals"]
     baseline = json.loads((ROOT / "config" / "architecture_baseline.json").read_text(encoding="utf-8"))
     assert baseline["module_level_cycle_packages"] == cyc[0]
-    assert sorted(f"{f} -> {b}" for f, b in pairs) == baseline["upward_imports"]
+    # UPDATED with the fix of the ratchet key: the baseline now keys on (file, imported module, kind), so compare the distinct (file, package) pairs the keys imply
+    assert sorted({(k.split(" -> ")[0], k.split(" -> ")[1].split(" [")[0].split(".")[1]) for k in baseline["upward_imports"]}) == sorted(pairs)
 
 
 def test_arch_packages_of_the_layer_map_are_complete_and_every_package_is_mapped():
@@ -294,8 +295,8 @@ def test_arch_dynamic_import_closure_is_covered_by_the_static_graph(own_graph):
 
     base_run = subprocess.run([sys.executable, "-c", "import sys, src; print(' '.join(sorted({m.split('.')[1] for m in sys.modules if m.startswith('src.')})))"], cwd=ROOT, capture_output=True, text=True, env={**__import__("os").environ, "OMP_NUM_THREADS": "1"})
     root_side_effect = set(base_run.stdout.split())
-    print("packages loaded by `import src` alone (src/__init__.py imports ml.resources):", sorted(root_side_effect))
-    assert root_side_effect == {"ml"}, root_side_effect
+    print("packages loaded by `import src` alone (src/__init__.py imports utils.resources):", sorted(root_side_effect))
+    assert root_side_effect == {"utils"}, root_side_effect                                   # UPDATED: src/__init__.py now imports src.utils.resources (foundation), not src.ml.resources
     cycle = ["alphalab", "derivatives", "distributional", "equity", "forecast", "fundamentals", "ml", "models", "portfolio", "signals"]
     for pkg in cycle + ["marketdata", "webapp", "utils", "validation", "microstructure"]:
         code = f"import sys, src.{pkg}; print(' '.join(sorted({{m.split('.')[1] for m in sys.modules if m.startswith('src.') and m.count('.') >= 1}})))"
@@ -366,7 +367,7 @@ def test_arch_ratchet_semantics_on_a_mirror_of_the_real_tree(tmp_path, capsys):
     # (a) a NEW violation: a foundation module importing the interface
     (src / "utils" / "zz_new.py").write_text("from src.webapp import api\n", encoding="utf-8")
     assert ca.main(["--src", str(src)]) == 1
-    assert "src/utils/zz_new.py -> webapp" in capsys.readouterr().out
+    assert "src/utils/zz_new.py -> src.webapp [module-level]" in capsys.readouterr().out
     (src / "utils" / "zz_new.py").unlink()
     # (b) a FIXED violation that stays in the baseline fails (ratchet must be shrunk), as documented
     f = src / "models" / "pinn.py"
@@ -382,7 +383,6 @@ def test_arch_ratchet_semantics_on_a_mirror_of_the_real_tree(tmp_path, capsys):
     capsys.readouterr()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the ratchet key is (importing file, imported package): a further upward import from a file that already has one to the same package is invisible to the checker")
 def test_arch_ratchet_flags_a_second_upward_import_in_an_already_listed_file_package_pair(tmp_path):
     from scripts import check_architecture as ca
     src = _mirror_src(tmp_path)
@@ -391,7 +391,6 @@ def test_arch_ratchet_flags_a_second_upward_import_in_an_already_listed_file_pac
     assert ca.main(["--src", str(src)]) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: moving a listed deferred upward import to module level (import-time) is invisible while the file/package pair is the ratchet key")
 def test_arch_ratchet_flags_a_deferred_import_made_module_level_in_a_listed_pair(tmp_path):
     from scripts import check_architecture as ca
     src = _mirror_src(tmp_path)
@@ -757,7 +756,6 @@ def test_makefile_targets_exist():
         assert re.search(rf"^{t}", mk, re.M), t
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (checker blind spot, pre-existing): src/__init__.py imports src.ml.resources, so importing ANY module (even the foundation package utils, layer 0) loads the package ml (layer 5) first; the checker files src/__init__.py under layer 7 and so never reports that edge. The documented layering ('a module may import only from its own or a lower layer') is false at run time for every package")
 def test_importing_a_foundation_module_loads_no_higher_layer_package():
     r = subprocess.run([sys.executable, "-c", "import sys, src.utils.cancellation; print(' '.join(sorted({m.split('.')[1] for m in sys.modules if m.startswith('src.')})))"], cwd=ROOT, capture_output=True, text=True, env={**__import__("os").environ, "OMP_NUM_THREADS": "1"})
     assert set(r.stdout.split()) <= {"utils", "references", "numerics"}, r.stdout

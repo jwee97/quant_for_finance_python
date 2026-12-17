@@ -358,7 +358,38 @@ def export_probe(pg, ws: Workspace) -> dict:
         card.locator("button:text-is('Chart')").first.click()
     except Exception:                                                                                          # noqa: BLE001
         out["table_view"] = False
+    out["every_card"] = export_every_card(pg, ws)
     return out
+
+
+def export_every_card(pg, ws: Workspace, limit: int = 12) -> dict:
+    """Every chart card of the result (up to ``limit``): open its save menu, then download EACH item it offers and check that a non-trivial file arrives. An item that is offered and produces nothing is a failure."""
+    cards = pg.locator(f"{ws.card} .chartcard")
+    n = cards.count()
+    tried, failures = 0, []
+    for i in range(min(n, limit)):
+        card = cards.nth(i)
+        title = ((card.locator("h3, h4").first.text_content() or "") if card.locator("h3, h4").count() else str(i))[:50]
+        try:
+            card.locator("button[aria-label='Save chart']").click()
+            labels = pg.locator(".savemenu button").all_inner_texts()
+            pg.keyboard.press("Escape")
+        except Exception as e:                                                                                  # noqa: BLE001
+            failures.append((title, "menu", str(e).splitlines()[0][:80]))
+            continue
+        for label in labels:
+            tried += 1
+            try:
+                card.locator("button[aria-label='Save chart']").click()
+                with pg.expect_download(timeout=8000) as d:
+                    pg.locator(f".savemenu button:text-is('{label}')").first.click()
+                size = len(open(d.value.path(), "rb").read())
+                if size < 40:
+                    failures.append((title, label, f"{size} bytes"))
+            except Exception as e:                                                                              # noqa: BLE001
+                failures.append((title, label, str(e).splitlines()[0][:80]))
+                pg.keyboard.press("Escape")
+    return {"chart_cards": n, "checked": min(n, limit), "downloads_tried": tried, "failures": failures}
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------- layout and themes
@@ -494,6 +525,7 @@ CHECKS = [
     ("contrast_light", "text contrast AA in light", lambda r: r["layout"]["themes"]["light"]["below_aa"] == 0),
     ("contrast_dark", "text contrast AA in dark", lambda r: r["layout"]["themes"]["dark"]["below_aa"] == 0),
     ("export_csv", "numbers save as CSV (chart or table)", lambda r: bool((r["export"].get("csv") or {}).get("ok") or (r["export"].get("table_csv") or {}).get("ok"))),
+    ("export_every_card", "every offered save of every chart card produces a file", lambda r: not (r["export"].get("every_card") or {}).get("failures")),
     ("export_image", "charts save as SVG and PNG (n/a without a chart)", lambda r: r["export"]["chart_cards"] == 0 or bool((r["export"].get("svg") or {}).get("ok") and (r["export"].get("png") or {}).get("ok"))),
     ("no_page_error", "no uncaught page error during the probes", lambda r: not r["page_errors"]),
 ]

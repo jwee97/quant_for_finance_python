@@ -15,7 +15,7 @@ Three kinds of finding are produced:
 ``unmapped`` a sub-package of ``src`` that has no layer (the map must be kept complete).
 
 The map is a statement of the *intended* direction, not a description of what the code does: the code base grew without one, and many ``upward`` findings exist today. They are recorded in
-``config/architecture_baseline.json`` (keyed by importing file and imported package, so line numbers may move) and the test ``tests/test_architecture.py`` fails on any finding that is not in the
+``config/architecture_baseline.json`` (keyed by importing file, imported module and deferred / module-level, so line numbers may move) and the test ``tests/test_architecture.py`` fails on any finding that is not in the
 baseline (a new violation) and on any baseline entry that no longer occurs (a fixed one: shrink the baseline with ``--write-baseline``). The baseline is a ratchet, not an approval.
 
 Usage::
@@ -60,7 +60,7 @@ LAYERS: dict[str, int] = {
     "ops": 5, "research": 6, "research_db": 6, "assets": 6, "assistant": 6,
     "webapp": 7, "cli": 7, "__main__": 7,
 }
-ROOT_MODULES = {"__init__": 7, "cli": 7, "__main__": 7}      # modules directly under src/ (``src/cli.py`` ...): the entry points
+ROOT_MODULES = {"__init__": 0, "cli": 7, "__main__": 7}      # modules directly under src/: the entry points; ``src/__init__.py`` is the package initialiser that EVERY import of anything under src executes first, so it is foundation (layer 0)
 LAYER_NAMES = {0: "foundation", 1: "mathematics", 2: "data and contracts", 3: "models", 4: "decisions", 5: "research", 6: "orchestration", 7: "interface"}
 
 
@@ -74,7 +74,7 @@ class Edge:
     deferred: bool         # inside a function / TYPE_CHECKING block
 
     def key(self) -> str:
-        return f"{self.src_file} -> {self.dst_pkg}"
+        return f"{self.src_file} -> {self.dst_module} [{'deferred' if self.deferred else 'module-level'}]"
 
 
 def _pkg_of(parts: list[str]) -> str:
@@ -243,7 +243,8 @@ def analyse(edges: list[Edge], layers: dict[str, int] | None = None, packages: l
 
 
 def violation_keys(report: dict) -> set[str]:
-    return {f"{u['file']} -> {u['to']}" for u in report["upward"]}
+    """One key per (importing file, imported MODULE, deferred or module-level): a second upward import from a file that already has one, and a listed deferred import turned module-level, are new keys."""
+    return {f"{u['file']} -> {u['module']} [{'deferred' if u['deferred'] else 'module-level'}]" for u in report["upward"]}
 
 
 def packages_of(src_dir: Path) -> list[str]:
@@ -300,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
     report = analyse(edges, packages=packages_of(args.src))
     new, fixed = compare_to_baseline(report, load_baseline(), load_baseline_cycle())
     print(f"{report['edges']} cross-package imports ({report['module_level_edges']} at module level, {report['deferred_edges']} deferred)")
-    print(f"upward imports (against the layer map): {len(report['upward'])} in {len(violation_keys(report))} (file, package) pairs")
+    print(f"upward imports (against the layer map): {len(report['upward'])} in {len(violation_keys(report))} (importing file, imported module, kind) entries")
     for a, b, n, top in summary_by_pair(report)[:25]:
         print(f"  {a} (layer {layer_of(a, LAYERS)}) -> {b} (layer {layer_of(b, LAYERS)}): {n} imports, {top} at module level")
     print(f"import-time cycles between packages (module-level imports): {report['cycles_module_level']}")

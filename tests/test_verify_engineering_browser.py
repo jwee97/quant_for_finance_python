@@ -625,7 +625,6 @@ def test_a_ranges_block_with_a_numeric_ref_shows_a_banner_without_an_uncaught_pa
         pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: in the Regime Research Lab the chart 'Run-length posterior (filtered)' offers Save as SVG / Save as PNG but no download is produced (Playwright times out at 8 s); CSV works. The implementer's export probe only exercises the FIRST chart card of each workspace, so its 'charts save as SVG and PNG: yes' for the Regime lab does not cover this chart")
 def test_regime_lab_every_chart_saves_as_svg_and_png(browser, apps):  # noqa: F811
     ws = ux.WORKSPACES["Regime Research Lab"]
     pg = ux.new_page(browser, apps["default"].url)
