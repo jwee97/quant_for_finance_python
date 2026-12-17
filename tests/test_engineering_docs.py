@@ -103,3 +103,16 @@ def test_the_benchmark_tables_in_the_document_are_the_ones_the_committed_report_
     for r in report["benchmarks"]:
         if "reference" in r:
             assert r["within_tolerance"], r["name"]
+
+
+def test_the_committed_audit_report_and_the_free_data_guide_are_current():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    committed = json.loads((root / "reports" / "engineering_audit.json").read_text())
+    now = ae.audit()
+    assert committed["annotation"]["public_functions"] == now["annotation"]["public_functions"]
+    assert committed["annotation"]["fully_annotated_public_functions"] == now["annotation"]["fully_annotated_public_functions"]
+    assert "src/webapp/providers.py" not in (root / "docs" / "free_data.md").read_text()
+    assert "engineering_architecture.md" in (root / "mkdocs.yml").read_text()

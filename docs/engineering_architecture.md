@@ -28,7 +28,7 @@ The checker parses every `src` module (it imports nothing), resolves absolute an
 | 6 | orchestration | `research`, `research_db`, `assets`, `assistant` |
 | 7 | interface | `webapp`, `cli` |
 
-The rule is: a module may import from its own layer or a lower one. **Findings today (honest): 72 upward imports in 52 importing-file/package pairs** (for example `models` importing the deep-learning
+The rule is: a module may import from its own layer or a lower one. **Findings today (honest): 72 upward imports in 65 (importing file, imported module, kind) entries** (for example `models` importing the deep-learning
 session of `ml`, `portfolio` importing `distributional`, `swaps` importing `assets.rates`), and the module-level (import-time) graph has **one cycle of 10 packages**: `alphalab`, `derivatives`,
 `distributional`, `equity`, `forecast`, `fundamentals`, `ml`, `models`, `portfolio`, `signals`. They are recorded in `config/architecture_baseline.json` as a *ratchet*: `tests/test_architecture.py` fails on any
 new upward import, on any new member of the cycle, and on a fixed finding that is still listed. The map was drawn from each package's role and revised once after reading what three packages contain (`ops`, `algo`,
@@ -40,13 +40,13 @@ layer. They now live in `src/utils/providers.py`; `src/webapp/providers.py` re-e
 
 ## 3. Shared abstractions, API consistency, type safety (`src/webapp/typed.py`, `scripts/audit_api_consistency.py`)
 
-The API audit found the same request readers copied into many modules: `_only` (unknown keys refused), `_num`, `_bool`, `_choice`, `_str`. The byte-identical copies in six modules were replaced by one set of
+The API audit found the same request readers copied into many modules: `_only` (unknown keys refused), `_num`, `_bool`, `_choice`, `_str`. The copies in six modules (behaviourally identical for valid input, not byte-identical text; the differential test in `tests/test_webapp_typed.py` shows where they differ) were replaced by one set of
 strict readers (`typed.only`, `num`, `boolean`, `boolean_text`, `choice`, `text`, `items`, `numbers`): a JSON number is an int or float that is not a bool, finite and inside its bounds; `null` is refused unless the
 setting is nullable; a boolean is `true`/`false` only; a choice is a string from the options; a body with an unknown key is refused by name; every failure is an `ApiError` (HTTP 400). `tests/test_webapp_typed.py`
 fuzzes them with 21 garbage values and compares them with the copies they replaced. The remaining local readers that differ in behaviour (for example integer options such as `side = 1 / -1`, a different argument order
-in `regimes_api`, a lenient null in `covariance_api._num`) are listed by the audit and kept: unifying them would change what an existing client may send. Route table: 174 GET and 304 POST routes (`--routes`).
+in `regimes_api`, ten readers in all, each with a documented reason in `DIVERGENCE_REASONS` of the audit script, which exits 1 for an undocumented one) are kept; `typed.num` checks type and range before any float conversion, so a 400-digit integer is refused with HTTP 400 and `integer=True` keeps an int exact. Unifying the others would change what an existing client may send: unifying them would change what an existing client may send. Route table: 174 GET and 304 POST routes (`--routes`).
 
-Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **4925 of 8533** public functions and methods are fully annotated (57.6%; per package in
+Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **4943 of 8557** public functions and methods are fully annotated (57.8%; per package in
 `reports/engineering_audit.json`); the ratchet in `tests/test_engineering_docs.py` forbids a lower fraction.
 
 ## 4. Numerical precision, error handling, logging (`scripts/audit_engineering.py`)
@@ -124,13 +124,12 @@ What each optimisation was and why it is claimed:
 inner steps were covered and only above 120 variables; now the whole `portfolio.engine.core.solve` and the Hawkes fits run inside the context (the 2-asset exponential Hawkes fit was 2.8x faster here, with an identical result).
 Results are **not always bit-identical**: the engine's weights were identical to the last bit at 10 to 50 assets and differed by 7.5e-16 at 80 and 5.5e-13 at 120 (a different summation order in a threaded BLAS); the KKT certificate
 is checked either way. The limit is **process-wide** (OpenBLAS has no per-thread setting), so while a solve runs another thread's matrix products are single-threaded as well. The study measured that price once and got a ratio of
-0.58 (a second thread multiplying matrices was *faster* while the context was held), which means the measurement was dominated by the load of the shared machine; **no price was demonstrated and none can be ruled out**. A safer scope
-than a whole request handler (the previous wrapper in the portfolio API) is a single solve, which is what is done now; running solves in a worker process would remove the process-wide effect at the cost of serialisation, and was not built.
+0.58 (a second thread multiplying matrices was *faster* while the context was held), which means the measurement was dominated by the load of the shared machine; **no price was demonstrated and none can be ruled out**. The scope is a single solve (`portfolio.engine.core.solve`, `equity.qp.solve_qp_ipm`, the Hawkes fits), never a whole request handler: the former wrapper in the portfolio API was removed. Restoring is done by one lock-protected reference count (the first holder records each library's own limit, the last restores it) and all setting goes through one governor thread, because OpenBLAS ignores `set_num_threads` from any thread but the one that first set it (`scripts/stress_blas_context.py`, `tests/test_blas_context_stress.py`: 500 rounds in each of 12 variants, and 200 consecutive runs, were clean); running solves in a worker process would remove the process-wide effect at the cost of serialisation, and was not built.
 Defect found and fixed on the way: the context restored libraries through `threadpool_limits.restore_original_limits`, which hands one number to every library of the same kind; NumPy and SciPy each bundle an OpenBLAS,
-and with `OMP_NUM_THREADS=1` overlapping holders left both at one thread for good about one run in six. It now saves and restores each library's own count (`tests/test_benchmarks.py` repeats the overlap 12 times).
+and with `OMP_NUM_THREADS=1` overlapping holders left both at one thread for good about one run in six. A first fix (saving each library's own count) still failed about one isolated test in three because of the ownership rule above; the governor design replaced it.
 On a quiet machine the benefit is expected to be small (for 10 assets the context was slightly slower: 11.8 against 9.8 ms, its entry costs about 1.5 ms); that was not measured because no quiet machine was available.
 
-Caching: existing caches were audited, not extended (8 functions use `lru_cache`/`cache`; the sequence of online-FDR spending weights is cached per horizon). Memory efficiency: the betting confidence sequence above; the
+Caching: existing caches were audited, not extended (16 functions use `lru_cache`/`cache`; the sequence of online-FDR spending weights is cached per horizon). Memory efficiency: the betting confidence sequence above; the
 other expensive methods allocate at most a few MB (peak column). Parallel processing: the compute and data lanes, `joblib` in the models that already used it, optional Dask and Ray extras; no new parallelism was added
 because the benchmarks show the numerical loops, not data volume, are the cost.
 

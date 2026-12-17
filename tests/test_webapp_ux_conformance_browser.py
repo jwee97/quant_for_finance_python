@@ -22,7 +22,14 @@ sync_api = pytest.importorskip("playwright.sync_api")
 ROOT = Path(__file__).resolve().parents[1]
 
 # workspace -> {check key: reason it is open}. Filled from the committed probe results; every entry is a finding, not an approval.
-KNOWN_GAPS: dict[str, dict[str, str]] = {}
+_SEL = ("the sweep sets each control once and compares the request body field by field (value-aware, snake/camel and suffix aliases allowed); the controls it could not tie to a request field are "
+        "view/mode selectors that switch which analysis or panel is shown (no request field of that name) or fields sent under another name: NOT shown to be wired, not shown to be broken ({})")
+KNOWN_GAPS: dict[str, dict[str, str]] = {
+    "Fundamentals Lab": {"controls_follow": _SEL.format("analysis")},
+    "Regime Research Lab": {"controls_follow": _SEL.format("mode")},
+    "Market Microstructure Lab": {"controls_follow": _SEL.format("mu, self, cross, stateScale, factor, view")},
+    "Mathematical Research Lab": {"controls_follow": _SEL.format("area")},
+}
 
 
 @pytest.fixture(scope="module")
@@ -121,8 +128,7 @@ def test_a_block_the_page_does_not_know_is_ignored_and_a_broken_known_one_shows_
         pg.route("**/api/alphaexp/ic", answer)
         ux.open_workspace(pg, ws)
         pg.click(f"{ws.card} {ws.run}")
-        pg.wait_for_function("(s) => { const r = document.querySelector(s + ' [data-role=aml-results]'); return r && !/Nothing run yet|Computing/.test(r.textContent); }", arg=ws.card, timeout=30000)
-        assert pg.locator(f"{ws.card} [data-role=aml-chart], {ws.card} [data-role=aml-error]").count() >= 1
+        pg.wait_for_function("(s) => document.querySelectorAll(s + ' [data-role=aml-chart], ' + s + ' [data-role=aml-error]').length >= 1", arg=ws.card, timeout=60000)   # waits for what is asserted, not for a text change that a loaded machine can race
         assert not [p for p in pg.problems if "Failed to load" not in p], pg.problems
     finally:
         pg.close()

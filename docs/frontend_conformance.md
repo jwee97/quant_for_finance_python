@@ -95,6 +95,7 @@ Each cell is what Chromium reported for the lab card on its page. `yes` = observ
 | unavailable backend reported (request dropped) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | partial answer does not crash the page | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | a changed control changes the request | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| every changed control of the card's view changes the request (sweep) | yes | yes | yes | yes | yes | no | no | yes | no | yes | no |
 | run button reachable and usable from the keyboard | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | every control has an accessible name | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | provenance (simulated / historical / ...) stated | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
@@ -104,6 +105,7 @@ Each cell is what Chromium reported for the lab card on its page. `yes` = observ
 | text contrast AA in light | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | text contrast AA in dark | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | numbers save as CSV (chart or table) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+| every offered save of every chart card produces a file | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | charts save as SVG and PNG (n/a without a chart) | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | no uncaught page error during the probes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 
@@ -119,14 +121,14 @@ A family counts as observed when the card called the chart-kit function for it (
 | heatmap | yes | no | yes | no | yes | yes | yes | no | no | no | no |
 | network graph | no | no | no | no | no | no | no | no | no | no | no |
 | volatility surface | no | no | yes | no | no | no | no | no | no | no | no |
-| distribution | no | yes | yes | no | no | no | no | yes | no | no | no |
-| confidence band | no | yes | yes | no | yes | no | no | no | no | yes | no |
+| distribution | no | yes | no | no | no | no | no | no | no | no | no |
+| confidence band | no | yes | no | no | yes | no | no | no | no | yes | no |
 | evidence accumulation | no | yes | no | no | no | no | no | no | no | yes | no |
 | exposure | no | no | no | yes | yes | no | no | no | no | no | no |
 | factor attribution | no | no | no | no | no | no | no | no | no | no | no |
 | waterfall | no | no | no | no | no | no | no | no | no | no | no |
 | football field | no | no | no | no | no | no | no | no | no | no | no |
-| trade markers | no | yes | yes | no | no | no | yes | no | no | no | no |
+| trade markers | no | no | no | no | no | no | no | no | no | no | no |
 | stacked or mirrored | no | no | no | no | no | no | no | no | no | no | no |
 | scenario comparison | no | no | no | no | no | no | no | no | no | no | no |
 | model comparison table | yes | yes | no | yes | yes | no | no | yes | no | no | no |
@@ -144,24 +146,24 @@ Each analysis of each view was run with its default settings.
 | Workspace | Analyses | Ran | With a chart | Failed or problem |
 |---|---|---|---|---|
 | Alpha Lab | 24 | 24 | 17 | 0 |
-| Machine Learning Lab | 25 | 24 | 14 | 1 |
+| Machine Learning Lab | 25 | 25 | 15 | 0 |
 | Portfolio Construction Lab | 30 | 30 | 25 | 0 |
 
 ## Run facts
 
 | Workspace | Page | First run (s) | Charts drawn | Tables | Probe time (s) |
 |---|---|---|---|---|---|
-| Alpha Lab | alphalab | 0.2 | 4 | 2 | 45.1 |
-| Machine Learning Lab | ml | 0.3 | 2 | 2 | 143.7 |
-| Options and Volatility Lab | options | 0.4 | 4 | 1 | 46.5 |
-| Portfolio Construction Lab | alphalab | 0.1 | 2 | 6 | 40.7 |
-| Covariance Research Lab | universe | 0.3 | 6 | 3 | 22.5 |
-| Regime Research Lab | regime | 0.7 | 6 | 1 | 22.4 |
-| Market Microstructure Lab | exec | 0.2 | 6 | 3 | 19.3 |
-| Systemic Risk Lab | scenarios | 0.1 | 0 | 1 | 31.3 |
-| Fundamentals Lab | fundamentals | 2.3 | 0 | 2 | 22.3 |
-| Statistical Evidence Lab | evidence | 0.1 | 4 | 3 | 23.7 |
-| Mathematical Research Lab | modelcompare | 0.4 | 2 | 3 | 21.1 |
+| Alpha Lab | alphalab | 1.0 | 4 | 2 | 58.5 |
+| Machine Learning Lab | ml | 0.4 | 2 | 2 | 58.7 |
+| Options and Volatility Lab | options | 1.4 | 4 | 1 | 65.3 |
+| Portfolio Construction Lab | alphalab | 0.2 | 2 | 6 | 52.8 |
+| Covariance Research Lab | universe | 0.4 | 6 | 3 | 32.8 |
+| Regime Research Lab | regime | 2.4 | 6 | 1 | 30.0 |
+| Market Microstructure Lab | exec | 0.9 | 6 | 3 | 24.2 |
+| Systemic Risk Lab | scenarios | 0.1 | 0 | 1 | 39.8 |
+| Fundamentals Lab | fundamentals | 0.6 | 0 | 2 | 18.7 |
+| Statistical Evidence Lab | evidence | 0.3 | 4 | 3 | 24.5 |
+| Mathematical Research Lab | modelcompare | 1.6 | 2 | 3 | 83.7 |
 
 ## Not assessed
 

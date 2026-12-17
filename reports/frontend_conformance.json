@@ -6,13 +6,13 @@
    "static": {
     "controls": 7,
     "controls_named": 7,
-    "hints": 4,
+    "hints": 5,
     "details": 2,
     "titles": 5,
     "provenance": true,
     "assumptions": true,
     "references": true,
-    "text_length": 1780
+    "text_length": 1849
    },
    "empty_state": {
     "results_region": true,
@@ -22,7 +22,7 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 2.3,
+    "seconds": 0.6,
     "requests": [
      {
       "url": "/api/fundlab/infra",
@@ -74,7 +74,7 @@
     "assumptions_after": true,
     "references_after": true,
     "quality_words": true,
-    "text_length": 20236
+    "text_length": 20413
    },
    "keyboard": {
     "run_reached_by_tab": true,
@@ -102,6 +102,23 @@
     "changed_to": 28,
     "request_follows_control": true,
     "posts": 1
+   },
+   "control_sweep": {
+    "controls": 7,
+    "followed": [
+     "n_firms",
+     "n_years",
+     "seed",
+     "manipulators",
+     "source"
+    ],
+    "refused": [],
+    "not_followed": [
+     "analysis"
+    ],
+    "unchanged": [
+     "day"
+    ]
    },
    "layout": {
     "themes": {
@@ -144,26 +161,41 @@
       "spinner": true,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": false
+     },
      "shows_busy": true,
      "settled_after": true,
+     "busy_sign_gone_after": false,
      "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "FundamentalsCompany fundamentals from around the world in a local database, tested as factors and searched for alphas, with the evidence counted honestly.OverviewCompany explorerEnter reportsReport importData coverageData healthScreenScenariosFactor labAlpha discoveryAlpha libraryAlpha monitorData managerData and research labSection 15 tools: identities, provenance, fiscal and currency checks, ano",
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
      "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "FundamentalsCompany fundamentals from around the world in a local database, tested as factors and searched for alphas, with the evidence counted honestly.OverviewCompany explorerEnter reportsReport importData coverageData healthScreenScenariosFactor labAlpha discoveryAlpha libraryAlpha monitorData managerData and research labSection 15 tools: identities, provenance, fiscal and currency checks, ano",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -171,15 +203,24 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": false,
+     "error_elements": 0,
      "run_enabled": true,
      "card_text": "FundamentalsCompany fundamentals from around the world in a local database, tested as factors and searched for alphas, with the evidence counted honestly.OverviewCompany explorerEnter reportsReport importData coverageData healthScreenScenariosFactor labAlpha discoveryAlpha libraryAlpha monitorData managerData and research labSection 15 tools: identities, provenance, fiscal and currency checks, ano",
+     "error_banner": false,
+     "new_text": [
+      "A failed identity can be the source's mapping (net income attributable to the parent, a bank's cash definition) and not ",
+      "Numbers",
+      "Save CSV",
+      "Quantity\tValue",
+      "tolerances / balance sheet\t0.0050",
+      "tolerances / gross profit\t0.0050"
+     ],
      "rendered_something": true,
      "requests_tampered": 1,
      "page_errors": []
     }
    },
-   "probe_seconds": 22.3
+   "probe_seconds": 18.7
   },
   "Statistical Evidence Lab": {
    "workspace": "Statistical Evidence Lab",
@@ -203,11 +244,16 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.1,
+    "seconds": 0.3,
     "requests": [
      {
       "url": "/api/evidence/sequential/series",
       "method": "POST",
+      "status": 200
+     },
+     {
+      "url": "/api/observatory/papers?limit=25",
+      "method": "GET",
       "status": 200
      }
     ]
@@ -379,6 +425,12 @@
      "bytes": 325,
      "name": "sequential_evidence.csv",
      "tables_with_csv": 3
+    },
+    "every_card": {
+     "chart_cards": 2,
+     "checked": 2,
+     "downloads_tried": 6,
+     "failures": []
     }
    },
    "controls": {
@@ -388,17 +440,35 @@
     "request_follows_control": true,
     "posts": 1
    },
+   "control_sweep": {
+    "controls": 8,
+    "followed": [
+     "nullMean",
+     "sharpe",
+     "bound",
+     "alpha"
+    ],
+    "refused": [
+     "mode"
+    ],
+    "not_followed": [],
+    "unchanged": [
+     "values",
+     "source",
+     "side"
+    ]
+   },
    "layout": {
     "themes": {
      "light": {
-      "sampled": 13,
+      "sampled": 11,
       "min_ratio": 4.995062729553653,
       "below_aa": 0,
       "examples": [],
       "blank_charts": 0
      },
      "dark": {
-      "sampled": 13,
+      "sampled": 11,
       "min_ratio": 5.408963376272711,
       "below_aa": 0,
       "examples": [],
@@ -444,26 +514,41 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": false
+     },
      "shows_busy": true,
      "settled_after": true,
+     "busy_sign_gone_after": false,
      "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Sequential evidenceHow much evidence has accumulated so far, in a form that stays valid however often you look and whenever you stop. A p-value checked after every observation and stopped at the first 0.05 rejects far too often; an e-process does not. The price is that each method names what it needs: bounded observations, a null about the conditional mean, and (for the online FDR rules) independe",
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
      "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Sequential evidenceHow much evidence has accumulated so far, in a form that stays valid however often you look and whenever you stop. A p-value checked after every observation and stopped at the first 0.05 rejects far too often; an e-process does not. The price is that each method names what it needs: bounded observations, a null about the conditional mean, and (for the online FDR rules) independe",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -471,30 +556,24 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Sequential evidenceHow much evidence has accumulated so far, in a form that stays valid however often you look and whenever you stop. A p-value checked after every observation and stopped at the first 0.05 rejects far too often; an e-process does not. The price is that each method names what it needs: bounded observations, a null about the conditional mean, and (for the online FDR rules) independe",
+     "error_banner": true,
+     "new_text": [
+      "After 250 observations the e-process against 'mean <= 0' is 1.79e+06 (above the 1/0.05 = 20 needed to reject at 0.05); t",
+      "Source: null. Bounds declared: [-1.500, 1.500].",
+      "Evidence against the null (log10 of the e-process)",
+      "Chart",
+      "Table",
+      "The gambler's capital on a log scale. Above the dashed line (20\u00d7, alpha = 0.05) the null is rejected, and stays rejected"
+     ],
      "rendered_something": true,
      "requests_tampered": 1,
      "page_errors": []
     }
    },
-   "page": {
-    "seconds": 3.6,
-    "settled": true,
-    "charts": [],
-    "tables": 2,
-    "chartcards": 0,
-    "canvases": 0,
-    "families": {},
-    "views_opened": 0,
-    "views_asked": 0,
-    "banners": [
-     "the warm-up training segment would have 514 days but split.min_train_days is 756: the data has 1027 dates, so reduce the validation/test/forward fractions or min_train_days"
-    ],
-    "page_errors": []
-   },
-   "probe_seconds": 23.7
+   "probe_seconds": 24.5
   },
   "Covariance Research Lab": {
    "workspace": "Covariance Research Lab",
@@ -518,7 +597,7 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.3,
+    "seconds": 0.4,
     "requests": [
      {
       "url": "/api/covariance/estimate",
@@ -699,7 +778,7 @@
     "assumptions_after": true,
     "references_after": true,
     "quality_words": false,
-    "text_length": 7840
+    "text_length": 7884
    },
    "keyboard": {
     "run_reached_by_tab": true,
@@ -731,6 +810,12 @@
      "bytes": 272,
      "name": "validity_of_the_matrix.csv",
      "tables_with_csv": 2
+    },
+    "every_card": {
+     "chart_cards": 3,
+     "checked": 3,
+     "downloads_tried": 9,
+     "failures": []
     }
    },
    "controls": {
@@ -740,18 +825,36 @@
     "request_follows_control": true,
     "posts": 1
    },
+   "control_sweep": {
+    "controls": 9,
+    "followed": [
+     "n_obs",
+     "n_assets",
+     "n_factors",
+     "seed",
+     "sparse_pairs",
+     "window",
+     "method",
+     "source"
+    ],
+    "refused": [],
+    "not_followed": [],
+    "unchanged": [
+     "tails"
+    ]
+   },
    "layout": {
     "themes": {
      "light": {
-      "sampled": 80,
-      "min_ratio": 4.865728127434661,
+      "sampled": 17,
+      "min_ratio": 4.995062729553653,
       "below_aa": 0,
       "examples": [],
       "blank_charts": 0
      },
      "dark": {
-      "sampled": 80,
-      "min_ratio": 4.786352128782985,
+      "sampled": 17,
+      "min_ratio": 5.408963376272711,
       "below_aa": 0,
       "examples": [],
       "blank_charts": 0
@@ -795,26 +898,41 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": false
+     },
      "shows_busy": true,
      "settled_after": true,
-     "requests_tampered": 2,
+     "busy_sign_gone_after": true,
+     "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Covariance researchHow the covariance matrix behind a portfolio is estimated, and how much the choice matters. Estimators range from shrinkage and random-matrix cleaning to factor, robust and Bayesian ones; a comparison out of sample with intervals tells how they behave on a sample. Simulations with a known truth are labelled synthetic and show recovery of a known structure, not performance on mar",
-     "requests_tampered": 2,
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
+     "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Covariance researchHow the covariance matrix behind a portfolio is estimated, and how much the choice matters. Estimators range from shrinkage and random-matrix cleaning to factor, robust and Bayesian ones; a comparison out of sample with intervals tells how they behave on a sample. Simulations with a known truth are labelled synthetic and show recovery of a known structure, not performance on mar",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -822,16 +940,20 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Covariance researchHow the covariance matrix behind a portfolio is estimated, and how much the choice matters. Estimators range from shrinkage and random-matrix cleaning to factor, robust and Bayesian ones; a comparison out of sample with intervals tells how they behave on a sample. Simulations with a known truth are labelled synthetic and show recovery of a known structure, not performance on mar",
+     "error_banner": true,
+     "new_text": [
+      "The result could not be drawn (the answer lacks a field this view needs): Cannot read properties of undefined (reading '"
+     ],
      "rendered_something": true,
-     "requests_tampered": 2,
+     "requests_tampered": 1,
      "page_errors": []
     }
    },
    "page": {
-    "seconds": 5.0,
+    "seconds": 7.2,
     "settled": true,
     "charts": [
      "line"
@@ -859,7 +981,7 @@
     ],
     "page_errors": []
    },
-   "probe_seconds": 22.5
+   "probe_seconds": 32.8
   },
   "Regime Research Lab": {
    "workspace": "Regime Research Lab",
@@ -883,16 +1005,16 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.7,
+    "seconds": 2.4,
     "requests": [
      {
-      "url": "/api/requirements",
+      "url": "/api/regimes/bayes/bocpd",
       "method": "POST",
       "status": 200
      },
      {
-      "url": "/api/regimes/bayes/bocpd",
-      "method": "POST",
+      "url": "/api/observatory/papers?limit=25",
+      "method": "GET",
       "status": 200
      }
     ]
@@ -1088,6 +1210,12 @@
      "bytes": 204,
      "name": "bayesian_changepoints_and_regime_models.csv",
      "tables_with_csv": 1
+    },
+    "every_card": {
+     "chart_cards": 4,
+     "checked": 4,
+     "downloads_tried": 12,
+     "failures": []
     }
    },
    "controls": {
@@ -1097,18 +1225,40 @@
     "request_follows_control": true,
     "posts": 1
    },
+   "control_sweep": {
+    "controls": 11,
+    "followed": [
+     "meanRun",
+     "burn",
+     "shortRun",
+     "threshold"
+    ],
+    "refused": [
+     "source"
+    ],
+    "not_followed": [
+     "mode"
+    ],
+    "unchanged": [
+     "start",
+     "end",
+     "ticker",
+     "model",
+     "hazard"
+    ]
+   },
    "layout": {
     "themes": {
      "light": {
-      "sampled": 80,
-      "min_ratio": 4.865728127434661,
+      "sampled": 22,
+      "min_ratio": 4.995062729553653,
       "below_aa": 0,
       "examples": [],
       "blank_charts": 0
      },
      "dark": {
-      "sampled": 80,
-      "min_ratio": 4.786352128782985,
+      "sampled": 22,
+      "min_ratio": 5.408963376272711,
       "below_aa": 0,
       "examples": [],
       "blank_charts": 0
@@ -1145,26 +1295,41 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": false
+     },
      "shows_busy": true,
      "settled_after": true,
+     "busy_sign_gone_after": true,
      "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Bayesian changepoints and regime modelsOnline changepoint detection, Markov and semi-Markov regime models, particle filters and structural-break tests. Every probability is labelled FILTERED (uses data up to its date: real-time) or SMOOTHED (uses the whole sample: retrospective, never tradeable). A series can be an offline ticker, a saved experiment's train or validation returns, or numbers you ty",
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
      "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Bayesian changepoints and regime modelsOnline changepoint detection, Markov and semi-Markov regime models, particle filters and structural-break tests. Every probability is labelled FILTERED (uses data up to its date: real-time) or SMOOTHED (uses the whole sample: retrospective, never tradeable). A series can be an offline ticker, a saved experiment's train or validation returns, or numbers you ty",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -1172,35 +1337,20 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Bayesian changepoints and regime modelsOnline changepoint detection, Markov and semi-Markov regime models, particle filters and structural-break tests. Every probability is labelled FILTERED (uses data up to its date: real-time) or SMOOTHED (uses the whole sample: retrospective, never tradeable). A series can be an offline ticker, a saved experiment's train or validation returns, or numbers you ty",
+     "error_banner": true,
+     "new_text": [
+      "Source: platform. Units: percent.",
+      "Cannot read properties of null (reading 'predictive')"
+     ],
      "rendered_something": true,
      "requests_tampered": 1,
      "page_errors": []
     }
    },
-   "page": {
-    "seconds": 3.7,
-    "settled": true,
-    "charts": [
-     "line"
-    ],
-    "tables": 5,
-    "chartcards": 2,
-    "canvases": 0,
-    "families": {
-     "time series": [
-      "line",
-      "ec:line"
-     ]
-    },
-    "views_opened": 0,
-    "views_asked": 0,
-    "banners": [],
-    "page_errors": []
-   },
-   "probe_seconds": 22.4
+   "probe_seconds": 30.0
   },
   "Alpha Lab": {
    "workspace": "Alpha Lab",
@@ -1224,7 +1374,7 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.2,
+    "seconds": 1.0,
     "requests": [
      {
       "url": "/api/alphaexp/ic",
@@ -1373,6 +1523,12 @@
      "bytes": 505,
      "name": "rank_spearman_and_pearson_ic_with_hac_inference.csv",
      "tables_with_csv": 2
+    },
+    "every_card": {
+     "chart_cards": 2,
+     "checked": 2,
+     "downloads_tried": 6,
+     "failures": []
     }
    },
    "controls": {
@@ -1381,6 +1537,24 @@
     "changed_to": 42,
     "request_follows_control": true,
     "posts": 1
+   },
+   "control_sweep": {
+    "controls": 10,
+    "followed": [
+     "n_assets",
+     "n_days",
+     "strength",
+     "phi",
+     "seed",
+     "horizon",
+     "winsor",
+     "kind",
+     "source",
+     "signal"
+    ],
+    "refused": [],
+    "not_followed": [],
+    "unchanged": []
    },
    "layout": {
     "themes": {
@@ -1427,26 +1601,41 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
      "shows_busy": true,
      "settled_after": true,
+     "busy_sign_gone_after": true,
      "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Alpha Lab expansionInformation coefficients and their uncertainty, orthogonalisation and neutralisation, marginal contribution and redundancy, interactions, factor timing and crowding, turnover, break-even costs and capacity, combination (Bayesian and regime-conditioned), deterioration monitoring, multiple-testing-adjusted discovery, prospective validation, promotion and retirement, and a comparat",
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
      "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Alpha Lab expansionInformation coefficients and their uncertainty, orthogonalisation and neutralisation, marginal contribution and redundancy, interactions, factor timing and crowding, turnover, break-even costs and capacity, combination (Bayesian and regime-conditioned), deterioration monitoring, multiple-testing-adjusted discovery, prospective validation, promotion and retirement, and a comparat",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -1454,16 +1643,20 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": false,
+     "error_elements": 0,
      "run_enabled": true,
      "card_text": "Alpha Lab expansionInformation coefficients and their uncertainty, orthogonalisation and neutralisation, marginal contribution and redundancy, interactions, factor timing and crowding, turnover, break-even costs and capacity, combination (Bayesian and regime-conditioned), deterioration monitoring, multiple-testing-adjusted discovery, prospective validation, promotion and retirement, and a comparat",
+     "error_banner": false,
+     "new_text": [
+      "SIMULATED: a seeded synthetic world with a known truth; not a market"
+     ],
      "rendered_something": true,
      "requests_tampered": 1,
      "page_errors": []
     }
    },
    "page": {
-    "seconds": 10.2,
+    "seconds": 11.0,
     "settled": true,
     "charts": [
      "matrix"
@@ -1491,7 +1684,7 @@
     "analyses": {
      "ic/cross_section": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.3,
       "charts": [
        "line",
        "line"
@@ -1504,7 +1697,7 @@
      },
      "ic/time_series": {
       "settled": true,
-      "seconds": 0.4,
+      "seconds": 0.6,
       "charts": [],
       "tables": 3,
       "families": [],
@@ -1512,7 +1705,7 @@
      },
      "ic/conditional": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -1522,7 +1715,7 @@
      },
      "ic/decay": {
       "settled": true,
-      "seconds": 0.4,
+      "seconds": 0.6,
       "charts": [
        "line"
       ],
@@ -1534,7 +1727,7 @@
      },
      "factors/orthogonalise": {
       "settled": true,
-      "seconds": 0.4,
+      "seconds": 0.6,
       "charts": [
        "matrix",
        "matrix"
@@ -1549,7 +1742,7 @@
      },
      "factors/neutralise": {
       "settled": true,
-      "seconds": 0.3,
+      "seconds": 0.5,
       "charts": [
        "line"
       ],
@@ -1561,7 +1754,7 @@
      },
      "factors/marginal": {
       "settled": true,
-      "seconds": 0.5,
+      "seconds": 0.7,
       "charts": [],
       "tables": 4,
       "families": [],
@@ -1569,7 +1762,7 @@
      },
      "factors/redundancy": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.4,
       "charts": [
        "matrix",
        "hbars"
@@ -1583,7 +1776,7 @@
      },
      "factors/interactions": {
       "settled": true,
-      "seconds": 0.5,
+      "seconds": 0.7,
       "charts": [],
       "tables": 3,
       "families": [
@@ -1605,7 +1798,7 @@
      },
      "factors/crowding": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "line",
        "line"
@@ -1618,7 +1811,7 @@
      },
      "factors/bets": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "matrix",
        "hbars"
@@ -1669,7 +1862,7 @@
      },
      "combine/combination": {
       "settled": true,
-      "seconds": 0.7,
+      "seconds": 1.0,
       "charts": [
        "line"
       ],
@@ -1682,7 +1875,7 @@
      },
      "combine/bayes": {
       "settled": true,
-      "seconds": 1.3,
+      "seconds": 1.9,
       "charts": [
        "hbars",
        "hbars",
@@ -1697,7 +1890,7 @@
      },
      "combine/regime": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "line"
       ],
@@ -1723,7 +1916,7 @@
      },
      "evidence/discovery": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.3,
       "charts": [],
       "tables": 3,
       "families": [
@@ -1733,7 +1926,7 @@
      },
      "evidence/error_rates": {
       "settled": true,
-      "seconds": 3.6,
+      "seconds": 5.2,
       "charts": [],
       "tables": 1,
       "families": [],
@@ -1741,7 +1934,7 @@
      },
      "evidence/prospective": {
       "settled": true,
-      "seconds": 0.4,
+      "seconds": 0.6,
       "charts": [],
       "tables": 2,
       "families": [],
@@ -1749,7 +1942,7 @@
      },
      "evidence/lifecycle": {
       "settled": true,
-      "seconds": 0.6,
+      "seconds": 1.2,
       "charts": [],
       "tables": 3,
       "families": [
@@ -1759,7 +1952,7 @@
      },
      "dashboard/compare": {
       "settled": true,
-      "seconds": 1.5,
+      "seconds": 1.8,
       "charts": [
        "hbars",
        "hbars"
@@ -1836,7 +2029,7 @@
     "n_failed": 0
    },
    "page_errors_all_analyses": [],
-   "probe_seconds": 45.1
+   "probe_seconds": 58.5
   },
   "Machine Learning Lab": {
    "workspace": "Machine Learning Lab",
@@ -1850,7 +2043,7 @@
     "provenance": true,
     "assumptions": true,
     "references": true,
-    "text_length": 8358
+    "text_length": 8841
    },
    "empty_state": {
     "results_region": true,
@@ -1860,7 +2053,7 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.3,
+    "seconds": 0.4,
     "requests": [
      {
       "url": "/api/mllab/ablation",
@@ -1944,7 +2137,7 @@
     "assumptions_after": true,
     "references_after": true,
     "quality_words": true,
-    "text_length": 9731
+    "text_length": 10214
    },
    "keyboard": {
     "run_reached_by_tab": true,
@@ -1976,6 +2169,12 @@
      "bytes": 123,
      "name": "full_model_walk_forward_purged.csv",
      "tables_with_csv": 1
+    },
+    "every_card": {
+     "chart_cards": 1,
+     "checked": 1,
+     "downloads_tried": 3,
+     "failures": []
     }
    },
    "controls": {
@@ -1984,6 +2183,28 @@
     "changed_to": 0.21,
     "request_follows_control": true,
     "posts": 1
+   },
+   "control_sweep": {
+    "controls": 13,
+    "followed": [
+     "strength",
+     "n_assets",
+     "n_days",
+     "n_features",
+     "horizon",
+     "seed",
+     "permutation",
+     "n_boot",
+     "kind",
+     "source"
+    ],
+    "refused": [],
+    "not_followed": [],
+    "unchanged": [
+     "groups",
+     "truth",
+     "model"
+    ]
    },
    "layout": {
     "themes": {
@@ -2032,26 +2253,41 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": false
+     },
      "shows_busy": true,
      "settled_after": true,
-     "requests_tampered": 2,
+     "busy_sign_gone_after": true,
+     "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Machine Learning Lab expansionFeature and model ablation, complexity frontiers, benchmark ladders, transfer and domain adaptation, distribution shift, regime-conditioned and economic evaluation, calibration, disagreement and diversity, stability, sensitivity and adversarial robustness, hyperparameter search with a selection report, nested temporal validation, online and continual learning, decay d",
-     "requests_tampered": 2,
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
+     "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Machine Learning Lab expansionFeature and model ablation, complexity frontiers, benchmark ladders, transfer and domain adaptation, distribution shift, regime-conditioned and economic evaluation, calibration, disagreement and diversity, stability, sensitivity and adversarial robustness, hyperparameter search with a selection report, nested temporal validation, online and continual learning, decay d",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -2059,9 +2295,13 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": false,
+     "error_elements": 0,
      "run_enabled": true,
      "card_text": "Machine Learning Lab expansionFeature and model ablation, complexity frontiers, benchmark ladders, transfer and domain adaptation, distribution shift, regime-conditioned and economic evaluation, calibration, disagreement and diversity, stability, sensitivity and adversarial robustness, hyperparameter search with a selection report, nested temporal validation, online and continual learning, decay d",
+     "error_banner": false,
+     "new_text": [
+      "SIMULATED: a seeded synthetic world with a known truth (assumptions stated); not a market"
+     ],
      "rendered_something": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -2084,7 +2324,7 @@
      },
      "ablation/model_ablation": {
       "settled": true,
-      "seconds": 2.5,
+      "seconds": 0.9,
       "charts": [
        "hbars"
       ],
@@ -2097,7 +2337,7 @@
      },
      "ablation/ladder": {
       "settled": true,
-      "seconds": 9.2,
+      "seconds": 4.1,
       "charts": [
        "line"
       ],
@@ -2111,7 +2351,7 @@
      },
      "ablation/frontier": {
       "settled": true,
-      "seconds": 0.3,
+      "seconds": 0.5,
       "charts": [
        "line",
        "line"
@@ -2136,7 +2376,7 @@
      },
      "transfer/temporal": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "line"
       ],
@@ -2150,7 +2390,7 @@
      },
      "transfer/domain_adaptation": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.4,
       "charts": [],
       "tables": 1,
       "families": [
@@ -2159,10 +2399,12 @@
       "problem": []
      },
      "transfer/shift_detection": {
-      "settled": false,
-      "seconds": 90.0,
-      "charts": [],
-      "tables": 0,
+      "settled": true,
+      "seconds": 9.1,
+      "charts": [
+       "hbars"
+      ],
+      "tables": 3,
       "families": [
        "data quality diagnostics"
       ],
@@ -2170,7 +2412,7 @@
      },
      "evaluation/regime": {
       "settled": true,
-      "seconds": 3.1,
+      "seconds": 0.2,
       "charts": [
        "line"
       ],
@@ -2183,7 +2425,7 @@
      },
      "evaluation/economic": {
       "settled": true,
-      "seconds": 3.1,
+      "seconds": 1.1,
       "charts": [],
       "tables": 2,
       "families": [
@@ -2194,7 +2436,7 @@
      },
      "evaluation/calibration": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.3,
       "charts": [
        "line",
        "histogram"
@@ -2210,7 +2452,7 @@
      },
      "evaluation/ensemble": {
       "settled": true,
-      "seconds": 6.1,
+      "seconds": 5.2,
       "charts": [],
       "tables": 3,
       "families": [
@@ -2221,7 +2463,7 @@
      },
      "stability/features": {
       "settled": true,
-      "seconds": 0.3,
+      "seconds": 0.4,
       "charts": [],
       "tables": 2,
       "families": [
@@ -2246,21 +2488,20 @@
      },
      "stability/sensitivity": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
       "tables": 1,
       "families": [
        "data quality diagnostics",
-       "model comparison table",
-       "trade markers"
+       "model comparison table"
       ],
       "problem": []
      },
      "stability/robustness": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.3,
       "charts": [
        "line"
       ],
@@ -2274,7 +2515,7 @@
      },
      "training/hpo": {
       "settled": true,
-      "seconds": 1.0,
+      "seconds": 1.5,
       "charts": [],
       "tables": 3,
       "families": [
@@ -2284,7 +2525,7 @@
      },
      "training/nested": {
       "settled": true,
-      "seconds": 0.3,
+      "seconds": 0.4,
       "charts": [
        "hbars"
       ],
@@ -2306,7 +2547,7 @@
      },
      "training/champion": {
       "settled": true,
-      "seconds": 2.3,
+      "seconds": 0.6,
       "charts": [
        "line"
       ],
@@ -2320,7 +2561,7 @@
      },
      "training/online": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.3,
       "charts": [
        "line"
       ],
@@ -2334,7 +2575,7 @@
      },
      "training/decay": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.3,
       "charts": [
        "line",
        "line"
@@ -2368,7 +2609,7 @@
      },
      "training/leakage": {
       "settled": true,
-      "seconds": 1.0,
+      "seconds": 1.5,
       "charts": [],
       "tables": 3,
       "families": [
@@ -2463,19 +2704,16 @@
      "confidence band": [
       "evaluation/calibration"
      ],
-     "trade markers": [
-      "stability/sensitivity"
-     ],
      "evidence accumulation": [
       "training/champion"
      ]
     },
     "n_analyses": 25,
-    "n_with_a_chart": 14,
-    "n_failed": 1
+    "n_with_a_chart": 15,
+    "n_failed": 0
    },
    "page_errors_all_analyses": [],
-   "probe_seconds": 143.7
+   "probe_seconds": 58.7
   },
   "Options and Volatility Lab": {
    "workspace": "Options and Volatility Lab",
@@ -2499,7 +2737,7 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.4,
+    "seconds": 1.4,
     "requests": [
      {
       "url": "/api/optionslab/surface",
@@ -2647,6 +2885,12 @@
      "bytes": 647,
      "name": "fits.csv",
      "tables_with_csv": 1
+    },
+    "every_card": {
+     "chart_cards": 2,
+     "checked": 2,
+     "downloads_tried": 6,
+     "failures": []
     }
    },
    "controls": {
@@ -2655,6 +2899,27 @@
     "changed_to": 0.014,
     "request_follows_control": true,
     "posts": 1
+   },
+   "control_sweep": {
+    "controls": 12,
+    "followed": [
+     "a",
+     "b",
+     "rho",
+     "m",
+     "s",
+     "T",
+     "n_points",
+     "noise",
+     "n_starts",
+     "seed",
+     "kind"
+    ],
+    "refused": [],
+    "not_followed": [],
+    "unchanged": [
+     "source"
+    ]
    },
    "layout": {
     "themes": {
@@ -2708,26 +2973,41 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": false
+     },
      "shows_busy": true,
      "settled_after": true,
-     "requests_tampered": 2,
+     "busy_sign_gone_after": true,
+     "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Options and volatility labArbitrage-constrained SVI, eSSVI and static-arbitrage diagnostics, local volatility, rough Bergomi and rough Heston, forward variance and vol-of-vol, variance and volatility swaps, the variance risk premium, skew, term-structure and dispersion strategies, cross-asset volatility, delta-gamma-vega, cost-aware, reinforcement-learning and deep hedging, calibration stability, ",
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
      "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Options and volatility labArbitrage-constrained SVI, eSSVI and static-arbitrage diagnostics, local volatility, rough Bergomi and rough Heston, forward variance and vol-of-vol, variance and volatility swaps, the variance risk premium, skew, term-structure and dispersion strategies, cross-asset volatility, delta-gamma-vega, cost-aware, reinforcement-learning and deep hedging, calibration stability, ",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -2735,24 +3015,32 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": false,
+     "error_elements": 0,
      "run_enabled": true,
      "card_text": "Options and volatility labArbitrage-constrained SVI, eSSVI and static-arbitrage diagnostics, local volatility, rough Bergomi and rough Heston, forward variance and vol-of-vol, variance and volatility swaps, the variance risk premium, skew, term-structure and dispersion strategies, cross-asset volatility, delta-gamma-vega, cost-aware, reinforcement-learning and deep hedging, calibration stability, ",
+     "error_banner": false,
+     "new_text": [
+      "Result",
+      "Save CSV",
+      "Quantity\tValue",
+      "T\t1.0000",
+      "reading\tA negative g means a negative risk-neutral density: butterfly arbitrage. The constrained fit trades a little fit",
+      "sources / result\tsimulated"
+     ],
      "rendered_something": true,
      "requests_tampered": 1,
      "page_errors": []
     }
    },
    "page": {
-    "seconds": 28.5,
+    "seconds": 28.7,
     "settled": true,
     "charts": [
-     "hbars",
      "line",
      "matrix"
     ],
     "tables": 1,
-    "chartcards": 13,
+    "chartcards": 7,
     "canvases": 0,
     "families": {
      "time series": [
@@ -2764,34 +3052,16 @@
       "line titled volatility smile smile of the first expi",
       "ec:line titled term structure term structure of at-the-",
       "ec:line titled volatility smile smile of the first expi",
-      "svg titled term structure",
-      "svg titled volatility smile",
       "line titled volatility smile smile: 2020-01-03 impli",
       "line titled skew by expiry skew by expiry 25\u03b4 risk r",
       "ec:line titled volatility smile smile: 2020-01-03 impli",
       "ec:line titled skew by expiry skew by expiry 25\u03b4 risk r",
-      "svg titled skew by expiry",
       "matrix titled implied volatility surface implied volat",
       "line titled term structure term structure at-the-mon",
-      "ec:custom titled implied volatility surface implied volat",
-      "ec:line titled term structure term structure at-the-mon",
-      "svg titled implied volatility surface",
-      "line titled fitted volatility smile the smile the de",
-      "ec:line titled fitted volatility smile the smile the de",
-      "svg titled fitted volatility smile"
+      "ec:line titled term structure term structure at-the-mon"
      ],
      "heatmap": [
       "matrix"
-     ],
-     "distribution": [
-      "svg titled implied price distribution"
-     ],
-     "confidence band": [
-      "line with bands",
-      "ec:line (name/area)"
-     ],
-     "trade markers": [
-      "ec:line with events/markers"
      ]
     },
     "views_opened": 8,
@@ -2801,7 +3071,7 @@
     ],
     "page_errors": []
    },
-   "probe_seconds": 46.5
+   "probe_seconds": 65.3
   },
   "Portfolio Construction Lab": {
    "workspace": "Portfolio Construction Lab",
@@ -2825,7 +3095,7 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.1,
+    "seconds": 0.2,
     "requests": [
      {
       "url": "/api/pfengine/construct",
@@ -2977,6 +3247,12 @@
      "bytes": 480,
      "name": "weights_detail.csv",
      "tables_with_csv": 5
+    },
+    "every_card": {
+     "chart_cards": 1,
+     "checked": 1,
+     "downloads_tried": 3,
+     "failures": []
     }
    },
    "controls": {
@@ -2985,6 +3261,36 @@
     "changed_to": 525,
     "request_follows_control": true,
     "posts": 1
+   },
+   "control_sweep": {
+    "controls": 21,
+    "followed": [
+     "n_obs",
+     "n_assets",
+     "n_factors",
+     "mean_daily",
+     "mean_dispersion",
+     "seed",
+     "horizon",
+     "risk_aversion",
+     "min_weight",
+     "max_weight",
+     "gross_max",
+     "net_target",
+     "use_turnover",
+     "cost_bps",
+     "kind",
+     "source",
+     "cov_method",
+     "mu_method",
+     "net_mode",
+     "start_book"
+    ],
+    "refused": [],
+    "not_followed": [],
+    "unchanged": [
+     "tails"
+    ]
    },
    "layout": {
     "themes": {
@@ -3011,8 +3317,7 @@
    },
    "families": {
     "exposure": [
-     "hbars titled  weights ",
-     "ec:custom titled bar chart weights "
+     "hbars titled  weights "
     ],
     "experiment controls": [
      "21 controls on the card"
@@ -3034,26 +3339,41 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
      "shows_busy": true,
      "settled_after": true,
+     "busy_sign_gone_after": true,
      "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Portfolio construction and decision engineAllocation methods under one constraint model: every optimiser solves the same constrained problem and reports an optimality certificate, shadow prices and the constraint check of the book it returns; heuristic allocators are checked against the same limits. Multi-period plans, regime and distributional inputs, marginal contributions, sensitivities, capaci",
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
      "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Portfolio construction and decision engineAllocation methods under one constraint model: every optimiser solves the same constrained problem and reports an optimality certificate, shadow prices and the constraint check of the book it returns; heuristic allocators are checked against the same limits. Multi-period plans, regime and distributional inputs, marginal contributions, sensitivities, capaci",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -3061,9 +3381,13 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": false,
+     "error_elements": 0,
      "run_enabled": true,
      "card_text": "Portfolio construction and decision engineAllocation methods under one constraint model: every optimiser solves the same constrained problem and reports an optimality certificate, shadow prices and the constraint check of the book it returns; heuristic allocators are checked against the same limits. Multi-period plans, regime and distributional inputs, marginal contributions, sensitivities, capaci",
+     "error_banner": false,
+     "new_text": [
+      "SIMULATED: a seeded synthetic world with a known truth; not a market"
+     ],
      "rendered_something": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -3073,7 +3397,7 @@
     "analyses": {
      "construct/mean_variance": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3099,7 +3423,7 @@
      },
      "construct/max_sharpe": {
       "settled": true,
-      "seconds": 0.3,
+      "seconds": 0.4,
       "charts": [
        "line",
        "hbars"
@@ -3114,7 +3438,7 @@
      },
      "construct/black_litterman": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3127,7 +3451,7 @@
      },
      "construct/bayesian": {
       "settled": true,
-      "seconds": 0.6,
+      "seconds": 0.9,
       "charts": [
        "hbars"
       ],
@@ -3225,7 +3549,7 @@
      },
      "construct/cdar": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3237,7 +3561,7 @@
      },
      "construct/maxdd": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3249,7 +3573,7 @@
      },
      "construct/dro_cvar": {
       "settled": true,
-      "seconds": 1.1,
+      "seconds": 2.1,
       "charts": [
        "hbars"
       ],
@@ -3274,7 +3598,7 @@
      },
      "construct/regime": {
       "settled": true,
-      "seconds": 4.1,
+      "seconds": 5.2,
       "charts": [
        "hbars"
       ],
@@ -3313,7 +3637,7 @@
      },
      "constraints/capacity": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "line",
        "line"
@@ -3327,7 +3651,7 @@
      },
      "dynamic/multiperiod": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "line"
       ],
@@ -3340,7 +3664,7 @@
      },
      "dynamic/risk_budget": {
       "settled": true,
-      "seconds": 4.1,
+      "seconds": 5.2,
       "charts": [
        "hbars",
        "hbars"
@@ -3375,7 +3699,7 @@
      },
      "analytics/sensitivity": {
       "settled": true,
-      "seconds": 0.4,
+      "seconds": 0.6,
       "charts": [],
       "tables": 5,
       "families": [
@@ -3385,7 +3709,7 @@
      },
      "analytics/stress": {
       "settled": true,
-      "seconds": 0.0,
+      "seconds": 0.1,
       "charts": [],
       "tables": 1,
       "families": [],
@@ -3393,7 +3717,7 @@
      },
      "alpha/combine": {
       "settled": true,
-      "seconds": 0.6,
+      "seconds": 0.8,
       "charts": [],
       "tables": 3,
       "families": [],
@@ -3401,7 +3725,7 @@
      },
      "validate/walk_forward": {
       "settled": true,
-      "seconds": 2.1,
+      "seconds": 3.1,
       "charts": [
        "line"
       ],
@@ -3523,7 +3847,7 @@
     "n_failed": 0
    },
    "page_errors_all_analyses": [],
-   "probe_seconds": 40.7
+   "probe_seconds": 52.8
   },
   "Market Microstructure Lab": {
    "workspace": "Market Microstructure Lab",
@@ -3547,13 +3871,8 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.2,
+    "seconds": 0.9,
     "requests": [
-     {
-      "url": "/api/requirements",
-      "method": "POST",
-      "status": 200
-     },
      {
       "url": "/api/microstructure/fit",
       "method": "POST",
@@ -3743,9 +4062,9 @@
     "sources": [],
     "provenance_after": true,
     "assumptions_after": true,
-    "references_after": false,
+    "references_after": true,
     "quality_words": true,
-    "text_length": 3902
+    "text_length": 6025
    },
    "keyboard": {
     "run_reached_by_tab": true,
@@ -3772,7 +4091,13 @@
      "name": "conditional_intensity.png"
     },
     "table_view": true,
-    "table_csv": null
+    "table_csv": null,
+    "every_card": {
+     "chart_cards": 3,
+     "checked": 3,
+     "downloads_tried": 9,
+     "failures": []
+    }
    },
    "controls": {
     "tested": true,
@@ -3781,17 +4106,51 @@
     "request_follows_control": true,
     "posts": 1
    },
+   "control_sweep": {
+    "controls": 23,
+    "followed": [
+     "T",
+     "seed",
+     "beta",
+     "gamma",
+     "statePeriod",
+     "marked",
+     "useState",
+     "l1",
+     "l2",
+     "maxb"
+    ],
+    "refused": [
+     "source",
+     "fkernel",
+     "tie"
+    ],
+    "not_followed": [
+     "mu",
+     "self",
+     "cross",
+     "stateScale",
+     "factor",
+     "view"
+    ],
+    "unchanged": [
+     "model",
+     "D",
+     "kernel",
+     "method"
+    ]
+   },
    "layout": {
     "themes": {
      "light": {
-      "sampled": 80,
+      "sampled": 41,
       "min_ratio": 4.995062729553653,
       "below_aa": 0,
       "examples": [],
       "blank_charts": 0
      },
      "dark": {
-      "sampled": 80,
+      "sampled": 41,
       "min_ratio": 5.408963376272711,
       "below_aa": 0,
       "examples": [],
@@ -3832,26 +4191,41 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": false
+     },
      "shows_busy": true,
      "settled_after": true,
-     "requests_tampered": 2,
+     "busy_sign_gone_after": true,
+     "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Market microstructure: Hawkes processesSelf- and cross-excitation of order-flow events, estimated by exact maximum likelihood, with the branching ratio, goodness of fit by time-rescaling, forecasts and applications to market making and execution. The events are simulated (synthetic) unless you supply your own: the platform has no timestamped trade, quote or order-book data, and daily bars cannot c",
-     "requests_tampered": 2,
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
+     "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Market microstructure: Hawkes processesSelf- and cross-excitation of order-flow events, estimated by exact maximum likelihood, with the branching ratio, goodness of fit by time-rescaling, forecasts and applications to market making and execution. The events are simulated (synthetic) unless you supply your own: the platform has no timestamped trade, quote or order-book data, and daily bars cannot c",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 2,
      "page_errors": []
@@ -3859,41 +4233,20 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Market microstructure: Hawkes processesSelf- and cross-excitation of order-flow events, estimated by exact maximum likelihood, with the branching ratio, goodness of fit by time-rescaling, forecasts and applications to market making and execution. The events are simulated (synthetic) unless you supply your own: the platform has no timestamped trade, quote or order-book data, and daily bars cannot c",
+     "error_banner": true,
+     "new_text": [
+      "SIMULATED events (synthetic): this shows how the method behaves under stated assumptions, not how any market behaves.",
+      "Cannot read properties of null (reading 'branching_ratio')"
+     ],
      "rendered_something": true,
-     "requests_tampered": 2,
+     "requests_tampered": 1,
      "page_errors": []
     }
    },
-   "page": {
-    "seconds": 2.2,
-    "settled": true,
-    "charts": [
-     "hbars",
-     "line"
-    ],
-    "tables": 1,
-    "chartcards": 4,
-    "canvases": 0,
-    "families": {
-     "time series": [
-      "line",
-      "ec:line"
-     ],
-     "trade markers": [
-      "line titled share of the order by slice how each alg",
-      "ec:line titled share of the order by slice how each alg",
-      "svg titled share of the order by slice"
-     ]
-    },
-    "views_opened": 0,
-    "views_asked": 0,
-    "banners": [],
-    "page_errors": []
-   },
-   "probe_seconds": 19.3
+   "probe_seconds": 24.2
   },
   "Systemic Risk Lab": {
    "workspace": "Systemic Risk Lab",
@@ -3919,11 +4272,6 @@
     "request_sent": true,
     "seconds": 0.1,
     "requests": [
-     {
-      "url": "/api/requirements",
-      "method": "POST",
-      "status": 200
-     },
      {
       "url": "/api/systemic/measure",
       "method": "POST",
@@ -3990,17 +4338,37 @@
     "request_follows_control": true,
     "posts": 1
    },
+   "control_sweep": {
+    "controls": 11,
+    "followed": [
+     "rho",
+     "sd_x",
+     "sd_y",
+     "n_obs",
+     "seed",
+     "q",
+     "n_boot",
+     "kind",
+     "source"
+    ],
+    "refused": [],
+    "not_followed": [],
+    "unchanged": [
+     "family",
+     "method"
+    ]
+   },
    "layout": {
     "themes": {
      "light": {
-      "sampled": 74,
+      "sampled": 68,
       "min_ratio": 4.865728127434661,
       "below_aa": 0,
       "examples": [],
       "blank_charts": 0
      },
      "dark": {
-      "sampled": 74,
+      "sampled": 68,
       "min_ratio": 4.786352128782985,
       "below_aa": 0,
       "examples": [],
@@ -4031,26 +4399,41 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
      "shows_busy": true,
      "settled_after": true,
+     "busy_sign_gone_after": true,
      "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Liquidity contagion and systemic riskSystemic-risk measures (CoVaR, MES, SRISK), liquidity-adjusted risk and the liquidation horizon, reverse stress tests, fire sales, margin spirals, interbank clearing, an agent-based liquidation simulation, collateral and cash-flow stress, and an integration scenario that labels every parameter calibrated or hypothetical. A simulated cascade illustrates a mechan",
-     "requests_tampered": 2,
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
+     "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Liquidity contagion and systemic riskSystemic-risk measures (CoVaR, MES, SRISK), liquidity-adjusted risk and the liquidation horizon, reverse stress tests, fire sales, margin spirals, interbank clearing, an agent-based liquidation simulation, collateral and cash-flow stress, and an integration scenario that labels every parameter calibrated or hypothetical. A simulated cascade illustrates a mechan",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
      "requests_tampered": 1,
      "page_errors": []
@@ -4058,16 +4441,20 @@
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Liquidity contagion and systemic riskSystemic-risk measures (CoVaR, MES, SRISK), liquidity-adjusted risk and the liquidation horizon, reverse stress tests, fire sales, margin spirals, interbank clearing, an agent-based liquidation simulation, collateral and cash-flow stress, and an integration scenario that labels every parameter calibrated or hypothetical. A simulated cascade illustrates a mechan",
+     "error_banner": true,
+     "new_text": [
+      "The result could not be drawn: Cannot convert undefined or null to object"
+     ],
      "rendered_something": true,
-     "requests_tampered": 2,
+     "requests_tampered": 1,
      "page_errors": []
     }
    },
    "page": {
-    "seconds": 15.7,
+    "seconds": 21.3,
     "settled": true,
     "charts": [
      "line"
@@ -4079,9 +4466,6 @@
      "time series": [
       "line",
       "ec:line"
-     ],
-     "distribution": [
-      "svg titled distribution of the portfolio's return o"
      ]
     },
     "views_opened": 0,
@@ -4089,7 +4473,7 @@
     "banners": [],
     "page_errors": []
    },
-   "probe_seconds": 31.3
+   "probe_seconds": 39.8
   },
   "Mathematical Research Lab": {
    "workspace": "Mathematical Research Lab",
@@ -4113,16 +4497,16 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.4,
+    "seconds": 1.6,
     "requests": [
      {
-      "url": "/api/requirements",
+      "url": "/api/mathlib/infotheory",
       "method": "POST",
       "status": 200
      },
      {
-      "url": "/api/mathlib/infotheory",
-      "method": "POST",
+      "url": "/api/observatory/papers?limit=25",
+      "method": "GET",
       "status": 200
      }
     ]
@@ -4243,6 +4627,12 @@
      "bytes": 253,
      "name": "result.csv",
      "tables_with_csv": 2
+    },
+    "every_card": {
+     "chart_cards": 1,
+     "checked": 1,
+     "downloads_tried": 3,
+     "failures": []
     }
    },
    "controls": {
@@ -4252,17 +4642,38 @@
     "request_follows_control": true,
     "posts": 1
    },
+   "control_sweep": {
+    "controls": 11,
+    "followed": [
+     "rho",
+     "n",
+     "k",
+     "bins",
+     "n_perm",
+     "seed",
+     "method"
+    ],
+    "refused": [],
+    "not_followed": [
+     "area"
+    ],
+    "unchanged": [
+     "x",
+     "y",
+     "system"
+    ]
+   },
    "layout": {
     "themes": {
      "light": {
-      "sampled": 71,
+      "sampled": 72,
       "min_ratio": 4.865728127434661,
       "below_aa": 0,
       "examples": [],
       "blank_charts": 0
      },
      "dark": {
-      "sampled": 71,
+      "sampled": 72,
       "min_ratio": 4.786352128782985,
       "below_aa": 0,
       "examples": [],
@@ -4297,57 +4708,66 @@
       "spinner": false,
       "text": true
      },
+     "busy_before_the_click": {
+      "disabled": false,
+      "aria_busy": false,
+      "spinner": false,
+      "text": true
+     },
      "shows_busy": true,
      "settled_after": true,
-     "requests_tampered": 2,
+     "busy_sign_gone_after": true,
+     "requests_tampered": 1,
      "page_errors": []
     },
     "error": {
      "kind": "error",
      "marker_visible": true,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Mathematical research librarySmall, tested implementations of methods from information theory, optimal transport, path signatures, dynamical systems, topology and stochastic calculus (MASTER_SPEC section 17). Each method runs on data it generates (labelled synthetic: the answer is known, so the result can be checked) or on numbers you type. These are mathematical demonstrations: a method working o",
-     "requests_tampered": 2,
+     "error_banner": true,
+     "new_text": [
+      "probe: injected failure xyz"
+     ],
+     "requests_tampered": 1,
      "page_errors": []
     },
     "unavailable": {
      "kind": "unavailable",
      "marker_visible": false,
-     "error_banner": true,
+     "error_elements": 1,
      "run_enabled": true,
      "card_text": "Mathematical research librarySmall, tested implementations of methods from information theory, optimal transport, path signatures, dynamical systems, topology and stochastic calculus (MASTER_SPEC section 17). Each method runs on data it generates (labelled synthetic: the answer is known, so the result can be checked) or on numbers you type. These are mathematical demonstrations: a method working o",
+     "error_banner": true,
+     "new_text": [
+      "Failed to fetch"
+     ],
      "failure_reported": true,
-     "requests_tampered": 2,
+     "requests_tampered": 1,
      "page_errors": []
     },
     "partial": {
      "kind": "partial",
      "marker_visible": false,
-     "error_banner": false,
+     "error_elements": 0,
      "run_enabled": true,
      "card_text": "Mathematical research librarySmall, tested implementations of methods from information theory, optimal transport, path signatures, dynamical systems, topology and stochastic calculus (MASTER_SPEC section 17). Each method runs on data it generates (labelled synthetic: the answer is known, so the result can be checked) or on numbers you type. These are mathematical demonstrations: a method working o",
+     "error_banner": false,
+     "new_text": [
+      "Your data: computed on the numbers you typed; the result describes those numbers only.",
+      "Result",
+      "Quantity\tValue",
+      "Check against the known answer",
+      "Check\tExpected\tComputed\tTolerance\tResult",
+      "KSG against the exact value\t0.3367\t0.3445\t0.06000\t\u2713 within tolerance"
+     ],
      "rendered_something": true,
      "requests_tampered": 2,
      "page_errors": []
     }
    },
-   "page": {
-    "seconds": 3.6,
-    "settled": true,
-    "charts": [],
-    "tables": 0,
-    "chartcards": 0,
-    "canvases": 0,
-    "families": {},
-    "views_opened": 0,
-    "views_asked": 0,
-    "banners": [
-     "the warm-up training segment would have 514 days but split.min_train_days is 756: the data has 1027 dates, so reduce the validation/test/forward fractions or min_train_days"
-    ],
-    "page_errors": []
-   },
-   "probe_seconds": 21.1
+   "probe_seconds": 83.7
   }
  },
  "not_assessed": {

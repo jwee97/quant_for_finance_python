@@ -1,9 +1,9 @@
 {
- "files": 908,
+ "files": 913,
  "annotation": {
-  "fully_annotated_public_functions": 4876,
-  "public_functions": 8472,
-  "fraction": 0.5755,
+  "fully_annotated_public_functions": 4943,
+  "public_functions": 8557,
+  "fraction": 0.5777,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -116,9 +116,9 @@
     "fraction": 0.556
    },
    "fundamentals": {
-    "annotated": 671,
-    "public": 936,
-    "fraction": 0.717
+    "annotated": 683,
+    "public": 950,
+    "fraction": 0.719
    },
    "instruments": {
     "annotated": 79,
@@ -146,14 +146,14 @@
     "fraction": 0.529
    },
    "ml": {
-    "annotated": 832,
-    "public": 1327,
-    "fraction": 0.627
+    "annotated": 821,
+    "public": 1315,
+    "fraction": 0.624
    },
    "mllab": {
-    "annotated": 50,
-    "public": 81,
-    "fraction": 0.617
+    "annotated": 54,
+    "public": 92,
+    "fraction": 0.587
    },
    "models": {
     "annotated": 132,
@@ -191,9 +191,9 @@
     "fraction": 1.0
    },
    "research": {
-    "annotated": 87,
-    "public": 114,
-    "fraction": 0.763
+    "annotated": 120,
+    "public": 151,
+    "fraction": 0.795
    },
    "research_db": {
     "annotated": 6,
@@ -261,9 +261,9 @@
     "fraction": 0.778
    },
    "utils": {
-    "annotated": 48,
-    "public": 63,
-    "fraction": 0.762
+    "annotated": 59,
+    "public": 77,
+    "fraction": 0.766
    },
    "validation": {
     "annotated": 69,
@@ -271,9 +271,9 @@
     "fraction": 0.633
    },
    "webapp": {
-    "annotated": 620,
-    "public": 880,
-    "fraction": 0.705
+    "annotated": 638,
+    "public": 901,
+    "fraction": 0.708
    }
   }
  },
@@ -324,17 +324,18 @@
   }
  },
  "reduced_precision_mentions": {
-  "ml": 37,
+  "ml": 36,
   "rl": 26,
   "models": 23,
   "distributional": 6,
   "network": 5,
   "strategies": 3,
   "alphalab": 1,
-  "derivatives": 1
+  "derivatives": 1,
+  "utils": 1
  },
  "cached_functions": {
-  "count": 8,
+  "count": 16,
   "examples": [
    "src/assets/free_data/finzdata_catalog.py:57 bundled",
    "src/assets/free_data/yahoo_futures.py:105 bundled",
@@ -343,7 +344,15 @@
    "src/ml/param_schema.py:331 schema",
    "src/ml/simplicity.py:100 _needs",
    "src/portfolio/engine/factors.py:27 french_factors",
-   "src/swaps/contracts.py:37 _leg_tables"
+   "src/research/observatory.py:140 _parse_registry_text",
+   "src/research/observatory.py:334 _source_index",
+   "src/research/observatory.py:343 _read",
+   "src/research/observatory.py:382 _definitions",
+   "src/research/observatory.py:443 _tracker_rows_cached",
+   "src/research/observatory.py:610 _records_cached",
+   "src/research/verification_coverage.py:263 _scan",
+   "src/swaps/contracts.py:37 _leg_tables",
+   "src/webapp/observatory_api.py:243 _labels_cached"
   ]
  }
 }

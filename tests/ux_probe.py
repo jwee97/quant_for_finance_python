@@ -233,25 +233,25 @@ def families(facts: dict, controls: int, exportable: bool) -> dict[str, list[str
             add("waterfall", fn)
         if fn == "svg" and c.get("circles", 0) >= 3 and c.get("lines", 0) >= 3 and re.search(r"(network|graph|edge|node)", w):
             add("network graph", "svg nodes and edges")
-        if re.search(r"\b(e-?process|e-?values?|wealth|capital process|likelihood ratio|evidence against)\b", w):
+        # the words of a title count ONLY together with a chart of a shape that can show the thing (a heuristic, but no longer a title alone)
+        line_like, bar_like, grid_like = base in ("line", "ec"), base in ("hbars", "columns", "stack", "mirror", "bar"), base in ("matrix", "heatmap")
+        if re.search(r"\b(e-?process|e-?values?|wealth|capital process|likelihood ratio|evidence against)\b", w) and line_like:
             add("evidence accumulation", fn + " titled " + w[:40])
-        if re.search(r"\b(exposures?|weights?|allocations?|leverage|gross|net position|holdings)\b", w):
+        if re.search(r"\b(exposures?|weights?|allocations?|leverage|gross|net position|holdings)\b", w) and (line_like or bar_like):
             add("exposure", fn + " titled " + w[:40])
-        if re.search(r"\b(attribution|contributions?|factor (?:returns?|exposures?|contributions?))\b", w):
+        if re.search(r"\b(attribution|contributions?|factor (?:returns?|exposures?|contributions?))\b", w) and bar_like:
             add("factor attribution", fn + " titled " + w[:40])
-        if re.search(r"(waterfall|bridge)", w):
+        if re.search(r"\b(waterfall|bridge)\b", w) and base == "hbars":
             add("waterfall", fn + " titled " + w[:40])
-        if re.search(r"(football|valuation range|fair value)", w):
+        if re.search(r"\b(football|valuation range|fair value)\b", w) and base == "ranges":
             add("football field", fn + " titled " + w[:40])
-        if re.search(r"\b(trades?|fills?|entries|orders?)\b(?! ?able)", w):
-            add("trade markers", fn + " titled " + w[:40])
-        if re.search(r"\b(scenarios?|stress)\b", w):
+        if re.search(r"\b(scenarios?|stress)\b", w) and (line_like or bar_like) and (c.get("n", 0) >= 2 or len(c.get("series", []) or []) >= 2 or bar_like):
             add("scenario comparison", fn + " titled " + w[:40])
-        if re.search(r"\bsensitiv", w):
+        if re.search(r"\bsensitiv", w) and (grid_like or line_like or bar_like):
             add("parameter sensitivity", fn + " titled " + w[:40])
-        if re.search(r"\b(surface|smile|skew|term structure)\b", w):
+        if re.search(r"\b(surface|smile|skew|term structure)\b", w) and (grid_like or line_like):
             add("volatility surface", fn + " titled " + w[:40])
-        if re.search(r"\b(histogram|density|distribution|quantiles?)\b", w) and base != "line":
+        if re.search(r"\b(histogram|density|distribution|quantiles?)\b", w) and bar_like:
             add("distribution", fn + " titled " + w[:40])
     if facts["canvases"] or facts["plotly"]:
         add("volatility surface" if facts["plotly"] else "heatmap", "canvas/plotly element")
@@ -290,8 +290,71 @@ def control_probe(pg, ws: Workspace) -> dict:
     pg.click(f"{ws.card} {ws.run}")
     wait_settled(pg, ws)
     posts = pg.evaluate("(n) => window.__fetches.slice(n).filter((f) => f.method === 'POST' && f.body).map((f) => f.body)", n0)
-    sent = any(str(info["value"]) in b or json.dumps(info["value"]) in b for b in posts)
+    sent = any(_body_has(b, info["key"], info["value"]) for b in posts)
     return {"tested": True, "field": info["key"], "changed_to": info["value"], "request_follows_control": bool(sent), "posts": len(posts)}
+
+
+def _body_has(raw: str, key: str, value) -> bool:
+    """The request body (JSON text) holds ``key`` (anywhere in the object tree) with a value equal to ``value`` (numbers compared as numbers, other values as text): a diff on the field, not a substring match."""
+    try:
+        tree = json.loads(raw)
+    except ValueError:
+        return False
+
+    def same(a, b):
+        if isinstance(a, bool) or isinstance(b, bool):
+            return a is b or (isinstance(a, bool) and isinstance(b, bool) and a == b)
+        try:
+            return float(a) == float(b)
+        except (TypeError, ValueError):
+            return str(a) == str(b)
+
+    def norm(k):
+        return str(k).replace("_", "").lower()
+
+    def named(k):   # a control's data-key and the request's field name may differ in case/underscores or by a suffix (burn / burn_in); the VALUE must still be the one set
+        a, b = norm(k), norm(key)
+        return a == b or (len(b) >= 3 and (a.startswith(b) or b.startswith(a)))
+
+    def walk(x):
+        if isinstance(x, dict):
+            return any((named(k) and same(v, value)) or walk(v) for k, v in x.items())
+        if isinstance(x, list):
+            return any(walk(v) for v in x)
+        return False
+
+    return walk(tree)
+
+
+def control_sweep(pg, ws: Workspace, limit: int = 40) -> dict:
+    """Change EVERY keyed control of the card's current view (up to ``limit``), one at a time, to a value it did not hold, run the card, and check that the request sent carries that value under that key. A control
+    whose change produces no request (the card refused it on the page) is counted as refused, not as a failure; one whose request lacks the new value is a failure."""
+    pairs = pg.evaluate("""(card) => [...document.querySelector(card).querySelectorAll("[data-key]")].filter((e) => e.offsetParent !== null && !e.disabled).map((e) => [e.dataset.key, e.tagName === "SELECT"])""", ws.card)
+    keys = list(dict.fromkeys([k for k, sel in sorted(pairs, key=lambda x: x[1])]))[:limit]               # selects last: choosing another source or mode hides the fields of the view being swept
+    out = {"controls": len(keys), "followed": [], "refused": [], "not_followed": [], "unchanged": []}
+    for key in keys:
+        info = pg.evaluate("""([card, key]) => { const el = [...document.querySelector(card).querySelectorAll("[data-key]")].find((e) => e.dataset.key === key && e.offsetParent !== null && !e.disabled); if (!el) return null;
+          const fire = (t) => el.dispatchEvent(new Event(t, { bubbles: true }));
+          if (el.tagName === "SELECT") { const o = [...el.options].map((x) => x.value); const i = (o.indexOf(el.value) + 1) % o.length; if (o.length < 2) return { skip: "one option" }; el.value = o[i]; fire("change"); return { value: o[i] }; }
+          if (el.type === "checkbox") { el.checked = !el.checked; fire("change"); return { value: el.checked }; }
+          if (el.type === "number") { const lo = el.min === "" ? null : Number(el.min), hi = el.max === "" ? null : Number(el.max), cur = Number(el.value); let v = Number.isFinite(cur) && cur !== 0 ? cur * 0.7 : 3; if (el.step === "1" || /^\\d+$/.test(el.value)) v = Math.round(v); if (lo !== null && v < lo) v = lo + (hi !== null ? (hi - lo) / 3 : 1); if (hi !== null && v > hi) v = hi; if (v === cur) v = cur + (el.step === "1" ? 1 : 0.5); if (hi !== null && v > hi) v = cur - 1;
+            Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, String(v)); fire("input"); fire("change"); return { value: v }; }
+          if (el.tagName === "TEXTAREA" || el.type === "text" || el.type === "date" || el.type === "search") return { skip: "free text" };
+          return { skip: "kind " + el.type }; }""", [ws.card, key])
+        if info is None or "skip" in info:
+            out["unchanged"].append(key)
+            continue
+        n0 = pg.evaluate("window.__fetches.length")
+        pg.click(f"{ws.card} {ws.run}")
+        wait_settled(pg, ws, 60)
+        posts = pg.evaluate("(n) => window.__fetches.slice(n).filter((f) => f.method === 'POST' && f.body).map((f) => f.body)", n0)
+        if not posts:
+            out["refused"].append(key)
+        elif any(_body_has(b, key, info["value"]) for b in posts):
+            out["followed"].append(key)
+        else:
+            out["not_followed"].append(key)
+    return out
 
 
 def keyboard_probe(pg, ws: Workspace) -> dict:
@@ -427,6 +490,10 @@ def theme_and_phone_probe(pg, ws: Workspace) -> dict:
     return out
 
 
+SIGNS_JS = r'''([card, run]) => { const c = document.querySelector(card); const b = c.querySelector(run);
+              return { disabled: !!b.disabled, aria_busy: !!c.querySelector("[aria-busy=true]"), spinner: !!c.querySelector(".spinner, progress, [role=progressbar]"), text: /(running|computing|loading|working|calculating)/i.test(c.textContent || "") }; }'''
+
+
 # ----------------------------------------------------------------------------------------------------------------------------------- injected states
 def _drop_half(obj, depth=0):
     if isinstance(obj, dict) and depth < 2:
@@ -480,22 +547,30 @@ def injected_state(browser, url: str, ws: Workspace, kind: str) -> dict:
 
         pg.route("**/api/**", handler)
         out: dict = {"kind": kind}
+        baseline = pg.evaluate("(" + SIGNS_JS + ")", [ws.card, ws.run])
+        base_errors = pg.evaluate("(card) => document.querySelector(card).querySelectorAll('.banner.err, [data-role$=error]').length", ws.card)
+        base_lines = pg.evaluate("() => (document.body.innerText || '').split('\\n').map((x) => x.trim()).filter(Boolean)")
         pg.click(f"{ws.card} {ws.run}")
         if kind == "slow":
             pg.wait_for_timeout(900)
-            busy = pg.evaluate("""([card, run, results]) => { const c = document.querySelector(card); const b = c.querySelector(run); const r = c.querySelector(results); const t = (c.textContent || "");
-              return { disabled: !!b.disabled, aria_busy: !!c.querySelector("[aria-busy=true]"), spinner: !!c.querySelector(".spinner, progress, [role=progressbar]"), text: /(running|computing|loading|working|calculating)/i.test(t) }; }""", [ws.card, ws.run, ws.results])
+            busy = pg.evaluate("(" + SIGNS_JS + ")", [ws.card, ws.run])
             out["busy_sign"] = busy
-            out["shows_busy"] = any(busy.values())
+            out["busy_before_the_click"] = baseline
+            out["shows_busy"] = any(v and not baseline[k] for k, v in busy.items())                       # a sign that was NOT already there before the click (diff, not a regex on static text)
             out["settled_after"] = wait_settled(pg, ws, 60)
+            after = pg.evaluate("(" + SIGNS_JS + ")", [ws.card, ws.run])
+            out["busy_sign_gone_after"] = not any(v and not baseline[k] for k, v in after.items())
         else:
             pg.wait_for_timeout(2500)
             wait_settled(pg, ws, 30)
             shown = pg.evaluate("""([card, run, marker]) => { const c = document.querySelector(card); const text = document.body.innerText || ""; const b = c.querySelector(run);
-              return { marker_visible: text.includes(marker), error_banner: !!c.querySelector(".banner.err, [data-role$=error]"), run_enabled: !b.disabled, card_text: (c.textContent || "").slice(0, 400) }; }""", [ws.card, ws.run, marker])
+              return { marker_visible: text.includes(marker), error_elements: c.querySelectorAll(".banner.err, [data-role$=error]").length, run_enabled: !b.disabled, card_text: (c.textContent || "").slice(0, 400) }; }""", [ws.card, ws.run, marker])
             out.update(shown)
+            out["error_banner"] = shown["error_elements"] > base_errors
+            new_lines = [x for x in pg.evaluate("() => (document.body.innerText || '').split('\\n').map((x) => x.trim()).filter(Boolean)") if x not in set(base_lines)]
+            out["new_text"] = [x[:120] for x in new_lines][:6]
             if kind == "unavailable":
-                out["failure_reported"] = bool(shown["error_banner"] or re.search(r"(fail|unavailable|could not|network|error|not reach|refused)", shown["card_text"] + pg.evaluate("document.body.innerText").lower(), re.I))
+                out["failure_reported"] = bool(out["error_banner"] or any(re.search(r"(fail|unavailable|could not|network|error|not reach|refused)", x, re.I) for x in new_lines))
             if kind == "partial":
                 out["rendered_something"] = bool(pg.evaluate("([c, r]) => (document.querySelector(c + ' ' + r).textContent || '').trim().length > 0", [ws.card, ws.results]))
         out["requests_tampered"] = n_calls["n"]
@@ -516,6 +591,7 @@ CHECKS = [
     ("unavailable", "unavailable backend reported (request dropped)", lambda r: bool(r["states"]["unavailable"].get("failure_reported"))),
     ("partial", "partial answer does not crash the page", lambda r: not r["states"]["partial"]["page_errors"]),
     ("control_effect", "a changed control changes the request", lambda r: bool(r["controls"].get("request_follows_control"))),
+    ("controls_follow", "every changed control of the card's view changes the request (sweep)", lambda r: not (r.get("control_sweep") or {}).get("not_followed")),
     ("keyboard_run", "run button reachable and usable from the keyboard", lambda r: bool(r["keyboard"]["run_reached_by_tab"] and r["keyboard"]["enter_runs_it"])),
     ("control_names", "every control has an accessible name", lambda r: not r["keyboard"]["unnamed_controls"]),
     ("provenance", "provenance (simulated / historical / ...) stated", lambda r: bool(r["static"]["provenance"] or r["result"]["provenance_after"])),
@@ -627,6 +703,7 @@ def probe_workspace(browser, url: str, ws: Workspace, all_analyses: bool = False
         result["keyboard"] = keyboard_probe(pg, ws)
         result["export"] = export_probe(pg, ws)                                           # before the control probe: that one changes a setting and may leave the card with an error
         result["controls"] = control_probe(pg, ws)
+        result["control_sweep"] = control_sweep(pg, ws)
         exportable = bool(result["export"].get("csv", {}) and result["export"]["csv"].get("ok"))
         result["layout"] = theme_and_phone_probe(pg, ws)
         result["families"] = families(result["result"], result["static"]["controls"], exportable)
