@@ -266,17 +266,42 @@ def test_thin_cells_are_reported_apart_and_the_tag_precision_is_shown_next_to_th
     assert "hints, not coverage" in doc
 
 
-def test_the_docs_state_the_scan_totals_of_the_current_repository():
+def test_the_docs_state_the_scan_totals_of_the_committed_baseline():
+    """The page and the committed baseline are regenerated together (``--update-baseline`` then ``--write-docs``); they must agree.  They are deliberately NOT compared with the live repository: adding a
+    test anywhere would break this test at every merge.  The live comparison is the CI script ``scripts/verification_coverage.py``."""
     doc = (ROOT / "docs" / "research_observatory.md").read_text(encoding="utf-8")
-    now = vc.matrix()["totals"]
-    shown = f"{now['tests_scanned']:,}".replace(",", " ")
-    assert f"<!--k:tests-->{shown} tests in <!--k:files-->{now['test_files']} files" in doc, "docs are stale: python scripts/observatory_report.py --write-docs"
-
-
-def test_the_committed_baseline_and_the_docs_are_current():
     base = vc.load_baseline()
-    now = vc.matrix()["totals"]
-    assert base["totals"]["tests_scanned"] == now["tests_scanned"]
+    shown = f"{base['totals']['tests_scanned']:,}".replace(",", " ")
+    assert f"<!--k:tests-->{shown} tests in <!--k:files-->{base['totals']['test_files']} files" in doc, "docs and baseline disagree: python scripts/observatory_report.py --write-docs"
+
+
+def test_the_committed_baseline_is_loadable_and_internally_consistent_and_the_docs_agree_with_it():
+    """Replaces 'baseline == the live repository' (false after any added test).  The baseline loads, was made with the current rules, its totals are the sums of its families and its per-test detail
+    has the same tag list; the live comparison is the CI script."""
+    base = vc.load_baseline()
+    assert base is not None and base["classifier_version"] == vc.classifier_version()
+    fams = base["families"]
+    assert base["totals"]["families"] == len(fams) == len(base["family_kinds"]) and set(base["family_kinds"].values()) == {"model", "infrastructure"}
+    model = [f for f, k in base["family_kinds"].items() if k == "model"]
+    assert base["totals"]["model_families"] == len(model) and base["totals"]["model_cells_total"] == 15 * len(model)
+    covered = sum(1 for f in model for v in fams[f]["categories"].values() if v)
+    assert base["totals"]["model_cells_with_a_tagged_test"] == covered
+    assert base["totals"]["model_cells_thin"] + base["totals"]["model_cells_supported"] == covered
+    detail = vc.load_baseline_tests(vc.tests_path_for(vc.BASELINE))
+    assert detail is not None and detail["tags"] == vc.TAG_KEYS and set(detail["families"]) == set(fams) - set()
+    assert len(detail["tests"]) == base["totals"]["tests_scanned"]
+    assert sum(1 for fams_, _ in detail["tests"].values() if fams_) == base["totals"]["tests_with_any_family"]
+    mod = _report_numbers()
+    assert mod.write_docs(check=True) == []
+
+
+def _report_numbers():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("observatory_report_hygiene", ROOT / "scripts" / "observatory_report.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
 
 
 # ------------------------------------------------------------------------------------------------------------------- regression check
@@ -285,10 +310,7 @@ def _snap():
 
 
 def test_the_regression_check_passes_on_the_unchanged_repository_and_reports_improvements_not_failures():
-    base = vc.load_baseline()
     cur = _snap()
-    res = vc.check_regressions(base, cur)
-    assert res["ok"] is True and res["failures"] == []
     same = vc.check_regressions(cur, cur)
     assert same["ok"] and same["failures"] == [] and same["improvements"] == []
 
@@ -326,9 +348,9 @@ def test_an_increase_is_an_improvement_and_a_new_family_is_reported():
 
 
 def test_the_script_exits_one_on_a_regression_zero_otherwise_and_two_without_a_baseline(tmp_path):
-    base = json.loads(json.dumps(vc.load_baseline()))
     good = tmp_path / "good.json"
-    good.write_text(json.dumps(base))
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "verification_coverage.py"), "--update-baseline", "--baseline", str(good)], cwd=ROOT, capture_output=True, text=True, timeout=300, check=True)   # a baseline of the repository as it is now
+    base = json.loads(good.read_text())
     bad = tmp_path / "bad.json"
     base["families"]["ml"]["categories"]["invalid_inputs"] += 10
     bad.write_text(json.dumps(base))

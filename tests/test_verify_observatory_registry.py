@@ -284,7 +284,7 @@ def test_documentation_states_the_tracker_citation_count_the_script_prints():
 # --------------------------------------------------------------------------------------------------------------------------- derived labels
 def test_reading_depth_counts_reproduce_the_documented_numbers():
     c = ob.facets()["reading_depth"]
-    assert c == {"abstract_only": 39, "bibliographic_only": 157, "not_read": 24, "read_in_part": 5, "mixed": 5, "not_recorded": 10}      # was 152 / 7 (RC1 and RC6 say 'not re-read') / 8 (R5, AM13 are single-reference rows) before the 2026-12-14 fixes
+    assert c == {"abstract_only": 39, "bibliographic_only": 161, "not_read": 24, "read_in_part": 6, "mixed": 5, "not_recorded": 5}      # was 152 / 7 (RC1 and RC6 say 'not re-read') / 8 (R5, AM13 are single-reference rows) before the 2026-12-14 fixes; 161 / 6 / 5 after the 2026-12-17 polish (SY7 states a reading, FL10 and RH1 a verified record)
     assert "read_in_full" not in c, "no row claims to be read in full"
     texts = [nolabel(" ".join(str(v) for k, v in r.items() if not k.startswith("_"))).lower() for r in MINE]
     assert not any("read in full" in t and not re.search(r"\bnot\b|\bno\b", t) for t in texts)

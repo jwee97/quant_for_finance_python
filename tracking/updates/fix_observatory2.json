@@ -1,0 +1,65 @@
+[
+ {
+  "section": "S20",
+  "match": "^Per-paper record: bibliographic information",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/observatory.py",
+   "src/webapp/observatory_api.py",
+   "scripts/observatory_report.py",
+   "tests/fixtures/observatory_labels.json"
+  ],
+  "tests": [
+   "tests/test_observatory.py",
+   "tests/test_verify_observatory_registry.py",
+   "tests/test_verify_observatory_round2.py",
+   "tests/test_verify_observatory_api.py",
+   "tests/test_verify_observatory_browser.py"
+  ],
+  "evidence": "Registry code changed in the polish (bundled-paper count, reading rules, venue rule), so the Verified status of round 3 no longer covers the current output: python -m pytest tests/test_observatory.py tests/test_verify_observatory_registry.py tests/test_verify_observatory_round2.py tests/test_verify_observatory_api.py tests/test_verify_observatory_browser.py tests/test_webapp_observatory_browser.py -q -o addopts=\"\": 187 passed (observatory 31, verification_coverage 20, api 13, verifier registry, verification, api, round2 and browser files with the 3 former strict xfails, my browser 6); the 3 strict xfails of tests/test_verify_observatory_round2.py now pass as normal tests; changes: bundled_references counts distinct papers (a DOI and the arXiv number of one paper count once: 14 single-paper rows now 1, AM5 4; 27 rows remain bundled); SY7 read_in_part, FL10 and RH1 bibliographic_only; trade magazines (Risk, Wilmott, bank notes) unknown in every row (RC21, AM8, ML50, OV7, OV15, OV6) and the Journal of Risk peer reviewed; hand-label agreement on the two fixtures: tuned 60/60, 60/60, 58/60; second sample 39/40, 40/40, 38/40 (that sample is no longer held out)",
+  "limitations": "Same as before: the registry never recorded original sample period, benchmark, reported results, costs or economic significance (NOT RECORDED except OB1-OB4); labels are rules measured on small samples by one judge; the second hand-labelled sample has been used to tune rules and is no longer held out; RG11 stays 'mixed' although bibliographic-only; no paper read in full, none replicated. Changing the Risk rule is a judgement (a trade magazine is not peer reviewed). Needs re-verification (small change: three label rules).",
+  "references": "R: RESEARCH_REGISTRY.md OB1-OB4",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S23",
+  "match": "^Every model has applicable tests: analytical benchmarks",
+  "status": "In progress",
+  "files": [
+   "docs/research_observatory.md",
+   "src/research/verification_coverage.py",
+   "scripts/verification_coverage.py",
+   "scripts/observatory_report.py",
+   "tracking/verification_coverage_baseline.json",
+   "tracking/verification_coverage_baseline.tests.json.gz"
+  ],
+  "tests": [
+   "tests/test_verification_coverage.py",
+   "tests/test_verify_observatory_verification.py",
+   "tests/test_verify_observatory_round2.py"
+  ],
+  "evidence": "Staleness guards redesigned: the documentation numbers that depend on the number of tests are now written from, and checked against, the committed baseline (tracking/verification_coverage_baseline.json), not the live repository; registry numbers stay exact; the live comparison is the CI script (python scripts/verification_coverage.py), which now names up to five tests that caused each drop (per-test detail in tracking/verification_coverage_baseline.tests.json.gz) and does not blame a test renamed inside its file with its tags kept; --update-baseline writes both files; descriptive totals can move either way, only tests_scanned, test_files, cells with a tagged test and tests reaching a family can fail; root-module imports (from src.cli import ...) now count for (root) and tests_with_any_family counts only listed families; tests: 187 passed (observatory 31, verification_coverage 20, api 13, verifier registry, verification, api, round2 and browser files with the 3 former strict xfails, my browser 6)",
+  "limitations": "A drop caused by a deliberate removal or rewording of tests still fails the CI script until the baseline is regenerated (by design; the message says how). Counts remain approximate in both directions (category tag precision 80%, recall 40% on small samples); 123 model cells have only 1-2 tagged tests (hints). The unit tests no longer fail when a test is added or removed elsewhere, so only the CI script detects a shrinking repository. Not independently verified.",
+  "references": "docs/research_observatory.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

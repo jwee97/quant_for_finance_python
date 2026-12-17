@@ -149,22 +149,22 @@ def _negated(text: str, pos: int) -> bool:
     return bool(re.search(r"\b(?:not|never|no)\b[^.;|]{0,30}$", text[max(0, pos - 40): pos], re.I))
 
 
-def test_read_in_part_is_exactly_the_five_rows_that_state_a_reading_and_none_is_negated():
+def test_read_in_part_is_exactly_the_six_rows_that_state_a_reading_and_none_is_negated():
     part = {rid for rid, r in RECS.items() if r["reading_depth"] == "read_in_part"}
-    assert part == {"R9", "RC4", "RC10", "SY3", "OV1"}
+    assert part == {"R9", "RC4", "RC10", "SY3", "OV1", "SY7"}                      # SY7 ('working-paper text read: Proposition 1') was under-labelled before the 2026-12-17 polish
     cells = {}
     for line in TEXT.split("\n"):
         m = re.match(r"\|\s*([A-Z]{1,3}\d{1,3})\s*\|", line)
         if m:
             cells[m.group(1)] = line
     claims = {"R9": r"confirmed from the text of arXiv", "RC4": r"read in the published PDF", "RC10": r"read in the CREATES working paper", "SY3": r"read in the ESRB Working Paper 37 version",
-              "OV1": r"arXiv text read"}
+              "OV1": r"arXiv text read", "SY7": r"working-paper text read"}
     for rid, rx in claims.items():
         m = re.search(rx, cells[rid])
         assert m and not _negated(cells[rid], m.start()), rid
     assert RECS["RC1"]["reading_depth"] == RECS["RC6"]["reading_depth"] == "bibliographic_only"
     assert RECS["R5"]["reading_depth"] == RECS["AM13"]["reading_depth"] == "bibliographic_only"
-    assert ob.facets()["reading_depth"] == {"abstract_only": 39, "bibliographic_only": 157, "not_read": 24, "read_in_part": 5, "mixed": 5, "not_recorded": 10}
+    assert ob.facets()["reading_depth"] == {"abstract_only": 39, "bibliographic_only": 161, "not_read": 24, "read_in_part": 6, "mixed": 5, "not_recorded": 5}
 
 
 def test_mixed_rows_are_all_bundled_and_each_names_a_reference_that_is_not_verified():
@@ -202,14 +202,10 @@ def test_round2_hand_labels_of_40_fresh_rows_against_the_rule_labels():
     assert deeper == {} or set(deeper) <= {"ML14"}, deeper                              # ML14 'content verified by web search' is read as abstract level by the rule, bibliographic by the labeller
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL DEFECT (under-label, safe direction): SY7 says 'working-paper text read: Proposition 1, eq. (8)-(10)' but is bibliographic_only; FL10 'record by search; text not read' "
-                   "and RH1 'verified' have no recognised reading word and are not_recorded; SY5 (the model 'as restated in the Glasserman-Young working paper were read') is a secondary reading.")
 def test_rows_that_state_a_reading_of_the_text_are_not_under_labelled():
     assert RECS["SY7"]["reading_depth"] == "read_in_part"
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL DEFECT: 'bundled_references' counts a DOI plus the same paper's arXiv id as two references: 14 single-paper rows (RC7, RG4, RH4, ML13, ML16, ML25, ML27, ML28, ML32, "
-                   "ML56, N2, N5, DF12, OV1) show the badge '2 references in one row' although they cite one paper; AM5 cites four papers and is counted as one.")
 def test_the_bundled_flag_counts_papers_not_identifiers():
     wrong = [rid for rid in ("RC7", "RG4", "RH4", "ML13", "ML16", "ML25", "ML27", "ML28", "ML32", "ML56", "N2", "N5", "DF12", "OV1") if RECS[rid]["bundled_references"] > 1]
     assert wrong == [] and RECS["AM5"]["bundled_references"] >= 4
@@ -228,7 +224,6 @@ def test_venue_labels_and_the_bold_not_verified_title_bug():
     assert RECS["FL14"]["publication_status"] == "unknown" and RECS["FL14"]["maturity"] == "preliminary"
 
 
-@pytest.mark.xfail(strict=True, reason="RESIDUAL INCONSISTENCY: the same venue gets two labels: 'Risk' (magazine) is peer_reviewed in RC21 and AM8 (italic *Risk*) but unknown in ML50 (plain 'Risk, January 2006').")
 def test_one_venue_gets_one_label():
     assert RECS["ML50"]["publication_status"] == RECS["RC21"]["publication_status"] == RECS["AM8"]["publication_status"]
 
@@ -467,7 +462,7 @@ def test_the_replacement_thin_cell_test_holds_for_the_intended_property_and_the_
 def test_pinned_counts_in_the_fixers_edits_are_the_corrected_values_and_not_loosened_ranges():
     """The fixer changed the pinned counts of the verifier's tests: reading depth (157/5/5), pinned equalities for attribution (now exact for every family), techniques 13/13 on the verifier's own
     round-1 sample.  The first three are exact values re-derived above; the last is NOT independent (rules were tuned on that sample) and is therefore re-measured on fresh samples in this file."""
-    assert ob.facets()["reading_depth"]["read_in_part"] == 5
+    assert ob.facets()["reading_depth"]["read_in_part"] == 6
     d = json.loads((ROOT / "tests" / "fixtures" / "verify_observatory_vc_labels.json").read_text(encoding="utf-8"))
     ev = vc.evaluate(d["labels"])
     assert ev["techniques"]["correct"] == ev["techniques"]["judged"], "13/13 on the tuned sample: true, and not evidence of accuracy"

@@ -3,7 +3,7 @@
 One source of truth.  ``RESEARCH_REGISTRY.md`` (the table rows every workstream appended) is parsed here into records; nothing is stored twice and nothing is invented.  A field the registry
 (or the repository) does not state is returned as ``not_recorded`` and the page prints it as NOT RECORDED.  The module never fetches anything from the network.
 
-Record = one registry row.  Some rows bundle several references (``bundled_references`` > 1); the count is a heuristic (distinct four-digit years and DOIs), reported, never used to split a row.
+Record = one registry row.  Some rows bundle several references (``bundled_references`` > 1); the count is a heuristic (``count_papers``: citations at top-level separators and distinct citation years; a DOI and an arXiv number of one paper count once), reported, never used to split a row.
 
 Fields (the 20 of MASTER_SPEC 20): bibliographic information, DOI or verified source, hypothesis, mathematical formulation, assumptions, dataset requirements, original sample period, original
 benchmark, original reported results, replication methodology, replication results, reproducibility status, deviations, statistical evidence, transaction-cost assumptions, economic significance,
@@ -203,6 +203,36 @@ def parse_year(reference: str) -> tuple[int | None, str | None]:
     return None, "no year at a recognised citation position"
 
 
+_TAIL_YEAR = re.compile(r", (1[89]\d\d|20[0-3]\d)\)")
+_CITE_FEATURE = re.compile(r"\b(?:1[89]\d\d|20[0-3]\d)\b|doi[: ]|arXiv[: ]|\b[A-Z][A-Za-z\-']+, [A-Z]\.")
+_SECONDARY_START = re.compile(r"\s*(?:corrigendum|erratum|working paper|NBER|arXiv|HAL|SSRN|see also|also|published)\b", re.I)
+
+
+def count_papers(reference: str) -> int:
+    """How many distinct papers a reference cell cites.  A DOI and the arXiv number of the same paper are one paper: identifiers are never counted.  Counted: citations separated by a top-level
+    semicolon (not inside parentheses) that carry a year, identifier or author, and distinct years at citation positions (parenthesised, conference year, or the year closing a parenthesis as in
+    ``(JRSS B 57(1), 1995)``), leaving out a year that follows a corrigendum, working-paper, NBER or arXiv mention of the same citation."""
+    segs, depth, cur = [], 0, []
+    for ch in reference:
+        depth += ch in "(["
+        depth = max(0, depth - (ch in ")]"))
+        if ch == ";" and depth == 0:
+            segs.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    segs.append("".join(cur))
+    n_seg = sum(1 for sg in segs if re.match(r"\s*[A-Z0-9\"*]", sg) and not _SECONDARY_START.match(sg) and _CITE_FEATURE.search(sg))
+    marks = sorted([(m.start(), int(m.group(1))) for m in _PAREN_YEAR.finditer(reference)] + [(m.start(), int(m.group(1))) for m in _TAIL_YEAR.finditer(reference)]
+                   + [(m.start(), int(next(g for g in m.groups() if g))) for m in _VENUE_YEAR.finditer(reference)])
+    years, prev = set(), 0
+    for pos, y in marks:
+        if not _SECONDARY.search(reference[max(prev, reference.rfind(";", 0, pos)): pos]):
+            years.add(y)
+        prev = pos
+    return max(1, n_seg, len(years))
+
+
 def _primary_years(reference: str) -> list[int]:
     """Years at recognised citation positions, in the order they appear: a parenthesised year, a conference-year (``ICLR 2017``), ``(published 1995)``, ``Nov. 1990``.  A parenthesised year that follows a
     corrigendum, working-paper, NBER, arXiv or similar mention inside the same citation (no ``;`` between) is secondary and is not counted."""
@@ -225,11 +255,11 @@ def _primary_years(reference: str) -> list[int]:
 
 _QUALIFIER = re.compile(r"volume|issue|pages?\b|numbers?\b|month|DOI|details|formula|end page|theorem", re.I)     # "volume and pages NOT verified" qualifies a detail of a verified record, not the record
 _IN_FULL = re.compile(r"(?<!not )(?<!not re-)(?<!re-)\bread in full|(?<!no )(?<!not )\bfull text (?:was )?read\b|\bread the full text", re.I)
-_IN_PART = re.compile(r"read in the (?:published|ESRB|CREATES|arXiv|working|text)|arXiv text read|\*\*arXiv text read\*\*|confirmed from the text of|PDF\b.{0,40}\bread|read in the .{0,30}PDF|formulas?(?:(?!\bnot\b)[^|]){0,120}\bread in\b", re.I)
+_IN_PART = re.compile(r"read in the (?:published|ESRB|CREATES|arXiv|working|text)|arXiv text read|\*\*arXiv text read\*\*|confirmed from the text of|PDF\b.{0,40}\bread|read in the .{0,30}PDF|formulas?(?:(?!\bnot\b)[^|]){0,120}\bread in\b|(?:working[- ]paper|published|arXiv|journal|paper's|PDF) text read\b|\btext read:", re.I)
 _NEGATED_READ = re.compile(r"\b(?:not|never|no)\b[^.;|]{0,30}$", re.I)
 _ABSTRACT = re.compile(r"abstract", re.I)
 _ABSTRACT_NEG = re.compile(r"abstract not|no abstract", re.I)
-_BIBLIO = re.compile(r"record verified|bibliographic|verified by|verified through|verified against|\(verified|; verified|verified\)|verified;|title, authors|records? (?:and|verified)|confirmed by search", re.I)
+_BIBLIO = re.compile(r"record verified|bibliographic|verified by|verified through|verified against|\(verified|; verified|verified\)|verified;|title, authors|records? (?:and|verified)|confirmed by search|(?<!not )(?<!NOT )(?<!\*\* )(?<!re-)(?<!un)\bverified\b|\brecords? (?:and [a-z ]{1,30} )?by (?:web )?search|\brecord seen", re.I)
 
 
 def classify_reading(text: str, bundled: bool = True) -> str:
@@ -253,7 +283,7 @@ def classify_reading(text: str, bundled: bool = True) -> str:
 
 
 _PEER = re.compile(r"\*[^*]*(?:Journal|Annals|Econometrica|Review|Quantitative Finance|JASA|JRSS|JBES|Biometrika|Proceedings|Management Science|Operations Research|Statistical Science|Technometrics|Bernoulli|Physics Reports|"
-                   r"Neural Computation|PNAS|Mathematical Programming|Risk|Statistica Sinica|Finance and Stochastics|Mathematical Finance|Econometrics Journal|Biostatistics|SIAM|Machine Learning|Artificial Intelligence|"
+                   r"Neural Computation|PNAS|Mathematical Programming|Statistica Sinica|Finance and Stochastics|Mathematical Finance|Econometrics Journal|Biostatistics|SIAM|Machine Learning|Artificial Intelligence|"
                    r"Transactions|Letters|Markets|Mathematics of Operations)[^*]*\*"
                    r"|NeurIPS|NIPS \d|ICML|ICLR|AISTATS|KDD|AAAI|IEEE|Journal of|J\. (?:Financial|Business|Econom|Royal|Multivariate|Portfolio|Accounting|Finance|Computational|Applied|Empirical|Risk|Comput|Monetary|Banking|Fixed|Forecasting|Derivatives|Mach)|"
                    r"Annals of|Econometrica|Quantitative Finance|JASA|JRSS|JBES|Biometrika|Statistica Sinica|Bernoulli|Technometrics|Quarterly Journal|QJRMS|Mat\. Sbornik|Math\. USSR|Monthly Weather|"
@@ -477,7 +507,7 @@ def _build(row: dict, rows_by_id: dict, trk: list[dict], docs_text: dict) -> dic
     evidence_text = " ".join([ref, status_txt, repro, dev])
     dois = sorted(set(_DOI.findall(ref + " " + status_txt)))
     arxiv = sorted(set(_ARXIV.findall(ref + " " + status_txt)))
-    n_cites = max(1, len(set(_primary_years(ref))), len(dois) + len(arxiv) if len(dois) + len(arxiv) > 1 else 1)
+    n_cites = count_papers(ref)
     reading = classify_reading(evidence_text, bundled=n_cites > 1)
     pub = classify_publication(ref)
     repro_basis = repro or status_txt
