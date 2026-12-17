@@ -1,0 +1,918 @@
+[
+ {
+  "section": "S21",
+  "match": "^Module boundaries and dependency direction",
+  "status": "Verified",
+  "files": [
+   "scripts/check_architecture.py",
+   "config/architecture_baseline.json",
+   "src/utils/providers.py",
+   "src/webapp/providers.py",
+   "docs/engineering_architecture.md"
+  ],
+  "tests": [
+   "tests/test_architecture.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "The three round-1 pins now pass on a mirror of the real tree: a second upward import in an already listed (file, package) pair, a listed deferred import made module-level, and a package __init__ importing upward are each reported (exit 1); src/__init__.py re-importing ml.resources is reported too. Ratchet key is (file, module, deferred|module-level). `import src` loads only utils; import of src.utils.cancellation loads no ml; old name src.ml.resources is the same module object as src.utils.resources (identity of apply_thread_limits) from 6 different first-import orders. Baseline = distinct (file,package) pairs of round 1 (52). Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "The boundaries are ENFORCED against new violations, not achieved: 72 upward imports and the 10-package cycle remain recorded, unrefactored. The fixer changed my test's baseline comparison to the new key format (legitimate: same 52 pairs). n/a layers: api, ui, numerical, empirical (engineering row).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Shared abstractions",
+  "status": "Verified",
+  "files": [
+   "src/webapp/typed.py",
+   "src/utils/cancellation.py",
+   "src/utils/threads.py",
+   "src/webapp/static/blocks.js",
+   "scripts/audit_api_consistency.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_blocks.py",
+   "tests/test_jobs_progress.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_typed.py"
+  ],
+  "evidence": "typed.num refuses 400-digit integers (and 2**1024, 10**309) with ApiError for finite bounds, keeps integer settings exact (2**62+1, 2**63-1, 10**30+7 round-trip; exact comparison with integer bounds at 2**70), and still refuses bool/str/None/nan/inf. My 1,370-comparison differential against the git-base copies still passes; the only differences are the intended ones: non-dict `_only`, and covariance_api/sequential_api now strict (null, bool, numeric string, bytes refused where float() used to coerce) - a deliberate contract tightening: API clients that sent \"5\" or true now get 400 (browser pages send numbers). num_optional replaces the two nullable-by-default copies. Divergent readers now 10, listed by the audit. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "The 10 remaining divergent readers (api/data `_choice`, ml_api `_num/_only`, ml_strategy `_num`, observatory x3, regimes `_choice`, ...) are documented, not unified. n/a layers: api, ui, numerical, empirical (engineering row).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Type safety",
+  "status": "In progress",
+  "files": [
+   "src/webapp/typed.py",
+   "scripts/audit_engineering.py",
+   "reports/engineering_audit.json"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_typed.py"
+  ],
+  "evidence": "Counts re-derived: committed audit JSON equals a fresh audit (public functions, cached functions); typed.num contract holds. No static type checker. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "42% unannotated; no mypy/pyright.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Numerical precision",
+  "status": "In progress",
+  "files": [
+   "scripts/benchmark_methods.py",
+   "scripts/benchmark_reference.py",
+   "scripts/audit_engineering.py"
+  ],
+  "tests": [
+   "tests/test_benchmarks.py",
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Unchanged since round 1 (equality of optimisations against git base verified there; re-run: bench tests 6 passed). Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "No systematic precision study.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Error handling",
+  "status": "Verified",
+  "files": [
+   "tests/test_api_route_sweep.py",
+   "src/webapp/fundamentals_import_api.py"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_security_audit.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "My typed-garbage sweep rerun over all 305 POST routes x 3 bodies (wrong types, 400-digit integers and 1e999, unknown key; 12 min): zero 5xx (round 1: 8 route/body combinations gave 500). server._call maps OverflowError/TypeError/ValueError/KeyError to 400 with the request id. Masking check with deliberately registered routes: an internal TypeError and KeyError give 400 BUT are written to requests.jsonl as kind=error with the full traceback (function name present) and the request line has category 'rejected:TypeError'; the 'errors only' tail finds them; ZeroDivisionError is still 500. GET sample with hostile queries: no 5xx, no path leak. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Design limitation (pinned, strict xfail): a genuine internal TypeError/KeyError/ValueError bug is reported to the client as 400, so a monitor that counts 5xx cannot see it; only the log (kind=error, category rejected:<Type>) shows it. 35 legacy POST routes still accept an unknown key with 200 and 27 accept wrong-typed values (defaults used): not 5xx but not strict. 14 `except Exception: pass` remain. n/a layers: api, ui, numerical, empirical (engineering row).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Logging",
+  "status": "In progress",
+  "files": [
+   "src/webapp/obs.py",
+   "scripts/audit_engineering.py"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_observability.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Request log with traceback and request id verified for the converted 400 path; 49 prints unchanged. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Prints not converted.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Caching",
+  "status": "In progress",
+  "files": [
+   "scripts/audit_engineering.py"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Audit JSON and document now state the current cache count (16). Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "No cache added or measured.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Parallel processing",
+  "status": "In progress",
+  "files": [
+   "src/utils/threads.py",
+   "src/portfolio/engine/core.py",
+   "src/microstructure/hawkes.py"
+  ],
+  "tests": [
+   "scripts/stress_blas_context.py",
+   "tests/test_benchmarks.py",
+   "tests/test_blas_context_stress.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "BLAS governor verified: 12 stress runs x 1000 rounds (OMP unset/1/2/4 x plain / asymmetric initial counts / main-thread-used-first; 2-8 threads, nesting, an exception in every 5th holder): 0 permanent-1-thread, 0 rounds where the limit was not applied inside, count 0 afterwards; my 400-round race test and the implementer's 5 reruns pass. Scope: blas_serial/serial_blas appear only in utils/threads, equity/qp.solve_qp_ipm, portfolio.engine.core.solve (+ multiperiod threshold 120) and the two Hawkes fits; no src/webapp file uses them (whole-handler wrap gone). Honest price measured on a quiet machine: a concurrent 900x900 matmul thread ran 2.55x slower (0.055 s -> 0.140 s) while another thread held the context. If OpenBLAS's setting is already owned by another thread (code that called threadpoolctl from the main thread) the limit is NOT applied (one warning), inside = 3 threads, and nothing is changed permanently. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Kept In progress: no new parallelism was added and the price on concurrent requests is real (2.5x for another thread's BLAS) while a solve runs; mathlib/demo_extras still uses threadpool_limits directly (ungoverned). The BLAS part itself is clean.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Configuration management",
+  "status": "In progress",
+  "files": [
+   "tests/test_engineering_docs.py"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Unchanged. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "No schema.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Data versioning",
+  "status": "In progress",
+  "files": [
+   "src/research/datalayer.py",
+   "ARCHITECTURE.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Unchanged. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "ML datasets not via the data layer.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^API consistency",
+  "status": "In progress",
+  "files": [
+   "src/webapp/typed.py",
+   "scripts/audit_api_consistency.py",
+   "reports/api_consistency.json",
+   "tests/test_api_route_sweep.py"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_jobs_progress.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_typed.py"
+  ],
+  "evidence": "Audit: 0 byte-identical copies, 10 divergent readers (from 19); strict readers now used by covariance/sequential; 305 POST and 180+ GET routes swept (0 5xx). Workspaces routes add 2 GET: no 5xx on hostile queries, POST refused. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Kept In progress: 35 routes silently ignore unknown keys, 27 ignore wrong-typed values, success envelopes not unified, 10 divergent readers remain.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Test automation",
+  "status": "In progress",
+  "files": [
+   "tests/test_architecture.py",
+   "tests/test_api_route_sweep.py",
+   "tests/test_benchmarks.py",
+   "tests/test_engineering_docs.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "Makefile"
+  ],
+  "tests": [
+   "tests/test_architecture.py",
+   "tests/test_benchmarks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "The fixer's edits to existing and verifier tests were reviewed (see report): xfail flips are legitimate (the tests pass); the BLAS spy moved to the solve scope; baseline key format; tab count 31->32; strict readers; none weakens an assertion except `len(divergent) >= 10` (was 15; 10 exist now: exact list pinned by test_webapp_typed) and the lenient-difference exemptions in my differential (intended contract tightening). New tests/test_blas_context_stress.py passes. Whole suite not run. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "No baseline-green claim.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Continuous integration",
+  "status": "In progress",
+  "files": [
+   ".github/workflows/ci.yml",
+   "Makefile"
+  ],
+  "tests": [
+   "tests/test_architecture.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Workflow still not executed on GitHub (not re-run here). Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Not executed on GitHub.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "n/a",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Security",
+  "status": "In progress",
+  "files": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_security_audit.py",
+   ".github/workflows/dependency-audit.yml"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_security_audit.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Sweep: token required, no path leak, 400 conversion scrubs paths (obs.scrub); no penetration test. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "No penetration test.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^Documentation",
+  "status": "Verified",
+  "files": [
+   "docs/engineering_architecture.md",
+   "docs/engineering_dependencies.md",
+   "docs/frontend_conformance.md",
+   "docs/charts.md"
+  ],
+  "tests": [
+   "tests/test_engineering_docs.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py"
+  ],
+  "evidence": "Round-1 contradictions fixed and tested: committed reports/engineering_audit.json equals a fresh audit (functions, annotated, cache count); the document quotes the current fraction and cache count; the BLAS scope paragraph matches the code (no webapp file wraps); mkdocs.yml lists the three engineering pages; docs/free_data.md names src/utils/providers.py; all docs/*.md links in the architecture document exist. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "`mkdocs build --strict` not run (not installed here). n/a layers: api, ui, numerical, empirical (engineering row). integration_test n/a: documentation row, checked by unit-level tests of the documents.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "n/a",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Alpha Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Unchanged beyond round 2 probes. Round 2: all cards re-probed (11 workspaces): 19 chart cards save SVG, PNG and CSV; hash routes #/<page> open all 12 workspaces from a cold load, in-app back/forward walk correctly; 390 px: no horizontal scroll on every page in light and dark; no duplicate ids, nested or duplicated card roots, or duplicate data-keys within a card. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Chart families and the hand-off Alpha -> Portfolio (alpha) are missing: the Portfolio construction analyses have no field that takes an external alpha vector (only mean_daily/mean_dispersion/returns_text/start_book; Black-Litterman `views_text` could carry one).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Machine Learning Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Unchanged beyond round 2 probes. Round 2: all cards re-probed (11 workspaces): 19 chart cards save SVG, PNG and CSV; hash routes #/<page> open all 12 workspaces from a cold load, in-app back/forward walk correctly; 390 px: no horizontal scroll on every page in light and dark; no duplicate ids, nested or duplicated card roots, or duplicate data-keys within a card. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Train flow not driven; distribution shift not run.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Fundamentals Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/fundamentals_expansion.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "The recorded controls_follow gap 'analysis' is WIRED: changing it changes the request (`kind`: confidence); the page sends the analysis as `kind`. Round 2: all cards re-probed (11 workspaces): 19 chart cards save SVG, PNG and CSV; hash routes #/<page> open all 12 workspaces from a cold load, in-app back/forward walk correctly; 390 px: no horizontal scroll on every page in light and dark; no duplicate ids, nested or duplicated card roots, or duplicate data-keys within a card. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Other views need a populated database; Fundamentals -> Alpha dry run hand-off not wired (no receiving field found).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Options and Volatility Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Unchanged beyond round 2 probes. Round 2: all cards re-probed (11 workspaces): 19 chart cards save SVG, PNG and CSV; hash routes #/<page> open all 12 workspaces from a cold load, in-app back/forward walk correctly; 390 px: no horizontal scroll on every page in light and dark; no duplicate ids, nested or duplicated card roots, or duplicate data-keys within a card. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Plotly surface optional; real-data flow not driven.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Portfolio Construction Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Receives the Covariance hand-off (see S22.0.14). Round 2: all cards re-probed (11 workspaces): 19 chart cards save SVG, PNG and CSV; hash routes #/<page> open all 12 workspaces from a cold load, in-app back/forward walk correctly; 390 px: no horizontal scroll on every page in light and dark; no duplicate ids, nested or duplicated card roots, or duplicate data-keys within a card. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Five hand-offs not wired, see report.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Regime Research Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Round-1 defect fixed: the 'Run-length posterior (filtered)' chart now saves SVG and PNG (canvas picture); all 4 chart cards export SVG/PNG/CSV. The recorded gap 'mode' is WIRED (changing it changes model, mean_run, hazard ... of the request). Controls meanRun, burn, shortRun, mode verified by body change. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Kept In progress: `source = experiment` sends no request and says nothing (silent when no experiment exists); no UI for regime-conditioned alpha or adaptive weighting; Regime -> Portfolio regime-books hand-off not wired.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Systemic Risk Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/systemic.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Unchanged; default analysis still draws no chart. Round 2: all cards re-probed (11 workspaces): 19 chart cards save SVG, PNG and CSV; hash routes #/<page> open all 12 workspaces from a cold load, in-app back/forward walk correctly; 390 px: no horizontal scroll on every page in light and dark; no duplicate ids, nested or duplicated card roots, or duplicate data-keys within a card. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Network graph analysis not run; Systemic -> constraints hand-off not wired.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Research Observatory\\.",
+  "status": "In progress",
+  "files": [
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Paper -> workspace buttons verified: opening a record shows `Open the workspace that implements it` buttons; clicking `Alpha Lab (section 13)` and `Machine Learning Lab (section 14)` lands on #/alphalab and #/ml respectively with the page visible (each button's target page equals the section->workspace table); navigation only, no state carried. Existence only otherwise. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Observatory conformance itself not assessed here; only 2 of the first records sampled had buttons in my run.",
+  "references": "no paper involved (software engineering)",
+  "layers": {}
+ },
+ {
+  "section": "S22",
+  "match": "^Interactive time-series charts",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "All four new block types and their blocks round 1 fixes: scatter diagonal and ranges numeric ref pins now pass (tests flipped); chart exports complete (19/19 chart cards). Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Seven families still not observed (network graph, waterfall, football field, factor attribution, stacked/mirrored, scenario comparison, parameter sensitivity); family detection remains a words heuristic.",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^All metrics from real backend computations",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/static/app.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py"
+  ],
+  "evidence": "Workspaces tab and GET /api/workspaces/status: numbers equal tracking/requirements.csv row for row for all 16 workspace entries (total, counts by status, verified, blocked ids, failed ids; tracker row count 474 and sha256 prefix equal); 12 of the 16 listed in section 22; no section shared by two workspaces; reply contains no performance claim words; unavailable states: API failure shows an error banner with the message and no table; tracker unreadable (simulated) shows `n/a` and the warning, invents nothing. Handoffs table: user_file refused with a reason; hand-off Covariance -> Portfolio: the button posts settings (cov_method, source) with provenance 'simulated' and a fingerprint equal to the page's own fingerprint of the request body, banner 'Settings only: nothing was computed for you', the receiving select is set or the value is refused visibly; user_file, unknown field and unknown hand-off refused. The 4 documented controls_follow gaps are WIRED, not broken: Fundamentals analysis -> `kind`; Regime mode -> model/mean_run/hazard; Microstructure mu/self/cross/statePeriod/stateScale/factor/view all change the request (stateScale only after statePeriod > 0, as its label says); Mathematical area -> `method` and `params`: the sweep recorded them as gaps because the request keys are renamed. 70 of 136 control fields changed so far; coverage is not exhaustive. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx.",
+  "limitations": "Not Verified: 'all metrics real or labelled synthetic; every control works' cannot be verified in full (66 of 136 fields not changed; numbers of analyses not recomputed). GET /api/workspaces/status reads the repository tracker of the install (read_tracker binds its path as a default argument at definition time, so patching the module constant does nothing: harmless).",
+  "references": "no paper involved (software engineering)",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
