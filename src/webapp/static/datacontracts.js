@@ -84,7 +84,7 @@
     let tool = TOOLS[0]; const vals = {};
     const form = h("div", "params", card), out = h("div", "stack", card); out.dataset.role = "datacontracts-out"; out.setAttribute("aria-live", "polite");
     const render = () => {
-      form.replaceChildren();
+      form.replaceChildren(); form.style.gridTemplateColumns = "repeat(auto-fit, minmax(min(100%, 220px), 1fr))";
       const l = h("label", "f", form, "Tool"), s = h("select", "", l); s.dataset.key = "tool";
       for (const t of TOOLS) { const o = h("option", "", s, t.title); o.value = t.id; if (t.id === tool.id) o.selected = true; }
       s.addEventListener("change", () => { tool = TOOLS.find((t) => t.id === s.value); out.replaceChildren(); render(); });
@@ -95,7 +95,7 @@
         let el;
         if (f.select) { el = h("select", "", lab); for (const [v, t] of f.select) { const o = h("option", "", el, t); o.value = v; if (v === cur[f.k]) o.selected = true; } }
         else if (f.area) { el = h("textarea", "", lab); el.rows = f.rows || 4; el.value = cur[f.k]; } else { el = h("input", "", lab); el.value = cur[f.k]; }
-        el.dataset.key = f.k;
+        el.dataset.key = f.k; el.style.maxWidth = "100%"; el.style.boxSizing = "border-box"; lab.style.minWidth = "0";
         el.addEventListener("input", () => { cur[f.k] = el.value; });
         el.addEventListener("change", () => { cur[f.k] = el.value; if (f.onchange) { f.onchange(cur); render(); } });
       }
@@ -115,7 +115,8 @@
     function table(rows, host) {
       if (!Array.isArray(rows) || !rows.length || typeof rows[0] !== "object") return;
       const cols = Object.keys(rows[0]).slice(0, 12);
-      Q.simpleTable(h("div", "card", host), cols.map((c) => ({ label: c, num: typeof rows[0][c] === "number", get: (r) => (r[c] === null || r[c] === undefined ? "n/a" : typeof r[c] === "number" ? String(Math.round(r[c] * 1e8) / 1e8) : typeof r[c] === "object" ? JSON.stringify(r[c]) : String(r[c])) })), rows);
+      const wrap = h("div", "card", host); wrap.style.overflowX = "auto"; wrap.style.maxWidth = "100%";
+      Q.simpleTable(wrap, cols.map((c) => ({ label: c, num: typeof rows[0][c] === "number", get: (r) => (r[c] === null || r[c] === undefined ? "n/a" : typeof r[c] === "number" ? String(Math.round(r[c] * 1e8) / 1e8) : typeof r[c] === "object" ? JSON.stringify(r[c]) : String(r[c])) })), rows);
     }
     function show(d) {
       if (d.passed === true) h("div", "banner ok", out, "Passed: no defect of this kind found.");
