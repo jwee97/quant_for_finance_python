@@ -82,5 +82,6 @@
       for (const [k, v] of Object.entries(d)) { if (META.includes(k) || (Array.isArray(v) && v.length && typeof v[0] === "object")) continue; h("li", "", ul, `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`); }
     }
     render();
+    if (Q.dataContractsCard) Q.dataContractsCard(root);
   };
 })();

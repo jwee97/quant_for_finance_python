@@ -1,0 +1,27 @@
+{
+ "seed": 2026,
+ "label": "all simulated",
+ "controls": {
+  "n": 29,
+  "planted": 16,
+  "planted_caught": 16,
+  "clean": 13,
+  "clean_passed": 13
+ },
+ "survivorship": {
+  "n_names": 200,
+  "n_survivors": 133,
+  "universe_with_history_annual_return": 0.05513439575467971,
+  "survivors_only_annual_return": 0.08024427619405006,
+  "survivorship_overstatement": 0.025109880439370347,
+  "history_complete": true,
+  "label": "simulated: delistings and the 60-day slide are generated, the size of the bias depends on those assumptions"
+ },
+ "fx": {
+  "conversions": 2000,
+  "worst_relative_roundtrip_error": 2.8786231681172964e-16,
+  "valuations": 200,
+  "worst_relative_reconciliation_difference": 1.730147455565842e-16,
+  "label": "simulated rates"
+ }
+}

@@ -60,14 +60,26 @@ def margin_rate(inst: Instrument, price: float) -> float:
     raise ValueError(f"margin type '{inst.margin_type}' has no linear rate here (portfolio margin is a scenario scan)")
 
 
-def exposure_table(instruments: dict, prices: dict, deltas: dict | None = None) -> pd.DataFrame:
-    """One row per instrument: asset class, exposure per unit, margin rate and the list of risks the covariance does not carry."""
+def exposure_in_base(inst: Instrument, price: float, fx, at, policy, *, delta: float = 1.0) -> dict:
+    """The exposure of one unit in the BOOK'S base currency (``research.units``): ``exposure_per_unit`` is in the instrument's own currency; it is converted once with the exchange rate public at ``at`` under the
+    stated stale policy. An instrument already in the base currency is not converted (recorded no-op). Raises ``FxUnavailable`` when no usable rate exists: a currency is never assumed to be the base."""
+    local = exposure_per_unit(inst, price, delta=delta)
+    cv = fx.amount_to_base(local, inst.currency, at, policy)
+    return {"exposure_local": local, "currency": inst.currency, "exposure_base": cv.amount_out, "base": fx.base, "rate": cv.rate, "rate_observed_at": None if cv.observed_at is None else str(cv.observed_at), "stale": cv.stale, "noop": cv.noop}
+
+
+def exposure_table(instruments: dict, prices: dict, deltas: dict | None = None, *, fx=None, at=None, policy=None) -> pd.DataFrame:
+    """One row per instrument: asset class, exposure per unit, margin rate and the list of risks the covariance does not carry. With ``fx`` (a ``research.units.FxRateBook``), ``at`` and ``policy`` two
+    columns are added: ``exposure_base`` (the exposure per unit converted to the base currency with the rate public at ``at``) and ``fx_stale``."""
     deltas = deltas or {}
     rows = {}
     for key, inst in instruments.items():
         d = float(deltas.get(key, 1.0))
         rows[key] = {"asset_class": inst.asset_class, "type": inst.instrument_type, "exposure_per_unit": exposure_per_unit(inst, float(prices[key]), delta=d), "margin_rate": margin_rate(inst, float(prices[key])),
                      "delta": d, "unmodelled": ", ".join(SUPPORT.get(inst.asset_class, {}).get("unmodelled", []))}
+        if fx is not None:
+            e = exposure_in_base(inst, float(prices[key]), fx, at, policy, delta=d)
+            rows[key].update(exposure_base=e["exposure_base"], fx_stale=e["stale"])
     return pd.DataFrame(rows).T
 
 

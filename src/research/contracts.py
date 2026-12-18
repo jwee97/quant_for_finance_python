@@ -28,6 +28,9 @@ EVIDENCE_KINDS = ("simulated", "historical", "replicated", "prospective")
 PROBABILITY_KINDS = ("filtered", "smoothed")
 FILL_CONVENTIONS = ("next_open", "next_close", "vwap_window", "twap_window", "limit_queue", "same_close_assumed")
 UNCERTAINTY_STATUS = ("estimated", "not_estimated")
+SCALES = ("decimal", "percent", "bps")                                   # how a return-like number is written: 0.01 | 1.0 | 100.0 for one percent (see research.units)
+_SCALE_FACTOR = {"decimal": 1.0, "percent": 1e-2, "bps": 1e-4}
+SCALE_FREE_UNITS = ("rank_score", "probability_up")
 
 
 class ContractError(ValueError):
@@ -50,6 +53,8 @@ def _need(ok: bool, message: str) -> None:
 
 
 def _finite(x: Any, name: str) -> float:
+    if isinstance(x, (bool, str)):                                   # True is not 1 and "0.01" is not a number: a unit or type mistake must not pass as a value
+        raise ContractError(f"{name} must be a number, got {x!r}")
     try:
         v = float(x)
     except (TypeError, ValueError):
@@ -162,9 +167,12 @@ class AlphaForecast:
     uncertainty_sd: float | None = None
     quantiles: Mapping | None = None
     assumptions: tuple = ()
+    scale: str = "decimal"
 
     def __post_init__(self):
         _need(bool(self.asset) and bool(self.model_version), "asset and model_version are required")
+        _need(self.scale in SCALES, f"scale must be one of {SCALES}: a return of 1 may mean 1% or 100%")
+        _need(not (self.unit in SCALE_FREE_UNITS and self.scale != "decimal"), f"unit {self.unit!r} has no percent/bps scale; leave scale='decimal'")
         a = ts(self.as_of, "as_of")
         _need(_finite(self.horizon_days, "horizon_days") > 0, "horizon_days must be positive")
         _finite(self.value, "value")
@@ -184,6 +192,11 @@ class AlphaForecast:
     def target_time(self) -> pd.Timestamp:
         return ts(self.as_of) + pd.Timedelta(days=float(self.horizon_days))
 
+    @property
+    def value_decimal(self) -> float:
+        """The forecast as a decimal fraction (the platform's internal convention); ``value`` and ``uncertainty_sd`` are in ``scale``."""
+        return float(self.value) * (1.0 if self.unit in SCALE_FREE_UNITS else _SCALE_FACTOR[self.scale])
+
 
 @dataclass(frozen=True)
 class DistributionForecast:
@@ -199,9 +212,11 @@ class DistributionForecast:
     samples: tuple = ()
     calibration: Mapping = field(default_factory=dict)
     assumptions: tuple = ()
+    scale: str = "decimal"
 
     def __post_init__(self):
         ts(self.as_of, "as_of")
+        _need(self.scale in SCALES, f"scale must be one of {SCALES}")
         _need(_finite(self.horizon_days, "horizon_days") > 0 and bool(self.model_version), "horizon_days > 0 and a model_version are required")
         lv, vals, sm = _tup(self.levels), _tup(self.values), _tup(self.samples)
         _need(bool(sm) != bool(lv), "give either quantiles (levels and values) or samples")
@@ -230,9 +245,11 @@ class RiskForecast:
     var: Mapping = field(default_factory=dict)
     es: Mapping = field(default_factory=dict)
     assumptions: tuple = ()
+    scale: str = "decimal"
 
     def __post_init__(self):
         ts(self.as_of, "as_of")
+        _need(self.scale in SCALES, f"scale must be one of {SCALES}: volatility, VaR and ES are written in this scale")
         _need(_finite(self.horizon_days, "horizon_days") > 0 and _finite(self.volatility, "volatility") >= 0 and bool(self.model_version), "horizon_days > 0, volatility >= 0 and a model_version are required")
         for lvl, v in self.var.items():
             _need(0.5 < _finite(lvl, "level") < 1.0 and _finite(v, "VaR") >= 0, "VaR levels lie in (0.5, 1) and VaR is a non-negative loss")
@@ -279,9 +296,20 @@ class PortfolioDecision:
     forecast_ids: tuple = ()
     assumed_cost_bps: float | None = None
     assumptions: tuple = ()
+    currency: str = ""
+    notional: float | None = None
 
     def __post_init__(self):
         _need(bool(self.decision_id) and bool(self.objective), "decision_id and objective are required")
+        _need((self.notional is None) == (not self.currency), "a notional is a money amount: give notional and its currency together (weights are dimensionless fractions of it)")
+        if self.currency:
+            from .units import UnitError, check_currency
+
+            try:
+                check_currency(self.currency)
+            except UnitError as error:
+                raise ContractError(str(error)) from None
+            _need(_finite(self.notional, "notional") > 0, "notional must be positive")
         ts(self.as_of, "as_of")
         w = {k: _finite(v, f"weight[{k}]") for k, v in self.weights.items()}
         _need(len(w) > 0, "a decision has weights")
@@ -312,9 +340,17 @@ class ExecutionPlan:
     orders: tuple
     assumed_costs: Mapping = field(default_factory=dict)
     simulated_assumptions: tuple = ()
+    currency: str = ""
 
     def __post_init__(self):
         _need(bool(self.plan_id) and bool(self.decision_id), "plan_id and decision_id are required")
+        if self.currency:
+            from .units import UnitError, check_currency
+
+            try:
+                check_currency(self.currency)
+            except UnitError as error:
+                raise ContractError(str(error)) from None
         _need(self.fill_convention in FILL_CONVENTIONS, f"fill_convention must be one of {FILL_CONVENTIONS}")
         d, f = ts(self.decision_time, "decision_time"), ts(self.first_fill_time, "first_fill_time")
         _need(f >= d, "the first fill cannot precede the decision")
@@ -399,11 +435,11 @@ RULES: dict[str, list[str]] = {
     "DataSnapshot": ["observed_through <= available_through <= as_of", "real data carries a content hash"],
     "FeatureSet": ["every feature's known_at <= as_of"],
     "MarketState": ["a smoothed probability may not be used for a decision", "probabilities sum to one"],
-    "AlphaForecast": ["horizon > 0", "uncertainty estimated or explicitly not_estimated", "inputs available by as_of"],
+    "AlphaForecast": ["horizon > 0", "uncertainty estimated or explicitly not_estimated", "inputs available by as_of", "return scale is decimal, percent or bps (rank scores and probabilities are scale-free)"],
     "DistributionForecast": ["quantile levels increase and values do not decrease (no crossing)"],
     "RiskForecast": ["ES >= VaR at each level"],
     "ResearchEvidence": ["kind in simulated/historical/replicated/prospective", "assumptions stated", "simulated data is never prospective"],
-    "PortfolioDecision": ["constraints satisfied when the solver reports optimal/feasible"],
+    "PortfolioDecision": ["constraints satisfied when the solver reports optimal/feasible", "a notional always carries its currency"],
     "ExecutionPlan": ["explicit fill convention", "no fill before the decision", "a same-close fill is listed as an optimistic simulation assumption"],
     "RealisedOutcome": ["not realised before the forecast target time (check_after)"],
     "ModelArtifact": ["fit_cutoff < forecast as_of (check_can_forecast)"],

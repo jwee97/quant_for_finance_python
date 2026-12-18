@@ -75,6 +75,13 @@ class UniverseApi:
                 member = mb.from_csv(str(body["membership"]), "complete" if body.get("membership_complete") else "partial")
             except mb.MembershipError as exc:
                 raise ApiError(str(exc)) from None
+        strict = body.get("strict_membership", False)
+        if not isinstance(strict, bool):
+            raise ApiError("strict_membership must be true or false")
+        if strict and member is None:
+            raise ApiError("strict_membership needs a membership table: without one the universe is today's list of names (survivorship bias)")
+        if strict and not body.get("membership_complete"):
+            raise ApiError("strict_membership refuses a membership table that is not declared complete (membership_complete)")
         try:
             self.app.builder.preflight(tickers, body.get("start") or None, body.get("source"))
         except UniverseError as error:
@@ -91,7 +98,7 @@ class UniverseApi:
                 raise ApiError("fewer than 6 of the tickers have prices")
             groups = {c: (bundle.group or {}).get(c) or (bundle.asset_class or {}).get(c) or "other" for c in cols}
             try:
-                out = study.run_study(bundle.prices[cols], screens, methods, lookbacks, volume=None if getattr(bundle, "volume", None) is None else bundle.volume[cols], membership=member,
+                out = study.run_study(bundle.prices[cols], screens, methods, lookbacks, volume=None if getattr(bundle, "volume", None) is None else bundle.volume[cols], membership=member, strict_membership=strict,
                                       groups=groups, progress=progress, **cfg)
             except (ValueError, sc.ScreenError) as exc:
                 raise ApiError(str(exc)) from None

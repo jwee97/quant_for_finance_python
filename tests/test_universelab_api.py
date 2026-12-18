@@ -64,3 +64,16 @@ def test_a_membership_table_removes_the_survivorship_warning_only_when_complete(
     assert partial["eligibility"]["basis"] == "point_in_time" and "survivorship" in partial["warnings"][0]
     complete = _done(app, {"tickers": SIX, "membership": table, "membership_complete": True, "methods": ["equal_weight"], "design": FAST})
     assert complete["eligibility"]["coverage"] == "complete" and "warnings" not in complete
+
+
+def test_strict_membership_is_refused_at_submission_without_a_complete_history(app):
+    csv = "ticker,start,end,status\nAAA,2000-01-01,,\nBBB,2000-01-01,,\nCCC,2000-01-01,,\nDDD,2000-01-01,,\nEEE,2000-01-01,,\nFFF,2000-01-01,,\n"
+    base = {"tickers": SIX, "design": FAST}
+    with pytest.raises(ApiError, match="membership table"):
+        app.extra_post["/api/universe/explore"]({**base, "strict_membership": True})
+    with pytest.raises(ApiError, match="complete"):
+        app.extra_post["/api/universe/explore"]({**base, "membership": csv, "strict_membership": True})
+    with pytest.raises(ApiError, match="true or false"):
+        app.extra_post["/api/universe/explore"]({**base, "membership": csv, "membership_complete": True, "strict_membership": "yes"})
+    r = _done(app, {**base, "membership": csv, "membership_complete": True, "strict_membership": True})
+    assert r["eligibility"]["coverage"] == "complete"
