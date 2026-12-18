@@ -95,7 +95,7 @@ def _scan(node, path: str, state: dict, depth: int = 0) -> None:
         if leaf not in NULLABLE:
             raise ApiError(f"{path} must not be null (an explicit null is not a value; omit the field)")
     elif isinstance(node, bool):
-        if leaf not in BOOLEAN_FIELDS:
+        if leaf not in BOOLEAN_FIELDS and ".constraints." not in path:                  # constraint flags (long_only, fully_invested) are the one place booleans mean booleans
             raise ApiError(f"{path} must not be a boolean")
     elif isinstance(node, float):
         if not math.isfinite(node):

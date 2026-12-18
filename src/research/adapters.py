@@ -160,7 +160,10 @@ def plan_from_execution(result, decision_id: str, decision_time, currency: str =
     if result.fills is None or not len(result.fills):
         raise AdapterError("the execution result has no fills: there is nothing to record as a plan's execution")
     first = pd.to_datetime(result.fills["ts"]).min()
-    orders = tuple({"asset": str(r["asset"]), "decided": str(r["decided"]), "quantity": float(r["quantity"]), "state": str(r["state"])} for r in result.orders.to_dict("records")) if len(result.orders) and "asset" in result.orders.columns else ()
+    o = result.orders
+    acol = "security_id" if "security_id" in o.columns else ("asset" if "asset" in o.columns else None)
+    orders = tuple({"asset": str(r[acol]), "quantity": float(r["quantity"]), "filled": float(r.get("filled", float("nan"))) if r.get("filled") == r.get("filled") else None, "state": str(r["state"])}
+                   for r in o.to_dict("records")) if len(o) and acol else ()
     costs = {k: float(spec[k]) for k in ("commission_bps", "half_spread_bps", "slippage_bps") if k in spec}
     sim = ("same close: the fill is assumed at the close that generated the signal",) if conv == "same_close_assumed" else ("simulated fills: participation limits, impact and costs are model assumptions",)
     return C.ExecutionPlan(plan_id=plan_id or f"plan-{decision_id}", decision_id=decision_id, decision_time=decision_time, first_fill_time=first, fill_convention=conv, orders=orders, assumed_costs=costs,
