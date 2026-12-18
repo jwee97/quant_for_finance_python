@@ -63,11 +63,28 @@ def from_csv(text: str, coverage: str = "partial") -> Membership:
         raise MembershipError(f"the membership table could not be read: {exc}") from None
 
 
-def eligibility(dates, tickers, membership: Membership | None) -> tuple[pd.DataFrame, dict]:
-    """``(eligible, info)``: a date x ticker boolean frame and what it means. ``info['hindsight']`` is true when no table was given."""
+def eligibility(dates, tickers, membership, *, strict: bool = False, known_at=None, as_known: str = "final") -> tuple[pd.DataFrame, dict]:
+    """``(eligible, info)``: a date x ticker boolean frame and what it means. ``info['hindsight']`` is true when no table was given.
+
+    ``membership`` is ``None`` (today's names, hindsight), an ``ml.realism.Membership`` (valid-time table) or a ``research.universe_pit.PitUniverse`` (bitemporal, with per-period completeness).
+    ``strict=True`` refuses (``MembershipError``) any study that would depend on a history that is not declared complete: no table at all, a table whose coverage is not ``complete``, or (for a bitemporal
+    universe) any date outside a ``complete`` declaration. The default keeps the earlier behaviour: the limitation is stated beside the result."""
+    from ..research.universe_pit import PitUniverse, UniverseHistoryError
+
     idx = pd.DatetimeIndex(dates)
     if membership is None:
+        if strict:
+            raise MembershipError("strict membership: no point-in-time membership history was given, so the universe would be today's list of names (survivorship bias); supply a complete history or turn strict off")
         return pd.DataFrame(True, index=idx, columns=list(tickers)), {"basis": "current_constituents", "hindsight": True, "coverage": "none", "limitation": HINDSIGHT}
-    el = membership.eligible_tickers(idx, list(tickers))
+    if isinstance(membership, PitUniverse):
+        try:
+            el, rep = membership.eligible(idx, list(tickers), known_at=known_at, as_known=as_known, strict=strict)
+        except UniverseHistoryError as error:
+            raise MembershipError(str(error)) from None
+        return el, {"basis": "point_in_time_bitemporal", "hindsight": bool(rep["hindsight_risk"]), "coverage": "complete" if rep["complete_for_all_dates"] else "partial", "as_known": rep["as_known"],
+                    "unrecorded": rep["unrecorded"], "limitation": rep["limitation"], "first_uncovered_date": rep["first_uncovered_date"]}
     surv = membership.survivorship()
+    if strict and surv["coverage"] != "complete":
+        raise MembershipError(f"strict membership: the history is {surv['coverage']!r} (it does not include the securities that left), so results would be conditional on survivors; declare it complete only if it is")
+    el = membership.eligible_tickers(idx, list(tickers))
     return el, {"basis": "point_in_time", "hindsight": False, "coverage": surv["coverage"], "securities": surv["securities"], "ended": surv["ended"], "limitation": surv["limitation"]}
