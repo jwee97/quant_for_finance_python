@@ -65,7 +65,7 @@ class PitUniverse:
         if kind not in EVENTS:
             raise UniverseHistoryError(f"kind must be one of {list(EVENTS)}")
         sec = str(security).strip().upper()
-        if not sec or sec == COVERAGE_KEY:
+        if not sec or sec.lower() == COVERAGE_KEY:
             raise UniverseHistoryError("a security identifier is required")
         eff = _t(effective)
         try:
