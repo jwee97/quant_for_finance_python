@@ -63,10 +63,8 @@ def margin_rate(inst: Instrument, price: float) -> float:
 def exposure_in_base(inst: Instrument, price: float, fx, at, policy, *, delta: float = 1.0) -> dict:
     """The exposure of one unit in the BOOK'S base currency (``research.units``): ``exposure_per_unit`` is in the instrument's own currency; it is converted once with the exchange rate public at ``at`` under the
     stated stale policy. An instrument already in the base currency is not converted (recorded no-op). Raises ``FxUnavailable`` when no usable rate exists: a currency is never assumed to be the base."""
-    from ...research.units import Money
-
     local = exposure_per_unit(inst, price, delta=delta)
-    cv = fx.to_base(Money(local, inst.currency), at, policy)
+    cv = fx.amount_to_base(local, inst.currency, at, policy)
     return {"exposure_local": local, "currency": inst.currency, "exposure_base": cv.amount_out, "base": fx.base, "rate": cv.rate, "rate_observed_at": None if cv.observed_at is None else str(cv.observed_at), "stale": cv.stale, "noop": cv.noop}
 
 

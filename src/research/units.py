@@ -257,6 +257,10 @@ class FxRateBook:
     def to_base(self, money: Money, at, policy: StalePolicy) -> Conversion:
         return self.convert(money, self.base, at, policy)
 
+    def amount_to_base(self, amount: float, currency: str, at, policy: StalePolicy) -> Conversion:
+        """:meth:`to_base` for callers that hold a number and its currency separately (so they need not import :class:`Money`)."""
+        return self.convert(Money(amount, currency), self.base, at, policy)
+
     def converter(self, at, policy: StalePolicy):
         """A ``ledger.currency.CurrencyConverter`` holding this book's rates as usable at ``at`` (currencies without a usable rate are left out, so the ledger raises for them, as it does)."""
         from ..ledger.currency import CurrencyConverter

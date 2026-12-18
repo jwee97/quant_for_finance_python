@@ -1,0 +1,938 @@
+[
+ {
+  "section": "S05",
+  "match": "^Point-in-time data snapshots",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Observation timestamps and availability",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^DataSnapshot",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^FeatureSet",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Bitemporal data storage",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Immutable dataset versions",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Data provenance and lineage",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/ml/provenance.py",
+   "src/assets/provenance.py",
+   "src/research/integrity.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_provenance_calendar_audit.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Audit: content hashes, manifests, lineage comparison, source labels and contract provenance are tested and exposed (provenance and integrity routes, card). Lineage strings are not verified against stores; no cross-process lineage graph. Not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Corporate action adjustments",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Historical universe membership",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/universe_pit.py",
+   "src/universelab/membership.py",
+   "src/universelab/study.py",
+   "src/webapp/universe_api.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_universe_pit.py",
+   "tests/test_universelab_api.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Mechanism verified on constructed fixtures: effective/known dates, per-period completeness, strict refusal, removed asset visible only before its removal, no future constituents. NO real constituent history ships with the platform, so no empirical claim; announcements before the effective date are recorded at the effective date (store refuses known<valid). Not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Delisting treatment",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/research/universe_pit.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_universe_pit.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Exchange calendars and trading sessions",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/instruments/calendars.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_provenance_calendar_audit.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Audit: rule calendars reproduce NYSE trading-day counts 2019-2024; DST-correct session bounds; fixed TARGET time zone defect (Europe/Frankfurt is not IANA). NOT modelled: early closes, ad-hoc closures (need extra_holidays), exchanges other than US/TARGET/London/24x7 (executable limitation tests). Not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Currency and unit normalisation",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/units.py",
+   "src/portfolio/engine/instruments.py",
+   "src/research/contracts.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_units_fx.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Point-in-time FX with conversion timestamps, explicit stale policy, no double conversion, reconciliation, percent/decimal/bps units, contract multipliers; wired into the portfolio exposure table and contracts; bridged to ml.alloc_fx and the ledger converter. No FX history ships (rates caller-supplied); forwards/carry, settlement-date rates, minor-unit rounding not modelled. Not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Data quality scoring",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/research/integrity.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Feature stores",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/research/integrity.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Reproducible dataset manifests",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/research/integrity.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Cross-market and multi-asset",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/datalayer.py",
+   "src/research/integrity.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^AlphaForecast\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^DistributionForecast\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^RiskForecast\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^ResearchEvidence\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^PortfolioDecision\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^ExecutionPlan\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^RealisedOutcome\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^ModelArtifact\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^ExperimentManifest\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^MarketState\\.?$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/adapters.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Every forecast carries horizon",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/contracts.py",
+   "src/research/units.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_research_contracts.py",
+   "tests/test_units_fx.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Data . Features",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/pipeline.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S05",
+  "match": "^Support both batch research",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/research/pipeline.py",
+   "src/webapp/datacontracts_api.py",
+   "src/webapp/static/datacontracts.js",
+   "docs/research_architecture.md"
+  ],
+  "tests": [
+   "tests/test_datalayer.py",
+   "tests/test_datalayer_api.py",
+   "tests/test_datacontracts_api.py",
+   "tests/test_research_adapters.py",
+   "tests/test_research_integrity.py",
+   "tests/test_webapp_datacontracts_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_universe_pit.py tests/test_units_fx.py tests/test_research_adapters.py tests/test_research_integrity.py tests/test_datacontracts_api.py tests/test_provenance_calendar_audit.py tests/test_research_architecture_studies.py tests/test_webapp_datacontracts_browser.py -q -o addopts=\"\" -> 211 passed (+2 in test_research_architecture_studies.py); neighbours test_research_contracts, test_datalayer*, test_universelab*, test_architecture, test_instruments pass; python scripts/run_research_architecture_studies.py (seed 2026, simulated): 16/16 planted defects caught, 13/13 clean controls passed",
+  "limitations": "Contract views validated in the backend; adapters cover ML Dataset, fundamentals PIT frames, macro vintages, signal panels, portfolio Solution, ExecutionResult and registry reports. No real historical data was used (simulated/typed fixtures); not independently verified.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
