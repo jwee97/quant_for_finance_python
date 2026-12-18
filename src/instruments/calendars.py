@@ -214,7 +214,7 @@ def get_calendar(name: str) -> TradingCalendar:
         return TradingCalendar(name=name, members=tuple(sorted(p.strip() for p in name.split("+"))))
     if name not in HOLIDAY_RULES:
         raise KeyError(f"unknown calendar '{name}'; built-in: {sorted(HOLIDAY_RULES)} (combine with '+')")
-    sessions = {"US": Session("09:30", "16:00", "America/New_York"), "TARGET": Session("09:00", "17:00", "Europe/Frankfurt"), "GBLO": Session("08:00", "16:30", "Europe/London"),
+    sessions = {"US": Session("09:30", "16:00", "America/New_York"), "TARGET": Session("09:00", "17:00", "Europe/Berlin"), "GBLO": Session("08:00", "16:30", "Europe/London"),
                 "24x7": Session("00:00", "00:00", "UTC", overnight=True)}
     return TradingCalendar(name=name, session=sessions.get(name))
 
