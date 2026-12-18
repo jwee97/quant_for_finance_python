@@ -90,7 +90,9 @@ def vintage_use(used: pd.DataFrame, records: pd.DataFrame, tol: float = 1e-12) -
         except (PITError, ValueError, KeyError) as error:
             findings.append({"reference_date": str(pd.Timestamp(r.reference_date).date()), "decision_date": str(pd.Timestamp(r.decision_date).date()), "problem": f"no value was public: {error}"})
             continue
-        if not np.isfinite(truth) or abs(float(r.value) - float(truth)) > tol * (1 + abs(truth)):
+        if not np.isfinite(truth):
+            findings.append({"reference_date": str(pd.Timestamp(r.reference_date).date()), "decision_date": str(pd.Timestamp(r.decision_date).date()), "used": float(r.value), "problem": "no value was public at the decision date, yet one was used"})
+        elif abs(float(r.value) - float(truth)) > tol * (1 + abs(truth)):
             findings.append({"reference_date": str(pd.Timestamp(r.reference_date).date()), "decision_date": str(pd.Timestamp(r.decision_date).date()), "used": float(r.value), "public_then": float(truth),
                              "problem": "the value used differs from the one public at the decision date (a later revision, or a value not yet released)"})
     return _res("vintage_use", findings, "compares each used value with the record's own vintage log; assumes the log's availability times are correct")
