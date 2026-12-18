@@ -53,6 +53,8 @@ def _need(ok: bool, message: str) -> None:
 
 
 def _finite(x: Any, name: str) -> float:
+    if isinstance(x, (bool, str)):                                   # True is not 1 and "0.01" is not a number: a unit or type mistake must not pass as a value
+        raise ContractError(f"{name} must be a number, got {x!r}")
     try:
         v = float(x)
     except (TypeError, ValueError):

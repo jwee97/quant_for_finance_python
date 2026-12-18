@@ -96,7 +96,7 @@ FILES.update({"observatory.js": JS})
 
 FILES.update({"blocks.js": JS, "workspaces.js": JS})        # slot:engineering
 
-# slot:datacontracts
+FILES.update({"datacontracts.js": JS})  # slot:datacontracts
 
 MAX_BODY = 200_000
 MAX_QUERY_FIELDS = 40

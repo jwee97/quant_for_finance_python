@@ -328,7 +328,7 @@ class App:
 
         from .workspaces_api import WorkspacesApi; extra_parts.append(WorkspacesApi(self))  # slot:engineering
 
-        # slot:datacontracts
+        from .datacontracts_api import DataContractsApi; extra_parts.append(DataContractsApi(self, ml))  # slot:datacontracts
 
         for part in extra_parts:
             self.extra_get.update(part.get_routes())
