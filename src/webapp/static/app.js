@@ -12,12 +12,12 @@
   const DATA_PATH = /^\/api\/(options|futures|crypto)\//;
   const DM = { mode: "observed" };
   try { const saved = localStorage.getItem("ql.dataMode"); if (saved === "model" || saved === "observed") DM.mode = saved; } catch (e) { /* a private window: the default stands */ }
-  async function api(path, body) {
+  async function api(path, body, headers) {
     if (DATA_PATH.test(path)) {
       if (body) body = Object.assign({ data_mode: DM.mode }, body);
       else if (!/[?&]data_mode=/.test(path)) path += (path.includes("?") ? "&" : "?") + "data_mode=" + DM.mode;
     }
-    const res = await fetch(path, { method: body ? "POST" : "GET", headers: Object.assign({ "X-Token": token }, body ? { "Content-Type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined });
+    const res = await fetch(path, { method: body ? "POST" : "GET", headers: Object.assign({ "X-Token": token }, body ? { "Content-Type": "application/json" } : {}, headers || {}), body: body ? JSON.stringify(body) : undefined });
     let data = null; try { data = await res.json(); } catch (e) { data = { error: "the server sent an unreadable response" }; }
     if (!res.ok) { const error = new Error(data.error || res.statusText); error.status = res.status; throw error; }
     return data;

@@ -35,6 +35,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlparse
 
 from . import obs
+from . import reqctx
 from .api import ApiError, App
 
 STATIC = Path(__file__).parent / "static"
@@ -163,6 +164,7 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
             self._rid = obs.request_id(self.headers.get("X-Request-Id"))
             self._t0 = time.perf_counter()
             self._error_kind = ""
+            reqctx.clear()                                                    # the credential of the PREVIOUS request on this connection's thread is never visible to this one
             self._logged = False
 
         # ------------------------------------------------------------------------------------------ helpers
@@ -307,6 +309,8 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
             if api and not secrets.compare_digest(self.headers.get("X-Token", ""), token):
                 self._json(HTTPStatus.FORBIDDEN, {"error": "missing or wrong token: reload the page"})
                 return False
+            if api:
+                reqctx.bind(self.headers)                                      # the operator credential of the signed-authorisation route is read from here, never from the body
             return True
 
         def _body(self) -> dict | None:
@@ -338,7 +342,7 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 self._json(HTTPStatus.OK, fn(*args))
             except ApiError as error:
                 self._error_kind = "rejected"
-                self._json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+                self._json(getattr(error, "http_status", HTTPStatus.BAD_REQUEST), {"error": str(error)})
             except (OverflowError, TypeError, ValueError, KeyError) as error:
                 # What Python raises for a value of the wrong type or size that a legacy handler did not check (a number with 400 digits, a ticker given as a number, a missing key) is the caller's to fix: HTTP 400
                 # with the reason, not 500. The traceback is logged all the same (with the request id), so that a genuine bug that happens to raise one of these is not hidden from the log, only from the status code.

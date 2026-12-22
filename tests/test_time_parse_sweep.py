@@ -52,7 +52,7 @@ MODULES = (["src.research." + m.name for m in pkgutil.iter_modules(importlib.imp
 EXTRA_MODULES = {
     "src.instruments.calendars": None, "src.execution_sim.settlement": None, "src.assets.provenance": None, "src.universelab.membership": None, "src.ml.pit": None, "src.fundamentals.screen": None, "src.network.pit": None,
     "src.validation.leakage": ("scramble_future", "check_no_lookahead", "check_signal_causality"), "src.framework.data": ("MarketBundle.perturbed_after",), "src.ml.realism": ("CorporateAction", "Membership"),
-    "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes",), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
+    "src.webapp.authz": ("AuditLog.append",), "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes",), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
 }
 
 # parameters that match the name pattern but are not times (name -> reason)
@@ -292,6 +292,8 @@ def P():
     t["src.data.macro:availability_index"] = K(macro.availability_index, dict(reference=D, spec=macro.MacroSeriesSpec(id="X", source="fred", frequency="daily", release_lag_days=1)))
     t["src.data.crypto:fetch_funding"] = lambda p, v: _offline(lambda c: c.fetch_funding("BTC-PERPETUAL", **{"start": "2030-01-01", "end": "2030-01-05", p: v}))
     t["src.data.crypto:fetch_perp_daily"] = lambda p, v: _offline(lambda c: c.fetch_perp_daily("BTC-PERPETUAL", **{"start": "2030-01-01", "end": "2030-01-05", p: v}))
+    # --- webapp.authz (signed-authorisation audit log, S15.2.28)
+    t["src.webapp.authz:AuditLog.append"] = lambda p, v: __import__("src.webapp.authz", fromlist=["x"]).AuditLog(__import__("tempfile").mkdtemp()).append(None, "dry_run", **{"at": "2030-03-01", p: v})
     # --- ml.prospective
     t["src.ml.prospective:record_deadline"] = lambda p, v: pr.record_deadline(v)
     t["src.ml.prospective:commit_key"] = lambda p, v: pr.commit_key("s", v, "u", 5)
