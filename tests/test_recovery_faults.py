@@ -40,7 +40,7 @@ def fit(folder):
 
 
 @pytest.fixture(scope="module", params=NAMES)
-def reference(request, tmp_path_factory):
+def reference(request, tmp_path_factory, module_benchmark_ladder):
     name = request.param
     base = tmp_path_factory.mktemp(f"ref-{name}")
     r = run(name, base / "ref", "reference", base / "ref.json")

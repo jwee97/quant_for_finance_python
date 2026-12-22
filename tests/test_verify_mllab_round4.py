@@ -98,14 +98,16 @@ def test_a_neural_ensemble_member_with_settings_is_covered_by_the_library_guard(
     ("/api/ml/compare-strategies", {"models": [M("lstm"), M("ridge")], "dataset": DS}),
     ("/api/ml/search", {"kinds": ["lstm", "ridge"], "n_random": 2, "n_bayes": 0, "dataset": DS}),
 ])
-def test_under_flag_every_route_that_trains_a_network_returns_the_gate_status(app, path, body):
+def test_under_flag_every_route_that_trains_a_network_returns_the_gate_status(app, path, body, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     res = app.extra_post[path](body)
     g = res.get("benchmark_gate") or (res.get("training_run") or {}).get("benchmark_gate")
     assert g and g["status"] == "missing" and (g.get("warning") or any(b.get("warning") for b in g.get("builds", []))), (path, res)
     assert _events(app)[-1]["status"] == "missing"
 
 
-def test_a_comparison_of_several_networks_lists_every_build_and_the_worst_status(app):
+def test_a_comparison_of_several_networks_lists_every_build_and_the_worst_status(app, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     res = app.extra_post["/api/ml/compare-strategies"]({"models": [M("lstm"), M("gcn"), M("ridge")], "dataset": DS})
     g = res["benchmark_gate"]
     assert g["status"] == "missing" and {b["kind"] for b in g.get("builds", [g])} >= {"lstm", "gcn"}
@@ -169,6 +171,7 @@ def test_the_horizon_of_the_gate_is_the_requests_target_suffix_when_no_horizon_i
 
 
 def test_resume_warm_and_restart_are_gated_and_logged(app, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     first = app.extra_post["/api/ml/train"]({"model": M("gru"), "dataset": DS, "run_id": "r4-resume"})
     (Path(first["training_run"]["dir"]) / "metrics.jsonl").write_text("")
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")

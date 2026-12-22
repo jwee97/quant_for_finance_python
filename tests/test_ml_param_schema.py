@@ -18,6 +18,8 @@ from src.ml import param_schema as ps
 from src.ml.config import config_hash, experiment_config
 from tests.ml_param_cases import invalid_values, request_params, valid_values
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 INFO = {m.kind: m for m in md.MODEL_INFO}
 KINDS = list(INFO)
 RELATION = ("must be a multiple of", "must be at least")

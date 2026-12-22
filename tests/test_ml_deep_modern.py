@@ -15,6 +15,8 @@ from src.ml.deep.nets import DLinear, ITransformer, build_net                  #
 from src.ml.param_schema import ParamError, effective_params                   # noqa: E402
 from tests.ml_helpers import make_bundle                                       # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 warnings.filterwarnings("ignore")
 torch.set_num_threads(1)
 TINY = {"epochs": 3, "max_rows": 1500, "batch_size": 128, "lookback": 8, "patience": 2}

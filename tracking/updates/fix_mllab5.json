@@ -1,0 +1,62 @@
+[
+ {
+  "section": "S14",
+  "match": "^Prevent\\ leakage\\ via\\ scaling,\\ tuning,\\ feature\\ selection,\\ graph\\ construction\\ and\\ overlapping\\ labels;\\ require\\ meaningful\\ benchmarks\\ before\\ complex\\ neural\\ architectures\\.$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/ml/cli.py",
+   "src/ml/experiments.py",
+   "src/ml/models.py",
+   "src/mllab/ablate.py",
+   "src/mllab/core.py",
+   "src/mllab/gate.py",
+   "src/mllab/leakage.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/api.py",
+   "src/webapp/ml_api.py",
+   "src/webapp/ml_kinds_a.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/ml_kinds_data.py",
+   "src/webapp/ml_lab_api.py",
+   "src/webapp/ml_research_api.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/app.js",
+   "src/webapp/training_api.py",
+   "tests/gate_helpers.py"
+  ],
+  "tests": [
+   "tests/gate_helpers.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_mllab_ablate.py",
+   "tests/test_mllab_api.py",
+   "tests/test_mllab_core.py",
+   "tests/test_mllab_gate.py",
+   "tests/test_mllab_gate_default.py",
+   "tests/test_mllab_leakage.py",
+   "tests/test_verify_mllab_gate_and_reuse.py",
+   "tests/test_verify_mllab_round2.py",
+   "tests/test_verify_mllab_round3.py",
+   "tests/test_verify_mllab_round4.py",
+   "tests/test_verify_mllab_round5.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_webapp_ml_benchmark_gate_browser.py"
+  ],
+  "evidence": "OWNER DECISION applied (default enforce): QUANT_BENCHMARK_GATE unset = enforce; request flag / off(+reason) and CLI --benchmark-gate are explicit labelled opt-ins; explicit env enforce is a floor; every ensemble member/nested model gated; garbage benchmark_gate refused and logged on every route; the approved opt-down travels into the job thread (App.submit_task); GET /api/ml/benchmark-gate shows mode, ladders, refusal counts; UI 'Run the benchmark first' action. Tests: tests/test_mllab_gate_default.py (routes, members, flag/off, precedence, fuzz, job scope, CLI) and tests/test_webapp_ml_benchmark_gate_browser.py; ~40 existing deep-model tests migrated through the real-ladder fixtures (tests/gate_helpers.record_real_ladder, conftest benchmark_ladder / recorded_benchmark_ladder / module_benchmark_ladder), none switches the gate off. See the implementer report for exact counts. Awaiting independent re-verification.",
+  "limitations": "Policy/integrity control, not a security boundary: checks a ladder record exists (platform, same horizon, >=2 models incl. a baseline), not that the ladder used the network's data/features nor that the network beat it; covers the ML experiment path only.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "no",
+   "docs": "yes"
+  }
+ }
+]

@@ -10,6 +10,8 @@ from src.ml import config as mc, datasets as dsm, models as md                  
 from src.ml.graph import GraphNet, build_adjacency                                   # noqa: E402
 from tests.ml_helpers import make_bundle                                             # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 KINDS = ["gcn", "gat"]
 
 

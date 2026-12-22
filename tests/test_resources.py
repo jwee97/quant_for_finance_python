@@ -13,7 +13,9 @@ from src.utils.config import load_config
 from src.webapp.api import ApiError, App
 from src.webapp.universe import TickerStore, UniverseBuilder
 from tests.app_roots import isolated_root
+from tests.gate_helpers import record_real_ladder
 from tests.test_webapp import _default, _fetch, _wait
+
 
 
 def _fake(monkeypatch, files: dict, cpus: int = 32):
@@ -88,7 +90,9 @@ def test_the_watchdog_stops_a_run_before_the_kernel_does_and_cannot_be_swallowed
 @pytest.fixture()
 def app(tmp_path):
     config = load_config()
-    return App(config, builder=UniverseBuilder(config, TickerStore(tmp_path / "prices", fetch=_fake_fetch), default_loader=_default), root=isolated_root(tmp_path / "root", config))
+    a = App(config, builder=UniverseBuilder(config, TickerStore(tmp_path / "prices", fetch=_fake_fetch), default_loader=_default), root=isolated_root(tmp_path / "root", config))
+    record_real_ladder(a.root, (5, 21))                                                              # S14.0.27: a real benchmark ladder (random-walk prices); the gate stays on
+    return a
 
 
 _fake_fetch = _fetch

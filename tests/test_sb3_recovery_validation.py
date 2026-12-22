@@ -30,6 +30,8 @@ from src.ml.rl import sb3_state                                           # noqa
 from tests.fresh_process_scenarios import was_killed                       # noqa: E402
 from tests.test_fresh_process_sb3 import PY, blob, fit_dir, rows, run     # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 ROOT = Path(__file__).resolve().parents[1]
 needs_sb3 = pytest.mark.skipif(PY is None, reason="dependency-blocked: stable-baselines3 and sb3-contrib are not installed (scripts/make_sb3_env.sh)")
 

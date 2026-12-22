@@ -18,6 +18,8 @@ from src.webapp.api import ApiError
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app, _safe, finished
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parents[1]
 FEATURES = ["price", "momentum", "volatility", "mean_reversion", "relative"]

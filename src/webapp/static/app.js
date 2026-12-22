@@ -1345,6 +1345,22 @@
     if (lab.auto && !lab.busy && !lab.results[lab.mode] && !lab.errors[lab.mode]) lab.auto();                // a read-only view (a chain, a curve) loads when its tab opens
   }
   /* Rebuild the results from the data they came from. The page must stay where it is, so this is the same redraw the Backtest tab uses for a theme or width change. */
+  /* The benchmark gate refused a neural network (MASTER_SPEC 14: benchmarks before complex architectures): one action runs the ladder on the platform's data at the horizon the refusal names (the naive and ridge baselines,
+     train and validation segments only), which records it for the gate. The request is not retried for the reader: they press Run again, knowing a benchmark now exists. */
+  function benchmarkAction(lab, banner, error) {
+    const hz = (/horizon (\d+)/.exec(error) || [])[1] || (lab.form && lab.form.horizon) || 21;
+    const b = h("button", "btn", banner, "Run the benchmark first"); b.dataset.role = "run-benchmark"; b.style.marginLeft = "8px"; b.type = "button";
+    const note = h("span", "hint", banner, ""); note.dataset.role = "benchmark-status"; note.style.marginLeft = "8px";
+    b.addEventListener("click", async () => {
+      b.disabled = true; note.textContent = `Running the benchmark ladder at horizon ${hz} on the platform data (naive, ridge)…`;
+      try {
+        let r = await api("/api/mllab/ablation", { kind: "ladder", source: "platform", models: "naive, ridge", horizon: Number(hz) });
+        if (r && r.job) r = await waitJob(r.job, (j) => { note.textContent = `${j.message || "running"} (${Math.round(j.elapsed || 0)} s)`; }, 1000);
+        lab.errors[lab.mode] = null; drawLab(lab);
+        toast(`Benchmark ladder recorded at horizon ${hz} (platform data, naive and ridge). Press Run again.`);
+      } catch (e) { b.disabled = false; note.textContent = "The benchmark did not run: " + e.message; }
+    });
+  }
   function drawLab(lab) {
     const root = $("#" + lab.id + "-results"); if (!root || serverApi() < (lab.api || LAB_API)) return;
     keepScroll(() => {
@@ -1352,6 +1368,7 @@
       const error = lab.errors[lab.mode], got = lab.results[lab.mode];
       if (error) {
         const banner = labBanner(root, "That did not run. ", error, true);
+        if (lab.id === "ml" && /benchmark ladder/.test(error)) benchmarkAction(lab, banner, error);                       // S14.0.27: a neural network needs a recorded benchmark ladder first
         if (/^observed-only mode:/.test(error) && lab.dataMode) { const b = h("button", "btn", banner, "Allow model data"); b.dataset.role = "allow-model"; b.style.marginLeft = "8px"; b.addEventListener("click", () => setDataMode("model")); }
       }
       if (got) lab.build(root, got.data, got.body); else if (!error) lab.empty(root);

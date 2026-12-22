@@ -8,6 +8,8 @@ from src.ml import experiments as xe, models as md
 from src.ml.contracts import (OutputContractError, build_contract, check_signal_use, output_kind, pinball_loss, validate_distribution, validate_probabilities, validate_quantiles)
 from tests.ml_helpers import make_bundle
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 FEATURES = ["price", "momentum", "volatility", "mean_reversion", "relative"]
 BASE = {"dataset": {"feature_groups": FEATURES}, "split": {"min_train_days": 400, "refit_every": 250}, "signal": {"n": 2}}
 

@@ -14,6 +14,8 @@ from scipy.optimize import lsq_linear
 from src.ml import config as mc, datasets as dsm, ensemble_models as em, models as md, training as tr
 from tests.ml_helpers import make_bundle
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 SPLIT = {"min_train_days": 400, "refit_every": 300}
 MEMBERS = "ridge,lasso[alpha=0.05],elasticnet[alpha=0.05]"
 

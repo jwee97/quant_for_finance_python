@@ -248,7 +248,7 @@ def test_tag_precision_and_recall_on_the_verifiers_own_samples():
 
 def test_the_documentation_states_precision_recall_and_that_counts_are_approximate_in_both_directions():
     doc = (ROOT / "docs" / "research_observatory.md").read_text(encoding="utf-8")
-    for needle in ("80%", "73%", "Recall is poor", "approximate in both directions", "No test in the repository uses the `hypothesis` library", "name-reachability"):
+    for needle in ("80%", "73%", "Recall is poor", "approximate in both directions", "Exactly one test uses the `hypothesis` library", "name-reachability"):
         assert needle in doc, needle
     assert "lower bounds on what exists" not in doc and "upper bounds on what is verified" not in doc            # the wording the verification found wrong
 

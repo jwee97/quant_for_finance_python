@@ -12,6 +12,7 @@ pytest.importorskip("torch")
 
 from src.ml.deep import profiles, runs                                   # noqa: E402
 from src.webapp.api import ApiError                                      # noqa: E402
+from tests.gate_helpers import record_real_ladder
 from tests.ml_helpers import make_bundle                                 # noqa: E402
 from tests.test_webapp_assets_ml import _app, finished, wait             # noqa: E402
 
@@ -33,7 +34,9 @@ def wait_any(app, resp, timeout=600.0):
 def app(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("training")
     bundle = make_bundle(n_assets=8, n=1300, seed=3, alpha=1.0)
-    return _app(tmp, lambda config: bundle, root=tmp)
+    app = _app(tmp, lambda config: bundle, root=tmp)
+    record_real_ladder(app.root, (5, 21, 42, 63), prices=bundle.prices)                              # S14.0.27: a real benchmark ladder on this data; the gate stays on
+    return app
 
 
 @pytest.fixture(scope="module")

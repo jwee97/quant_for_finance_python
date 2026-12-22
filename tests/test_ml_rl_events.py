@@ -14,6 +14,8 @@ from src.ml import experiments as xe, models as md, registry as rg
 from src.utils.optional import unavailable_reason
 from tests.ml_helpers import make_bundle
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 warnings.filterwarnings("ignore")
 KINDS = {"clipped_action", "no_eligible_asset", "forced_liquidation", "limit_trim", "mandatory_trades_over_budget", "turnover_shortened", "leverage_cutback"}
 AGENT = {"dataset": {"feature_groups": ["price", "momentum", "volatility"]}, "split": {"min_train_days": 500, "refit_every": 400}, "signal": {"method": "target_weights"}, "name": "events",

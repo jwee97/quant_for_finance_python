@@ -26,7 +26,8 @@ def test_a_ladder_needs_two_models_one_of_them_a_baseline_on_the_platform_at_the
     assert bg.find(tmp_path, 21)["models"] == rec["models"] and bg.find(tmp_path, 21)["best"] == "ridge"
 
 
-def test_default_mode_flags_a_missing_ladder_and_records_it_with_the_run(tmp_path):
+def test_default_mode_flags_a_missing_ladder_and_records_it_with_the_run(tmp_path, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     run = ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-flag"}, "/api/ml/train", "t")
     g = run["benchmark_gate"]
     assert g["mode"] == "flag" and g["status"] == "missing" and "FLAGGED" in g["warning"]
@@ -73,7 +74,8 @@ def test_the_environment_is_a_floor_the_request_cannot_lower_but_may_raise(tmp_p
         ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env5"}, "/api/ml/train", "t")
 
 
-def test_checkpointing_false_and_the_graph_networks_do_not_skip_the_gate(tmp_path):
+def test_checkpointing_false_and_the_graph_networks_do_not_skip_the_gate(tmp_path, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     for body_extra, kind in (({"checkpointing": False}, "lstm"), ({}, "gcn"), ({}, "gat")):
         over = {"model": {"kind": kind, "params": {}}, "dataset": {"horizon": 21}}
         with pytest.raises(ApiError, match="no benchmark ladder"):
@@ -86,6 +88,7 @@ def test_checkpointing_false_and_the_graph_networks_do_not_skip_the_gate(tmp_pat
 
 
 def test_the_library_choke_point_applies_the_operator_floor(tmp_path, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     cfg = {"model": {"kind": "lstm"}, "dataset": {"horizon": 21}}
     bg.guard(cfg)                                                                                          # flag (default): no refusal in the library
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")

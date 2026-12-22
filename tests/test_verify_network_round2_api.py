@@ -14,6 +14,7 @@ import pytest
 
 from src.webapp import network_cost as nc
 from src.webapp.api import ApiError
+from tests.gate_helpers import record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app
 
@@ -27,7 +28,9 @@ ROUTES = ["residuals", "graph", "dynamic", "leadlag", "asynchronous", "cointegra
 def app(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("vnet2_api")
     bundle = make_bundle(n_assets=10, n=1500, seed=3, alpha=0.0, macro=False)
-    return _app(tmp, lambda config: bundle, root=tmp)
+    app = _app(tmp, lambda config: bundle, root=tmp)
+    record_real_ladder(app.root, (5, 21, 42, 63), prices=bundle.prices)                              # S14.0.27: a real benchmark ladder on this data; the gate stays on
+    return app
 
 
 def _call(app, route, body):

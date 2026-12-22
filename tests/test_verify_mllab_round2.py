@@ -328,9 +328,9 @@ def test_enforce_refuses_a_deep_model_without_a_ladder_at_its_horizon_through_th
     assert saved["benchmark_gate"]["status"] == "satisfied" and (Path(app.root) / "mllab" / "ladders.jsonl").exists()
 
 
-def test_the_default_flag_mode_is_visible_on_the_response_and_the_saved_request(app, monkeypatch):
+def test_the_explicit_flag_mode_is_visible_on_the_response_and_the_saved_request(app, monkeypatch):
     _stub_jobs(app, monkeypatch)
-    body = {"model": {"kind": "gru", "params": {}}, "dataset": {"horizon": 63, "target": "fwd_ret_63"}, "run_id": "r2-flag"}
+    body = {"model": {"kind": "gru", "params": {}}, "dataset": {"horizon": 63, "target": "fwd_ret_63"}, "run_id": "r2-flag", "benchmark_gate": "flag"}                # flag is an explicit opt-in since the owner made enforce the default
     res = app.extra_post["/api/ml/train"](body)
     g = res["training_run"]["benchmark_gate"]
     assert g["mode"] == "flag" and g["status"] == "missing" and "FLAGGED" in g["warning"]

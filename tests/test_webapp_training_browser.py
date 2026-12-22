@@ -19,6 +19,7 @@ from src.webapp import server                                 # noqa: E402
 from src.webapp.api import App                                # noqa: E402
 from src.webapp.universe import TickerStore, UniverseBuilder  # noqa: E402
 from tests.app_roots import isolated_root                     # noqa: E402
+from tests.gate_helpers import record_real_ladder                # noqa: E402
 from tests.ml_helpers import make_bundle                      # noqa: E402
 from tests.test_webapp import _fetch                          # noqa: E402
 from tests.test_webapp_browser import browser, open_tab       # noqa: E402,F401
@@ -67,6 +68,7 @@ def live(tmp_path_factory):
     bundle = make_bundle(n_assets=8, n=1300, seed=3, alpha=1.0)
     store = TickerStore(tmp_path_factory.mktemp("training_prices"), fetch=_fetch)
     app = App(config, builder=UniverseBuilder(config, store, default_loader=lambda c: bundle), root=root)
+    record_real_ladder(root, (5, 21), prices=bundle.prices)                                                   # S14.0.27: the gate stays on; resuming a network needs a real ladder like training one
     running = server.start(app, "127.0.0.1", 0)
     running.root, running.app = root, app
     yield running

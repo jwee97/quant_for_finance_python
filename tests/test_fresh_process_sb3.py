@@ -38,7 +38,8 @@ def sb3_python():
 
 
 PY = sb3_python()
-pytestmark = pytest.mark.skipif(PY is None, reason="dependency-blocked: stable-baselines3, sb3-contrib and gymnasium are not installed (scripts/make_sb3_env.sh builds an isolated environment)")
+pytestmark = [pytest.mark.skipif(PY is None, reason="dependency-blocked: stable-baselines3, sb3-contrib and gymnasium are not installed (scripts/make_sb3_env.sh builds an isolated environment)"),
+              pytest.mark.usefixtures("recorded_benchmark_ladder")]                                   # S14.0.27: a real ladder is recorded before an agent trains; the gate stays on
 UNITS = {"sb3_ppo": 10, "sb3_sac": 10, "sb3_recurrent_ppo": 10}
 
 
