@@ -20,6 +20,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.utils.numeric import finite_limit
+
 from . import audit as audit_mod, pit as pit_mod, provenance as provenance_mod, sessions as sess_mod
 from .intervals import CONVENTION
 from .features import FEATURES, compute_features, inputs_from_bundle
@@ -341,7 +343,7 @@ def _session_inputs(bundle, x, c: dict, lag: int):
     if policy == "date_labels":
         report["warning"] = f"{later[:6]}{'...' if len(later) > 6 else ''} close after the {decision} decision, yet their bars with the decision date's label enter the features (the date-label join, kept to reproduce earlier results)"
         return x, report
-    max_age = float(settings.get("max_age_hours", 120))
+    max_age = finite_limit(settings.get("max_age_hours", 120), "dataset.sessions.max_age_hours", error=sess_mod.SessionError)
     latency = int(settings.get("latency_minutes", 0))
     ages = {}
 

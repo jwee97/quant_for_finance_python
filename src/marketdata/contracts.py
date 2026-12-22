@@ -185,6 +185,10 @@ class UniverseHistory:
             who = t.loc[t["listed"].isna(), "instrument_id"].tolist()[:5] if "instrument_id" in t.columns else t.index[t["listed"].isna()].tolist()[:5]
             raise ValueError(f"UniverseHistory: the listing date is missing for {who}: give the listing date explicitly (for an unknown one, an explicit early date such as '1900-01-01' that states the assumption)")
         t["delisted"] = as_datetime(t["delisted"], naive=True) if "delisted" in t.columns else pd.NaT
+        bad = t["delisted"].notna() & (t["delisted"] <= t["listed"])
+        if bool(bad.any()):                                      # such an instrument would never be a member at any date and nothing would say so
+            who = t.loc[bad, "instrument_id"].tolist()[:5] if "instrument_id" in t.columns else t.index[bad].tolist()[:5]
+            raise ValueError(f"UniverseHistory: the delisting date is not after the listing date for {who}")
         if "instrument_id" in t.columns:
             t = t.set_index("instrument_id")
         self.table = t

@@ -16,7 +16,9 @@ from .evaluate import newey_west, rank_ic
 
 def folds(n_dates: int, train: int, test: int, embargo: int, step: int | None = None) -> list[tuple[int, int, int, int]]:
     """``(train_start, train_end, test_start, test_end)`` as positions, rolling by ``step`` (default the test length)."""
-    step = step or test
+    step = test if step is None else step
+    if int(step) < 1 or int(test) < 1:                                                  # a zero or negative step would never leave the first fold
+        raise ValueError(f"step and test must be positive whole numbers, got step={step!r} test={test!r}")
     out, start = [], 0
     while start + train + embargo + test <= n_dates:
         out.append((start, start + train, start + train + embargo, start + train + embargo + test))

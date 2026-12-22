@@ -47,7 +47,8 @@ def is_incomplete_time_text(x: object) -> bool:
 
 
 _DIGITS_ONLY = re.compile(r"\d+")
-_ISO_INTERVAL = re.compile(r"\s*\d{4}-\d{2}(-\d{2})?[^/\s]*\s*/")
+_DATE_TOKEN = re.compile(r"\d{4}-\d{1,2}(?:-\d{1,2})?|\d{4}/\d{1,2}/\d{1,2}|\d{4}\.\d{1,2}\.\d{1,2}|(?<!\d)\d{8}(?!\d)|(?<!\d)\d{1,2}/\d{1,2}/\d{4}(?!\d)")
+_RANGE_MARKS = re.compile(r"/|--|\.\.|;|\||\s-\s|\s+(?:to|through|until|and)\s+|[\u2013\u2014]", re.I)      # what can join two instants (an interval, a list) or leave one end open
 PLAUSIBLE_YEARS = (1700, 2250)                                              # a year outside this range written as text or computed from an epoch is almost certainly a misread number
 
 
@@ -63,8 +64,11 @@ def bad_time_text_reason(x: object) -> str | None:
             return None
         return (f"digit-only text {t!r} is not a date: only a 4-digit year ({PLAUSIBLE_YEARS[0]}-{PLAUSIBLE_YEARS[1]}) or a compact YYYYMMDD[HHMM[SS]] is read (pandas reads '0930' as the year 930 and '103000' as 2000-10-30, "
                 "a time of day taken for a date): write the date with separators, such as '2030-02-28 10:30'")
-    if _ISO_INTERVAL.match(t):
-        return f"{t!r} is an interval (a/b), not one instant: give the start or the end"
+    if _DATE_TOKEN.search(t):                                                 # a date written with any spelling of an interval ('a/b', 'a--b', 'a..b', 'a - b', 'a to b', 'a,b', non-padded, open ended) is not one instant
+        tokens = [m for m in _DATE_TOKEN.finditer(t)]
+        rest = _DATE_TOKEN.sub(" ", t)
+        if len(tokens) >= 2 or _RANGE_MARKS.search(rest) or re.search(r"(^\s*[-,;|])|([-,;|]\s*$)", rest):
+            return f"{t!r} is an interval or a list of dates (a/b, a--b, a..b, a - b, a to b, a,b), not one instant: give the start or the end"
     if is_incomplete_time_text(t):
         return INCOMPLETE_TIME_MESSAGE
     return None
@@ -168,6 +172,11 @@ def time_series(col, name: str = "column", error: type[Exception] = TimeInputErr
     """A datetime64 Series (same index) from a column of times, element by element with :func:`parse_time`; already-datetime dtypes pass unchanged."""
     s = col if isinstance(col, pd.Series) else pd.Series(list(col))
     if pd.api.types.is_datetime64_any_dtype(s):
+        if isinstance(s.dtype, pd.ArrowDtype):                          # a pyarrow-backed series (timestamp[us, tz=...][pyarrow]) is read as its numpy equivalent, then converted like any other
+            arrow = s.dtype.pyarrow_dtype
+            s = s.astype(f"datetime64[{arrow.unit}, {arrow.tz}]" if arrow.tz else f"datetime64[{arrow.unit}]")
+        if not allow_missing and bool(s.isna().any()):
+            raise error(f"{name} holds a missing time (NaT)")
         return _to_naive_utc(s)                                       # an aware series becomes naive UTC like every other strict entry
     out = [pd.NaT if (allow_missing and (x is None or (isinstance(x, float) and x != x))) else parse_time(x, name, error) for x in s]
     return pd.Series(pd.to_datetime(out), index=s.index)
@@ -183,6 +192,17 @@ def time_list(values, name: str = "times", error: type[Exception] = TimeInputErr
 
 # ------------------------------------------------------------------------------------------------------------------------------ drop-in guards (pandas semantics kept: NaT stays NaT, a timezone is kept)
 _COMPONENTS = {"year", "month", "day", "hour", "minute", "second", "microsecond", "nanosecond", "tzinfo", "fold"}
+
+
+def _refuse_wall_clock_words(x, name: str, error: type[Exception]) -> None:
+    """The wall-clock words ('now', 'today', ...) are read by pandas as the CURRENT time whatever ``format=`` is stated: refused in a scalar or in the text of a collection, even with a real format."""
+    if isinstance(x, str):
+        if is_relative_word(x):
+            raise error(_wall_clock_message(name, x))
+    elif isinstance(x, (pd.Series, pd.Index, np.ndarray, list, tuple)) and not (hasattr(x, "dtype") and (pd.api.types.is_numeric_dtype(x.dtype) or pd.api.types.is_datetime64_any_dtype(x.dtype))):
+        for e in pd.unique(pd.Series(list(x), dtype=object).dropna()):
+            if is_relative_word(e):
+                raise error(_wall_clock_message(name, e))
 
 
 def _guard_scalar(x, name: str, error: type[Exception], numbers_ok: bool = False):
@@ -266,8 +286,9 @@ def as_timestamp(*args, name: str = "timestamp", error: type[Exception] = TimeIn
     if required and (len(args) == 1 and not (_COMPONENTS & set(kw))):
         if args[0] is None or (isinstance(args[0], str) and not args[0].strip()):
             raise error(f"{name} is missing")
-    if len(args) == 1 and not (_COMPONENTS & set(kw)):
-        args = (_guard_scalar(args[0], name, error, numbers_ok=kw.get("unit") is not None),)       # a stated unit reads a number; the text checks (wall-clock words, no year, digit-only) always apply
+    component_form = "year" in kw or (len(args) >= 3 and all(isinstance(a, (int, np.integer)) and not isinstance(a, (bool, np.bool_)) for a in args[:3]))        # Timestamp(2030, 2, 28) / Timestamp(year=2030, ...)
+    if args and not component_form:
+        args = (_guard_scalar(args[0], name, error, numbers_ok=kw.get("unit") is not None), *args[1:])       # the first argument is guarded whatever else is passed; a stated unit reads a number; the text checks (wall-clock words, no year, digit-only, intervals) always apply
     try:
         out = pd.Timestamp(*args, **kw)
     except TimeInputError:
@@ -290,6 +311,7 @@ _DURATION_MESSAGE = "a bare number is not a duration (pandas would read it as na
 
 
 _DAY_HMS = re.compile(r"([+-]?\d+)\s+(\d{1,2}):(\d{2}):(\d{2}(?:\.\d+)?)")
+_MONTH_START = re.compile(r"(?<![A-Za-z])MS(?![A-Za-z])")                                                  # 'MS' is month-start in a pandas offset and milliseconds in a Timedelta: ambiguous, so refused ('ms' is milliseconds)
 
 
 def parse_duration(x, name: str = "duration", error: type[Exception] = TimeInputError, allow_negative: bool = False) -> pd.Timedelta:
@@ -306,8 +328,14 @@ def parse_duration(x, name: str = "duration", error: type[Exception] = TimeInput
             raise error(_wall_clock_message(name, x))
         if x.lstrip("+-").replace(".", "", 1).isdigit():
             raise error(f"{name}: {_DURATION_MESSAGE}, got {x!r}")
+        if "," in x:
+            raise error(f"{name}: {x!r} contains a comma (pandas would drop it: '1,5D' is 15 days); write the number with a decimal point")
+        if _MONTH_START.search(x):
+            raise error(f"{name}: {x!r} uses 'MS' (month start or milliseconds?): write 'ms' for milliseconds")
     try:
         m = _DAY_HMS.fullmatch(x) if isinstance(x, str) else None
+        if m and not (int(m.group(2)) < 24 and int(m.group(3)) < 60 and float(m.group(4)) < 60):
+            raise error(f"{name}: {x!r} is not a valid 'D HH:MM:SS' duration (hours below 24, minutes and seconds below 60)")
         if m:
             days = int(m.group(1))
             sign = -1 if m.group(1).startswith("-") else 1
@@ -327,8 +355,10 @@ def as_datetime(arg, *args, name: str = "timestamp", error: type[Exception] = Ti
     """Drop-in for ``pd.to_datetime(x, ...)``: refuses a numeric/boolean scalar or collection and 'now'-like words unless the caller states how a number is read (a non-None ``unit=`` or ``format=``);
     ``unit=None`` / ``format=None`` are NOT such a statement. Otherwise pandas unchanged; ``naive=True`` converts a timezone-aware result to naive UTC."""
     fmt = kw.get("format")
-    if fmt is None or (isinstance(fmt, str) and fmt.lower() in ("mixed", "iso8601")):          # 'mixed' / 'ISO8601' are no stated reading of the text: a REAL format is
+    if fmt is None or (isinstance(fmt, str) and fmt.strip().lower() in ("mixed", "iso8601")):          # 'mixed' / 'ISO8601' are no stated reading of the text: a REAL format is
         arg = _guard_values(arg, name, error, numbers_ok=kw.get("unit") is not None)
+    elif not hasattr(arg, "__next__"):
+        _refuse_wall_clock_words(arg, name, error)                                                   # a real format still reads 'now' as the wall clock
     out = pd.to_datetime(arg, *args, **kw)
     return _to_naive_utc(out) if naive else out
 

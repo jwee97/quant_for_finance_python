@@ -18,6 +18,8 @@ Where two providers report the same period the first in ``provider_priority`` le
 
 from __future__ import annotations
 
+from src.utils.numeric import finite_limit
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -99,6 +101,7 @@ def step_panel(events: pd.DataFrame, dates: pd.DatetimeIndex, columns: list[int]
     seen = latest >= 0
     pick = np.where(seen, latest, 0)
     values = np.where(seen, ev[value].to_numpy(float)[pick], np.nan)
+    max_age_days = finite_limit(max_age_days, "max_age_days", allow_zero=True, allow_none=True)
     if max_age_days is not None:
         ends = as_datetime64(ev["period_end"]).astype("int64") / day_ns
         age = grid_days[:, None] - ends[pick]

@@ -111,6 +111,13 @@ Proposed amendment (for the owner to approve or reject; NOT applied): "Require m
 - AST guard limits that remain: the stdlib readers are matched by method name (`strptime`, `fromtimestamp`, ...), so a method of an unrelated class with one of those names and a non-literal argument is flagged (reviewed and allowlisted if it ever occurs); a value passed through an intermediate variable, `eval` of a variable, and a dtype built at run time from non-constant parts are still not seen; `datetime(y, ...)` of an int-annotated parameter is exempt by design. The allowlist is unchanged (5 entries; the cap of 10 stands).
 - The round-7 verifier tried 60 guard-evasion forms (17 pinned); further forms may exist.
 
+## Section 5 round-9 fix (time contract; not independently re-verified)
+- S05.1.03, S05.1.05 and S05.1.07 are Implemented - unverified: code and tests only; `docs/research_architecture.md` ("Time contract, round-9 fix") lists the class fixes.
+- Interval detection is textual: it needs a recognised date token; an interval of two forms outside the token list (for example two `Feb 28, 2030` style dates joined by a word) is still handed to pandas.
+- `table_of` does not convert epoch-number date columns (pandas did): the platform's writer stores ISO text; an older table with epoch numbers reads as numbers.
+- `asof_panel` sorts bars by their own date label (documented rule) instead of refusing an unsorted frame.
+- The bound on calendar searches is about ten years of consecutive non-business days.
+
 ## Section 5 round-8 fix (time contract; not independently re-verified)
 - S05.1.03, S05.1.05 and S05.1.07 are Implemented - unverified: the fixer's evidence is code and tests only; `docs/research_architecture.md` ("Time contract, round-8 fix") lists every change.
 - A negative duration is refused everywhere `parse_duration` is used, including the feed `step` and `offset`; an adapter that wanted a backward step must pass `allow_negative=True` (none does).

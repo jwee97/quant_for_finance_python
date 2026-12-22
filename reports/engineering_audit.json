@@ -1,9 +1,9 @@
 {
  "files": 932,
  "annotation": {
-  "fully_annotated_public_functions": 5073,
-  "public_functions": 8787,
-  "fraction": 0.5773,
+  "fully_annotated_public_functions": 5074,
+  "public_functions": 8788,
+  "fraction": 0.5774,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -266,9 +266,9 @@
     "fraction": 0.778
    },
    "utils": {
-    "annotated": 65,
-    "public": 99,
-    "fraction": 0.657
+    "annotated": 66,
+    "public": 100,
+    "fraction": 0.66
    },
    "validation": {
     "annotated": 76,
@@ -345,7 +345,7 @@
    "src/assets/free_data/finzdata_catalog.py:57 bundled",
    "src/assets/free_data/yahoo_futures.py:106 bundled",
    "src/execution_sim/settlement.py:44 _us_settlement_calendar",
-   "src/instruments/calendars.py:212 get_calendar",
+   "src/instruments/calendars.py:227 get_calendar",
    "src/ml/param_schema.py:331 schema",
    "src/ml/simplicity.py:100 _needs",
    "src/portfolio/engine/factors.py:27 french_factors",

@@ -33,6 +33,7 @@ from ..execution_sim import studies as std
 from ..execution_sim.book import BookError, Latency, ZIParams
 from ..research.contracts import ContractError
 from .api import ApiError
+from ..utils.timeparse import parse_duration
 from .typed import text as _str
 from .typed import option as _choice
 from .typed import only as _only
@@ -191,6 +192,14 @@ class ExecutionApi:
         for key, lo, hi, whole in (("signal_lag", 0, 20, True), ("cost_bps", 0.0, 1000.0, False)):          # a setting that is present must be valid even for a source that does not use it
             if key in body:
                 _num(body, key, None, lo, hi, integer=whole)
+        for key, positive in (("latency", False), ("bar_interval", True)):                                    # durations that are present are read by the shared parser whatever the fill policy (a negative, NaN or wall-clock word is a 400)
+            if key in body:
+                try:
+                    dur = parse_duration(_str(body, key, "0s", 20), key)
+                except ValueError as error:
+                    raise ApiError(str(error)) from None
+                if positive and dur <= pd.Timedelta(0):
+                    raise ApiError(f"{key} must be a positive duration")
         if src == "declared":
             conv = _choice(body, "fill_convention", tuple(asm.CONVENTIONS), "next_close")
             lag = _num(body, "lag_sessions", 1, 0, 50, integer=True, nullable=True)

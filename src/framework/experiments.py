@@ -24,7 +24,13 @@ from src.utils.timeparse import as_datetime, read_csv_times
 
 from .pipeline import Pipeline, PipelineResult, PipelineSpec
 
-_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?")                    # a whole ISO date or datetime, as the writer makes it
+
+
+def _pandas_date_column(name: object) -> bool:
+    """The names pandas' ``read_json`` converts to datetimes by default (``keep_default_dates``): ``date``, ``datetime``, ``modified``, ``timestamp*``, ``*_at``, ``*_time`` (any case). ``*_date`` is NOT among them."""
+    label = str(name).lower()
+    return isinstance(name, str) and (label.endswith(("_at", "_time")) or label in {"modified", "date", "datetime"} or label.startswith("timestamp"))
 
 DDL = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -273,8 +279,13 @@ class ExperimentManager:
         if not row:
             return pd.DataFrame()
         frame = pd.read_json(StringIO(row[0]), orient="records", convert_dates=False)           # pandas' default would read any date-named text column through its own parser ('now', '10:30')
-        for c in frame.columns:                                                               # the columns pandas used to convert by name: read as ISO text through the shared parser
-            label = str(c).lower()
-            if (label in ("date", "modified", "index") or label.startswith("timestamp") or label.endswith(("_at", "_time", "_date"))) and frame[c].dropna().map(lambda v: isinstance(v, str) and bool(_ISO_DATE.match(v))).all() and frame[c].notna().any():       # ISO text only (as the writer made it); any other text stays text, never read through a guessing parser
+        for c in frame.columns:                                                               # the columns pandas converts by name; the text is read through the shared parser, never pandas' guessing one
+            if not _pandas_date_column(c):
+                continue
+            values = frame[c].dropna()
+            if values.empty:
+                if len(frame):                                                                # an all-null column was a datetime column of NaT before: it stays one
+                    frame[c] = as_datetime(frame[c], name=f"table {name!r} column {c!r}")
+            elif values.map(lambda v: isinstance(v, str) and _ISO_DATE.fullmatch(v) is not None).all():          # ISO text only (as the writer made it); any other text stays text per column, as with pandas (a failed conversion leaves the column as it was)
                 frame[c] = as_datetime(frame[c], name=f"table {name!r} column {c!r}")
         return frame

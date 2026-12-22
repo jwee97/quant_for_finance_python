@@ -163,6 +163,8 @@ def chain_for_date(spec: SyntheticMarketSpec, date: pd.Timestamp, spot: float, v
 def generate_market(spec: SyntheticMarketSpec | None = None, n_days: int = 504, start: str = "2020-01-02", seed: int = 0, every: int = 1, warm: int = 0) -> SyntheticMarket:
     """Simulate the underlying and quote a full chain on every ``every``-th date (default: daily). ``warm`` extra leading days are simulated and discarded so the variance
     starts at its stationary distribution."""
+    if int(every) < 1:                                                                  # i % 0 raises ZeroDivisionError, a negative step is not a schedule
+        raise ValueError(f"every must be a positive whole number, got {every!r}")
     spec = spec or SyntheticMarketSpec()
     und = simulate_underlying(spec, n_days + warm, start, seed).iloc[warm:]
     rng = np.random.default_rng(seed + 12345)

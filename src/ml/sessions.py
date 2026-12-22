@@ -19,6 +19,7 @@ from datetime import time
 
 import numpy as np
 import pandas as pd
+from src.utils.numeric import finite_limit, finite_number
 from src.utils.timeparse import as_datetime, as_datetime_index
 
 
@@ -100,7 +101,11 @@ def asof_panel(frame: pd.DataFrame, sessions: dict | str, decision: str | Sessio
     ``frame`` is date x asset, labelled by each bar's own date; ``sessions`` maps asset to session name (one name for all; an asset missing from the mapping trades in the decision session). A date on which an asset
     has no bar (a closure) is not a bar, so an older one is the latest; with ``max_age_hours`` a bar older than that is treated as no value at all (NaN), not carried.
     """
-    decision_dates = as_datetime_index(frame.index if dates is None else dates)
+    max_age_hours = finite_limit(max_age_hours, "max_age_hours", allow_none=True, error=SessionError)         # NaN would switch the limit off (a > nan is False), a negative one drops every bar
+    if bool(pd.isna(pd.Index(frame.index)).any()):
+        raise SessionError("asof_panel: the frame has a bar with a missing (NaT) date label")
+    frame = frame.sort_index(kind="stable")                                                              # the rule: bars are ordered by their own date label, whatever the row order of the input
+    decision_dates = as_datetime_index(frame.index if dates is None else dates, required=True, what="dates")
     instants = ns(decision_instants(decision, decision_dates, latency_minutes))
     values = pd.DataFrame(np.nan, index=decision_dates, columns=frame.columns, dtype=float)
     ages = pd.DataFrame(np.nan, index=decision_dates, columns=frame.columns, dtype=float)
@@ -120,7 +125,7 @@ def asof_panel(frame: pd.DataFrame, sessions: dict | str, decision: str | Sessio
         v[ok] = column.to_numpy(dtype=float)[have][k[ok]]
         a[ok] = (instants[ok] - closed[k[ok]]) / 3.6e12
         if max_age_hours is not None:
-            stale = a > float(max_age_hours)
+            stale = a > max_age_hours
             v[stale] = np.nan
         values[col], ages[col] = v, a
     return values, ages
@@ -218,6 +223,6 @@ def validate_settings(settings) -> dict:
         get(name)
     if settings.get("policy", "asof") not in POLICIES:
         raise SessionError(f"dataset.sessions.policy must be one of {POLICIES}")
-    if int(settings.get("latency_minutes", 0)) < 0 or float(settings.get("max_age_hours", 120)) <= 0:
-        raise SessionError("dataset.sessions.latency_minutes must be >= 0 and max_age_hours > 0")
+    finite_number(settings.get("latency_minutes", 0), "dataset.sessions.latency_minutes", low=0.0, error=SessionError)
+    finite_limit(settings.get("max_age_hours", 120), "dataset.sessions.max_age_hours", error=SessionError)         # finite and > 0: NaN / inf / negative are refused
     return dict(settings)

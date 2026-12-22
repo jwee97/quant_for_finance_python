@@ -15,6 +15,8 @@ Rows are ordered by receipt time and, for equal receipt times, by arrival order 
 
 from __future__ import annotations
 
+from src.utils.numeric import finite_limit
+
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -102,7 +104,7 @@ def _book(r) -> dict:
 
 def decide(d: pd.DataFrame, t_ms: int, policy: BookPolicy, max_age_s: float | None = None) -> dict:
     """The decision at ``t_ms`` from an annotated frame: ``{"book", "status", "reason", "fallback_used", "rejected"}``. ``status`` is ``ok``, ``fallback`` or ``none``."""
-    age_limit = (policy.max_age_s if max_age_s is None else max_age_s) * 1000
+    age_limit = finite_limit(policy.max_age_s if max_age_s is None else max_age_s, "max_age_s", allow_zero=True) * 1000          # NaN would pass every stale book
     if d is None or not len(d):
         return {"book": None, "status": "none", "reason": "no_book_recorded", "fallback_used": False, "rejected": None}
     t = np.asarray(d["recv_ts_ms"].to_numpy(), dtype=np.int64)
@@ -118,7 +120,7 @@ def decide(d: pd.DataFrame, t_ms: int, policy: BookPolicy, max_age_s: float | No
         return {"book": {**_book(r), "age_s": age / 1000.0}, "status": "ok", "reason": "", "fallback_used": False, "rejected": None}
     rejected = {"recv_ts_ms": int(r["recv_ts_ms"]), "reason": why, "age_s": age / 1000.0, "sequence": None if pd.isna(r["sequence"]) else int(r["sequence"])}
     if policy.allow_last_valid_fallback:
-        limit = (policy.fallback_max_age_s if policy.fallback_max_age_s is not None else policy.max_age_s if max_age_s is None else max_age_s) * 1000
+        limit = finite_limit(policy.fallback_max_age_s if policy.fallback_max_age_s is not None else policy.max_age_s if max_age_s is None else max_age_s, "fallback_max_age_s", allow_zero=True) * 1000
         for j in range(i - 1, -1, -1):
             if d.iloc[j]["valid"]:
                 a2 = int(t_ms) - int(d.iloc[j]["recv_ts_ms"])

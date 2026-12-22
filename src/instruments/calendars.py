@@ -115,6 +115,9 @@ class Session:
         return as_timestamp(start.astimezone(utc)).tz_localize(None), as_timestamp(end.astimezone(utc)).tz_localize(None)
 
 
+_SEARCH_DAYS = 3700                                                              # ten years: a longer run of non-business days means the calendar has none
+
+
 @dataclass(frozen=True)
 class TradingCalendar:
     """Business days for one market (or a joint calendar of several)."""
@@ -124,6 +127,10 @@ class TradingCalendar:
     members: tuple = ()                                                    # names of the calendars a JOINT calendar combines
     extra_holidays: frozenset = field(default_factory=frozenset)
     session: Session | None = None
+
+    def __post_init__(self):
+        if not self.members and (len(self.weekmask) != 7 or not any(self.weekmask)):
+            raise ValueError(f"calendar {self.name!r}: the weekmask must have 7 entries and at least one business weekday, got {self.weekmask!r}")
 
     def _rule(self, year: int) -> set[dt.date]:
         if self.members:
@@ -153,17 +160,21 @@ class TradingCalendar:
         d = as_timestamp(day, name="day", naive=True, required=True).normalize()
         if not include_self:
             d += pd.Timedelta(days=1)
-        while not self.is_business_day(d):
+        for _ in range(_SEARCH_DAYS):
+            if self.is_business_day(d):
+                return d
             d += pd.Timedelta(days=1)
-        return d
+        raise ValueError(f"{self.name}: no business day within {_SEARCH_DAYS} days after {day!r} (a calendar with no business day?)")
 
     def previous_business_day(self, day, include_self: bool = True) -> pd.Timestamp:
         d = as_timestamp(day, name="day", naive=True, required=True).normalize()
         if not include_self:
             d -= pd.Timedelta(days=1)
-        while not self.is_business_day(d):
+        for _ in range(_SEARCH_DAYS):
+            if self.is_business_day(d):
+                return d
             d -= pd.Timedelta(days=1)
-        return d
+        raise ValueError(f"{self.name}: no business day within {_SEARCH_DAYS} days before {day!r} (a calendar with no business day?)")
 
     def adjust(self, day, convention: str = "modified_following") -> pd.Timestamp:
         """Move ``day`` off a non-business day by an ISDA convention. ``modified_*`` never crosses a month end (it reverses direction instead)."""
@@ -187,8 +198,12 @@ class TradingCalendar:
         d = as_timestamp(day, name="day", naive=True, required=True).normalize()
         step = 1 if n >= 0 else -1
         remaining = abs(int(n))
+        scanned = 0
         while remaining:
             d += pd.Timedelta(days=step)
+            scanned += 1
+            if scanned > _SEARCH_DAYS + 7 * abs(int(n)) * 2:
+                raise ValueError(f"{self.name}: cannot find {abs(int(n))} business days from {day!r} (a calendar with no business day?)")
             if self.is_business_day(d):
                 remaining -= 1
         return d
