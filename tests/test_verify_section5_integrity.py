@@ -208,7 +208,7 @@ def test_delisting_prices_continue_a_week_after_and_boundary():
     assert not it.delisting(d.loc[:dl], dl, False)["passed"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: a series that simply stops inside the panel with NO delisting date and NO terminal-return policy passes the 'delisting' check although the module doc says it flags 'a series that stops without a recorded terminal return treatment'")
+@pytest.mark.xfail(strict=True, reason="LIMITATION, now documented (module docstring and docs/research_architecture.md): delisting() works from a delisting date the caller supplies and cannot discover one from prices; a series that merely stops passes. Original verifier finding: the module doc used to claim it flags a series that stops without a recorded terminal return treatment")
 def test_series_that_stops_silently_is_flagged():
     d = walk(300, 3)["close"]
     end = d.copy()

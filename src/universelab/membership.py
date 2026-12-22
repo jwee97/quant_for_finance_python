@@ -81,6 +81,8 @@ def eligibility(dates, tickers, membership, *, strict: bool = False, known_at=No
             raise MembershipError(str(error)) from None
         return el, {"basis": "point_in_time_bitemporal", "hindsight": bool(rep["hindsight_risk"]), "coverage": "complete" if rep["complete_for_all_dates"] else "partial", "as_known": rep["as_known"],
                     "unrecorded": rep["unrecorded"], "limitation": rep["limitation"], "first_uncovered_date": rep["first_uncovered_date"]}
+    if as_known != "final" or known_at is not None:
+        raise MembershipError("as_known/known_at need a bitemporal PitUniverse: a valid-time Membership table does not record when each fact became known, so a decision-time reading is not possible")
     surv = membership.survivorship()
     if strict and surv["coverage"] != "complete":
         raise MembershipError(f"strict membership: the history is {surv['coverage']!r} (it does not include the securities that left), so results would be conditional on survivors; declare it complete only if it is")

@@ -93,7 +93,7 @@ def test_rewrite_the_future_leaves_earlier_results_bit_identical(seed):
         assert d1.equals(d2), "decision-mode membership on dates <= T changed when only facts known after T were rewritten"
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: BitemporalStore.as_of keeps only the latest revision per (entity, valid_time), so a correction known later erases the originally-known event and as_known='decision' misreports what was known at the decision date (PitUniverse.eligible/coverage_on)")
+
 def test_decision_mode_ignores_facts_known_later_even_for_same_effective_date_correction():
     """The documented correction mechanism (new row, same effective date, later known date) must not erase what WAS known earlier."""
     u = build([("X", "add", D("2020-01-01"), D("2020-01-01")), ("X", "remove", D("2020-01-01"), D("2021-01-01"))])      # the add was an error, found a year later
@@ -102,14 +102,14 @@ def test_decision_mode_ignores_facts_known_later_even_for_same_effective_date_co
     assert bool(u.eligible(d, ["X"], as_known="final")[0].iat[0, 0]) is False
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: BitemporalStore.as_of keeps only the latest revision per (entity, valid_time), so a correction known later erases the originally-known event and as_known='decision' misreports what was known at the decision date (PitUniverse.eligible/coverage_on)")
+
 def test_decision_mode_with_explicit_known_at_after_the_date_keeps_superseded_revision():
     u = build([("X", "add", D("2020-01-01"), D("2020-01-01")), ("X", "remove", D("2020-01-01"), D("2021-01-01"))])
     d = pd.DatetimeIndex(["2020-06-01"])
     assert bool(u.eligible(d, ["X"], known_at="2022-01-01", as_known="decision")[0].iat[0, 0]) is True
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: BitemporalStore.as_of keeps only the latest revision per (entity, valid_time), so a correction known later erases the originally-known event and as_known='decision' misreports what was known at the decision date (PitUniverse.eligible/coverage_on)")
+
 def test_coverage_decision_mode_keeps_superseded_declaration():
     u = PitUniverse("c")
     u.declare_coverage("2010-01-01", "complete", known="2010-01-01")
@@ -201,7 +201,6 @@ def test_ticker_change_has_no_identity_link_documented_gap():
     assert el["FB"].tolist() == [True, False] and el["META"].tolist() == [False, True]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: universelab.study.run_study has no known_at/as_known parameters, so a PitUniverse study always reads the FINAL (hindsight-corrected) membership, never membership as known at each decision")
 def test_run_study_can_request_decision_time_membership():
     import inspect
 

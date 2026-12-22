@@ -50,21 +50,39 @@ def check_currency(c) -> str:
     return c
 
 
+def _finite_number(x) -> bool:
+    """A real, finite, non-bool int/float. A 400-digit integer is not representable as a float and is refused here (``UnitError`` for the caller), never ``OverflowError``."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return False
+    try:
+        return math.isfinite(float(x))
+    except OverflowError:
+        return False
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ return units
 def to_decimal(value: float, scale: str) -> float:
     """A return/rate given in ``scale`` as a decimal fraction (1.5 percent -> 0.015; 150 bps -> 0.015)."""
     if scale not in SCALES:
         raise UnitError(f"scale must be one of {list(SCALES)}, got {scale!r}")
+    if not _finite_number(value):
+        raise UnitError("value must be a finite number")
     v = float(value)
-    if not math.isfinite(v):
-        raise UnitError("value must be finite")
-    return v * SCALES[scale]
+    out = v * SCALES[scale]
+    if not math.isfinite(out):
+        raise UnitError("the converted value overflows")
+    return out
 
 
 def from_decimal(value: float, scale: str) -> float:
     if scale not in SCALES:
         raise UnitError(f"scale must be one of {list(SCALES)}, got {scale!r}")
-    return float(value) / SCALES[scale]
+    if not _finite_number(value):
+        raise UnitError("value must be a finite number")
+    out = float(value) / SCALES[scale]
+    if not math.isfinite(out):
+        raise UnitError("the converted value overflows")
+    return out
 
 
 def convert_scale(value: float, src: str, dst: str) -> float:
@@ -79,7 +97,7 @@ class Money:
 
     def __post_init__(self):
         check_currency(self.currency)
-        if isinstance(self.amount, bool) or not isinstance(self.amount, (int, float)) or not math.isfinite(self.amount):
+        if not _finite_number(self.amount):
             raise UnitError("money amount must be a finite number")
 
     def __add__(self, other: "Money") -> "Money":
@@ -91,6 +109,8 @@ class Money:
         return Money(-self.amount, self.currency)
 
     def scaled(self, k: float) -> "Money":
+        if not _finite_number(k):
+            raise UnitError("a scale factor must be a finite number")
         return Money(self.amount * float(k), self.currency)
 
 
@@ -103,21 +123,27 @@ class Position:
     price: float
     currency: str
     multiplier: float = 1.0
+    allow_negative_price: bool = False        # negative prices are real for some instruments (WTI futures settled at -37.63 USD on 20 April 2020; some spreads and rates): declare it, the default stays strict
 
     def __post_init__(self):
         check_currency(self.currency)
         for name in ("quantity", "price", "multiplier"):
             v = getattr(self, name)
-            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            if not _finite_number(v):
                 raise UnitError(f"{name} must be a finite number")
+        if not isinstance(self.allow_negative_price, bool):
+            raise UnitError("allow_negative_price must be a boolean")
         if self.multiplier <= 0:
             raise UnitError("multiplier must be positive")
-        if self.price < 0:
-            raise UnitError("price must not be negative")
+        if self.price < 0 and not self.allow_negative_price:
+            raise UnitError("price must not be negative (set allow_negative_price=True for an instrument whose contract allows it)")
 
     def notional(self) -> Money:
         """Signed notional in the price currency: ``quantity * price * multiplier``."""
-        return Money(self.quantity * self.price * self.multiplier, self.currency)
+        amount = float(self.quantity) * float(self.price) * float(self.multiplier)
+        if not math.isfinite(amount):
+            raise UnitError("the notional overflows")
+        return Money(amount, self.currency)
 
 
 @dataclass(frozen=True)
@@ -172,7 +198,7 @@ class FxRateBook:
         c = check_currency(currency)
         if c == self.base:
             raise UnitError(f"{c} is the base currency: its rate is 1 by definition and is not stored")
-        if isinstance(base_per_unit, bool) or not isinstance(base_per_unit, (int, float)) or not math.isfinite(base_per_unit) or base_per_unit <= 0:
+        if isinstance(base_per_unit, bool) or not _finite_number(base_per_unit) or base_per_unit <= 0:
             raise UnitError("a rate must be a finite positive number")
         v = _t(valid_time)
         a = v if available_at is None else _t(available_at)
@@ -188,9 +214,12 @@ class FxRateBook:
         if q == self.base:
             self.add(b, valid_time, rate, available_at)
         elif b == self.base:
-            if not isinstance(rate, (int, float)) or isinstance(rate, bool) or not math.isfinite(rate) or rate <= 0:
+            if not _finite_number(rate) or rate <= 0:
                 raise UnitError("a rate must be a finite positive number")
-            self.add(q, valid_time, 1.0 / rate, available_at)
+            inv = 1.0 / float(rate)
+            if not math.isfinite(inv) or inv <= 0:
+                raise UnitError("the inverse of this rate under- or overflows")
+            self.add(q, valid_time, inv, available_at)
         else:
             raise UnitError(f"{b}{q} does not involve the base {self.base}: add each currency against the base")
 
@@ -249,10 +278,13 @@ class FxRateBook:
         r_src, o1, v1, s1 = self.base_rate(money.currency, a, policy)
         r_dst, o2, v2, s2 = self.base_rate(dst, a, policy)
         rate = r_src / r_dst
+        out = money.amount * rate
+        if not math.isfinite(rate) or rate <= 0 or not math.isfinite(out):
+            raise UnitError(f"the {money.currency}->{dst} conversion over/underflows (cross rate {rate!r}, amount {out!r}): refused, not returned as a non-finite number")
         obs = [x for x in (o1, o2) if x is not None]
         avs = [x for x in (v1, v2) if x is not None]
         oldest = min(obs) if obs else None
-        return Conversion(money.amount, money.currency, money.amount * rate, dst, rate, a, oldest, max(avs) if avs else None, float((a - oldest) / pd.Timedelta(hours=1)) if oldest is not None else 0.0, bool(s1 or s2), False)
+        return Conversion(money.amount, money.currency, out, dst, rate, a, oldest, max(avs) if avs else None, float((a - oldest) / pd.Timedelta(hours=1)) if oldest is not None else 0.0, bool(s1 or s2), False)
 
     def to_base(self, money: Money, at, policy: StalePolicy) -> Conversion:
         return self.convert(money, self.base, at, policy)

@@ -101,7 +101,6 @@ def test_units_huge_int_is_clean():
         A.units({"value": 10 ** 400, "from": "percent", "to": "bps"})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: identifier fields of the contracts are not type-checked: AlphaForecast accepts asset=5, asset=3.5, asset=['A'] and model_version=7 and echoes them back as valid")
 @pytest.mark.parametrize("field,value", [("asset", 5), ("asset", 3.5), ("asset", ["A"]), ("model_version", 7)])
 def test_string_identifiers_must_be_strings(field, value):
     b = copy.deepcopy(GOOD["validate"])
@@ -110,7 +109,6 @@ def test_string_identifiers_must_be_strings(field, value):
         A.validate(b)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): numbers with 400 digits reach float() in fx/provenance/integrity/adapt/validate and raise OverflowError; the HTTP layer maps it to 400 but the typed validators do not refuse them with a clean ApiError")
 @pytest.mark.parametrize("route,path", [("provenance", ["a", "columns", "x", 0]), ("fx", ["positions", 0, "quantity"]), ("validate", ["record", "value"]), ("integrity", ["close", 0]), ("adapt", ["rows", 0, "value"])])
 def test_huge_ints_give_a_clean_apierror(route, path):
     b = copy.deepcopy(GOOD[route])

@@ -121,7 +121,6 @@ def test_controls_change_the_request(browser, live):  # noqa: F811
         pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: Q call() has no request sequencing: a slow earlier response overwrites the output of a later run (race), so the card can show the result of a tool the user has already left")
 def test_a_slow_earlier_response_does_not_overwrite_a_later_result(browser, live):  # noqa: F811
     pg = _go(browser, live)
     try:
@@ -138,10 +137,8 @@ def test_a_slow_earlier_response_does_not_overwrite_a_later_result(browser, live
         pg.close()
 
 
-XF = pytest.mark.xfail(strict=True, reason="DEFECT: the generic result list renders `key: JSON.stringify(value)` in an <li> with no wrapping; an unbroken JSON string pushes the whole page 350-530 px wider than a 390 px phone (the implementer's phone test only measured after the short 'controls' output)")
 
-
-@pytest.mark.parametrize("tool", [pytest.param("validate", marks=XF), pytest.param("universe", marks=XF), "fx", "units", "calendar", pytest.param("provenance", marks=XF), "integrity"])
+@pytest.mark.parametrize("tool", ["validate", "universe", "fx", "units", "calendar", "provenance", "integrity"])
 def test_every_tool_fits_a_390_px_phone_after_its_own_run(browser, live, tool):  # noqa: F811
     pg = _go(browser, live, 390, 800)
     try:
@@ -167,7 +164,7 @@ def test_integrity_checks_fit_390_px(browser, live, check):  # noqa: F811
 
 
 @pytest.mark.parametrize("tool", ["bitemporal", "adjust", "delisting", "align",
-                                  pytest.param("stream", marks=pytest.mark.xfail(strict=True, reason="DEFECT: the data-layer card stream tool output is wider than a 390 px phone (page scrolls horizontally)")), pytest.param("pipeline", marks=pytest.mark.xfail(strict=True, reason="DEFECT: the data-layer card's pipeline tool output is 722 px wider than a 390 px phone (page scrolls horizontally)")), "quality"])
+                                  "stream", "pipeline", "quality"])
 def test_data_layer_card_tools_fit_390_px_without_errors(browser, live, tool):  # noqa: F811
     pg = _go(browser, live, 390, 800)
     try:
@@ -183,7 +180,6 @@ def test_data_layer_card_tools_fit_390_px_without_errors(browser, live, tool):  
         pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: the card's own RiskForecast sample (VaR/ES keyed by level) is refused by the backend ('level must be a number'), so one of the 12 contract samples never validates")
 def test_every_contract_sample_on_the_card_validates(browser, live):  # noqa: F811
     pg = _go(browser, live)
     try:

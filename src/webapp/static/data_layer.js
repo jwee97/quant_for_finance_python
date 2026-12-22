@@ -44,12 +44,12 @@
     h("p", "note", card, "Point-in-time tools over rows you type: nothing is stored or fetched. A value has the time it describes and the time it could first be used; an adjustment uses only the actions known on its date; a delisting needs an explicit treatment; "
       + "markets are joined by availability, not by calendar day. The quality score is a stated heuristic, not a calibrated measure.");
     let tool = TOOLS[0]; const vals = {};
-    const form = h("div", "params", card), out = h("div", "stack", card); out.dataset.role = "datalayer-out"; out.setAttribute("aria-live", "polite");
+    const form = h("div", "params", card), out = h("div", "stack", card); out.dataset.role = "datalayer-out"; out.style.minWidth = "0"; out.style.maxWidth = "100%"; out.setAttribute("aria-live", "polite");
     const render = () => {
       form.replaceChildren();
       const l = h("label", "f", form, "Tool"), s = h("select", "", l); s.dataset.key = "tool";
       for (const t of TOOLS) { const o = h("option", "", s, t.title); o.value = t.id; if (t.id === tool.id) o.selected = true; }
-      s.addEventListener("change", () => { tool = TOOLS.find((t) => t.id === s.value); out.replaceChildren(); render(); });
+      s.addEventListener("change", () => { seq++; tool = TOOLS.find((t) => t.id === s.value); out.replaceChildren(); render(); });
       const cur = vals[tool.id] || (vals[tool.id] = {});
       for (const f of tool.fields) {
         if (cur[f.k] === undefined) cur[f.k] = f.v;
@@ -61,15 +61,18 @@
       }
       const b = h("button", "btn primary", form, "Run"); b.type = "button"; b.dataset.role = "datalayer-run"; b.addEventListener("click", run);
     };
+    let seq = 0;                                                                                       // request sequencing: only the latest request may write to ``out``
     async function run() {
+      const mine = ++seq;
       out.replaceChildren(); let body;
       try { body = tool.body(vals[tool.id]); } catch (e) { h("div", "banner err", out, e.message); return; }
       Q.loading(out, "Working…");
       try {
         const r = await api("/api/data/layer/" + tool.route, body);
+        if (mine !== seq) return;
         out.replaceChildren(); show(r);
         for (const n of r.notes || []) h("p", "hint", out, n);
-      } catch (e) { out.replaceChildren(); h("div", "banner err", out, e.message || String(e)); }
+      } catch (e) { if (mine !== seq) return; out.replaceChildren(); h("div", "banner err", out, e.message || String(e)); }
     }
     function show(d) {
       const rows = d.rows || d.revisions || d.returns || d.records || d.path;
@@ -77,7 +80,7 @@
         const cols = Object.keys(rows[0]);
         Q.simpleTable(h("div", "card", out), cols.map((c) => ({ label: c, num: typeof rows[0][c] === "number", get: (r) => (r[c] === null || r[c] === undefined ? "n/a" : typeof r[c] === "number" ? String(Math.round(r[c] * 1e8) / 1e8) : String(r[c])) })), rows);
       }
-      const kv = h("div", "card", out), ul = h("ul", "", kv);
+      const kv = h("div", "card", out), ul = h("ul", "", kv); kv.style.maxWidth = "100%"; kv.style.minWidth = "0"; kv.style.boxSizing = "border-box"; ul.style.cssText = "max-width:100%;min-width:0;padding-left:1.1em;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap";
       const META = ["kind", "source", "sources", "warnings", "notes", "as_of", "provenance"];
       for (const [k, v] of Object.entries(d)) { if (META.includes(k) || (Array.isArray(v) && v.length && typeof v[0] === "object")) continue; h("li", "", ul, `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`); }
     }

@@ -63,6 +63,24 @@ def _finite(x: Any, name: str) -> float:
     return v
 
 
+def _ident(x: Any, name: str) -> str:
+    """An identifier field is a non-empty string: ``5``, ``3.5`` or ``['A']`` are not identifiers and must not be echoed back as valid."""
+    if not isinstance(x, str) or not x.strip():
+        raise ContractError(f"{name} must be a non-empty string, got {x!r}")
+    return x
+
+
+REAL_SOURCES = ("platform", "user_file", "downloaded", "mixed")
+
+
+def _identified(prov: "Provenance", who: str) -> None:
+    """A forecast from real data must be traceable to it: at least a content hash, a dataset key, a lineage or the observation/availability times. ``simulated`` and ``unavailable``
+    sources need none (nothing real to identify)."""
+    if prov.source in REAL_SOURCES:
+        _need(bool(prov.content_hash or prov.dataset_key or prov.lineage or prov.observed_through is not None or prov.available_through is not None),
+              f"{who}: provenance.source={prov.source!r} but nothing identifies the data (no content_hash, dataset_key, lineage, observed_through or available_through): a forecast carries its data provenance")
+
+
 def _tup(x) -> tuple:
     return tuple(x) if not isinstance(x, tuple) else x
 
@@ -100,7 +118,7 @@ class DataSnapshot:
     assumptions: tuple = ()
 
     def __post_init__(self):
-        _need(bool(self.snapshot_id), "snapshot_id is required")
+        _ident(self.snapshot_id, "snapshot_id")
         _need(len(self.universe) > 0 and len(self.fields) > 0, "a snapshot names its universe and its fields")
         a = ts(self.as_of, "as_of")
         if self.provenance.available_through is not None:
@@ -124,6 +142,8 @@ class FeatureSet:
     assumptions: tuple = ()
 
     def __post_init__(self):
+        _ident(self.feature_set_id, "feature_set_id")
+        _ident(self.snapshot_id, "snapshot_id")
         _need(bool(self.known_at), "a feature set names its features")
         a = ts(self.as_of, "as_of")
         late = sorted(k for k, v in self.known_at.items() if ts(v, f"known_at[{k}]") > a)
@@ -144,6 +164,7 @@ class MarketState:
 
     def __post_init__(self):
         ts(self.as_of, "as_of")
+        _need(isinstance(self.model_version, str), f"model_version must be a string, got {self.model_version!r}")
         _need(self.probability_kind in PROBABILITY_KINDS, f"probability_kind must be one of {PROBABILITY_KINDS}")
         _need(self.intended_use in ("decision", "retrospective"), "intended_use must be 'decision' or 'retrospective'")
         _need(not (self.probability_kind == "smoothed" and self.intended_use == "decision"),
@@ -170,7 +191,9 @@ class AlphaForecast:
     scale: str = "decimal"
 
     def __post_init__(self):
-        _need(bool(self.asset) and bool(self.model_version), "asset and model_version are required")
+        _ident(self.asset, "asset")
+        _ident(self.model_version, "model_version")
+        _identified(self.provenance, "AlphaForecast")
         _need(self.scale in SCALES, f"scale must be one of {SCALES}: a return of 1 may mean 1% or 100%")
         _need(not (self.unit in SCALE_FREE_UNITS and self.scale != "decimal"), f"unit {self.unit!r} has no percent/bps scale; leave scale='decimal'")
         a = ts(self.as_of, "as_of")
@@ -216,8 +239,11 @@ class DistributionForecast:
 
     def __post_init__(self):
         ts(self.as_of, "as_of")
+        _ident(self.asset, "asset")
+        _ident(self.model_version, "model_version")
+        _identified(self.provenance, "DistributionForecast")
         _need(self.scale in SCALES, f"scale must be one of {SCALES}")
-        _need(_finite(self.horizon_days, "horizon_days") > 0 and bool(self.model_version), "horizon_days > 0 and a model_version are required")
+        _need(_finite(self.horizon_days, "horizon_days") > 0, "horizon_days > 0 is required")
         lv, vals, sm = _tup(self.levels), _tup(self.values), _tup(self.samples)
         _need(bool(sm) != bool(lv), "give either quantiles (levels and values) or samples")
         if lv:
@@ -250,7 +276,9 @@ class RiskForecast:
     def __post_init__(self):
         ts(self.as_of, "as_of")
         _need(self.scale in SCALES, f"scale must be one of {SCALES}: volatility, VaR and ES are written in this scale")
-        _need(_finite(self.horizon_days, "horizon_days") > 0 and _finite(self.volatility, "volatility") >= 0 and bool(self.model_version), "horizon_days > 0, volatility >= 0 and a model_version are required")
+        _ident(self.model_version, "model_version")
+        _identified(self.provenance, "RiskForecast")
+        _need(_finite(self.horizon_days, "horizon_days") > 0 and _finite(self.volatility, "volatility") >= 0, "horizon_days > 0 and volatility >= 0 are required")
         for lvl, v in self.var.items():
             _need(0.5 < _finite(lvl, "level") < 1.0 and _finite(v, "VaR") >= 0, "VaR levels lie in (0.5, 1) and VaR is a non-negative loss")
         for lvl, e in self.es.items():
@@ -300,7 +328,8 @@ class PortfolioDecision:
     notional: float | None = None
 
     def __post_init__(self):
-        _need(bool(self.decision_id) and bool(self.objective), "decision_id and objective are required")
+        _ident(self.decision_id, "decision_id")
+        _ident(self.objective, "objective")
         _need((self.notional is None) == (not self.currency), "a notional is a money amount: give notional and its currency together (weights are dimensionless fractions of it)")
         if self.currency:
             from .units import UnitError, check_currency
@@ -343,7 +372,8 @@ class ExecutionPlan:
     currency: str = ""
 
     def __post_init__(self):
-        _need(bool(self.plan_id) and bool(self.decision_id), "plan_id and decision_id are required")
+        _ident(self.plan_id, "plan_id")
+        _ident(self.decision_id, "decision_id")
         if self.currency:
             from .units import UnitError, check_currency
 
@@ -374,7 +404,8 @@ class RealisedOutcome:
     vintage: str = "first"
 
     def __post_init__(self):
-        _need(bool(self.outcome_id) and bool(self.subject_id), "outcome_id and subject_id are required")
+        _ident(self.outcome_id, "outcome_id")
+        _ident(self.subject_id, "subject_id")
         ts(self.realised_at, "realised_at")
         _need(len(self.outcomes) > 0 and all(math.isfinite(float(v)) for v in self.outcomes.values()), "outcomes are finite numbers")
         _need(self.vintage in ("first", "revised"), "vintage is 'first' or 'revised'")
@@ -397,11 +428,20 @@ class ModelArtifact:
     metrics: Mapping = field(default_factory=dict)
 
     def __post_init__(self):
-        _need(bool(self.artifact_id) and bool(self.kind) and bool(self.version) and bool(self.config_hash), "artifact_id, kind, version and config_hash are required")
+        for n in ("artifact_id", "kind", "version", "config_hash"):
+            _ident(getattr(self, n), n)
         ts(self.fit_cutoff, "fit_cutoff")
 
+    @property
+    def cutoff_exclusive(self) -> pd.Timestamp:
+        """The first instant a forecast may be stamped. ``fit_cutoff`` is "the last day of data the fit used": a date-only (midnight) cutoff means that whole day, including its close, was used,
+        so the first allowed forecast time is the start of the NEXT day. A cutoff with an explicit time of day (not midnight) is that instant, and a forecast must be strictly after it. To state
+        a midnight instant exactly, give the cutoff one microsecond earlier or use the previous day plus an explicit time."""
+        c = ts(self.fit_cutoff)
+        return c.normalize() + pd.Timedelta(days=1) if c == c.normalize() else c + pd.Timedelta(microseconds=1)
+
     def check_can_forecast(self, forecast: AlphaForecast) -> None:
-        _need(ts(forecast.as_of) > ts(self.fit_cutoff), f"model fit used data through {self.fit_cutoff}; it cannot make a forecast as of {forecast.as_of}, which is not after it")
+        _need(ts(forecast.as_of) >= self.cutoff_exclusive, f"model fit used data through {self.fit_cutoff} (a date-only cutoff includes that whole day); it cannot make a forecast as of {forecast.as_of}, which is not after it (first allowed time {self.cutoff_exclusive})")
         _need(forecast.model_version == self.version, f"forecast model_version {forecast.model_version!r} is not this artifact's version {self.version!r}")
 
 
@@ -422,7 +462,8 @@ class ExperimentManifest:
     warnings: tuple = ()
 
     def __post_init__(self):
-        _need(bool(self.experiment_id) and bool(self.config_hash), "experiment_id and config_hash are required")
+        _ident(self.experiment_id, "experiment_id")
+        _ident(self.config_hash, "config_hash")
         ts(self.created, "created")
         _need(self.evidence_kind in EVIDENCE_KINDS, f"evidence_kind must be one of {EVIDENCE_KINDS}")
         object.__setattr__(self, "warnings", _tup(self.warnings))
@@ -442,7 +483,7 @@ RULES: dict[str, list[str]] = {
     "PortfolioDecision": ["constraints satisfied when the solver reports optimal/feasible", "a notional always carries its currency"],
     "ExecutionPlan": ["explicit fill convention", "no fill before the decision", "a same-close fill is listed as an optimistic simulation assumption"],
     "RealisedOutcome": ["not realised before the forecast target time (check_after)"],
-    "ModelArtifact": ["fit_cutoff < forecast as_of (check_can_forecast)"],
+    "ModelArtifact": ["forecast as_of is after the fit cutoff (a date-only cutoff covers the whole day; check_can_forecast)"],
     "ExperimentManifest": ["evidence kind declared"],
 }
 

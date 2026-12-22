@@ -120,7 +120,6 @@ def test_pit_frame_future_rewrite_and_boundary_inclusion():
     assert ad.pit_frame_snapshot(h, "2020-06-01", "fund", entity_col="security_id", observed_col="period_end", value_cols=("value",))[1]["sha256"] != r0["sha256"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: pit_frame_snapshot sorts only by [entity, available_at]; rows tied on both keep input order, so the same content in another row order gets a different content hash (not reproducible)")
 def test_pit_frame_hash_does_not_depend_on_row_order_of_tied_rows():
     f = frame()
     kw = dict(entity_col="security_id", observed_col="period_end", value_cols=("value",))
@@ -167,7 +166,6 @@ def test_forecasts_future_rewrite():
     assert [f.value for f in a] == [f.value for f in b]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: forecasts_from_panel with a duplicated date raises a bare TypeError (panel.loc[d] is a DataFrame) instead of AdapterError")
 def test_forecasts_duplicate_dates_refused_cleanly():
     idx = pd.bdate_range("2021-01-04", periods=30)
     panel = pd.DataFrame(np.random.default_rng(2).standard_normal((30, 3)), index=idx, columns=list("ABC"))

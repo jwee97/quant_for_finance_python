@@ -18,6 +18,7 @@ sizes are capped before anything is allocated, and nothing is stored or fetched:
 from __future__ import annotations
 
 import math
+import re
 
 import numpy as np
 import pandas as pd
@@ -35,6 +36,8 @@ from .typed import boolean, choice, items, num, only, text
 
 MAX_CELLS = 40000
 MAX_STR = 500
+MAX_INT = 10 ** 300                                                                                       # float(10**400) raises OverflowError: refuse such integers before they reach a float
+LEVEL_MAPS = {"RiskForecast": ("var", "es")}
 NULLABLE = {"observed_through", "available_through", "uncertainty_sd", "quantiles", "assumed_cost_bps", "notional"}
 BOOLEAN_FIELDS = {"leakage_checked"}
 TUPLE_FIELDS = {"universe", "fields", "assumptions", "lineage", "orders", "forecast_ids", "levels", "values", "samples", "warnings", "limitations", "simulated_assumptions"}
@@ -71,7 +74,7 @@ def _floats(v, key: str, lo: int = 1, hi: int = 5000, allow_null: bool = False) 
         if x is None and allow_null:
             out.append(float("nan"))
             continue
-        if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)):
+        if isinstance(x, bool) or not isinstance(x, (int, float)) or (isinstance(x, int) and abs(x) > MAX_INT) or not math.isfinite(float(x)):
             raise ApiError(f"{key} must hold finite numbers" + (" or null for a missing value" if allow_null else ""))
         out.append(float(x))
     return out
@@ -113,8 +116,27 @@ def _scan(node, path: str, state: dict, depth: int = 0) -> None:
             raise ApiError(f"{path} has more than 2000 entries")
         for i, v in enumerate(node):
             _scan(v, f"{path}[{i}]", state, depth + 1)
-    elif not isinstance(node, int):
+    elif isinstance(node, int):
+        if abs(node) > MAX_INT:
+            raise ApiError(f"{path} is an integer too large to be a value (more than {MAX_INT:.0e} in magnitude)")
+    else:
         raise ApiError(f"{path} has an unsupported type")
+
+
+def _level_keys(mapping, key: str) -> dict:
+    """JSON object keys are always strings, so a level map ``{"0.95": 0.02}`` is the only form the API can receive. Each key is parsed strictly (plain decimal, no sign, exponent, space, inf or nan; two
+    keys that denote the same number are refused) and the contract receives numeric levels."""
+    if not isinstance(mapping, dict):
+        raise ApiError(f"{key} must be an object mapping a level to a number")
+    out: dict = {}
+    for k, v in mapping.items():
+        if not isinstance(k, str) or not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.[0-9]{1,15})?", k):
+            raise ApiError(f"{key} level {k!r} is not a plain decimal number such as '0.95'")
+        lvl = float(k)
+        if lvl in out:
+            raise ApiError(f"{key} has the level {lvl} twice")
+        out[lvl] = v
+    return out
 
 
 def build_contract(name: str, record) -> object:
@@ -141,6 +163,8 @@ def build_contract(name: str, record) -> object:
                 kw[k] = C.Provenance(**{a: (tuple(b) if a == "lineage" and isinstance(b, list) else b) for a, b in v.items()})
             except C.ContractError as error:
                 raise ApiError(str(error)) from None
+        elif k in LEVEL_MAPS.get(name, ()):
+            kw[k] = _level_keys(v, k)
         elif k in TUPLE_FIELDS:
             if not isinstance(v, list):
                 raise ApiError(f"{k} must be a list")
@@ -167,7 +191,10 @@ class DataContractsApi:
             def run(body):
                 if not isinstance(body, dict):
                     raise ApiError(f"{path} takes a JSON object")
-                return fn(body)
+                try:
+                    return fn(body)
+                except OverflowError:                                                                    # a number too large for a float that no typed check caught: a clean 400, never a 500
+                    raise ApiError(f"{path}: a number in the request is too large to be a value") from None
             return run
         return {f"/api/datacontracts/{k}": guard(getattr(self, k), f"/api/datacontracts/{k}") for k in ("validate", "adapt", "universe", "fx", "units", "calendar", "provenance", "integrity")}
 
@@ -197,8 +224,10 @@ class DataContractsApi:
         if isinstance(name, bool) or not isinstance(name, str):
             raise ApiError(f"contract must be one of {sorted(C.CONTRACTS)}")
         obj = build_contract(name, body.get("record"))
-        return _env("datacontracts_validate", {"valid": True, "contract": name, "record": C.to_dict(obj), "rules": C.RULES.get(name, [])},
-                    [f"{name} satisfies its rules: " + "; ".join(C.RULES.get(name, ["field types"]))])
+        notes = [f"{name} satisfies its rules: " + "; ".join(C.RULES.get(name, ["field types"]))]
+        if name in ("AlphaForecast", "DistributionForecast", "RiskForecast") and not obj.assumptions:
+            notes.append("WARNING: this forecast states no assumptions (MASTER_SPEC 5.2: every forecast carries its assumptions); the contract accepts an empty list for compatibility, a forecast without them is incompletely documented")
+        return _env("datacontracts_validate", {"valid": True, "contract": name, "record": C.to_dict(obj), "rules": C.RULES.get(name, []), "assumptions_stated": bool(obj.assumptions) if hasattr(obj, "assumptions") else None}, notes)
 
     def adapt(self, body: dict) -> dict:
         src = choice(body, "source", ("pit_frame", "vintages", "signal", "experiment"), None)
@@ -306,10 +335,10 @@ class DataContractsApi:
                 book.add(r["currency"], _date(r["valid_time"], "valid_time"), r["base_per_unit"], _date(r["available_at"], "available_at") if "available_at" in r else None)
             at = _date(body.get("at"), "at")
             pos = []
-            for r in (_rows(body, "positions", 200, {"symbol", "quantity", "price", "currency"}, {"multiplier"}, minimum=0) if "positions" in body else []):
+            for r in (_rows(body, "positions", 200, {"symbol", "quantity", "price", "currency"}, {"multiplier", "allow_negative_price"}, minimum=0) if "positions" in body else []):
                 if isinstance(r["symbol"], bool) or not isinstance(r["symbol"], str) or isinstance(r["currency"], bool) or not isinstance(r["currency"], str):
                     raise ApiError("symbol and currency must be strings")
-                pos.append(un.Position(r["symbol"], r["quantity"], r["price"], r["currency"], r.get("multiplier", 1.0)))
+                pos.append(un.Position(r["symbol"], r["quantity"], r["price"], r["currency"], r.get("multiplier", 1.0), r.get("allow_negative_price", False)))
             cash = []
             for r in (_rows(body, "cash", 50, {"amount", "currency"}, minimum=0) if "cash" in body else []):
                 if isinstance(r["currency"], bool) or not isinstance(r["currency"], str):

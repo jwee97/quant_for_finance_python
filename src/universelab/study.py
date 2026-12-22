@@ -29,10 +29,11 @@ def _clean(x):
 
 
 def run_study(prices: pd.DataFrame, screen_specs: list[dict], methods: list[str], lookbacks: list[int], *, volume: pd.DataFrame | None = None, membership=None, groups: dict | None = None,
-              folds: int = 4, min_train_days: int = 504, embargo: int = 5, step: int = 21, cost_bps: float = 10.0, max_weight: float = 1.0, bootstrap: int = 300, progress=None, strict_membership: bool = False) -> dict:
+              folds: int = 4, min_train_days: int = 504, embargo: int = 5, step: int = 21, cost_bps: float = 10.0, max_weight: float = 1.0, bootstrap: int = 300, progress=None, strict_membership: bool = False, known_at=None, as_known: str = "final") -> dict:
+    """``known_at`` / ``as_known`` are passed to a bitemporal ``PitUniverse`` membership (``as_known='decision'`` reads on each date only what was known that day); other membership types refuse them (they do not record when facts became known)."""
     R = prices.pct_change(fill_method=None).iloc[1:]
     dv = None if volume is None else (volume.reindex_like(prices) * prices).iloc[1:]
-    elig, einfo = mb.eligibility(R.index, list(R.columns), membership, strict=strict_membership)
+    elig, einfo = mb.eligibility(R.index, list(R.columns), membership, strict=strict_membership, known_at=known_at, as_known=as_known)
     d = dc.discover(R, screen_specs, methods, lookbacks, dollar_volume=dv, eligible=elig, groups=groups, folds=folds, min_train_days=min_train_days, embargo=embargo, step=step, cost_bps=cost_bps,
                     max_weight=max_weight, progress=progress)
     oos, bench = d["oos"], d["benchmarks"]
