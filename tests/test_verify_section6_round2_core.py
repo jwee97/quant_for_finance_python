@@ -62,8 +62,6 @@ def test_every_library_procedure_refuses_a_level_outside_the_open_unit_interval(
         LIB_ALPHA[name](alpha)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT S06.0.09: sequential_sharpe_bounds validates alpha only after halving it (alpha / 2), so alpha in [1, 2) (e.g. 1.5, 1.9) and alpha=True are ACCEPTED and run at an effective level of alpha/2 in (0.5, 1): "
-                                         "a level of 1.5 is not a level. Minimal reproduction: sq.sequential_sharpe_bounds(x, -.1, .1, alpha=1.5, grid=11) returns a result instead of ValueError")
 @pytest.mark.parametrize("alpha", [1.0, 1.5, 1.9, True])
 def test_sharpe_bounds_refuse_alpha_at_or_above_one(alpha):
     with pytest.raises(ValueError):
@@ -493,7 +491,6 @@ def test_e_bh_equals_an_exact_enumeration_reference_and_e_bonferroni_is_FWER_thr
         assert list(b["rejected"]) == [e >= K / alpha for e in E]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT S06.0.14: var_e_process validates side only on the default path; with by_previous_breach=True an invalid side such as 'bogus' is silently treated as 'less' (the test then looks for too FEW exceedances) instead of ValueError")
 def test_var_e_process_refuses_an_invalid_side_on_every_path():
     for by_prev in (False, True):
         with pytest.raises(ValueError):
