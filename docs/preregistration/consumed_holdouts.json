@@ -1,0 +1,23 @@
+{
+ "schema": "consumed-holdouts-v1",
+ "note": "Machine-readable classification read by src/research/prereg.py. A holdout listed here is permanently consumed: no confirmatory (or prospective-confirmatory) use of its assets over its window; only explicitly labelled retrospective or exploratory analysis. Entries are only ever added, never removed or relaxed.",
+ "holdouts": [
+  {
+   "holdout_id": "nvda_mu_allocation_study_v1",
+   "status": "consumed",
+   "confirmatory_use": "forbidden",
+   "permitted_use": ["retrospective", "exploratory"],
+   "required_label": "retrospective/exploratory: NVDA/MU history through the covered window was consumed by the allocation study; not confirmatory evidence",
+   "assets": ["NVDA", "MU"],
+   "covers_from": "2008-01-02",
+   "covers_through": "2026-12-22",
+   "covers_note": "Conservative bound. The study (scripts/nvda_mu_allocation_study.py) used data from 2008-01-02 to the last session available when it ran; its test and forward segments were the last 15% + 15% of that sample. The study registry that held the plan and its exact end date lived under /tmp/study and was not retained, so the exact consumption date cannot be recovered; every NVDA/MU observation up to the date this classification was written (2026-12-22) is therefore treated as consumed.",
+   "consumption_event": "its single frozen-plan evaluation was consumed by a plumbing failure (KNOWN_LIMITATIONS.md); reuse was not authorised and no test/forward result exists",
+   "plan_id": "not recorded (study registry not retained)",
+   "study_configuration_sha256": "4840629022d36e57aa1910802cf5789d8dc6fab3cdf68c8d41d2016ca3cabf45",
+   "study_configuration_note": "sha256 of the canonical JSON of the BASE configuration dictionary in scripts/nvda_mu_allocation_study.py at the time of this classification",
+   "classified_on": "2026-12-22",
+   "classified_by": "owner decision 4 (Dec 22, 2026): the old holdout stays permanently consumed"
+  }
+ ]
+}
