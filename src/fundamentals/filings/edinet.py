@@ -13,6 +13,7 @@ import zipfile
 from datetime import date, timedelta
 
 from ..errors import FundamentalsError
+from src.utils.timeparse import parse_time
 from . import calendar as cal
 from .base import Access, Connector, FilingRef, registry
 
@@ -46,8 +47,8 @@ class Edinet(Connector):
         edinet = str(company.get("edinet_code") or "").strip().upper()
         if not sec and not edinet:
             raise FundamentalsError("EDINET needs the company's securities code (for example 7203) or its EDINET code (E02144)")
-        end = date.fromisoformat(until) if until else date.today()
-        start = date.fromisoformat(since) if since else end - timedelta(days=365)
+        end = parse_time(until, "until").date() if until else date.today()
+        start = parse_time(since, "since").date() if since else end - timedelta(days=365)
         found: list[FilingRef] = []
         day, scanned = start, 0
         while day <= end and scanned < MAX_DAYS and len(found) < limit:

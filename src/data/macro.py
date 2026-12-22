@@ -30,7 +30,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..utils.logging import get_logger
-from ..utils.timeparse import time_index
+from ..utils.timeparse import read_csv_times, time_index
 
 LOGGER = get_logger(__name__)
 
@@ -124,7 +124,7 @@ class MacroDownloader:
         status, message, attempts = "ok", "", 0
 
         if path.exists() and not force:
-            frame = pd.read_csv(path, parse_dates=["date"])
+            frame = read_csv_times(path, time_columns=["date"])
             status = "cached"
             download_time = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
         else:
@@ -182,7 +182,7 @@ def load_macro_raw(raw_dir: str | Path, specs: list[MacroSeriesSpec]) -> dict[st
         path = Path(raw_dir) / f"{spec.id}.csv"
         if not path.exists():
             raise FileNotFoundError(f"macro series {spec.id} missing: run stage 15 first")
-        frame = pd.read_csv(path, parse_dates=["date"])
+        frame = read_csv_times(path, time_columns=["date"])
         out[spec.id] = frame.set_index("date")["value"].sort_index()
     return out
 

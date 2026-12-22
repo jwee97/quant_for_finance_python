@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from .events import COLUMNS, EVENT_TYPES, NUMERIC_COLUMNS, OBJECT_COLUMNS, PRICE_COLUMNS, REQUIRED
-from src.utils.timeparse import as_datetime
+from src.utils.timeparse import as_datetime, parse_duration
 
 ERROR_KINDS = ("missing_column", "bad_event_type", "available_before_observed", "crossed_quote", "non_positive_price", "duplicate_key", "missing_field", "non_finite")
 
@@ -43,13 +43,15 @@ def normalise_events(frame: pd.DataFrame, lag=None, source: str | None = None) -
         df["vendor_timestamp"] = pd.NaT
     df["vendor_timestamp"] = _to_ns(df["vendor_timestamp"])
     missing = df["available_at"].isna()
+    if lag is not None:                                              # a lag is a DURATION with a unit: a bare number would be read as nanoseconds (= no delay = look-ahead)
+        lag = {k: parse_duration(v, f"lag[{k!r}]") for k, v in lag.items()} if isinstance(lag, dict) else parse_duration(lag, "lag")
     if missing.any():
         if lag is None:
             raise ValueError(f"{int(missing.sum())} events have no available_at and no lag rule was given: availability must be stated, not guessed")
         if isinstance(lag, dict):
-            delays = pd.to_timedelta(df.loc[missing, "event_type"].map(lambda e: pd.Timedelta(lag.get(e, 0))))
+            delays = pd.to_timedelta(df.loc[missing, "event_type"].map(lambda e: lag.get(e, pd.Timedelta(0))))
         else:
-            delays = pd.Timedelta(lag)
+            delays = lag
         df.loc[missing, "available_at"] = df.loc[missing, "timestamp"] + delays
     df.attrs["assumed_available_at"] = int(missing.sum())
     for col in NUMERIC_COLUMNS:

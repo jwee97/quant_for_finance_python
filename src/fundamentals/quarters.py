@@ -11,6 +11,7 @@ instants, not cumulative: they are never differenced.
 from __future__ import annotations
 
 from datetime import date, timedelta
+from src.utils.timeparse import parse_time
 
 from . import canonical
 from .schema import now_iso
@@ -60,7 +61,7 @@ def decumulate(cum: dict[str, dict]) -> dict:
 
 def fiscal_year_of_start(period_start: str) -> int:
     """The fiscal year a cumulative period belongs to, named by the year the fiscal year *ends* (a year starting 2023-04-01 is 2024): every cumulative figure of one year shares its start date."""
-    d = date.fromisoformat(period_start)
+    d = parse_time(period_start, "period_start").date()
     try:
         nxt = d.replace(year=d.year + 1)
     except ValueError:                                                                                   # 29 February

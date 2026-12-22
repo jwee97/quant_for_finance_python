@@ -22,7 +22,7 @@ import pandas as pd
 
 from ..instruments.calendars import get_calendar
 from .schema import normalise_events
-from src.utils.timeparse import as_datetime, as_timestamp
+from src.utils.timeparse import as_datetime, as_timestamp, parse_duration
 
 REVISION_POLICIES = ("first_release", "latest_known")
 MISSING_POLICIES = ("error", "drop", "ffill")
@@ -140,7 +140,7 @@ def stale_flags(events: pd.DataFrame, max_repeat: int = 5, max_gap=None) -> pd.S
             count = g.groupby(run).cumcount() + 1
             flags.loc[g.index[count > max_repeat]] = True
     if max_gap is not None:
-        gap = pd.Timedelta(max_gap)
+        gap = parse_duration(max_gap, "max_gap")
         for _, g in events.groupby(["instrument_id", "event_type"]):
             late = g["timestamp"].diff() > gap
             flags.loc[g.index[late.to_numpy()]] = True

@@ -32,7 +32,7 @@ import numpy as np
 import pandas as pd
 
 from ..utils.logging import get_logger
-from ..utils.timeparse import time_index
+from ..utils.timeparse import read_csv_times, time_index
 from .macro import MacroDownloader, MacroSeriesSpec, asof_panel
 
 LOGGER = get_logger(__name__)
@@ -155,14 +155,14 @@ def ensure_alt_raw(config, force: bool = False):
             raise RuntimeError(f"alternative-data download failed for: {failed}")
     raw = {}
     for s in specs:
-        frame = pd.read_csv(raw_dir / f"{s.id}.csv", parse_dates=["date"])
+        frame = read_csv_times(raw_dir / f"{s.id}.csv", time_columns=["date"])
         raw[s.id] = frame.set_index("date")["value"].sort_index()
     table_path = raw_dir / "cftc_positioning.csv"
     cftc_manifest = Path(meta) / "cftc_manifest.json"
     if force or not (table_path.exists() and cftc_manifest.exists()):
         download_cftc(raw_dir, meta, datetime.now(timezone.utc).year, force=force)
         parse_cftc(raw_dir, config.get("altdata.cftc.contracts")).to_csv(table_path, index=False)
-    return specs, raw, pd.read_csv(table_path, parse_dates=["date"])
+    return specs, raw, read_csv_times(table_path, time_columns=["date"])
 
 
 def altdata_version(metadata_dir: str | Path) -> str:

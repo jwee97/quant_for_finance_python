@@ -21,7 +21,7 @@ import pandas as pd
 
 from ..utils.dates import slice_dates
 from ..utils.logging import get_logger
-from ..utils.timeparse import time_index
+from ..utils.timeparse import read_csv_times, time_index
 from .clean import CleaningResult, clean_panel
 from .download import data_version, load_manifest
 from .validation import ValidationReport, validate_panel
@@ -50,7 +50,7 @@ def load_raw_panel(raw_dir: str | Path, tickers: list[str] | None = None) -> dic
         ticker = path.stem.upper()
         if tickers is not None and ticker not in {t.upper() for t in tickers}:
             continue
-        frame = pd.read_csv(path, parse_dates=["date"])
+        frame = read_csv_times(path, time_columns=["date"])
         panel[ticker] = frame.set_index("date").sort_index()
     if tickers is not None:
         missing = [t for t in tickers if t.upper() not in panel]
@@ -98,7 +98,7 @@ class MarketData:
             path = directory / filename
             if not path.exists():
                 raise FileNotFoundError(f"processed file missing: {path}. Run stage 1 first.")
-            frame = pd.read_csv(path, index_col="date", parse_dates=["date"])
+            frame = read_csv_times(path, index_col="date", time_columns=["date"])
             if attribute in {"filled_mask", "investable"}:
                 frame = frame.astype(bool)
             frames[attribute] = frame

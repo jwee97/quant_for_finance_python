@@ -24,7 +24,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..utils.logging import get_logger
-from ..utils.timeparse import time_index
+from ..utils.timeparse import read_csv_times, time_index
 
 LOGGER = get_logger(__name__)
 
@@ -160,7 +160,7 @@ class YahooDownloader:
 
         if path.exists() and not force:
             # Raw data is immutable: report what is on disk instead of refetching.
-            existing = pd.read_csv(path, parse_dates=["date"])
+            existing = read_csv_times(path, time_columns=["date"])
             LOGGER.info("raw file for %s exists (%d rows) - keeping it (use force=True to refetch)", ticker, len(existing))
             return Provenance(
                 provider=self.provider,

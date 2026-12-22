@@ -24,7 +24,7 @@ from ..marketdata.schema import normalise_events
 from ..marketdata.store import PointInTimeStore
 from .engine import Engine, EngineConfig
 from .orders import Order
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, parse_duration
 
 
 def empty_events() -> pd.DataFrame:
@@ -160,7 +160,7 @@ class ReplayFeed:
 
     def __init__(self, events: pd.DataFrame, start, end, step: str = "1D", offset: str = "23:59:59"):
         self.events = events.sort_values("available_at", kind="stable")
-        self.start, self.end, self.step, self.offset = as_timestamp(start), as_timestamp(end), pd.Timedelta(step), pd.Timedelta(offset)
+        self.start, self.end, self.step, self.offset = as_timestamp(start), as_timestamp(end), parse_duration(step, "step"), parse_duration(offset, "offset")
 
     def __iter__(self) -> Iterator[tuple[pd.Timestamp, pd.DataFrame]]:
         prev = self.start

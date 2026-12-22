@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..framework.data import MarketBundle, bundle_from_prices, load_default_bundle
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, read_csv_times
 
 TICKER = re.compile(r"^[A-Z0-9^][A-Z0-9.^=\-]{0,11}$")
 MAX_TICKERS, MIN_TICKERS, MIN_OBSERVATIONS, TTL_SECONDS = 40, 1, 300, 24 * 3600
@@ -103,7 +103,7 @@ class TickerStore:
         return bool(info) and time.time() - info["fetched"] < self.ttl and info["start"] <= start
 
     def _read(self, ticker: str) -> pd.DataFrame:
-        return pd.read_csv(self._path(ticker), parse_dates=["date"]).set_index("date").sort_index()
+        return read_csv_times(self._path(ticker), time_columns=["date"]).set_index("date").sort_index()
 
     def notes(self, tickers: list[str]) -> dict[str, list[str]]:
         """Warnings the downloader recorded about each ticker's data (for example a suspected unadjusted split)."""

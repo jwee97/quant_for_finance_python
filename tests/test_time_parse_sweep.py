@@ -63,7 +63,8 @@ NOT_A_TIME = {
     "created": "ml.prospective.classify: already-parsed Timestamps handed over by commit(); commit() itself is probed through decision_ts / model_created / label_start",
     "reference": "src.research.observatory: a citation reference, not a time",
 }
-NOT_A_TIME_KEYS = {"src.instruments.calendars:observed": "holiday-rule arithmetic on a python datetime.date, never a caller-supplied time"}
+NOT_A_TIME_KEYS = {"src.instruments.calendars:observed": "holiday-rule arithmetic on a python datetime.date, never a caller-supplied time",
+                   "src.utils.timeparse:read_csv_times": "time_columns NAMES the columns to convert (it is not a time); the CELLS are refused when they are numbers-as-nanoseconds or wall-clock words: tests/test_section5_round6_fixes.py::test_read_csv_times_*"}
 NOT_A_TIME_FUNCTIONS = {"src.research.observatory": "paper registry: 'reference' is a citation string, not a time", "src.research.observatory_data": "paper registry data"}
 
 

@@ -55,21 +55,27 @@ def rebalance_dates(index: pd.DatetimeIndex, frequency: str = "monthly") -> pd.D
     Using the last *observed* day (rather than a calendar month end) means the
     rebalance date is always a date on which a price exists.
     """
-    index = time_index(index, "index").sort_values()
+    aware = isinstance(index, pd.DatetimeIndex) and index.tz is not None
+    if aware:                                                          # an aware index gets AWARE marks back (same zone), so ``frame.loc[marks]`` keeps working; periods are those of its local wall time
+        index = index.sort_values()
+        wall = index.tz_localize(None)
+    else:
+        index = time_index(index, "index").sort_values()
+        wall = index
     freq = frequency.lower()
     if freq in {"daily", "d"}:
         return index
     key = {
-        "weekly": index.to_period("W"),
-        "monthly": index.to_period("M"),
-        "quarterly": index.to_period("Q"),
-        "annual": index.to_period("Y"),
-        "yearly": index.to_period("Y"),
+        "weekly": wall.to_period("W"),
+        "monthly": wall.to_period("M"),
+        "quarterly": wall.to_period("Q"),
+        "annual": wall.to_period("Y"),
+        "yearly": wall.to_period("Y"),
     }.get(freq)
     if key is None:
         raise ValueError(f"unsupported rebalance frequency '{frequency}'")
     marks = pd.Series(index, index=key).groupby(level=0).max()
-    return as_datetime_index(marks.to_numpy())
+    return as_datetime_index(marks.array) if aware else as_datetime_index(marks.to_numpy())
 
 
 def year_fraction(index: pd.DatetimeIndex) -> float:

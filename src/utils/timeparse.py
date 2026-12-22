@@ -8,6 +8,9 @@ It sits in the foundation layer (it imports only numpy and pandas) so research, 
 (``tests/test_time_parse_guard.py``) fails when a module in the guarded packages calls ``pd.Timestamp`` / ``pd.to_datetime`` / ``pd.DatetimeIndex`` / ``np.datetime64`` on a non-literal value outside this
 module unless the call is listed, with a reason, in ``tests/time_parse_allowlist.txt``.
 
+Contract for timezone-aware input: the STRICT family converts to naive UTC; the drop-ins keep pandas semantics (the zone is kept) unless the call states ``naive=True`` (code that compares with naive frame indexes does).
+A REQUIRED instant uses ``required=True`` / :func:`require_timestamp` (None, '' and NaT are refused); a DURATION (an availability lag, a maximum age) uses :func:`parse_duration` (a bare number is refused).
+
 Two families. ``parse_time`` / ``time_index`` / ``time_series`` / ``time_list`` are STRICT: they refuse missing values too and return naive UTC (a timezone-aware input is converted, scalar AND index alike, so a frame
 index and a scalar from this module always compare). ``as_timestamp`` / ``as_datetime`` / ``as_datetime_index`` are the DROP-IN replacements for ``pd.Timestamp`` / ``pd.to_datetime`` / ``pd.DatetimeIndex`` used where
 existing code relies on pandas semantics (NaT stays NaT, a timezone is kept): they refuse only what is never a timestamp (numbers, booleans, 'now'-like words) and otherwise delegate to pandas unchanged."""
@@ -162,37 +165,109 @@ def _guard_values(x, name: str, error: type[Exception]):
     return x
 
 
-def as_timestamp(*args, name: str = "timestamp", error: type[Exception] = TimeInputError, **kw) -> pd.Timestamp:
+def _to_naive_utc(x):
+    """A timezone-aware Timestamp / DatetimeIndex / Series as naive UTC; anything else unchanged."""
+    if isinstance(x, pd.Timestamp):
+        return x.tz_convert("UTC").tz_localize(None) if x.tzinfo is not None else x
+    if isinstance(x, pd.DatetimeIndex):
+        return x.tz_convert("UTC").tz_localize(None) if x.tz is not None else x
+    if isinstance(x, pd.Series) and isinstance(x.dtype, pd.DatetimeTZDtype):
+        return x.dt.tz_convert("UTC").dt.tz_localize(None)
+    return x
+
+
+def as_timestamp(*args, name: str = "timestamp", error: type[Exception] = TimeInputError, naive: bool = False, required: bool = False, **kw) -> pd.Timestamp:
     """Drop-in for ``pd.Timestamp(x)``: a number, a boolean and 'now'/'today'/'tomorrow'/'yesterday' are refused with ``error`` (ValueError family), np.str_ is read as a string, everything else is pandas unchanged
-    (NaT stays NaT, a timezone is kept). The component form ``as_timestamp(year, month, day)`` / ``as_timestamp(year=..., month=..., day=...)`` is passed through."""
+    (NaT stays NaT, a timezone is kept). The component form ``as_timestamp(year, month, day)`` / ``as_timestamp(year=..., month=..., day=...)`` is passed through.
+
+    ``naive=True`` converts a timezone-aware result to naive UTC (the contract of the strict family, for code that compares with naive frame indexes); ``required=True`` refuses a missing value (None, '', NaT) as well
+    (a required instant must never silently become 'no date'). Both default to False so existing drop-in calls behave exactly as before."""
+    if required and (len(args) == 1 and not (_COMPONENTS & set(kw))):
+        if args[0] is None or (isinstance(args[0], str) and not args[0].strip()):
+            raise error(f"{name} is missing")
     if len(args) == 1 and not (_COMPONENTS & set(kw)) and kw.get("unit") is None:
         args = (_guard_scalar(args[0], name, error),)
     try:
-        return pd.Timestamp(*args, **kw)
+        out = pd.Timestamp(*args, **kw)
     except TimeInputError:
         raise
     except Exception as exc:                                         # noqa: BLE001
         if isinstance(exc, ValueError):
             raise
         raise error(f"{name} is not a timestamp: {args[:1]!r} ({exc})") from exc
+    if required and pd.isna(out):
+        raise error(f"{name} is missing")
+    return _to_naive_utc(out) if naive else out
 
 
-def as_datetime(arg, *args, name: str = "timestamp", error: type[Exception] = TimeInputError, **kw):
+def require_timestamp(x, name: str = "timestamp", error: type[Exception] = TimeInputError) -> pd.Timestamp:
+    """A REQUIRED instant as a naive-UTC Timestamp: :func:`parse_time` under the drop-in's name (refuses numbers, booleans, 'now'-like words and a missing value: None, '', NaT)."""
+    return parse_time(x, name, error)
+
+
+_DURATION_MESSAGE = "a bare number is not a duration (pandas would read it as nanoseconds): give a pandas Timedelta, a datetime.timedelta or a string with a unit such as '1D', '6h', '30min'"
+
+
+def parse_duration(x, name: str = "duration", error: type[Exception] = TimeInputError) -> pd.Timedelta:
+    """A duration as a ``pd.Timedelta``. Accepts a Timedelta, a ``datetime.timedelta`` / ``np.timedelta64`` and a string WITH a unit ('1D', '6h', '0s', '1 day'); refuses numbers and booleans (``pd.Timedelta(1)`` is
+    one NANOSECOND, so a lag of 1 (a day?) would be no delay at all: look-ahead), 'now'-like words, NaT, None and the empty string."""
+    if is_numeric_time(x) and not isinstance(x, np.timedelta64):          # np.timedelta64 is a numpy "number" but carries its unit
+        raise error(f"{name}: {_DURATION_MESSAGE}, got {x!r}")
+    if x is None or x is pd.NaT or (isinstance(x, str) and not x.strip()):
+        raise error(f"{name} is missing")
+    if isinstance(x, str):
+        x = str(x).strip()
+        if is_relative_word(x):
+            raise error(_wall_clock_message(name, x))
+        if x.lstrip("+-").replace(".", "", 1).isdigit():
+            raise error(f"{name}: {_DURATION_MESSAGE}, got {x!r}")
+    try:
+        out = pd.Timedelta(x)
+    except Exception as exc:                                         # noqa: BLE001
+        raise error(f"{name} is not a duration: {x!r}") from exc
+    if pd.isna(out):
+        raise error(f"{name} is missing")
+    return out
+
+
+def as_datetime(arg, *args, name: str = "timestamp", error: type[Exception] = TimeInputError, naive: bool = False, **kw):
     """Drop-in for ``pd.to_datetime(x, ...)``: refuses a numeric/boolean scalar or collection and 'now'-like words unless the caller states how a number is read (a non-None ``unit=`` or ``format=``);
-    ``unit=None`` / ``format=None`` are NOT such a statement. Otherwise pandas unchanged."""
+    ``unit=None`` / ``format=None`` are NOT such a statement. Otherwise pandas unchanged; ``naive=True`` converts a timezone-aware result to naive UTC."""
     if kw.get("unit") is None and kw.get("format") is None:
         arg = _guard_values(arg, name, error)
-    return pd.to_datetime(arg, *args, **kw)
+    out = pd.to_datetime(arg, *args, **kw)
+    return _to_naive_utc(out) if naive else out
 
 
-def as_datetime_index(data=None, *args, what: str = "index", error: type[Exception] = TimeInputError, **kw) -> pd.DatetimeIndex:
+def as_datetime_index(data=None, *args, what: str = "index", error: type[Exception] = TimeInputError, naive: bool = False, **kw) -> pd.DatetimeIndex:
     """Drop-in for ``pd.DatetimeIndex(x, ...)`` with the same refusals as :func:`as_datetime` (``what`` names the argument in the message; pandas' own ``name=`` is passed through)."""
     if data is not None and (isinstance(data, (str, bytes)) or not hasattr(data, "__iter__")):
         _guard_scalar(data, what, error)                                  # a number / 'now' is refused as such; any other scalar is simply not a collection (pandas would raise a raw TypeError)
         raise error(f"{what} must be a collection of times, got {data!r}")
     if kw.get("unit") is None:
         data = _guard_values(data, what, error)
-    return pd.DatetimeIndex(data, *args, **kw)
+    out = pd.DatetimeIndex(data, *args, **kw)
+    return _to_naive_utc(out) if naive else out
+
+
+def read_csv_times(source, time_columns, name: str | None = None, error: type[Exception] = TimeInputError, **kw) -> pd.DataFrame:
+    """``pd.read_csv(source, parse_dates=time_columns, **kw)`` that does not read the wall clock: the time columns are read as TEXT and then converted with :func:`as_datetime`, so a 'now' / 'today' cell is refused with
+    ``error`` instead of becoming today's date, and an unreadable cell raises instead of leaving a text column. A compact ``20300102`` column is read as that date (as ``parse_dates`` does). A column that is an
+    ``index_col`` is converted as the index. Missing cells stay NaT."""
+    cols = [time_columns] if isinstance(time_columns, str) else list(time_columns)
+    dtype = kw.pop("dtype", None)
+    dtype = {**dtype, **{c: str for c in cols}} if isinstance(dtype, dict) else {c: str for c in cols}
+    df = pd.read_csv(source, dtype=dtype, **kw)
+    for c in cols:
+        label = f"{name or 'csv'}:{c}"
+        if c in df.columns:
+            df[c] = as_datetime(df[c], name=label, error=error)
+        elif df.index.name == c:
+            idx = as_datetime(pd.Series(df.index), name=label, error=error)
+            df.index = pd.DatetimeIndex(idx, name=c)
+        else:
+            raise ValueError(f"{label}: the file has no column {c!r} (parse_dates would raise too)")
+    return df
 
 
 def as_datetime64(x, unit: str = "ns", name: str = "timestamp", error: type[Exception] = TimeInputError):

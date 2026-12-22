@@ -7,6 +7,13 @@ value, or casts with ``astype('datetime64...')`` / ``dtype='datetime64...'``, ou
 The matcher resolves names, so it is not fooled by: ``import pandas as pdx``; ``from pandas import to_datetime as td``; ``from numpy import datetime64``; ``getattr(pd, 'Timestamp')(x)``; an alias assignment
 ``T = pd.Timestamp``; the function passed as a value (``map(pd.Timestamp, xs)``, ``s.apply(pd.to_datetime)``); ``astype('datetime64[ns]')``.
 
+Round 6 extended the matcher (hardening, each form below has a pin in tests/test_verify_section5_round6_time.py): module aliases (``P = pd``), dynamic imports (``importlib.import_module('pandas')``, ``__import__``,
+``sys.modules['pandas']``), ``getattr(pd, <variable>)``, the function stored as a value (dict / list / tuple / set element, default argument, conditional expression, ``return``, a class attribute), ``Timestamp.__call__``,
+``.fromisoformat(x)`` of any class, ``read_csv(parse_dates=...)``, deep pandas imports (``pandas.core.tools.datetimes``, ``pandas._libs.tslibs``), ``from pandas import *``, a datetime dtype named by a module constant, an
+f-string, a dict of dtypes, ``np.dtype('M8[ns]')``, a positional dtype or ``.view('M8[ns]')``, and ``pd.date_range / bdate_range / Period / PeriodIndex / Timedelta / to_timedelta`` whose argument is a bare PARAMETER of
+the enclosing function (an untrusted value passed straight through; a parsed one is a call, so it passes). Limits that stay: a value passed through an intermediate variable, a function reached through an object
+attribute (``self.parse(x)`` is caught only where ``parse`` is assigned in a class body), and a dtype built at run time from non-constant parts.
+
 Exempt without a listing: a call whose input arguments are all literals (a string/number constant, a list/tuple of literals, an empty list; ``pd.Timestamp(year=2030, month=1, day=1)``) and a call with a literal, non-None
 ``unit=`` or ``format=`` (the caller states how a number or string is read). ``unit=None``, ``format=None``, ``unit=u`` (a variable) and ``pd.Timestamp(year=y, ...)`` are NOT exempt. Allowlist line:
 ``path::enclosing scope::unparsed call | reason`` (one line, one reason, no wildcards). A stale entry (no such call any more) also fails, so the list cannot rot."""
@@ -26,6 +33,9 @@ TARGETS = {"pandas.Timestamp", "pandas.to_datetime", "pandas.DatetimeIndex", "nu
 MODULES = {"pandas", "numpy"}
 OPTION_KEYWORDS = {"tz", "utc", "errors", "dayfirst", "yearfirst", "exact", "cache", "origin", "name", "freq", "dtype", "copy", "closed", "normalize", "infer_datetime_format"}
 DATETIME_DTYPE = re.compile(r"^\s*(datetime64|[<>=]?M8)", re.I)
+TARGETS_PARAM = {"pandas.date_range", "pandas.bdate_range", "pandas.Period", "pandas.PeriodIndex", "pandas.Timedelta", "pandas.to_timedelta"}      # flagged when an argument is a bare parameter of the enclosing function
+ALL_TARGETS = TARGETS | TARGETS_PARAM
+DYNAMIC_IMPORTS = {"importlib.import_module", "__import__", "import_module"}
 NOT_VALUE_CALLS = {"isinstance", "issubclass", "issubdtype", "isdtype", "hasattr", "getattr", "setattr", "type", "Optional", "Union", "cast"}
 
 
@@ -44,19 +54,40 @@ class _Visitor(ast.NodeVisitor):
         self.path, self.stack, self.hits, self.sites = path, [], [], []
         self.mods: dict[str, str] = {}                       # local name -> 'pandas' | 'numpy'
         self.names: dict[str, str] = {}                      # local name -> canonical target ('pandas.Timestamp' ...)
+        self.dtype_consts: set[str] = set()                  # module-level names bound to a datetime dtype string
+        self.params: list[set[str]] = []                     # parameter names of the enclosing functions
+        self.kinds: list[str] = []                           # 'function' | 'class'
+        self.flagged: set[int] = set()
+        self.skip: set[int] = set()                          # nodes inside isinstance(...) and the like: a class used as a TYPE, not as a function
 
-    # ---------------------------------------------------------------- name resolution (imports, aliases, getattr)
+    # ---------------------------------------------------------------- name resolution (imports, aliases, getattr, dynamic imports)
+    def _module_of(self, node) -> str | None:
+        if isinstance(node, ast.Name):
+            return self.mods.get(node.id)
+        if isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+            fn = ast.unparse(node.func)
+            if fn in DYNAMIC_IMPORTS or fn.endswith(".import_module"):
+                m = node.args[0].value.split(".")[0]
+                return m if m in MODULES else None
+        if isinstance(node, ast.Subscript) and ast.unparse(node.value).endswith("sys.modules") and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):
+            m = node.slice.value.split(".")[0]
+            return m if m in MODULES else None
+        return None
+
     def _resolve(self, node) -> str | None:
+        """The canonical name (any of ALL_TARGETS) a node refers to, or None."""
         if isinstance(node, ast.Name):
             return self.names.get(node.id)
-        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in self.mods:
-            c = f"{self.mods[node.value.id]}.{node.attr}"
-            return c if c in TARGETS else None
+        if isinstance(node, ast.Attribute):
+            m = self._module_of(node.value)
+            if m:
+                c = f"{m}.{node.attr}"
+                return c if c in ALL_TARGETS else None
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "getattr" and len(node.args) >= 2:
-            m, a = node.args[0], node.args[1]
-            if isinstance(m, ast.Name) and m.id in self.mods and isinstance(a, ast.Constant) and isinstance(a.value, str):
-                c = f"{self.mods[m.id]}.{a.value}"
-                return c if c in TARGETS else None
+            m, a = self._module_of(node.args[0]), node.args[1]
+            if m and isinstance(a, ast.Constant) and isinstance(a.value, str):
+                c = f"{m}.{a.value}"
+                return c if c in ALL_TARGETS else None
         return None
 
     def _collect(self, tree: ast.AST) -> None:
@@ -64,55 +95,174 @@ class _Visitor(ast.NodeVisitor):
             for n in ast.walk(tree):
                 if isinstance(n, ast.Import):
                     for a in n.names:
-                        if a.name.split(".")[0] in MODULES and "." not in a.name:
-                            self.mods[a.asname or a.name] = a.name
-                elif isinstance(n, ast.ImportFrom) and n.module in MODULES and n.level == 0:
+                        if a.name.split(".")[0] in MODULES:
+                            if "." not in a.name:
+                                self.mods[a.asname or a.name] = a.name
+                            elif a.asname:                   # import pandas.core.tools.datetimes as t: t.to_datetime is pandas.to_datetime
+                                self.mods[a.asname] = a.name.split(".")[0]
+                elif isinstance(n, ast.ImportFrom) and n.module and n.module.split(".")[0] in MODULES and n.level == 0:
+                    root = n.module.split(".")[0]
                     for a in n.names:
-                        if f"{n.module}.{a.name}" in TARGETS:
-                            self.names[a.asname or a.name] = f"{n.module}.{a.name}"
+                        if f"{root}.{a.name}" in ALL_TARGETS:
+                            self.names[a.asname or a.name] = f"{root}.{a.name}"
                 elif isinstance(n, (ast.Assign, ast.AnnAssign)):
                     value = n.value
                     targets = n.targets if isinstance(n, ast.Assign) else [n.target]
                     c = self._resolve(value) if value is not None else None
-                    if c:
-                        for t in targets:
-                            if isinstance(t, ast.Name):
+                    m = self._module_of(value) if value is not None else None
+                    for t in targets:
+                        if isinstance(t, ast.Name):
+                            if c:
                                 self.names[t.id] = c
+                            if m:                           # P = pd
+                                self.mods[t.id] = m
+                            if isinstance(value, ast.Constant) and isinstance(value.value, str) and DATETIME_DTYPE.match(value.value):
+                                self.dtype_consts.add(t.id)
 
     def visit_Module(self, node):
         self._collect(node)
+        for n in ast.walk(node):                             # from pandas import *
+            if isinstance(n, ast.ImportFrom) and n.module and n.module.split(".")[0] in MODULES and any(a.name == "*" for a in n.names):
+                self._flag(n, None, "star import")
         self.generic_visit(node)
 
     def _scope(self, node):
         self.stack.append(node.name)
+        self.kinds.append("class" if isinstance(node, ast.ClassDef) else "function")
+        self.params.append(set())
+        if not isinstance(node, ast.ClassDef):
+            self._skip_tree(node.returns)
+            a = node.args
+            self.params[-1] = {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs} | ({a.vararg.arg} if a.vararg else set())
+            for d in list(a.defaults) + [d for d in a.kw_defaults if d is not None]:        # function as a default argument
+                self._reference(d, "default argument")
         self.generic_visit(node)
         self.stack.pop()
+        self.kinds.pop()
+        self.params.pop()
 
     visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _scope
 
+    def _skip_tree(self, node):
+        if node is not None:
+            self.skip.update(id(x) for x in ast.walk(node))
+
+    def visit_Subscript(self, node):                           # dict[pd.Timestamp, float]: a generic type argument
+        self._skip_tree(node.slice)
+        self.generic_visit(node)
+
+    def visit_AnnAssign(self, node):
+        self._skip_tree(node.annotation)
+        self.generic_visit(node)
+
+    def visit_arg(self, node):
+        self._skip_tree(node.annotation)
+        self.generic_visit(node)
+
+    def visit_Lambda(self, node):
+        self.params.append({x.arg for x in node.args.args})
+        self.kinds.append("function")
+        self.generic_visit(node)
+        self.params.pop()
+        self.kinds.pop()
+
+    def _is_param(self, name_node) -> bool:
+        return any(name_node.id in p for p in self.params)
+
     def _flag(self, node, target, kind):
+        if id(node) in self.flagged:
+            return
+        self.flagged.add(id(node))
         self.sites.append((node, target, kind))
         self.hits.append(f"{self.path}::{'.'.join(self.stack) or '<module>'}::{ast.unparse(node)}")
 
+    def _reference(self, node, kind):
+        """A function value handed on without being called here (stored, returned, chosen): flag when it is a target."""
+        if node is not None and id(node) not in self.skip and self._resolve(node):
+            self._flag(node, self._resolve(node), kind)
+
+    # ---------------------------------------------------------------- functions stored as values
+    def visit_Dict(self, node):
+        for v in node.values:
+            self._reference(v, "stored in a dict")
+        self.generic_visit(node)
+
+    def _seq(self, node):
+        for v in node.elts:
+            self._reference(v, "stored in a sequence")
+        self.generic_visit(node)
+
+    visit_List = visit_Tuple = visit_Set = _seq
+
+    def visit_IfExp(self, node):
+        self._reference(node.body, "chosen by a conditional")
+        self._reference(node.orelse, "chosen by a conditional")
+        self.generic_visit(node)
+
+    def visit_Return(self, node):
+        self._reference(node.value, "returned")
+        self.generic_visit(node)
+
+    def visit_Assign(self, node):
+        if self.kinds and self.kinds[-1] == "class":          # a class attribute called through self / the class
+            self._reference(node.value, "class attribute")
+        self.generic_visit(node)
+
     def visit_Call(self, node: ast.Call):
-        target = self._resolve(node.func)
-        if target:
+        f = node.func
+        target = self._resolve(f)
+        name = f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else "")
+        if name in NOT_VALUE_CALLS:
+            for a in node.args:
+                self.skip.update(id(x) for x in ast.walk(a))
+        if isinstance(f, ast.Attribute) and f.attr == "__call__" and self._resolve(f.value):
+            self._flag(node, self._resolve(f.value), "__call__")
+        elif target in TARGETS_PARAM:
+            names = [a for a in list(node.args) + [k.value for k in node.keywords if k.arg in (None, "start", "end", "data", "value", "arg", "ordinal")] if isinstance(a, ast.Name)]
+            if any(self._is_param(a) for a in names):
+                self._flag(node, target, "parameter passed straight to a time constructor")
+        elif target:
             args = list(node.args) + [k.value for k in node.keywords if k.arg is None or k.arg not in OPTION_KEYWORDS | {"unit", "format"}]
             stated = any(k.arg in ("format", "unit") and isinstance(k.value, ast.Constant) and k.value.value is not None for k in node.keywords)
             if args and not stated and not all(_literal(a) for a in args):
                 self._flag(node, target, "call")
-        else:
-            f = node.func
-            name = f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else "")
-            if name == "astype" and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str) and DATETIME_DTYPE.match(node.args[0].value):
-                self._flag(node, None, "astype")
-            elif any(k.arg == "dtype" and isinstance(k.value, ast.Constant) and isinstance(k.value.value, str) and DATETIME_DTYPE.match(k.value.value) for k in node.keywords) and (node.args or node.keywords):
-                self._flag(node, None, "dtype")
-            elif name not in NOT_VALUE_CALLS:
-                refs = [a for a in list(node.args) + [k.value for k in node.keywords] if self._resolve(a)]
-                if refs:
-                    self._flag(node, self._resolve(refs[0]), "reference")
+        elif name == "fromisoformat" and node.args and isinstance(node.args[0], ast.Name) and self._is_param(node.args[0]):       # datetime / date / Timestamp .fromisoformat(x) of an untrusted parameter: no numeric guard, no 'now' guard, no NaT
+            self._flag(node, None, "fromisoformat")
+        elif name == "read_csv" and any(k.arg == "parse_dates" and not (isinstance(k.value, ast.Constant) and not k.value.value) for k in node.keywords):
+            self._flag(node, None, "read_csv(parse_dates)")
+        elif name == "getattr" and len(node.args) >= 2 and self._module_of(node.args[0]) and not isinstance(node.args[1], ast.Constant):
+            self._flag(node, None, "getattr with a variable name")
+        elif self._dtype_call(node, name):
+            self._flag(node, None, "astype" if name == "astype" else "dtype")
+        elif name not in NOT_VALUE_CALLS:
+            refs = [a for a in list(node.args) + [k.value for k in node.keywords] if self._resolve(a)]
+            if refs:
+                self._flag(node, self._resolve(refs[0]), "reference")
         self.generic_visit(node)
+
+    # ---------------------------------------------------------------- datetime dtypes
+    def _is_dtype_expr(self, a) -> bool:
+        if isinstance(a, ast.Constant):
+            return isinstance(a.value, str) and bool(DATETIME_DTYPE.match(a.value))
+        if isinstance(a, ast.Name):
+            return a.id in self.dtype_consts
+        if isinstance(a, ast.JoinedStr):                       # f'datetime64[{u}]'
+            first = a.values[0] if a.values else None
+            return isinstance(first, ast.Constant) and isinstance(first.value, str) and bool(DATETIME_DTYPE.match(first.value))
+        if isinstance(a, ast.Dict):                           # astype({'d': 'datetime64[ns]'})
+            return any(v is not None and self._is_dtype_expr(v) for v in a.values)
+        if isinstance(a, ast.Call) and ast.unparse(a.func).split(".")[-1] in ("dtype", "pandas_dtype") and a.args:
+            return self._is_dtype_expr(a.args[0])
+        return False
+
+    def _dtype_call(self, node: ast.Call, name: str) -> bool:
+        if name in NOT_VALUE_CALLS or name in ("dtype", "pandas_dtype", "issubdtype", "isdtype"):
+            return False
+        if name in ("astype", "view") and node.args and self._is_dtype_expr(node.args[0]):
+            return True
+        if any(k.arg == "dtype" and self._is_dtype_expr(k.value) for k in node.keywords) and (node.args or node.keywords):
+            return True
+        return name in ("asarray", "array", "ascontiguousarray", "zeros", "empty", "full", "ones", "fromiter", "frombuffer", "arange") and len(node.args) >= 2 and self._is_dtype_expr(node.args[1])
 
 
 def _files():
@@ -250,6 +400,14 @@ CLEAN = {
     "another library's to_datetime": "import other\ndef f(x):\n    return other.to_datetime(x)\n",
     "a shadowing name that is not pandas": "def f(pd, x):\n    return x.Timestamp\n",
     "the shared primitive": "from src.utils.timeparse import as_timestamp, as_datetime\ndef f(x):\n    return as_timestamp(x), as_datetime(x)\n",
+    "a tuple of classes inside isinstance": PD + "def f(x):\n    return isinstance(x, (pd.Timestamp, str))\n",
+    "a class in a generic annotation": PD + "def f(x: dict[pd.Timestamp, float] | None = None) -> list[pd.Timestamp]:\n    y: dict[pd.Timestamp, float] = {}\n    return []\n",
+    "date_range of a PARSED parameter": "import pandas as pd\nfrom src.utils.timeparse import as_timestamp\ndef f(start):\n    return pd.date_range(as_timestamp(start, name='start'), periods=3)\n",
+    "Timedelta of keywords and a duration helper": PD + "from src.utils.timeparse import parse_duration\ndef f(step, h):\n    return pd.Timedelta(days=1), pd.Timedelta(hours=h), parse_duration(step)\n",
+    "date_range of a local, derived value": PD + "def f(x):\n    first = x.index[0]\n    return pd.date_range(first, periods=3)\n",
+    "a dtype that is not a datetime": "import numpy as np\ndef f(x):\n    return np.asarray(x, 'float64'), x.view('i8'), x.astype({'a': 'float64'})\n",
+    "astype of a constant that is not a datetime dtype": "KIND = 'float64'\ndef f(s):\n    return s.astype(KIND)\n",
+    "read_csv without parse_dates": PD + "def f(p):\n    return pd.read_csv(p, dtype=str)\n",
     "astype of a non-datetime dtype": "def f(s):\n    return s.astype('float64')\n",
     "tz and utc options are not the input": PD + "def f():\n    return pd.Timestamp('2030-01-01', tz='UTC'), pd.to_datetime('2030-01-01', utc=True)\n",
 }

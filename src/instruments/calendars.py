@@ -104,7 +104,7 @@ class Session:
 
     def bounds(self, day) -> tuple[pd.Timestamp, pd.Timestamp]:
         """The UTC open and close of the session that starts on local date ``day`` (returned tz-naive, UTC, the engine's convention)."""
-        day = as_timestamp(day).date()
+        day = as_timestamp(day, naive=True).date()
         zone = ZoneInfo(self.tz)
         oh, om = map(int, self.open.split(":"))
         ch, cm = map(int, self.close.split(":"))
@@ -142,7 +142,7 @@ class TradingCalendar:
         return WEEKMASKS.get(self.name, self.weekmask)
 
     def is_business_day(self, day) -> bool:
-        d = as_timestamp(day).date()
+        d = as_timestamp(day, naive=True).date()
         if not self._weekmask()[d.weekday()]:
             return False
         if self.members:                                                    # every member must be open (their holidays are the union)
@@ -150,7 +150,7 @@ class TradingCalendar:
         return d not in self.holidays(d.year)
 
     def next_business_day(self, day, include_self: bool = True) -> pd.Timestamp:
-        d = as_timestamp(day).normalize()
+        d = as_timestamp(day, naive=True).normalize()
         if not include_self:
             d += pd.Timedelta(days=1)
         while not self.is_business_day(d):
@@ -158,7 +158,7 @@ class TradingCalendar:
         return d
 
     def previous_business_day(self, day, include_self: bool = True) -> pd.Timestamp:
-        d = as_timestamp(day).normalize()
+        d = as_timestamp(day, naive=True).normalize()
         if not include_self:
             d -= pd.Timedelta(days=1)
         while not self.is_business_day(d):
@@ -169,7 +169,7 @@ class TradingCalendar:
         """Move ``day`` off a non-business day by an ISDA convention. ``modified_*`` never crosses a month end (it reverses direction instead)."""
         if convention not in CONVENTIONS:
             raise ValueError(f"convention must be one of {CONVENTIONS}")
-        d = as_timestamp(day).normalize()
+        d = as_timestamp(day, naive=True).normalize()
         if convention == "none" or self.is_business_day(d):
             return d
         if convention in ("following", "modified_following"):
@@ -184,7 +184,7 @@ class TradingCalendar:
 
     def add_business_days(self, day, n: int) -> pd.Timestamp:
         """``n`` business days after (``n > 0``) or before (``n < 0``) ``day``; ``day`` itself need not be a business day."""
-        d = as_timestamp(day).normalize()
+        d = as_timestamp(day, naive=True).normalize()
         step = 1 if n >= 0 else -1
         remaining = abs(int(n))
         while remaining:
@@ -194,7 +194,7 @@ class TradingCalendar:
         return d
 
     def business_days(self, start, end) -> pd.DatetimeIndex:
-        days = pd.date_range(as_timestamp(start).normalize(), as_timestamp(end).normalize(), freq="D")
+        days = pd.date_range(as_timestamp(start, naive=True).normalize(), as_timestamp(end, naive=True).normalize(), freq="D")
         return as_datetime_index([d for d in days if self.is_business_day(d)])
 
     def business_days_between(self, start, end) -> int:
@@ -203,7 +203,7 @@ class TradingCalendar:
 
     def session_bounds(self, day) -> tuple[pd.Timestamp, pd.Timestamp]:
         if self.session is None:
-            d = as_timestamp(day).normalize()
+            d = as_timestamp(day, naive=True).normalize()
             return d, d + pd.Timedelta(days=1)
         return self.session.bounds(day)
 

@@ -284,7 +284,6 @@ def test_unit_scales_are_exact_and_invertible():
         un.to_decimal(1.0, "ppm")
 
 
-@pytest.mark.xfail(strict=True, reason="round-6 finding (low): StalePolicy('refuse', 1, 5) raises a raw TypeError from the comparison instead of a UnitError (never silently accepted)")
 def test_stale_policy_numbers_are_not_durations():
     # a bare number for a duration would be read by pandas as nanoseconds; the dataclass must refuse it with a clear error, not a raw TypeError or a silent 1-nanosecond window
     with pytest.raises(un.UnitError):
@@ -405,7 +404,6 @@ def test_the_cash_bound_is_arbitrary_for_tiny_unit_currencies_and_this_is_record
         L.deposit("2030-01-02", "SAT", 2e15)
 
 
-@pytest.mark.xfail(strict=True, reason="round-6 finding (low, pre-existing): Ledger.split(ratio <= 0) returns silently after the finite check, while ml.realism.CorporateAction, datalayer.adjust_prices and the HTTP route refuse ratio <= 0")
 @pytest.mark.parametrize("ratio", [0.0, -2.0])
 def test_ledger_split_refuses_a_non_positive_ratio(ratio):
     from tests.test_time_parse_sweep import _ledger_with_position
@@ -446,7 +444,6 @@ def test_bitemporal_as_of_boundaries_revisions_and_append_only():
     assert s.snapshot("px", "2030-01-04")["sha256"] == snap["sha256"]
 
 
-@pytest.mark.xfail(strict=True, reason="round-6 finding (low): BitemporalStore keeps known_time to MILLISECONDS only (_iso: %f[:-3]); a fact known 0.8 ms after a query instant is returned for it (look-ahead below 1 ms, not stated in the docs)")
 def test_bitemporal_sub_millisecond_knowledge_order_is_respected():
     s = dl.BitemporalStore()
     s.append("px", "A", "2030-01-02", pd.Timestamp("2030-01-02 12:00:00.000900"), 1.0)
@@ -563,7 +560,6 @@ def test_trading_calendar_us_matches_the_hand_list_for_2030_and_dst():
     assert cal.business_days_between("2030-11-26", "2030-11-30") == 2                                  # (26, 30] holds Wed 27 and Fri 29 (Thursday is Thanksgiving, 30 is a Saturday)
 
 
-@pytest.mark.xfail(strict=True, reason="round-6 finding (low): DatasetVersions.verify on a file whose parquet footer is destroyed raises a raw pyarrow ArrowInvalid instead of returning ok=False with the byte-hash problem it has already found")
 def test_dataset_version_verify_reports_a_destroyed_file_instead_of_raising(tmp_path):
     v = dl.DatasetVersions(tmp_path)
     m = v.commit("d", pd.DataFrame({"a": [1.0, 2.0]}))

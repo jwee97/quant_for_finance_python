@@ -27,7 +27,7 @@ from ..assets.free_data import finzdata_catalog as catalog
 from ..assets.free_data import futures as ff
 from ..assets.free_data.store import Download, DownloadStore, utc_now
 from .finzdata import FinzdataClient
-from src.utils.timeparse import as_datetime, as_timestamp
+from src.utils.timeparse import as_datetime, as_timestamp, read_csv_times
 
 ROOT = re.compile(r"^[A-Z0-9]{1,6}$")
 ROOTS_FILE, STORED_FILE, CONTRACTS_FOLDER = "finzdata_roots.json", "finzdata_stored.json", "finzdata_contracts"
@@ -123,7 +123,7 @@ class FinzdataData:
         if not meta or meta.get("item") != "curve" or not path.exists():
             return None
         try:
-            frame = pd.read_csv(path, parse_dates=["date", "expiry"])
+            frame = read_csv_times(path, time_columns=["date", "expiry"])
         except (OSError, ValueError, KeyError):
             return None
         return frame if len(frame) else None

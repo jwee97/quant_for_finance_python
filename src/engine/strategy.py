@@ -82,7 +82,7 @@ class Schedule:
         h, m = (int(x) for x in self.time.split(":"))
         offset = pd.Timedelta(hours=h, minutes=m)
         if self.freq == "every":
-            return list(pd.date_range(start, end, freq=self.every or "1h"))
+            return list(pd.date_range(as_timestamp(start, name="start", required=True), as_timestamp(end, name="end", required=True), freq=self.every or "1h"))
         cal = get_calendar(self.calendar)
         days = cal.business_days(start.normalize() - pd.Timedelta(days=7), end.normalize())
         if self.freq == "daily":

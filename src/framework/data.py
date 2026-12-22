@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from ..data.macro import MacroSeriesSpec
-from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, read_csv_times
 
 
 @dataclass
@@ -63,11 +63,11 @@ class MarketBundle:
     def perturbed_after(self, cutoff, scale: float = 2.5, seed: int = 0) -> "MarketBundle":
         """A copy whose data AFTER ``cutoff`` is replaced by noise: the input to the causality test."""
         rng = np.random.default_rng(seed)
-        after = self.index > as_timestamp(cutoff)
+        after = self.index > as_timestamp(cutoff, naive=True)
         returns = self.returns.copy()
         noise = rng.normal(0.0, 0.02, size=(int(after.sum()), returns.shape[1]))
         returns.loc[after] = noise * scale
-        base = self.prices.loc[self.index <= as_timestamp(cutoff)].iloc[-1]
+        base = self.prices.loc[self.index <= as_timestamp(cutoff, naive=True)].iloc[-1]
         prices = self.prices.copy()
         prices.loc[after] = base.to_numpy() * (1.0 + returns.loc[after]).cumprod().to_numpy()
         high = self.high.copy() if self.high is not None else None
@@ -81,7 +81,7 @@ class MarketBundle:
             volume.loc[after] = volume.loc[after] * rng.uniform(0.2, 5.0, size=(int(after.sum()), volume.shape[1]))
         macro = self.macro.copy()
         if not macro.empty:
-            macro.loc[macro.index > as_timestamp(cutoff)] = rng.normal(size=(int((macro.index > as_timestamp(cutoff)).sum()), macro.shape[1])) * 10.0
+            macro.loc[macro.index > as_timestamp(cutoff, naive=True)] = rng.normal(size=(int((macro.index > as_timestamp(cutoff, naive=True)).sum()), macro.shape[1])) * 10.0
         return MarketBundle(prices, returns, self.investable, high, low, volume, macro, self.asset_class, self.group, self.name + "+noise", None, self.marks, self.macro_meta)
 
 
@@ -206,7 +206,7 @@ def _with_positioning(config, levels: pd.DataFrame, index: pd.DatetimeIndex, met
     path = config.root / "data" / "raw" / "altdata" / "cftc_positioning.csv"
     if not path.exists():
         return levels
-    table = pd.read_csv(path, parse_dates=["date"])
+    table = read_csv_times(path, time_columns=["date"])
     series, specs = cftc_series(table, int(config.get("altdata.cftc.release_lag_days", 4)))
     levels = levels.copy()
     for spec in specs:

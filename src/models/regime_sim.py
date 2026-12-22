@@ -16,7 +16,7 @@ import pandas as pd
 
 from . import regime_bayes as rb
 from . import regime_hmm as rh
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, read_csv_times
 
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw"
 
@@ -215,7 +215,7 @@ def load_daily_returns(ticker: str) -> pd.Series:
     """Daily log returns of the adjusted close from ``data/raw/<ticker>.csv`` (offline; nothing is fetched)."""
     if not re.fullmatch(r"[A-Z0-9.\-]{1,10}", ticker or "") or ticker not in available_tickers():
         raise ValueError(f"{ticker!r} is not in the offline price store; available: {available_tickers()}")
-    df = pd.read_csv(RAW / f"{ticker}.csv", usecols=["date", "adj_close"], parse_dates=["date"]).dropna()
+    df = read_csv_times(RAW / f"{ticker}.csv", usecols=["date", "adj_close"], time_columns=["date"]).dropna()
     px = df.set_index("date")["adj_close"].astype(float)
     r = np.log(px).diff().dropna()
     return r[np.isfinite(r)]

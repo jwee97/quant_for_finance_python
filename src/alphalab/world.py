@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 
 def hmm_path(n: int, stay: tuple[float, float], rng: np.random.Generator) -> np.ndarray:
@@ -53,7 +54,7 @@ def simulate_alpha_world(n_assets: int = 60, n_days: int = 1500, betas=(0.04, 0.
     rng = np.random.default_rng(int(seed))
     K = len(betas)
     T, N = int(n_days), int(n_assets)
-    idx = pd.bdate_range(start, periods=T)
+    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=T)
     cols = [f"S{i:03d}" for i in range(N)]
     sig = []
     for k in range(K):

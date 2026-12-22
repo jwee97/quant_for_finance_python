@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, parse_time
 
 LOW, HIGH = 0.8, 1.25
 USUAL = sorted({float(a) for a in range(2, 21)} | {1.5, 2.5, 4 / 3, 5 / 4} | {1.0 / a for a in range(2, 21)} | {2 / 3, 4 / 5, 2 / 5})
@@ -76,7 +76,7 @@ def record_event(store, security_id: int, event_date: str, kind: str, counterpar
     if kind not in EVENT_KINDS:
         raise FundamentalsError(f"kind is one of {', '.join(EVENT_KINDS)}")
     try:
-        _d.fromisoformat(event_date)
+        parse_time(event_date, "event_date").date()
     except ValueError:
         raise FundamentalsError("event_date is a date such as 2021-06-30") from None
     if value_fraction is not None and not 0 < value_fraction < 1:

@@ -2,7 +2,7 @@
 
 Written by the round-6 verifier, who did not write the fix. Everything here is a fresh test; nothing is copied from the fixer's suites. Layout:
 
-A. The AST guard: 32 evasion forms that the guard does NOT flag (strict xfail pins: when the guard is hardened the xfail turns into XPASS and fails, so the pin has to be removed) and a positive control.
+A. The AST guard: 32 evasion forms that the guard does NOT flag (the strict xfail pins were removed by the round-6 fixer once the guard flagged them; the forms are now ordinary assertions) and a positive control.
 B. Holes the guard cannot see, found by reading src for the families it does not cover (read_csv(parse_dates), numeric Timedelta lags, str() into SQL, NaT/'' treated as "no date"), each pinned.
 C. 70 user-facing functions drawn from the 1,060-entry unprobed baseline: refusal of 20300228 / 20300228.0 / True / np.int64 / 'now' / 'Today' / NaT / np.str_ / tz-aware, with the known holes pinned.
 D. tz-aware input in the 25 swept parameters that raise a raw TypeError (the module doc says aware input is converted to naive UTC; the drop-in family keeps the zone).
@@ -28,7 +28,6 @@ from src.utils import timeparse as tp
 from tests.test_time_parse_guard import ALLOWLIST, ROOT, _Visitor, _allowed, _found
 
 warnings.filterwarnings("ignore")
-XF = lambda reason: pytest.mark.xfail(strict=True, reason=reason)                    # noqa: E731
 BAD = [20300228, 20300228.0, True, np.int64(20300228), np.bool_(True), "now", "Today", " NOW "]
 NAT = [pd.NaT, np.datetime64("NaT"), ""]
 AWARE = pd.Timestamp("2030-02-28 10:00", tz="America/New_York")
@@ -89,7 +88,7 @@ def test_guard_control_this_form_is_flagged(name):
     assert _hits(CONTROLS[name])
 
 
-@pytest.mark.parametrize("name", [pytest.param(n, marks=XF(f"guard hole (round 6): the AST guard does not flag '{n}'. No src module uses most of these forms today; the date_range / Period / read_csv / fromisoformat / Timedelta forms ARE used (section B)")) for n in EVASIONS])
+@pytest.mark.parametrize("name", list(EVASIONS))
 def test_guard_flags_this_evasion(name):
     assert _hits(EVASIONS[name])
 
@@ -120,7 +119,6 @@ def test_no_src_module_uses_the_unflagged_alias_and_indirection_forms_so_the_eva
 
 
 # ============================================================================================================================ B. holes outside the guard's reach
-@XF("round-6 finding (low): pd.read_csv(parse_dates=['date']) is outside the guard; a 'now' / 'today' cell in a raw price file is read as the wall clock (a numeric yyyymmdd column is read correctly as a date, and an epoch-looking integer stays text)")
 def test_raw_panel_csv_refuses_a_wall_clock_date_cell(tmp_path):
     from src.data.loader import load_raw_panel
 
@@ -147,14 +145,12 @@ def _store(tmp):
 
 @pytest.mark.parametrize("which", ["start", "end"])
 @pytest.mark.parametrize("bad", [20300101, 20300101.0, True, "now"], ids=lambda v: repr(v))
-@XF("round-6 finding (medium-low): MarketStore.read_bars passes str(start/end) into SQLite text comparison: start=20300101 returns 0 rows, end=20300101 returns ALL rows, 'now'/True are accepted; no time parse at all (the AST guard cannot see str())")
 def test_market_store_read_bars_refuses_numbers_and_wall_clock_words(tmp_path, which, bad):
     st, key = _store(tmp_path)
     with pytest.raises(ValueError):
         st.read_bars(key, **{which: bad})
 
 
-@XF("round-6 finding (medium-low): read_bars(start=pd.Timestamp('2030-01-02')) EXCLUDES 2030-01-02 (str(Timestamp) = '2030-01-02 00:00:00' sorts after the stored '2030-01-02') while start='2030-01-02' includes it: inclusive-start depends on the Python type")
 def test_market_store_read_bars_start_is_inclusive_whatever_the_python_type(tmp_path):
     st, key = _store(tmp_path)
     assert len(st.read_bars(key, start=pd.Timestamp("2030-01-02"))) == len(st.read_bars(key, start="2030-01-02")) == 31
@@ -169,7 +165,6 @@ _EV = pd.DataFrame({"timestamp": ["2030-01-02"], "instrument_id": ["A"], "event_
 
 
 @pytest.mark.parametrize("lag", [1, 86400, 1.5, np.int64(86400), pd.NaT])
-@XF("round-6 finding (medium): normalise_events(lag=<number>) is pd.Timedelta(number) = that many NANOSECONDS: lag=1 (a day?) or 86400 (seconds?) gives available_at = timestamp + 1 ns / 86 us, i.e. no availability delay at all (look-ahead); lag=NaT gives available_at NaT")
 def test_event_availability_lag_refuses_a_bare_number(lag):
     from src.marketdata.schema import normalise_events
 
@@ -188,7 +183,6 @@ def test_event_availability_lag_accepts_explicit_units_and_refuses_a_flag_and_no
 
 
 @pytest.mark.parametrize("bad", [1, 3600.0])
-@XF("round-6 finding (low): PointInTimeStore(max_age=<number>) / latest(max_age=<number>) is a number of NANOSECONDS: every observation older than 1 ns is dropped (fail-closed, but silently)")
 def test_point_in_time_store_max_age_refuses_a_bare_number(bad):
     from src.marketdata.schema import normalise_events
     from src.marketdata.store import PointInTimeStore
@@ -197,7 +191,6 @@ def test_point_in_time_store_max_age_refuses_a_bare_number(bad):
         PointInTimeStore(normalise_events(_EV, lag="0s"), max_age=bad)
 
 
-@XF("round-6 finding (low): PointInTimeStore.latest/history parse ts only AFTER the group lookup, so an unknown instrument answers None/empty for ts=20300228 or 'now' (the 'parse first' rule the fix states is not applied here)")
 def test_point_in_time_store_validates_ts_before_looking_the_instrument_up():
     from src.marketdata.schema import normalise_events
     from src.marketdata.store import PointInTimeStore
@@ -207,8 +200,8 @@ def test_point_in_time_store_validates_ts_before_looking_the_instrument_up():
         s.latest("UNKNOWN", "bar", 20300228)
 
 
-@pytest.mark.parametrize("which", [pytest.param("deposit", marks=XF("round-6 finding (medium, ledger integrity): Ledger.deposit(NaT/'') books a journal entry stamped NaT (as_timestamp keeps NaT); the numeric and 'now' cases are refused")),
-                                   pytest.param("start", marks=XF("round-6 finding (low): Ledger(start=NaT) accepted"))])
+@pytest.mark.parametrize("which", ["deposit",
+                                   "start"])
 @pytest.mark.parametrize("nat", NAT, ids=lambda v: repr(v))
 def test_ledger_refuses_a_missing_time(which, nat):
     from src.ledger.ledger import Ledger
@@ -222,7 +215,6 @@ def test_ledger_refuses_a_missing_time(which, nat):
             Ledger(registry=None, start=nat)
 
 
-@XF("round-6 finding (medium): assets.provenance.build(as_of=NaT / '') stamps the provenance block with as_of 'NaT', age_hours 0.0 and freshness 'historical' instead of refusing (NaT passes the drop-in)")
 @pytest.mark.parametrize("nat", [pd.NaT, ""], ids=repr)
 def test_provenance_block_refuses_a_missing_as_of(nat):
     from src.assets import provenance as prov
@@ -231,7 +223,6 @@ def test_provenance_block_refuses_a_missing_as_of(nat):
         prov.build({"x": "platform"}, as_of=nat)
 
 
-@XF("round-6 finding (medium): fundamentals.screen.run(as_of=pd.NaT / np.datetime64('NaT')) silently answers the LATEST date (the 'never the latest as a fallback' rule covers a date before the panel but not a missing one)")
 @pytest.mark.parametrize("nat", [pd.NaT, np.datetime64("NaT")], ids=repr)
 def test_screen_refuses_a_missing_as_of(nat):
     import tests.test_time_parse_sweep as S
@@ -241,7 +232,6 @@ def test_screen_refuses_a_missing_as_of(nat):
         screen.run(S.cached("screen_ctx", S._screen_ctx), S.SCREEN_RULES, nat)
 
 
-@XF("round-6 finding (low-medium): Future(expiry=pd.NaT or '') constructs a future with no expiry (the 'a future needs an expiry' check tests `is None` only), after which is_tradable/is_expired are silently False")
 @pytest.mark.parametrize("nat", [pd.NaT, ""], ids=repr)
 def test_future_needs_a_real_expiry(nat):
     from src.instruments.futures import Future
@@ -251,7 +241,6 @@ def test_future_needs_a_real_expiry(nat):
 
 
 @pytest.mark.parametrize("field", ["decision_at", "submitted_at", "filled_at", "cutoff"])
-@XF("round-6 finding (low): ml.realism.Timeline is a frozen dataclass that stores whatever it is given (20300228, True, 'now', NaT); only schedule() builds it from parsed times")
 def test_timeline_validates_its_instants(field):
     from src.ml.realism import Timeline
 
@@ -269,7 +258,6 @@ def _alarm(seconds):
     signal.alarm(seconds)
 
 
-@XF("round-6 finding (medium-low, library only: no HTTP route passes a date to it): swaps.schedules.unadjusted_dates / generate_schedule with maturity=NaT or '' loops forever (NaT comparisons are False, the `while True` never breaks); a numeric or 'now' maturity is refused")
 @pytest.mark.parametrize("nat", [pd.NaT, ""], ids=repr)
 def test_swap_schedule_refuses_a_missing_maturity_instead_of_looping_forever(nat):
     from src.swaps.schedules import unadjusted_dates
@@ -282,7 +270,6 @@ def test_swap_schedule_refuses_a_missing_maturity_instead_of_looping_forever(nat
         signal.alarm(0)
 
 
-@XF("round-6 finding (low): the numeric-as-nanoseconds class survives for DURATIONS: events_from_lob(step=1) spaces quotes 1 ns apart, lag=1 delays them 1 ns (simulated events, labelled lob_simulation)")
 @pytest.mark.parametrize("arg", ["step", "lag"])
 def test_lob_event_adapter_refuses_a_bare_number_for_a_duration(arg):
     from src.marketdata.adapters import events_from_lob
@@ -398,7 +385,6 @@ def test_sampled_function_refuses_a_number_a_flag_or_a_wall_clock_word(name, bad
         CASES[name](bad)
 
 
-@XF(HOLES["PointInTimeStore.fixing(ts)"])
 @pytest.mark.parametrize("bad", BAD_VALUES[:3], ids=lambda v: repr(v))
 def test_point_in_time_store_fixing_refuses_a_number(bad):
     with pytest.raises(ValueError):
@@ -441,7 +427,7 @@ src.validation.leakage:check_signal_causality|split_date
 src.validation.leakage:scramble_future|split_date""".splitlines()
 
 
-@pytest.mark.parametrize("key", [pytest.param(k, marks=XF("round-6 finding (low-medium): a tz-aware instant raises a RAW TypeError here (naive-vs-aware comparison). timeparse's own docstring says aware input is converted to naive UTC; only the strict family (parse_time / time_index / time_list) does that, the as_timestamp / as_datetime drop-ins keep the zone (pre-existing behaviour, unchanged by the fix, but the documented contract does not hold for these 25 parameters)")) for k in AWARE_PARAMS])
+@pytest.mark.parametrize("key", AWARE_PARAMS)
 def test_a_timezone_aware_instant_is_converted_or_refused_with_a_value_error_never_a_raw_type_error(key):
     import tests.test_time_parse_sweep as S
 
@@ -454,12 +440,14 @@ def test_a_timezone_aware_instant_is_converted_or_refused_with_a_value_error_nev
             pass
 
 
-@XF("round-6 finding (low-medium, behaviour change for VALID input): utils.dates.rebalance_dates of a tz-aware index now returns NAIVE UTC marks, which no longer index the original aware frame (KeyError); before the fix it returned aware marks")
 def test_rebalance_dates_of_an_aware_index_still_indexes_the_frame():
     from src.utils.dates import rebalance_dates
 
     df = pd.DataFrame({"a": 1.0}, index=pd.bdate_range("2030-01-01", periods=60, tz="America/New_York"))
-    assert len(df.loc[rebalance_dates(df.index, "monthly")]) == 2
+    # 60 business days from 2030-01-01 end on 2030-03-25, so there are THREE monthly marks (Jan 31, Feb 28, Mar 25); the pin's original "== 2" was an arithmetic slip (the naive index gives 3 as well), corrected by the fixer
+    marks = rebalance_dates(df.index, "monthly")
+    assert len(df.loc[marks]) == 3 == len(rebalance_dates(df.index.tz_localize(None), "monthly"))
+    assert marks.tz is not None and list(marks.tz_localize(None)) == list(rebalance_dates(df.index.tz_localize(None), "monthly"))
 
 
 def test_strict_family_converts_aware_to_naive_utc_scalar_and_index_alike():
@@ -536,7 +524,6 @@ def test_pit_store_np_str_and_date_and_datetime_become_the_same_naive_parameter(
     assert all(s == dt.datetime(2030, 6, 2) and s.tzinfo is None for s in seen)
 
 
-@XF("round-6 finding (medium): PitStore.as_of passes a tz-aware day through as a tz-aware datetime (as_timestamp keeps the zone) while available_at is a naive-UTC TIMESTAMP column, so the comparison is decided by DuckDB's SESSION time zone (default: the host's); see the real-DuckDB test below")
 def test_pit_store_parameter_for_a_timezone_aware_day_is_naive_utc(tmp_path):
     st, rec = _recording_store(tmp_path)
     st.as_of(pd.Timestamp("2030-02-15 06:00", tz="UTC"))
@@ -544,7 +531,6 @@ def test_pit_store_parameter_for_a_timezone_aware_day_is_naive_utc(tmp_path):
 
 
 @pytest.mark.parametrize("nat", [pd.NaT, None, "", np.datetime64("NaT")], ids=repr)
-@XF("round-6 finding (low): PitStore.as_of(NaT / None / '') parses to NaT and silently answers an EMPTY frame instead of refusing a missing date (fail-closed, but indistinguishable from 'nothing was public')")
 def test_pit_store_refuses_a_missing_day(tmp_path, nat):
     st, rec = _recording_store(tmp_path)
     with pytest.raises(ValueError):
@@ -564,7 +550,6 @@ def test_pit_store_real_duckdb_naive_queries_are_correct_whatever_the_session_zo
         assert st.as_of("2030-02-15")["value"].tolist() == [] and len(st.as_of("2030-02-15")) == 0        # a date-only day is midnight: a filing published later that day is not yet public (conservative, undocumented)
 
 
-@XF("round-6 finding (medium-high for a non-UTC host, DuckDB 1.x measured): an aware instant is compared in DuckDB's session zone: with TimeZone=Asia/Tokyo the aware query 2030-02-15 06:00 UTC returns the figure that becomes public at 12:00 UTC (6 h look-ahead); with America/New_York an aware 12:30 UTC query misses it")
 def test_pit_store_real_duckdb_aware_queries_do_not_depend_on_the_session_zone(tmp_path):
     pytest.importorskip("duckdb")
     pytest.importorskip("pyarrow")

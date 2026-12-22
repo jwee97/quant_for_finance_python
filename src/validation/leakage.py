@@ -69,7 +69,7 @@ def scramble_future(market: MarketData, split_date, seed: int = 99,
     The pre-split history is untouched, byte for byte.
     """
     rng = np.random.default_rng(seed)
-    split = as_timestamp(split_date)
+    split = as_timestamp(split_date, naive=True)
     future = market.prices.index > split
     if not future.any():
         raise ValueError(f"split date {split.date()} leaves no future observations")
@@ -114,7 +114,7 @@ def check_no_lookahead(
     mode: str = "shock",
 ) -> LeakageTestResult:
     """Run the look-ahead test for one weight-building function."""
-    split = as_timestamp(split_date)
+    split = as_timestamp(split_date, naive=True)
     scrambled = scramble_future(market, split, seed, mode=mode)
 
     original = build_weights(market)
