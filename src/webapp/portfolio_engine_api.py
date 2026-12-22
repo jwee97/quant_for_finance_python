@@ -55,7 +55,7 @@ ROWS = [
     ("S18.0.25", "Marginal contribution to risk", "reuse + new", "risk.contributions reused as a cross-check; volatility and CVaR contributions with Euler identities checked by finite differences"),
     ("S18.0.26", "Marginal contribution to return", "new", "MCRet, marginal utility (what the optimiser equalises) and marginal Sharpe; the stationarity identity checked against the KKT multipliers"),
     ("S18.0.27", "Portfolio sensitivity analysis", "new", "exact derivative of the optimal weights from the KKT system, scaling grid, bootstrap dispersion, volatility/correlation stress"),
-    ("S18.0.28", "Equities, FX, futures, options, crypto, rates and swaps where data and models exist", "partial", "exposure mapping on src/instruments with margin and lots; options first order; rates/swaps through a supplied PV01; no bundled data for FX, futures, options or swaps"),
+    ("S18.0.28", "Equities, FX, futures, options, crypto, rates and swaps where data and models exist", "partial", "exposure mapping on src/instruments with margin and lots; options first order; rates/swaps as par swaps priced by src.swaps on an assumed curve (Rates tab) or through a supplied PV01 (Instruments tab); no bundled data for FX, futures, options or swaps"),
     ("S18.0.29", "Feasibility, constraint satisfaction, solver status, numerical stability, out-of-sample performance", "new", "KKT certificates, infeasibility diagnosis, audit matrix, perturbation and scale-invariance checks, walk-forward comparison with HAC / bootstrap intervals and Holm adjustment"),
 ]
 REFERENCES = {
@@ -81,7 +81,7 @@ LIMITATIONS = [
     "Regime-conditioned moments rest on a hidden-Markov filter fitted to the equal-weighted market of the window; the regime-return link is an association, regime means are the least reliable inputs and are off by default.",
     "The multi-period solver plans on a GIVEN forecast path; its advantage over myopic trading is model-based and is measured on simulated worlds only. The Garleanu-Pedersen infinite-horizon closed form is not implemented.",
     "Capacity rests on an assumed impact coefficient and, off the platform, assumed volumes: a hypothetical figure that moves with the square of those assumptions.",
-    "Options enter as delta-equivalent exposures (gamma, vega, theta are not in the risk); rates and swaps need a supplied PV01 and rate covariance; the platform holds no FX, futures, options or swap series; inverse (coin-margined) contracts are refused.",
+    "Options enter as delta-equivalent exposures (gamma, vega, theta are not in the risk); rates and swaps: the Rates tab prices par swaps (PV01 by full repricing, src.swaps) on an ASSUMED zero curve and yield-change covariance that you set, the Instruments tab takes a supplied PV01; the platform holds no FX, futures, options or swap series; inverse (coin-margined) contracts are refused.",
     "Factor-exposure bands use the market beta estimated on the window (a regression slope, an association); Fama-French factor loadings are not wired in this version.",
     "Distributional optimisation uses Student-t margins with a Gaussian copula or historical scenarios: descriptions of the sample, not density forecasts (the walk-forward density forecasts of src/distributional are the forecast route).",
 ]
@@ -98,7 +98,7 @@ class Routes(LabRoutes):
         R = ctx.returns
         key = f"{ctx.source}:{list(R.columns)}:{len(R)}"
         return {"assets": list(R.columns), "currency": "USD" if ctx.source == "platform" else "", "dataset_key": key, "content_hash": hashlib.sha256(np.ascontiguousarray(R.to_numpy(dtype=float)).tobytes()).hexdigest()[:16],
-                "observed_through": R.index[-1] if isinstance(R.index, pd.DatetimeIndex) else None, "model_version": f"{params.get('density_model', '')}" if kid == "distributional" else ""}
+                "observed_through": R.index[-1] if isinstance(R.index, pd.DatetimeIndex) else None, "model_version": f"{params.get('density_model', '')}" if kid == "distributional" and params.get("scenarios") == "density_forecast" else ""}   # only a density model that RAN has a version
 
     """:class:`LabRoutes` with a synchronous ``precheck`` before a request is submitted as a job: an invalid setting of a job-sized request (an unknown ticker, a malformed view, a minimum weight above the maximum)
     is refused with a 400 at submission instead of failing inside the job."""

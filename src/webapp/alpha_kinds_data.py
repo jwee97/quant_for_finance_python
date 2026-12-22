@@ -85,10 +85,34 @@ class Ctx:
 EXTERNAL_FIELDS = [
     Fld("ext_signal_text", "External signal panel 'YYYY-MM-DD|SPY:1.2,TLT:-0.4;...' (used when the signal is 'external'; platform data only)", "text", "", hi=120000, show=("signal", ["external"]),
         help="handed over from another workspace (the Fundamentals Lab): one row per date, one value per asset of the platform book. Refused when dated after the last day of the book or when it names an asset the book does not hold."),
-    Fld("ext_signal_origin", "What the external signal is", "select", "typed", options=list(PANEL_ORIGINS), show=("signal", ["external"]), help="historical: computed from platform data; simulated: from a seeded world; typed: numbers you wrote. Labelled in the result; none of them is evidence of alpha."),
+    Fld("ext_signal_origin", "What the external signal is (a label; 'historical' is accepted only with a valid panel token)", "select", "typed", options=list(PANEL_ORIGINS), show=("signal", ["external"]), help="historical: computed from platform data; simulated: from a seeded world; typed: numbers you wrote. Labelled in the result; none of them is evidence of alpha."),
     Fld("ext_signal_ref", "Reference of the study that produced the signal (optional label)", "text", "", hi=60, show=("signal", ["external"])),
+    Fld("ext_signal_token", "Panel token issued by the Fundamentals Lab (proves a 'historical' origin)", "text", "", hi=2000, show=("signal", ["external"]),
+        help="an HMAC over the exact panel text, its origin and the statement book it came from, verified here. Without a valid token a panel can be scored only as typed or simulated and is never passed on as historical; a declared origin never overrides the token."),
 ]
 EXTERNAL_KINDS = ("cross_section", "time_series", "conditional", "decay", "turnover", "breakeven")          # analyses that take one named signal and never write to the prospective ledger
+
+
+def resolve_panel_origin(p: dict) -> tuple[str, bool, str]:
+    """``(origin, verified, note)`` of the external panel of the request, decided HERE from a token the Fundamentals Lab signed, never from the declared ``ext_signal_origin`` alone.
+
+    * a token that is present must verify for exactly this panel text (else the request is refused with the reason: forged, edited, other key, expired, or issued for another panel); its signed origin is the origin;
+    * no token: ``historical`` is refused (only the Fundamentals Lab can prove it); ``typed`` and ``simulated`` are accepted as labels, unverified."""
+    from ..fundamentals.lab import panelseal as PS
+
+    declared = str(p.get("ext_signal_origin", "typed"))
+    token = str(p.get("ext_signal_token", "") or "").strip()
+    if token:
+        try:
+            payload = PS.verify_panel_token(token, str(p["ext_signal_text"]))
+        except PS.PanelTokenError as error:
+            raise ApiError(f"ext_signal_token refused: {error}") from None
+        note = f" The declared origin '{declared}' was ignored: the signed origin is '{payload['origin']}'." if declared != payload["origin"] else ""
+        return payload["origin"], True, note
+    if declared == "historical":
+        raise ApiError("ext_signal_origin 'historical' needs ext_signal_token, the panel token the Fundamentals Lab signs for the exact panel (a declared origin is a label the sender writes and proves nothing); "
+                       "score the panel as 'typed' or 'simulated' without a token")
+    return declared, False, ""
 
 
 def attach_external(ctx: "Ctx", p: dict) -> "Ctx":
@@ -98,13 +122,15 @@ def attach_external(ctx: "Ctx", p: dict) -> "Ctx":
         raise ApiError("an external signal is accepted only on the platform's sealed book (source platform): a simulated world has its own assets and a typed table has no calendar to check the signal dates against")
     if not str(p.get("ext_signal_text", "")).strip():
         raise ApiError("signal 'external' needs ext_signal_text: the panel 'YYYY-MM-DD|asset:value,...;...'")
+    origin, verified, origin_note = resolve_panel_origin(p)
     panel = parse_signal_panel(p["ext_signal_text"])
     aligned, rec = align_signal_panel(panel, pd.DatetimeIndex(ctx.prices.index), list(ctx.prices.columns), int(p.get("horizon", 1)))
+    rec = {**rec, "origin": origin, "origin_verified_by_token": verified}
     ctx.signals = {**ctx.signals, "external": aligned}
     ref = str(p.get("ext_signal_ref", "")).strip()
     moved = f"; {rec['n_moved']} non-trading date(s) moved to the NEXT trading day" if rec["n_moved"] else ""
-    ctx.description += (f" EXTERNAL SIGNAL ({p.get('ext_signal_origin', 'typed')}{', ' + ref if ref else ''}): {rec['dates']} date(s) {rec['first']} to {rec['last']} on {rec['assets']} assets, dated no later than the book's last day{moved}. "
-                        "ICs are computed only on the dates the panel supplies; the HAC lags assume consecutive dates, so a sparse panel's statistics are approximate. This signal is never committed to the prospective ledger.")
+    ctx.description += (f" EXTERNAL SIGNAL ({origin}{', ' + ref if ref else ''}; origin {'VERIFIED by the Fundamentals Lab panel token' if verified else 'NOT verified: a label only, never passed on as historical'}): {rec['dates']} date(s) {rec['first']} to {rec['last']} on {rec['assets']} assets, dated no later than the book's last day{moved}. "
+                        "ICs are computed only on the dates the panel supplies; the HAC lags assume consecutive dates, so a sparse panel's statistics are approximate. This signal is never committed to the prospective ledger." + origin_note)
     ctx.info = {**(ctx.info or {}), "external_signal": rec}
     return ctx
 

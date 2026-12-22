@@ -91,7 +91,10 @@ def check_value(f: Fld, raw):
             raise ApiError(f"{k} must be a number, not null")
         if isinstance(raw, bool) or not isinstance(raw, (int, float)):
             raise ApiError(f"{k} must be a number")
-        v = float(raw)
+        try:
+            v = float(raw)
+        except OverflowError:                                                                  # an integer of 400 digits is not a float: a 400, never a 500
+            raise ApiError(f"{k} is too large to be a number") from None
         if not math.isfinite(v):
             raise ApiError(f"{k} must be finite")
         if (f.lo is not None and v < f.lo) or (f.hi is not None and v > f.hi):

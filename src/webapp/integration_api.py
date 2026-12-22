@@ -33,7 +33,9 @@ KIND = Kind("systemic_caps", "Exposure caps from a systemic-risk measure", ("S12
 
 def systemic_caps(app, body) -> dict:
     if not isinstance(body, dict):
-        raise ApiError("/api/integration/systemic_caps takes a JSON object")
+        raise ApiError("/api/integration/systemic_caps takes a JSON object (not null)")
+    if "kind" in body and body["kind"] != "systemic_caps":                                           # the only kind this route has; a mistyped or foreign one is refused, not dropped
+        raise ApiError("kind, when given, must be 'systemic_caps'")
     body = {k: v for k, v in body.items() if k != "kind"}
     p = validate(KIND, body)
     if p["floor_cap"] > p["base_cap"]:
@@ -82,4 +84,4 @@ class IntegrationApi:
         return {}
 
     def post_routes(self) -> dict:
-        return {"/api/integration/systemic_caps": lambda body=None: systemic_caps(self.app, body if body is not None else {})}
+        return {"/api/integration/systemic_caps": lambda body=None: systemic_caps(self.app, body)}

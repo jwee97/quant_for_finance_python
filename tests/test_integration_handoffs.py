@@ -18,6 +18,7 @@ from src.webapp import integration_inputs as ii
 from src.webapp.api import ApiError
 from src.webapp.portfolio_engine_common import load
 from src.webapp.portfolio_engine_integration import apply_asof, rates_book, systemic_caps_from_measure
+from tests.fundlab_panel_util import sealed_book, signed_panel
 from tests.test_pfe_api import app, kv, post, refused, table  # noqa: F401
 
 P = "/api/pfengine/"
@@ -449,9 +450,10 @@ def _panel(app, rng, n=80, **kw):
 def test_an_external_signal_panel_is_scored_by_the_alpha_lab_point_in_time_on_the_sealed_book(app):
     from scipy.stats import spearmanr
     px, df = _panel(app, np.random.default_rng(0))
-    body = {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": ii.panel_to_text(df), "ext_signal_origin": "historical", "ext_signal_ref": "fundamentals test", "horizon": 1}
+    text, token = signed_panel(df)
+    body = {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": text, "ext_signal_origin": "historical", "ext_signal_token": token, "ext_signal_ref": "fundamentals test", "horizon": 1}
     res = apost(app, "ic", body)
-    assert res["source"] == "platform" and "EXTERNAL SIGNAL (historical, fundamentals test)" in res["description"] and "never committed to the prospective ledger" in res["description"]
+    assert res["source"] == "platform" and "EXTERNAL SIGNAL (historical, fundamentals test; origin VERIFIED" in res["description"] and "never committed to the prospective ledger" in res["description"]
     got = next(b for b in res["blocks"] if b["type"] == "kv" and b["title"].startswith("Rank (Spearman)"))
     mean_rank = float({k: v for k, v in got["items"]}["rank ic / mean"])
     fwd = px.pct_change().shift(-1)                                                                          # the return after the signal date
@@ -462,7 +464,8 @@ def test_an_external_signal_panel_is_scored_by_the_alpha_lab_point_in_time_on_th
     last = px.index[-1]
     late = df.iloc[:2].copy()
     late.index = [last + pd.Timedelta(days=3), last + pd.Timedelta(days=4)]
-    arefused(app, "ic", {**body, "ext_signal_text": ii.panel_to_text(late)}, "information from the future")
+    late_text, late_token = signed_panel(late)
+    arefused(app, "ic", {**body, "ext_signal_text": late_text, "ext_signal_token": late_token}, "information from the future")
 
 
 def test_an_external_signal_is_refused_for_foreign_assets_simulated_worlds_and_the_ledger(app):
@@ -504,19 +507,22 @@ def test_a_signal_dated_on_a_non_trading_day_is_moved_to_the_next_trading_day_ne
 def test_the_fundamentals_hand_off_view_offers_a_point_in_time_panel_and_the_table_refuses_simulated_provenance(app):
     h = {"id": "fund_to_alpha", "provenance": "simulated", "fields": ["source", "signal", "ext_signal_text", "ext_signal_origin", "horizon"], "expect": {}, "label": "x"}
     px, df = _panel(app, np.random.default_rng(3), n=30)
-    body = {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": ii.panel_to_text(df), "ext_signal_origin": "simulated", "horizon": 1}
+    text, token = signed_panel(df)
+    body = {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": text, "ext_signal_origin": "simulated", "horizon": 1}
     arefused(app, "ic", {**body, "handoff": h}, "declared provenance 'simulated' but the request runs on 'platform'")
-    ok = apost(app, "ic", {**body, "ext_signal_origin": "historical", "handoff": {**h, "provenance": "platform"}})
+    ok = apost(app, "ic", {**body, "ext_signal_origin": "historical", "ext_signal_token": token, "handoff": {**h, "provenance": "platform"}})
     assert ok["handoff_check"]["id"] == "fund_to_alpha" and ok["handoff_check"]["request_fingerprint"]
     arefused(app, "ic", {**body, "kind": "time_series", "handoff": {**h, "provenance": "platform"}}, "targets ic/cross_section")
     arefused(app, "ic", {**body, "handoff": {**h, "provenance": "platform", "fields": ["horizon", "alpha_ic"]}}, "does not carry")
     # the fundamentals lab's own panel builder: dated, at least five assets per row, never offered with a point-in-time violation
     from src.webapp.fundlab_api import FundLabApi
     pan = pd.DataFrame(np.random.default_rng(0).normal(size=(30, 8)), index=pd.date_range("2018-01-31", periods=30, freq="ME"), columns=[f"T{i}" for i in range(8)])
-    sp = FundLabApi._signal_panel(pan, "platform", "roe", {"violations": 0})
-    assert sp["available"] and sp["origin"] == "historical" and sp["dates"] == 24 and ii.parse_signal_panel(sp["text"]).shape == (24, 8)
-    assert FundLabApi._signal_panel(pan, "platform", "roe", {"violations": 3})["available"] is False
-    assert FundLabApi._signal_panel(pan, "simulated", "roe", {"violations": 0})["origin"] == "simulated"
+    sp = FundLabApi._signal_panel(pan, "platform", "roe", {"violations": 0}, book=sealed_book("platform"))
+    assert sp["available"] and sp["origin"] == "historical" and sp["dates"] == 24 and ii.parse_signal_panel(sp["text"]).shape == (24, 8) and sp["token"]
+    assert FundLabApi._signal_panel(pan, "platform", "roe", {"violations": 3}, book=sealed_book("platform"))["available"] is False
+    assert FundLabApi._signal_panel(pan, "simulated", "roe", {"violations": 0}, book=sealed_book("simulated"))["origin"] == "simulated"
+    no_book = FundLabApi._signal_panel(pan, "platform", "roe", {"violations": 0})                          # no book, no proof: a label alone is typed and carries no token
+    assert no_book["origin"] == "typed" and no_book["token"] == ""
 
 
 def test_a_filtered_regime_path_conditions_the_alpha_lab_regime_weighting_and_a_smoothed_one_is_refused(app):
@@ -572,13 +578,28 @@ def test_every_hand_off_request_schema_is_strict_and_the_handoff_key_is_only_acc
     assert json.dumps(hd.canonical({"b": 1, "a": [1, 2]})) == json.dumps('{"a":[1,2],"b":1}')
 
 
-def test_a_long_text_field_is_compared_by_its_length_marker_and_an_edited_one_is_listed(app):
+def test_a_long_text_field_is_compared_by_its_content_hash_and_an_edited_one_is_listed(app):
+    import hashlib
     px, df = _panel(app, np.random.default_rng(5), n=30)
-    text = ii.panel_to_text(df)
-    body = {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": text, "ext_signal_origin": "historical", "horizon": 1}
-    h = {"id": "fund_to_alpha", "provenance": "platform", "fields": {"ext_signal_text": f"#len:{len(text)}", "horizon": 1}, "expect": {}, "label": "len marker"}
+    text, token = signed_panel(df)
+    body = {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": text, "ext_signal_origin": "historical", "ext_signal_token": token, "horizon": 1}
+    marker = f"#sha256:{hashlib.sha256(text.encode()).hexdigest()}:{len(text)}"
+    h = {"id": "fund_to_alpha", "provenance": "platform", "fields": {"ext_signal_text": marker, "horizon": 1}, "expect": {}, "label": "hash marker"}
     assert apost(app, "ic", {**body, "handoff": h})["handoff_check"]["fields_modified_after_hand_off"] == []
-    rec = apost(app, "ic", {**body, "ext_signal_text": text + " ", "handoff": h})["handoff_check"]
+    edited, token2 = signed_panel(df, text=text + " ")
+    rec = apost(app, "ic", {**body, "ext_signal_text": edited, "ext_signal_token": token2, "handoff": h})["handoff_check"]
+    assert rec["fields_modified_after_hand_off"] == ["ext_signal_text"]
+
+
+def test_the_legacy_length_marker_is_compared_by_length_and_a_same_length_text_is_listed_as_unverifiable(app):
+    px, df = _panel(app, np.random.default_rng(5), n=30)
+    text, token = signed_panel(df)
+    body = {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": text, "ext_signal_origin": "historical", "ext_signal_token": token, "horizon": 1}
+    h = {"id": "fund_to_alpha", "provenance": "platform", "fields": {"ext_signal_text": f"#len:{len(text)}", "horizon": 1}, "expect": {}, "label": "len marker"}
+    rec = apost(app, "ic", {**body, "handoff": h})["handoff_check"]
+    assert rec["fields_modified_after_hand_off"] == [] and rec["fields_unverifiable_length_only"] == ["ext_signal_text"]
+    edited, token2 = signed_panel(df, text=text + " ")
+    rec = apost(app, "ic", {**body, "ext_signal_text": edited, "ext_signal_token": token2, "handoff": h})["handoff_check"]
     assert rec["fields_modified_after_hand_off"] == ["ext_signal_text"]
 
 

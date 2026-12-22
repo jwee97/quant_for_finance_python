@@ -18,6 +18,7 @@ from src.webapp import portfolio_engine_common as pec
 from src.webapp import workspaces_api as wa
 from src.webapp.alpha_ml_common import platform_prices
 from src.webapp.api import ApiError
+from tests.fundlab_panel_util import signed_panel, sealed_book
 from tests.test_pfe_api import app, kv, post, refused, table  # noqa: F401
 from tests.test_webapp_assets_ml import wait
 
@@ -67,7 +68,11 @@ def panel(app, n=60, seed=0, offset=10):
 
 
 def ic_body(df, origin="historical", horizon=1, **kw):
-    return {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": ii.panel_to_text(df), "ext_signal_origin": origin, "horizon": horizon, **kw}
+    """A request for an external panel. An origin 'historical' is accompanied by a token the Fundamentals Lab would sign for exactly this text unless ``ext_signal_token`` is given (use "" for none)."""
+    text = kw.get("ext_signal_text", ii.panel_to_text(df))
+    if origin == "historical" and "ext_signal_token" not in kw:
+        kw["ext_signal_token"] = signed_panel(df, text=text)[1]
+    return {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": text, "ext_signal_origin": origin, "horizon": horizon, **kw}
 
 
 def mean_rank_ic(res):
@@ -142,22 +147,109 @@ def test_the_last_horizon_dates_are_not_scored_so_a_planted_look_ahead_gets_no_c
     assert int(scored.sum()) <= 30 - h + 1
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S15.2.28): the external panel's origin is a label the sender writes; a TYPED panel posted with ext_signal_origin='historical' is accepted, scored and its latest cross-section is offered as a platform "
-                                      "hand-off (res['handoff']) to the Portfolio lab, so the spec's 'platform-sealed only' is not enforced by the receiver (no provenance token travels with signal_panel)")
-def test_a_typed_panel_with_a_forged_origin_is_not_passed_on_as_historical(app):
+def _tamper(token: str) -> str:
+    body, sig = token.split(".")
+    raw = bytes.fromhex(body).replace(b'"origin":"typed"', b'"origin":"historical"').replace(b'"origin":"simulated"', b'"origin":"historical"')
+    return raw.hex() + "." + sig
+
+
+def test_a_typed_panel_with_a_forged_origin_is_refused_and_never_passed_on_as_historical(app):
+    """S15.2.28 fixed: 'historical' is no longer a label the sender writes. Without a valid Fundamentals Lab token it is refused; typed and simulated panels are scored, labelled and never handed on."""
     px, df = panel(app, n=40, seed=11)
-    res = apost(app, "ic", ic_body(df, origin="historical", ext_signal_ref="TYPED BY HAND"))
-    assert res["handoff"] is None
+    msg = arefused(app, "ic", ic_body(df, origin="historical", ext_signal_ref="TYPED BY HAND", ext_signal_token=""), "needs ext_signal_token")
+    assert "label the sender writes" in msg
+    for origin in ("typed", "simulated"):
+        res = apost(app, "ic", ic_body(df, origin=origin))
+        assert res["handoff"] is None and "NOT verified" in res["description"] and f"EXTERNAL SIGNAL ({origin}" in res["description"]
 
 
-def test_forged_historical_label_reaches_the_portfolio_lab_as_a_platform_alpha_end_to_end(app):
-    """Companion of the xfail above: shows the exact path of the laundering (kept as a passing record of the observed behaviour so the xfail cannot silently become vacuous)."""
+def test_panel_token_forged_edited_missing_other_key_expired_or_replayed_on_another_panel_is_refused(app):
+    import datetime as dt
+
+    from src.fundamentals.lab import panelseal as PS
     px, df = panel(app, n=40, seed=12)
-    res = apost(app, "ic", ic_body(df, origin="historical"))
+    text, token = signed_panel(df)
+    ok = apost(app, "ic", ic_body(df, origin="historical", ext_signal_token=token))
+    assert "origin VERIFIED" in ok["description"] and ok["handoff"] is not None and ok["handoff"]["source"] == "platform"
+    _, other_df = panel(app, n=40, seed=13)
+    other_text = ii.panel_to_text(other_df)
+    _, typed_token = signed_panel(df, source="user_file")                                                 # a validly signed TYPED panel, relabelled by the sender as historical
+    body, sig = token.split(".")
+    old = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30))
+    _, stale = signed_panel(df, now=old)
+    future = signed_panel(df, now=dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=2))[1]
+    cases = {
+        "replayed on another panel": (ic_body(other_df, origin="historical", ext_signal_token=token), "issued for another panel"),
+        "one character edited in the panel": (ic_body(df, origin="historical", ext_signal_token=token, ext_signal_text=text[:-1] + ("1" if text[-1] != "1" else "2")), "issued for another panel"),
+        "payload edited, signature kept": (ic_body(df, origin="historical", ext_signal_token=_tamper(typed_token)), "signature is not valid"),
+        "signature zeroed": (ic_body(df, origin="historical", ext_signal_token=body + "." + "0" * 64), "signature is not valid"),
+        "signature of another key": (ic_body(df, origin="historical", ext_signal_token=body + "." + PS.hmac.new(b"another key", b"panel-seal-v1|" + bytes.fromhex(body), "sha256").hexdigest()), "signature is not valid"),
+        "malformed": (ic_body(df, origin="historical", ext_signal_token="zz.zz"), "malformed"),
+        "no dot": (ic_body(df, origin="historical", ext_signal_token=body), "malformed"),
+        "expired": (ic_body(df, origin="historical", ext_signal_token=stale), "expired"),
+        "dated in the future": (ic_body(df, origin="historical", ext_signal_token=future), "future"),
+        "a token with origin typed is not accepted as typed either when edited": (ic_body(df, origin="typed", ext_signal_token=token[:-1] + ("0" if token[-1] != "0" else "1")), "signature is not valid"),
+    }
+    for name, (body_, frag) in cases.items():
+        msg = arefused(app, "ic", body_, "ext_signal_token refused")
+        assert frag in msg, (name, msg)
+    # a missing token is the same as no proof: refused for 'historical', scored-and-labelled otherwise
+    arefused(app, "ic", ic_body(df, origin="historical", ext_signal_token=""), "needs ext_signal_token")
+
+
+def test_a_declared_origin_never_overrides_the_signed_one(app):
+    px, df = panel(app, n=40, seed=14)
+    text, sim_token = signed_panel(df, source="simulated")                                                 # signed as SIMULATED by its book
+    res = apost(app, "ic", ic_body(df, origin="historical", ext_signal_token=sim_token))
+    assert res["handoff"] is None and "EXTERNAL SIGNAL (simulated" in res["description"] and "declared origin 'historical' was ignored" in res["description"]
+    _, hist_token = signed_panel(df, source="platform")
+    res = apost(app, "ic", ic_body(df, origin="typed", ext_signal_token=hist_token))                       # a historical token with a lower declared label is the signed origin
+    assert res["handoff"] is not None and "EXTERNAL SIGNAL (historical" in res["description"]
+    _, typed_token = signed_panel(df, source="user_file")
+    assert apost(app, "ic", ic_body(df, origin="historical", ext_signal_token=typed_token))["handoff"] is None
+
+
+def test_the_fundamentals_lab_signs_its_panel_and_the_alpha_lab_verifies_it_end_to_end(app, real):
+    """The sender side: the token in the Fundamentals Lab's signal_panel verifies for exactly its text and carries the book's provenance, not a label."""
+    from src.fundamentals.lab import panelseal as PS
+    r = real.extra_post["/api/fundlab/factors"]({"kind": "handoff", "source": "simulated"})
+    sp = r["signal_panel"] if "signal_panel" in r else r["data"]["signal_panel"]
+    payload = PS.verify_panel_token(sp["token"], sp["text"])
+    assert payload["origin"] == "simulated" == sp["origin"] and payload["factor"] == sp["factor"] and payload["first"] == sp["first"] and payload["last"] == sp["last"]
+    with pytest.raises(PS.PanelTokenError):
+        PS.verify_panel_token(sp["token"], sp["text"] + ";")
+    assert sp["scorable_in_alpha_lab"] is False and "ETFs" in sp["universe_reason"] and "cannot be scored on ETF returns" in sp["universe_reason"]
+    # the Alpha Lab refuses it for the universe, never silently dropping the company tickers (the token is valid: the refusal is about assets, not provenance)
+    arefused(app, "ic", {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": sp["text"], "ext_signal_origin": "simulated", "ext_signal_token": sp["token"], "horizon": 1},
+             "names assets the platform book does not hold")
+
+
+def test_a_panel_over_tickers_the_alpha_lab_holds_is_narrowed_signed_and_scorable(app):
+    """The compatible-ticker route: where the Fundamentals Lab's panel shares at least five tickers with the Alpha Lab's sealed book, it is restricted to them, flagged scorable, signed and scored."""
+    from src.webapp.fundlab_api import FundLabApi
+    px, df = panel(app, n=30, seed=15)
+    mixed = df.copy()
+    for c in ("ACME", "GLOBEX", "INITECH"):
+        mixed[c] = 1.0
+    sp = FundLabApi._signal_panel(mixed, "platform", "roe", {"violations": 0}, book=sealed_book("platform"), alpha_assets=list(px.columns))
+    assert sp["scorable_in_alpha_lab"] is True and sp["universe_reason"] == "" and sp["assets"] == px.shape[1]
+    assert "ACME" not in sp["text"] and sp["origin"] == "historical"
+    res = apost(app, "ic", {"kind": "cross_section", "source": "platform", "signal": "external", "ext_signal_text": sp["text"], "ext_signal_origin": sp["origin"], "ext_signal_token": sp["token"], "horizon": 1})
+    assert "origin VERIFIED" in res["description"] and res["handoff"] is not None
+    few = FundLabApi._signal_panel(mixed[["ACME", "GLOBEX", "INITECH", px.columns[0], px.columns[1], px.columns[2]]], "platform", "roe", {"violations": 0}, book=sealed_book("platform"), alpha_assets=list(px.columns))
+    assert few["scorable_in_alpha_lab"] is False and "ACME" in few["text"]                                  # 3 shared tickers: not narrowed, offered for inspection with the reason
+
+
+def test_the_forged_label_no_longer_reaches_the_portfolio_lab_from_the_alpha_lab(app):
+    """The old laundering path (typed panel + origin 'historical' -> res['handoff'] -> Portfolio lab) is closed at its first link; a verified token still opens it end to end."""
+    px, df = panel(app, n=40, seed=12)
+    arefused(app, "ic", ic_body(df, origin="historical", ext_signal_token=""), "needs ext_signal_token")
+    text, token = signed_panel(df)
+    res = apost(app, "ic", ic_body(df, origin="historical", ext_signal_token=token))
     z = res["handoff"]["z"]
     names = sorted(z)[:4]
     body = {"kind": "mean_variance", "source": "platform", "tickers": ", ".join(names), "n_obs": 400, "mu_method": "external", "alpha_text": ", ".join(f"{k}:{z[k]:.4f}" for k in names), "alpha_asof": res["handoff"]["as_of"],
-            "alpha_ic": 0.03, "alpha_origin": "historical", "alpha_ref": "forged"}
+            "alpha_ic": 0.03, "alpha_origin": "historical", "alpha_ref": "verified token"}
     out, _ = post(app, "construct", {**body, "handoff": {"id": "alpha_to_pfe", "provenance": "platform", "fields": ["source", "tickers", "mu_method", "alpha_text", "alpha_asof", "alpha_ic", "alpha_origin", "alpha_ref"], "expect": {}}})
     assert out["handoff_check"]["accepted"] and any("EXTERNAL ALPHA (historical" in n for n in out["notes"])
 
@@ -553,15 +645,23 @@ def test_tampered_fingerprints_and_changed_carried_values(app):
     assert a != hd.request_fingerprint({**body, "seed": 0}) and a != hd.request_fingerprint({**body, "n_obs": 401}) and a == hd.request_fingerprint({**body, "handoff": {"id": "other"}})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): a long text is compared by its '#len:N' length marker only, so a carried panel or path edited to another text of the SAME length is reported as unmodified (fields_modified_after_hand_off == [])")
 def test_a_same_length_edit_of_a_long_text_is_detected(app):
+    """Fixed: a long text travels as '#sha256:<hex>:<characters>' and is compared by content; the legacy '#len:N' marker is listed as length-only, never as unmodified."""
+    import hashlib
     px, df = panel(app, n=30)
-    text = ii.panel_to_text(df)
-    edited = text.replace("0", "1", 1) if "0" in text else text
+    text, token = signed_panel(df)
+    edited = text[:-1] + ("1" if text[-1] != "1" else "2")                                                 # the last digit of the last value: same length, another number
     assert edited != text and len(edited) == len(text)
-    h = {"id": "fund_to_alpha", "provenance": "platform", "fields": {"ext_signal_text": f"#len:{len(text)}"}, "expect": {}}
-    rec = apost(app, "ic", {**ic_body(df), "ext_signal_text": edited, "handoff": h})["handoff_check"]
+    etext, etoken = signed_panel(df, text=edited)
+    marker = f"#sha256:{hashlib.sha256(text.encode()).hexdigest()}:{len(text)}"
+    h = {"id": "fund_to_alpha", "provenance": "platform", "fields": {"ext_signal_text": marker}, "expect": {}}
+    rec = apost(app, "ic", {**ic_body(df), "ext_signal_text": edited, "ext_signal_token": etoken, "handoff": h})["handoff_check"]
     assert rec["fields_modified_after_hand_off"] == ["ext_signal_text"]
+    same = apost(app, "ic", {**ic_body(df), "ext_signal_token": token, "handoff": h})["handoff_check"]
+    assert same["fields_modified_after_hand_off"] == []
+    legacy = {"id": "fund_to_alpha", "provenance": "platform", "fields": {"ext_signal_text": f"#len:{len(text)}"}, "expect": {}}
+    rec = apost(app, "ic", {**ic_body(df), "ext_signal_text": edited, "ext_signal_token": etoken, "handoff": legacy})["handoff_check"]
+    assert rec["fields_unverifiable_length_only"] == ["ext_signal_text"]                                     # the length alone cannot tell: the receiver says so
 
 
 def test_handoff_object_garbage_is_refused_with_400(app):

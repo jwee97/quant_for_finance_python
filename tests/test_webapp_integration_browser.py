@@ -15,7 +15,7 @@ from tests.test_webapp_workspaces_browser import _start
 sync_api = pytest.importorskip("playwright.sync_api")
 
 # data-role of every card a workspace mounts, with the number of times it may appear on its one page; the page's own cards (not workspaces) are listed apart
-OWN_CARDS = {"evidence-card"}
+OWN_CARDS = {"evidence-card", "datacontracts-card"}      # cards of a page that is not a workspace of the table: evidence checklist; Section 5 research-contracts card (mounted once, on the Data health page)
 
 
 @pytest.fixture(scope="module")

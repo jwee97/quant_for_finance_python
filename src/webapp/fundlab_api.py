@@ -761,17 +761,28 @@ class FundLabApi:
             for c in info.columns:
                 info[c] = first.get(c, pd.NaT)
             chk = reg.pit_violations(pan, info.apply(pd.to_datetime))
-            data = {"view": "handoff", "description": desc, "factor": lead, "dates": int(len(pan)), "assets": int(pan.shape[1]), "pit_check": chk, "dry_run": True, "signal_panel": self._signal_panel(pan, src, lead, chk),
+            data = {"view": "handoff", "description": desc, "factor": lead, "dates": int(len(pan)), "assets": int(pan.shape[1]), "pit_check": chk, "dry_run": True, "signal_panel": self._signal_panel(pan, src, lead, chk, book=book, alpha_assets=self._alpha_assets()),
                     "would_register": {"alpha_lab": f"fund_{lead}", "ml": "records (reference_date, value, available_at) for src.ml.pit.vintage_asof", "portfolio": "alphalab.calibrate walk-forward expected returns", "ledger": "alphalab.lifecycle.commit_signal"},
                     "note": "This endpoint performs a DRY RUN only: it checks that no value is dated before it was public. Register and commit from real, non-simulated data in the Alpha Lab; a simulated signal must never enter the prospective ledger."}
             return self._env("fundlab_handoff", data, src, warn if src == "simulated" else None)
         except (FL.FactorError, BookError) as e:
             raise ApiError(str(e)) from None
 
+    def _alpha_assets(self) -> list[str]:
+        """The assets of the Alpha Lab's sealed platform book (the bundled ETFs), or [] when it cannot be read: a fundamentals panel is scorable there only on the assets both labs hold."""
+        try:
+            return [str(c) for c in self.app.builder.default_tickers()]
+        except Exception:                                                                    # noqa: BLE001 - the panel is then simply reported as not scorable
+            return []
+
     @staticmethod
-    def _signal_panel(pan: pd.DataFrame, src: str, name: str, pit_check: dict) -> dict:
+    def _signal_panel(pan: pd.DataFrame, src: str, name: str, pit_check: dict, book: StatementBook | None = None, alpha_assets: list | None = None) -> dict:
         """The factor panel as the external-signal text of the Alpha Lab (``fund_to_alpha``): the last 24 dates with at least five assets, each value public by its date (the dry-run check above found no violation, or no panel is
-        offered). ``origin`` says whether it is built from platform data (historical), a seeded world (simulated) or typed statements (typed): the Alpha Lab scores only platform assets and never commits any of it to the ledger."""
+        offered). ``origin`` is what the statement book's own provenance proves (a book sealed by the platform's loaders and unchanged since: ``historical``; a seeded world: ``simulated``; anything else: ``typed``) and the
+        panel travels with ``token``, an HMAC over the exact panel text, the origin, the book digest and the issue time that the Alpha Lab verifies server-side (:mod:`src.fundamentals.lab.panelseal`): the origin is no longer a
+        label the sender writes. Universe: the Alpha Lab scores only the assets of its sealed platform book (bundled ETFs, which have no statements); when five or more of the panel's tickers are in that book the panel
+        is restricted to them (``scorable_in_alpha_lab`` true), otherwise the full panel is offered for inspection with the reason it cannot be scored there (``universe_reason``). Nothing is fabricated to bridge the gap."""
+        from ..fundamentals.lab import panelseal as PS
         from .integration_inputs import NAME_RE, panel_to_text
 
         viol = (pit_check or {}).get("violations", (pit_check or {}).get("n_violations", 0))
@@ -782,11 +793,25 @@ class FundLabApi:
         sub = sub[sub.notna().sum(axis=1) >= 5].tail(24)
         if len(sub) < 1 or sub.shape[1] < 5:
             return {"available": False, "reason": "fewer than five assets with a value on any date"}
+        held = [c for c in sub.columns if c in set(alpha_assets or [])]
+        scorable = False
+        if len(held) >= 5:
+            narrowed = sub[held]
+            narrowed = narrowed[narrowed.notna().sum(axis=1) >= 5]
+            if len(narrowed):
+                sub, scorable = narrowed, True
+        reason = ("" if scorable else
+                  f"the Alpha Lab scores only the assets of its sealed platform book ({len(alpha_assets or [])} bundled ETFs); {len(held)} of this panel's {sub.shape[1]} tickers are in it and five are needed on a date. "
+                  "A company factor cannot be scored on ETF returns: scoring it needs the companies' own price history in the Alpha Lab's book, which the platform does not hold for them.")
         text = panel_to_text(sub)
         if len(text) > 110_000:
             return {"available": False, "reason": "the panel is too large to hand over in one request"}
-        return {"available": True, "text": text, "origin": {"platform": "historical", "simulated": "simulated", "user_file": "typed"}.get(src, "typed"), "factor": name, "dates": int(len(sub)), "assets": int(sub.shape[1]),
-                "first": str(pd.Timestamp(sub.index[0]).date()), "last": str(pd.Timestamp(sub.index[-1]).date())}
+        origin = PS.origin_of_source(book.source if book is not None else "unknown")
+        first, last = str(pd.Timestamp(sub.index[0]).date()), str(pd.Timestamp(sub.index[-1]).date())
+        token = PS.sign_panel(text, origin, book.digest() if book is not None else "", name, first, last) if book is not None else ""
+        return {"available": True, "text": text, "origin": origin, "factor": name, "dates": int(len(sub)), "assets": int(sub.shape[1]), "first": first, "last": last, "token": token,
+                "scorable_in_alpha_lab": scorable, "universe_reason": reason, "book_source": book.source if book is not None else "unknown",
+                "token_note": "an HMAC over the exact panel text, its origin and the book digest, verified by the Alpha Lab; an integrity control against relabelling, not a security boundary (same-process code can mint one)"}
 
     # ------------------------------------------------------------------------------------------------------------------------------ 15.2 valuation
     VAL_KEYS = SOURCE_KEYS | {"kind", "equity_value", "debt_value", "tax_rate", "cost_of_debt", "cost_of_equity", "risk_free", "beta", "equity_risk_premium", "wacc", "waccs", "nopat", "invested_capital", "enterprise_value", "fcf0",

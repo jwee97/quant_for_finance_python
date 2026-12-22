@@ -1,9 +1,9 @@
 {
- "files": 923,
+ "files": 924,
  "annotation": {
-  "fully_annotated_public_functions": 4992,
-  "public_functions": 8660,
-  "fraction": 0.5764,
+  "fully_annotated_public_functions": 5004,
+  "public_functions": 8679,
+  "fraction": 0.5766,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -116,8 +116,8 @@
     "fraction": 0.556
    },
    "fundamentals": {
-    "annotated": 683,
-    "public": 950,
+    "annotated": 686,
+    "public": 954,
     "fraction": 0.719
    },
    "instruments": {
@@ -147,7 +147,7 @@
    },
    "ml": {
     "annotated": 821,
-    "public": 1315,
+    "public": 1316,
     "fraction": 0.624
    },
    "mllab": {
@@ -191,9 +191,9 @@
     "fraction": 1.0
    },
    "research": {
-    "annotated": 138,
-    "public": 207,
-    "fraction": 0.667
+    "annotated": 139,
+    "public": 210,
+    "fraction": 0.662
    },
    "research_db": {
     "annotated": 6,
@@ -266,13 +266,13 @@
     "fraction": 0.766
    },
    "validation": {
-    "annotated": 69,
-    "public": 109,
-    "fraction": 0.633
+    "annotated": 76,
+    "public": 118,
+    "fraction": 0.644
    },
    "webapp": {
-    "annotated": 669,
-    "public": 946,
+    "annotated": 670,
+    "public": 948,
     "fraction": 0.707
    }
   }

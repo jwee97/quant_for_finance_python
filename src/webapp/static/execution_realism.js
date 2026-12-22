@@ -35,7 +35,7 @@
       ["max_adv_share", "Session limit (share of ADV, blank = none)", "number", "", null, ""], ["adv", "ADV (with the limit)", "number", "", null, ""]] },
   };
   const ORDER = ["audit", "scenario", "book", "impact", "shortfall", "rules", "participation"];
-  const S = { tab: "audit", cat: null, catError: "", results: {}, errors: {}, vals: {}, scen: "engine_equivalence", sc: {}, lastReq: {} };
+  const S = { tab: "audit", cat: null, catError: "", results: {}, errors: {}, vals: {}, scen: "engine_equivalence", sc: {}, lastReq: {}, lastPath: {} };
 
   Q.executionRealism = (root) => {
     const host = root;
@@ -74,7 +74,7 @@
     else if (tab === "scenario" && req.name === "margin_liquidation" && typeof param("leverage") === "number" && param("leverage") > 0) { fields = { use_margin: true, margin_rate: Math.round(1e4 / param("leverage")) / 1e4, margin_budget: 1 }; what = `leverage ${param("leverage")} as a margin rate of ${fields.margin_rate} against all capital`; }
     if (!fields) return;
     const box = h("div", "card", parent); box.dataset.role = "exec-handoff"; h("h4", "", box, "Use these limits in portfolio construction");
-    Q.handoffRow(box, { id: "exec_to_pfe", label: "Use as constraints in Portfolio construction", build: () => ({ fields, provenance: r.source || "simulated", request: { tab, ...req }, label: what }) });
+    Q.handoffRow(box, { id: "exec_to_pfe", label: "Use as constraints in Portfolio construction", build: () => ({ fields, provenance: r.source || "simulated", request: { path: "/api/execsim/" + S.lastPath[tab], body: req }, label: what }) });
     h("p", "hint", box, "Carries " + what + " into the constrained allocation (other constraints are kept as they are). An assumption of this study, not a measured limit of any venue or lender.");
   }
 
@@ -105,7 +105,7 @@
     run.addEventListener("click", async () => {
       S.errors[S.tab] = null; status.textContent = "Computing…"; run.disabled = true;
       try {
-        const [path, req, extra] = request(); S.lastReq[S.tab] = req;
+        const [path, req, extra] = request(); S.lastReq[S.tab] = req; S.lastPath[S.tab] = path;
         let r = await api("/api/execsim/" + path, req);
         if (r && r.job) { status.textContent = "This is a longer request: running it as a background job…"; r = await Q.waitJob(r.job, (j) => { status.textContent = `${j.message || "running"} (${Math.round(j.elapsed || 0)} s)`; }, 1000); }
         if (extra) r.settlement = await api("/api/execsim/settlement", extra);                                  // the rules tab also asks when the trade would settle
