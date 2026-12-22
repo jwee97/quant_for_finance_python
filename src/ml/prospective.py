@@ -22,6 +22,7 @@ import json
 import time
 from typing import Mapping
 
+import numpy as np
 import pandas as pd
 
 from . import execution as xe
@@ -40,11 +41,14 @@ class LedgerError(ValueError):
     pass
 
 
-def _ts(x) -> pd.Timestamp:
-    from ..research.contracts import NUMERIC_TIME_MESSAGE, is_numeric_time
+# Duplicated from research.contracts on purpose: ml must not import research (architecture ratchet);
+# tests/test_section5_round2_fixes.py pins that the two stay identical.
+_NUMERIC_TIME_MESSAGE = "a number is not a timestamp (pandas would read it as nanoseconds since 1970): give an ISO date string such as '2030-02-28', a datetime, a date or a pandas Timestamp"
 
-    if is_numeric_time(x):
-        raise LedgerError(f"{NUMERIC_TIME_MESSAGE}, got {x!r}")
+
+def _ts(x) -> pd.Timestamp:
+    if isinstance(x, (bool, int, float, np.number, np.bool_)):
+        raise LedgerError(f"{_NUMERIC_TIME_MESSAGE}, got {x!r}")
     return pd.Timestamp(x)
 
 

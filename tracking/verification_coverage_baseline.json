@@ -1326,7 +1326,7 @@
     "convergence": 0,
     "dimensional_consistency": 5,
     "extreme_values": 50,
-    "invalid_inputs": 391,
+    "invalid_inputs": 392,
     "known_solutions": 14,
     "limiting_cases": 16,
     "parameter_recovery": 14,
@@ -1343,7 +1343,7 @@
     "multiple_testing": 15,
     "nested_selection": 40,
     "out_of_sample": 33,
-    "prospective": 39,
+    "prospective": 40,
     "purged_cv": 7,
     "robustness": 29,
     "walk_forward": 14
@@ -1362,7 +1362,7 @@
     "solver_feasibility": 7,
     "timestamp_integrity": 17
    },
-   "tests_direct": 1386
+   "tests_direct": 1387
   },
   "mllab": {
    "categories": {
@@ -1702,7 +1702,7 @@
     "convergence": 0,
     "dimensional_consistency": 7,
     "extreme_values": 21,
-    "invalid_inputs": 156,
+    "invalid_inputs": 157,
     "known_solutions": 9,
     "limiting_cases": 0,
     "parameter_recovery": 14,
@@ -1719,7 +1719,7 @@
     "multiple_testing": 0,
     "nested_selection": 1,
     "out_of_sample": 1,
-    "prospective": 7,
+    "prospective": 8,
     "purged_cv": 0,
     "robustness": 3,
     "walk_forward": 3
@@ -1738,7 +1738,7 @@
     "solver_feasibility": 2,
     "timestamp_integrity": 17
    },
-   "tests_direct": 470
+   "tests_direct": 471
   },
   "research_db": {
    "categories": {
@@ -2557,8 +2557,8 @@
   "model_families": 38,
   "property_based_tests": 14,
   "test_files": 850,
-  "tests_scanned": 11266,
-  "tests_with_any_family": 10279,
+  "tests_scanned": 11267,
+  "tests_with_any_family": 10280,
   "tests_with_no_category_tag": 6511
  }
 }

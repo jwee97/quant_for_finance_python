@@ -421,3 +421,20 @@ def test_quality_span_cap_refuses_before_any_work_and_the_estimate_is_measured()
     assert dl.QUALITY_SECONDS_PER_YEAR * dl.MAX_QUALITY_SPAN_YEARS < 1.0
     with pytest.raises(dl.DataLayerError):
         dl.quality_score(pd.DataFrame({"close": [1.0, 1.1]}, index=pd.DatetimeIndex(["1900-01-01", "2020-01-01"])), "x")
+
+
+def test_ml_prospective_time_guard_matches_the_research_contracts_one():
+    # ml must not import research (architecture ratchet), so prospective.py carries its own copy of the numeric-time guard: they must agree.
+    import numpy as np
+
+    from src.ml import prospective as pr
+    from src.research import contracts as rc
+
+    assert pr._NUMERIC_TIME_MESSAGE == rc.NUMERIC_TIME_MESSAGE
+    for v in (20300228, 1.5, True, np.int64(3), np.float32(2.0), np.bool_(True)):
+        assert rc.is_numeric_time(v)
+        with pytest.raises(pr.LedgerError):
+            pr._ts(v)
+    for v in ("2030-02-28", pd.Timestamp("2030-02-28"), np.datetime64("2030-02-28")):
+        assert not rc.is_numeric_time(v)
+        assert pr._ts(v) == pd.Timestamp(v)
