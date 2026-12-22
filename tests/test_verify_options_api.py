@@ -17,6 +17,7 @@ from src.webapp import options_lab_api
 from src.webapp.api import ApiError
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app, _safe, wait
+from tests.timing import cpu_clock  # noqa: E402
 
 P = "/api/optionslab/"
 ROUTES = ("surface", "rough", "volstrat", "hedging", "modelrisk", "validation")
@@ -239,12 +240,12 @@ def test_caps_are_enforced_before_any_allocation_or_heavy_work(app):
              ("modelrisk", {"kind": "scenarios", "mc": {"n": 10 ** 8}}), ("surface", {"kind": "localvol", "n_space": 10 ** 7, "n_time": 10 ** 7}), ("surface", {"kind": "svi", "n_points": 10 ** 6}),
              ("rough", {"kind": "hurst", "n": 10 ** 6}), ("volstrat", {"kind": "crossasset", "source": "simulated", "n_obs": 10 ** 8}), ("volstrat", {"kind": "replication", "source": "flat_bs", "n_strikes": 10 ** 7})]
     tracemalloc.start()
-    t0 = time.time()
+    t0 = cpu_clock()
     for route, body in heavy:
         refused(app, route, body)
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
-    assert time.time() - t0 < 5.0 and peak < 50_000_000, (time.time() - t0, peak)
+    assert cpu_clock() - t0 < 5.0 and peak < 50_000_000, (cpu_clock() - t0, peak)
 
 
 def test_a_request_beyond_the_job_limit_is_refused_with_its_estimate_and_a_long_one_runs_as_a_job(app):
@@ -281,9 +282,9 @@ def test_estimates_are_not_wildly_optimistic_where_they_gate_the_synchronous_pat
     for route, body in cases:
         est = getattr(api, "_est_" + route)(body)
         assert est <= options_lab_api.SYNC_SECONDS
-        t0 = time.time()
+        t0 = cpu_clock()
         call(app, route, body)
-        assert time.time() - t0 < 2.5 * options_lab_api.SYNC_SECONDS, (route, body, est)
+        assert cpu_clock() - t0 < 2.5 * options_lab_api.SYNC_SECONDS, (route, body, est)
 
 
 # =============================================================================================================================== labels, JSON and wiring

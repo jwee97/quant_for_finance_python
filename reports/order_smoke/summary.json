@@ -1,0 +1,26 @@
+{
+ "files": 46,
+ "runs": [
+  {
+   "seed": null,
+   "seconds": 1205.4,
+   "exit": 1,
+   "summary": "2 failed, 896 passed, 1 skipped, 2368 warnings in 1200.61s (0:20:00)"
+  },
+  {
+   "seed": 11,
+   "seconds": 1171.9,
+   "exit": 1,
+   "summary": "2 failed, 896 passed, 1 skipped, 2368 warnings, 1 error in 1167.05s (0:19:27)"
+  },
+  {
+   "seed": 22,
+   "seconds": 1027.2,
+   "exit": 1,
+   "summary": "2 failed, 896 passed, 1 skipped, 2368 warnings, 1 error in 1022.51s (0:17:02)"
+  }
+ ],
+ "differing": [
+  "tests/test_network_gnn_similarity.py::test_gnn_training_uses_the_true_graph_and_not_a_wrong_one_on_a_simulated_task"
+ ]
+}

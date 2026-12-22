@@ -16,6 +16,7 @@ from src.webapp import api, server
 from src.webapp.api import ApiError, App
 from src.webapp.universe import TickerStore, UniverseBuilder
 from tests.ml_helpers import make_bundle
+from tests.timing import load_factor
 from tests.test_webapp import _fetch, _http
 from tests.test_webapp_labs import _rich
 
@@ -35,12 +36,12 @@ def _safe(value):
 
 def wait(app: App, response: dict, timeout: float = 600.0) -> dict:
     """The finished job behind a submitted task (the page polls ``/api/job/<id>`` the same way)."""
-    t0 = time.time()
+    t0 = time.monotonic()
     while True:
         job = app.job(response["job"])
         if job["status"] in ("done", "error"):
             return job
-        assert time.time() - t0 < timeout, job
+        assert time.monotonic() - t0 < timeout * load_factor(), job                                  # the allowance is for an idle machine; see tests/timing.load_factor
         time.sleep(0.1)
 
 

@@ -44,6 +44,128 @@ def _short_deep_hedge(monkeypatch):
         monkeypatch.setitem(option_models.DEEP_HEDGE, key, value)
 
 
+
+# ------------------------------------------------------------------------------------------------------------------------------------------------ test-isolation guard
+# A test that leaves process-wide state changed makes the NEXT test's outcome depend on the order the tests ran in (the root cause class behind several recorded "passes alone, fails in the suite" failures). The guard
+# takes a snapshot before the fixtures of a test are set up and compares it AFTER every fixture (monkeypatch included) has been torn down, so only a change nobody undid is reported. It reports the change as an error
+# of the test that made it, then RESTORES the state, so one leak is one error and not a cascade. Mode: environment variable QUANT_ISOLATION_GUARD = "fail" (default) | "warn" | "off".
+#
+# The first and the last test of a module (class) are compared for the working directory only: the module-scoped fixtures built or torn down there change env and the gate root on purpose.
+# What is compared: os.environ (every key and value), the working directory, ``src.mllab.gate.ROOT``, and the thread counts of the BLAS / OpenMP libraries (only when no ``blas_serial`` holder is inside: a background
+# job that is still running legitimately holds the limit at one thread). Allowlist (documented in docs/engineering_test_stability.md): the env keys below, which pytest or an imported library changes by itself.
+_ENV_ALLOW_KEYS = {"PYTEST_CURRENT_TEST", "PYGAME_HIDE_SUPPORT_PROMPT", "KMP_DUPLICATE_LIB_OK", "KMP_INIT_AT_FORK"}                # pytest rewrites the first on every phase; pygame and the OpenMP runtimes set the others when first imported (lazy, idempotent import side effects)
+_ENV_ALLOW_PREFIXES = ("COV_CORE_", "COVERAGE_", "TORCHINDUCTOR_", "TRITON_")                                                            # coverage plugins, if installed
+
+
+def _guard_state() -> dict:
+    state = {"env": {k: v for k, v in os.environ.items() if k not in _ENV_ALLOW_KEYS and not k.startswith(_ENV_ALLOW_PREFIXES)}, "cwd": os.getcwd(), "gate_root": None, "blas": None}
+    gate = sys.modules.get("src.mllab.gate")
+    if gate is not None:
+        state["gate_root"] = getattr(gate, "ROOT", None)
+    threads = sys.modules.get("src.utils.threads")
+    if threads is not None and getattr(threads._SerialBlas, "_count", 0) == 0 and "threadpoolctl" in sys.modules:
+        try:
+            from threadpoolctl import threadpool_info
+
+            state["blas"] = {(i.get("filepath") or i.get("prefix"), i.get("internal_api")): i.get("num_threads") for i in threadpool_info()}
+        except Exception:                                                                                      # noqa: BLE001 - a guard must never fail a test because it could not look
+            state["blas"] = None
+    return state
+
+
+def _guard_diff(before: dict, after: dict) -> list[str]:
+    out = []
+    for k in sorted(set(before["env"]) | set(after["env"])):
+        if before["env"].get(k) != after["env"].get(k):
+            out.append(f"os.environ[{k!r}]: {before['env'].get(k)!r} -> {after['env'].get(k)!r}")
+    if before["cwd"] != after["cwd"]:
+        out.append(f"working directory: {before['cwd']} -> {after['cwd']}")
+    if before["gate_root"] is not None and before["gate_root"] != after["gate_root"]:                       # None: the session fixture below has not given the gate its fallback root yet (first test)
+        out.append(f"src.mllab.gate.ROOT: {before['gate_root']} -> {after['gate_root']}")
+    if before["blas"] is not None and after["blas"] is not None:
+        both = set(before["blas"]) & set(after["blas"])                                                   # a library that was first imported by this test (torch's OpenMP) is not a change of a setting
+        changed = {k: (before["blas"][k], after["blas"][k]) for k in both if before["blas"][k] != after["blas"][k]}
+        if changed:
+            out.append(f"BLAS/OpenMP thread counts (before, after): {changed}")
+    return out
+
+
+def _guard_restore(before: dict) -> None:
+    for k in [k for k in os.environ if k not in before["env"] and k not in _ENV_ALLOW_KEYS and not k.startswith(_ENV_ALLOW_PREFIXES)]:
+        del os.environ[k]
+    for k, v in before["env"].items():
+        if os.environ.get(k) != v:
+            os.environ[k] = v
+    if os.getcwd() != before["cwd"]:
+        os.chdir(before["cwd"])
+    gate = sys.modules.get("src.mllab.gate")
+    if gate is not None and getattr(gate, "ROOT", None) != before["gate_root"]:
+        gate.ROOT = before["gate_root"]
+    if before["blas"] is not None:
+        try:
+            from threadpoolctl import ThreadpoolController
+
+            for lib in ThreadpoolController().lib_controllers:
+                want = before["blas"].get((lib.filepath, lib.internal_api))
+                if want is not None and lib.num_threads != want:
+                    lib.set_num_threads(want)
+        except Exception:                                                                                      # noqa: BLE001 - restoring is best effort; the error above already names the leak
+            pass
+
+
+_GUARD_BEFORE: dict = {}
+
+
+def _wider_finalizers(item) -> int:
+    """How many finalizers the module, class and session nodes of ``item`` hold: it grows when this test's setup builds a wider-scoped fixture for the first time (a module fixture requested lazily by a middle test)."""
+    stack = getattr(item.session._setupstate, "stack", {})
+    return sum(len(stack[node][0]) for node in item.listchain()[:-1] if node in stack)
+
+
+def _in_warm_scope(item) -> bool:
+    """True when the module and class of ``item`` are already set up, i.e. no module- or class-scoped fixture is built in this test's setup (those fixtures legitimately change env and the gate root for the whole module)."""
+    stack = getattr(item.session._setupstate, "stack", {})
+    return all(node in stack for node in item.listchain()[:-1])
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_setup(item):
+    if os.environ.get("QUANT_ISOLATION_GUARD", "fail") != "off":
+        _GUARD_BEFORE[item.nodeid] = [_guard_state(), _in_warm_scope(item), _wider_finalizers(item)]
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_call(item):
+    entry = _GUARD_BEFORE.get(item.nodeid)
+    if entry is not None and _wider_finalizers(item) != entry[2]:
+        entry[1] = False                                                                                         # this test's setup built a module / class / session fixture: it changes state on purpose
+
+
+@pytest.hookimpl(wrapper=True, trylast=True)
+def pytest_runtest_teardown(item, nextitem):
+    result = yield                                                                                              # every fixture of the test (function scope, and the wider ones that end here) has been torn down
+    entry = _GUARD_BEFORE.pop(item.nodeid, None)
+    if entry is None:
+        return result
+    before, warm, _ = entry
+    after = _guard_state()
+    cold_end = nextitem is None or nextitem.listchain()[:-1] != item.listchain()[:-1]                           # this teardown also ends the module's (class's) or the session's fixtures
+    if not warm or cold_end:                                                                                    # their setup / teardown changes state on purpose: only the working directory is compared then
+        changes = [] if before["cwd"] == after["cwd"] else [f"working directory: {before['cwd']} -> {after['cwd']}"]
+    else:
+        changes = _guard_diff(before, after)
+    if changes:
+        _guard_restore(before)
+        message = "this test left process-wide state changed (the next test would depend on it): " + "; ".join(changes)
+        if os.environ.get("QUANT_ISOLATION_GUARD", "fail") == "warn":
+            import warnings
+
+            warnings.warn(message, stacklevel=1)
+        else:
+            raise AssertionError(message)
+    return result
+
+
 _GATE_FALLBACK = {}
 
 

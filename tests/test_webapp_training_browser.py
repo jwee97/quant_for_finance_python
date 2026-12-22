@@ -119,32 +119,68 @@ def test_an_open_run_shows_curves_checkpoints_and_survives_a_reload(pg):
     assert "test_" not in pg.inner_text("#ml-results").lower().replace("test and forward", "")
 
 
+def _interrupted_run(live, name):
+    """A private interrupted run (the same shape as ``broken-run``): a test that RESUMES a run starts a training job that writes into the run's folder, so it must never be given a run that another test of the module reads."""
+    base = run_files.base(live.root)
+    per_epoch = -(-240 // 64) + -(-60 // 128)
+    with pytest.raises(Killed):
+        _fit(base / name / "nbeats-ccc", epochs=8, die_after=3 * per_epoch + 1)
+    (base / name / "request.json").write_text(json.dumps({"path": "/api/ml/train", "label": name, "body": REQUEST, "run_id": name}))
+
+
 def test_an_interrupted_run_waits_for_the_user_and_resumes_from_its_checkpoint(pg, live):
-    _monitor(pg)
-    pg.click("#ml-results tr[data-run=broken-run] button")
-    pg.wait_for_selector("#ml-training-detail .card h3", timeout=30_000)
-    text = pg.inner_text("#ml-training-detail")
-    assert "Nothing was resumed automatically" in text or "Orphaned" in text
-    btn = pg.locator("#ml-training-detail button:has-text('Resume this run')")
-    assert btn.is_enabled()
-    last = lambda: [json.loads(line)["type"] for line in next(run_files.base(live.root).joinpath("broken-run").glob("*/metrics.jsonl")).read_text().splitlines()][-1]     # noqa: E731
-    assert last() == "interrupted"                                                                              # the server did not resume it on its own
-    btn.click()
-    _wait_until(pg, "document.querySelectorAll('#ml-results .runs li').length > 0 || document.body.innerText.includes('queued')", 30)
-    deadline = time.time() + 120
-    jobs = []
-    while time.time() < deadline:
-        jobs = [j for j in live.app.jobs_list()["jobs"] if j.get("training_run") == "broken-run"] if hasattr(live, "app") else []
-        if jobs:
-            break
-        time.sleep(0.3)
-    assert jobs, "the Resume button queued no job for the run"
+    """Root cause of an order-dependent failure family (the five-views test saw ``HTTP 500 /api/training/runs``; the diagnostics test depended on ``broken-run`` never having been resumed): this test used to resume the
+    SHARED ``broken-run`` and leave the job it queued running in the background, so every later test of the module listed and read a run folder while a training job was renaming checkpoints in it. It now resumes its own
+    run (``resume-run``), waits for the job to reach a terminal state, and removes the run, so the folder the other tests read is never written to and no writer outlives the test."""
+    import shutil
+
+    name = "resume-run"
+    _interrupted_run(live, name)
+    try:
+        _monitor(pg)
+        pg.click(f"#ml-results tr[data-run={name}] button")
+        pg.wait_for_selector("#ml-training-detail .card h3", timeout=30_000)
+        text = pg.inner_text("#ml-training-detail")
+        assert "Nothing was resumed automatically" in text or "Orphaned" in text
+        btn = pg.locator("#ml-training-detail button:has-text('Resume this run')")
+        assert btn.is_enabled()
+        last = lambda: [json.loads(line)["type"] for line in next(run_files.base(live.root).joinpath(name).glob("*/metrics.jsonl")).read_text().splitlines()][-1]     # noqa: E731
+        assert last() == "interrupted"                                                                              # the server did not resume it on its own
+        btn.click()
+        _wait_until(pg, "document.querySelectorAll('#ml-results .runs li').length > 0 || document.body.innerText.includes('queued')", 30)
+        deadline = time.time() + 120
+        jobs = []
+        while time.time() < deadline:
+            jobs = [j for j in live.app.jobs_list()["jobs"] if j.get("training_run") == name]
+            if jobs:
+                break
+            time.sleep(0.3)
+        assert jobs, "the Resume button queued no job for the run"
+    finally:
+        end = time.monotonic() + 600                                                                                 # no writer may outlive the test: wait for every job on this run to leave queued / running
+        while time.monotonic() < end:
+            active = [j for j in live.app.jobs_list()["jobs"] if j.get("training_run") == name and j["status"] in ("queued", "running")]
+            if not active:
+                break
+            for j in active:
+                live.app.jobs_cancel({"id": j["id"]})                                                                # a resumed job is cancelled (the test is about the Resume button, not about the finished fit)
+            time.sleep(0.5)
+        else:
+            raise AssertionError("the resumed training job did not finish: it would write into the run folder under the next test")
+        shutil.rmtree(run_files.base(live.root) / name, ignore_errors=True)
 
 
 def _open_run(pg, run):
     _monitor(pg)
     pg.click(f"#ml-results tr[data-run={run}] button")
     pg.wait_for_selector("#ml-training-detail .trtabs button", timeout=30_000)
+
+
+def _settled(pg, view="#ml-training-view", content="svg, p.hint, table", timeout=60_000):
+    """Wait for the view's REAL readiness signal: the page draws ``div.loading[role=status]`` (whose sentence is itself a ``.hint``) while a request is in flight and removes it when the answer is drawn. Waiting for any ``.hint`` or
+    any ``svg`` matches that placeholder on a loaded machine and makes the assertion that follows race the answer."""
+    pg.wait_for_selector(f"{view} .loading", state="detached", timeout=timeout)
+    pg.wait_for_selector(", ".join(f"{view} {c}" for c in content.split(", ")), timeout=timeout)
 
 
 def _tab(pg, view):
@@ -157,7 +193,7 @@ def test_the_five_views_show_gradient_health_layers_distributions_and_events(pg)
     assert [b.get_attribute("data-trview") for b in pg.query_selector_all("#ml-training-detail .trtabs button")] == ["overview", "gradient", "layers", "dist", "events"]
     assert "Loss by epoch" in pg.inner_text("#ml-training-view") and "CPU and GPU" in pg.inner_text("#ml-training-view")
     _tab(pg, "gradient")
-    pg.wait_for_selector("#ml-training-view svg", timeout=30_000)
+    _settled(pg, content="svg")
     text = pg.inner_text("#ml-training-view")
     assert "Global gradient norm" in text and "Gradient percentiles" in text and "Clipping and non-finite steps" in text and "Detailed" in text
     assert pg.locator("#ml-training-view svg").count() >= 3
@@ -182,17 +218,17 @@ def test_the_five_views_show_gradient_health_layers_distributions_and_events(pg)
 def test_the_gradient_views_survive_a_reload(pg):
     _open_run(pg, "finished-run")
     _tab(pg, "gradient")
-    pg.wait_for_selector("#ml-training-view svg", timeout=30_000)
+    _settled(pg, content="svg")
     pg.reload()
     pg.wait_for_selector("#tab-ml")
     _open_run(pg, "finished-run")
     _tab(pg, "gradient")
-    pg.wait_for_selector("#ml-training-view svg", timeout=30_000)
+    _settled(pg, content="svg")
     assert "Global gradient norm" in pg.inner_text("#ml-training-view")
 
 
 def test_a_run_without_diagnostics_says_so_instead_of_drawing_empty_charts(pg):
     _open_run(pg, "broken-run")
     _tab(pg, "gradient")
-    pg.wait_for_selector("#ml-training-view .hint", timeout=30_000)
+    _settled(pg)
     assert "Gradient diagnostics" in pg.inner_text("#ml-training-view") or "no gradient" in pg.inner_text("#ml-training-view").lower() or pg.locator("#ml-training-view svg").count() >= 1

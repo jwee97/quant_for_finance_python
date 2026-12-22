@@ -277,7 +277,11 @@ class CheckpointManager:
         out = []
         for p in sorted(self.dir.glob("*.pt")) if self.dir.is_dir() else []:
             blob = self._read(p)
-            out.append({"file": p.name, "bytes": p.stat().st_size, "valid": blob is not None, "epoch": None if blob is None else int(blob["epoch"]) + 1, "val_loss": None if blob is None else blob.get("val_loss"), "saved_at": None if blob is None else blob.get("saved_at")})
+            try:
+                size = p.stat().st_size
+            except OSError:                                                                                      # the training process renamed or removed it since the directory scan: it is no longer part of the listing
+                continue
+            out.append({"file": p.name, "bytes": size, "valid": blob is not None, "epoch": None if blob is None else int(blob["epoch"]) + 1, "val_loss": None if blob is None else blob.get("val_loss"), "saved_at": None if blob is None else blob.get("saved_at")})
         return out
 
 

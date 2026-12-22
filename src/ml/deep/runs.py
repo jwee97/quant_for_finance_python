@@ -61,7 +61,7 @@ def summarise(folder: Path, now: float | None = None) -> dict:
     rows = read_rows(folder)
     ep = [r for r in rows if r.get("type") == "epoch"]
     start = next((r for r in reversed(rows) if r.get("type") == "start"), {})
-    mtime = (folder / "metrics.jsonl").stat().st_mtime if (folder / "metrics.jsonl").exists() else 0.0
+    mtime = _mtime(folder / "metrics.jsonl")
     status = status_of(rows, mtime, now)
     done, total = (ep[-1]["epoch"] if ep else 0), int(start.get("epochs") or (ep[-1]["epochs"] if ep else 0))
     mean = float(np.mean([r["seconds"] for r in ep[-5:]])) if ep else None
@@ -84,10 +84,18 @@ def summarise(folder: Path, now: float | None = None) -> dict:
             "n_params": start.get("n_params"), "device": start.get("device"), "unit": start.get("unit") or "epoch", "kind": start.get("kind"), "phase": ep[-1].get("phase") if ep else None, "ceiling": start.get("ceiling"), "committed_epoch": committed, "uncommitted_epochs": pending, "checkpoint_failures": failures, "commit_state": None if cm is None else cm.get("state"), "events": events[-20:], "resumable": resumable, "mtime": mtime}
 
 
+def _mtime(path: Path) -> float:
+    """The modification time of ``path``, 0.0 when it does not exist. One ``stat`` call: ``exists()`` followed by ``stat()`` is a check-then-act race with a writer that replaces or removes the file between the two."""
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
 def fit_folders(run: Path) -> list[Path]:
     if (run / "metrics.jsonl").exists():
         return [run]
-    return sorted((p for p in run.glob("*") if p.is_dir() and (p / "metrics.jsonl").exists()), key=lambda p: p.stat().st_mtime)
+    return sorted((p for p in run.glob("*") if p.is_dir() and (p / "metrics.jsonl").exists()), key=_mtime)
 
 
 def list_runs(root, now: float | None = None) -> list[dict]:
@@ -111,7 +119,19 @@ def list_runs(root, now: float | None = None) -> list[dict]:
 
 
 def _bytes(p: Path) -> int:
-    return int(sum(f.stat().st_size for f in p.rglob("*") if f.is_file()))
+    """Bytes on disk under ``p``. A run being trained writes and renames checkpoint files (``last.next.pt`` -> ``last.pt``) while the monitor lists it: a file that vanishes between the directory scan and its ``stat`` is
+    skipped (it is not part of the run any more), not a 500 on ``/api/training/runs``."""
+    total = 0
+    try:
+        for f in p.rglob("*"):
+            try:
+                if f.is_file():
+                    total += f.stat().st_size
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return int(total)
 
 
 def detail(root, run_id: str, fit: str | None = None, since: int = 0, now: float | None = None) -> dict:

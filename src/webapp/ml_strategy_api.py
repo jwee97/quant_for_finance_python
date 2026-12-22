@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from ..assets import common
+from ..ml.deep.commit import atomic_write_text
 from .api import ApiError
 from .payload import clean
 from src.utils.timeparse import as_datetime, as_timestamp
@@ -231,7 +232,7 @@ class StrategyRoutes:
             inv = f["investable"]
             out = controls.run(cfg, scores.reindex(returns.index), returns, None if ret is None else ret["net"], investable=inv, n=draws, seed=seed, lag=lag, progress=progress)
             out["id"] = exp_id
-            (self.registry.experiment_dir(exp_id) / "controls.json").write_text(json.dumps(clean(out), allow_nan=False))            # the Research Evidence page reads it
+            atomic_write_text(self.registry.experiment_dir(exp_id) / "controls.json", json.dumps(clean(out), allow_nan=False), durable=False)            # the Research Evidence page reads it
             return clean(out)
 
         return self.app.submit_task("Random-signal control", work, kind="lab")

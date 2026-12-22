@@ -395,7 +395,14 @@ def test_regime_path_to_portfolio_end_to_end_with_a_dated_study_and_rewriting_th
     monkeypatch.setattr(pec, "_load", rewritten)
     again = _pfe_regime(real, cutp["text"], asof=asof)
     monkeypatch.setattr(pec, "_load", realload)
-    assert {r[0]: r[1] for r in table(again, "Weights: detail")["rows"]} == {r[0]: r[1] for r in table(base, "Weights: detail")["rows"]}
+    w_base, w_again = {r[0]: r[1] for r in table(base, "Weights: detail")["rows"]}, {r[0]: r[1] for r in table(again, "Weights: detail")["rows"]}
+    # NOT bit equality. The two runs compute the same numbers through BLAS, and OpenBLAS's result depends on the number of threads in use at that moment (measured on this machine: the same 500x500 product sums to
+    # -15644.769275460108, ...105 and ...107 with 1, 2 and 4 threads) while ``blas_serial`` changes the process-wide count whenever any thread of the app is inside a small-system solver. One failure of the exact
+    # comparison was seen in 37 repeated runs of this test (its message was not captured; the thread-count dependence is the demonstrated mechanism, not a proven cause of that run). Bound used instead: the
+    # covariance of 1 500 daily rows carries a relative rounding error of at most n * eps = 1500 * 2.2e-16 = 3.3e-13; 1e-9 leaves three orders of magnitude for the QP's conditioning, and is still far below any
+    # weight change a leaked future could cause (the rewritten rows have mean 0.02 and sd 0.1: ten times the daily sd of the data).
+    assert set(w_base) == set(w_again) and max(abs(w_base[k] - w_again[k]) for k in w_base) < 1e-9, (w_base, w_again)
+    assert max(abs(w_ext[k] - w_own[k]) for k in w_ext) > 1e-6                                              # control: the weights do respond to the regime input at this resolution
 
 
 @pytest.mark.parametrize("kind, fragment", [("smoothed", "smoothed probabilities use the whole sample"), ("filtered_insample", "parameter look-ahead"), ("nonsense", "kind must be one of"), ("", "kind must be one of")])

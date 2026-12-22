@@ -15,6 +15,7 @@ from src.webapp.alpha_ml_common import Fld, Kind, LabRoutes, Result, check_value
 from src.webapp.api import ApiError
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app, _safe, wait
+from tests.timing import cpu_clock  # noqa: E402
 
 P = "/api/alphaexp/"
 
@@ -265,14 +266,13 @@ def test_garbage_fuzz_never_crashes_with_anything_but_a_clean_refusal(app, catal
 
 
 def test_caps_are_checked_before_anything_is_allocated(app):
-    import time
 
-    t0 = time.time()
+    t0 = cpu_clock()
     for tab, body in (("ic", {"kind": "cross_section", "n_assets": 201}), ("ic", {"kind": "cross_section", "n_days": 10 ** 7}), ("ic", {"kind": "time_series", "n_boot": 10 ** 6}),
                       ("evidence", {"kind": "discovery", "source": "simulated", "n_signals": 61}), ("evidence", {"kind": "error_rates", "reps": 10 ** 6}), ("factors", {"kind": "timing", "n_days": 10 ** 8}),
                       ("evidence", {"kind": "monitor", "arl0": 1e9})):
         refused(app, tab, body)
-    assert time.time() - t0 < 5.0                                                              # refusals do no work: nothing was allocated for a request above its cap
+    assert cpu_clock() - t0 < 5.0                                                              # refusals do no work: nothing was allocated for a request above its cap
 
 
 def test_slow_requests_run_as_jobs_and_absurd_ones_are_refused_with_the_estimate(app):
@@ -316,7 +316,6 @@ def test_no_nan_or_infinity_ever_reaches_the_payload(app, catalog):
 
 
 def test_cost_estimates_are_honest_actual_time_never_exceeds_twice_the_estimate_plus_a_second(app, catalog):
-    import time
 
     from src.webapp.alpha_lab_api import alpha_routes
     from src.webapp.alpha_ml_common import validate
@@ -330,9 +329,9 @@ def test_cost_estimates_are_honest_actual_time_never_exceeds_twice_the_estimate_
             body["action"] = "status"
         params = validate(kind, body)
         est = kind.est(params)
-        t0 = time.time()
+        t0 = cpu_clock()
         lab._reply(tab, kind, params)
-        actual = time.time() - t0
+        actual = cpu_clock() - t0
         assert actual <= 2 * est + 1.0, (tab, kid, actual, est)
         checked += 1
     assert checked == 24

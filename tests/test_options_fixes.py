@@ -3,15 +3,14 @@ variance of the integrated Heston variance, the eSSVI boundary, the strict boole
 
 from __future__ import annotations
 
-import time
 
 import numpy as np
 import pytest
 
 from src.derivatives import arbfree, pricing_validation, volstrat
 from src.webapp import options_lab_api
-from src.webapp.api import ApiError
 from tests.test_options_lab_api import P, app, refused  # noqa: F401
+from tests.timing import cpu_clock  # noqa: E402
 
 
 # ------------------------------------------------------------------------------------------------------------------ submission-time validation
@@ -52,9 +51,9 @@ def test_the_long_requests_used_below_really_are_jobs(app):
 def test_an_invalid_secondary_setting_of_a_long_request_is_a_400_at_submission_and_no_job_is_created(app, monkeypatch, name, body, bad):
     submitted = []
     monkeypatch.setattr(app, "submit_task", lambda *a, **k: submitted.append(a) or {"job": "never"})
-    t0 = time.time()
+    t0 = cpu_clock()
     refused(app, name, {**body, **bad})
-    assert time.time() - t0 < 6.0                                                                  # refused quickly, not after the job
+    assert cpu_clock() - t0 < 6.0                                                                  # refused quickly, not after the job
     assert not submitted
 
 
@@ -84,9 +83,9 @@ def test_the_cross_asset_estimate_grows_with_the_bootstrap_the_var_order_and_the
     e = api._est_volstrat
     assert e({**base, "p": 5}) > e(base) and e({**base, "n_obs": 5000}) > e(base) and e({**base, "n_boot": 200}) > e(base)
     for body in ({**base, "n_boot": 40, "p": 5, "n_obs": 3000}, {**base, "n_boot": 60, "p": 1, "n_obs": 5000}):
-        t0 = time.time()
+        t0 = cpu_clock()
         app.extra_post[P + "volstrat"](dict(body))
-        assert time.time() - t0 <= e(body) * 1.15 + 0.2, (body, e(body))
+        assert cpu_clock() - t0 <= e(body) * 1.15 + 0.2, (body, e(body))
     assert e({"kind": "crossasset", "source": "simulated", "n_boot": 250, "p": 5, "n_obs": 5000}) > options_lab_api.SYNC_SECONDS            # measured 13 s: a job (it used to be estimated at 5.5 s)
     assert e({"kind": "crossasset", "source": "simulated", "n_boot": 300, "p": 5, "n_obs": 5000}) > options_lab_api.SYNC_SECONDS          # measured 17 s (it used to be 6.5 s)
 
@@ -96,9 +95,9 @@ def test_the_essvi_estimate_is_close_to_the_run_time_so_the_default_request_is_s
     for body in ({"kind": "essvi"}, {"kind": "essvi", "expiries": [0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 2.0], "n_pairs": 5000}):
         est = api._est_surface(dict(body))
         assert est <= options_lab_api.SYNC_SECONDS
-        t0 = time.time()
+        t0 = cpu_clock()
         res = app.extra_post[P + "surface"](dict(body))
-        assert "job" not in res and time.time() - t0 <= 2.0 * est + 0.5 and est <= 6.0 * (time.time() - t0) + 0.5
+        assert "job" not in res and cpu_clock() - t0 <= 2.0 * est + 0.5 and est <= 6.0 * (cpu_clock() - t0) + 0.5
 
 
 def test_the_disagreement_paths_range_starts_at_the_engines_minimum(app):

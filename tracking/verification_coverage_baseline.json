@@ -1373,11 +1373,11 @@
     "convergence": 0,
     "dimensional_consistency": 5,
     "extreme_values": 52,
-    "invalid_inputs": 425,
+    "invalid_inputs": 426,
     "known_solutions": 15,
-    "limiting_cases": 16,
+    "limiting_cases": 17,
     "parameter_recovery": 14,
-    "reproducibility": 22,
+    "reproducibility": 23,
     "stability": 0,
     "statistical_calibration": 24,
     "synthetic_recovery": 12
@@ -1392,7 +1392,7 @@
     "out_of_sample": 33,
     "prospective": 43,
     "purged_cv": 7,
-    "robustness": 29,
+    "robustness": 30,
     "walk_forward": 14
    },
    "modules_without_direct_test": 9,
@@ -1409,7 +1409,7 @@
     "solver_feasibility": 7,
     "timestamp_integrity": 19
    },
-   "tests_direct": 1441
+   "tests_direct": 1445
   },
   "mllab": {
    "categories": {
@@ -2604,9 +2604,9 @@
   "model_cells_with_a_tagged_test": 358,
   "model_families": 39,
   "property_based_tests": 25,
-  "test_files": 896,
-  "tests_scanned": 12006,
-  "tests_with_any_family": 10868,
-  "tests_with_no_category_tag": 6823
+  "test_files": 898,
+  "tests_scanned": 12014,
+  "tests_with_any_family": 10872,
+  "tests_with_no_category_tag": 6829
  }
 }

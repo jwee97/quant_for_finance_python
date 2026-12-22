@@ -1957,15 +1957,17 @@
   async function loadTrainingRun(id, fresh) {
     const s = M.tr;
     if (fresh) { s.id = id; s.series = null; s.data = null; s.fit = ""; }
-    if (s.busy || !isOpen() || M.mode !== "training") return;
+    if (!isOpen() || M.mode !== "training") return;
+    if (s.busy && !fresh) return;                                                       // a poll tick never overlaps a request in flight, but a click on a run is never dropped (it used to be, and left "Reading the run…" on the page for good)
+    const ticket = (s.ticket = (s.ticket || 0) + 1);                                    // the newest request owns ``busy``; an older answer is discarded
     s.busy = true;
     try {
       const d = await api(`/api/training/run?id=${encodeURIComponent(id)}${s.fit ? "&fit=" + encodeURIComponent(s.fit) : ""}`);
-      if (s.id !== id) return;
+      if (s.id !== id || s.ticket !== ticket) return;
       s.series = d.series;
       s.data = d; s.error = "";
-    } catch (e) { s.error = e.message; }
-    finally { s.busy = false; }
+    } catch (e) { if (s.ticket === ticket) s.error = e.message; else return; }
+    finally { if (s.ticket === ticket) s.busy = false; }
     paintTrainingDetail();
     if (s.data && !s.error) loadTrainingGradients();
     if (s.data && s.data.summary.status === "running" && !s.error) { stopTrainingPoll(); s.timer = setTimeout(() => loadTrainingRun(id, false), 2000); }

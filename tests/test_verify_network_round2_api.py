@@ -17,6 +17,7 @@ from src.webapp.api import ApiError
 from tests.gate_helpers import record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app
+from tests.timing import cpu_clock  # noqa: E402
 
 warnings.filterwarnings("ignore")
 logging.disable(logging.CRITICAL)
@@ -38,12 +39,12 @@ def _call(app, route, body):
 
 
 def _wait(app, out, timeout=900.0):
-    t0 = time.time()
+    t0 = time.monotonic()                                                                                       # a wait loop's deadline is wall-clock time (CPU time does not advance while waiting)
     while True:
         job = app.job(out["job"])
         if job["status"] in ("done", "error", "cancelled"):
             return job
-        assert time.time() - t0 < timeout, job
+        assert time.monotonic() - t0 < timeout, job
         time.sleep(0.2)
 
 
@@ -185,7 +186,7 @@ def _classify(app, monkeypatch, route, body):
     """'sync' | ('job', estimate) | 'refused' WITHOUT running the work (submit_task is replaced by a recorder)."""
     seen = []
     monkeypatch.setattr(app, "submit_task", lambda label, work, *a, **k: seen.append(label) or {"job": "recorded"})
-    t = time.time()
+    t = cpu_clock()
     try:
         out = _call(app, route, body)
     except ApiError as error:
@@ -194,7 +195,7 @@ def _classify(app, monkeypatch, route, body):
         pass
     if seen:
         return "job", float(re.search(r"~(\d+) s", seen[0]).group(1))
-    return "sync", time.time() - t
+    return "sync", cpu_clock() - t
 
 
 def test_small_requests_are_inline_big_ones_are_jobs_and_absurd_ones_are_refused_with_a_reason(app, monkeypatch):
@@ -248,14 +249,14 @@ SAMPLE = [
 
 @pytest.mark.parametrize("name,route,body", SAMPLE, ids=[s[0] for s in SAMPLE])
 def test_requests_at_the_caps_complete_inline_or_as_jobs_and_the_estimate_is_not_below_the_measured_time(app, captured, name, route, body):
-    t0 = time.time()
+    t0 = cpu_clock()
     try:
         out = _call(app, route, body)
     except ApiError as error:
         pytest.fail(f"{name}: refused ({error})")
     if "job" in out:
         job = _wait(app, out)
-        elapsed = time.time() - t0
+        elapsed = cpu_clock() - t0
         assert job["status"] == "done", job
         json.dumps(job["result"], allow_nan=False)
         est = float(re.search(r"~(\d+) s", captured[-1]).group(1))
@@ -263,7 +264,7 @@ def test_requests_at_the_caps_complete_inline_or_as_jobs_and_the_estimate_is_not
         assert est > nc.SYNC_SECONDS and elapsed < nc.JOB_SECONDS
         assert elapsed < 2.5 * est + 3.0, (elapsed, est)                                                          # the estimate is conservative (generous slack for a loaded machine)
     else:
-        elapsed = time.time() - t0
+        elapsed = cpu_clock() - t0
         json.dumps(out, allow_nan=False)
         print(f"{name}: INLINE measured {elapsed:.1f} s")
         assert not captured

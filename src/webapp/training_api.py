@@ -20,6 +20,7 @@ from pathlib import Path
 from ..ml import resources
 from ..ml.deep import context as train_context
 from ..ml.deep import profiles, runs
+from ..ml.deep.commit import atomic_write_text
 from ..ml.param_schema import DEEP_KINDS
 from .api import ApiError, _number
 
@@ -65,7 +66,7 @@ def prepare(root, over: dict, body: dict, path: str, label: str, identity: dict 
     runs.control_clear(folder)                                                      # a new start or an explicit resume ends an earlier stop or pause request
     req = folder / "request.json"
     if not req.exists():
-        req.write_text(json.dumps({"path": path, "label": label, "body": {k: v for k, v in body.items() if k not in ("resume", "run_id", "warm_start")}, "run_id": run_id, "created_at": time.time(), "profile": record, "preflight": est, "benchmark_gate": gate}, default=str))
+        atomic_write_text(req, json.dumps({"path": path, "label": label, "body": {k: v for k, v in body.items() if k not in ("resume", "run_id", "warm_start")}, "run_id": run_id, "created_at": time.time(), "profile": record, "preflight": est, "benchmark_gate": gate}, default=str), durable=False)             # one step: the monitor and a Resume read request.json while a start may still be writing it
     return {"run_id": run_id, "dir": str(folder), "resume": resume, "warm": bool(body.get("warm_start")), "profile": record, "preflight": est, "benchmark_gate": gate}
 
 

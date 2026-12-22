@@ -1,0 +1,11 @@
+[
+ {
+  "section": "S14",
+  "match": "^Reproducible\\ experiment\\ tracking\\.$",
+  "status": "Implemented — unverified",
+  "files": ["src/ml/deep/runs.py", "src/ml/deep/checkpoint.py", "src/ml/deep/commit.py", "src/webapp/training_api.py", "src/webapp/ml_strategy_api.py", "src/webapp/static/ml.js", "docs/engineering_test_stability.md"],
+  "tests": ["tests/test_training_runs_concurrency.py", "tests/test_isolation_guard.py", "tests/test_webapp_training_browser.py"],
+  "evidence": "Stability pass 2026-12-22 (code changed, not independently verified): Training monitor readers tolerate files renamed or removed by a running trainer (list_runs/detail/CheckpointManager.listing), request.json and controls.json are written atomically, atomic_write_text temp names are per thread, a click on a run in the monitor is never dropped by loadTrainingRun. python -m pytest tests/test_training_runs_concurrency.py tests/test_isolation_guard.py tests/test_checkpoint_hardening.py tests/test_epoch_commit_protocol.py -q -o addopts= -> 47 passed; tests/test_webapp_training_browser.py 6 passed in each of 8 consecutive runs. See docs/engineering_test_stability.md.",
+  "limitations": "Hardening of readers and writers; the atomic temp-name change was not shown necessary by any test on this machine; the monitor UI race fix is evidenced by 0 of 14 runs failing after versus 3 of 10 before, not by an exhaustive proof."
+ }
+]

@@ -4,7 +4,6 @@ numbers that agree with the closed forms and identities the backend is tested ag
 from __future__ import annotations
 
 import json
-import time
 
 import numpy as np
 import pytest
@@ -12,6 +11,7 @@ import pytest
 from src.webapp.api import ApiError
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app, _safe, wait
+from tests.timing import cpu_clock  # noqa: E402
 
 P = "/api/optionslab/"
 
@@ -282,13 +282,13 @@ def test_random_fuzz_of_every_route_never_raises_anything_but_apierror(app):
 
 
 def test_over_cap_requests_are_refused_before_any_work_is_done(app):
-    t = time.time()
+    t = cpu_clock()
     refused(app, "rough", {"kind": "rbergomi", "n_paths": 10 ** 8, "n_steps": 200})
     refused(app, "modelrisk", {"kind": "mot", "n": 5000})
     refused(app, "volstrat", {"kind": "dispersion", "n_worlds": 500})
     refused(app, "hedging", {"kind": "rl", "n_nodes": 500})
     refused(app, "surface", {"kind": "localvol", "n_space": 10 ** 6, "n_time": 10 ** 6})
-    assert time.time() - t < 2.0
+    assert cpu_clock() - t < 2.0
 
 
 def test_long_requests_run_as_jobs_with_an_honest_label_and_short_ones_do_not(app):
@@ -309,9 +309,9 @@ def test_cost_estimates_are_not_wildly_optimistic(app):
              ("modelrisk", {"kind": "stability", "model": "merton", "n_boot": 6, "seed": 1}), ("surface", {"kind": "svi", "source": "vogt", "n_starts": 2}), ("surface", {"kind": "localvol", "n_space": 701, "n_time": 200})]
     for name, body in cases:
         est = getattr(lab, "_est_" + name)(body)
-        t0 = time.time()
+        t0 = cpu_clock()
         getattr(lab, "_run_" + name)(body)
-        took = time.time() - t0
+        took = cpu_clock() - t0
         assert took < 2.5 * est + 1.0, (name, body, est, took)
 
 
