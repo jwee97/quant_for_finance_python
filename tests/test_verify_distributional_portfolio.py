@@ -213,7 +213,9 @@ def test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distr
 
     rows = list(csv.DictReader(open("tracking/requirements.csv", encoding="utf-8")))
     row = [r for r in rows if r.get("id") == "S10.0.18" or r.get(list(r.keys())[0]) == "S10.0.18"][0]
-    assert list(row.values())[4] in ("In progress", "Not started")
+    # originally "In progress or Not started" (the engine did not read distributions); the portfolio-engine route now consumes a density
+    # model (S10.0.18 integration, not independently verified yet), so the honest states are everything short of Verified.
+    assert list(row.values())[4] in ("In progress", "Not started", "Implemented — unverified", "Failed verification")
     # forecast_kind 'distribution' is accepted but handled exactly like 'return' (the mean): no distributional input reaches the optimiser
     src = inspect.getsource(pa)
     assert 'if kind == "return" or kind == "distribution":' in src
