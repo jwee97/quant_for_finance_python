@@ -18,6 +18,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from .base import Instrument, register_kind
+from src.utils.timeparse import as_timestamp
 
 VENUES = {
     "BINANCE": {"perp_type": "linear", "quote": "USDT", "funding_hours": 8, "tick": 0.1, "lot": 0.001, "max_leverage": 125.0, "mmr": 0.004, "contract_size": 1.0, "taker_bps": 4.0},
@@ -104,8 +105,8 @@ class CryptoPerp(Instrument):
 
     def funding_times(self, start, end) -> pd.DatetimeIndex:
         """Funding timestamps in ``(start, end]`` (UTC, on the interval grid starting at 00:00)."""
-        grid = pd.date_range(pd.Timestamp(start).normalize(), pd.Timestamp(end).normalize() + pd.Timedelta(days=1), freq=f"{self.funding_interval_hours}h")
-        return grid[(grid > pd.Timestamp(start)) & (grid <= pd.Timestamp(end))]
+        grid = pd.date_range(as_timestamp(start).normalize(), as_timestamp(end).normalize() + pd.Timedelta(days=1), freq=f"{self.funding_interval_hours}h")
+        return grid[(grid > as_timestamp(start)) & (grid <= as_timestamp(end))]
 
     def funding_payment(self, quantity: float, mark_price: float, funding_rate: float) -> float:
         """Cash paid (negative) or received (positive) by a position of ``quantity`` contracts: ``-q x notional x rate`` (in the settlement currency; coin for inverse)."""
@@ -180,10 +181,10 @@ def crypto_perp(venue: str, base: str, quote: str | None = None, contract_type: 
 def crypto_future(venue: str, base: str, expiry, quote: str | None = None, contract_type: str | None = None, **kwargs) -> CryptoFuture:
     d = _crypto_defaults(venue, base, quote, contract_type)
     v = d["v"]
-    iid = f"{venue.upper()}:{base}-{d['quote']}:FUT:{pd.Timestamp(expiry):%Y%m%d}"
+    iid = f"{venue.upper()}:{base}-{d['quote']}:FUT:{as_timestamp(expiry):%Y%m%d}"
     defaults = dict(instrument_id=iid, asset_class="crypto", instrument_type="crypto_future", currency=d["ccy"], exchange=venue.upper(), tick_size=v["tick"], lot_size=v["lot"],
                     contract_multiplier=v["contract_size"], calendar="24x7", price_precision=2, quantity_precision=6, settlement_type="cash", margin_type="percent",
-                    initial_margin=1.0 / v["max_leverage"], maintenance_margin=v["mmr"], underlying_id=f"{venue.upper()}:{base}-{d['quote']}:SPOT", expiry=pd.Timestamp(expiry),
+                    initial_margin=1.0 / v["max_leverage"], maintenance_margin=v["mmr"], underlying_id=f"{venue.upper()}:{base}-{d['quote']}:SPOT", expiry=as_timestamp(expiry),
                     base_currency=base, quote_currency=d["quote"], venue=venue.upper(), contract_type=d["ctype"], max_leverage=v["max_leverage"], maintenance_margin_rate=v["mmr"])
     defaults.update(kwargs)
     return CryptoFuture(**defaults)

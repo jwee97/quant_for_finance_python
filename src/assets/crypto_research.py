@@ -23,6 +23,7 @@ import pandas as pd
 
 from ..instruments.crypto import VENUES
 from .common import last_zscore, percentile_rank
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 PERIODS = 365.0
 OBSERVED = ("platform", "downloaded", "user_file")
@@ -41,7 +42,7 @@ def unavailable(reason: str, needs: list[str] | None = None) -> dict:
 # ------------------------------------------------------------------------------------------------------------------ calendar
 def calendar_audit(index) -> dict:
     """Is a daily index a 24/7 calendar? Counts missing calendar days and weekend marks, states the annualisation that fits and what the legacy weekday pipeline (252) would drop."""
-    idx = pd.DatetimeIndex(index)
+    idx = as_datetime_index(index)
     idx = (idx.tz_localize(None) if idx.tz is not None else idx).normalize().unique().sort_values()
     if len(idx) < 2:
         return unavailable("fewer than two daily marks")
@@ -363,7 +364,7 @@ def open_interest_view(frame: pd.DataFrame, meta: dict | None = None) -> dict:
     if frame is None or frame.empty:
         return unavailable("no open-interest download", ["download open interest (Free data, crypto, 'Open interest by exchange')"])
     f = frame.copy()
-    f["time"] = pd.to_datetime(f["time"])
+    f["time"] = as_datetime(f["time"])
     f = f.set_index("time").sort_index()
     units = (meta or {}).get("units", {})
     rows = []
@@ -386,7 +387,7 @@ def futures_term_structure(payload: dict | None, now: datetime | None = None) ->
     at = _age_ref(payload.get("fetched_at"), now)
     rows = []
     for c in payload["contracts"]:
-        days = (pd.Timestamp(c["expiry"]).tz_localize("UTC") + pd.Timedelta(hours=8) - at).total_seconds() / 86400.0      # Deribit futures expire at 08:00 UTC
+        days = (as_timestamp(c["expiry"]).tz_localize("UTC") + pd.Timedelta(hours=8) - at).total_seconds() / 86400.0      # Deribit futures expire at 08:00 UTC
         if days <= 0.5:
             continue
         basis = c["mark_price"] / c["underlying_price"] - 1.0
@@ -398,7 +399,7 @@ def futures_term_structure(payload: dict | None, now: datetime | None = None) ->
 
 
 def _age_ref(stamp, now):
-    t = pd.Timestamp(stamp) if stamp else pd.Timestamp(now or datetime.now(timezone.utc))
+    t = as_timestamp(stamp) if stamp else as_timestamp(now or datetime.now(timezone.utc))
     return t.tz_convert("UTC") if t.tzinfo else t.tz_localize("UTC")
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index
 
 
 def daily_vol(returns: pd.DataFrame, halflife: float = 40.0) -> pd.DataFrame:
@@ -86,7 +87,7 @@ def wilder(x: pd.DataFrame, n: int) -> pd.DataFrame:
 
 def month_end_flags(index: pd.DatetimeIndex) -> pd.Series:
     """True on the last trading day of each calendar month. The exchange calendar is public in advance, so this is not look-ahead."""
-    idx = pd.DatetimeIndex(index)
+    idx = as_datetime_index(index)
     period = idx.to_period("M")
     return pd.Series(np.r_[period[1:] != period[:-1], False], index=idx)
 

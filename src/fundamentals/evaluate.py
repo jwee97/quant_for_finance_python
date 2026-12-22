@@ -31,6 +31,7 @@ from . import transforms
 from .errors import FundamentalsError
 from .jsonutil import clean, series_points
 from .research import FREQ_DAYS, HORIZONS, ResearchContext, horizon_days
+from src.utils.timeparse import as_timestamp
 
 PERIODS_PER_YEAR = {"W": 52, "M": 12, "Q": 4}
 DECAY_HORIZONS = ("1w", "1m", "3m", "6m", "12m")
@@ -456,9 +457,9 @@ def evaluate(ctx: ResearchContext, signal: pd.DataFrame, spec: EvalSpec | None =
     ppy = PERIODS_PER_YEAR[ctx.freq]
     window = pd.Series(True, index=signal.index)
     if spec.start:
-        window &= signal.index >= pd.Timestamp(spec.start)
+        window &= signal.index >= as_timestamp(spec.start)
     if spec.end:
-        window &= signal.index <= pd.Timestamp(spec.end)
+        window &= signal.index <= as_timestamp(spec.end)
     signal = signal.loc[window.to_numpy()]
     fwd = ctx.forward(spec.horizon).reindex(signal.index)
     warnings: list[str] = []
@@ -623,7 +624,7 @@ def current_picks(ctx: ResearchContext, signal: pd.DataFrame, spec: EvalSpec, n:
         return {"ticker": str(r.get("ticker") or sid), "name": None if r.get("company_name") is None or pd.isna(r.get("company_name")) else str(r.get("company_name")), "sector": None if pd.isna(r.get("sector")) else str(r.get("sector")),
                 "country": None if pd.isna(r.get("country")) else str(r.get("country")), "score": float(v), "rank": int(len(row) - row.index.get_loc(sid))}
     k = min(n, len(row) // 2)
-    return {"date": str(pd.Timestamp(day).date()), "n_ranked": int(len(row)), "top": [rec(i, v) for i, v in row.iloc[::-1].iloc[:k].items()], "bottom": [rec(i, v) for i, v in row.iloc[:k].items()],
+    return {"date": str(as_timestamp(day).date()), "n_ranked": int(len(row)), "top": [rec(i, v) for i, v in row.iloc[::-1].iloc[:k].items()], "bottom": [rec(i, v) for i, v in row.iloc[:k].items()],
             "note": "Highest and lowest score on the latest date with enough companies. The strategy tested buys the top and sells short the bottom; this is the ranking, not advice, and the figures behind it are those public on that date."}
 
 

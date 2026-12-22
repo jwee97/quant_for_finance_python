@@ -15,6 +15,7 @@ from ..mllab import uncertainty as un
 from .alpha_ml_common import Fld, Kind, bars, df_table, histogram, kv, line, table, text
 from .api import ApiError
 from .ml_kinds_data import DATA, SOURCE, make_panel, manifest, model_field, models_field, names_of, panel_cost, parse_groups, parse_models, r10k, result, wf_cost
+from src.utils.timeparse import as_timestamp
 
 
 def _cum(x) -> np.ndarray:
@@ -213,7 +214,7 @@ def run_calibration(app, p):
     pred = cm.walk_forward(panel, lambda: cm.make_model(p["model"], None, p["seed"]), None, _first_test(panel), 42)
     if p["vol_shock"] > 1.0 and p["source"] == "simulated":
         d = pred.index.get_level_values(0)
-        cut = pd.Timestamp(panel.dates[int(0.5 * (len(panel.dates) + _first_test(panel)))])
+        cut = as_timestamp(panel.dates[int(0.5 * (len(panel.dates) + _first_test(panel)))])
         y = panel.y.copy()
         rng = np.random.default_rng(p["seed"] + 5)
         y = y + (d >= cut) * np.sqrt(p["vol_shock"] ** 2 - 1.0) * rng.standard_normal(len(y)) * float(panel.y.std())          # independent noise of sd sqrt(x^2 - 1) sd(y): the labels' total sd becomes x times its old value

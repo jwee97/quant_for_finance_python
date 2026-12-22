@@ -20,6 +20,7 @@ from . import diagnostics as dx
 from . import governance as gv
 from . import policy as pol
 from . import prospective as pr
+from src.utils.timeparse import as_timestamp
 
 
 def _gate_item(item_id, label, status, reason="", evidence=None):
@@ -143,7 +144,7 @@ def operational_items(registry, experiment_id: str, report: dict) -> list:
         out.append(_gate_item("monitoring", "model and data monitoring", "missing", "no monitoring check has been run for this version (the forward test step runs one; POST /api/ml/governance/monitor)"))
     else:
         max_age = None if adopted is None else adopted[0].get("monitoring_max_age_days")
-        age = (pd.Timestamp(time.time(), unit="s").normalize() - pd.Timestamp(mon["at"]).normalize()).days
+        age = (pd.Timestamp(time.time(), unit="s").normalize() - as_timestamp(mon["at"]).normalize()).days
         if mon["detail"].get("status") in ("breach",):
             out.append(_gate_item("monitoring", "model and data monitoring", "failed", "the latest monitoring check found a breach of a documented limit: " + "; ".join(b["message"] for b in mon["detail"].get("breaches", [])), str(mon["seq"])))
         elif mon["detail"].get("status") == "alert":

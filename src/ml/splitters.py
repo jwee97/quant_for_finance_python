@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from ..ops.cv import cpcv_splits as _cpcv, purged_kfold as _purged_kfold
+from src.utils.timeparse import as_datetime_index
 
 
 @dataclass(frozen=True)
@@ -123,7 +124,7 @@ def segment_plan(dates: pd.DatetimeIndex, validation: float = 0.20, test: float 
     if train_end < min_train:
         raise ValueError(f"the warm-up training segment would have {train_end} days but split.min_train_days is {min_train}: the data has {n} dates, so reduce the validation/test/forward fractions or min_train_days")
     b = {"train": (0, train_end), "validation": (train_end, train_end + nv), "test": (train_end + nv, train_end + nv + nt), "forward": (train_end + nv + nt, n)}
-    return SegmentPlan(pd.DatetimeIndex(dates), b)
+    return SegmentPlan(as_datetime_index(dates), b)
 
 
 def check_no_overlap(split: Split, purge: int, embargo: int = 0) -> bool:

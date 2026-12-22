@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from . import options_analytics as oa
+from src.utils.timeparse import as_timestamp
 
 MIN_DATES = 20
 MULT = oa.MULTIPLIER
@@ -41,7 +42,7 @@ def run(history, underlying: str, structure: str = "cash_secured_put", dte: int 
         return _unavailable(f"{len(dates)} dated chains of {underlying} are stored; an empirical backtest needs at least {min_dates}", ["a daily snapshot of the chain on each trading day, or a vendor history with historical bid and ask quotes"])
     if structure not in oa.STRATEGY_INFO:
         raise ValueError(f"unknown structure '{structure}'")
-    chains = {pd.Timestamp(d): history.load(underlying, d) for d in dates}
+    chains = {as_timestamp(d): history.load(underlying, d) for d in dates}
     days = sorted(chains)
     spot = {d: float(c["underlying"].iloc[0]) for d, c in chains.items()}
     trades, last_open = [], None
@@ -65,7 +66,7 @@ def run(history, underlying: str, structure: str = "cash_secured_put", dte: int 
                 break
             px = q[1] if l["quantity"] > 0 else q[0]
             entry += l["quantity"] * MULT * px
-            resolved.append({"expiry": pd.Timestamp(e), "strike": float(l["strike"]), "right": l["right"], "qty": float(l["quantity"]), "entry": px})
+            resolved.append({"expiry": as_timestamp(e), "strike": float(l["strike"]), "right": l["right"], "qty": float(l["quantity"]), "entry": px})
         if not ok or not resolved:
             continue
         fees = sum(abs(r["qty"]) for r in resolved) * commission

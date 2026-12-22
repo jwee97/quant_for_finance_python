@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from . import options_analytics as oa
+from src.utils.timeparse import as_timestamp
 
 MULT = oa.MULTIPLIER
 NEAR = 0.05                                                            # |ln K/F| within which a quote counts as near the money
@@ -57,8 +58,8 @@ def scan(chain: pd.DataFrame, spot: float, prices: pd.Series | None = None, iv_h
     term = [t for t in oa.term_structure(chain) if t["dte"] >= min_dte]
     if len(term) < 2:
         return {"state": "unavailable", "reason": "fewer than two expiries with a usable at-the-money volatility", "needs": ["a chain with at least two expiries"]}
-    by_expiry = {pd.Timestamp(t["expiry"]): chain[chain["expiry"] == pd.Timestamp(t["expiry"])] for t in term}
-    q = {t["expiry"]: quality(by_expiry[pd.Timestamp(t["expiry"])], stale) for t in term}
+    by_expiry = {as_timestamp(t["expiry"]): chain[chain["expiry"] == as_timestamp(t["expiry"])] for t in term}
+    q = {t["expiry"]: quality(by_expiry[as_timestamp(t["expiry"])], stale) for t in term}
     items: list[dict] = []
     iv30 = oa.interpolate_iv(term, 30.0)
 
@@ -94,7 +95,7 @@ def scan(chain: pd.DataFrame, spot: float, prices: pd.Series | None = None, iv_h
     skews = []
     for t in term:
         try:
-            m = oa.skew_metrics(chain, pd.Timestamp(t["expiry"]))
+            m = oa.skew_metrics(chain, as_timestamp(t["expiry"]))
         except ValueError:
             continue
         if np.isfinite(m.get("rr_25d", np.nan)):
@@ -151,7 +152,7 @@ def scan(chain: pd.DataFrame, spot: float, prices: pd.Series | None = None, iv_h
                 continue
             if a["atm_iv"] - b["atm_iv"] < 0.01:
                 continue
-            ga = by_expiry[pd.Timestamp(a["expiry"])]
+            ga = by_expiry[as_timestamp(a["expiry"])]
             k = float(ga.iloc[(ga["strike"] - a["forward"]).abs().argsort()].iloc[0]["strike"])
             try:
                 built = build_real(chain, [{"type": "option", "expiry": a["expiry"], "strike": k, "right": "C", "quantity": -1}, {"type": "option", "expiry": b["expiry"], "strike": k, "right": "C", "quantity": 1}],
@@ -166,19 +167,19 @@ def scan(chain: pd.DataFrame, spot: float, prices: pd.Series | None = None, iv_h
     cal.sort(key=lambda r: (-int(bool(r["tradable"])), -r["metric"]))
     items.extend(cal[:5])
     items.sort(key=lambda r: (-int(bool(r.get("tradable"))), -(abs(r["z"]) if r.get("z") is not None else 0.0)))
-    return {"state": "ok", "spot": float(spot), "chain_date": str(pd.Timestamp(chain["date"].iloc[0]).date()) if "date" in chain else None, "items": items, "iv_history": hist, "realised": realised,
+    return {"state": "ok", "spot": float(spot), "chain_date": str(as_timestamp(chain["date"].iloc[0]).date()) if "date" in chain else None, "items": items, "iv_history": hist, "realised": realised,
             "term": [{**t, "forward_vol_to_next": None} for t in term], "forward_vols": fwd, "skew": skew_rows, "term_inverted": inverted, "quality": q,
             "reading": "Each item is a lead from the quotes as they are. A flagged expiry with stale or wide quotes ('tradable': false) is more likely a data artefact than an opportunity."}
 
 
 # ------------------------------------------------------------------------------------------------------------------ real contracts
 def _resolve(chain: pd.DataFrame, leg: dict) -> pd.Series:
-    exp = pd.Timestamp(leg["expiry"])
+    exp = as_timestamp(leg["expiry"])
     sel = chain[(chain["expiry"] == exp) & (chain["right"] == str(leg["right"]).upper()[:1]) & ((chain["strike"] - float(leg["strike"])).abs() < 1e-9)]
     if sel.empty:
         listed = chain[(chain["expiry"] == exp) & (chain["right"] == str(leg["right"]).upper()[:1])]["strike"].sort_values()
         if listed.empty:
-            raise ValueError(f"no {leg['right']} contracts are listed for {exp.date()}; listed expiries are {sorted({str(pd.Timestamp(e).date()) for e in chain['expiry'].unique()})[:12]}")
+            raise ValueError(f"no {leg['right']} contracts are listed for {exp.date()}; listed expiries are {sorted({str(as_timestamp(e).date()) for e in chain['expiry'].unique()})[:12]}")
         near = listed.iloc[(listed - float(leg["strike"])).abs().argsort()].iloc[:4].tolist()
         raise ValueError(f"strike {leg['strike']:g} is not listed for {exp.date()}; the nearest listed strikes are {sorted(near)}")
     return sel.iloc[0]
@@ -205,7 +206,7 @@ def build_real(chain: pd.DataFrame, legs_in: list[dict], spot: float, rate: floa
     rows, opt_legs, flags = [], [], []
     touch = mid = assumed = 0.0
     commissions = 0.0
-    as_of = pd.Timestamp(chain["date"].iloc[0]) if "date" in chain else pd.Timestamp.today().normalize()
+    as_of = as_timestamp(chain["date"].iloc[0]) if "date" in chain else pd.Timestamp.today().normalize()
     for leg in legs_in:
         qty = float(leg.get("quantity", 0))
         if qty == 0:
@@ -223,25 +224,25 @@ def build_real(chain: pd.DataFrame, legs_in: list[dict], spot: float, rate: floa
         r = _resolve(chain, leg)
         bid, ask, m = float(r["bid"]), float(r["ask"]), float(r["mid"])
         if bid <= 0 or ask <= 0:
-            flags.append(f"{leg['right']} {float(leg['strike']):g} {pd.Timestamp(leg['expiry']).date()} has no two-sided market (bid {bid:g}, ask {ask:g})")
+            flags.append(f"{leg['right']} {float(leg['strike']):g} {as_timestamp(leg['expiry']).date()} has no two-sided market (bid {bid:g}, ask {ask:g})")
         use = limit if limit is not None else m
         px_touch = ask if qty > 0 else bid
         idx = r.name
         stale_leg = bool(stale.loc[idx]) if idx in stale.index else False
         spread_pct = (ask - bid) / m if m > 0 else None
         if spread_pct is not None and spread_pct > 0.10:
-            flags.append(f"{leg['right']} {float(leg['strike']):g} {pd.Timestamp(leg['expiry']).date()}: the spread is {spread_pct:.0%} of the mid")
+            flags.append(f"{leg['right']} {float(leg['strike']):g} {as_timestamp(leg['expiry']).date()}: the spread is {spread_pct:.0%} of the mid")
         if stale_leg:
-            flags.append(f"{leg['right']} {float(leg['strike']):g} {pd.Timestamp(leg['expiry']).date()}: the quote is stale")
+            flags.append(f"{leg['right']} {float(leg['strike']):g} {as_timestamp(leg['expiry']).date()}: the quote is stale")
         status = _limit_status(qty, limit, bid, ask)
-        rows.append({"type": "option", "label": f"{'Call' if str(leg['right']).upper().startswith('C') else 'Put'} {float(leg['strike']):g} {pd.Timestamp(leg['expiry']).date()}", "expiry": str(pd.Timestamp(leg["expiry"]).date()),
+        rows.append({"type": "option", "label": f"{'Call' if str(leg['right']).upper().startswith('C') else 'Put'} {float(leg['strike']):g} {as_timestamp(leg['expiry']).date()}", "expiry": str(as_timestamp(leg["expiry"]).date()),
                      "strike": float(leg["strike"]), "right": str(leg["right"]).upper()[:1], "quantity": qty, "bid": bid, "ask": ask, "mid": m, "spread_pct": spread_pct, "volume": float(r.get("volume", 0.0)),
                      "open_interest": float(r.get("open_interest", 0.0)), "iv": float(r["iv"]), "stale": stale_leg, "limit": limit, "assumed_price": use, "touch_price": px_touch, "cash": qty * MULT * use, "status": status})
         touch += qty * MULT * px_touch
         mid += qty * MULT * m
         assumed += qty * MULT * use
         commissions += abs(qty) * commission
-        opt_legs.append({"type": "option", "right": str(leg["right"]).upper()[:1], "strike": float(leg["strike"]), "quantity": qty, "dte": max(int((pd.Timestamp(leg["expiry"]) - as_of).days), 1), "iv": float(r["iv"])})
+        opt_legs.append({"type": "option", "right": str(leg["right"]).upper()[:1], "strike": float(leg["strike"]), "quantity": qty, "dte": max(int((as_timestamp(leg["expiry"]) - as_of).days), 1), "iv": float(r["iv"])})
     unfilled = [r for r in rows if r["type"] == "option" and ("unlikely" in r["status"] or "may not fill" in r["status"])]
     totals = {"at_touch": float(touch + commissions), "at_mid": float(mid + commissions), "at_limits": float(assumed + commissions), "spread_cost": float(touch - mid), "commission": float(commissions),
               "convention": "positive is a debit paid, negative a credit received; dollars including the contract multiplier"}
@@ -253,7 +254,7 @@ def build_real(chain: pd.DataFrame, legs_in: list[dict], spot: float, rate: floa
     opts = [l for l in opt_legs if l["type"] == "option"]
     if not opts:
         raise ValueError("a strategy needs at least one option leg")
-    first = chain[chain["expiry"] == pd.Timestamp(legs_in[[i for i, l in enumerate(legs_in) if str(l.get("type", "option")) == "option"][0]]["expiry"])]
+    first = chain[chain["expiry"] == as_timestamp(legs_in[[i for i, l in enumerate(legs_in) if str(l.get("type", "option")) == "option"][0]]["expiry"])]
     forward, atm = float(first["F"].iloc[0]), oa.atm_iv(first)
     rt = float(rate if rate is not None else chain["rate"].median())
     dv = float(dividend if dividend is not None else chain["dividend"].median()) if "dividend" in chain else 0.0
@@ -319,7 +320,7 @@ def scenario_lab(legs: list[dict], spot: float, rate: float, dividend: float, as
     pos = _positions(legs)
     if not any(p["type"] == "option" for p in pos):
         raise ValueError("a scenario needs at least one option leg")
-    as_of = pd.Timestamp(as_of if as_of is not None else pd.Timestamp.today().normalize())
+    as_of = as_timestamp(as_of if as_of is not None else pd.Timestamp.today().normalize())
     base_frame = oa.position_values(pos, spot, rate, dividend, as_of)
     v0 = float(base_frame["value"].sum())
     ref = forward or spot
@@ -372,7 +373,7 @@ def recommend(chain: pd.DataFrame, spot: float, direction: str = "neutral", move
     sign = VIEWS[direction]
     vsign = {"long": 1.0, "short": -1.0, "neutral": 0.0}[vol_view]
     ctx = oa.structure_context(chain, horizon_days)
-    as_of = pd.Timestamp(chain["date"].iloc[0]) if "date" in chain else pd.Timestamp.today().normalize()
+    as_of = as_timestamp(chain["date"].iloc[0]) if "date" in chain else pd.Timestamp.today().normalize()
     rt = float(rate if rate is not None else chain["rate"].median())
     dv = float(dividend if dividend is not None else chain["dividend"].median()) if "dividend" in chain else 0.0
     hyp = {"spot": sign * move, "vol": vsign * vol_move}
@@ -418,7 +419,7 @@ def recommend(chain: pd.DataFrame, spot: float, direction: str = "neutral", move
         row = {"strategy": name, "group": oa.group_of(name), "net_debit": a["net_debit"], "net_credit": a["net_credit"], "max_loss": a["max_loss"], "max_profit": a["max_profit"], "unlimited_loss": a["unlimited_loss"],
                "unlimited_profit": a["unlimited_profit"], "margin": margin, "delta_dollars": float(delta), "vega_per_point": float(vega), "theta_per_day": a["greeks"]["theta_per_day"], "friction": float(friction),
                "pnl_if_right": hyp_pnl, "pnl_if_wrong": wrong_pnl, "right_per_wrong": float(hyp_pnl / -wrong_pnl) if wrong_pnl < 0 and hyp_pnl > 0 else None,
-               "prob_profit_market_view": a["prob_profit"], "legs": [{**{k: l[k] for k in ("type", "right", "strike", "quantity", "dte") if k in l}, **({"expiry": str(pd.Timestamp(oa.nearest_expiry_to(chain, l["dte"])).date())} if l["type"] == "option" else {})} for l in legs]}
+               "prob_profit_market_view": a["prob_profit"], "legs": [{**{k: l[k] for k in ("type", "right", "strike", "quantity", "dte") if k in l}, **({"expiry": str(as_timestamp(oa.nearest_expiry_to(chain, l["dte"])).date())} if l["type"] == "option" else {})} for l in legs]}
         (excluded.append({"strategy": name, "reason": "; ".join(reasons)}) if reasons else rows.append(row))
     rows.sort(key=lambda r: -(r["pnl_if_right"] + 0.0))
     stable = None
@@ -436,7 +437,7 @@ def recommend(chain: pd.DataFrame, spot: float, direction: str = "neutral", move
                   else "the top structure changes when the stated move or volatility change is perturbed by 50%: the ranking is fragile, treat it as one of several comparable candidates")}
     hold = {"hold_100_shares": float(100 * spot * sign * move), "cash": 0.0, "note": "the same move on 100 shares of the underlying, and cash earning nothing, for comparison with the structures' payoff if right"}
     return {"state": "ok", "stability": stable, "baselines": hold, "hypothesis": {"direction": direction, "move": move, "vol_view": vol_view, "vol_move": vol_move, "horizon_days": horizon_days, "max_loss": max_loss, "margin_budget": margin_budget},
-            "ranked": rows[:top], "n_feasible": len(rows), "excluded": excluded, "context": {"forward": ctx["forward"], "atm_iv": ctx["atm_iv"], "expiry": str(pd.Timestamp(ctx["expiry"]).date())},
+            "ranked": rows[:top], "n_feasible": len(rows), "excluded": excluded, "context": {"forward": ctx["forward"], "atm_iv": ctx["atm_iv"], "expiry": str(as_timestamp(ctx["expiry"]).date())},
             "reading": "Ordered by profit if the stated hypothesis is right, after crossing the spread; the 'if wrong' column is the same structure under the opposite move. It is a ranking of payoffs under an assumption, not a forecast.",
             "assumptions": ["each structure is entered at the touch of this chain (buys at the ask, sells at the bid) plus commissions", "Black-Scholes revaluation at the horizon with each leg's own implied volatility",
                             "volatility moves in parallel by the stated points; the horizon is the stated days or the first expiry, whichever is earlier"]}
@@ -460,7 +461,7 @@ def portfolio_impact(book: list[dict], proposed: list[dict], spot: float, rate: 
     a 1% move, vega per point, theta per day, vanna and volga, and the worst loss of the stress grid, before and after, with the contribution of each expiry. A hypothetical book is the caller's to label."""
     if not proposed:
         raise ValueError("a proposed position is needed")
-    as_of = pd.Timestamp(as_of if as_of is not None else pd.Timestamp.today().normalize())
+    as_of = as_timestamp(as_of if as_of is not None else pd.Timestamp.today().normalize())
     before = oa.portfolio_risk(book, spot, rate, dividend, as_of) if book else None
     after = oa.portfolio_risk(list(book) + list(proposed), spot, rate, dividend, as_of)
     keys = ("delta_dollars", "gamma_pnl_1pct", "vega_per_point", "theta_per_day", "vanna_delta_per_vol_point", "volga_vega_per_vol_point", "rho_per_1pct")

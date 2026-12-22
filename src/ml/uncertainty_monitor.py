@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from . import drift as dr
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 VERSION = "uncertainty-monitor-v1"
 CHECKS = ("calibration", "distribution", "uncertainty", "disagreement")
@@ -150,10 +151,10 @@ def monitor(frame: pd.DataFrame, outcome: pd.Series, label_end: pd.Series, *, as
     """The four checks on a table of forecasts. ``frame`` has the date as the first index level and columns ``mean`` and, when the model reports them, ``std``, ``lower`` and ``upper``; ``outcome`` and
     ``label_end`` are aligned with it. Rows are split at ``reference_end`` (the reference window ends there) and only outcomes settled by ``as_of`` inform calibration."""
     policy = policy or MonitorPolicy()
-    dates = pd.DatetimeIndex(frame.index.get_level_values(0))
-    ref = (dates <= pd.Timestamp(reference_end))
-    rec = (dates > pd.Timestamp(reference_end)) & (dates <= pd.Timestamp(as_of))
-    settled = (pd.to_datetime(label_end.reindex(frame.index)).to_numpy() <= pd.Timestamp(as_of).to_datetime64()) & rec
+    dates = as_datetime_index(frame.index.get_level_values(0))
+    ref = (dates <= as_timestamp(reference_end))
+    rec = (dates > as_timestamp(reference_end)) & (dates <= as_timestamp(as_of))
+    settled = (as_datetime(label_end.reindex(frame.index)).to_numpy() <= as_timestamp(as_of).to_datetime64()) & rec
     col = lambda c: frame[c].to_numpy(dtype=float) if c in frame.columns else np.full(len(frame), np.nan)          # noqa: E731
     checks = [calibration(col("lower")[rec], col("upper")[rec], outcome.reindex(frame.index).to_numpy(dtype=float)[rec], settled[rec].astype(float), policy)]
     if "lower" not in frame.columns or "upper" not in frame.columns:
@@ -175,6 +176,6 @@ def monitor(frame: pd.DataFrame, outcome: pd.Series, label_end: pd.Series, *, as
         c["consecutive_alerts"] = int(streak.get(c["check"], 0)) + 1 if c["state"] == "alert" else 0
         c["level"] = escalate(c["state"], c["consecutive_alerts"], policy)
     live = [c for c in checks if c["state"] != "not_applicable"]
-    return {"version": VERSION, "policy": asdict(policy), "as_of": str(pd.Timestamp(as_of).date()), "reference_end": str(pd.Timestamp(reference_end).date()), "checks": checks,
+    return {"version": VERSION, "policy": asdict(policy), "as_of": str(as_timestamp(as_of).date()), "reference_end": str(as_timestamp(reference_end).date()), "checks": checks,
             "overall": overall(live) if live else {"state": "not_applicable", "reason": "the model has nothing to monitor here"}, "streak": {c["check"]: c["consecutive_alerts"] for c in checks},
             "note": "each check stands alone; an unavailable check is reported as null with its reason and is never read as zero uncertainty or as health"}

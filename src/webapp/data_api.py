@@ -53,6 +53,7 @@ from .api import ApiError, Job, _number
 from .finzdata import FinzdataError
 from .payload import clean
 from ..utils.providers import RateLimitTimeout
+from src.utils.timeparse import as_datetime, as_timestamp
 
 MAX_ITEMS = 15
 OPTION_PRESETS = ("SPY", "QQQ", "IWM", "DIA", "TLT", "GLD", "AAPL", "MSFT", "NVDA", "TSLA", "AMZN", "SPX")
@@ -370,7 +371,7 @@ class DataApi:
             return None
         try:
             frame = pd.read_csv(self.store.path(kind, name)).rename(columns=columns)
-            frame["date"] = pd.to_datetime(frame["date"])
+            frame["date"] = as_datetime(frame["date"])
             return frame.set_index("date").sort_index()
         except (OSError, ValueError, KeyError):
             return None
@@ -521,7 +522,7 @@ class DataApi:
         if str(body.get("chain_source") or "") != "massive_past":
             return None
         try:
-            day = pd.Timestamp(str(body.get("chain_date") or ""))
+            day = as_timestamp(str(body.get("chain_date") or ""))
         except (ValueError, TypeError):
             raise ApiError("chain_date must be a date (YYYY-MM-DD) for a chain rebuilt from a past day") from None
         if pd.isna(day) or day >= pd.Timestamp.now().normalize():

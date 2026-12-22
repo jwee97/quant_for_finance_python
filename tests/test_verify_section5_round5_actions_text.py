@@ -65,8 +65,6 @@ def test_adjust_prices_dividend_total_return_identity_is_exact():
     assert out["total_return"].iloc[2] == pytest.approx((9.5 + 0.5) / 10.0 - 1.0)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): a DIVIDEND value is bounded only below: adjust_prices accepts 1e6+1 and 1e300 per share (the split ratio is capped at 1e6 in every entry point); a dividend orders of magnitude above the price "
-                   "gives factor ~1e-300 and zeroes the history. src/research/datalayer.py:_actions (kind == 'dividend' checks only v < 0)")
 def test_adjust_prices_bounds_a_dividend_against_the_price():
     assert _raises(lambda: dl.adjust_prices(CLOSE, pd.DataFrame({"ex_date": [IDX[5]], "kind": ["dividend"], "value": [1e300]})))
 
@@ -93,8 +91,6 @@ def test_ledger_split_two_for_one_is_exact_and_value_neutral():
     assert led.positions["STK"].quantity == 200.0 and led.positions["STK"].avg_price == 25.0 and led.equity() == pytest.approx(eq0)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low; the execsim route caps the ratio to 1.5..10 so no HTTP path reaches it): Ledger.split(ts, id, '2') raises a raw TypeError ('<=' between str and int) after float('2') passed the finite check, "
-                   "split(..., True) is accepted as a 1:1 split, split(..., b'2') raises TypeError. Same inputs are clean ValueErrors in adjust_prices / health / integrity. src/ledger/ledger.py:285-294")
 @pytest.mark.parametrize("v", ["2", True, np.bool_(True), b"2"], ids=repr)
 def test_ledger_split_refuses_a_string_or_a_flag_with_a_value_error(v):
     led, t0 = _ledger_with_position()
@@ -102,7 +98,6 @@ def test_ledger_split_refuses_a_string_or_a_flag_with_a_value_error(v):
         led.split(t0, "STK", v)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, inconsistency): Ledger.split has no upper bound (1e300 gives quantity 1e302, avg price 5e-299); every other entry point caps a split ratio at 1e6. src/ledger/ledger.py:292-294")
 def test_ledger_split_has_the_same_upper_bound_as_the_other_entry_points():
     led, t0 = _ledger_with_position()
     with pytest.raises(ValueError):
@@ -138,12 +133,12 @@ def test_route_adjust_answers_200_for_the_valid_boundary_values(v):
     assert _adjust("split", v) == (400 if v == 0 else 200)
 
 
-def test_round4_api_fuzz_still_exempts_the_adjust_action_value_although_it_is_now_refused():
-    """Recorded (a stale exemption, not a defect): tests/test_verify_section5_round4_api.py KNOWN_ACCEPTED hides ('actions', 0, 'value') of dl/adjust from the garbage fuzz; the route refuses every garbage value now (matrix above), so the exemption can go."""
+def test_round4_api_fuzz_has_no_stale_exemption_for_the_adjust_action_value():
+    """The round-4 fuzz exempted ('actions', 0, 'value') of dl/adjust because the route accepted garbage there; the route refuses every garbage value now (matrix above), so the exemption was removed (a stale exemption would hide a regression)."""
     import re
     from pathlib import Path
     text = Path(__file__).with_name("test_verify_section5_round4_api.py").read_text(encoding="utf-8")
-    assert re.search(r'KNOWN_ACCEPTED = \{\("dl", "adjust", "a"\): \{\("actions", 0, "value"\)\}\}', text)
+    assert re.search(r"KNOWN_ACCEPTED: dict = \{\}", text) and '("actions", 0, "value")' not in text.split("KNOWN_ACCEPTED", 1)[1].split("\n", 1)[0]
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ assumption texts vs the engine
@@ -182,9 +177,6 @@ def test_student_t_copula_dependence_is_a_gaussian_copula_with_the_sample_correl
     assert np.corrcoef(S, rowvar=False)[0, 1] == pytest.approx(np.corrcoef(R.to_numpy(), rowvar=False)[0, 1], abs=0.03)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, statistical; the assumption text 'degrees of freedom fitted by maximum likelihood on the standardised values' is literally true but undisclosed as inconsistent): "
-                   "student_t_copula_scenarios standardises by the sample sd (unit VARIANCE) and then calls fit_t_scale, a maximum likelihood fit of a UNIT-SCALE t; the t scale is then re-derived as s*sqrt((nu-2)/nu). "
-                   "On exact t(3) data the engine reports nu = 8.6 (true 3; full location-scale ML 2.99), t(5) -> ~12, t(8) -> ~19 (full ML 4.9 and 7.7 on this seed): tails thinner than the data (1% quantile -0.0420 vs data -0.0457). src/portfolio/engine/distributional.py:181-187; src/distributional/predictive.py:354")
 @pytest.mark.parametrize("nu", [3, 5, 8])
 def test_student_t_copula_degrees_of_freedom_are_near_the_full_maximum_likelihood_estimate(nu):
     from scipy import stats
@@ -195,7 +187,6 @@ def test_student_t_copula_degrees_of_freedom_are_near_the_full_maximum_likelihoo
     assert abs(info["a"]["nu"] / full - 1.0) < 0.25
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): student_t_copula_scenarios with ONE asset raises 'the correlation matrix must be a finite symmetric square matrix' (np.corrcoef of one column is a scalar); the engine UI allows one-asset books. src/portfolio/engine/distributional.py:189")
 def test_student_t_copula_works_for_one_asset():
     from src.portfolio.engine import distributional as D
     D.student_t_copula_scenarios(_returns(300, 1), 1, 400, 0)
@@ -211,8 +202,6 @@ def test_assumption_texts_name_what_the_engine_does():
     assert "degrees of freedom fitted by maximum likelihood on the standardised values (per asset)" in src
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, truthfulness by omission): the student_t_copula text says the dependence is 'a Gaussian copula with the sample correlation' but scenarios_from_forecasts passes it through nearest_correlation() (a repair) "
-                   "and clips u to [1e-6, 1-1e-6]; nu is bounded to [2.1, 200] (nu = max(nu, 2.1)). None is disclosed in the assumptions. src/distributional/portfolio.py:57-62; src/portfolio/engine/distributional.py:185")
 def test_the_student_t_assumption_discloses_the_correlation_repair_and_the_degrees_of_freedom_bounds():
     from pathlib import Path
     src = (Path(__file__).parent.parent / "src" / "webapp" / "portfolio_engine_integration.py").read_text(encoding="utf-8")
@@ -246,8 +235,6 @@ def test_a_numeric_or_boolean_index_is_refused_not_read_as_1970():
             tp.time_index(idx)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): a string / object date column with ONE missing entry (None or NaN) is refused with the wrong reason ('index holds numbers: a number is not a timestamp (pandas would read it as nanoseconds ...)') "
-                   "because a float NaN counts as a number; the same column typed datetime64 with NaT passes, and pandas read the missing string entry as NaT before round 4. A previously valid input is refused AND mislabelled. src/utils/timeparse.py:time_index")
 @pytest.mark.parametrize("col", [["2030-01-01", None], ["2030-01-01", float("nan")], pd.Series(["2030-01-01", None])], ids=lambda c: type(c).__name__ + repr(list(c))[:30])
 def test_time_index_treats_a_missing_entry_in_a_text_column_as_missing_not_as_a_number(col):
     out = tp.time_index(col)
@@ -259,7 +246,8 @@ def test_time_index_keeps_missing_entries_of_a_datetime_typed_column():
     assert len(out) == 2 and pd.isna(out[1])
 
 
-def test_time_index_leaves_a_timezone_aware_index_aware_unlike_parse_time():
-    """Recorded inconsistency (observation): parse_time converts to naive UTC, time_index returns a tz-aware DatetimeIndex unchanged, so a frame index and a scalar from the same module can still fail to compare (TypeError naive vs aware)."""
-    idx = tp.time_index(pd.date_range("2030-01-01", periods=2, tz="UTC"))
-    assert idx.tz is not None and tp.parse_time("2030-01-01").tzinfo is None
+def test_time_index_converts_a_timezone_aware_index_to_naive_utc_like_parse_time():
+    """Round-5 observation FIXED (the pin recorded time_index leaving a tz-aware index aware while parse_time converts to naive UTC, so a frame index and a scalar from the same module could not be compared): both now answer naive UTC."""
+    idx = tp.time_index(pd.date_range("2030-01-01 23:00", periods=2, tz="UTC"))
+    assert idx.tz is None and tp.parse_time("2030-01-01").tzinfo is None and idx[0] == tp.parse_time("2030-01-01 23:00") and bool((idx >= tp.parse_time("2030-01-01")).all())
+    assert tp.time_index(["2030-01-01T23:00:00-05:00"])[0] == tp.parse_time("2030-01-01T23:00:00-05:00") == pd.Timestamp("2030-01-02 04:00")

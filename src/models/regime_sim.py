@@ -16,6 +16,7 @@ import pandas as pd
 
 from . import regime_bayes as rb
 from . import regime_hmm as rh
+from src.utils.timeparse import as_timestamp
 
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw"
 
@@ -226,9 +227,9 @@ def historical_illustration(ticker: str = "SPY", start: str | None = "2006-01-01
     for comparison only."""
     r = load_daily_returns(ticker)
     if start:
-        r = r[r.index >= pd.Timestamp(start)]
+        r = r[r.index >= as_timestamp(start)]
     if end:
-        r = r[r.index <= pd.Timestamp(end)]
+        r = r[r.index <= as_timestamp(end)]
     if len(r) < burn_in + 400:
         raise ValueError("not enough history in the requested window")
     x = r.to_numpy() * 100.0

@@ -26,6 +26,7 @@ import pandas as pd
 from scipy import stats
 
 from .book import StatementBook, ts
+from src.utils.timeparse import as_timestamp
 
 BENEISH = {"intercept": -4.84, "DSRI": 0.920, "GMI": 0.528, "AQI": 0.404, "SGI": 0.892, "DEPI": 0.115, "SGAI": -0.172, "TATA": 4.679, "LVGI": -0.327}
 BENEISH_CUTOFF = -1.78
@@ -141,7 +142,7 @@ def ratio_anomalies(book: StatementBook, day, tickers=None, threshold: float = 3
                 continue
             z = 0.6745 * (x - med) / mad
             for i, zi in z.items():
-                rows.append({"ticker": p.at[i, "ticker"], "period_end": str(pd.Timestamp(pe).date()), "ratio": name, "change": float(x[i]), "z": float(zi), "p_value": float(2 * stats.norm.sf(abs(zi))),
+                rows.append({"ticker": p.at[i, "ticker"], "period_end": str(as_timestamp(pe).date()), "ratio": name, "change": float(x[i]), "z": float(zi), "p_value": float(2 * stats.norm.sf(abs(zi))),
                              "available_at": str(p.at[i, "available_at"].date())})
     if not rows:
         return {"n_tests": 0, "flagged": [], "note": "no cross-section had enough peers", "min_peers": min_peers}

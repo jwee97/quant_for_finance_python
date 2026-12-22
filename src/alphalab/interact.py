@@ -20,6 +20,7 @@ from scipy import stats
 
 from ..validation.forecast_tests import clark_west, oos_r2
 from .signal_eval import hac_mean
+from src.utils.timeparse import as_datetime_index
 
 
 def _rank_z(frame: pd.DataFrame) -> pd.DataFrame:
@@ -65,7 +66,7 @@ def interaction_study(a: pd.DataFrame, b: pd.DataFrame, forward: pd.DataFrame, n
     if np.isfinite(spreads_hi).sum() < 30 or np.isfinite(spreads_lo).sum() < 30:
         raise ValueError(f"the cross-section is too thin for a dependent double sort in {n_bins} bins: the extreme bin of b needs at least {2 * n_bins} assets, so about {2 * n_bins * n_bins} assets per date; use fewer bins or a larger universe")
     C = np.array(coefs)
-    idx = pd.DatetimeIndex(dates)
+    idx = as_datetime_index(dates)
     contrast = pd.Series(np.array(spreads_hi) - np.array(spreads_lo), index=idx)
     fm = {name: hac_mean(C[:, i], lags) for i, name in enumerate(["intercept", "a", "b", "a_x_b"])}
     return {"fama_macbeth": fm, "double_sort": {"spread_a_when_b_high": hac_mean(np.array(spreads_hi), lags), "spread_a_when_b_low": hac_mean(np.array(spreads_lo), lags), "contrast": hac_mean(contrast.to_numpy(), lags),

@@ -30,6 +30,7 @@ from . import comparison as cmp_
 from . import diagnostics as dx
 from . import model_selection as ms
 from . import retrain as rt
+from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp
 
 VERSION = "adaptive-retrain-v1"
 EVIDENCE_KIND = "retrain_evidence"
@@ -140,22 +141,22 @@ def schedule_due(dates, last_fit, as_of, schedule: RetrainSchedule | None = None
     """Is a scheduled retraining due at ``as_of``, given the date the current model was fitted? A calendar schedule is due when ``as_of`` falls in a later week, month or quarter than the last fit; a
     session schedule when that many sessions have passed. ``next_due`` is the first session of the next period (or the date of the next session count)."""
     schedule = schedule or RetrainSchedule()
-    d = pd.DatetimeIndex(dates).sort_values().unique()
-    last, now = pd.Timestamp(last_fit), pd.Timestamp(as_of)
+    d = as_datetime_index(dates).sort_values().unique()
+    last, now = as_timestamp(last_fit), as_timestamp(as_of)
     base = {"frequency": schedule.frequency, "last_fit": str(last.date()), "as_of": str(now.date())}
     if schedule.frequency == "sessions":
         after = d[d > last]
         since = int((after <= now).sum())
         due = since >= schedule.every_sessions
         nxt = after[schedule.every_sessions - 1] if len(after) >= schedule.every_sessions else None
-        return {**base, "due": bool(due), "sessions_since_last_fit": since, "every_sessions": int(schedule.every_sessions), "next_due": None if nxt is None else str(pd.Timestamp(nxt).date()),
+        return {**base, "due": bool(due), "sessions_since_last_fit": since, "every_sessions": int(schedule.every_sessions), "next_due": None if nxt is None else str(as_timestamp(nxt).date()),
                 "rule": f"due once {schedule.every_sessions} sessions have passed since the last fit"}
     code = {"weekly": "W", "monthly": "M", "quarterly": "Q"}[schedule.frequency]
     p_last, p_now = pd.Period(last, code), pd.Period(now, code)
     elapsed = int((p_now - p_last).n)
     start = (p_last + 1).start_time
     later = d[d >= start]
-    return {**base, "due": bool(elapsed >= 1), "periods_elapsed": elapsed, "next_due": str((pd.Timestamp(later[0]) if len(later) else start).date()),
+    return {**base, "due": bool(elapsed >= 1), "periods_elapsed": elapsed, "next_due": str((as_timestamp(later[0]) if len(later) else start).date()),
             "rule": f"due when a new {PERIOD_NAME[schedule.frequency]} has begun since the last fit (the calendar {PERIOD_NAME[schedule.frequency]} of the last fit's cutoff is over)"}
 
 
@@ -208,7 +209,7 @@ def run_context(registry, exp_id: str) -> dict:
     folds = [f for f in train.folds if not f.get("skipped") and f.get("fit_cutoff")]
     if not folds:
         raise AdaptiveError("the experiment records no fold with a fit cutoff, so the data since its last fit cannot be counted")
-    cutoff = pd.Timestamp(folds[-1]["fit_cutoff"])
+    cutoff = as_timestamp(folds[-1]["fit_cutoff"])
     return {"dates": ds.dates, "last_fit": cutoff, "rows_since_fit": int((ds.dates > cutoff).sum()), "train_days": int((ds.dates <= cutoff).sum()), "data_end": ds.dates[-1]}
 
 
@@ -223,7 +224,7 @@ def evaluate_triggers(registry, exp_id: str, policy: AdaptivePolicy | None = Non
 
     policy = policy or AdaptivePolicy()
     ctx = run_context(registry, exp_id)
-    when = pd.Timestamp(as_of) if as_of is not None else ctx["data_end"]
+    when = as_timestamp(as_of) if as_of is not None else ctx["data_end"]
     refreshed = {}
     if refresh:
         if any(k in policy.triggers for k in ("drift_alert", "performance_alert")):
@@ -261,7 +262,7 @@ def propose(registry, exp_id: str, *, kind: str, policy: AdaptivePolicy | None =
     ctx = run_context(registry, exp_id)
     detail: dict = {}
     if kind == "schedule":
-        due = schedule_due(ctx["dates"], ctx["last_fit"], pd.Timestamp(as_of) if as_of is not None else ctx["data_end"], policy.schedule)
+        due = schedule_due(ctx["dates"], ctx["last_fit"], as_timestamp(as_of) if as_of is not None else ctx["data_end"], policy.schedule)
         if not due["due"]:
             raise rt.RetrainError(f"the {policy.schedule.frequency} schedule is not due: the last fit was {due['last_fit']}, the data run to {due['as_of']} and the next retraining is due {due.get('next_due') or 'later'}")
         detail = {"schedule": due}
@@ -309,7 +310,7 @@ def challenger_changes(cfg: dict, policy: AdaptivePolicy) -> tuple[list[dict], d
 
 
 def _digest(index) -> str:
-    return hashlib.sha256(np.ascontiguousarray(pd.DatetimeIndex(index).values.astype("datetime64[ns]").astype("int64")).tobytes()).hexdigest()[:16]
+    return hashlib.sha256(np.ascontiguousarray(as_datetime64(index).astype("int64")).tobytes()).hexdigest()[:16]
 
 
 def _register(registry, exp_id: str, actor: str) -> dict | None:

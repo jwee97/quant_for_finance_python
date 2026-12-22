@@ -34,6 +34,7 @@ from .pit import PeriodTables, PitSettings
 from .providers import PROVIDER_NAMES
 from .research import FREQ_DAYS, GROUPS, HORIZONS, ResearchContext, UniverseSpec, horizon_days
 from .service import FundamentalsService
+from src.utils.timeparse import as_timestamp
 
 KEEP_CONTEXTS = 2
 MAX_SYMBOLS = 200
@@ -72,7 +73,7 @@ def _date(raw, label: str) -> str | None:
     if raw in (None, ""):
         return None
     try:
-        return str(pd.Timestamp(str(raw)).date())
+        return str(as_timestamp(str(raw)).date())
     except (ValueError, TypeError):
         raise FundamentalsError(f"{label} must be a date such as 2015-01-31") from None
 
@@ -355,7 +356,7 @@ class Workbench:
         if not close.empty and len(fy):                                                          # splits since the last filing became public
             from . import corporate_actions
             splits, _ = corporate_actions.detect(close, self.store.prices([sid]).reindex(close.index))
-            since = pd.Timestamp(fy["available_date"].iloc[-1]) if "available_date" in fy.columns and pd.notna(fy["available_date"].iloc[-1]) else None
+            since = as_timestamp(fy["available_date"].iloc[-1]) if "available_date" in fy.columns and pd.notna(fy["available_date"].iloc[-1]) else None
             for sp in splits:
                 if since is None or sp["date"] > since:
                     factor *= sp["ratio"]
@@ -683,9 +684,9 @@ class Workbench:
         base = {"companies_with_both": len(both), "min_assets": min_assets}
         if len(both) < min_assets:
             return {**base, "available": False, "reading": f"A factor study needs at least {min_assets} companies that have statements and prices at the same time; the database has {len(both)}."}
-        start = np.array([max(pd.Timestamp(span[s][0]), pd.Timestamp(filed[s]) + pd.Timedelta(days=45)).value for s in both])
-        end = np.array([(pd.Timestamp(span[s][1]) - pd.Timedelta(days=h * 7 // 5)).value for s in both])
-        months = pd.period_range(pd.Timestamp(int(start.min())), pd.Timestamp(int(end.max())), freq="M").to_timestamp(how="end")
+        start = np.array([max(as_timestamp(span[s][0]), as_timestamp(filed[s]) + pd.Timedelta(days=45)).value for s in both])
+        end = np.array([(as_timestamp(span[s][1]) - pd.Timedelta(days=h * 7 // 5)).value for s in both])
+        months = pd.period_range(as_timestamp(int(start.min()), unit="ns"), as_timestamp(int(end.max()), unit="ns"), freq="M").to_timestamp(how="end")
         counts = np.array([int(((start <= m.value) & (m.value <= end)).sum()) for m in months])
         usable = counts >= min_assets
         if usable.sum() < 12:

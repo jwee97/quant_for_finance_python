@@ -30,6 +30,8 @@ from ..instruments.base import Instrument
 from .currency import CurrencyConverter
 from .journal import CATEGORIES, JournalEntry, to_frame
 from .position import Fill, Position
+from src.utils.numeric import MAX_CASH_AMOUNT, MAX_SPLIT_RATIO, finite_number
+from src.utils.timeparse import as_timestamp
 
 
 class LedgerError(Exception):
@@ -52,7 +54,7 @@ class Ledger:
         self.starting_cash: dict[str, float] = {}
         self.transfers = 0.0
         self._seq = 0
-        self.ts = pd.Timestamp(start) if start is not None else None
+        self.ts = as_timestamp(start) if start is not None else None
         for ccy, amount in (initial_cash or {}).items():
             self.deposit(self.ts or pd.Timestamp("1970-01-01"), ccy, amount)
 
@@ -80,9 +82,9 @@ class Ledger:
             raise LedgerError(f"entry '{category}' for {instrument.instrument_id if instrument else ''} breaks the accounting identity: movements {lhs:.8g} != pnl + transfer {pnl + transfer:.8g}")
         for c, a in cash.items():
             self.cash[c] = self.cash.get(c, 0.0) + a
-        self.ts = pd.Timestamp(ts)
+        self.ts = as_timestamp(ts)
         self._seq += 1
-        entry = JournalEntry(self._seq, pd.Timestamp(ts), category, instrument.instrument_id if instrument else "", instrument.asset_class if instrument else "cash",
+        entry = JournalEntry(self._seq, as_timestamp(ts), category, instrument.instrument_id if instrument else "", instrument.asset_class if instrument else "cash",
                              currency or (instrument.currency if instrument else self.base), cash, float(cash_base), float(value), float(translation), float(pnl), float(transfer), tuple(tags), strategy, note)
         self.journal.append(entry)
         return entry
@@ -96,6 +98,8 @@ class Ledger:
     # --------------------------------------------------------------------------------------------------------------------------- operations
     def deposit(self, ts, ccy: str, amount: float, note: str = "deposit") -> None:
         """An external transfer of cash in (positive) or out (negative): changes equity but is not profit."""
+        ts = as_timestamp(ts, name="deposit date")
+        amount = finite_number(amount, "a deposit amount", low=-MAX_CASH_AMOUNT, high=MAX_CASH_AMOUNT)
         base_amount = amount * self.rate(ccy) if ccy in self.rates or self.converter.has_rate(ccy) else None
         if base_amount is None:
             raise LedgerError(f"no rate for {ccy}: observe a pair linking it to {self.base} (or add a peg) before depositing it")
@@ -116,7 +120,7 @@ class Ledger:
         """Mark positions to ``marks`` (instrument id -> mark in price terms): updates exchange rates from currency-pair marks, translates foreign balances, settles variation margin in
         cash and carries other positions at their new value. Positions with no mark keep their last one. ``category`` relabels the profit entries (the engine uses
         ``lifecycle_settlement`` for the first mark of a position delivered by exercise, so that the gain of exercising stays in one category)."""
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         for iid, m in marks.items():
             if iid not in self.registry:
                 continue
@@ -167,7 +171,7 @@ class Ledger:
     def apply_fill(self, ts, fill: Fill, mid: float, strategy: str | None = None) -> None:
         """Book a trade. ``mid`` is the mid price when the fill happened: principal is booked at the mid and the distance to the fill price is booked as spread, impact and residual
         slippage costs (so the journal shows what crossing the market cost), then the fee."""
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         inst = self._inst(fill.instrument_id)
         strategy = fill.strategy if strategy is None else strategy
         q = fill.quantity
@@ -227,7 +231,7 @@ class Ledger:
         pos = self.positions.get(instrument_id)
         if pos is None or pos.is_flat:
             return
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         inst = self._inst(instrument_id)
         self.revalue(ts, {instrument_id: price}, strategy)
         style, ccy = inst.cash_style, inst.currency
@@ -249,7 +253,7 @@ class Ledger:
         pos = self.positions.get(instrument_id)
         if pos is None or pos.is_flat:
             return 0.0
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         inst = self._inst(instrument_id)
         self.revalue(ts, {instrument_id: mark}, strategy)
         removed = pos.quantity
@@ -268,7 +272,7 @@ class Ledger:
         pos = self.positions.get(instrument_id)
         if pos is None or pos.is_flat:
             return 0.0
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         inst = self._inst(instrument_id)
         self.revalue(ts, {instrument_id: mark}, strategy)
         removed = pos.quantity
@@ -282,12 +286,8 @@ class Ledger:
 
     def split(self, ts, instrument_id: str, ratio: float, note: str = "") -> None:
         """A stock split of ``ratio`` new shares per old one: quantity scales up, prices scale down, value is unchanged."""
-        try:
-            finite = bool(np.isfinite(float(ratio)))
-        except (TypeError, ValueError, OverflowError):
-            finite = False
-        if not finite:                                                   # NaN / inf would turn the quantity (and every later equity) into NaN / inf; ratio <= 0 is ignored by design
-            raise ValueError(f"a split ratio must be a finite number, got {ratio!r}")
+        ts = as_timestamp(ts, name="split date")                         # parsed before anything changes: a number or 'now' leaves the position untouched
+        ratio = finite_number(ratio, "a split ratio", high=MAX_SPLIT_RATIO)   # NaN / inf would turn the quantity (and every later equity) into NaN / inf, '2' / True are not numbers, 1e300 zeroes the average price; ratio <= 0 is ignored by design
         pos = self.positions.get(instrument_id)
         if pos is None or ratio <= 0:
             return
@@ -370,7 +370,7 @@ class Ledger:
         return float(e["signed_notional_base"].sum()) if len(e) else 0.0
 
     def snapshot(self, ts, marks: Mapping[str, float] | None = None) -> dict:
-        d = {"ts": pd.Timestamp(ts), "equity": self.equity(), "cash_base": self.cash_base(), "n_positions": len(self.positions), "journal_entries": len(self.journal)}
+        d = {"ts": as_timestamp(ts), "equity": self.equity(), "cash_base": self.cash_base(), "n_positions": len(self.positions), "journal_entries": len(self.journal)}
         if marks is not None:
             e = self.exposures(marks)
             d["gross_exposure"] = float(e["notional_base"].sum()) if len(e) else 0.0

@@ -23,6 +23,7 @@ from .deep.data import FeatureScaler, SeqAccessor
 from .deep.trainer import TrainConfig, fit_network, resolve_device
 from .causal import CausalView
 from .models import Model
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 MIN_DATES = 120
 MIN_NODES = 3
@@ -127,7 +128,7 @@ class GraphModel(Model):
     # ------------------------------------------------------------------------------------------------------------ the panel as graphs
     def _axis(self, X: pd.DataFrame) -> tuple[pd.DatetimeIndex, list]:
         assets = list(getattr(self, "assets_", None) or (self._ds.assets if self._ds is not None else sorted(X.index.get_level_values(1).unique())))
-        dates = self._ds.dates if self._ds is not None else pd.DatetimeIndex(sorted(X.index.get_level_values(0).unique()))
+        dates = self._ds.dates if self._ds is not None else as_datetime_index(sorted(X.index.get_level_values(0).unique()))
         return dates, assets
 
     def _graphs(self, X: pd.DataFrame, rows_only: bool):
@@ -167,7 +168,7 @@ class GraphModel(Model):
         returns = self._ds.returns[self.assets_].loc[:end].tail(504)
         groups = {a: (self._ds.group.get(a) or self._ds.asset_class.get(a)) for a in self.assets_}
         self.adjacency_ = build_adjacency(returns, groups, str(p["graph"]), int(p["neighbors"]), float(p["corr_weight"]), float(p["sector_weight"]))
-        self.graph_info_ = {"cutoff": str(pd.Timestamp(end).date()), "fit_window": [str(returns.index[0].date()), str(returns.index[-1].date())], "asset_order": list(self.assets_),
+        self.graph_info_ = {"cutoff": str(as_timestamp(end).date()), "fit_window": [str(returns.index[0].date()), str(returns.index[-1].date())], "asset_order": list(self.assets_),
                             "relationship_version": "static_group_map:" + hashlib.sha256(json.dumps(sorted((a, str(g)) for a, g in groups.items())).encode()).hexdigest()[:12],
                             "relationship_quality": "current classification, not point in time"}
         target = self._prepare_y(y).astype(np.float32)
@@ -261,7 +262,7 @@ class GraphModel(Model):
 
     def predict_extras(self, X: pd.DataFrame) -> dict:
         _, port, _ = self._forward(X)
-        dates = pd.DatetimeIndex(sorted(set(X.index.get_level_values(0))))
+        dates = as_datetime_index(sorted(set(X.index.get_level_values(0))))
         return {"portfolio": pd.DataFrame({"predicted": port * self.y_std_ + self.y_mean_}, index=dates)}
 
     def importance(self) -> pd.Series:

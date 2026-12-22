@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime, as_timestamp
 
 VERSION = "trade-log-v1"
 
@@ -83,7 +84,7 @@ def unexecuted(decisions: pd.DataFrame, fills: pd.DataFrame) -> pd.DataFrame:
     acts = decisions[decisions["kind"].isin(["open", "close", "resize"])]
     if not len(fills):
         return acts.copy()
-    done = set(zip(pd.to_datetime(fills["decision_date"]), fills["asset"]))
+    done = set(zip(as_datetime(fills["decision_date"]), fills["asset"]))
     mask = [(d, a) not in done for d, a in zip(acts["date"], acts["asset"])]
     return acts[mask].copy()
 
@@ -177,7 +178,7 @@ def _hist(days: pd.Series, edges=(1, 2, 5, 10, 20, 40, 80, 160)) -> list[dict]:
 
 
 def _trip(row) -> dict:
-    return {"asset": row["asset"], "side": row["side"], "open_date": str(pd.Timestamp(row["open_date"]).date()), "position_return": float(row["position_return"]), "holding_days": int(row["holding_days"])}
+    return {"asset": row["asset"], "side": row["side"], "open_date": str(as_timestamp(row["open_date"]).date()), "position_return": float(row["position_return"]), "holding_days": int(row["holding_days"])}
 
 
 def _label_rule_trades(fills: pd.DataFrame, scores: pd.DataFrame | None, method: str) -> pd.DataFrame:
@@ -191,7 +192,7 @@ def _label_rule_trades(fills: pd.DataFrame, scores: pd.DataFrame | None, method:
         rank = scores.rank(axis=1, method="average", pct=True)                                 # 1 = the best score of the day
         n_valid = scores.notna().sum(axis=1)
         sc, rk, nv = [], [], []
-        for d, a in zip(pd.to_datetime(out["decision_date"]), out["asset"]):
+        for d, a in zip(as_datetime(out["decision_date"]), out["asset"]):
             ok = d in scores.index and a in scores.columns
             sc.append(float(scores.at[d, a]) if ok else np.nan)
             rk.append(float(rank.at[d, a]) if ok else np.nan)

@@ -28,6 +28,7 @@ from ..derivatives.surface import fit_svi_slice, risk_neutral_density, ssvi_tota
 from .api import ApiError
 from .payload import clean
 from .systemic_api import _bool, _choice, _num, _only, _vec
+from src.utils.timeparse import as_timestamp
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 300.0
 CAPS = {"points": 400, "expiries": 8, "legs": 20, "paths_rb": 200_000, "steps_rb": 200, "steps_rh": 600, "u_nodes": 400, "n_days": 3000, "market_days": 400, "boot": 40, "starts": 10, "worlds": 30,
@@ -587,7 +588,7 @@ class OptionsLabApi:
         mt = min(250, n_days // 3)
         est = volstrat.vrp_estimates(implied, und["spot"], h, n_boot=_num(body, "n_boot", 100, 0, 300, integer=True), block=h, seed=seed, min_train=mt)
         data = {"view": "vrp", "description": f"SIMULATED: spot and variance from the synthetic market model; the implied variance is the exact conditional expectation of the next {h} days' variance plus a premium of {pi} (variance units) put in by construction",
-                "true_premium": pi, "estimates": est, "series": {"t": [str(pd.Timestamp(d).date()) for d in _thin(und.index.to_numpy())], "implied": _thin(implied.to_numpy()), "realised_forward": _thin(volstrat.realised_forward(und["spot"], h).to_numpy()),
+                "true_premium": pi, "estimates": est, "series": {"t": [str(as_timestamp(d).date()) for d in _thin(und.index.to_numpy())], "implied": _thin(implied.to_numpy()), "realised_forward": _thin(volstrat.realised_forward(und["spot"], h).to_numpy()),
                                                                  "har": _thin(volstrat.har_forecast(und["spot"], h, min_train=mt).to_numpy())},
                 "reading": "The ex post premium recovers the premium put in; the ex ante premium depends on the forecast model (HAR, refitted on completed windows only). The platform has no implied-variance history of a real market: NOT an estimate of any market's premium."}
         return self._env("optionslab_volstrat", data, "simulated", ["a premium put in by construction is recovered by construction: the check is of the estimators and their standard errors"])
@@ -597,7 +598,7 @@ class OptionsLabApi:
         premium = _num(body, "premium", 0.25, 0.0, 1.0)
         m = sy.generate_market(sy.SyntheticMarketSpec(variance_premium=premium), n_days=days, seed=seed, every=every, warm=100)
         sig = volstrat.signal_series(m)
-        series = {"t": [str(pd.Timestamp(d).date()) for d in _thin(sig.index.to_numpy())]}
+        series = {"t": [str(as_timestamp(d).date()) for d in _thin(sig.index.to_numpy())]}
         for c in ("atm_front", "atm_back", "term_slope", "forward_vol", "rr", "bf"):
             series[c] = _thin(sig[c].to_numpy())
         hor = _num(body, "horizon", 10, 2, 40, integer=True)

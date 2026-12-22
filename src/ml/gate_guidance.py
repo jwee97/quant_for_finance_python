@@ -17,6 +17,7 @@ from __future__ import annotations
 import time
 
 from . import verification
+from src.utils.timeparse import as_timestamp
 
 KINDS = ("missing_evidence", "execution_failure", "validation_failure", "stale_evidence", "policy_restriction", "contaminated_evidence", "insufficient_evidence")
 
@@ -166,7 +167,7 @@ def plan_readiness(registry, experiment_id: str) -> dict:
     for r in rows:
         if r["access_kind"] == "exposure" or (r["access_kind"] in ("evaluate", "evaluate_reuse") and r["status"] == "claimed"):
             consumed.append({"kind": r["access_kind"], "plan_id": r["plan_id"], "start": r["range_start"], "end": r["range_end"], "at": r["at"], "purpose": r["purpose"]})
-    last = max((pd.Timestamp(x["end"]) for x in consumed), default=None)
+    last = max((as_timestamp(x["end"]) for x in consumed), default=None)
     adopted = pol.adopted(registry)
     need = None if adopted is None else {k: adopted[0].content().get("criteria", adopted[0].content()).get(k) for k in ("min_segment_days", "prospective_min_days", "prospective_min_settled")}
     today = pd.Timestamp.today().normalize()

@@ -20,6 +20,7 @@ import pandas as pd
 
 from .contracts import REVISION_POLICIES
 from .events import COLUMNS
+from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp
 
 PRICE_ORDER = ("quote", "trade", "bar", "mark", "settlement")
 
@@ -46,7 +47,7 @@ class Obs:
         return {c: self._store._cols[c][self.row] for c in COLUMNS}
 
     def __repr__(self):
-        return f"Obs({self.instrument_id} {self.event_type} @{pd.Timestamp(self.timestamp)} avail {pd.Timestamp(self.available_at)})"
+        return f"Obs({self.instrument_id} {self.event_type} @{as_timestamp(self.timestamp)} avail {as_timestamp(self.available_at)})"
 
 
 @dataclass(frozen=True)
@@ -102,8 +103,8 @@ class PointInTimeStore:
         df = df.sort_values(["available_at", "timestamp", "instrument_id", "event_type", "revision"], kind="stable").reset_index(drop=True)
         self.events = df
         self._cols = {c: df[c].to_numpy() for c in COLUMNS}
-        avail = df["available_at"].to_numpy().astype("datetime64[ns]").astype(np.int64)
-        obs = df["timestamp"].to_numpy().astype("datetime64[ns]").astype(np.int64)
+        avail = as_datetime64(df["available_at"]).astype(np.int64)
+        obs = as_datetime64(df["timestamp"]).astype(np.int64)
         self._avail_all = avail
         self._groups: dict[tuple, _Group] = {}
         keys = list(zip(df["instrument_id"].to_numpy(), df["event_type"].to_numpy()))
@@ -120,9 +121,9 @@ class PointInTimeStore:
         if events is None or not len(events):
             return 0
         last = int(self._avail_all[-1]) if len(self._avail_all) else None
-        first_new = int(events["available_at"].to_numpy().astype("datetime64[ns]").astype(np.int64).min())
+        first_new = int(as_datetime64(events["available_at"]).astype(np.int64).min())
         if last is not None and first_new <= last:
-            raise ValueError(f"extend: new events must be available after {pd.Timestamp(last)} (got {pd.Timestamp(first_new)}); late data cannot be inserted behind the clock")
+            raise ValueError(f"extend: new events must be available after {as_timestamp(last, unit="ns")} (got {as_timestamp(first_new, unit="ns")}); late data cannot be inserted behind the clock")
         self._build(pd.concat([self.events, events], ignore_index=True) if len(self.events) else events)
         return len(events)
 
@@ -138,11 +139,11 @@ class PointInTimeStore:
 
     @property
     def span(self) -> tuple[pd.Timestamp, pd.Timestamp]:
-        return pd.Timestamp(self.events["available_at"].iloc[0]), pd.Timestamp(self.events["available_at"].iloc[-1])
+        return as_timestamp(self.events["available_at"].iloc[0]), as_timestamp(self.events["available_at"].iloc[-1])
 
     def _note(self, ts: pd.Timestamp, avail_ns: int):
         self.queries += 1
-        a = pd.Timestamp(avail_ns)
+        a = as_timestamp(avail_ns, unit="ns")
         if a > self.max_available_returned:
             self.max_available_returned = a
         if a > ts:
@@ -158,7 +159,7 @@ class PointInTimeStore:
         g = self._groups.get((instrument_id, event_type))
         if g is None:
             return None
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         k = int(np.searchsorted(g.avail, ts.value, side="right"))
         if k == 0:
             return None
@@ -175,7 +176,7 @@ class PointInTimeStore:
         empty = pd.Series(dtype="float64", index=pd.DatetimeIndex([], dtype="datetime64[ns]"), name=field)
         if g is None:
             return empty
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         k = int(np.searchsorted(g.avail, ts.value, side="right"))
         if k == 0:
             return empty
@@ -193,14 +194,14 @@ class PointInTimeStore:
                 frame = frame.tail(n)
             obs, rows, av = frame["obs"].to_numpy(), frame["row"].to_numpy(), frame["avail"].to_numpy()
         if since is not None:
-            keep = obs >= pd.Timestamp(since).value
+            keep = obs >= as_timestamp(since).value
             obs, rows, av = obs[keep], rows[keep], av[keep]
         if len(av):
             self._note(ts, int(av.max()))
         values = self._cols[field][rows]
         if values.dtype == object:
-            return pd.Series(values, index=pd.DatetimeIndex(obs.astype("datetime64[ns]")), name=field)
-        return pd.Series(values.astype("float64"), index=pd.DatetimeIndex(obs.astype("datetime64[ns]")), name=field)
+            return pd.Series(values, index=as_datetime_index(obs.astype("datetime64[ns]")), name=field)
+        return pd.Series(values.astype("float64"), index=as_datetime_index(obs.astype("datetime64[ns]")), name=field)
 
     def wide(self, instrument_ids, event_type: str, field: str, ts, n: int | None = None) -> pd.DataFrame:
         """A frame of ``field`` histories, one column per instrument, on the union of observation times (no forward fill: gaps stay visible)."""
@@ -209,13 +210,13 @@ class PointInTimeStore:
 
     def price(self, instrument_id: str, ts, order=PRICE_ORDER, max_age=None) -> PriceSnapshot | None:
         """The most recent price information for an instrument across event types: the observation with the latest timestamp, ties broken by ``order``."""
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         best: tuple | None = None
         for rank, et in enumerate(order):
             o = self.latest(instrument_id, et, ts, max_age)
             if o is None:
                 continue
-            key = (pd.Timestamp(o.timestamp).value, -rank)
+            key = (as_timestamp(o.timestamp).value, -rank)
             if best is None or key > best[0]:
                 best = (key, et, o)
         if best is None:
@@ -235,11 +236,11 @@ class PointInTimeStore:
         else:
             last = mid = float(o.settlement)
         vol = float(o.volume) if o.volume == o.volume else float("nan")
-        return PriceSnapshot(instrument_id, et, pd.Timestamp(o.timestamp), pd.Timestamp(o.available_at), mid, bid, ask, last, vol, ts - pd.Timestamp(o.timestamp))
+        return PriceSnapshot(instrument_id, et, as_timestamp(o.timestamp), as_timestamp(o.available_at), mid, bid, ask, last, vol, ts - as_timestamp(o.timestamp))
 
     def curve(self, curve_id: str, ts, max_age=None) -> tuple[pd.Timestamp, dict] | None:
         o = self.latest(curve_id, "curve", ts, max_age)
-        return None if o is None else (pd.Timestamp(o.timestamp), dict(o.curve_values))
+        return None if o is None else (as_timestamp(o.timestamp), dict(o.curve_values))
 
     def funding(self, instrument_id: str, ts) -> Obs | None:
         return self.latest(instrument_id, "funding", ts)
@@ -249,7 +250,7 @@ class PointInTimeStore:
         h = self.history(index_id, "fixing", "value", ts)
         if h.empty:
             return None
-        d = pd.Timestamp(date).normalize()
+        d = as_timestamp(date).normalize()
         match = h[h.index.normalize() == d]
         return None if match.empty else float(match.iloc[-1])
 
@@ -257,8 +258,8 @@ class PointInTimeStore:
     def slice(self, start=None, end=None, instrument_ids=None, event_types=None) -> pd.DataFrame:
         """Events with ``start < available_at <= end`` in delivery order."""
         a = self._avail_all
-        lo = 0 if start is None else int(np.searchsorted(a, pd.Timestamp(start).value, side="right"))
-        hi = len(a) if end is None else int(np.searchsorted(a, pd.Timestamp(end).value, side="right"))
+        lo = 0 if start is None else int(np.searchsorted(a, as_timestamp(start).value, side="right"))
+        hi = len(a) if end is None else int(np.searchsorted(a, as_timestamp(end).value, side="right"))
         out = self.events.iloc[lo:hi]
         if instrument_ids is not None:
             out = out[out["instrument_id"].isin(list(instrument_ids))]

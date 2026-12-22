@@ -19,6 +19,7 @@ from . import cpcv as cv
 from . import forecast_tests as ft
 from . import multiple_testing as mt
 from . import sequential as sq
+from src.utils.timeparse import as_datetime64, as_timestamp
 
 FIXED_SAMPLE_ASSUMPTIONS: dict[str, dict] = {
     "white_reality_check": {
@@ -212,7 +213,7 @@ def ledger_evidence(registry, strategy_version: str, horizon: int = 1, alpha: fl
     horizon_note = None if not stored or int(horizon) >= max(stored) else f"the horizon passed ({int(horizon)}) is below the horizon(s) stored with the commitments ({stored}): the stored horizon ({max(stored)}) is used for thinning"
     keep, last = [], None                                                         # thin by BUSINESS DAYS between decisions, not by position: gaps in the dates cannot leave overlapping windows
     for i, d in enumerate(dates):
-        day = np.datetime64(pd.Timestamp(d).date())
+        day = as_datetime64(d, "D")
         if last is None or int(np.busday_count(last, day)) >= step:
             keep.append(i)
             last = day

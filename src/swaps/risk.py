@@ -23,6 +23,7 @@ import pandas as pd
 from .curves import CurveSet
 from .cashflows import projected_fixings
 from .pricing import price
+from src.utils.timeparse import as_timestamp
 
 
 def pv01(spec, curves: CurveSet, valuation, fixing_fn: Callable | None = None, spot: float | None = None, discount: bool = True, projection: bool = True, bp: float = 1.0) -> float:
@@ -61,7 +62,7 @@ def carry_rolldown(spec, curves: CurveSet, valuation, horizon_days: int = 30, fi
     * ``total``: ``PV(end, curve shape unchanged) + cashflows paid - PV(start)``;
     * ``forward_pnl``: for reference, the change in value if instead the FORWARD rates are realised (about the financing cost of the position's value, zero for a swap at par).
     """
-    val = pd.Timestamp(valuation)
+    val = as_timestamp(valuation)
     end = val + pd.Timedelta(days=horizon_days)
     years = horizon_days / 365.0
     v0 = price(spec, curves, val, fixing_fn, spot)
@@ -72,7 +73,7 @@ def carry_rolldown(spec, curves: CurveSet, valuation, horizon_days: int = 30, fi
     cash = float(sum(r.amount * rate_of[r.currency] for r in table[(table["pay_date"] > val) & (table["pay_date"] <= end)].itertuples(index=False)))
     carry = 0.0
     for r in table[table["leg"] != "exchange"].itertuples(index=False):
-        s, e = pd.Timestamp(r.start), pd.Timestamp(r.end)
+        s, e = as_timestamp(r.start), as_timestamp(r.end)
         if e <= val or s >= end or e <= s:
             continue
         overlap = (min(e, end) - max(s, val)).days

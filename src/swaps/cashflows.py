@@ -23,6 +23,7 @@ import pandas as pd
 from ..instruments.rates import BasisSwap, CrossCurrencyBasisSwap, InterestRateSwap
 from .contracts import leg_tables
 from .curves import CurveSet, DiscountCurve
+from src.utils.timeparse import as_timestamp
 
 COLUMNS = ["leg", "currency", "pay_date", "fixing_date", "start", "end", "notional", "accrual", "rate", "amount", "known", "missing_fixing", "index", "base_rate", "df", "pv"]
 
@@ -36,7 +37,7 @@ def _proj(curves: CurveSet | None, curve_id: str, fallback: str):
 def _float_rows(spec, leg: str, table: pd.DataFrame, index: str, spread: float, sign: float, ccy: str, proj: DiscountCurve | None, disc: DiscountCurve | None, valuation,
                 fixing_fn: Callable | None) -> list[dict]:
     rows = []
-    val = pd.Timestamp(valuation)
+    val = as_timestamp(valuation)
     for r in table.itertuples(index=False):
         fixed_by_now = r.fixing_date <= val
         rate, known, missing = np.nan, False, False
@@ -61,7 +62,7 @@ def _float_rows(spec, leg: str, table: pd.DataFrame, index: str, spread: float, 
 
 
 def cashflow_table(spec, curves: CurveSet | None, valuation, fixing_fn: Callable | None = None, spot: float | None = None) -> pd.DataFrame:
-    val = pd.Timestamp(valuation)
+    val = as_timestamp(valuation)
     legs = leg_tables(spec)
     rows: list[dict] = []
     if isinstance(spec, InterestRateSwap):
@@ -111,7 +112,7 @@ def cashflow_table(spec, curves: CurveSet | None, valuation, fixing_fn: Callable
 
 def payment_amounts(spec, date, fixing_fn: Callable | None, curves: CurveSet | None = None) -> dict[str, float]:
     """The net amount per currency, per unit of position, paid on ``date`` (the coupons of every leg that pays then, netted)."""
-    date = pd.Timestamp(date)
+    date = as_timestamp(date)
     table = cashflow_table(spec, curves, date, fixing_fn)
     due = table[table["pay_date"] == date]
     if due["missing_fixing"].any() and due["amount"].isna().any():
@@ -122,12 +123,12 @@ def payment_amounts(spec, date, fixing_fn: Callable | None, curves: CurveSet | N
 def projected_fixings(table: pd.DataFrame, fixing_fn: Callable | None = None) -> Callable:
     """A fixing function that answers with the RATES PROJECTED in ``table`` (for periods whose fixing date is past in a later valuation but which the original curve forecast), falling back
     to ``fixing_fn``. Used to carry a swap forward in time: a coupon that has already reset keeps the rate the original curve implied for it."""
-    lookup = {(r.index, pd.Timestamp(r.fixing_date)): r.base_rate for r in table.itertuples(index=False) if r.index}
+    lookup = {(r.index, as_timestamp(r.fixing_date)): r.base_rate for r in table.itertuples(index=False) if r.index}
 
     def fn(index, date):
         if fixing_fn is not None:
             f = fixing_fn(index, date)
             if f is not None:
                 return f
-        return lookup.get((index, pd.Timestamp(date)))
+        return lookup.get((index, as_timestamp(date)))
     return fn

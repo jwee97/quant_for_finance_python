@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index
 
 
 class FeatureScaler:
@@ -49,7 +50,7 @@ class SeqAccessor:
     @classmethod
     def from_frame(cls, frame: pd.DataFrame, axis: pd.DatetimeIndex | None = None, assets: list | None = None) -> "SeqAccessor":
         dates, names = frame.index.get_level_values(0), frame.index.get_level_values(1)
-        axis = axis if axis is not None else pd.DatetimeIndex(sorted(dates.unique()))
+        axis = axis if axis is not None else as_datetime_index(sorted(dates.unique()))
         assets = list(assets) if assets is not None else sorted(names.unique())
         t, a = axis.get_indexer(dates), pd.Index(assets).get_indexer(names)
         ok = (t >= 0) & (a >= 0)

@@ -26,6 +26,7 @@ from scipy import stats
 
 from . import inference as inf
 from . import monitoring as mon
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 VERSION = "drift-v1"
 STATES = ("ok", "watch", "alert", "insufficient")
@@ -129,16 +130,16 @@ def adjust(pvalues: list, method: str) -> list:
 
 def reference_dates(dates: pd.DatetimeIndex, fit_cutoff, days: int) -> pd.DatetimeIndex:
     """The ``days`` dates ending at ``fit_cutoff`` (inclusive): the window the model was fitted on, which does not move when new data arrive."""
-    d = pd.DatetimeIndex(dates).sort_values().unique()
-    end = d.searchsorted(pd.Timestamp(fit_cutoff), side="right")
+    d = as_datetime_index(dates).sort_values().unique()
+    end = d.searchsorted(as_timestamp(fit_cutoff), side="right")
     return d[max(0, end - int(days)): end]
 
 
 def feature_drift(X: pd.DataFrame, spec: DriftSpec, *, fit_cutoff, as_of=None) -> dict:
     """Input drift of every column of ``X`` (a date x asset panel stacked as rows with the date first in the index) against the fixed reference window ending at ``fit_cutoff``."""
     dates = X.index.get_level_values(0)
-    uniq = pd.DatetimeIndex(dates.unique()).sort_values()
-    as_of = pd.Timestamp(as_of) if as_of is not None else uniq[-1]
+    uniq = as_datetime_index(dates.unique()).sort_values()
+    as_of = as_timestamp(as_of) if as_of is not None else uniq[-1]
     ref = reference_dates(uniq, fit_cutoff, spec.reference_days)
     upto = uniq[uniq <= as_of]
     rec = upto[max(0, len(upto) - spec.recent_days):]
@@ -176,7 +177,7 @@ def feature_drift(X: pd.DataFrame, spec: DriftSpec, *, fit_cutoff, as_of=None) -
         else:
             r["state"], r["reason"] = "ok", "neither heuristic is crossed"
     counts = {s: sum(1 for r in rows if r["state"] == s) for s in STATES}
-    return {"version": VERSION, "reference": {"first": str(ref[0].date()) if len(ref) else None, "last": str(ref[-1].date()) if len(ref) else None, "dates": int(len(ref)), "fixed_at": str(pd.Timestamp(fit_cutoff).date())},
+    return {"version": VERSION, "reference": {"first": str(ref[0].date()) if len(ref) else None, "last": str(ref[-1].date()) if len(ref) else None, "dates": int(len(ref)), "fixed_at": str(as_timestamp(fit_cutoff).date())},
             "recent": {"first": str(rec[0].date()) if len(rec) else None, "last": str(rec[-1].date()) if len(rec) else None, "dates": int(len(rec))}, "features": sorted(rows, key=lambda r: -(r["psi"] or 0.0)),
             "counts": counts, "tests": {"features": len(rows), "multiplicity": spec.correction, "p_value_basis": "asymptotic Kolmogorov distribution at effective sample sizes (the mean lag-1 autocorrelation of each asset's series); "
                                                                                                 "dependence between assets on a date is not modelled, so the p-values stay optimistic"},
@@ -186,7 +187,7 @@ def feature_drift(X: pd.DataFrame, spec: DriftSpec, *, fit_cutoff, as_of=None) -
 
 def settled_mask(label_end: pd.Series, as_of) -> pd.Series:
     """True for the decisions whose label had ended by ``as_of``: the only ones that may inform a performance statistic."""
-    return pd.Series(pd.to_datetime(label_end).to_numpy() <= pd.Timestamp(as_of).to_datetime64(), index=label_end.index)
+    return pd.Series(as_datetime(label_end).to_numpy() <= as_timestamp(as_of).to_datetime64(), index=label_end.index)
 
 
 def performance_drift(ic: pd.Series, label_end: pd.Series, spec: DriftSpec, *, horizon: int, fit_cutoff, as_of) -> dict:
@@ -195,9 +196,9 @@ def performance_drift(ic: pd.Series, label_end: pd.Series, spec: DriftSpec, *, h
     ic = ic.dropna()
     le = label_end.reindex(ic.index)
     settled = ic[settled_mask(le, as_of).to_numpy() & le.notna().to_numpy()]
-    out = {"version": VERSION, "as_of": str(pd.Timestamp(as_of).date()), "settled_dates": int(len(settled)), "unsettled_dates_excluded": int(len(ic) - len(settled)), "horizon": int(horizon)}
-    ref = settled[settled.index <= pd.Timestamp(fit_cutoff)].iloc[-spec.reference_days:]
-    rec = settled[settled.index > pd.Timestamp(fit_cutoff)].iloc[-spec.recent_days:]
+    out = {"version": VERSION, "as_of": str(as_timestamp(as_of).date()), "settled_dates": int(len(settled)), "unsettled_dates_excluded": int(len(ic) - len(settled)), "horizon": int(horizon)}
+    ref = settled[settled.index <= as_timestamp(fit_cutoff)].iloc[-spec.reference_days:]
+    rec = settled[settled.index > as_timestamp(fit_cutoff)].iloc[-spec.recent_days:]
     out.update(reference_dates=int(len(ref)), recent_dates=int(len(rec)))
     if len(ref) < spec.performance_min_dates or len(rec) < spec.performance_min_dates:
         return {**out, "state": "insufficient", "reason": f"fewer than {spec.performance_min_dates} settled dates in the {'reference' if len(ref) < spec.performance_min_dates else 'recent'} window"}
@@ -243,8 +244,8 @@ def report(registry, exp_id: str, *, spec: DriftSpec | None = None, as_of=None) 
     folds = [f for f in train.folds if not f.get("skipped") and f.get("fit_cutoff")]
     if not folds:
         return {"version": VERSION, "experiment_id": exp_id, "eligibility": "insufficient", "reason": "the experiment records no fold with a fit cutoff (it was saved before fold lineage was kept)"}
-    fit_cutoff = pd.Timestamp(folds[-1]["fit_cutoff"])
-    when = pd.Timestamp(as_of) if as_of is not None else ds.dates[-1]
+    fit_cutoff = as_timestamp(folds[-1]["fit_cutoff"])
+    when = as_timestamp(as_of) if as_of is not None else ds.dates[-1]
     out = {"version": VERSION, "experiment_id": exp_id, "spec": asdict(spec), "spec_hash": spec.hash(), "as_of": str(when.date()), "model": cfg["model"]["kind"], "eligibility": "applied"}
     out.update(inputs=feature_drift(ds.X, spec, fit_cutoff=fit_cutoff, as_of=when))
     scores = train.scores_wide(ds)

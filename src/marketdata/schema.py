@@ -14,12 +14,13 @@ import numpy as np
 import pandas as pd
 
 from .events import COLUMNS, EVENT_TYPES, NUMERIC_COLUMNS, OBJECT_COLUMNS, PRICE_COLUMNS, REQUIRED
+from src.utils.timeparse import as_datetime
 
 ERROR_KINDS = ("missing_column", "bad_event_type", "available_before_observed", "crossed_quote", "non_positive_price", "duplicate_key", "missing_field", "non_finite")
 
 
 def _to_ns(series: pd.Series) -> pd.Series:
-    out = pd.to_datetime(series)
+    out = as_datetime(series)
     if getattr(out.dt, "tz", None) is not None:
         out = out.dt.tz_convert("UTC").dt.tz_localize(None)
     return out.astype("datetime64[ns]")

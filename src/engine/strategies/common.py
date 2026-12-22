@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime64
 
 
 def ann_vol(ctx, instrument_id: str, window: int = 60, floor: float = 0.01) -> float:
@@ -42,7 +43,7 @@ def _continuous(ctx, chain_id: str) -> pd.Series:
     ids = [c.instrument_id for c in chain.contracts if c.instrument_id in df.columns]
     df = df[ids]
     roll = np.array([chain.roll_date(ctx.registry.get(i)).value for i in ids])
-    dates = df.index.to_numpy().astype("datetime64[ns]").astype("int64")
+    dates = as_datetime64(df.index).astype("int64")
     px = df.to_numpy(dtype=float)
     valid = (roll[None, :] >= dates[:, None]) & np.isfinite(px)
     has = valid.any(axis=1)

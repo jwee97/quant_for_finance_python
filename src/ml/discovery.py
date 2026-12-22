@@ -28,6 +28,7 @@ import pandas as pd
 from . import alpha as al
 from . import drift as dr
 from . import inference as inf
+from src.utils.timeparse import as_timestamp
 
 VERSION = "discovery-v1"
 FUNCS = {"lag": 2, "delta": 2, "rolling_mean": 2, "rolling_std": 2, "rank": 1, "zscore": 1, "abs": 1, "sign": 1}
@@ -200,9 +201,9 @@ def search(panel: dict[str, pd.DataFrame], target: pd.DataFrame, *, horizon: int
     whatever it holds. Returns the full log of every candidate, the controls and the discoveries at false discovery rate ``q``."""
     if budget < 1:
         raise DiscoveryError("the budget is at least one candidate")
-    sealed = pd.Timestamp(sealed_from)
+    sealed = as_timestamp(sealed_from)
     idx = target.index
-    dev = (idx < sealed) & (idx >= (pd.Timestamp(dev_start) if dev_start is not None else idx[0]))
+    dev = (idx < sealed) & (idx >= (as_timestamp(dev_start) if dev_start is not None else idx[0]))
     if dev.sum() < 60:
         raise DiscoveryError(f"{int(dev.sum())} development dates before {sealed.date()}; at least 60 are needed")
     cands = list(expressions) if expressions is not None else generate(list(panel), budget, seed, depth)
@@ -250,17 +251,17 @@ def search(panel: dict[str, pd.DataFrame], target: pd.DataFrame, *, horizon: int
 
 def confirm(expr: str, panel: dict[str, pd.DataFrame], target: pd.DataFrame, *, horizon: int, start, end, sealed_from, min_assets: int = 5) -> dict:
     """The single pre-named test: one expression on development dates the search never saw (``start`` must be after the search's last development date, and before ``sealed_from``)."""
-    sealed = pd.Timestamp(sealed_from)
-    if pd.Timestamp(end) >= sealed:
+    sealed = as_timestamp(sealed_from)
+    if as_timestamp(end) >= sealed:
         raise DiscoveryError("the confirmation window reaches the sealed dates")
     idx = target.index
-    m = (idx >= pd.Timestamp(start)) & (idx <= pd.Timestamp(end))
+    m = (idx >= as_timestamp(start)) & (idx <= as_timestamp(end))
     if m.sum() < 30:
         raise DiscoveryError(f"{int(m.sum())} dates in the confirmation window; at least 30 are needed")
     val = evaluate(expr, panel)
     ic = al.ic_table(val.loc[m], target.loc[m], min_assets)["ic"].dropna()
     res = inf.hac_mean(ic, horizon=int(horizon), label=f"confirmation rank IC of {expr}").as_dict()
-    return {"expression": expr, "window": [str(pd.Timestamp(start).date()), str(pd.Timestamp(end).date())], "dates": int(len(ic)), "ic": res,
+    return {"expression": expr, "window": [str(as_timestamp(start).date()), str(as_timestamp(end).date())], "dates": int(len(ic)), "ic": res,
             "note": "one rule, named before it was scored, on rows the search never used: the only part of this procedure that is independent evidence (and it is development data, not the sealed segments)"}
 
 

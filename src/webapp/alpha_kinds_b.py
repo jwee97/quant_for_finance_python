@@ -24,6 +24,7 @@ from ..models.regression import cross_sectional_ic
 from .alpha_kinds_data import HORIZON, SOURCE, WORLD, make_ctx, signal_field, signals_field, wc
 from .alpha_ml_common import Fld, Kind, Result, bars, compound_forward, df_table, kv, line, table, text
 from .api import ApiError
+from src.utils.timeparse import as_datetime_index
 
 DATA = [SOURCE] + WORLD
 ANN = 252.0
@@ -116,7 +117,7 @@ def run_regime(app, p) -> Result:
         ctx = make_ctx(app, p)
         if str(p.get("regime_path_text", "")).strip():
             path = parse_regime_path(p["regime_path_text"], p["regime_path_kind"])
-            path, path_notes = align_regime_path(path, pd.DatetimeIndex(ctx.returns.index))
+            path, path_notes = align_regime_path(path, as_datetime_index(ctx.returns.index))
             probs = path.reindex(ctx.returns.index).ffill()                                    # a filtered probability stays the latest known one until the next path row; before the first row: no information
             probs = probs.fillna(1.0 / probs.shape[1])
             desc = ctx.description + (f" Regimes: the EXTERNAL filtered path of {len(path)} rows ({path.index[0].date()} to {path.index[-1].date()}{', ' + p['regime_path_ref'] if p.get('regime_path_ref') else ''}) handed over from the regime lab, "

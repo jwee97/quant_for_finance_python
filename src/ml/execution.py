@@ -28,6 +28,7 @@ from ..instruments import Instrument, InstrumentRegistry
 from ..ledger import Fill, Ledger, reconcile
 from . import provenance as pv
 from . import realism as rz
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 MODES = ("vectorized_legacy", "realistic_cash_equity")
 
@@ -102,7 +103,7 @@ def execute_weights(weights: pd.DataFrame, prices: pd.DataFrame, spec: Execution
         raise ValueError("the next_open convention needs open_prices; there is no opening price to fill at")
     if spec.convention == "same_close_auction":
         raise ValueError("a same-bar fill needs an explicit auction model; use next_close or next_open")
-    dates, assets = pd.DatetimeIndex(prices.index), list(prices.columns)
+    dates, assets = as_datetime_index(prices.index), list(prices.columns)
     reg = InstrumentRegistry([Instrument(instrument_id=a, asset_class="equity", currency="USD", lot_size=1.0) for a in assets])
     ledger = Ledger(reg, "USD", {"USD": spec.capital}, start=dates[0])
     book = rz.OrderBook()
@@ -440,7 +441,7 @@ def _capacity(decisions: pd.DataFrame, prices: pd.DataFrame, volume: pd.DataFram
     px = prices.loc[day]
     sig = _sigma(prices, spec.sigma_window).loc[day]
     cur = rz.capacity_curve(held.iloc[-1].abs(), px, adv.loc[day], levels, spec.max_participation if spec.max_participation is not None else 1.0, spec.impact, sig.fillna(0.01))
-    return {"status": "measured_on_last_decision", "date": str(pd.Timestamp(day).date()), "levels": cur.to_dict("records"),
+    return {"status": "measured_on_last_decision", "date": str(as_timestamp(day).date()), "levels": cur.to_dict("records"),
             "note": "the share of the last target that one session's participation limit lets through at each predeclared capital, and its modelled impact; the impact coefficient is an assumption unless calibrated"}
 
 

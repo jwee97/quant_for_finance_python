@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 STRONG = 0.25                                             # a strength this far from zero counts as a view (the boards' own limit)
 HORIZONS = (1, 5, 21)
@@ -79,7 +80,7 @@ def option_rows(overview: dict) -> tuple[list[dict], list[dict]]:
 
 def freshness(market: str, last_day, today, simulated: bool = False) -> dict:
     """How old the data behind a snapshot is. ``age_days`` counts the days after ``last_day`` up to ``today`` on which a new bar was due (business days; every day for crypto)."""
-    last, now = pd.Timestamp(last_day).normalize(), pd.Timestamp(today).normalize()
+    last, now = as_timestamp(last_day).normalize(), as_timestamp(today).normalize()
     if now <= last:
         age = 0
     elif market == "crypto":
@@ -138,14 +139,14 @@ def track_record(snapshots: list[dict], prices: pd.DataFrame, horizons=HORIZONS)
     counted = pending = late = 0
     first = last = None
     for snap in snapshots:
-        day = pd.Timestamp(snap["as_of"])
+        day = as_timestamp(snap["as_of"])
         if snap["as_of"] in seen:
             continue
         seen.add(snap["as_of"])
         i = int(index.searchsorted(day, side="right")) - 1
         if i < 0:
             continue
-        if i + 1 < len(index) and index[i + 1] < pd.Timestamp(str(snap["issued"])[:10]):
+        if i + 1 < len(index) and index[i + 1] < as_timestamp(str(snap["issued"])[:10]):
             late += 1                                                                               # written down after its entry close had already happened: not a signal anyone could have traded
             continue
         counted += 1
@@ -220,8 +221,8 @@ def paper_portfolio(snapshots: list[dict], prices: pd.DataFrame, cost_bps: float
         if snap["as_of"] in seen:
             continue
         seen.add(snap["as_of"])
-        i = int(index.searchsorted(pd.Timestamp(snap["as_of"]), side="right")) - 1
-        if i < 0 or i + 1 >= len(index) or index[i + 1] < pd.Timestamp(str(snap["issued"])[:10]):
+        i = int(index.searchsorted(as_timestamp(snap["as_of"]), side="right")) - 1
+        if i < 0 or i + 1 >= len(index) or index[i + 1] < as_timestamp(str(snap["issued"])[:10]):
             continue                                                                                # not yet enterable, or written down after its entry close
         plan.append((i + 1, target_weights(snap["rows"], long_only)))
     latest = snapshots[-1] if snapshots else None

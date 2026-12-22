@@ -35,6 +35,7 @@ from ..research.context import ASSET_CLASSES
 from .api import ApiError
 from .payload import clean
 from .universe import UniverseError, normalise
+from src.utils.timeparse import as_datetime
 
 REGIME_MODELS = {"hmm": "Hidden Markov model on the market's daily return (refitted on past data only)", "vol_state": "Volatility state: where today's volatility ranks in its own history, with a drawdown test for crises",
                  "gmm": "Gaussian mixture on the market's daily return (each day classified on its own)"}
@@ -338,9 +339,9 @@ class ResearchApi:
         tl, proxy = result.get("timeline") or {}, result.get("_proxy") or {}
         if not tl.get("dates") or not proxy.get("dates"):
             raise ApiError("this run has no regime timeline to keep")
-        p = pd.Series(proxy["returns"], index=pd.to_datetime(proxy["dates"]))
+        p = pd.Series(proxy["returns"], index=as_datetime(proxy["dates"]))
         eq = (1.0 + p).cumprod()
-        dates = pd.to_datetime(tl["dates"])
+        dates = as_datetime(tl["dates"])
         eq = eq.reindex(dates).ffill()
         names = result["names"]
         extra = {"label": [names[i] for i in tl["label"]], **{f"p_{n}": v for n, v in tl["probabilities"].items()}}
@@ -365,7 +366,7 @@ class ResearchApi:
         r = cmp._returns(res)
         if r is None:
             raise ApiError("this result has no return series")
-        labels = pd.Series(reg["series"]["extra"]["label"], index=pd.to_datetime(reg["series"]["dates"]), dtype=object)
+        labels = pd.Series(reg["series"]["extra"]["label"], index=as_datetime(reg["series"]["dates"]), dtype=object)
         try:
             lag, min_days = int(body.get("lag", 1)), int(body.get("min_days") or rl.MIN_DAYS)
             out = rl.performance_by_regime(r, labels, lag=lag, min_days=min_days)

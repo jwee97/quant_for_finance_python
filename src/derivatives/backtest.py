@@ -25,6 +25,7 @@ import pandas as pd
 
 from .greeks import bsm_greeks
 from .pricing import bsm_price
+from src.utils.timeparse import as_timestamp
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,7 @@ class Order:
 
     @property
     def key(self) -> tuple:
-        return (pd.Timestamp(self.expiry), float(self.strike), self.right)
+        return (as_timestamp(self.expiry), float(self.strike), self.right)
 
 
 @dataclass(frozen=True)
@@ -112,7 +113,7 @@ class OptionBacktester:
                  fill_fraction: float = 1.0, execution_lag: int = 1, margin_fn=None):
         if capital <= 0 or multiplier <= 0 or not 0.0 <= fill_fraction <= 1.0 or execution_lag < 0:
             raise ValueError("capital and multiplier must be positive, fill_fraction in [0, 1], execution_lag >= 0")
-        self.chains = {pd.Timestamp(k): v for k, v in chains.items()}
+        self.chains = {as_timestamp(k): v for k, v in chains.items()}
         self.dates = sorted(self.chains)
         self.spot = spot.reindex(self.dates)
         self.capital, self.mult, self.commission, self.hedge_bps = capital, multiplier, commission, hedge_cost_bps
@@ -258,7 +259,7 @@ class OptionBacktester:
 
 # --------------------------------------------------------------------------------------------------------------------- selection
 def dte_of(chain: pd.DataFrame, expiry) -> int:
-    return int((pd.Timestamp(expiry) - chain["date"].iloc[0]).days)
+    return int((as_timestamp(expiry) - chain["date"].iloc[0]).days)
 
 
 def pick_expiry(chain: pd.DataFrame, target_dte: int, min_dte: int = 0):

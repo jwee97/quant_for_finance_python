@@ -22,6 +22,7 @@ from ..instruments.rates import BasisSwap, make_irs
 from .curves import CurveSet, DiscountCurve
 from .pricing import par_rate, par_spread, price
 from .risk import carry_rolldown, pv01
+from src.utils.timeparse import as_timestamp
 
 
 def curves_now(ctx, currency: str = "USD", discount_id: str | None = None, projection_ids: tuple = ()) -> tuple[CurveSet, pd.Timestamp] | None:
@@ -31,12 +32,12 @@ def curves_now(ctx, currency: str = "USD", discount_id: str | None = None, proje
     c = ctx.data.curve(did)
     if c is None:
         return None
-    val = pd.Timestamp(c[0]).normalize()
+    val = as_timestamp(c[0]).normalize()
     cs = CurveSet({did: DiscountCurve.from_values(val, c[1], name=did)})
     for p in pid:
         pc = ctx.data.curve(p)
         if pc is not None:
-            cs.projection[p] = DiscountCurve.from_values(pd.Timestamp(pc[0]).normalize(), pc[1], name=p)
+            cs.projection[p] = DiscountCurve.from_values(as_timestamp(pc[0]).normalize(), pc[1], name=p)
     return cs, val
 
 

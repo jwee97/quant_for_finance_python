@@ -21,6 +21,7 @@ import pandas as pd
 
 from .. import canonical
 from ..errors import FundamentalsError
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 TOLERANCE_DAYS = 10                                                                     # a closing rate older than this is not used (weekends and holidays are the usual gap)
 PERIOD_MONTHS = {"FY": 12, "H1": 6, "H2": 6, "Q1": 3, "Q2": 3, "Q3": 3, "Q4": 3}
@@ -49,7 +50,7 @@ class Rates:
         if ccy not in self._series:
             frame = self.store.fx()
             frame = frame[(frame["base"] == "USD") & (frame["quote"] == ccy)]
-            self._series[ccy] = pd.Series(frame["rate"].to_numpy(float), index=pd.DatetimeIndex(frame["date"])).sort_index()
+            self._series[ccy] = pd.Series(frame["rate"].to_numpy(float), index=as_datetime_index(frame["date"])).sort_index()
         return self._series[ccy]
 
     def ensure(self, currencies, start: date, end: date) -> None:
@@ -57,7 +58,7 @@ class Rates:
         need = []
         for c in sorted({c.upper() for c in currencies} - {"USD"}):
             s = self.per_usd(c)
-            if s is None or s.empty or s.index.min() > pd.Timestamp(start + timedelta(days=TOLERANCE_DAYS)) or s.index.max() < pd.Timestamp(min(end, date.today()) - timedelta(days=TOLERANCE_DAYS + 5)):
+            if s is None or s.empty or s.index.min() > as_timestamp(start + timedelta(days=TOLERANCE_DAYS)) or s.index.max() < as_timestamp(min(end, date.today()) - timedelta(days=TOLERANCE_DAYS + 5)):
                 need.append(c)
         if not need:
             return
@@ -94,8 +95,8 @@ class Rates:
         s = self._pair(frm, to)
         if s is None or s.empty:
             return None
-        upto = s[: pd.Timestamp(day)]
-        if upto.empty or pd.Timestamp(day) - upto.index[-1] > pd.Timedelta(days=TOLERANCE_DAYS):
+        upto = s[: as_timestamp(day)]
+        if upto.empty or as_timestamp(day) - upto.index[-1] > pd.Timedelta(days=TOLERANCE_DAYS):
             return None
         return float(upto.iloc[-1])
 
@@ -103,7 +104,7 @@ class Rates:
         s = self._pair(frm, to)
         if s is None or s.empty:
             return None
-        window = s[pd.Timestamp(start): pd.Timestamp(end)]
+        window = s[as_timestamp(start): as_timestamp(end)]
         if len(window) < 5:                                                              # too few days to call an average: use the closing rate
             return None
         return float(window.mean())

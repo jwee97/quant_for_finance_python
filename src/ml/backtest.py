@@ -15,6 +15,7 @@ import pandas as pd
 
 from ..backtest.costs import LinearCostModel
 from ..backtest.engine import BacktestEngine, BacktestResult
+from src.utils.timeparse import as_timestamp
 
 
 def total_cost_bps(bt_cfg: dict, multiple: float = 1.0) -> float:
@@ -41,7 +42,7 @@ def run_backtest(weights: pd.DataFrame, returns: pd.DataFrame, investable: pd.Da
 def trim_to_signal(result: BacktestResult, first_signal: pd.Timestamp, lag: int) -> dict:
     """The result's return streams from the first day a position could have earned anything (the decision date plus the lag), dropping the idle days before the first prediction."""
     calendar = result.weights.index                                              # the full calendar: the engine drops the leading days with no return from net_returns, so counting ``lag`` days on that
-    start_pos = calendar.searchsorted(pd.Timestamp(first_signal)) + int(lag)     # index counted them from the first earning day and cut off the first trades (and, for a book that starts late, the entry)
+    start_pos = calendar.searchsorted(as_timestamp(first_signal)) + int(lag)     # index counted them from the first earning day and cut off the first trades (and, for a book that starts late, the entry)
     keep = calendar[start_pos:]
     if len(result.net_returns):
         keep = keep[keep >= result.net_returns.index[0]]                         # nothing before the first day the account has a return (or pays its entry cost)

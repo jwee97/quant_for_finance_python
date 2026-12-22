@@ -26,6 +26,7 @@ from .causal import CausalView
 from .models import Model, default_refit, make_model, task_for
 from .splitters import SegmentPlan, segment_plan, walk_forward_splits
 from .targets import is_classification, parse_target
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 MIN_TRAIN_ROWS = 300
 
@@ -52,12 +53,12 @@ class TrainResult:
     def producers(self) -> pd.DataFrame:
         """For every date that has a prediction: the fold that made it, the day that fold's model was fitted (its information cutoff), the last day its labels depended on and a hash of the rows it was fitted to. A later
         stage that learns from these predictions (a stacker, a meta-labeller, a combination) reads here which model produced each one and what it had seen."""
-        dates = pd.DatetimeIndex(sorted(set(self.predictions.index.get_level_values(0))))
+        dates = as_datetime_index(sorted(set(self.predictions.index.get_level_values(0))))
         out = pd.DataFrame(index=dates, columns=["fold", "fit_cutoff", "label_end_max", "train_rows_hash"], dtype=object)
         for f in self.folds:
             if f.get("skipped"):
                 continue
-            span = (dates >= pd.Timestamp(f["test_start"])) & (dates <= pd.Timestamp(f["test_end"]))
+            span = (dates >= as_timestamp(f["test_start"])) & (dates <= as_timestamp(f["test_end"]))
             out.loc[span, ["fold", "fit_cutoff", "label_end_max", "train_rows_hash"]] = [f["fold"], f.get("fit_cutoff"), f.get("label_end_max"), f.get("train_rows_hash")]     # None for a run saved before the lineage was kept
         return out
 
@@ -75,9 +76,9 @@ class TrainResult:
                 out.append(f"{d.date()}: no fold produced this prediction")
             elif pd.isna(row["fit_cutoff"]) or pd.isna(row["label_end_max"]):
                 continue                                                                      # saved before the lineage was kept: not a violation, but not verified either (see ``lineage_recorded``)
-            elif pd.Timestamp(row["fit_cutoff"]) > d:
+            elif as_timestamp(row["fit_cutoff"]) > d:
                 out.append(f"{d.date()}: scored by a model fitted on {row['fit_cutoff']}, after the date")
-            elif pd.Timestamp(row["label_end_max"]) > pd.Timestamp(row["fit_cutoff"]):
+            elif as_timestamp(row["label_end_max"]) > as_timestamp(row["fit_cutoff"]):
                 out.append(f"{d.date()}: the model that scored it was fitted with labels that end on {row['label_end_max']}, after its own fitting day {row['fit_cutoff']}")
         return out
 
@@ -294,9 +295,9 @@ class ReplayError(ValueError):
 def predict_latest(model: Model, ds: Dataset, date=None, allow_replay: bool = False) -> pd.Series:
     """The model's score for each asset on ``date`` (default the last date of the dataset, which has features but no label yet). A model fitted with information after ``date`` (see ``fit_info_``) refuses, because
     its answer would be a replay and not a decision; ``allow_replay`` says that is what is wanted, and the caller must then not present the result as a forward test."""
-    d = pd.Timestamp(date) if date is not None else ds.dates[-1]
+    d = as_timestamp(date) if date is not None else ds.dates[-1]
     seen = (getattr(model, "fit_info_", None) or {}).get("label_end_max")
-    if seen and d < pd.Timestamp(seen) and not allow_replay:
+    if seen and d < as_timestamp(seen) and not allow_replay:
         raise ReplayError(f"this model was fitted with labels that end on {seen}, so it has seen the market after {d.date()}: a score for {d.date()} is a replay, not a decision (allow_replay=True to run one anyway)")
     if model.needs_dataset:
         model.bind(CausalView(ds, d))

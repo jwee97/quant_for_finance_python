@@ -34,6 +34,7 @@ from .backtest import label_days
 from .config import build_key, config_hash, dataset_key, experiment_config, merge
 from .signals import DERIVED_KEYS
 from .targets import forward_return
+from src.utils.timeparse import as_datetime64, as_datetime_index
 
 VERSION = "comparison-v1"
 IGNORED = ("name", "notes", "study", "registry")
@@ -313,7 +314,7 @@ def _series_from(ds, plan, scores: pd.DataFrame, net: pd.Series, turnover: pd.Se
     ic_seg = label_days(ic.index, plan.labels())
     own = ev.rank_ic_wide(scores, forward_return(ds.prices, ds.horizon, ds.lag).reindex(index=ds.dates, columns=ds.assets)).dropna()
     own_seg = label_days(own.index, plan.labels())
-    dev_dates = pd.DatetimeIndex([d for d, s in zip(plan.dates, label_days(pd.DatetimeIndex(plan.dates), plan.labels())) if s == SEGMENT])
+    dev_dates = as_datetime_index([d for d, s in zip(plan.dates, label_days(as_datetime_index(plan.dates), plan.labels())) if s == SEGMENT])
     scored = (scores.reindex(dev_dates).notna().sum(axis=1) >= 2) if len(dev_dates) else pd.Series(dtype=bool)
     return {"ic": ic[ic_seg == SEGMENT], "ic_own": own[own_seg == SEGMENT], "net": net[labels == SEGMENT], "turnover": turnover[labels == SEGMENT], "costs": costs[labels == SEGMENT],
             "coverage": float(scored.mean()) if len(scored) else float("nan"), "dev_dates": int(len(dev_dates))}
@@ -368,10 +369,10 @@ def _oos_rows_hash(exp) -> str:
     windows but score exactly the same rows have the same fingerprint, and those are the arms that can be compared on identical observations."""
     idx = exp.train.predictions.index
     dates = idx.get_level_values(0)
-    lab = label_days(pd.DatetimeIndex(dates.unique()), exp.train.plan.labels()).reindex(dates).to_numpy()
+    lab = label_days(as_datetime_index(dates.unique()), exp.train.plan.labels()).reindex(dates).to_numpy()
     keep = idx[lab == SEGMENT]
     h = hashlib.sha256()
-    h.update(np.ascontiguousarray(np.asarray(keep.get_level_values(0).values.astype("datetime64[ns]").astype("int64"))).tobytes())
+    h.update(np.ascontiguousarray(np.asarray(as_datetime64(keep.get_level_values(0)).astype("int64"))).tobytes())
     h.update("|".join(map(str, keep.get_level_values(1))).encode())
     return h.hexdigest()[:16]
 

@@ -37,6 +37,7 @@ from scipy.spatial.distance import squareform
 from .constraints import Constraints, project_frame
 from .covariance import estimate_covariance, nearest_positive_definite
 from .risk_parity import risk_parity_weights
+from src.utils.timeparse import as_datetime_index
 
 
 # ---------------------------------------------------------------------------
@@ -242,7 +243,7 @@ def hierarchical_book(returns: pd.DataFrame, investable: pd.DataFrame, kind: str
     notion of a cap and will otherwise happily put 40% in the short end of the
     curve.
     """
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     dates = rebalance_index if rebalance_index is not None else index
     book = pd.DataFrame(np.nan, index=index, columns=returns.columns)
     method = linkage_method or ("single" if kind == "hrp" else "ward")

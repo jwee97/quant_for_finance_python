@@ -12,11 +12,12 @@ import numpy as np
 import pandas as pd
 
 from .schema import normalise_events
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 
 def _stamp(index, close_time: str) -> pd.DatetimeIndex:
     h, m = (int(x) for x in close_time.split(":"))
-    return pd.DatetimeIndex(pd.to_datetime(index)).normalize() + pd.Timedelta(hours=h, minutes=m)
+    return as_datetime_index(as_datetime(index)).normalize() + pd.Timedelta(hours=h, minutes=m)
 
 
 def concat_events(*frames: pd.DataFrame) -> pd.DataFrame:
@@ -50,7 +51,7 @@ def events_from_prices(prices: pd.DataFrame, event_type: str = "bar", close_time
 def events_from_futures_table(long: pd.DataFrame, root: str, close_time: str = "16:00", lag: str = "0s", spread_bps: float | None = None) -> pd.DataFrame:
     """A long contract table (``date, contract, expiry, price``) as settlement events for contract ids ``{root}{contract}`` (``CLF18``)."""
     df = long.copy()
-    df["date"] = pd.to_datetime(df["date"])
+    df["date"] = as_datetime(df["date"])
     wide = df.pivot(index="date", columns="contract", values="price")
     wide.columns = [f"{root}{c}" for c in wide.columns]
     return events_from_prices(wide, "settlement", close_time, lag, spread_bps, source="futures_table")
@@ -103,10 +104,10 @@ def events_from_option_chains(market, underlying_id: str, close_time: str = "16:
     rows = []
     for d in dates:
         chain = market.chain(d)
-        ts = pd.Timestamp(d).normalize() + pd.Timedelta(hours=int(close_time[:2]), minutes=int(close_time[3:]))
+        ts = as_timestamp(d).normalize() + pd.Timedelta(hours=int(close_time[:2]), minutes=int(close_time[3:]))
         for rec in chain.itertuples(index=False):
             right = "call" if rec.right == "C" else "put"
-            opt = make_option(underlying_id, pd.Timestamp(rec.expiry).normalize() + pd.Timedelta(hours=int(close_time[:2]), minutes=int(close_time[3:])), right, float(rec.strike),
+            opt = make_option(underlying_id, as_timestamp(rec.expiry).normalize() + pd.Timedelta(hours=int(close_time[:2]), minutes=int(close_time[3:])), right, float(rec.strike),
                               multiplier=multiplier, currency=currency, underlying_kind=underlying_kind)
             contracts.setdefault(opt.instrument_id, opt)
             rows.append((ts, opt.instrument_id, float(rec.bid), float(rec.ask), float(getattr(rec, "volume", np.nan)), float(getattr(rec, "open_interest", np.nan))))
@@ -120,7 +121,7 @@ def events_from_option_chains(market, underlying_id: str, close_time: str = "16:
 
 def events_from_lob(book: pd.DataFrame, instrument_id: str, start="2024-01-02 14:30:00", step: str = "1s", lag: str = "0s") -> pd.DataFrame:
     """A ``microstructure.lob.simulate_lob`` frame (``bid, ask, bid_size, ask_size``) as quote events one ``step`` apart."""
-    ts = pd.Timestamp(start) + pd.to_timedelta(np.arange(len(book)) * pd.Timedelta(step).value, unit="ns")
+    ts = as_timestamp(start) + pd.to_timedelta(np.arange(len(book)) * pd.Timedelta(step).value, unit="ns")
     df = pd.DataFrame({"timestamp": ts, "instrument_id": instrument_id, "event_type": "quote", "bid": book["bid"].to_numpy(dtype=float), "ask": book["ask"].to_numpy(dtype=float),
                        "bid_size": book["bid_size"].to_numpy(dtype=float), "ask_size": book["ask_size"].to_numpy(dtype=float), "source": "lob_simulation"})
     return normalise_events(df, lag=lag)
@@ -129,7 +130,7 @@ def events_from_lob(book: pd.DataFrame, instrument_id: str, start="2024-01-02 14
 def events_from_depth(book: pd.DataFrame, instrument_id: str, levels: int = 5, start="2024-01-02 14:30:00", step: str = "1s", lag: str = "0s") -> pd.DataFrame:
     """Order-book snapshots as quote events that carry the depth. ``book`` has ``bid_px_1 .. bid_px_N``, ``bid_sz_1 ..``, ``ask_px_1 ..`` and ``ask_sz_1 ..`` (level 1 is the touch); the
     quote's ``bid`` and ``ask`` are level 1 and ``reference_values`` holds the levels, which the engine's fill simulator walks."""
-    ts = pd.Timestamp(start) + pd.to_timedelta(np.arange(len(book)) * pd.Timedelta(step).value, unit="ns")
+    ts = as_timestamp(start) + pd.to_timedelta(np.arange(len(book)) * pd.Timedelta(step).value, unit="ns")
     depth = [{"bids": [[float(r[f"bid_px_{k}"]), float(r[f"bid_sz_{k}"])] for k in range(1, levels + 1)], "asks": [[float(r[f"ask_px_{k}"]), float(r[f"ask_sz_{k}"])] for k in range(1, levels + 1)]}
              for _, r in book.iterrows()]
     df = pd.DataFrame({"timestamp": ts, "instrument_id": instrument_id, "event_type": "quote", "bid": book["bid_px_1"].to_numpy(dtype=float), "ask": book["ask_px_1"].to_numpy(dtype=float),

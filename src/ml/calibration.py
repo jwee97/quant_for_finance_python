@@ -18,6 +18,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from scipy import stats as sps
+from src.utils.timeparse import as_datetime_index
 
 VERSION = "calibration-v1"
 MIN_SEGMENT = 30
@@ -124,7 +125,7 @@ def walk_forward_calibrate(p: pd.Series, y: pd.Series, label_end: pd.Series, ref
     """Recalibrated probabilities where each block is calibrated by a model fitted ONLY on forecasts whose labels had ended before the block began (``label_end < refit date``). Blocks with too little
     calibration data are left uncalibrated (``NaN``): a calibrator is never fitted on what it is then scored on. ``p``, ``y`` and ``label_end`` share an index of dates."""
     out = pd.Series(np.nan, index=p.index)
-    dates = list(pd.DatetimeIndex(refit_dates))
+    dates = list(as_datetime_index(refit_dates))
     bounds = dates + [p.index.max() + pd.Timedelta(days=1)]
     for a, b in zip(bounds[:-1], bounds[1:]):
         cal = (label_end < a) & p.notna() & y.notna()

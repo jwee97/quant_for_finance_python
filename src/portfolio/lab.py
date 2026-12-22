@@ -27,6 +27,7 @@ from . import near_optimal as noc
 from . import cov_registry as _cov_registry
 from .covariance import estimate_covariance as _platform_estimate_covariance
 from .nco import long_only, nco_weights
+from src.utils.timeparse import as_timestamp
 
 ANN = 252.0
 
@@ -365,7 +366,7 @@ def diagnostics(res: dict, returns: pd.DataFrame, n_draws: int = 30, mu_noise: f
     keys, cap, lookback, cov_method, mu_shrink, cost = cfg["methods"], cfg["max_weight"], cfg["lookback"], cfg["cov_method"], cfg["mu_shrink"], cfg["cost_bps"] * 1e-4
     data = returns.dropna(how="any")
     last_p = len(data) - 1
-    rebal_dates = [pd.Timestamp(d) for d in res["rebalances"]]
+    rebal_dates = [as_timestamp(d) for d in res["rebalances"]]
     p = int(data.index.get_indexer([rebal_dates[-1]])[0])
     win = data.iloc[p - lookback:p]
     cov = estimate_covariance(win, cov_method, lookback, annualise=True).to_numpy(dtype=float)

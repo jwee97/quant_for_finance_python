@@ -37,6 +37,7 @@ from typing import ClassVar
 import pandas as pd
 
 from .calendars import Session, get_calendar
+from src.utils.timeparse import as_timestamp
 
 ASSET_CLASSES = ("fx", "equity", "future", "crypto", "option", "swap", "bond", "rate", "commodity", "cash")
 SETTLEMENT_TYPES = ("cash", "physical", "none")
@@ -56,7 +57,7 @@ def register_kind(kind: str):
 
 
 def _ts(value):
-    return None if value is None or (isinstance(value, float) and math.isnan(value)) else pd.Timestamp(value)
+    return None if value is None or (isinstance(value, float) and math.isnan(value)) else as_timestamp(value)
 
 
 @register_kind("instrument")
@@ -100,7 +101,7 @@ class Instrument:
         if self.initial_margin < 0 or self.maintenance_margin < 0 or self.maintenance_margin > self.initial_margin and self.initial_margin > 0:
             raise ValueError("margins must be non-negative with maintenance <= initial")
         if self.expiry is not None and not isinstance(self.expiry, pd.Timestamp):
-            object.__setattr__(self, "expiry", pd.Timestamp(self.expiry))
+            object.__setattr__(self, "expiry", as_timestamp(self.expiry))
         get_calendar(self.calendar)                                                  # fails early on an unknown calendar
 
     # ----------------------------------------------------------------------------------------------------------------------------- conventions
@@ -143,11 +144,11 @@ class Instrument:
         return quantity * self.contract_multiplier * (exit - entry)
 
     def is_expired(self, ts) -> bool:
-        return self.expiry is not None and pd.Timestamp(ts) > self.expiry
+        return self.expiry is not None and as_timestamp(ts) > self.expiry
 
     def has_expired_by(self, ts) -> bool:
         """True from the expiry timestamp itself onward (the contract no longer trades once the engine reaches it)."""
-        return self.expiry is not None and pd.Timestamp(ts) >= self.expiry
+        return self.expiry is not None and as_timestamp(ts) >= self.expiry
 
     # ------------------------------------------------------------------------------------------------------------------------ serialisation
     def to_dict(self) -> dict:

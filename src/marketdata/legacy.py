@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .storage import MarketStore, file_sha256
+from src.utils.timeparse import as_datetime, as_datetime_index
 
 PROVIDER = "itick"
 NOTE = "legacy iTick download (imported unchanged); iTick did not document whether prices are adjusted"
@@ -37,7 +38,7 @@ def _asset_class(ticker: str) -> str:
 
 
 def _frame(df: pd.DataFrame, date_col: str, close_col: str) -> pd.DataFrame:
-    out = pd.DataFrame(index=pd.DatetimeIndex(pd.to_datetime(df[date_col]), name="date"))
+    out = pd.DataFrame(index=as_datetime_index(as_datetime(df[date_col]), name="date"))
     for c in ("open", "high", "low", "volume"):
         out[c] = pd.to_numeric(df[c], errors="coerce").to_numpy() if c in df else np.nan
     out["close"] = pd.to_numeric(df[close_col], errors="coerce").to_numpy()

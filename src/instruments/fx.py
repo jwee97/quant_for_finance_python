@@ -19,6 +19,7 @@ import pandas as pd
 
 from .base import Instrument, register_kind
 from .calendars import get_calendar
+from src.utils.timeparse import as_timestamp
 
 CURRENCY_CALENDARS = {"USD": "US", "EUR": "TARGET", "GBP": "GBLO", "JPY": "WEEKDAY", "CHF": "WEEKDAY", "AUD": "WEEKDAY", "CAD": "WEEKDAY", "NZD": "WEEKDAY", "SEK": "WEEKDAY",
                       "NOK": "WEEKDAY", "BTC": "24x7", "ETH": "24x7", "USDT": "24x7", "USDC": "24x7"}
@@ -116,9 +117,9 @@ class FXForward(Instrument):
 
 def fx_forward(base: str, quote: str, value_date_: pd.Timestamp, strike: float, **kwargs) -> FXForward:
     spot = fx_spot(base, quote)
-    iid = f"{base}{quote}-FWD-{pd.Timestamp(value_date_):%Y%m%d}@{strike:.{spot.price_precision}f}"
+    iid = f"{base}{quote}-FWD-{as_timestamp(value_date_):%Y%m%d}@{strike:.{spot.price_precision}f}"
     defaults = dict(instrument_id=iid, asset_class="fx", instrument_type="fx_forward", currency=quote, tick_size=spot.tick_size, lot_size=spot.lot_size, calendar=spot.calendar,
-                    price_precision=spot.price_precision + 2, expiry=pd.Timestamp(value_date_), settlement_type="physical", underlying_id=spot.instrument_id,
+                    price_precision=spot.price_precision + 2, expiry=as_timestamp(value_date_), settlement_type="physical", underlying_id=spot.instrument_id,
                     base_currency=base, quote_currency=quote, strike=strike)
     defaults.update(kwargs)
     return FXForward(**defaults)
@@ -140,7 +141,7 @@ class FXSwap(Instrument):
 
     def __post_init__(self):
         Instrument.__post_init__(self)
-        if self.expiry is None or pd.Timestamp(self.expiry) <= pd.Timestamp(self.near_date):
+        if self.expiry is None or as_timestamp(self.expiry) <= as_timestamp(self.near_date):
             raise ValueError("the far date (expiry) must be after the near date")
 
     @property
@@ -159,9 +160,9 @@ class FXSwap(Instrument):
 
 def fx_swap(base: str, quote: str, near_date, far_date, near_rate: float, far_rate: float, **kwargs) -> FXSwap:
     spot = fx_spot(base, quote)
-    iid = f"{base}{quote}-SWAP-{pd.Timestamp(near_date):%Y%m%d}-{pd.Timestamp(far_date):%Y%m%d}"
+    iid = f"{base}{quote}-SWAP-{as_timestamp(near_date):%Y%m%d}-{as_timestamp(far_date):%Y%m%d}"
     defaults = dict(instrument_id=iid, asset_class="fx", instrument_type="fx_swap", currency=quote, tick_size=spot.tick_size, lot_size=spot.lot_size, calendar=spot.calendar,
-                    price_precision=spot.price_precision + 2, expiry=pd.Timestamp(far_date), settlement_type="physical", underlying_id=spot.instrument_id, base_currency=base,
-                    quote_currency=quote, near_date=pd.Timestamp(near_date), near_rate=near_rate, far_rate=far_rate)
+                    price_precision=spot.price_precision + 2, expiry=as_timestamp(far_date), settlement_type="physical", underlying_id=spot.instrument_id, base_currency=base,
+                    quote_currency=quote, near_date=as_timestamp(near_date), near_rate=near_rate, far_rate=far_rate)
     defaults.update(kwargs)
     return FXSwap(**defaults)

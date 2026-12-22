@@ -15,6 +15,7 @@ import pandas as pd
 from ..assets import common
 from .api import ApiError
 from .payload import clean
+from src.utils.timeparse import as_datetime, as_timestamp
 
 LIMIT = 500
 
@@ -26,7 +27,7 @@ def _h():
 
 
 def _iso(x) -> str | None:
-    return None if x is None or pd.isna(x) else str(pd.Timestamp(x).date())
+    return None if x is None or pd.isna(x) else str(as_timestamp(x).date())
 
 
 def _num(x):
@@ -90,10 +91,10 @@ class StrategyRoutes:
             prices = prices.loc[pos.index[0]:]                                              # the file holds the whole history (a control replays on it); the chart starts where the run did
             until = trading.get("scored_until")
             if until:                                                                       # ...and ends where the model's decisions end (plus the lag they need to execute): after that no book is held or traded, which is not the same as a book of cash
-                stop = prices.index.searchsorted(pd.Timestamp(until)) + int(trading.get("lag_days") or 1) + 1
+                stop = prices.index.searchsorted(as_timestamp(until)) + int(trading.get("lag_days") or 1) + 1
                 prices = prices.iloc[:stop]
                 pos = pos.loc[:prices.index[-1]].copy()
-                pos.loc[pos.index > pd.Timestamp(until)] = np.nan                       # the rows after the last score are an empty book for want of scores: the last decision's book stays in force for the lag
+                pos.loc[pos.index > as_timestamp(until)] = np.nan                       # the rows after the last score are an empty book for want of scores: the last decision's book stays in force for the lag
                 pos = pos.ffill().fillna(0.0)
         traded = (ex.groupby("asset").size().sort_values(ascending=False) if ex is not None and len(ex) else pd.Series(dtype=int))
         asset = str(q.get("asset") or (traded.index[0] if len(traded) else (prices.columns[0] if prices is not None else "")))
@@ -113,8 +114,8 @@ class StrategyRoutes:
             if ex is not None and len(ex):
                 closed = mine[mine["status"] == "closed"] if len(mine) else mine
                 for _, r in ex[ex["asset"] == asset].iterrows():
-                    trip = closed[pd.to_datetime(closed["close_date"]) == pd.Timestamp(r["date"])] if len(closed) else closed       # a trade that ends a position carries that position's result
-                    chart["markers"].append({"date": _iso(r["date"]), "price": _num(px.get(pd.Timestamp(r["date"]))), "pnl_return": _num(trip["position_return"].iloc[0]) if len(trip) else None,
+                    trip = closed[as_datetime(closed["close_date"]) == as_timestamp(r["date"])] if len(closed) else closed       # a trade that ends a position carries that position's result
+                    chart["markers"].append({"date": _iso(r["date"]), "price": _num(px.get(as_timestamp(r["date"]))), "pnl_return": _num(trip["position_return"].iloc[0]) if len(trip) else None,
                                              "pnl_contribution": _num(trip["net_contribution"].iloc[0]) if len(trip) else None, "kind": r["kind"], "side": r["side"], "weight_change": _num(r["trade_weight"]),
                                              "weight_after": _num(r["weight_after"]), "action": r.get("action"), "reason": r.get("reason"), "decision_date": _iso(r.get("decision_date")), "cost": _num(r["cost"]),
                                              "rank_pct": _num(r.get("rank_pct")), "score": _num(r.get("score"))})
@@ -167,9 +168,9 @@ class StrategyRoutes:
                 needle = str(q["q"]).lower()[:80]
                 d = d[d["reason"].str.lower().str.contains(needle, regex=False) | d["asset"].str.lower().str.contains(needle, regex=False) | d["action"].str.lower().str.contains(needle, regex=False)]
             if q.get("from"):
-                d = d[d["date"] >= pd.Timestamp(h._date("from", q["from"]))]
+                d = d[d["date"] >= as_timestamp(h._date("from", q["from"]))]
             if q.get("to"):
-                d = d[d["date"] <= pd.Timestamp(h._date("to", q["to"]))]
+                d = d[d["date"] <= as_timestamp(h._date("to", q["to"]))]
             limit, offset = h._int(q, "limit", 100, 1, LIMIT), h._int(q, "offset", 0, 0, 10_000_000)
             page = d.iloc[offset: offset + limit]
         rows = [{"date": _iso(r["date"]), "asset": r["asset"], "action": r["action"], "kind": r.get("kind"), "reason": r["reason"], "score": _num(r["score"]), "rank_pct": _num(r["rank_pct"]),
@@ -307,8 +308,8 @@ class StrategyRoutes:
             lag = int((report.get("trading") or {}).get("lag_days", 1))
             days = h._int(q, "days", 5, 1, 504)
             if q.get("from") or q.get("to"):
-                a = pd.Timestamp(h._date("from", q["from"])) if q.get("from") else ret.index[0]
-                b = pd.Timestamp(h._date("to", q["to"])) if q.get("to") else ret.index[-1]
+                a = as_timestamp(h._date("from", q["from"])) if q.get("from") else ret.index[0]
+                b = as_timestamp(h._date("to", q["to"])) if q.get("to") else ret.index[-1]
                 if b < a:
                     raise ApiError("'to' must not be before 'from'")
                 win = ret.loc[a:b]
@@ -384,7 +385,7 @@ class StrategyRoutes:
             exp_id = h._id(q)
             f = self._strategy_files(exp_id)
             report = self.registry.report(exp_id)
-            day = pd.Timestamp(h._date("date", q.get("date") or ""))
+            day = as_timestamp(h._date("date", q.get("date") or ""))
             dec, ex, pos, preds, prices = f["decisions"], f["executions"], f["positions"], f["predictions"], f["prices"]
             if prices is not None and pos is not None and len(pos):
                 prices = prices.loc[pos.index[0]:]

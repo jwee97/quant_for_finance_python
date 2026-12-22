@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from .provenance import canon, digest
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 KINDS = ("experiment", "feature_search", "feature_choice", "hpo_trial", "model_choice", "signal_variation", "portfolio_variation", "ensemble", "meta_label", "rebacktest", "finalize", "evaluation", "null_replication")
 NON_COUNTING = ("finalize", "evaluation", "feature_choice", "null_replication")             # they re-run, materialise or conclude a try that is counted elsewhere
@@ -467,7 +468,7 @@ def plan_state(registry, plan_id: str, brief: bool = False) -> dict:
 
 def _overlaps(c, identity: dict, exclude_plan: str | None = None) -> list[dict]:
     """Earlier reservations, evaluations and exposures that share an asset and a stretch of dates with ``identity``, or have the same outcome content."""
-    lo, hi = pd.Timestamp(identity["start"]), pd.Timestamp(identity["end"])
+    lo, hi = as_timestamp(identity["start"]), as_timestamp(identity["end"])
     mine = set(identity["assets"])
     found = []
     for r in c.execute("SELECT * FROM holdout_reservations"):
@@ -475,13 +476,13 @@ def _overlaps(c, identity: dict, exclude_plan: str | None = None) -> list[dict]:
             continue
         shared = sorted(mine & set(json.loads(r["assets"])))
         same_content = bool(identity.get("outcome_hash")) and r["outcome_hash"] == identity.get("outcome_hash")
-        if (shared and pd.Timestamp(r["range_start"]) <= hi and pd.Timestamp(r["range_end"]) >= lo) or same_content:
+        if (shared and as_timestamp(r["range_start"]) <= hi and as_timestamp(r["range_end"]) >= lo) or same_content:
             consumed = c.execute("SELECT COUNT(*) FROM holdout_access_log WHERE plan_id=? AND access_kind IN ('evaluate','evaluate_reuse') AND status='claimed'", (r["plan_id"],)).fetchone()[0] > 0
             found.append({"kind": "reservation", "reservation_id": r["reservation_id"], "plan_id": r["plan_id"], "study_id": r["study_id"], "shared_assets": shared, "range": [r["range_start"], r["range_end"]],
                           "consumed": bool(consumed), "same_outcome_content": same_content})
     for a in c.execute("SELECT * FROM holdout_access_log WHERE access_kind='exposure' AND range_start IS NOT NULL"):
         shared = sorted(mine & set(json.loads(a["assets"] or "[]")))
-        if shared and pd.Timestamp(a["range_start"]) <= hi and pd.Timestamp(a["range_end"]) >= lo:
+        if shared and as_timestamp(a["range_start"]) <= hi and as_timestamp(a["range_end"]) >= lo:
             found.append({"kind": "exposure", "seq": a["seq"], "plan_id": a["plan_id"], "study_id": a["study_id"], "shared_assets": shared, "range": [a["range_start"], a["range_end"]], "consumed": True,
                           "same_outcome_content": False, "purpose": a["purpose"], "result_ref": a["result_ref"]})
     return found
@@ -663,8 +664,8 @@ def open_outcome_access(registry, cfg: dict, identity: dict, evaluation: Evaluat
             if chash not in allowed:
                 raise HoldoutAccessError(f"configuration {chash} is not a candidate or the baseline of the frozen plan {evaluation.plan_id}: a plan authorises only what it froze")
             res = c.execute("SELECT * FROM holdout_reservations WHERE reservation_id=?", (evaluation.reservation_id,)).fetchone()
-            if (res is None or set(identity["assets"]) - set(json.loads(res["assets"])) or pd.Timestamp(identity["start"]) < pd.Timestamp(res["range_start"])
-                    or pd.Timestamp(identity["end"]) > pd.Timestamp(res["range_end"])):
+            if (res is None or set(identity["assets"]) - set(json.loads(res["assets"])) or as_timestamp(identity["start"]) < as_timestamp(res["range_start"])
+                    or as_timestamp(identity["end"]) > as_timestamp(res["range_end"])):
                 raise HoldoutAccessError("the data of this run is not the history the plan's reservation protects")
             return {"status": "evaluated_under_plan", "plan_id": evaluation.plan_id, "reservation_id": evaluation.reservation_id, "idempotency_key": evaluation.key, "reuse": bool(evaluation.reuse),
                     "untouched": bool(res["untouched"]) and not evaluation.reuse, "note": "the test and forward segments were predicted once, as the frozen plan's evaluation"}
@@ -728,7 +729,7 @@ def holdout_labels(registry, experiment_ids: list[str]) -> dict:
 def guard_development(train, segment_plan) -> None:
     """The invariant behind the development mode: nothing predicted by a run that stops at the end of the validation segment lies in the test or forward segments. A violation is a defect of the
     training code, not a user error, and stops the run."""
-    dates = pd.DatetimeIndex(train.predictions.index.get_level_values(0).unique())
+    dates = as_datetime_index(train.predictions.index.get_level_values(0).unique())
     cut = segment_plan.dates[segment_plan.bounds["validation"][1] - 1]
     if len(dates) and dates.max() > cut:
         raise HoldoutAccessError(f"a development run produced predictions for {dates.max().date()}, after the end of the validation segment ({cut.date()}): protected outcomes were reached")

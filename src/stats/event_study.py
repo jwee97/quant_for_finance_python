@@ -19,6 +19,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from scipy import stats as sps
+from src.utils.timeparse import as_datetime, as_timestamp
 
 
 @dataclass
@@ -71,7 +72,7 @@ def event_study(returns: pd.DataFrame, events: pd.DataFrame, market: pd.Series |
     if model != "mean" and market is None:
         raise ValueError(f"model '{model}' needs market returns")
     ev = events.copy()
-    ev["date"] = pd.to_datetime(ev["date"])
+    ev["date"] = as_datetime(ev["date"])
     if cluster_by_date:
         ev = ev.drop_duplicates("date", keep="first")
     index = returns.index
@@ -157,11 +158,11 @@ def buy_and_hold_abnormal_return(returns: pd.DataFrame, benchmark: pd.Series, ev
     """BHAR: the compounded return of the asset minus the compounded return of the benchmark over ``horizon`` days AFTER the event (day +1 onwards)."""
     out = {}
     for i, row in events.reset_index(drop=True).iterrows():
-        pos = returns.index.searchsorted(pd.Timestamp(row["date"]))
+        pos = returns.index.searchsorted(as_timestamp(row["date"]))
         a, b = pos + 1, pos + 1 + horizon
         if row["asset"] not in returns.columns or b > len(returns):
             continue
         asset = (1.0 + returns[row["asset"]].iloc[a:b]).prod() - 1.0
         bench = (1.0 + benchmark.reindex(returns.index).iloc[a:b]).prod() - 1.0
-        out[f"{row['asset']}@{pd.Timestamp(row['date']).date()}#{i}"] = asset - bench
+        out[f"{row['asset']}@{as_timestamp(row['date']).date()}#{i}"] = asset - bench
     return pd.Series(out)

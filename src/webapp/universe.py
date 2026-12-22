@@ -20,6 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..framework.data import MarketBundle, bundle_from_prices, load_default_bundle
+from src.utils.timeparse import as_timestamp
 
 TICKER = re.compile(r"^[A-Z0-9^][A-Z0-9.^=\-]{0,11}$")
 MAX_TICKERS, MIN_TICKERS, MIN_OBSERVATIONS, TTL_SECONDS = 40, 1, 300, 24 * 3600
@@ -230,7 +231,7 @@ class UniverseBuilder:
         """The first date to download: the one asked for, else (when something has to be downloaded) the source's default depth from the start of its year, else 2005. The start of the
         year, not today's date, so the default does not move every day."""
         if start:
-            return str(pd.Timestamp(start).date())
+            return str(as_timestamp(start).date())
         if has_downloads and src.default_years:
             return f"{pd.Timestamp.now().year - int(src.default_years)}-01-01"
         return "2005-01-01"
@@ -354,7 +355,7 @@ class UniverseBuilder:
                         parts[t] = source[t]
             columns[field] = pd.DataFrame(parts).reindex(columns=[t for t in tickers if t in parts])
         prices = columns["close"].sort_index()
-        prices = prices[(prices.index.dayofweek < 5) & (prices.index >= pd.Timestamp(start))]
+        prices = prices[(prices.index.dayofweek < 5) & (prices.index >= as_timestamp(start))]
         prices = prices[prices.notna().mean(axis=1) >= 0.6]
         if len(prices) < MIN_OBSERVATIONS:
             raise UniverseError(f"the tickers share only {len(prices)} trading days from {start}; pick tickers with overlapping history or an earlier start")

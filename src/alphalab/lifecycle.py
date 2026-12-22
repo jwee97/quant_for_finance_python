@@ -23,6 +23,7 @@ import pandas as pd
 
 from ..ml import prospective as pr
 from ..validation import evidence_engine as ee
+from src.utils.timeparse import as_timestamp
 
 STAGES = ("research", "candidate", "paper", "live", "retired")
 
@@ -50,7 +51,7 @@ def commit_signal(registry, name: str, version: str, decision_ts, signal_row: pd
 def settle_from_prices(registry, commitment_id: str, decision_ts, horizon: int, prices: pd.DataFrame, actor: str = "alpha_lab", now: float | None = None) -> dict:
     """Settle a commitment with the realised return of each asset from the close of the decision date to the close ``horizon`` trading days later, taken from ``prices``. Refuses when the prices do not yet
     cover the whole window (an incomplete window is not an outcome)."""
-    dts = pd.Timestamp(decision_ts)
+    dts = as_timestamp(decision_ts)
     px = prices.sort_index()
     if dts not in px.index:
         raise ValueError("the decision date is not in the price history")

@@ -13,6 +13,7 @@ from ..alphalab.world import simulate_alpha_world
 from .alpha_ml_common import Fld, compound_forward, platform_prices, split_names
 from .api import ApiError
 from .integration_inputs import PANEL_ORIGINS, align_signal_panel, parse_signal_panel
+from src.utils.timeparse import as_datetime_index
 
 LIB = ["mom_63", "mom_126", "mom_252", "rev_5", "rev_10", "rev_21", "lowvol_21", "lowvol_63", "lowvol_126", "trend_50", "trend_100", "trend_200", "high_126", "high_252"]
 SIM_SIGNALS = ["signal_0", "signal_1", "signal_2", "signal_3"]
@@ -124,7 +125,7 @@ def attach_external(ctx: "Ctx", p: dict) -> "Ctx":
         raise ApiError("signal 'external' needs ext_signal_text: the panel 'YYYY-MM-DD|asset:value,...;...'")
     origin, verified, origin_note = resolve_panel_origin(p)
     panel = parse_signal_panel(p["ext_signal_text"])
-    aligned, rec = align_signal_panel(panel, pd.DatetimeIndex(ctx.prices.index), list(ctx.prices.columns), int(p.get("horizon", 1)))
+    aligned, rec = align_signal_panel(panel, as_datetime_index(ctx.prices.index), list(ctx.prices.columns), int(p.get("horizon", 1)))
     rec = {**rec, "origin": origin, "origin_verified_by_token": verified}
     ctx.signals = {**ctx.signals, "external": aligned}
     ref = str(p.get("ext_signal_ref", "")).strip()

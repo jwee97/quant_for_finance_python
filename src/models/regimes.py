@@ -39,6 +39,7 @@ import numpy as np
 import pandas as pd
 from scipy.special import gammaln, logsumexp
 from scipy.stats import multivariate_normal
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 logging.getLogger("hmmlearn").setLevel(logging.ERROR)
 
@@ -261,7 +262,7 @@ def walk_forward_hmm(X: pd.DataFrame, n_states: int = 2, min_train: int = 750,
     skip repeated work, never hide a dependence on the future.
     """
     values = np.ascontiguousarray(X.to_numpy(dtype=float))
-    index = pd.DatetimeIndex(X.index)
+    index = as_datetime_index(X.index)
     T = len(values)
     prob = pd.DataFrame(np.nan, index=index, columns=[f"state_{k}" for k in range(n_states)])
     windows: list[dict] = []
@@ -459,7 +460,7 @@ def evaluate_detector(alarm: pd.Series, events: dict[str, str], search_days: int
     rows = []
     windows = []
     for name, date in events.items():
-        when = pd.Timestamp(date)
+        when = as_timestamp(date)
         position = int(index.searchsorted(when))
         if position >= len(index):
             rows.append({"event": name, "date": when, "detected": False, "alarm_date": pd.NaT,

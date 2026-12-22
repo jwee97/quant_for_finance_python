@@ -358,4 +358,20 @@ def fit_t_scale(y_std_resid) -> float:
     return float(math.exp(res.x))
 
 
-__all__ = ["Predictive", "Normal", "StudentT", "MixtureNormal", "Samples", "QuantileSet", "fit_t_scale"]
+def fit_t_unit_variance(y_std) -> float:
+    """Maximum-likelihood degrees of freedom of a Student t whose VARIANCE is one, for data standardised to unit variance (bounded to [2.1, 200]).
+
+    ``fit_t_scale`` fits a unit-SCALE t (variance nu/(nu-2) > 1) to unit-variance data, which reads the extra spread as thinner tails and biases nu upward (t(3) data gave nu about 8.6). A t with unit variance has scale
+    ``sqrt((nu - 2) / nu)``, so the density of ``y`` is ``t.pdf(y / scale, nu) / scale``; this maximises that likelihood."""
+    r = sc.as_vector(y_std, "standardised values", min_len=30)
+
+    def nll(lnu: float) -> float:
+        nu = math.exp(lnu)
+        scale = math.sqrt((nu - 2.0) / nu)
+        return -(stats.t.logpdf(r / scale, nu).sum() - len(r) * math.log(scale))
+
+    res = optimize.minimize_scalar(nll, bounds=(math.log(2.1), math.log(200.0)), method="bounded")
+    return float(math.exp(res.x))
+
+
+__all__ = ["Predictive", "Normal", "StudentT", "MixtureNormal", "Samples", "QuantileSet", "fit_t_scale", "fit_t_unit_variance"]

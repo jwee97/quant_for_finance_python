@@ -13,6 +13,7 @@ import pandas as pd
 
 from . import canonical, metrics
 from .schema import now_iso
+from src.utils.timeparse import as_datetime, as_timestamp
 
 
 class _Recording(metrics.Ctx):
@@ -37,7 +38,7 @@ def explain(store, tables, security_id: int, metric_name: str, period_end: str, 
     if d is None:
         raise KeyError(metric_name)
     table = tables.table(basis)
-    sel = table[(table["security_id"] == security_id) & (pd.to_datetime(table["period_end"]) == pd.Timestamp(period_end))]
+    sel = table[(table["security_id"] == security_id) & (as_datetime(table["period_end"]) == as_timestamp(period_end))]
     if sel.empty:
         return {"metric": metric_name, "applicable": False, "reason": f"no {basis.upper()} row for this company ending {period_end}", "calculated_at": now_iso()}
     metrics.compute(tables, basis)                                                       # stage-2 metrics read stage-1 columns that compute() attaches
@@ -101,7 +102,7 @@ def valuation_inputs(ctx, security_id: int, date: str) -> dict:
     sid = int(security_id)
     if sid not in ctx.ids:
         return {"security_id": sid, "available": False, "reason": "not in this research universe"}
-    d = ctx.dates[ctx.dates.get_indexer([pd.Timestamp(date)], method="pad")[0]] if len(ctx.dates) else pd.Timestamp(date)
+    d = ctx.dates[ctx.dates.get_indexer([as_timestamp(date)], method="pad")[0]] if len(ctx.dates) else as_timestamp(date)
     at = lambda frame: (None if pd.isna(frame.loc[d, sid]) else float(frame.loc[d, sid]))  # noqa: E731
     raw_shares = ctx.panel("shares_outstanding").fillna(ctx.panel("weighted_avg_shares_diluted"))
     rep, trade = ctx.reporting_currency().get(sid), ctx.info.loc[sid, "currency"]

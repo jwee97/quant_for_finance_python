@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 NAME = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
 COMPRESSION = "zstd"
@@ -83,7 +84,7 @@ class CryptoStore:
         d = self._book_dir(venue, instrument)
         files = sorted(d.glob("*/part-*.parquet")) if d.is_dir() else []
         if start is not None:
-            lo = pd.Timestamp(start).tz_localize("UTC").strftime("%Y-%m-%d") if pd.Timestamp(start).tzinfo is None else pd.Timestamp(start).tz_convert("UTC").strftime("%Y-%m-%d")
+            lo = as_timestamp(start).tz_localize("UTC").strftime("%Y-%m-%d") if as_timestamp(start).tzinfo is None else as_timestamp(start).tz_convert("UTC").strftime("%Y-%m-%d")
             files = [f for f in files if f.parent.name >= lo]
         if not files:
             return pd.DataFrame()
@@ -167,12 +168,12 @@ class CryptoStore:
 
     def prune(self, now=None) -> dict:
         """Delete book partitions older than the retention, then the oldest ones until the books fit ``max_bytes``. Funding, open-interest and futures files are not touched."""
-        now = pd.Timestamp(now if now is not None else pd.Timestamp.now(tz="UTC"))
+        now = as_timestamp(now if now is not None else pd.Timestamp.now(tz="UTC"))
         cutoff = (now.tz_localize("UTC") if now.tzinfo is None else now) - pd.Timedelta(days=self.cfg.retention_days)
         removed = 0
         parts = sorted((p for p in (self.dir / "books").glob("*/*/*") if p.is_dir()), key=lambda p: p.name) if (self.dir / "books").is_dir() else []
         for p in parts[:]:
-            if pd.Timestamp(p.name, tz="UTC") < cutoff.normalize():
+            if as_timestamp(p.name, tz="UTC") < cutoff.normalize():
                 shutil.rmtree(p)
                 parts.remove(p)
                 removed += 1
@@ -185,7 +186,7 @@ class CryptoStore:
 def _ms(ts) -> int:
     if isinstance(ts, (int, float, np.integer, np.floating)) and not isinstance(ts, bool):
         return int(ts)                                                                       # a number is milliseconds since the epoch
-    t = pd.Timestamp(ts)
+    t = as_timestamp(ts)
     return int((t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")).timestamp() * 1000)
 
 

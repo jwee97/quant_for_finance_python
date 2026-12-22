@@ -21,6 +21,7 @@ from ..equity.alpha_model import (best_possible_ir, gram_schmidt, ic_moments, in
 from ..signals.alpha_engine import forward_returns
 from ..utils.dates import rebalance_dates
 from .types import ForecastPanel
+from src.utils.timeparse import as_datetime_index
 
 ORTHOGONALIZATIONS = ("gram_schmidt", "symmetric")
 
@@ -38,7 +39,7 @@ def _standardised(panels: dict, index: pd.DatetimeIndex, orthogonalize: str | No
 
 def _weights(z: dict, horizon: int, returns: pd.DataFrame, window: int, min_obs: int, shrink: float) -> tuple[pd.DataFrame, pd.Series]:
     """Monthly non-negative max-IR weights (rows sum to one) on the standardised forecasts ``z`` and the information ratio they were expected to reach."""
-    names, index = list(z), pd.DatetimeIndex(returns.index)
+    names, index = list(z), as_datetime_index(returns.index)
     ic = information_coefficients(z, forward_returns(returns, horizon), "spearman", min_assets=5).reindex(index).shift(horizon)       # the IC that is KNOWN on each date
     equal = np.full(len(names), 1.0 / len(names))
     rows, expected = {}, {}
@@ -62,7 +63,7 @@ def optimal_ic_weights(panels: dict, returns: pd.DataFrame, window: int = 504, m
 
     The IC weights apply to forecasts standardised across assets on each date, so they are divided by each model's dispersion before they are applied to the forecasts in return units;
     ``combine_forecasts`` then normalises them to sum to one over the models present."""
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     horizon = next(iter(panels.values())).horizon
     z = _standardised(panels, index, None)
     w, expected = _weights(z, horizon, returns, window, min_obs, shrink)
@@ -77,7 +78,7 @@ def orthogonal_ic_forecast(panels: dict, returns: pd.DataFrame, orthogonalize: s
 
     The composite is a weighted sum of the orthogonalised forecasts, standardised and scaled back to return units by the weighted average dispersion of the models' own forecasts; its spread is the
     average of the models'. Returns ``(forecast, weights on the orthogonalised forecasts, expected information ratio)``; the weights are in the order the models were listed (the first keeps what it shares)."""
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     horizon = next(iter(panels.values())).horizon
     z = _standardised(panels, index, orthogonalize)
     w, expected = _weights(z, horizon, returns, window, min_obs, shrink)

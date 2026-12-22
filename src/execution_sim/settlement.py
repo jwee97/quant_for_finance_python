@@ -26,6 +26,7 @@ from functools import lru_cache
 import pandas as pd
 
 from ..instruments.calendars import TradingCalendar, get_calendar, nth_weekday
+from src.utils.timeparse import as_timestamp
 
 # asset class -> ((effective from, business days), ...) ascending
 CYCLES: dict[str, tuple] = {
@@ -66,10 +67,10 @@ def settlement_lag(asset_class: str, trade_date) -> int:
     """The number of business days between a trade and its settlement for ``asset_class`` on ``trade_date`` (the cycle in force on the trade date)."""
     if asset_class not in CYCLES:
         raise ValueError(f"asset_class must be one of {sorted(CYCLES)}")
-    t = pd.Timestamp(trade_date)
+    t = as_timestamp(trade_date)
     n = CYCLES[asset_class][0][1]
     for start, lag in CYCLES[asset_class]:
-        if start is not None and t >= pd.Timestamp(start):
+        if start is not None and t >= as_timestamp(start):
             n = lag
     return n
 
@@ -79,7 +80,7 @@ def settlement_date(trade_date, lag: int, calendar: str = "US") -> pd.Timestamp:
     if not isinstance(lag, int) or isinstance(lag, bool) or lag < 0:
         raise ValueError("lag must be a non-negative integer")
     cal = settlement_calendar(calendar)
-    d = cal.next_business_day(pd.Timestamp(trade_date).normalize(), include_self=True)
+    d = cal.next_business_day(as_timestamp(trade_date).normalize(), include_self=True)
     return cal.add_business_days(d, lag) if lag else d
 
 
@@ -91,11 +92,11 @@ class SettlementBook:
     def add(self, trade_date, currency: str, amount: float, lag: int, label: str = "") -> pd.Timestamp:
         """Record a cash flow made on ``trade_date`` (signed: a purchase is negative) settling ``lag`` business days later; returns the settle date."""
         sd = settlement_date(trade_date, lag, self.calendar)
-        self.trades.append({"trade_date": pd.Timestamp(trade_date).normalize(), "settle_date": sd, "currency": currency, "amount": float(amount), "label": label})
+        self.trades.append({"trade_date": as_timestamp(trade_date).normalize(), "settle_date": sd, "currency": currency, "amount": float(amount), "label": label})
         return sd
 
     def _sum(self, on, ccy, settled: bool | None) -> float:
-        on = pd.Timestamp(on).normalize()
+        on = as_timestamp(on).normalize()
         out = 0.0
         for t in self.trades:
             if t["trade_date"] > on or (ccy is not None and t["currency"] != ccy):
@@ -117,13 +118,13 @@ class SettlementBook:
         ccys = sorted({t["currency"] for t in self.trades})
         rows = {c: {"trade_date_cash": self.cash_trade_date(on, c), "settled": self.settled_cash(on, c), "unsettled": self.unsettled(on, c)} for c in ccys}
         gap = max([abs(r["trade_date_cash"] - r["settled"] - r["unsettled"]) for r in rows.values()] or [0.0])
-        return {"on": str(pd.Timestamp(on).date()), "by_currency": rows, "identity_gap": gap}
+        return {"on": str(as_timestamp(on).date()), "by_currency": rows, "identity_gap": gap}
 
 
 def cash_account_buying_power(book: SettlementBook, on, ccy: str = "USD", opening_settled: float = 0.0) -> dict:
     """What a cash account can spend on ``on``: its opening settled cash plus the trades that have settled (purchases settle out of it at their settle date, sales add to it at theirs). Purchases already
     made but not yet settled have reduced nothing yet, so the available amount is the settled cash LESS the purchases that are still to settle (they are already committed)."""
     settled = opening_settled + book.settled_cash(on, ccy)
-    committed = -sum(t["amount"] for t in book.trades if t["currency"] == ccy and t["trade_date"] <= pd.Timestamp(on).normalize() and t["settle_date"] > pd.Timestamp(on).normalize() and t["amount"] < 0)
-    pending_sales = sum(t["amount"] for t in book.trades if t["currency"] == ccy and t["trade_date"] <= pd.Timestamp(on).normalize() and t["settle_date"] > pd.Timestamp(on).normalize() and t["amount"] > 0)
+    committed = -sum(t["amount"] for t in book.trades if t["currency"] == ccy and t["trade_date"] <= as_timestamp(on).normalize() and t["settle_date"] > as_timestamp(on).normalize() and t["amount"] < 0)
+    pending_sales = sum(t["amount"] for t in book.trades if t["currency"] == ccy and t["trade_date"] <= as_timestamp(on).normalize() and t["settle_date"] > as_timestamp(on).normalize() and t["amount"] > 0)
     return {"settled_cash": float(settled), "committed_to_settling_purchases": float(committed), "available_to_buy": float(max(settled - committed, 0.0)), "unsettled_sale_proceeds_not_spendable": float(pending_sales)}

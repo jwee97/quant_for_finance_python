@@ -11,6 +11,7 @@ from __future__ import annotations
 import pandas as pd
 
 from .alloc_fx import FxError, FxTable
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 
 def fx_symbol(ccy: str, base: str) -> str:
@@ -26,7 +27,7 @@ def load_table(store, base: str, currencies, start: str, *, available_lag_days: 
     if not foreign:
         return table, {"base": base, "series": {}, "assumptions": _assumptions(available_lag_days)}
     symbols = {c: fx_symbol(c, base) for c in foreign}
-    frames, errors = store.get(list(symbols.values()), str(pd.Timestamp(start).date()), refresh=refresh)
+    frames, errors = store.get(list(symbols.values()), str(as_timestamp(start).date()), refresh=refresh)
     missing = {c: errors.get(sym, "no data found") for c, sym in symbols.items() if sym not in frames}
     if missing:
         raise FxError("no exchange-rate history could be loaded for " + "; ".join(f"{c} ({symbols[c]}): {why}" for c, why in missing.items())
@@ -35,7 +36,7 @@ def load_table(store, base: str, currencies, start: str, *, available_lag_days: 
     for c, sym in symbols.items():
         f = frames[sym]
         col = "close" if "close" in f.columns else f.columns[0]
-        r = pd.Series(f[col].astype(float).to_numpy(), index=pd.DatetimeIndex(f.index)).dropna()
+        r = pd.Series(f[col].astype(float).to_numpy(), index=as_datetime_index(f.index)).dropna()
         r = r[r > 0]
         table.set_series(c, r, pd.Series(r.index + pd.Timedelta(days=int(available_lag_days)), index=r.index))
         meta = store._meta(sym) or {}

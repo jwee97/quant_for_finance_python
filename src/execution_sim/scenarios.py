@@ -20,6 +20,7 @@ import pandas as pd
 from ..instruments import Instrument, InstrumentRegistry, build_chain, make_option
 from ..ledger import CurrencyConverter, Fill, Ledger, MarginModel
 from ..ledger.reconcile import reconcile
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 T0 = pd.Timestamp("2024-01-02 16:00")
 DAY = pd.Timedelta(days=1)
@@ -122,7 +123,7 @@ def margin_liquidation(leverage: float = 1.9, drift: float = -0.02, days: int = 
         schedule = Schedule("daily", "16:30", 4, "WEEKDAY")
 
         def on_schedule(self, ctx):
-            if pd.Timestamp(ctx.ts).normalize() == idx[0]:
+            if as_timestamp(ctx.ts).normalize() == idx[0]:
                 ctx.set_targets([Target("X", weight=leverage)])
 
     cfg = EngineConfig(start=idx[0], end=idx[-1] + pd.Timedelta(hours=23, minutes=59), initial_cash={"USD": capital})
@@ -136,7 +137,7 @@ def margin_liquidation(leverage: float = 1.9, drift: float = -0.02, days: int = 
     below = px["X"][px["X"] < p_star]
     first_call = below.index[0] if len(below) else None
     liq = fills[fills["tags"].astype(str).str.contains("liquidation")]
-    liq_day = pd.Timestamp(liq.iloc[0]["ts"]).normalize() if len(liq) else None
+    liq_day = as_timestamp(liq.iloc[0]["ts"]).normalize() if len(liq) else None
     state = eng.last_margin
     breach = first_call is not None
     checks = [check("margin calls recorded", float(breach), float(eng.diagnostics.get("margin_calls", 0) > 0), 0.0, False, f"P* = {p_star:.4f}"),
@@ -323,7 +324,7 @@ def _engine_gaps(n: int, seed: int, kind: str, cost_bps: float, hold: int) -> di
         schedule = Schedule("daily", "16:30", 4, "WEEKDAY")
 
         def on_schedule(self, ctx):
-            day = pd.Timestamp(ctx.ts).normalize()
+            day = as_timestamp(ctx.ts).normalize()
             if day in w.index and w.loc[day].notna().all():
                 ctx.set_targets([Target(i, weight=float(w.loc[day, i])) for i in w.columns])
 
@@ -331,7 +332,7 @@ def _engine_gaps(n: int, seed: int, kind: str, cost_bps: float, hold: int) -> di
     cfg = EngineConfig(start=idx[0], end=idx[-1] + pd.Timedelta(hours=23, minutes=59), initial_cash={"USD": cap})
     event = Engine(reg, events_from_prices(px, "bar", "16:00"), [Follow()], cfg, costs, FinancingModel(borrow_spread=0.0)).run()
     eq = event.equity_curve.copy()
-    eq.index = pd.DatetimeIndex(eq.index).normalize()
+    eq.index = as_datetime_index(eq.index).normalize()
     eq = eq.groupby(level=0).last()
     base = dict(capital=cap, delay=1, lot=lot, max_participation=None, commission_bps=cost_bps, half_spread_bps=0.0, slippage_bps=0.0, impact=rz.ImpactSpec(coefficient=0.0), min_trade_weight=0.0, cash_rate=0.0, financing_spread=0.0)
     at_decision = ex.execute_weights(w, px, ex.ExecutionSpec(**base, sizing="decision_close"))

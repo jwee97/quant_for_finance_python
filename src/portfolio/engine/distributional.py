@@ -26,7 +26,7 @@ import pandas as pd
 from scipy import optimize, stats
 
 from ...distributional import portfolio as dpf
-from ...distributional.predictive import StudentT, fit_t_scale
+from ...distributional.predictive import StudentT, fit_t_unit_variance
 from .core import EngineConstraints, Objective, Solution, solve, utility_parts
 
 UTILITIES = ("crra", "exponential")
@@ -155,7 +155,7 @@ def density_forecast_scenarios(returns: pd.DataFrame, horizon: int = 21, model: 
         pred = mdl.predict(F[[T - 1]])
         margins.append(pred)
         info[str(c)] = {"predictive_mean": float(pred.mean()[0]), "predictive_sd": float(pred.std()[0]) if hasattr(pred, "std") else None, "training_rows": int(len(rows)), "model": model}
-    corr = np.corrcoef(X.to_numpy(dtype=float), rowvar=False)
+    corr = np.atleast_2d(np.corrcoef(X.to_numpy(dtype=float), rowvar=False))                  # one asset: a 1 x 1 matrix, not a scalar
     scen = dpf.scenarios_from_forecasts(margins, corr, n, seed)
     return np.expm1(scen), info
 
@@ -170,7 +170,7 @@ def historical_scenarios(returns: pd.DataFrame, horizon: int = 1) -> np.ndarray:
 
 
 def student_t_copula_scenarios(returns: pd.DataFrame, horizon: int = 1, n: int = 4000, seed: int = 0) -> tuple[np.ndarray, dict]:
-    """``n`` scenarios from Student-t margins (location and scale are the sample mean and sample standard deviation, only the degrees of freedom are fitted by maximum likelihood on the standardised values, per asset; location scaled by ``horizon`` and scale by ``sqrt(horizon)``) joined by a Gaussian
+    """``n`` scenarios from Student-t margins (location and scale are the sample mean and sample standard deviation, only the degrees of freedom are fitted by maximum likelihood on the standardised values, per asset, as a t with unit variance (round 5 fix: a unit-scale t biased nu upward); location scaled by ``horizon`` and scale by ``sqrt(horizon)``) joined by a Gaussian
     copula with the sample correlation. Returns the scenarios and the fitted parameters."""
     X = returns.dropna(how="any")
     if len(X) < 60:
@@ -181,10 +181,9 @@ def student_t_copula_scenarios(returns: pd.DataFrame, horizon: int = 1, n: int =
         m, s = float(x.mean()), float(x.std(ddof=1))
         if s <= 0:
             raise ValueError(f"{c} is constant over the window")
-        nu = fit_t_scale((x - m) / s)
-        nu = max(nu, 2.1)
+        nu = fit_t_unit_variance((x - m) / s)                                        # a t with unit variance (the data were standardised to unit variance), bounded to [2.1, 200]
         scale = s * np.sqrt((nu - 2.0) / nu)                                      # the t scale with standard deviation s
         margins.append(StudentT([horizon * m], [np.sqrt(horizon) * scale], nu))
         info[str(c)] = {"mean": m, "sd": s, "nu": float(nu)}
-    corr = np.corrcoef(X.to_numpy(dtype=float), rowvar=False)
+    corr = np.atleast_2d(np.corrcoef(X.to_numpy(dtype=float), rowvar=False))                  # one asset: a 1 x 1 matrix, not a scalar
     return dpf.scenarios_from_forecasts(margins, corr, n, seed), info

@@ -8,6 +8,7 @@ import pandas as pd
 from ..assets import options_analytics as oa
 from ..assets import options_studio as st
 from .api import ApiError, _number
+from src.utils.timeparse import as_timestamp
 
 
 class OptionsStudioApi:
@@ -50,7 +51,7 @@ class OptionsStudioApi:
             except (ValueError, KeyError):
                 continue
             if iv == iv:
-                out[pd.Timestamp(d)] = float(iv)
+                out[as_timestamp(d)] = float(iv)
         return pd.Series(out, dtype=float) if out else None
 
     def scan(self, q: dict) -> dict:
@@ -106,7 +107,7 @@ class OptionsStudioApi:
             raw_scen = body.get("scenarios")
             if raw_scen is not None and (not isinstance(raw_scen, list) or not all(isinstance(x, dict) for x in raw_scen)):
                 raise ApiError("scenarios must be a list of {name, spot, vol, skew, days}")
-            first = chain[chain["expiry"] == pd.Timestamp(next(l["expiry"] for l in self._legs(body) if l.get("type") != "stock"))]
+            first = chain[chain["expiry"] == as_timestamp(next(l["expiry"] for l in self._legs(body) if l.get("type") != "stock"))]
             out = st.scenario_lab(legs, ctx.spot, float(chain["rate"].median()), float(chain["dividend"].median()), ctx.as_of, built["totals"]["at_limits"], built["totals"]["spread_cost"] + built["totals"]["commission"],
                                   scenarios=raw_scen, forward=float(first["F"].iloc[0]))
         except (ValueError, StopIteration) as exc:

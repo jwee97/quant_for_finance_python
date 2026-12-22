@@ -32,6 +32,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 from scipy.special import expit, logit
+from src.utils.timeparse import as_datetime_index
 
 EPS = 1e-6
 
@@ -221,7 +222,7 @@ def build_panel(prices: pd.DataFrame, origins: pd.DatetimeIndex, horizon: int, s
     returns = prices.pct_change()
     sigma = ewma_sigma(returns, sigma_halflife, horizon)
     forward = prices.shift(-horizon) / prices - 1.0
-    index = pd.DatetimeIndex(prices.index)
+    index = as_datetime_index(prices.index)
     rows = []
     for origin in origins:
         for asset in prices.columns:
@@ -236,7 +237,7 @@ def build_panel(prices: pd.DataFrame, origins: pd.DatetimeIndex, horizon: int, s
     frame["up"] = (frame["target"] > 0).astype(float).where(frame["target"].notna())
     return Panel(frame=frame, price_columns=list(features), common_columns=list(common.columns),
                  asset_names=list(prices.columns), sleeve_of=sleeve_of,
-                 origins=pd.DatetimeIndex(origins), positions={d: index.get_loc(d) for d in origins})
+                 origins=as_datetime_index(origins), positions={d: index.get_loc(d) for d in origins})
 
 
 def design_matrix(frame: pd.DataFrame, panel: Panel, variant: str, stats_: dict | None = None):

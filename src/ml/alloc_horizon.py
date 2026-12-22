@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from . import risk_models as rm
+from src.utils.timeparse import as_datetime_index
 
 COV_HORIZON_METHODS = ("linear", "variance_ratio", "multiperiod")
 N0 = 12.0                                   # independent windows at which the direct estimate and the linear one carry equal weight
@@ -142,7 +143,7 @@ def ledger_replay(targets: pd.DataFrame, returns: pd.DataFrame, frequency: str, 
     ``cash + units . price = equity`` and of ``cash >= 0``."""
     from ..backtest.execution import apply_execution_lag, restrict_to_rebalances
 
-    index = pd.DatetimeIndex(targets.index)
+    index = as_datetime_index(targets.index)
     cols = list(targets.columns)
     ret = returns.reindex(index=index, columns=cols).fillna(0.0).to_numpy(dtype=float)
     sched = restrict_to_rebalances(apply_execution_lag(targets, lag), index, frequency).to_numpy(dtype=float)

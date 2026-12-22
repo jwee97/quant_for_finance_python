@@ -20,6 +20,7 @@ import io
 import pandas as pd
 
 from ..ml.realism import Listing, Membership
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 COLUMNS = ("ticker", "start", "end", "status")
 HINDSIGHT = ("The universe is today's list of names, chosen with knowledge of who survived to today. Companies that failed, were acquired or left the index are absent, so returns are conditional on survival "
@@ -40,8 +41,13 @@ def from_table(rows: pd.DataFrame, coverage: str = "partial") -> Membership:
     listings = []
     for _, r in df.iterrows():
         end = r.get("end")
-        end = None if end is None or (isinstance(end, float) and pd.isna(end)) or str(end).strip() == "" else pd.Timestamp(end)
-        start = pd.Timestamp(r["start"])
+        try:                                                                                        # a number (pandas reads it as 1970 nanoseconds) or 'now' (the wall clock) is refused as a listing date
+            end = None if end is None or (isinstance(end, float) and pd.isna(end)) or (isinstance(end, str) and not end.strip()) else as_timestamp(end, name="end")
+            start = as_timestamp(r["start"], name="start")
+        except ValueError as exc:
+            raise MembershipError(f"{r['ticker']}: {exc}") from None
+        if pd.isna(start):
+            raise MembershipError(f"{r['ticker']}: the start date is missing")
         if end is not None and end <= start:
             raise MembershipError(f"{r['ticker']}: the end date {end.date()} is not after the start date {start.date()}")
         raw = r.get("status")
@@ -69,7 +75,7 @@ def eligibility(dates, tickers, membership, *, strict: bool = False, known_at=No
     ``membership`` is ``None`` (today's names, hindsight), an ``ml.realism.Membership`` (valid-time table) or a ``research.universe_pit.PitUniverse`` (bitemporal, with per-period completeness).
     ``strict=True`` refuses (``MembershipError``) any study that would depend on a history that is not declared complete: no table at all, a table whose coverage is not ``complete``, or (for a bitemporal
     universe) any date outside a ``complete`` declaration. The default keeps the earlier behaviour: the limitation is stated beside the result."""
-    idx = pd.DatetimeIndex(dates)
+    idx = as_datetime_index(dates)
     if membership is None:
         if strict:
             raise MembershipError("strict membership: no point-in-time membership history was given, so the universe would be today's list of names (survivorship bias); supply a complete history or turn strict off")

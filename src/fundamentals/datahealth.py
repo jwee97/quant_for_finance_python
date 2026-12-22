@@ -11,6 +11,7 @@ from datetime import date
 import pandas as pd
 
 from . import canonical, sources
+from src.utils.timeparse import as_timestamp
 
 # the lines the common factors stand on; readiness is the share of them held (research-ready) for the latest annual period
 FACTOR_INPUTS = ("revenue", "net_income", "operating_income", "total_assets", "total_liabilities", "shareholders_equity", "operating_cash_flow", "shares_outstanding", "cash_and_equivalents", "total_debt")
@@ -51,7 +52,7 @@ def company(store, security_id: int, _bulk: dict | None = None) -> dict:
         latest_fy = fy.iloc[-1] if len(fy) else None
         out["latest_annual"] = None if latest_fy is None else {"period_end": str(latest_fy["period_end"])[:10], "filing_date": str(latest_fy["filing_date"])[:10] if pd.notna(latest_fy["filing_date"]) else None, "provider": latest_fy["provider"]}
         out["latest_quarter"] = None if qs.empty else {"period": qs.iloc[-1]["fiscal_period"], "period_end": str(qs.iloc[-1]["period_end"])[:10], "provider": qs.iloc[-1]["provider"]}
-        out["missing_periods"] = _missing_years([pd.Timestamp(e).date() for e in fy["period_end"]])
+        out["missing_periods"] = _missing_years([as_timestamp(e).date() for e in fy["period_end"]])
         out["restatements"] = int((periods["vintage"] > 0).sum())
         out["source_conflicts"] = len(sources.compare(store, sid, only_conflicts=True, frames=None if _bulk is None else {"periods": periods, "obs": obs, "prefs": _bulk["prefs"], "confirmed": _bulk["confirmed"]}))
         out["unconfirmed_observations"], out["unresolved_observations"], out["custom_confirmed"] = waiting, unresolved, custom

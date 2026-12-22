@@ -12,6 +12,7 @@ import pandas as pd
 
 from . import factors, sectors
 from .errors import FundamentalsError
+from src.utils.timeparse import as_timestamp
 
 OPS = (">", ">=", "<", "<=", "between", "top_pct", "bottom_pct")
 
@@ -54,7 +55,14 @@ def _pass(values: pd.Series, rule: dict, eligible: pd.Series) -> pd.Series:
 
 def run(ctx, rules: list[dict], as_of: str | None = None, rank_by: str | None = None, ascending: bool = False, top: int | None = None, within_sector: bool = False) -> dict:
     _check(rules)
-    date = ctx.dates[ctx.dates.get_indexer([pd.Timestamp(as_of)], method="pad")[0]] if as_of else ctx.dates[-1]
+    if as_of is None or (isinstance(as_of, str) and not as_of.strip()):
+        date = ctx.dates[-1]
+    else:
+        at = as_timestamp(as_of, name="as_of")                                                  # a number / 'now' is refused
+        pos = int(ctx.dates.get_indexer([at], method="pad")[0])
+        if pos < 0:
+            raise ValueError(f"as_of {at.date()} is before the first date of the panel ({ctx.dates[0].date()}): there is nothing to screen then (the latest date is never used as a fallback)")
+        date = ctx.dates[pos]
     inv = ctx.investable().loc[date]
     ids = list(ctx.ids)
     status = {i: "pass" for i in ids}
@@ -100,7 +108,7 @@ def run(ctx, rules: list[dict], as_of: str | None = None, rank_by: str | None = 
 
 def history(ctx, rules: list[dict], start: str | None = None, end: str | None = None, step: int = 1) -> dict:
     """The names passing the rules on each date (every ``step``-th grid date): who was in the screen then, with turnover between dates."""
-    dates = [d for d in ctx.dates if (not start or d >= pd.Timestamp(start)) and (not end or d <= pd.Timestamp(end))][:: max(1, int(step))]
+    dates = [d for d in ctx.dates if (not start or d >= as_timestamp(start)) and (not end or d <= as_timestamp(end))][:: max(1, int(step))]
     series, prev = [], None
     for d in dates:
         names = {r["security_id"] for r in run(ctx, rules, str(d)[:10])["rows"]}

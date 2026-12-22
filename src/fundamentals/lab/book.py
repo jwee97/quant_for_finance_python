@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from .. import canonical
+from src.utils.timeparse import as_datetime, as_timestamp
 
 COLUMNS = ["security_id", "ticker", "country", "sector", "fiscal_year", "fiscal_period", "period_end", "provider", "vintage", "metric_code", "value", "currency", "available_at", "availability_estimated",
            "quality_flag", "source_metric", "source_ref", "accession", "extraction_method", "confidence"]
@@ -54,7 +55,7 @@ def verify_provenance(token) -> str | None:
 
 def ts(x) -> pd.Timestamp:
     try:
-        t = pd.Timestamp(x)
+        t = as_timestamp(x)
     except Exception:
         raise BookError(f"not a date: {x!r}") from None
     if pd.isna(t):
@@ -68,8 +69,8 @@ class StatementBook:
         for c in COLUMNS:
             if c not in f.columns:
                 f[c] = np.nan if c in ("confidence", "value") else (0 if c == "vintage" else None)
-        f["period_end"] = pd.to_datetime(f["period_end"])
-        f["available_at"] = pd.to_datetime(f["available_at"])
+        f["period_end"] = as_datetime(f["period_end"])
+        f["available_at"] = as_datetime(f["available_at"])
         f["vintage"] = f["vintage"].fillna(0).astype(int)
         f["availability_estimated"] = f["availability_estimated"].fillna(False).astype(bool)
         if f["ticker"].isna().any():
@@ -291,7 +292,7 @@ def simulate_world(n_firms: int = 40, n_years: int = 10, seed: int = 0, manipula
             cfi, cff = -capex, (debt - prev["debt"]) - div + issuance
             shares = prev["shares"] * (1 + issuance / max(prev["equity"], 1.0))
             cur = dict(base=base, rev=revenue, cumfake=cumfake, ar=ar, inv=inv, ap=ap, ppe=ppe, debt=debt, cash=cash, shares=shares, equity=equity, rre=prev["rre"] + ni - div)
-            end = pd.Timestamp(year=yr, month=fiscal_year_end_month, day=1) + pd.offsets.MonthEnd(0)
+            end = as_timestamp(year=yr, month=fiscal_year_end_month, day=1) + pd.offsets.MonthEnd(0)
             avail = end + pd.Timedelta(days=lag_days + 1 + (int(jrng.integers(0, lag_jitter + 1)) if lag_jitter else 0))
             vals = {"revenue": revenue, "cost_of_revenue": cogs, "gross_profit": revenue - cogs, "selling_general_admin": sga, "operating_income": ebit, "interest_expense": interest,
                     "income_before_tax": pretax, "income_tax": tax, "net_income": ni, "cash": cash, "cash_and_equivalents": cash, "accounts_receivable": ar, "inventory": inv,

@@ -44,6 +44,7 @@ from .api import ApiError
 from .typed import only as _only
 from .typed import boolean as _bool, choice as _choice, num as _num
 from .payload import clean
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 240.0
 TRIVIAL_SECONDS = 0.3                                                               # a request estimated at no more than this always runs inline: its typed payload is then validated by the run itself, never accepted as a job and failed later
@@ -131,7 +132,7 @@ def _date(body: dict, key: str, default=None):
     if isinstance(v, bool) or not isinstance(v, str):
         raise ApiError(f"{key} must be a date such as 2022-12-31")
     try:
-        t = pd.Timestamp(v)
+        t = as_timestamp(v)
     except Exception:
         raise ApiError(f"{key} must be a date such as 2022-12-31") from None
     if pd.isna(t) or not 1990 <= t.year <= 2100:
@@ -316,7 +317,7 @@ class FundLabApi:
         if not 20 <= len(dates) <= 600 or not 2 <= len(series) <= 200:
             raise ApiError("returns need 20 to 600 dates and 2 to 200 series")
         try:
-            idx = pd.DatetimeIndex([pd.Timestamp(d) for d in dates])
+            idx = as_datetime_index([as_timestamp(d) for d in dates])
         except Exception:
             raise ApiError("returns.dates must be dates such as 2021-03-26") from None
         if not idx.is_monotonic_increasing or idx.has_duplicates:
@@ -760,7 +761,7 @@ class FundLabApi:
             first = ev[ev["factor"] == lead].groupby("ticker")["available_at"].min()
             for c in info.columns:
                 info[c] = first.get(c, pd.NaT)
-            chk = reg.pit_violations(pan, info.apply(pd.to_datetime))
+            chk = reg.pit_violations(pan, info.apply(as_datetime))
             data = {"view": "handoff", "description": desc, "factor": lead, "dates": int(len(pan)), "assets": int(pan.shape[1]), "pit_check": chk, "dry_run": True, "signal_panel": self._signal_panel(pan, src, lead, chk, book=book, alpha_assets=self._alpha_assets()),
                     "would_register": {"alpha_lab": f"fund_{lead}", "ml": "records (reference_date, value, available_at) for src.ml.pit.vintage_asof", "portfolio": "alphalab.calibrate walk-forward expected returns", "ledger": "alphalab.lifecycle.commit_signal"},
                     "note": "This endpoint performs a DRY RUN only: it checks that no value is dated before it was public. Register and commit from real, non-simulated data in the Alpha Lab; a simulated signal must never enter the prospective ledger."}
@@ -807,7 +808,7 @@ class FundLabApi:
         if len(text) > 110_000:
             return {"available": False, "reason": "the panel is too large to hand over in one request"}
         origin = PS.origin_of_source(book.source if book is not None else "unknown")
-        first, last = str(pd.Timestamp(sub.index[0]).date()), str(pd.Timestamp(sub.index[-1]).date())
+        first, last = str(as_timestamp(sub.index[0]).date()), str(as_timestamp(sub.index[-1]).date())
         token = PS.sign_panel(text, origin, book.digest() if book is not None else "", name, first, last) if book is not None else ""
         return {"available": True, "text": text, "origin": origin, "factor": name, "dates": int(len(sub)), "assets": int(sub.shape[1]), "first": first, "last": last, "token": token,
                 "scorable_in_alpha_lab": scorable, "universe_reason": reason, "book_source": book.source if book is not None else "unknown",

@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 from scipy import stats as sps
+from src.utils.timeparse import as_timestamp
 
 CORR_METHODS = ("sample", "ewma")
 PARTIAL_METHODS = ("ols", "ledoit_wolf", "glasso", "glasso_stable")
@@ -239,7 +240,7 @@ class GraphSeries:
 
     def at(self, date) -> Graph | None:
         """The latest graph dated on or before ``date`` (the only graph a decision at ``date`` may use); ``None`` before the first."""
-        i = self.dates.searchsorted(pd.Timestamp(date), side="right") - 1
+        i = self.dates.searchsorted(as_timestamp(date), side="right") - 1
         return self.graphs[i] if i >= 0 else None
 
     def edge_stack(self) -> np.ndarray:

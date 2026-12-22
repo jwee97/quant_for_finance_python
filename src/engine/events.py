@@ -32,6 +32,7 @@ import itertools
 from dataclasses import dataclass, field
 
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 PRIORITY = {"market": 10, "corporate": 20, "lifecycle": 30, "accrual": 40, "mark": 50, "margin": 60, "roll": 65, "schedule": 70, "arrival": 80, "close": 90}
 
@@ -46,7 +47,7 @@ class Event:
 
     @property
     def ts(self) -> pd.Timestamp:
-        return pd.Timestamp(self.ts_ns)
+        return as_timestamp(self.ts_ns, unit="ns")
 
 
 class EventQueue:
@@ -57,7 +58,7 @@ class EventQueue:
         self._counter = itertools.count()
 
     def push(self, ts, kind: str, payload: dict | None = None, priority: int | None = None) -> Event:
-        ev = Event(pd.Timestamp(ts).value, PRIORITY[kind] if priority is None else priority, next(self._counter), kind, payload or {})
+        ev = Event(as_timestamp(ts).value, PRIORITY[kind] if priority is None else priority, next(self._counter), kind, payload or {})
         heapq.heappush(self._heap, ev)
         return ev
 
@@ -73,7 +74,7 @@ class EventQueue:
 
 class SimulationClock:
     def __init__(self, start=None):
-        self._now: pd.Timestamp | None = None if start is None else pd.Timestamp(start)
+        self._now: pd.Timestamp | None = None if start is None else as_timestamp(start)
 
     @property
     def now(self) -> pd.Timestamp:
@@ -82,7 +83,7 @@ class SimulationClock:
         return self._now
 
     def advance(self, ts) -> pd.Timestamp:
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         if self._now is not None and ts < self._now:
             raise RuntimeError(f"the clock cannot move backward: {self._now} -> {ts}")
         self._now = ts
@@ -99,10 +100,10 @@ class EventLog:
 
     def add(self, ts, kind: str, text: str = "") -> None:
         self.counts[kind] = self.counts.get(kind, 0) + 1
-        line = f"{pd.Timestamp(ts).value}|{kind}|{text}"
+        line = f"{as_timestamp(ts).value}|{kind}|{text}"
         self._h.update(line.encode())
         if self.records is not None:
-            self.records.append((pd.Timestamp(ts), kind, text))
+            self.records.append((as_timestamp(ts), kind, text))
 
     @property
     def digest(self) -> str:

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = 1
@@ -44,7 +45,7 @@ def _column_bytes(values) -> bytes:
     s = pd.Series(values)
     kind = getattr(s.dtype, "kind", "O")
     if kind == "M":
-        idx = pd.DatetimeIndex(s)
+        idx = as_datetime_index(s)
         if idx.tz is not None:
             idx = idx.tz_convert("UTC").tz_localize(None)
         return np.ascontiguousarray(idx.as_unit("ns").asi8 if hasattr(idx, "as_unit") else idx.asi8).tobytes()
@@ -114,7 +115,7 @@ def dataset_manifest(ds) -> dict:
 
 def outcome_hash(ds, first, last) -> str:
     """The hash of the realised returns of every asset over ``[first, last]``: the identity of the outcomes a holdout would reveal, whatever the dataset was called and however it was keyed."""
-    window = ds.returns.loc[pd.Timestamp(first):pd.Timestamp(last)]
+    window = ds.returns.loc[as_timestamp(first):as_timestamp(last)]
     return frame_hash(window)["sha256"]
 
 

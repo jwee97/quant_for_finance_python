@@ -23,6 +23,7 @@ from scipy import stats
 
 from ..alphalab.discover import wilson
 from . import core as cm
+from src.utils.timeparse import as_datetime_index
 
 
 def _dates_pos(panel: cm.Panel) -> np.ndarray:
@@ -33,7 +34,7 @@ def interval_report(pred: pd.Series, y: pd.Series, horizon: int = 1, level: floa
     """Coverage of static Gaussian and rolling conformal intervals for out-of-sample forecasts (see the module docstring). The first ``calib_dates`` evaluated dates fix the static sigma and are not scored."""
     df = pd.concat([pred.rename("p"), y.rename("y")], axis=1).dropna()
     e = (df["y"] - df["p"])
-    dates = pd.DatetimeIndex(sorted(df.index.get_level_values(0).unique()))
+    dates = as_datetime_index(sorted(df.index.get_level_values(0).unique()))
     if len(dates) < calib_dates + 4 * n_blocks:
         raise ValueError(f"need at least {calib_dates + 4 * n_blocks} out-of-sample dates")
     ae = e.abs().groupby(level=0).apply(lambda s: s.to_numpy())

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Mapping
 
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 
 @dataclass
@@ -80,7 +81,7 @@ def reconcile(ledger, start_equity: float | None = None, expected_quantities: Ma
     if ts is not None:
         for iid, p in ledger.positions.items():
             inst = ledger._inst(iid)
-            if inst.expiry is not None and pd.Timestamp(ts) > inst.expiry + pd.Timedelta(days=1) and not p.is_flat:
+            if inst.expiry is not None and as_timestamp(ts) > inst.expiry + pd.Timedelta(days=1) and not p.is_flat:
                 rep.expired_held.append(iid)
     return rep
 

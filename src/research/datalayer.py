@@ -28,6 +28,8 @@ import pandas as pd
 
 from ..ml.provenance import canon, frame_hash
 from ..utils import timeparse as _tp
+from src.utils.numeric import MAX_DIVIDEND_PER_SHARE, MAX_SPLIT_RATIO, finite_number
+from src.utils.timeparse import as_datetime
 
 
 MAX_QUALITY_SPAN_YEARS = 100
@@ -117,7 +119,7 @@ class BitemporalStore:
         last = df.groupby(["entity", "valid_time"], sort=True).tail(1)
         out = last[cols].reset_index(drop=True)
         for c in ("valid_time", "known_time"):
-            out[c] = pd.to_datetime(out[c], utc=True)
+            out[c] = as_datetime(out[c], utc=True)
         return out
 
     def all_revisions(self, series: str, entity: str | None, known_at) -> pd.DataFrame:
@@ -136,7 +138,7 @@ class BitemporalStore:
         df = pd.DataFrame(rows, columns=cols[:-1])
         df["revision"] = df.groupby(["entity", "valid_time"]).cumcount()
         for c in ("valid_time", "known_time"):
-            df[c] = pd.to_datetime(df[c], utc=True)
+            df[c] = as_datetime(df[c], utc=True)
         return df[cols]
 
     def history(self, series: str, entity: str, valid_time) -> pd.DataFrame:
@@ -144,7 +146,7 @@ class BitemporalStore:
         rows = self._db.execute("SELECT known_time,value,source,note FROM obs WHERE series=? AND entity=? AND valid_time=? ORDER BY known_time,id", (str(series), str(entity), _iso(valid_time))).fetchall()
         out = pd.DataFrame(rows, columns=["known_time", "value", "source", "note"])
         if len(out):
-            out["known_time"] = pd.to_datetime(out["known_time"], utc=True)
+            out["known_time"] = as_datetime(out["known_time"], utc=True)
         return out
 
     def revisions(self, series: str, known_from, known_to) -> pd.DataFrame:
@@ -305,7 +307,7 @@ def snapshot_contract(name: str, version: str, versions: DatasetVersions, as_of,
 
 # ------------------------------------------------------------------------------------------------------------------ corporate actions and delisting
 ACTION_COLUMNS = ("ex_date", "kind", "value")
-MAX_SPLIT_RATIO = 1e6                                           # the same bound as data.health.check_corporate_actions and the integrity route
+
 
 
 def _datetimes(col: pd.Series, name: str, allow_missing: bool = False) -> pd.Series:
@@ -330,18 +332,10 @@ def _actions(actions: pd.DataFrame | None) -> pd.DataFrame:
         raise DataLayerError(f"unknown action kinds {sorted(a.loc[bad, 'kind'].unique())}: use 'split' (value = new shares per old) or 'dividend' (cash per post-split share)")
     values = []
     for kind, x in zip(a["kind"], a["value"]):
-        if x is None or isinstance(x, (bool, np.bool_, str, bytes)):
-            raise DataLayerError(f"an action value must be a number, got {x!r} (a flag or a string is not a split ratio or a dividend)")
-        try:
-            v = float(x)
-        except (TypeError, ValueError, OverflowError):
-            raise DataLayerError(f"an action value must be a number, got {x!r}") from None
-        if not np.isfinite(v):
-            raise DataLayerError(f"an action value must be finite, got {x!r}")
-        if kind == "split" and not (0 < v <= MAX_SPLIT_RATIO):
-            raise DataLayerError(f"a split ratio must be positive and at most {MAX_SPLIT_RATIO:g} (new shares per old), got {x!r}")
-        if kind == "dividend" and v < 0:
-            raise DataLayerError("a dividend must be non-negative")
+        if kind == "split":
+            v = finite_number(x, "a split ratio", low=0.0, high=MAX_SPLIT_RATIO, low_open=True, error=DataLayerError)
+        else:
+            v = finite_number(x, "a dividend per share", low=0.0, high=MAX_DIVIDEND_PER_SHARE, error=DataLayerError)
         values.append(v)
     a["value"] = values
     return a.sort_values("ex_date").reset_index(drop=True)

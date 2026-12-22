@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from ..backtest.metrics import performance_summary
+from src.utils.timeparse import as_datetime, as_datetime_index
 
 COST_CATEGORIES = ("spread", "impact", "slippage", "fee")
 FINANCING_CATEGORIES = ("funding", "borrow", "interest", "financing")
@@ -68,11 +69,11 @@ class BacktestResult:
         if ex_interest:
             j = self.journal
             if len(j):
-                cash = j[j["category"] == "interest"].set_index(pd.to_datetime(j.loc[j["category"] == "interest", "ts"]))["pnl"]
+                cash = j[j["category"] == "interest"].set_index(as_datetime(j.loc[j["category"] == "interest", "ts"]))["pnl"]
                 paid = cash.groupby(cash.index.normalize()).sum().cumsum()
                 daily = eq.groupby(eq.index.normalize()).last()
                 eq = daily - paid.reindex(daily.index, method="ffill").fillna(0.0)
-                eq.index = pd.DatetimeIndex(eq.index)
+                eq.index = as_datetime_index(eq.index)
         if freq != "D":
             eq = eq.resample(freq).last().dropna()
         elif not ex_interest:
@@ -112,7 +113,7 @@ class BacktestResult:
 
     def pnl_by_period(self, freq: str = "ME") -> pd.DataFrame:
         j = self.journal[self.journal["category"] != "transfer"].copy()
-        j["period"] = pd.to_datetime(j["ts"]).dt.to_period(freq[0] if freq in ("ME", "MS") else freq)
+        j["period"] = as_datetime(j["ts"]).dt.to_period(freq[0] if freq in ("ME", "MS") else freq)
         return j.pivot_table(index="period", columns="category", values="pnl", aggfunc="sum", fill_value=0.0)
 
     def exposure(self) -> pd.DataFrame:

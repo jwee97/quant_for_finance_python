@@ -23,6 +23,7 @@ from scipy.optimize import brentq
 from ..utils.dates import rebalance_dates
 from .flows import period_starts
 from .policies import POLICIES, allocate_flow
+from src.utils.timeparse import as_datetime_index
 
 DIVIDEND_POLICIES = ("reinvest", "flow", "cash")
 REBALANCE = ("none", "daily", "weekly", "monthly", "quarterly", "annual")
@@ -59,7 +60,7 @@ def money_weighted_return(dates, flows, final_value: float, initial: float) -> f
 
     ``dates[0]`` is the start and ``dates[-1]`` the end; ``flows`` has one entry per date (the first and last are normally zero). The rate ``r`` solves
     ``initial + sum(flow_k / (1 + r)^t_k) = final / (1 + r)^T`` with times in years. NaN when no rate between -99% and +1000% does."""
-    dates = pd.DatetimeIndex(dates)
+    dates = as_datetime_index(dates)
     t = np.asarray((dates - dates[0]).days, float) / 365.25
     flows = np.asarray(flows, float)
     T = t[-1]
@@ -224,7 +225,7 @@ def _summary(r: CashflowResult, first: int, initial: float) -> dict:
     twr = r.twr.iloc[first + 1:].dropna()
     total = float((1.0 + twr).prod() - 1.0) if len(twr) else 0.0
     when = [i for i in np.flatnonzero(r.flows.to_numpy() != 0.0) if i > first]
-    irr = money_weighted_return(pd.DatetimeIndex([idx[first]] + [idx[i] for i in when] + [idx[-1]]), np.array([0.0] + [float(r.flows.iloc[i]) for i in when] + [0.0]), float(nav.iloc[-1]), float(initial))
+    irr = money_weighted_return(as_datetime_index([idx[first]] + [idx[i] for i in when] + [idx[-1]]), np.array([0.0] + [float(r.flows.iloc[i]) for i in when] + [0.0]), float(nav.iloc[-1]), float(initial))
     traded, mean_nav = float(r.trades.iloc[first + 1:].abs().sum().sum()), float(nav.mean())                  # the first purchase of the starting capital is not turnover
     held = r.deviation.iloc[first:]
     return {"start": str(idx[first].date()), "end": str(idx[-1].date()), "years": years, "initial": float(initial), "deposits": deposits, "withdrawals": withdrawals,

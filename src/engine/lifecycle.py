@@ -33,6 +33,7 @@ from ..instruments.options import Option
 from ..ledger import Fill
 from .orders import Order
 from .strategy import InstrumentEvent
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 
 class LifecycleError(RuntimeError):
@@ -63,9 +64,9 @@ def expiry_time(engine, inst) -> pd.Timestamp:
 def setup(engine) -> None:
     cfg = engine.config
     if cfg.session_days is not None:
-        dates = pd.DatetimeIndex(pd.to_datetime(list(cfg.session_days))).normalize().unique().sort_values()
+        dates = as_datetime_index(as_datetime(list(cfg.session_days))).normalize().unique().sort_values()
     else:
-        dates = pd.DatetimeIndex(engine.store.events["available_at"].dt.normalize().unique()).sort_values()
+        dates = as_datetime_index(engine.store.events["available_at"].dt.normalize().unique()).sort_values()
     dates = dates[(dates >= engine.start.normalize()) & (dates <= engine.end.normalize())]
     h, m = (int(x) for x in cfg.snapshot_time.split(":"))
     rh, rm = (int(x) for x in cfg.roll_time.split(":"))
@@ -90,7 +91,7 @@ def schedule_instrument(engine, inst, start: pd.Timestamp, end: pd.Timestamp) ->
     dates_fn = CASHFLOW_DATES.get(inst.instrument_type)
     if dates_fn is not None:
         for d in dates_fn(inst):
-            d = pd.Timestamp(d)
+            d = as_timestamp(d)
             if start < d <= end:
                 engine.queue.push(_day_end(engine, d, 2) if d == d.normalize() else d, "lifecycle", {"op": "cashflow", "iid": inst.instrument_id, "date": d})
             last_flow = d if last_flow is None or d > last_flow else last_flow
@@ -352,7 +353,7 @@ def funding(engine, inst: CryptoPerp, ts) -> None:
     if abs(q_total) < 1e-12:
         return
     o = engine.store.latest(inst.instrument_id, "funding", ts)
-    if o is None or abs(pd.Timestamp(o.timestamp) - ts) > pd.Timedelta(hours=inst.funding_interval_hours) / 2:
+    if o is None or abs(as_timestamp(o.timestamp) - ts) > pd.Timedelta(hours=inst.funding_interval_hours) / 2:
         engine.diagnostics["missing_funding"] += 1
         return
     mark = engine.marks.mark(inst, ts)
@@ -375,7 +376,7 @@ def cashflow(engine, inst, ts, date) -> None:
     per_unit = model(engine, inst, date)
     for name, q in strategy_slices(engine, inst.instrument_id):
         for ccy, amount in per_unit.items():
-            engine.ledger.post_cashflow(ts, "coupon", ccy, amount * q, inst.instrument_id, strategy=name, note=f"payment {pd.Timestamp(date).date()}")
+            engine.ledger.post_cashflow(ts, "coupon", ccy, amount * q, inst.instrument_id, strategy=name, note=f"payment {as_timestamp(date).date()}")
     engine.mark_positions(ts, only={inst.instrument_id})
     engine.notify(InstrumentEvent("cashflow", inst.instrument_id, ts, {"per_unit": per_unit, "quantity": q_total}))
 

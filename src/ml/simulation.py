@@ -27,6 +27,7 @@ from .backtest import run_backtest, trim_to_signal
 from .config import experiment_config, merge
 from .signals import build_weights
 from .training import walk_forward_train
+from src.utils.timeparse import as_timestamp
 
 VERSION = "simulation-v1"
 MAX_GRID = 12
@@ -55,7 +56,7 @@ def model_versions(train, cfg: dict) -> list[dict]:
     out = []
     for fold, g in prod.groupby("fold", sort=True):
         d = g.index
-        out.append({"version": f"v{int(fold):03d}", "fold": int(fold), "fit_cutoff": str(pd.Timestamp(g["fit_cutoff"].iloc[0]).date()), "label_end_max": str(pd.Timestamp(g["label_end_max"].iloc[0]).date()),
+        out.append({"version": f"v{int(fold):03d}", "fold": int(fold), "fit_cutoff": str(as_timestamp(g["fit_cutoff"].iloc[0]).date()), "label_end_max": str(as_timestamp(g["label_end_max"].iloc[0]).date()),
                     "train_rows_hash": str(g["train_rows_hash"].iloc[0]), "predicts_from": str(d[0].date()), "predicts_to": str(d[-1].date()), "n_days": int(len(d)), "model": cfg["model"]["kind"],
                     "params_hash": params, "features_hash": feats, "seed": int(cfg["seed"]), "window": cfg["split"]["window"], "embargo": int(cfg["split"]["embargo"])})
     return out
@@ -86,15 +87,15 @@ def select_schedule(nets: dict[str, pd.Series], starts: list[pd.Timestamp], grid
     frame = pd.DataFrame(nets)
     choices = []
     for s in starts:
-        end = frame.index.searchsorted(pd.Timestamp(s)) - int(embargo)                 # exclusive: days at or after (start - embargo) are not used
+        end = frame.index.searchsorted(as_timestamp(s)) - int(embargo)                 # exclusive: days at or after (start - embargo) are not used
         window = frame.iloc[max(0, end - int(lookback_days)):max(0, end)]
         scores = {k: _sharpe(window[k]) for k in frame.columns if window[k].notna().sum() >= min_days}
         scores = {k: v for k, v in scores.items() if np.isfinite(v)}
         if scores:
             best = max(scores, key=lambda k: (scores[k], k == default_id))             # ties go to the default
-            choices.append({"from": str(pd.Timestamp(s).date()), "chosen": best, "score": scores[best], "scores": scores, "days_used": int(window.notna().sum().max()), "basis": "selected on prior data"})
+            choices.append({"from": str(as_timestamp(s).date()), "chosen": best, "score": scores[best], "scores": scores, "days_used": int(window.notna().sum().max()), "basis": "selected on prior data"})
         else:
-            choices.append({"from": str(pd.Timestamp(s).date()), "chosen": default_id, "score": None, "scores": {}, "days_used": int(window.notna().sum().max()) if len(window) else 0,
+            choices.append({"from": str(as_timestamp(s).date()), "chosen": default_id, "score": None, "scores": {}, "days_used": int(window.notna().sum().max()) if len(window) else 0,
                             "basis": f"default: fewer than {min_days} days of history"})
     return choices
 
@@ -117,7 +118,7 @@ def simulate(overrides: dict | None = None, grid: list[dict] | None = None, *, b
     train = walk_forward_train(ds, cfg["model"], cfg["split"], cfg["seed"], progress=progress)
     versions = model_versions(train, cfg)
     nets = candidate_nets(cfg, grid, ds, train, progress)
-    starts = [pd.Timestamp(v["predicts_from"]) for v in versions]
+    starts = [as_timestamp(v["predicts_from"]) for v in versions]
     base_pol = {k[len("decision_"):]: v for k, v in cfg["signal"].items() if k.startswith("decision_") and k != "decision_schedule"}
     default_id = ids[0]
     choices = select_schedule(nets, starts, grid, default_id, lookback_days=lookback_days, min_days=min_days, embargo=int(cfg["split"]["embargo"]) + int(ds.horizon))

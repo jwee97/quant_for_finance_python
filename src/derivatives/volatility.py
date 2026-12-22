@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .surface import fit_svi_slice, smile_metrics, svi_total_variance, vix_style_index
+from src.utils.timeparse import as_timestamp
 
 
 def _bracketing_expiries(chain: pd.DataFrame, target_days: float = 30.0):
@@ -36,7 +37,7 @@ def vix_series(market_or_chains, target_days: float = 30.0) -> pd.Series:
             continue
         front, nxt = ch[ch["expiry"] == br[0]], ch[ch["expiry"] == br[1]]
         try:
-            out[pd.Timestamp(d)] = vix_style_index(front, nxt, target_days)
+            out[as_timestamp(d)] = vix_style_index(front, nxt, target_days)
         except (ValueError, KeyError):
             continue
     return pd.Series(out, name="vix")

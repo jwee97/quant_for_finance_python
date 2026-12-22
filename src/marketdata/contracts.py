@@ -22,6 +22,7 @@ import pandas as pd
 
 from ..instruments.calendars import get_calendar
 from .schema import normalise_events
+from src.utils.timeparse import as_datetime, as_timestamp
 
 REVISION_POLICIES = ("first_release", "latest_known")
 MISSING_POLICIES = ("error", "drop", "ffill")
@@ -86,13 +87,13 @@ def apply_contract(frame: pd.DataFrame, contract: DataContract) -> tuple[pd.Data
     """Convert a raw event frame to UTC and apply the contract; returns the canonical events and a :class:`QualityReport`."""
     report = QualityReport(rows_in=len(frame))
     df = frame.copy()
-    df["timestamp"] = pd.to_datetime(df["timestamp"])
+    df["timestamp"] = as_datetime(df["timestamp"])
     if getattr(df["timestamp"].dt, "tz", None) is None:
         df["timestamp"] = _localize(df["timestamp"], contract.timezone, contract.dst_policy, report)
     else:
         df["timestamp"] = df["timestamp"].dt.tz_convert("UTC").dt.tz_localize(None)
     if "available_at" in df.columns and df["available_at"].notna().any():
-        av = pd.to_datetime(df["available_at"])
+        av = as_datetime(df["available_at"])
         if getattr(av.dt, "tz", None) is None:
             av = _localize(av, contract.timezone, contract.dst_policy, report)
         else:
@@ -172,14 +173,14 @@ class UniverseHistory:
 
     def __post_init__(self):
         t = self.table.copy()
-        t["listed"] = pd.to_datetime(t["listed"])
-        t["delisted"] = pd.to_datetime(t["delisted"]) if "delisted" in t.columns else pd.NaT
+        t["listed"] = as_datetime(t["listed"])
+        t["delisted"] = as_datetime(t["delisted"]) if "delisted" in t.columns else pd.NaT
         if "instrument_id" in t.columns:
             t = t.set_index("instrument_id")
         self.table = t
 
     def members(self, ts) -> list[str]:
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         t = self.table
         return sorted(t.index[(t["listed"] <= ts) & (t["delisted"].isna() | (t["delisted"] > ts))])
 

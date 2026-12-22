@@ -21,6 +21,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 MONTH_CODES = "FGHJKMNQUVXZ"
 
@@ -30,22 +31,22 @@ def contract_calendar(start, end, months=tuple(range(1, 13)), rule: str = "third
     business days before the 25th calendar day), ``15th`` (the 15th, rolled back to a business day) or ``last_business_day``; and the exchange rules ``cme_crude`` (CL: three business days before the 25th of the month before delivery),
     ``cme_natgas`` (NG: three business days before the first day of the delivery month) and ``third_last_business_day`` (COMEX metals). Exchange holidays are not modelled: a date can be a day off. Returns ``contract`` (e.g. ``H22``) and ``expiry``."""
     rows = []
-    for ts in pd.date_range(pd.Timestamp(start) - pd.offsets.MonthBegin(1), pd.Timestamp(end) + pd.DateOffset(months=18), freq="MS"):
+    for ts in pd.date_range(as_timestamp(start) - pd.offsets.MonthBegin(1), as_timestamp(end) + pd.DateOffset(months=18), freq="MS"):
         if ts.month not in months:
             continue
         if rule == "third_friday":
             first = ts + pd.Timedelta(days=(4 - ts.weekday()) % 7)
             exp = first + pd.Timedelta(days=14)
         elif rule == "business_day_before_25th":
-            exp = pd.Timestamp(ts.year, ts.month, 25) - pd.offsets.BDay(3)
+            exp = as_timestamp(ts.year, ts.month, 25) - pd.offsets.BDay(3)
         elif rule == "15th":
-            exp = pd.Timestamp(ts.year, ts.month, 15)
+            exp = as_timestamp(ts.year, ts.month, 15)
             exp = exp if exp.weekday() < 5 else exp - pd.offsets.BDay(1)
         elif rule == "last_business_day":
             exp = ts + pd.offsets.BMonthEnd(0)
         elif rule == "cme_crude":                                                                  # CL: three business days before the 25th calendar day of the month BEFORE the delivery month
             prev = ts - pd.DateOffset(months=1)
-            d25 = pd.Timestamp(prev.year, prev.month, 25)
+            d25 = as_timestamp(prev.year, prev.month, 25)
             if d25.weekday() >= 5:
                 d25 = d25 - pd.offsets.BDay(1)                                                      # the 25th is not a business day: count back from the business day before it
             exp = d25 - pd.offsets.BDay(3)
@@ -55,7 +56,7 @@ def contract_calendar(start, end, months=tuple(range(1, 13)), rule: str = "third
             exp = (ts + pd.offsets.BMonthEnd(0)) - pd.offsets.BDay(2)
         else:
             raise ValueError("rule must be third_friday, business_day_before_25th, 15th, last_business_day, cme_crude, cme_natgas or third_last_business_day")
-        rows.append({"contract": f"{MONTH_CODES[ts.month - 1]}{ts.year % 100:02d}", "delivery_month": ts, "expiry": pd.Timestamp(exp)})
+        rows.append({"contract": f"{MONTH_CODES[ts.month - 1]}{ts.year % 100:02d}", "delivery_month": ts, "expiry": as_timestamp(exp)})
     return pd.DataFrame(rows).sort_values("expiry").reset_index(drop=True)
 
 
@@ -63,7 +64,7 @@ def term_structure(long: pd.DataFrame, depth: int = 4) -> dict[str, pd.DataFrame
     """From a long table with columns ``date, contract, expiry, price`` build the panels ``price`` and ``ttm`` (years to expiry) for the ``depth`` nearest unexpired
     contracts, columns ``F1 .. F{depth}``, and ``contract`` (the name of each rank)."""
     long = long.copy()
-    long["date"], long["expiry"] = pd.to_datetime(long["date"]), pd.to_datetime(long["expiry"])
+    long["date"], long["expiry"] = as_datetime(long["date"]), as_datetime(long["expiry"])
     long = long[long["expiry"] >= long["date"]].dropna(subset=["price"])
     long["rank"] = long.groupby("date")["expiry"].rank(method="first").astype(int)
     long = long[long["rank"] <= depth]
@@ -100,7 +101,7 @@ def continuous_series(long: pd.DataFrame, roll_days: int = 5, adjust: str = "rat
     if adjust not in ("ratio", "difference", "none"):
         raise ValueError("adjust must be ratio, difference or none")
     long = long.copy()
-    long["date"], long["expiry"] = pd.to_datetime(long["date"]), pd.to_datetime(long["expiry"])
+    long["date"], long["expiry"] = as_datetime(long["date"]), as_datetime(long["expiry"])
     by_contract = {c: g.set_index("date")["price"] for c, g in long.groupby("contract")}
     expiry = long.drop_duplicates("contract").set_index("contract")["expiry"]
     dates = sorted(long["date"].unique())
@@ -144,7 +145,7 @@ def excess_return_series(long: pd.DataFrame, roll_days: int = 5) -> pd.Series:
     """The tradable excess return of a roll strategy: each day's return is the change in the price of the contract held at the PREVIOUS close, measured on that contract.
     A roll costs nothing in this series (the old contract is sold and the new one bought at the same day's prices); the roll yield shows up as the drift of the contract."""
     long = long.copy()
-    long["date"], long["expiry"] = pd.to_datetime(long["date"]), pd.to_datetime(long["expiry"])
+    long["date"], long["expiry"] = as_datetime(long["date"]), as_datetime(long["expiry"])
     pivot = long.pivot(index="date", columns="contract", values="price").sort_index()
     expiry = long.drop_duplicates("contract").set_index("contract")["expiry"]
     out, prev_contract = {}, None
@@ -167,14 +168,14 @@ def front_month_dates(long: pd.DataFrame, roll_days: int = 5, slack: int = 10) -
     return" of holding it is that of a deferred contract. The test is the distance to expiry of the nearest contract: no more than one gap between expiries (the larger of the gap before it and after it
     in the table) plus ``roll_days`` plus ``slack`` days. Returns a boolean Series by date, for the dates on which some contract is more than ``roll_days`` from its expiry."""
     t = long.copy()
-    t["date"], t["expiry"] = pd.to_datetime(t["date"]), pd.to_datetime(t["expiry"])
+    t["date"], t["expiry"] = as_datetime(t["date"]), as_datetime(t["expiry"])
     expiries = pd.Series(np.sort(t["expiry"].unique()))
     after = expiries.shift(-1).sub(expiries).dt.days
     before = expiries.sub(expiries.shift(1)).dt.days
     span = pd.Series(np.fmax(after.fillna(before).to_numpy(float), before.fillna(after).to_numpy(float)), index=expiries.to_numpy())
     live = t[(t["expiry"] - t["date"]).dt.days > roll_days].dropna(subset=["price"]).sort_values(["date", "expiry"]).drop_duplicates("date")
     distance = (live["expiry"] - live["date"]).dt.days.to_numpy(float)
-    return pd.Series(distance <= span.reindex(live["expiry"].to_numpy()).to_numpy(float) + roll_days + slack, index=pd.DatetimeIndex(live["date"]), name="front_month")
+    return pd.Series(distance <= span.reindex(live["expiry"].to_numpy()).to_numpy(float) + roll_days + slack, index=as_datetime_index(live["date"]), name="front_month")
 
 
 def basis_momentum(contract_returns: pd.DataFrame, window: int = 252, near: str = "F1", far: str = "F2") -> pd.Series:

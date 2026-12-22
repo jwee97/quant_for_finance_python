@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 VERSION = "decisions-v1"
 
@@ -139,7 +140,7 @@ def schedule_from(cfg: dict) -> list[tuple[pd.Timestamp, dict]]:
             raise ValueError(f"decision schedule: unknown settings {sorted(bad)}")
         merged = {**base, **extra}
         validate(merged)
-        out.append((pd.Timestamp(e["from"]), merged))
+        out.append((as_timestamp(e["from"]), merged))
     out.sort(key=lambda x: x[0])
     return out
 

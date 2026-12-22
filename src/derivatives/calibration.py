@@ -28,6 +28,7 @@ from scipy.stats import norm
 from . import fourier, levy
 from .iv import implied_vol
 from .pricing import bsm_price
+from src.utils.timeparse import as_datetime, as_timestamp
 
 
 @dataclass
@@ -117,7 +118,7 @@ def quotes_from_chain(chain, max_expiries: int = 6, min_dte: int = 7, window: fl
     if "mid" not in g:
         g["mid"] = 0.5 * (g["bid"] + g["ask"])
     if "T" not in g:
-        g["T"] = (pd.to_datetime(g["expiry"]) - pd.to_datetime(g["date"])).dt.days / 365.0
+        g["T"] = (as_datetime(g["expiry"]) - as_datetime(g["date"])).dt.days / 365.0
     if "F" not in g:
         g["F"] = g["underlying"] * np.exp((g["rate"] - g["dividend"]) * g["T"])
     if "iv" not in g or g["iv"].isna().all():                                  # a vendor file without volatilities: invert the mids
@@ -144,7 +145,7 @@ def quotes_from_chain(chain, max_expiries: int = 6, min_dte: int = 7, window: fl
         if len(s) > max_strikes:
             s = s.iloc[np.unique(np.round(np.linspace(0, len(s) - 1, max_strikes)).astype(int))]
         frames.append(s)
-        expiries.append(str(np.datetime64(e, "D")))
+        expiries.append(str(as_timestamp(e).date()))
     use = pd.concat(frames)
     bid_iv, ask_iv = np.full(len(use), np.nan), np.full(len(use), np.nan)
     for right, call in (("C", True), ("P", False)):

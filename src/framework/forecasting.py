@@ -18,6 +18,7 @@ from ..models.probabilistic import ewma_sigma
 from ..signals.alpha_engine import forward_returns, matured_ic, trailing_ir, trust_weights
 from ..utils.dates import rebalance_dates
 from .types import ForecastPanel, confidence_from
+from src.utils.timeparse import as_datetime_index
 
 
 class ForecastModel:
@@ -140,7 +141,7 @@ def ic_trust_weights(panels: dict[str, ForecastPanel], returns: pd.DataFrame, wi
     """Monthly trust weights proportional to the positive part of each model's trailing information ratio of its MATURED rank IC."""
     horizon = next(iter(panels.values())).horizon
     fwd = forward_returns(returns, horizon)
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     scores = pd.DataFrame({n: trailing_ir(matured_ic(p.mean.reindex(index), fwd, horizon), window, min_obs) for n, p in panels.items()})
     return trust_weights(scores, rebalance_dates(index, "monthly"), shrink=0.0)
 

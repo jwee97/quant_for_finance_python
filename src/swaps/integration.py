@@ -23,6 +23,7 @@ from .cashflows import payment_amounts
 from .contracts import payment_dates
 from .curves import CurveSet, DiscountCurve, bootstrap_par_curve
 from .pricing import price
+from src.utils.timeparse import as_timestamp
 
 HALF_SPREAD_BP = 0.25
 
@@ -34,14 +35,14 @@ def curve_from_event(provider, curve_id: str, ts) -> tuple[DiscountCurve | None,
         return None, None
     values = dict(o.curve_values)
     kind = (o.reference_values or {}).get("kind", "zero") if isinstance(o.reference_values, dict) else "zero"
-    obs = pd.Timestamp(o.timestamp).normalize()
+    obs = as_timestamp(o.timestamp).normalize()
     if kind == "par":
         freq = int((o.reference_values or {}).get("freq", 2))
         tenors = sorted(values)
         curve = bootstrap_par_curve(obs, tenors, [values[t] for t in tenors], freq, curve_id)
     else:
         curve = DiscountCurve.from_values(obs, values, name=curve_id)
-    return curve, pd.Timestamp(ts) - pd.Timestamp(o.timestamp)
+    return curve, as_timestamp(ts) - as_timestamp(o.timestamp)
 
 
 def _curveset(provider, spec, ts):
@@ -73,7 +74,7 @@ def swap_mark(provider, inst, ts) -> MarkResult | None:
     cs, age = _curveset(provider, inst, ts)
     if cs is None:
         return None
-    valuation = min(pd.Timestamp(ts), max(c.valuation for c in cs.discount.values()))
+    valuation = min(as_timestamp(ts), max(c.valuation for c in cs.discount.values()))
     spot = None
     if isinstance(inst, CrossCurrencyBasisSwap):
         snap = provider.store.price(inst.fx_spot_id, ts, order=("quote", "trade", "bar", "mark", "settlement"), max_age=provider.max_age)
@@ -92,7 +93,7 @@ def forward_mark(provider, inst, ts) -> MarkResult | None:
     spot = provider.store.price(inst.underlying_id, ts, order=("quote", "trade", "bar", "mark", "settlement"), max_age=provider.max_age)
     if base_c is None or quote_c is None or spot is None:
         return None
-    val = pd.Timestamp(ts).normalize()
+    val = as_timestamp(ts).normalize()
     df_b, df_q = base_c.df_date(inst.expiry) / base_c.df_date(val), quote_c.df_date(inst.expiry) / quote_c.df_date(val)
     bid = (spot.bid if np.isfinite(spot.bid) else spot.mid) * df_b - inst.strike * df_q
     ask = (spot.ask if np.isfinite(spot.ask) else spot.mid) * df_b - inst.strike * df_q

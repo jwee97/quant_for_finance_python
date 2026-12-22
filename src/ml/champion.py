@@ -26,6 +26,7 @@ from scipy import stats
 from . import diagnostics as dx
 from . import inference as inf
 from . import prospective as pr
+from src.utils.timeparse import as_datetime, as_timestamp
 
 VERSION = "champion-v1"
 KIND = "champion_challenger"
@@ -113,7 +114,7 @@ def register(registry, *, champion: str, challenger: str, universe_version: str,
     if not 0 < alpha < 0.5 or rule not in SPENDING or int(horizon) < 1:
         raise ChampionError(f"alpha in (0, 0.5), horizon >= 1 and a spending rule from {list(SPENDING)}")
     body = {"champion": champion, "challenger": challenger, "universe_version": universe_version, "horizon": int(horizon), "looks": ls, "alpha": float(alpha), "rule": rule,
-            "assumptions": assumptions or {}, "data_cutoff": None if data_cutoff is None else str(pd.Timestamp(data_cutoff))}
+            "assumptions": assumptions or {}, "data_cutoff": None if data_cutoff is None else str(as_timestamp(data_cutoff))}
     pair_id = "cc-" + hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:14]
     if _records(registry, pair_id):
         return {"pair_id": pair_id, "status": "unchanged", **get(registry, pair_id)}
@@ -135,9 +136,9 @@ def commit_pair(registry, pair_id: str, *, decision_ts, forecasts: dict, data_cu
     pair = get(registry, pair_id)
     if set(forecasts) != {"champion", "challenger"}:
         raise ChampionError("both forecasts are committed together: forecasts has exactly 'champion' and 'challenger'")
-    dts = pd.Timestamp(decision_ts)
-    if pair["data_cutoff"] is not None and pd.Timestamp(data_cutoff) != pd.Timestamp(pair["data_cutoff"]):
-        raise ChampionError(f"the data cutoff {pd.Timestamp(data_cutoff)} differs from the pair's declared {pair['data_cutoff']}: both models are judged on the same information")
+    dts = as_timestamp(decision_ts)
+    if pair["data_cutoff"] is not None and as_timestamp(data_cutoff) != as_timestamp(pair["data_cutoff"]):
+        raise ChampionError(f"the data cutoff {as_timestamp(data_cutoff)} differs from the pair's declared {pair['data_cutoff']}: both models are judged on the same information")
     if dts.timestamp() < pair["registered_epoch"]:
         raise ChampionError(f"the decision {dts} predates the registration ({pair['registered_at']}): prospective evidence is never backfilled")
     out = {}
@@ -155,7 +156,7 @@ def paired_series(registry, pair: dict) -> pd.DataFrame:
         sett = pr._settlements(registry, [r["commitment_id"] for r in rows])                      # noqa: SLF001
         ic[role] = {r["decision_ts"]: pr._ic(json.loads(r["forecasts"]), json.loads(sett[r["commitment_id"]][0]["outcomes"])) for r in rows if sett[r["commitment_id"]]}   # noqa: SLF001
     both = pd.DataFrame(ic).dropna()
-    both.index = pd.to_datetime(both.index)
+    both.index = as_datetime(both.index)
     return both.sort_index()
 
 

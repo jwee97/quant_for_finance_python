@@ -42,6 +42,7 @@ from scipy.optimize import minimize
 from scipy.signal import lfilter
 
 from ..features.volatility import fit_garch
+from src.utils.timeparse import as_datetime_index
 
 
 # ---------------------------------------------------------------------------
@@ -264,11 +265,11 @@ def walk_forward_dynamic_covariance(returns: pd.DataFrame, origins: pd.DatetimeI
     Origins before the first refit have no forecast.
     """
     values = np.ascontiguousarray(returns.to_numpy(dtype=float))
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     T, N = values.shape
-    positions = np.array([index.get_loc(d) for d in pd.DatetimeIndex(origins)])
+    positions = np.array([index.get_loc(d) for d in as_datetime_index(origins)])
     keep = positions >= min_train
-    positions, kept_origins = positions[keep], pd.DatetimeIndex(origins)[keep]
+    positions, kept_origins = positions[keep], as_datetime_index(origins)[keep]
     out = {m: np.full((len(positions), N, N), np.nan) for m in models}
     rows = []
     for j, start in enumerate(range(int(min_train), T, int(refit_every))):
@@ -327,7 +328,7 @@ def static_forecasts(returns: pd.DataFrame, origins: pd.DatetimeIndex, spec: dic
     """Daily-covariance forecasts from the static estimators, through and including each origin."""
     from .covariance import estimate_covariance
 
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     out = {name: np.full((len(origins), returns.shape[1], returns.shape[1]), np.nan) for name in spec}
     for k, origin in enumerate(origins):
         pos = index.get_loc(origin)
@@ -344,7 +345,7 @@ def static_forecasts(returns: pd.DataFrame, origins: pd.DatetimeIndex, spec: dic
 def realised_second_moment(returns: pd.DataFrame, origins: pd.DatetimeIndex, horizon: int) -> np.ndarray:
     """(1/H) sum_{h=1..H} r_{o+h} r_{o+h}' for each origin o (NaN when the future is too short)."""
     values = returns.to_numpy(dtype=float)
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     out = np.full((len(origins), values.shape[1], values.shape[1]), np.nan)
     for k, origin in enumerate(origins):
         pos = index.get_loc(origin)

@@ -22,6 +22,7 @@ import pandas as pd
 from scipy import stats
 
 from .book import ts
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 MAX_EVENTS = 5000
 
@@ -33,13 +34,13 @@ class EventError(ValueError):
 def event_day(accepted_at, trading_days: pd.DatetimeIndex, cutoff_hour: int = 16) -> pd.Timestamp:
     """The first trading day on which a filing accepted at ``accepted_at`` could be traded on: the same day if it is a trading day and the time is before ``cutoff_hour``; otherwise the next trading day.
     A date without a time is treated as early in the day (the caller says it is not known)."""
-    t = pd.Timestamp(accepted_at)
+    t = as_timestamp(accepted_at)
     if isinstance(cutoff_hour, bool) or not isinstance(cutoff_hour, int) or not 0 <= cutoff_hour <= 23:
         raise EventError("cutoff_hour must be a whole number from 0 to 23")
     if pd.isna(t):
         raise EventError("accepted_at is not a date")
     day = t.normalize()
-    td = pd.DatetimeIndex(trading_days)
+    td = as_datetime_index(trading_days)
     after = t.hour >= cutoff_hour and (t.hour or t.minute or t.second)
     if day in td and not after:
         return day

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 
 def _rows(out, cut: pd.Timestamp):
@@ -23,7 +24,7 @@ def _rows(out, cut: pd.Timestamp):
             flat[name] = o.loc[o.index <= cut].to_numpy(dtype=float)
         elif isinstance(o, dict):
             if set(o) >= {"dates", "values"}:
-                d = pd.DatetimeIndex(o["dates"])
+                d = as_datetime_index(o["dates"])
                 flat[name] = np.asarray(o["values"], float)[np.asarray(d <= cut)]
             else:
                 for k, v in o.items():
@@ -40,7 +41,7 @@ def _rows(out, cut: pd.Timestamp):
 
 def rewrite_future(data, cut, seed: int = 0, include_cut: bool = False):
     """A copy of ``data`` (a DataFrame or a dict of DataFrames) whose rows after ``cut`` (or from ``cut`` on) are replaced by draws from a normal distribution with the column's mean and 3x its standard deviation."""
-    cut = pd.Timestamp(cut)
+    cut = as_timestamp(cut)
     rng = np.random.default_rng(seed)
 
     def one(df: pd.DataFrame) -> pd.DataFrame:
@@ -57,7 +58,7 @@ def rewrite_future(data, cut, seed: int = 0, include_cut: bool = False):
 def rewrite_future_check(fn, data, cut, seed: int = 0, atol: float = 1e-10) -> dict:
     """Audit ``fn(data)`` for look-ahead at ``cut`` (see the module docstring). Returns ``passed``, the largest difference found, how many values were compared and whether the rewrite changed the output at ``cut``
     (``rewrite_effective``: if it did not, the check proves nothing and ``passed`` is False)."""
-    cut = pd.Timestamp(cut)
+    cut = as_timestamp(cut)
     base = _rows(fn(data), cut)
     alt = _rows(fn(rewrite_future(data, cut, seed)), cut)
     if set(base) != set(alt):

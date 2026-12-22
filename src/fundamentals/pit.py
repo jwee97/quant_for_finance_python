@@ -26,6 +26,7 @@ import pandas as pd
 from . import canonical
 from .quality import DEFAULT_EXCLUDE
 from .store import FundamentalsStore
+from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp
 
 QUARTERS = ("Q1", "Q2", "Q3", "Q4")
 HALVES = ("H1", "H2")
@@ -76,7 +77,7 @@ def step_panel(events: pd.DataFrame, dates: pd.DatetimeIndex, columns: list[int]
     restatement of an old year never replaces a newer year); it is kept until the next event and dropped when that period is older than ``max_age_days``. An event whose value is missing **stays
     missing**: the figure of an earlier period is never carried over it, so two figures read on the same date always describe the same period and a ratio of them is a ratio of one set of accounts.
     """
-    dates = pd.DatetimeIndex(dates)
+    dates = as_datetime_index(dates)
     out = pd.DataFrame(np.nan, index=dates, columns=columns)
     ev = events.sort_values(["security_id", "available_date", "period_end"])
     if ev.empty:
@@ -85,8 +86,8 @@ def step_panel(events: pd.DataFrame, dates: pd.DatetimeIndex, columns: list[int]
     col_of = {c: j for j, c in enumerate(columns)}
     ev = ev[ev["security_id"].isin(col_of)]
     day_ns = 86_400 * 1_000_000_000
-    grid_days = np.asarray(dates, dtype="datetime64[ns]").astype("int64") / day_ns            # days since the epoch, whatever resolution the index carries
-    pos = np.searchsorted(grid_days, np.asarray(ev["available_date"], dtype="datetime64[ns]").astype("int64") / day_ns, side="left")
+    grid_days = as_datetime64(dates).astype("int64") / day_ns            # days since the epoch, whatever resolution the index carries
+    pos = np.searchsorted(grid_days, as_datetime64(ev["available_date"]).astype("int64") / day_ns, side="left")
     keep = pos < len(dates)
     ev, pos = ev[keep], pos[keep]
     if ev.empty:
@@ -99,7 +100,7 @@ def step_panel(events: pd.DataFrame, dates: pd.DatetimeIndex, columns: list[int]
     pick = np.where(seen, latest, 0)
     values = np.where(seen, ev[value].to_numpy(float)[pick], np.nan)
     if max_age_days is not None:
-        ends = np.asarray(ev["period_end"], dtype="datetime64[ns]").astype("int64") / day_ns
+        ends = as_datetime64(ev["period_end"]).astype("int64") / day_ns
         age = grid_days[:, None] - ends[pick]
         values = np.where(age <= max_age_days, values, np.nan)
     return pd.DataFrame(values, index=dates, columns=columns)
@@ -150,10 +151,10 @@ class PeriodTables:
         except Exception:                                                              # a store without the table (an old database) has no preferences
             return merged
         for pf in prefs:
-            sel = rows[(rows["security_id"] == pf["security_id"]) & (rows["period_end"] == pd.Timestamp(pf["period_end"])) & (rows["provider"] == pf["provider"])]
+            sel = rows[(rows["security_id"] == pf["security_id"]) & (rows["period_end"] == as_timestamp(pf["period_end"])) & (rows["provider"] == pf["provider"])]
             if sel.empty or pf["metric_code"] not in sel.columns or sel[pf["metric_code"]].isna().all():
                 continue
-            at = (merged["security_id"] == pf["security_id"]) & (merged["period_end"] == pd.Timestamp(pf["period_end"]))
+            at = (merged["security_id"] == pf["security_id"]) & (merged["period_end"] == as_timestamp(pf["period_end"]))
             if not at.any():
                 continue
             merged.loc[at, pf["metric_code"]] = float(sel[pf["metric_code"]].dropna().iloc[0])

@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from .book import StatementBook, ts
+from src.utils.timeparse import as_timestamp
 
 TOL = {"balance_sheet": 0.005, "gross_profit": 0.005, "pretax_to_net": 0.03, "free_cash_flow": 0.005, "debt": 0.005, "cash_flow_to_cash": 0.02, "retained_earnings": 0.05, "quarters_to_year": 0.01}
 SEVERITY = {"balance_sheet": "error", "gross_profit": "error", "pretax_to_net": "warning", "free_cash_flow": "error", "debt": "error", "cash_flow_to_cash": "warning", "retained_earnings": "info",
@@ -46,13 +47,13 @@ def _result(name, ticker, end, available, residual, scale, detail, tol=None):
     tol = TOL[name] if tol is None else tol
     rel = abs(residual) / scale if scale and scale > 0 else float("nan")
     status = "pass" if rel <= tol else "fail"
-    return {"check": name, "ticker": ticker, "period_end": str(pd.Timestamp(end).date()), "status": status, "severity": SEVERITY[name], "residual": float(residual), "relative": float(rel), "tolerance": tol,
-            "available_at": str(pd.Timestamp(available).date()), "detail": detail}
+    return {"check": name, "ticker": ticker, "period_end": str(as_timestamp(end).date()), "status": status, "severity": SEVERITY[name], "residual": float(residual), "relative": float(rel), "tolerance": tol,
+            "available_at": str(as_timestamp(available).date()), "detail": detail}
 
 
 def _skip(name, ticker, end, available, why):
-    return {"check": name, "ticker": ticker, "period_end": str(pd.Timestamp(end).date()), "status": "not_testable", "severity": SEVERITY[name], "residual": None, "relative": None, "tolerance": TOL[name],
-            "available_at": str(pd.Timestamp(available).date()), "detail": why}
+    return {"check": name, "ticker": ticker, "period_end": str(as_timestamp(end).date()), "status": "not_testable", "severity": SEVERITY[name], "residual": None, "relative": None, "tolerance": TOL[name],
+            "available_at": str(as_timestamp(available).date()), "detail": why}
 
 
 def validate(book: StatementBook, day, tickers=None, tolerances: dict | None = None) -> dict:

@@ -30,6 +30,7 @@ from sklearn.tree import DecisionTreeRegressor
 
 from ..alphalab.signal_eval import hac_mean
 from ..ml.splitters import walk_forward_splits
+from src.utils.timeparse import as_datetime_index
 
 MODEL_NAMES = ("naive", "ridge", "lasso", "enet", "tree", "forest", "gbm", "mlp", "rff")
 MAX_ROWS = 150_000
@@ -137,7 +138,7 @@ def platform_panel(prices: pd.DataFrame, horizon: int = 5, cs_rank: bool = True)
             return pd.Series(stats.norm.ppf(((rk * n) - 0.5) / n), index=s.index)
         X = X.apply(z)
     X.index.names, y.index.names = ["date", "asset"], ["date", "asset"]
-    dates = pd.DatetimeIndex(sorted(X.index.get_level_values(0).unique()))
+    dates = as_datetime_index(sorted(X.index.get_level_values(0).unique()))
     return Panel(X, y, int(horizon), dates, sorted(set(X.index.get_level_values(1))), {"note": "HISTORICAL features from bundled prices, train and validation segments only"}, "platform")
 
 

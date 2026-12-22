@@ -43,6 +43,7 @@ from .typed import num_optional as _num
 from .typed import boolean_text as _bool
 from .typed import only as _only
 from .payload import clean
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 MAX_ROWS, MAX_ASSETS, MAX_COINT_ASSETS = 4000, 30, 20
 COMPARE_BUDGET = 460_000                      # rows x assets x strategies: the hard cap (2500 rows x 15 ETFs x 12 strategies fits); a comparison slower than nc.SYNC_SECONDS runs as a job
@@ -404,7 +405,7 @@ class NetworkApi:
         if isinstance(raw, float) and (not np.isfinite(raw) or raw != int(raw)):
             raise ApiError("as_of must be a whole row number or a date")
         try:
-            pos = int(raw) if isinstance(raw, (int, float)) else int(index.searchsorted(pd.Timestamp(raw), side="right") - 1)
+            pos = int(raw) if isinstance(raw, (int, float)) else int(index.searchsorted(as_timestamp(raw), side="right") - 1)
         except (ValueError, TypeError):
             raise ApiError("as_of must be a row number or a date") from None
         if pos < 0:
@@ -855,7 +856,7 @@ class NetworkApi:
                 simi.supply_chain_series(None, ["A"], pd.bdate_range("2020-01-01", periods=1))
             frame = pd.DataFrame(rel)
             names = sorted(set(frame["source"]) | set(frame["target"]))
-            s = simi.supply_chain_series(frame, names, pd.DatetimeIndex([pd.to_datetime(frame["disclosed_at"]).max()]))
+            s = simi.supply_chain_series(frame, names, as_datetime_index([as_datetime(frame["disclosed_at"]).max()]))
             return self._envelope("network_similarity", self._stub("user", "your supply-chain relations"), {**self._graph_payload(s.graphs[-1]), "kind": "supply_chain", "blocked": False}, ["Relations disclosed on or before the date only."], [])
         except simi.DataRequired as error:
             return self._envelope("network_similarity", self._stub("none", "no relationship data supplied"), {"kind": "supply_chain", "blocked": True, "requirement": str(error)}, ["BLOCKED: the data is not on the platform."], ["Supply-chain networks cannot be built from what the platform holds."])

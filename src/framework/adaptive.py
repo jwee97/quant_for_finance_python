@@ -20,6 +20,7 @@ import pandas as pd
 from ..signals.alpha_engine import forward_returns, matured_ic
 from ..utils.dates import rebalance_dates
 from .types import ForecastPanel, confidence_from
+from src.utils.timeparse import as_datetime_index
 
 
 # ---------------------------------------------------------------------------------------------- regime -> forecast spread
@@ -155,7 +156,7 @@ def decay_trust_weights(panels: dict[str, ForecastPanel], returns: pd.DataFrame,
     incremental IC over the ``holding`` days a position is held. Models with no identified positive information get nothing; if no model has any, the
     weights are equal. Returns ``(weights, decay_table)`` where the table holds the fitted ``IC0`` and ``tau`` through time.
     """
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     updates = rebalance_dates(index, "monthly")
     names = list(panels)
     ic = {n: {d: matured_ic(panels[n].mean.reindex(index), returns.shift(-d), d) for d in lags} for n in names}

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 LOW, HIGH = 0.8, 1.25
 USUAL = sorted({float(a) for a in range(2, 21)} | {1.5, 2.5, 4 / 3, 5 / 4} | {1.0 / a for a in range(2, 21)} | {2 / 3, 4 / 5, 2 / 5})
@@ -103,7 +104,7 @@ def unreliable_mask(ctx) -> pd.DataFrame:
         return out
     rev = ctx.panel("revenue").where(lambda x: x.notna())
     for e in evs:
-        sid, day = e["security_id"], pd.Timestamp(e["event_date"])
+        sid, day = e["security_id"], as_timestamp(e["event_date"])
         after = ctx.dates[ctx.dates >= day]
         if not len(after) or sid not in out.columns:
             continue

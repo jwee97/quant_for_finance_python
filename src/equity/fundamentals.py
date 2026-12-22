@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime, as_datetime_index
 
 USER_DATA = Path(__file__).resolve().parents[2] / "data" / "user"
 MISSING = ["", "NaN", "nan", "N/A", "n/a", "#N/A"]                                                       # NOT "NA": that is a ticker
@@ -56,7 +57,7 @@ class Fundamentals:
             raise FundamentalsError("expiry must be at least one trading day")
         table = table.copy()
         table["ticker"] = table["ticker"].astype(str).str.strip().str.upper()
-        table["available"] = pd.to_datetime(table["available"])
+        table["available"] = as_datetime(table["available"])
         if table["available"].isna().any():
             raise FundamentalsError("every filing needs an available date")
         self.fields = [c for c in table.columns if c in FIELDS]
@@ -90,7 +91,7 @@ class Fundamentals:
         if "available" not in table.columns:
             if "period_end" not in table.columns:
                 raise FundamentalsError("the table needs period_end (the fiscal period it describes) or available (the first date it was public)")
-            table["available"] = pd.to_datetime(table["period_end"]) + pd.Timedelta(days=int(lag_days))
+            table["available"] = as_datetime(table["period_end"]) + pd.Timedelta(days=int(lag_days))
         return cls(table, expiry)
 
     # ------------------------------------------------------------------------------------------------------------ panels
@@ -111,7 +112,7 @@ class Fundamentals:
         A filing dated on a non-trading day is first used on the next trading day. Of several filings on one day the last wins, but a filing that lacks this field does not erase an earlier value."""
         if field not in self.fields:
             raise KeyError(f"the fundamentals file has no column '{field}'")
-        index = pd.DatetimeIndex(index)
+        index = as_datetime_index(index)
         n = len(index)
         names = [str(c).upper() for c in columns]
         wide = self.table.pivot_table(index="available", columns="ticker", values=field, aggfunc="last").sort_index().reindex(columns=names)

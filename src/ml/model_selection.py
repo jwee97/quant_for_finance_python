@@ -34,6 +34,7 @@ from . import evaluation as ev
 from . import inference as inf
 from . import nested as nst
 from . import simplicity as sm
+from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp
 
 VERSION = "model-selection-v1"
 SEGMENT = "validation"
@@ -240,7 +241,7 @@ def series_hash(r: pd.Series) -> str:
     """A fingerprint of the dates and values a candidate was judged on."""
     x = r.dropna()
     h = hashlib.sha256()
-    h.update(np.ascontiguousarray(x.index.values.astype("datetime64[ns]").astype("int64")).tobytes() if isinstance(x.index, pd.DatetimeIndex) else str(list(x.index)).encode())
+    h.update(np.ascontiguousarray(as_datetime64(x.index).astype("int64")).tobytes() if isinstance(x.index, pd.DatetimeIndex) else str(list(x.index)).encode())
     h.update(np.ascontiguousarray(x.to_numpy(dtype=float)).tobytes())
     return h.hexdigest()[:16]
 
@@ -255,7 +256,7 @@ def fold_lineage(fold_list: list[dict]) -> dict:
         if f.get("skipped") or not f.get("fit_cutoff") or not f.get("label_end_max"):
             continue
         rows.append({k: f.get(k) for k in ("fold", "train_start", "train_end", "n_train", "train_rows_hash", "train_row_ranges", "fit_cutoff", "label_end_max", "test_start", "test_end", "n_test", "test_row_ranges")})
-        if pd.Timestamp(f["label_end_max"]) > pd.Timestamp(f["fit_cutoff"]):
+        if as_timestamp(f["label_end_max"]) > as_timestamp(f["fit_cutoff"]):
             bad.append({"fold": f.get("fold"), "label_end_max": f["label_end_max"], "fit_cutoff": f["fit_cutoff"]})
     return {"checked": bool(rows), "n_folds": len(rows), "folds": rows, "violations": bad,
             "rule": "label_end_max <= fit_cutoff for every fitted fold", "note": None if rows else "the experiment recorded no fold lineage (it was saved before that was kept)"}
@@ -277,7 +278,7 @@ def audit_folds(ds, fold_list: list[dict], horizon: int) -> dict:
             folds.append({"fold": f.get("fold"), "audited": False, "reason": "no row ranges were recorded for this fold"})
             continue
         tr, te = expand_ranges(f["train_row_ranges"]), expand_ranges(f["test_row_ranges"])
-        cut = int(ds.dates.get_indexer([pd.Timestamp(f["fit_cutoff"])])[0])
+        cut = int(ds.dates.get_indexer([as_timestamp(f["fit_cutoff"])])[0])
         problems = []
         if f.get("train_rows_hash") and row_hash(tr) != f["train_rows_hash"]:
             problems.append("the recorded training rows do not match their hash")
@@ -450,7 +451,7 @@ def evaluate_candidate(c: dict, policy: SelectionPolicy) -> dict:
         state, reasons = "ineligible", [f"the primary metric {policy.primary_metric} is undefined for this candidate"]
     agg = {"method": "pooled chronological validation returns", "folds": None if not folds else len(folds), "naive_mean_of_fold_sharpes": naive_fold_sharpe(folds) if folds else None}
     idx = r.dropna().index
-    rows = {"index_hash": hashlib.sha256((np.ascontiguousarray(idx.values.astype("datetime64[ns]").astype("int64")).tobytes() if isinstance(idx, pd.DatetimeIndex) else str(list(idx)).encode())).hexdigest()[:16],
+    rows = {"index_hash": hashlib.sha256((np.ascontiguousarray(as_datetime64(idx).astype("int64")).tobytes() if isinstance(idx, pd.DatetimeIndex) else str(list(idx)).encode())).hexdigest()[:16],
             "n": int(len(idx)), "first": str(idx[0]) if len(idx) else None, "last": str(idx[-1]) if len(idx) else None}
     return {**card, "state": state, "reason": "; ".join(reasons) if reasons else None, "metrics": m, "gates": gates, "primary": primary, "series_hash": series_hash(r), "aggregation": agg, "complexity": cx or None,
             "unevaluated_gates": [x["gate"] for x in gates if x["status"] == "unavailable"], "rows": rows, "lineage": c.get("lineage"), "_returns": r, "_ic": c.get("ic"), "ignored_rows": c.get("ignored_rows")}
@@ -480,7 +481,7 @@ def nested_estimate(ranked: list[dict], policy: SelectionPolicy, order_keys: dic
     dates = sorted(set.intersection(*[set(s.index) for s in series.values()]))
     if len(dates) < pol.min_inner + 20:
         return {**base, "eligibility": "insufficient", "reason": f"{len(dates)} days that every eligible candidate has; the rule needs at least {pol.min_inner + 20}"}
-    idx = pd.DatetimeIndex(dates)
+    idx = as_datetime_index(dates)
     cands = {n: pd.DataFrame({"r": series[n].reindex(idx)}) for n in names}
     cut = []
     for f in pol.cutoff_fractions:
@@ -627,7 +628,7 @@ def candidate_from_experiment(registry, exp_id: str, *, until=None, with_ic: boo
     seg = ret["segment"]
     on = seg == SEGMENT
     if until is not None:
-        on &= ret.index <= pd.Timestamp(until)
+        on &= ret.index <= as_timestamp(until)
     val = ret[on]
     ignored = {str(k): int(v) for k, v in seg[~on].value_counts().items()}
     preds = pd.read_parquet(d / "predictions.parquet")
@@ -702,7 +703,7 @@ def select_saved(registry, exp_ids: list[str], policy: SelectionPolicy | None = 
 
         plan = rc.plan_state(registry, plan_id)
     out = select(cands, policy, plan)
-    out["origin"] = {"kind": "saved experiments", "experiments": list(exp_ids), "until": None if until is None else str(pd.Timestamp(until).date()),
+    out["origin"] = {"kind": "saved experiments", "experiments": list(exp_ids), "until": None if until is None else str(as_timestamp(until).date()),
                      "ignored_rows": {c["id"]: c.get("ignored_rows") for c in out["candidates"] if c.get("ignored_rows")},
                      "note": "only the validation rows of each experiment are read; test and forward rows of a finalised experiment are counted here and never used"}
     return store_result(registry, out, policy, study_id=study_id, actor=actor, store=store)

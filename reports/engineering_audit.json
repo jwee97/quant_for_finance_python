@@ -1,9 +1,9 @@
 {
- "files": 924,
+ "files": 926,
  "annotation": {
-  "fully_annotated_public_functions": 5004,
-  "public_functions": 8679,
-  "fraction": 0.5766,
+  "fully_annotated_public_functions": 5009,
+  "public_functions": 8703,
+  "fraction": 0.5755,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -71,9 +71,9 @@
     "fraction": 0.75
    },
    "distributional": {
-    "annotated": 38,
-    "public": 226,
-    "fraction": 0.168
+    "annotated": 39,
+    "public": 228,
+    "fraction": 0.171
    },
    "econometrics": {
     "annotated": 53,
@@ -151,9 +151,9 @@
     "fraction": 0.624
    },
    "mllab": {
-    "annotated": 54,
-    "public": 92,
-    "fraction": 0.587
+    "annotated": 57,
+    "public": 99,
+    "fraction": 0.576
    },
    "models": {
     "annotated": 132,
@@ -262,8 +262,8 @@
    },
    "utils": {
     "annotated": 59,
-    "public": 77,
-    "fraction": 0.766
+    "public": 90,
+    "fraction": 0.656
    },
    "validation": {
     "annotated": 76,
@@ -271,9 +271,9 @@
     "fraction": 0.644
    },
    "webapp": {
-    "annotated": 670,
-    "public": 948,
-    "fraction": 0.707
+    "annotated": 671,
+    "public": 950,
+    "fraction": 0.706
    }
   }
  },
@@ -301,7 +301,7 @@
     "src/alphalab/dashboard.py:99",
     "src/assets/experiments.py:38",
     "src/framework/dashboard.py:85",
-    "src/framework/data.py:190",
+    "src/framework/data.py:191",
     "src/ml/deep/checkpoint.py:211",
     "src/ml/deep/session.py:187",
     "src/ml/live.py:145"
@@ -313,13 +313,13 @@
    "count": 2,
    "examples": [
     "src/ml/deep/trainer.py:98",
-    "src/ml/regimes.py:112"
+    "src/ml/regimes.py:113"
    ]
   },
   "unseeded_default_rng": {
    "count": 1,
    "examples": [
-    "src/fundamentals/store.py:97"
+    "src/fundamentals/store.py:100"
    ]
   }
  },
@@ -338,9 +338,9 @@
   "count": 16,
   "examples": [
    "src/assets/free_data/finzdata_catalog.py:57 bundled",
-   "src/assets/free_data/yahoo_futures.py:105 bundled",
-   "src/execution_sim/settlement.py:43 _us_settlement_calendar",
-   "src/instruments/calendars.py:211 get_calendar",
+   "src/assets/free_data/yahoo_futures.py:106 bundled",
+   "src/execution_sim/settlement.py:44 _us_settlement_calendar",
+   "src/instruments/calendars.py:212 get_calendar",
    "src/ml/param_schema.py:331 schema",
    "src/ml/simplicity.py:100 _needs",
    "src/portfolio/engine/factors.py:27 french_factors",
@@ -351,7 +351,7 @@
    "src/research/observatory.py:443 _tracker_rows_cached",
    "src/research/observatory.py:610 _records_cached",
    "src/research/verification_coverage.py:263 _scan",
-   "src/swaps/contracts.py:37 _leg_tables",
+   "src/swaps/contracts.py:38 _leg_tables",
    "src/webapp/observatory_api.py:243 _labels_cached"
   ]
  }

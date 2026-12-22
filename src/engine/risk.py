@@ -25,6 +25,7 @@ import pandas as pd
 from ..instruments.crypto import CryptoPerp
 from ..instruments.futures import Future
 from ..instruments.options import Option
+from src.utils.timeparse import as_timestamp
 
 DEFAULT_SCENARIOS = {
     "equity -10%": {"returns": {"equity": -0.10, "option": 0.0}, "vol": 0.30},
@@ -216,7 +217,7 @@ class PortfolioRisk:
             k = int(np.searchsorted(o.avail, engine.clock.now.value, side="right"))
             rows = o.rows[max(0, k - self.lookback - 1):k]
             curves = [engine.store._cols["curve_values"][r] for r in rows]
-            times = [pd.Timestamp(engine.store._cols["timestamp"][r]) for r in rows]
+            times = [as_timestamp(engine.store._cols["timestamp"][r]) for r in rows]
             if len(curves) < 5:
                 continue
             df = pd.DataFrame(curves, index=times).sort_index()

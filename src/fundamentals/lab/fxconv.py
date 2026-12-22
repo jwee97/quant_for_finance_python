@@ -24,6 +24,7 @@ import pandas as pd
 
 from .. import canonical
 from .book import StatementBook, ts
+from src.utils.timeparse import as_datetime
 
 TOLERANCE_DAYS = 10
 MIN_OBS_AVERAGE = 5
@@ -36,7 +37,7 @@ class FxTable:
         if not need <= set(rates.columns):
             raise ValueError(f"rates need the columns {sorted(need)}")
         r = rates[["date", "currency", "per_usd"]].copy()
-        r["date"] = pd.to_datetime(r["date"])
+        r["date"] = as_datetime(r["date"])
         r["per_usd"] = pd.to_numeric(r["per_usd"], errors="coerce")
         if r["per_usd"].isna().any() or not np.isfinite(r["per_usd"]).all() or (r["per_usd"] <= 0).any():
             raise ValueError("every rate must be a finite positive number")

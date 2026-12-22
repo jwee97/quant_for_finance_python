@@ -34,6 +34,7 @@ from .api import ApiError
 from .typed import boolean_text as _bool
 from .typed import num as _typed_num
 from .typed import only as _only
+from src.utils.timeparse import as_datetime_index
 
 _num = partial(_typed_num, nullable=True)                                                  # an explicit null means "not given" for this card (strict type, range and whole-number checks otherwise)
 from .payload import clean
@@ -243,7 +244,7 @@ class CovarianceApi:
             raise ApiError(str(error)) from None
         out["assets"] = d.names
         if d.index is not None:
-            idx = pd.DatetimeIndex(d.index)
+            idx = as_datetime_index(d.index)
             for s in out["series"].values():
                 s["dates"] = [str(idx[i].date()) for i in s["dates"]]
         warnings = []
@@ -355,7 +356,7 @@ class CovarianceApi:
             roll = dcp.rolling_dependence(x, window, step, q, fit_student=True)
         except (ValueError, np.linalg.LinAlgError) as error:
             raise ApiError(str(error)) from None
-        idx = pd.DatetimeIndex(d.index) if d.index is not None else None
+        idx = as_datetime_index(d.index) if d.index is not None else None
         label = (lambda i: str(idx[int(i)].date())) if idx is not None else (lambda i: int(i))
         out = {"pair": pair, "n_obs": int(t), "rolling": {"dates": [label(i) for i in roll["index"]], **{k: roll[k] for k in ("rho", "kendall_tau", "lower_tail", "upper_tail", "student_df", "student_tail")}, "q": q, "window": window, "note": roll["note"]}}
         warnings = []

@@ -20,6 +20,7 @@ import pandas as pd
 from . import canonical
 from .errors import FundamentalsError
 from .schema import REGIONS, Database, now_iso
+from src.utils.timeparse import TimeInputError, as_datetime, as_datetime_index, as_timestamp
 
 DEFAULT_PATH = Path("data") / "user" / "fundamentals.db"
 RESTATEMENT_TOLERANCE = 1e-6
@@ -64,12 +65,14 @@ class PeriodStatement:
 
 
 def _date(value) -> str | None:
-    if value in (None, "", "0000-00-00"):
+    if value is None or (isinstance(value, float) and value != value) or (isinstance(value, str) and value in ("", "0000-00-00")):
         return None
     try:
-        return pd.Timestamp(value).strftime("%Y-%m-%d")
+        return as_timestamp(value).strftime("%Y-%m-%d")
+    except TimeInputError:
+        raise                                                      # a number (read by pandas as 1970 nanoseconds) or 'now' (the wall clock) is never a filing date: refuse, do not store it as 'filed'
     except (ValueError, TypeError):
-        return None
+        return None                                                # an unreadable string is an unknown date (lower pit_quality), as before
 
 
 def _hash(payload) -> str:
@@ -364,7 +367,7 @@ class FundamentalsStore:
         with self.db.transaction() as conn:
             frame = pd.read_sql_query(sql, conn, params=args)
         for c in ("period_start", "period_end", "filing_date", "accepted_date", "publication_date"):
-            frame[c] = pd.to_datetime(frame[c])
+            frame[c] = as_datetime(frame[c])
         return frame
 
     def source_preferences(self, security_ids: list[int] | None = None) -> list[dict]:
@@ -456,7 +459,7 @@ class FundamentalsStore:
         def opt(x):
             return None if pd.isna(x) else float(x)
 
-        rows = [(int(s), pd.Timestamp(d).strftime("%Y-%m-%d"), float(p), opt(c), opt(v))
+        rows = [(int(s), as_timestamp(d).strftime("%Y-%m-%d"), float(p), opt(c), opt(v))
                 for s, d, p, c, v in zip(frame["security_id"], frame["date"], frame["adj_close"], close, vol) if np.isfinite(p) and p > 0]
         with self.db.transaction() as conn:
             conn.executemany("INSERT OR REPLACE INTO prices_daily (security_id, date, adj_close, close, volume) VALUES (?,?,?,?,?)", rows)
@@ -478,7 +481,7 @@ class FundamentalsStore:
         if long.empty:
             return pd.DataFrame()
         wide = long.pivot(index="date", columns="security_id", values="v")
-        wide.index = pd.DatetimeIndex(wide.index)
+        wide.index = as_datetime_index(wide.index)
         return wide.sort_index()
 
     def prices(self, security_ids: list[int], start: str | None = None, end: str | None = None) -> pd.DataFrame:
@@ -494,7 +497,7 @@ class FundamentalsStore:
 
     def store_fx(self, frame: pd.DataFrame, source: str = "") -> int:
         """``frame``: columns ``date, base, quote, rate`` (units of ``quote`` per one ``base``)."""
-        rows = [(pd.Timestamp(d).strftime("%Y-%m-%d"), str(b).upper(), str(q).upper(), float(r), source) for d, b, q, r in zip(frame["date"], frame["base"], frame["quote"], frame["rate"]) if np.isfinite(r) and r > 0]
+        rows = [(as_timestamp(d).strftime("%Y-%m-%d"), str(b).upper(), str(q).upper(), float(r), source) for d, b, q, r in zip(frame["date"], frame["base"], frame["quote"], frame["rate"]) if np.isfinite(r) and r > 0]
         with self.db.transaction() as conn:
             conn.executemany("INSERT OR REPLACE INTO fx_rates (date, base, quote, rate, source) VALUES (?,?,?,?,?)", rows)
         return len(rows)
@@ -502,7 +505,7 @@ class FundamentalsStore:
     def fx(self) -> pd.DataFrame:
         with self.db.transaction() as conn:
             frame = pd.read_sql_query("SELECT date, base, quote, rate FROM fx_rates", conn)
-        frame["date"] = pd.to_datetime(frame["date"])
+        frame["date"] = as_datetime(frame["date"])
         return frame
 
     # ------------------------------------------------------------------------------------------------------------ reporting (Data Manager)
@@ -528,7 +531,7 @@ class FundamentalsStore:
                 "FROM securities s LEFT JOIN financial_periods p ON p.security_id = s.security_id AND p.vintage = 0 GROUP BY s.security_id", conn)
         if frame.empty:
             return pd.DataFrame(columns=["country", "companies", "annual_coverage", "quarterly_coverage", "median_history_years"])
-        years = (pd.to_datetime(frame["last_end"]) - pd.to_datetime(frame["first_end"])).dt.days / 365.25
+        years = (as_datetime(frame["last_end"]) - as_datetime(frame["first_end"])).dt.days / 365.25
         frame = frame.assign(years=years)
         out = frame.groupby("country").agg(companies=("security_id", "count"), annual=("annual", lambda x: (x > 0).mean()), quarterly=("quarterly", lambda x: (x > 0).mean()),
                                           median_history_years=("years", "median")).reset_index()

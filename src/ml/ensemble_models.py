@@ -36,6 +36,7 @@ from .causal import CausalView
 from .contracts import AGENTS
 from .models import _INFO, Model, make_model
 from .regimes import market_state
+from src.utils.timeparse import as_datetime_index
 
 MEMBER = re.compile(r"\s*([a-z_0-9]+)\s*(?:\[([^\]]*)\])?\s*(?:,|$)")
 MAX_MEMBERS = 8
@@ -239,7 +240,7 @@ class MemberEnsemble(Model):
                               "excluded": [{"member": k, "coverage": float(c), "reason": f"scores {c:.0%} of the held-out rows, below the {float(p.get('min_coverage', 0.8)):.0%} the weights need"}
                                            for (k, _), c, u in zip(self.specs_, self.coverage_, self.usable_) if not u]}
         if p["weighting"] == "regime":
-            self.regime_weights_ = self._regime_weights(pd.DatetimeIndex(self.val_dates_), ic)
+            self.regime_weights_ = self._regime_weights(as_datetime_index(self.val_dates_), ic)
         elif p["weighting"] in ("stacked", "stacked_regime"):
             self._fit_stacked(S, yval, dates_val)
         self.members_ = [self._new(i).fit(Xs, y, pos) for i in range(len(self.specs_))] if int(p["refit_full"]) else first
@@ -263,7 +264,7 @@ class MemberEnsemble(Model):
         self.static_weights_ = full(pooled)
         self.weights_info_["pooled"] = {**info, "members": [self.specs_[j][0] for j in cols]}
         if self.params["weighting"] == "stacked_regime":
-            reg = self._regime_of(pd.DatetimeIndex(dates_val))
+            reg = self._regime_of(as_datetime_index(dates_val))
             n_reg = int(self.params["regimes"])
             out, per = np.tile(self.static_weights_, (n_reg, 1)), []
             for r in range(n_reg):
@@ -299,7 +300,7 @@ class MemberEnsemble(Model):
         """``(weights per row, the dates, the weights per date)``."""
         M = S.shape[1]
         d_rows = X.index.get_level_values(0)
-        dates = pd.DatetimeIndex(sorted(set(d_rows)))
+        dates = as_datetime_index(sorted(set(d_rows)))
         mode = self.params["weighting"]
         if mode == "equal":
             W = np.full((len(dates), M), 1.0 / M)
@@ -312,8 +313,8 @@ class MemberEnsemble(Model):
             pos = self._positions(dates)
             target = self._forward().to_numpy()[pos[dates.get_indexer(d_rows)], pd.Index(self._ds.assets).get_indexer(X.index.get_level_values(1))]
             keys_u, ic_new = _spearman_by_date(S, target, d_rows.to_numpy())
-            new_pos = self._positions(pd.DatetimeIndex(keys_u))
-            hist_pos = np.concatenate([self._positions(pd.DatetimeIndex(self.val_dates_)), new_pos])
+            new_pos = self._positions(as_datetime_index(keys_u))
+            hist_pos = np.concatenate([self._positions(as_datetime_index(self.val_dates_)), new_pos])
             avail = np.concatenate([np.full(len(self.val_dates_), -10 ** 9), new_pos + lag_h])                     # a held-out day is known; a day of this block only once its outcome is
             hist_ic = np.vstack([self.val_ic_, ic_new])
             W = np.empty((len(dates), M))

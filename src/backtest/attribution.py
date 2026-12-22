@@ -33,6 +33,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index
 
 EPS = 1e-12
 
@@ -156,7 +157,7 @@ def monthly_inputs(held: pd.DataFrame, daily_returns: pd.DataFrame, gross_return
     return are ``held`` on day t-1, so a month's starting weights are the ones
     held at the previous month's last close.
     """
-    index = pd.DatetimeIndex(held.index)
+    index = as_datetime_index(held.index)
     earning = held.shift(1)
     months = index.to_period("M")
     first = earning.groupby(months).head(1)

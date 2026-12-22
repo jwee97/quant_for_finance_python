@@ -12,11 +12,12 @@ import pandas as pd
 
 from .common import last_zscore, percentile_rank
 from .futures import contract_calendar, term_structure
+from src.utils.timeparse import as_datetime, as_timestamp
 
 
 def _alive(data, date) -> pd.DataFrame:
-    d = pd.Timestamp(date)
-    g = data.long[pd.to_datetime(data.long["date"]) == d].sort_values("expiry")
+    d = as_timestamp(date)
+    g = data.long[as_datetime(data.long["date"]) == d].sort_values("expiry")
     if len(g) < 2:
         raise ValueError(f"fewer than two contracts on {d.date()}")
     return g
@@ -24,13 +25,13 @@ def _alive(data, date) -> pd.DataFrame:
 
 def spread_matrix(data, date=None, depth: int = 8) -> dict:
     """Every calendar spread of the nearest ``depth`` contracts on a date: the later contract's price less the earlier's, in points, in per cent of the earlier price, and per contract in money."""
-    d = pd.Timestamp(date) if date is not None else data.as_of
+    d = as_timestamp(date) if date is not None else data.as_of
     g = _alive(data, d).head(depth)
     px, names = g["price"].to_numpy(float), [str(c) for c in g["contract"]]
     n = len(g)
     pts = [[None if j <= i else float(px[j] - px[i]) for j in range(n)] for i in range(n)]
     pct = [[None if j <= i else float(px[j] / px[i] - 1.0) for j in range(n)] for i in range(n)]
-    return {"date": str(d.date()), "contracts": names, "expiries": [str(pd.Timestamp(e).date()) for e in g["expiry"]], "price": [float(x) for x in px], "points": pts, "percent": pct,
+    return {"date": str(d.date()), "contracts": names, "expiries": [str(as_timestamp(e).date()) for e in g["expiry"]], "price": [float(x) for x in px], "points": pts, "percent": pct,
             "dollars": [[None if v is None else v * data.spec.multiplier for v in row] for row in pts], "convention": "column contract less row contract (later less earlier); above zero is contango",
             "multiplier": data.spec.multiplier}
 
@@ -86,7 +87,7 @@ def change_decomposition(data, date_from, date_to) -> dict:
     level = float(ch.mean())
     resid = ch - level - slope * x
     total_ss = float(np.sum((ch - 0.0) ** 2)) or 1.0
-    return {"from": str(pd.Timestamp(date_from).date()), "to": str(pd.Timestamp(date_to).date()), "contracts": [str(c) for c in both], "log_change": [float(v) for v in ch], "level": level, "slope_per_year": slope,
+    return {"from": str(as_timestamp(date_from).date()), "to": str(as_timestamp(date_to).date()), "contracts": [str(c) for c in both], "log_change": [float(v) for v in ch], "level": level, "slope_per_year": slope,
             "fitted_level": [level] * len(both), "fitted_slope": [float(slope * v) for v in x], "residual": [float(v) for v in resid],
             "share_of_variation": {"level": float(len(ch) * level ** 2 / total_ss), "slope": float(np.sum((slope * x) ** 2) / total_ss), "residual": float(np.sum(resid ** 2) / total_ss)},
             "only_on_first_date": sorted(set(a["contract"]) - set(b["contract"])), "only_on_second_date": sorted(set(b["contract"]) - set(a["contract"])),
@@ -100,10 +101,10 @@ def liquidity(data, date=None, depth: int = 8) -> dict:
     oi, vol = g["open_interest"].to_numpy(float), g["volume"].to_numpy(float) if "volume" in g else np.full(len(g), np.nan)
     has_oi = bool(np.isfinite(oi).any())
     tot = float(np.nansum(oi)) if has_oi else None
-    rows = [{"contract": str(c), "expiry": str(pd.Timestamp(e).date()), "dte": int(round(float(t) * 365)), "open_interest": None if not np.isfinite(o) else float(o), "volume": None if not np.isfinite(v) else float(v),
+    rows = [{"contract": str(c), "expiry": str(as_timestamp(e).date()), "dte": int(round(float(t) * 365)), "open_interest": None if not np.isfinite(o) else float(o), "volume": None if not np.isfinite(v) else float(v),
              "oi_share": None if not has_oi or not np.isfinite(o) else float(o / tot)} for c, e, t, o, v in zip(g["contract"], g["expiry"], g["ttm"], oi, vol)]
     weighted = float(np.nansum(oi * g["ttm"].to_numpy(float)) / tot * 365.0) if has_oi and tot else None
-    return {"date": str(pd.Timestamp(g["date"].iloc[0]).date()), "rows": rows, "has_open_interest": has_oi, "oi_weighted_dte": weighted,
+    return {"date": str(as_timestamp(g["date"].iloc[0]).date()), "rows": rows, "has_open_interest": has_oi, "oi_weighted_dte": weighted,
             "most_liquid": None if not has_oi else str(g["contract"].iloc[int(np.nanargmax(oi))]), "note": None if has_oi else "this curve has no open interest, so liquidity cannot be assessed"}
 
 
@@ -124,6 +125,6 @@ def compare_curves(curves: dict, date=None, depth: int = 8) -> dict:
     out = []
     for root, data in curves.items():
         g = _alive(data, date if date is not None else data.as_of).head(depth)
-        out.append({"root": root, "name": data.spec.name, "date": str(pd.Timestamp(g["date"].iloc[0]).date()), "dte": [int(round(float(t) * 365)) for t in g["ttm"]], "relative": [float(p / g["price"].iloc[0]) for p in g["price"]],
+        out.append({"root": root, "name": data.spec.name, "date": str(as_timestamp(g["date"].iloc[0]).date()), "dte": [int(round(float(t) * 365)) for t in g["ttm"]], "relative": [float(p / g["price"].iloc[0]) for p in g["price"]],
                     "contracts": [str(c) for c in g["contract"]]})
     return {"curves": out, "note": "each curve is divided by its own front-contract price: above 1 is contango"}

@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from . import inference as inf
+from src.utils.timeparse import as_timestamp
 
 VERSION = "regimes-v1"
 KINDS = ("trend", "volatility", "liquidity", "sideways", "crisis")
@@ -90,7 +91,7 @@ def label(spec: RegimeSpec, market: pd.Series, volume: pd.Series | None = None) 
         short = _lag(v.rolling(p["short"], min_periods=p["short"]).mean())
         base = _lag(v.rolling(p["long"], min_periods=p["short"]).median())
         return pd.Series(np.where(base.isna() | short.isna(), None, np.where(short < p["ratio"] * base, "stressed", "normal")), index=idx, dtype=object)
-    a, b = pd.Timestamp(p["start"]), pd.Timestamp(p["end"])
+    a, b = as_timestamp(p["start"]), as_timestamp(p["end"])
     return pd.Series(np.where((idx >= a) & (idx <= b), spec.name.split(":", 1)[-1], None), index=idx, dtype=object)
 
 

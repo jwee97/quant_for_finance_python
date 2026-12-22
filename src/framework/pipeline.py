@@ -33,6 +33,7 @@ from .ic_combination import optimal_ic_weights, orthogonal_ic_forecast
 from .registry import DETECTORS, MODELS
 from .risk import RegimeRiskPolicy
 from .types import ForecastPanel
+from src.utils.timeparse import as_timestamp
 
 LOGGER = get_logger(__name__)
 
@@ -377,5 +378,5 @@ class Pipeline:
         if defined.any():
             candidates.append(defined.idxmax())
         if self.spec.evaluation.get("start"):
-            candidates.append(pd.Timestamp(self.spec.evaluation["start"]))
+            candidates.append(as_timestamp(self.spec.evaluation["start"]))
         return max(candidates)

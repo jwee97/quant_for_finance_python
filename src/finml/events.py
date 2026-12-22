@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index
 
 SAME_BAR = ("stop", "profit", "drop")
 
@@ -47,7 +48,7 @@ def cusum_events(series: pd.Series, threshold) -> pd.DatetimeIndex:
         elif pos > h[i]:
             pos = 0.0
             out.append(y.index[i])
-    return pd.DatetimeIndex(out) if out else pd.DatetimeIndex([], dtype=y.index.dtype)
+    return as_datetime_index(out) if out else pd.DatetimeIndex([], dtype=y.index.dtype)
 
 
 def triple_barrier_events(close: pd.Series, events, target: pd.Series, *, pt: float = 1.0, sl: float = 1.0, vertical_bars: int = 10, side: pd.Series | None = None, entry_lag: int = 0,
@@ -71,7 +72,7 @@ def triple_barrier_events(close: pd.Series, events, target: pd.Series, *, pt: fl
     c = px.to_numpy()
     hi = c if high is None else high.reindex(idx).to_numpy(dtype=float)
     lo = c if low is None else low.reindex(idx).to_numpy(dtype=float)
-    ev = pd.DatetimeIndex(events) if not isinstance(events, pd.DatetimeIndex) else events
+    ev = as_datetime_index(events) if not isinstance(events, pd.DatetimeIndex) else events
     ev = ev[ev.isin(idx)]
     tgt = target.reindex(idx).to_numpy(dtype=float)
     sd = None if side is None else side.reindex(idx).to_numpy(dtype=float)

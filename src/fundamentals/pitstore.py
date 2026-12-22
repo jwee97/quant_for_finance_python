@@ -24,6 +24,7 @@ import pandas as pd
 
 from .errors import FundamentalsError
 from .pit import PitSettings, availability
+from src.utils.timeparse import as_datetime, as_timestamp
 
 SCHEMA = 1
 COLUMNS = ["security_id", "ticker", "exchange", "country", "sector", "fiscal_year", "fiscal_period", "period_start", "period_end", "provider", "vintage", "metric_code", "value", "currency", "quality_flag",
@@ -75,7 +76,7 @@ def export(store, out_dir: str | Path, settings: PitSettings | None = None) -> d
             f.unlink()
     if len(df):
         for c in ("period_start", "period_end", "filing_date", "accepted_date", "publication_date", "available_at"):
-            df[c] = pd.to_datetime(df[c])
+            df[c] = as_datetime(df[c])
         pq.write_to_dataset(pa.Table.from_pandas(df, preserve_index=False), root_path=str(data), partition_cols=["country", "fiscal_year"], existing_data_behavior="delete_matching")
     db_path = getattr(store.db, "path", None)
     manifest = {"schema": SCHEMA, "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": int(len(df)), "securities": int(df["security_id"].nunique()) if len(df) else 0,
@@ -111,9 +112,10 @@ class PitStore:
 
     def as_of(self, day: str | date, security_ids: list[int] | None = None, metrics: list[str] | None = None, countries: list[str] | None = None, include_estimated: bool = True) -> pd.DataFrame:
         """For each company, period and line, the figure that was public on ``day``: the highest-ranked provider's latest vintage available by then."""
+        when = as_timestamp(day, name="day").to_pydatetime()                  # parsed first: a number (1970 nanoseconds) or 'now' (the wall clock) is refused even by an empty store
         if not self.manifest["rows"]:
             return pd.DataFrame(columns=COLUMNS)
-        where, args = ["available_at <= ?"], [pd.Timestamp(day).to_pydatetime()]
+        where, args = ["available_at <= ?"], [when]
         if security_ids:
             where.append(f"security_id IN ({','.join('?' * len(security_ids))})")
             args += [int(i) for i in security_ids]

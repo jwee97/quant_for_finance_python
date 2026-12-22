@@ -21,6 +21,7 @@ import pandas as pd
 from scipy.stats import norm
 
 from ..stats.regression import ols
+from src.utils.timeparse import as_datetime_index
 
 
 def tick_rule(prices: pd.Series) -> pd.Series:
@@ -127,5 +128,5 @@ def vpin(price: pd.Series, volume: pd.Series, bucket_volume: float | None = None
                 imbalance.append(abs(2.0 * cum_buy - cum_vol) / bucket)
                 times.append(t)
                 cum_buy = cum_vol = 0.0
-    s = pd.Series(imbalance, index=pd.DatetimeIndex(times) if len(times) and isinstance(volume.index, pd.DatetimeIndex) else times, name="bucket_imbalance")
+    s = pd.Series(imbalance, index=as_datetime_index(times) if len(times) and isinstance(volume.index, pd.DatetimeIndex) else times, name="bucket_imbalance")
     return s.rolling(n_buckets, min_periods=n_buckets).mean().rename("vpin")

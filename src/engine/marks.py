@@ -16,6 +16,7 @@ from typing import Callable
 import pandas as pd
 
 from ..marketdata.store import PointInTimeStore
+from src.utils.timeparse import as_timestamp
 
 MARK_ORDER = {"future": ("settlement", "quote", "trade", "bar", "mark"), "crypto_perp": ("mark", "quote", "trade", "bar"), "crypto_future": ("mark", "quote", "trade", "bar", "settlement"),
               "option": ("quote", "trade", "bar", "settlement"), "default": ("quote", "trade", "bar", "mark", "settlement")}
@@ -52,7 +53,7 @@ class MarkProvider:
         return float("nan") if r is None else r.price
 
     def mark(self, inst, ts) -> MarkResult | None:
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         if inst.expiry is not None and ts > inst.expiry + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1):
             return None
         model = MARK_MODELS.get(inst.instrument_type)
@@ -65,10 +66,10 @@ class MarkProvider:
         if inst.instrument_type in ("future", "crypto_perp", "crypto_future") and snap.source != order[0]:
             # prefer the preferred type when it is known at all and not older than the alternative by more than one day
             pref = self.store.latest(inst.instrument_id, order[0], ts, self.max_age)
-            if pref is not None and (snap.timestamp - pd.Timestamp(pref.timestamp)) <= pd.Timedelta(days=1):
+            if pref is not None and (snap.timestamp - as_timestamp(pref.timestamp)) <= pd.Timedelta(days=1):
                 v = {"settlement": pref.settlement, "mark": pref.mark_price}.get(order[0])
                 if v is not None and v == v:
-                    return MarkResult(float(v), ts - pd.Timestamp(pref.timestamp), order[0])
+                    return MarkResult(float(v), ts - as_timestamp(pref.timestamp), order[0])
         return MarkResult(snap.mid, snap.age, snap.source, snap.bid, snap.ask)
 
     def mark_all(self, ts, instrument_ids) -> tuple[dict, dict]:
