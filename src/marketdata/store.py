@@ -123,7 +123,8 @@ class PointInTimeStore:
         last = int(self._avail_all[-1]) if len(self._avail_all) else None
         first_new = int(as_datetime64(events["available_at"]).astype(np.int64).min())
         if last is not None and first_new <= last:
-            raise ValueError(f"extend: new events must be available after {as_timestamp(last, unit="ns")} (got {as_timestamp(first_new, unit="ns")}); late data cannot be inserted behind the clock")
+            last_ts, new_ts = as_timestamp(last, unit="ns"), as_timestamp(first_new, unit="ns")
+            raise ValueError(f"extend: new events must be available after {last_ts} (got {new_ts}); late data cannot be inserted behind the clock")
         self._build(pd.concat([self.events, events], ignore_index=True) if len(self.events) else events)
         return len(events)
 

@@ -341,7 +341,9 @@ def render(d: dict) -> str:
     A("| class | regex over text + files | packages |")
     A("|---|---|---|")
     for n, rx, pk in CLASSES:
-        A(f"| {n} | `{rx.replace('|', '\\|')}` | {', '.join(pk) or '-'} |")
+        rx_cell = rx.replace("|", "\\|")
+        pk_cell = ", ".join(pk) or "-"
+        A(f"| {n} | `{rx_cell}` | {pk_cell} |")
     A("")
     cnt = Counter(x["primary"] for x in d["rows"] if x["status"] not in VERIFIED)
     A("Unverified rows by primary class: " + ", ".join(f"{k} {cnt[k]}" for k in CLASS_NAMES + ["unclassified"] if cnt[k]) + ".")

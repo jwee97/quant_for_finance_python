@@ -66,7 +66,6 @@ def _nested_same_quote_fstrings(path: Path) -> list[int]:
 
 
 @pytest.mark.skipif(sys.version_info < (3, 12), reason="needs the PEP 701 tokenizer to see nested f-string tokens")
-@pytest.mark.xfail(strict=True, reason="D4: the rewrite introduced src/marketdata/store.py:126, f\"...{as_timestamp(last, unit=\"ns\")}...\": a SyntaxError on Python 3.10/3.11 although pyproject declares requires-python >= 3.10 (verified: python3.11 compile of the pre-rewrite tree is clean, of this tree fails at that line)")
 def test_no_module_uses_python_3_12_only_fstring_quoting():
     offenders = {str(p.relative_to(ROOT)): _nested_same_quote_fstrings(p) for p in (ROOT / "src").rglob("*.py")}
     offenders = {k: v for k, v in offenders.items() if v}
