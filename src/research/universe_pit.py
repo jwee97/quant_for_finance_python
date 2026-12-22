@@ -46,8 +46,24 @@ class UniverseHistoryError(ValueError):
 
 
 def _t(x) -> pd.Timestamp:
-    t = pd.Timestamp(x)
+    from .contracts import NUMERIC_TIME_MESSAGE, is_numeric_time
+
+    if is_numeric_time(x):
+        raise UniverseHistoryError(f"{NUMERIC_TIME_MESSAGE}, got {x!r}")
+    try:
+        t = pd.Timestamp(x)
+    except (ValueError, TypeError, OverflowError) as error:
+        raise UniverseHistoryError(f"not a timestamp: {x!r}") from error
+    if pd.isna(t):
+        raise UniverseHistoryError("a timestamp is missing")
     return t.tz_convert(None) if t.tzinfo is not None else t
+
+
+def _index(dates) -> pd.DatetimeIndex:
+    """A DatetimeIndex whose every element passes :func:`_t` (numbers are refused, not read as epoch nanoseconds)."""
+    if isinstance(dates, pd.DatetimeIndex):
+        return dates
+    return pd.DatetimeIndex([_t(d) for d in (dates if not isinstance(dates, (str, bytes)) else [dates])])
 
 
 class PitUniverse:
@@ -132,7 +148,7 @@ class PitUniverse:
 
     def coverage_on(self, dates, known_at=None, as_known: str = "final") -> pd.Series:
         """The declared completeness of the history on each date (``unavailable`` where nothing was declared by then). In ``decision`` mode a declaration counts from its known date."""
-        idx = pd.DatetimeIndex(dates)
+        idx = _index(dates)
         ev = self._events(known_at if known_at is not None else FOREVER, revisions=as_known == "decision")
         c = ev[ev["entity"] == COVERAGE_KEY]
         out = []
@@ -147,7 +163,7 @@ class PitUniverse:
         :class:`UniverseHistoryError` naming the first such date and its status. A security the universe never recorded is not a member (and is listed in ``unrecorded``)."""
         if as_known not in ("final", "decision"):
             raise UniverseHistoryError("as_known must be 'final' or 'decision'")
-        idx = pd.DatetimeIndex(dates)
+        idx = _index(dates)
         secs = [str(s).strip().upper() for s in securities]
         if len(idx) == 0 or not secs:
             raise UniverseHistoryError("dates and securities must not be empty")

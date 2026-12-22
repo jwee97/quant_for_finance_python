@@ -22,7 +22,7 @@ PROV = C.Provenance(source="platform", content_hash="abc", observed_through="203
 
 
 def alpha(**kw):
-    base = dict(asset="A", as_of=T0, horizon_days=5, value=0.01, unit="simple_return", model_version="m1", provenance=PROV, uncertainty_sd=0.02)
+    base = dict(asset="A", as_of=T0, horizon_days=5, value=0.01, unit="simple_return", model_version="m1", provenance=PROV, uncertainty_sd=0.02, assumptions=("test fixture: Gaussian forecast error",))
     return C.AlphaForecast(**{**base, **kw})
 
 
@@ -66,7 +66,7 @@ def test_every_forecast_carries_horizon_uncertainty_version_and_provenance():
 
 
 def test_quantile_forecasts_cannot_cross_and_risk_forecasts_keep_es_above_var():
-    ok = dict(asset="A", as_of=T0, horizon_days=1, model_version="m", provenance=PROV)
+    ok = dict(asset="A", as_of=T0, horizon_days=1, model_version="m", provenance=PROV, assumptions=("test fixture: quantiles of a fixed density",))
     C.DistributionForecast(**ok, levels=(0.1, 0.5, 0.9), values=(-0.02, 0.0, 0.03))
     with pytest.raises(C.ContractError, match="not decrease"):
         C.DistributionForecast(**ok, levels=(0.1, 0.5, 0.9), values=(-0.02, 0.01, 0.0))
@@ -74,11 +74,11 @@ def test_quantile_forecasts_cannot_cross_and_risk_forecasts_keep_es_above_var():
         C.DistributionForecast(**ok, levels=(0.5, 0.1), values=(0.0, 0.1))
     with pytest.raises(C.ContractError, match="either quantiles"):
         C.DistributionForecast(**ok, levels=(0.1, 0.9), values=(0.0, 0.1), samples=tuple(range(20)))
-    C.RiskForecast(as_of=T0, horizon_days=1, volatility=0.01, model_version="m", provenance=PROV, var={0.99: 0.03}, es={0.99: 0.04})
+    C.RiskForecast(as_of=T0, horizon_days=1, volatility=0.01, model_version="m", provenance=PROV, assumptions=("test fixture: normal innovations",), var={0.99: 0.03}, es={0.99: 0.04})
     with pytest.raises(C.ContractError, match="at least the VaR"):
-        C.RiskForecast(as_of=T0, horizon_days=1, volatility=0.01, model_version="m", provenance=PROV, var={0.99: 0.03}, es={0.99: 0.02})
+        C.RiskForecast(as_of=T0, horizon_days=1, volatility=0.01, model_version="m", provenance=PROV, assumptions=("test fixture: normal innovations",), var={0.99: 0.03}, es={0.99: 0.02})
     with pytest.raises(C.ContractError, match="needs the VaR"):
-        C.RiskForecast(as_of=T0, horizon_days=1, volatility=0.01, model_version="m", provenance=PROV, var={0.99: 0.03}, es={0.975: 0.04})
+        C.RiskForecast(as_of=T0, horizon_days=1, volatility=0.01, model_version="m", provenance=PROV, assumptions=("test fixture: normal innovations",), var={0.99: 0.03}, es={0.975: 0.04})
 
 
 def test_evidence_is_labelled_and_simulated_data_is_never_prospective():

@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from ..ml.provenance import frame_hash
+from .contracts import ts as _ts            # strict: a number is not a timestamp
 
 
 def _res(check: str, findings: list[dict], scope: str) -> dict:
@@ -41,7 +42,7 @@ def truncation_invariance(builder, data: pd.DataFrame, cuts, tol: float = 1e-10)
     full = builder(data)
     findings = []
     for c in cuts:
-        t = pd.Timestamp(c)
+        t = _ts(c, "cut")
         cut = builder(data.loc[:t])
         ref = full.loc[:t]
         if not cut.index.equals(ref.index):
@@ -61,8 +62,8 @@ def survivorship(prices: pd.DataFrame, universe=None, start=None, end=None, know
     """The price panel against the recorded membership history. ``universe`` is a ``research.universe_pit.PitUniverse``. Findings: securities recorded as removed/delisted inside ``[start, end]`` that are NOT in
     the panel (their history was dropped: survivors only), and (without a universe) a panel in which every name has data to the end of the sample (nothing ever ended)."""
     px = prices.dropna(how="all")
-    lo = pd.Timestamp(start) if start is not None else px.index[0]
-    hi = pd.Timestamp(end) if end is not None else px.index[-1]
+    lo = _ts(start, "start") if start is not None else px.index[0]
+    hi = _ts(end, "end") if end is not None else px.index[-1]
     findings = []
     if universe is not None:
         ev = universe._events(known_at if known_at is not None else "2262-01-01")
@@ -112,7 +113,7 @@ def delisting(close: pd.Series, delist_date=None, terminal_return_recorded: bool
     s = close.dropna()
     findings = []
     if delist_date is not None:
-        d = pd.Timestamp(delist_date)
+        d = _ts(delist_date, "delist_date")
         after = s[s.index > d + pd.Timedelta(days=1)]
         if len(after):
             findings.append({"problem": f"{len(after)} price observations after the delisting date {d.date()} (first {after.index[0].date()})"})

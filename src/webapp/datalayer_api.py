@@ -22,6 +22,7 @@ import pandas as pd
 from ..assets import common
 from ..research import datalayer as dl
 from ..research import pipeline as pl
+from ..research.contracts import is_numeric_time
 from ..validation import sequential as sq
 from .api import ApiError
 from .typed import only as _only
@@ -49,8 +50,11 @@ def _floats(values: list, key: str) -> list[float]:
 
 def _dates(values: list, key: str) -> pd.DatetimeIndex:
     try:
+        for v in values:
+            if is_numeric_time(v) or not isinstance(v, str):
+                raise ApiError(f"{key} must be date strings such as '2024-01-31', not {type(v).__name__}: a number would be read as nanoseconds since 1970")
         return pd.DatetimeIndex(pd.to_datetime(values))
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):
         raise ApiError(f"{key} must be dates") from None
 
 

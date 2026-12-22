@@ -159,10 +159,10 @@ def test_forecasts_future_rewrite():
     idx = pd.bdate_range("2021-01-04", periods=30)
     panel = pd.DataFrame(np.random.default_rng(2).standard_normal((30, 3)), index=idx, columns=list("ABC"))
     prov = C.Provenance(source="simulated")
-    a = ad.forecasts_from_panel(panel, idx[10], 5, "m", prov)
+    a = ad.forecasts_from_panel(panel, idx[10], 5, "m", prov, assumptions=("test fixture: score of a constructed panel",))
     p2 = panel.copy()
     p2.iloc[11:] = 99.0
-    b = ad.forecasts_from_panel(p2, idx[10], 5, "m", prov)
+    b = ad.forecasts_from_panel(p2, idx[10], 5, "m", prov, assumptions=("test fixture: score of a constructed panel",))
     assert [f.value for f in a] == [f.value for f in b]
 
 
@@ -172,18 +172,18 @@ def test_forecasts_duplicate_dates_refused_cleanly():
     prov = C.Provenance(source="simulated")
     dup = pd.concat([panel.iloc[:11], panel.iloc[[10]] * 2, panel.iloc[11:]])
     with pytest.raises(ad.AdapterError):
-        ad.forecasts_from_panel(dup, idx[10], 5, "m", prov)
+        ad.forecasts_from_panel(dup, idx[10], 5, "m", prov, assumptions=("test fixture: score of a constructed panel",))
 
 
 def test_inf_scores_and_all_nan_row_are_not_forecasts():
     idx = pd.bdate_range("2021-01-04", periods=5)
     panel = pd.DataFrame(np.ones((5, 3)), index=idx, columns=list("ABC"))
     panel.iloc[-1] = [np.inf, np.nan, 1.0]
-    out = ad.forecasts_from_panel(panel, idx[-1], 5, "m", C.Provenance(source="simulated"))
+    out = ad.forecasts_from_panel(panel, idx[-1], 5, "m", C.Provenance(source="simulated"), assumptions=("test fixture: score of a constructed panel",))
     assert [f.asset for f in out] == ["C"]
     panel.iloc[-1] = np.nan
     with pytest.raises(ad.AdapterError):
-        ad.forecasts_from_panel(panel, idx[-1], 5, "m", C.Provenance(source="simulated"))
+        ad.forecasts_from_panel(panel, idx[-1], 5, "m", C.Provenance(source="simulated"), assumptions=("test fixture: score of a constructed panel",))
 
 
 def test_solution_adapter_weights_equal_solution_and_status_gating():

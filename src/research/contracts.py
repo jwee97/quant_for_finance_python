@@ -21,6 +21,7 @@ import math
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any, Mapping
 
+import numpy as np
 import pandas as pd
 
 SOURCES = ("platform", "user_file", "downloaded", "simulated", "mixed", "unavailable")      # the same vocabulary as assets.common.SOURCES
@@ -37,7 +38,18 @@ class ContractError(ValueError):
     """A record that breaks the contract it claims to satisfy."""
 
 
+def is_numeric_time(x) -> bool:
+    """True for a bool/int/float (also numpy numbers): never a timestamp. ``pd.Timestamp(20300228)`` is 1970-01-01 00:00:00.020300228 (epoch nanoseconds), so a yyyymmdd integer would silently become a
+    1970 instant and every look-ahead guard comparing against it would pass. Timestamps are ISO strings, ``datetime``/``date``, ``numpy.datetime64`` or ``pandas.Timestamp``."""
+    return isinstance(x, (bool, int, float, np.number, np.bool_))
+
+
+NUMERIC_TIME_MESSAGE = "a number is not a timestamp (pandas would read it as nanoseconds since 1970): give an ISO date string such as '2030-02-28', a datetime, a date or a pandas Timestamp"
+
+
 def ts(x, name: str = "timestamp") -> pd.Timestamp:
+    if is_numeric_time(x):
+        raise ContractError(f"{name}: {NUMERIC_TIME_MESSAGE}, got {x!r}")
     try:
         out = pd.Timestamp(x)
     except Exception as error:
@@ -70,6 +82,80 @@ def _ident(x: Any, name: str) -> str:
     return x
 
 
+def _nonblank(x: Any) -> bool:
+    return isinstance(x, str) and bool(x.strip())
+
+
+# Field kinds of every contract. ``_typecheck`` runs first in each ``__post_init__`` so that a wrong TYPE (a list as a claim, an int as a dataset key, a string as a mapping) is refused instead of echoed back as a valid
+# record; the value rules follow in the constructor. ``tests/test_verify_section5_round2_*`` introspect this table: a contract field missing from it fails the suite, so a new field cannot skip type checking.
+#   ident: non-blank str | text: str (may be empty) | time / time?: timestamp (never a number) / or None | num / num?: finite-checked later, but a real number (no bool/str) / or None
+#   int: integer (no bool) | map / map?: Mapping / or None | seq: list or tuple | strs: sequence of str | bool | prov: Provenance | enum: str (membership checked by the rule)
+FIELD_KINDS: dict[str, dict[str, str]] = {
+    "Provenance": {"source": "enum", "dataset_key": "text", "content_hash": "text", "observed_through": "time?", "available_through": "time?", "lineage": "strs", "label": "text"},
+    "DataSnapshot": {"snapshot_id": "ident", "as_of": "time", "universe": "strs", "fields": "strs", "provenance": "prov", "quality": "map", "assumptions": "strs"},
+    "FeatureSet": {"feature_set_id": "ident", "snapshot_id": "ident", "as_of": "time", "known_at": "map", "feature_hash": "text", "leakage_checked": "bool", "assumptions": "strs"},
+    "MarketState": {"as_of": "time", "regime_probabilities": "map", "probability_kind": "enum", "intended_use": "enum", "model_version": "text", "assumptions": "strs"},
+    "AlphaForecast": {"asset": "ident", "as_of": "time", "horizon_days": "num", "value": "num", "unit": "enum", "model_version": "ident", "provenance": "prov", "uncertainty_status": "enum", "uncertainty_sd": "num?",
+                      "quantiles": "map?", "assumptions": "strs", "scale": "enum"},
+    "DistributionForecast": {"asset": "ident", "as_of": "time", "horizon_days": "num", "model_version": "ident", "provenance": "prov", "levels": "seq", "values": "seq", "samples": "seq", "calibration": "map",
+                             "assumptions": "strs", "scale": "enum"},
+    "RiskForecast": {"as_of": "time", "horizon_days": "num", "volatility": "num", "model_version": "ident", "provenance": "prov", "covariance_hash": "text", "var": "map", "es": "map", "assumptions": "strs", "scale": "enum"},
+    "ResearchEvidence": {"claim": "ident", "kind": "enum", "method": "ident", "statistic": "map", "assumptions": "strs", "n_observations": "int", "as_of": "time", "provenance": "prov", "limitations": "strs"},
+    "PortfolioDecision": {"decision_id": "ident", "as_of": "time", "weights": "map", "objective": "ident", "solver_status": "enum", "constraints": "map", "forecast_ids": "strs", "assumed_cost_bps": "num?",
+                          "assumptions": "strs", "currency": "text", "notional": "num?"},
+    "ExecutionPlan": {"plan_id": "ident", "decision_id": "ident", "decision_time": "time", "first_fill_time": "time", "fill_convention": "enum", "orders": "seq", "assumed_costs": "map", "simulated_assumptions": "strs",
+                      "currency": "text"},
+    "RealisedOutcome": {"outcome_id": "ident", "subject_id": "ident", "realised_at": "time", "outcomes": "map", "vintage": "enum"},
+    "ModelArtifact": {"artifact_id": "ident", "kind": "ident", "version": "ident", "fit_cutoff": "time", "config_hash": "ident", "artifact_hash": "text", "metrics": "map"},
+    "ExperimentManifest": {"experiment_id": "ident", "config_hash": "ident", "dataset_key": "ident", "created": "time", "evidence_kind": "enum", "provenance": "prov", "parent": "text", "code_hash": "text",
+                           "segments": "map", "holdout_status": "text", "warnings": "strs"},
+}
+
+
+def _typecheck(obj) -> None:
+    """Refuse a field of the wrong type (see ``FIELD_KINDS``) before any value rule runs."""
+    from collections.abc import Sequence
+
+    cls = type(obj).__name__
+    for name, kind in FIELD_KINDS[cls].items():
+        v = getattr(obj, name)
+        label = f"{cls}.{name}"
+        optional = kind.endswith("?")
+        k = kind.rstrip("?")
+        if v is None:
+            _need(optional, f"{label} is required (got None)")
+            continue
+        if k == "ident":
+            _ident(v, label)
+        elif k in ("text", "enum"):
+            _need(isinstance(v, str), f"{label} must be a string, got {v!r}")
+        elif k == "time":
+            ts(v, label)
+        elif k == "num":
+            _need(not isinstance(v, (bool, str)) and isinstance(v, (int, float, np.number)), f"{label} must be a number, got {v!r}")
+        elif k == "int":
+            _need(not isinstance(v, bool) and isinstance(v, (int, np.integer)), f"{label} must be an integer, got {v!r}")
+        elif k == "bool":
+            _need(isinstance(v, (bool, np.bool_)), f"{label} must be true or false, got {v!r}")
+        elif k == "map":
+            _need(isinstance(v, Mapping), f"{label} must be a mapping, got {type(v).__name__}")
+        elif k in ("seq", "strs"):
+            _need(isinstance(v, (list, tuple, np.ndarray, pd.Index)) or (isinstance(v, Sequence) and not isinstance(v, (str, bytes))), f"{label} must be a list or tuple, got {type(v).__name__}")
+            if k == "strs":
+                _need(all(isinstance(x, str) for x in v), f"{label} must contain only strings")
+        elif k == "prov":
+            _need(isinstance(v, Provenance), f"{label} must be a Provenance")
+
+
+def _assumed(obj) -> None:
+    """MASTER_SPEC 5.2: every forecast carries its assumptions. A non-empty tuple of non-blank strings is required whatever the source (a simulated forecast has assumptions too: the generator, the horizon convention,
+    the scale). No default text is supplied: a placeholder naming the producer would pass the rule while saying nothing, so the caller states the assumptions."""
+    a = _tup(obj.assumptions)
+    object.__setattr__(obj, "assumptions", a)
+    _need(len(a) > 0 and all(_nonblank(x) for x in a),
+          f"{type(obj).__name__}: a forecast carries its assumptions: give a non-empty list of non-blank strings stating what the forecast takes for granted (model class, distributional form, scale, data treatment)")
+
+
 REAL_SOURCES = ("platform", "user_file", "downloaded", "mixed")
 
 
@@ -77,7 +163,7 @@ def _identified(prov: "Provenance", who: str) -> None:
     """A forecast from real data must be traceable to it: at least a content hash, a dataset key, a lineage or the observation/availability times. ``simulated`` and ``unavailable``
     sources need none (nothing real to identify)."""
     if prov.source in REAL_SOURCES:
-        _need(bool(prov.content_hash or prov.dataset_key or prov.lineage or prov.observed_through is not None or prov.available_through is not None),
+        _need(bool(_nonblank(prov.content_hash) or _nonblank(prov.dataset_key) or any(_nonblank(x) for x in prov.lineage) or prov.observed_through is not None or prov.available_through is not None),
               f"{who}: provenance.source={prov.source!r} but nothing identifies the data (no content_hash, dataset_key, lineage, observed_through or available_through): a forecast carries its data provenance")
 
 
@@ -98,6 +184,7 @@ class Provenance:
     label: str = ""
 
     def __post_init__(self):
+        _typecheck(self)
         _need(self.source in SOURCES, f"provenance.source must be one of {SOURCES}, got {self.source!r}")
         if self.observed_through is not None and self.available_through is not None:
             _need(ts(self.observed_through, "observed_through") <= ts(self.available_through, "available_through"),
@@ -118,12 +205,12 @@ class DataSnapshot:
     assumptions: tuple = ()
 
     def __post_init__(self):
-        _ident(self.snapshot_id, "snapshot_id")
+        _typecheck(self)
         _need(len(self.universe) > 0 and len(self.fields) > 0, "a snapshot names its universe and its fields")
         a = ts(self.as_of, "as_of")
         if self.provenance.available_through is not None:
             _need(ts(self.provenance.available_through, "available_through") <= a, "snapshot as_of is before the data it contains became available: look-ahead")
-        _need(self.provenance.content_hash != "" or self.provenance.source in ("simulated", "unavailable"), "a snapshot of real data carries a content hash (immutability)")
+        _need(_nonblank(self.provenance.content_hash) or self.provenance.source in ("simulated", "unavailable"), "a snapshot of real data carries a content hash (immutability)")
         object.__setattr__(self, "universe", _tup(self.universe))
         object.__setattr__(self, "fields", _tup(self.fields))
         object.__setattr__(self, "assumptions", _tup(self.assumptions))
@@ -142,8 +229,7 @@ class FeatureSet:
     assumptions: tuple = ()
 
     def __post_init__(self):
-        _ident(self.feature_set_id, "feature_set_id")
-        _ident(self.snapshot_id, "snapshot_id")
+        _typecheck(self)
         _need(bool(self.known_at), "a feature set names its features")
         a = ts(self.as_of, "as_of")
         late = sorted(k for k, v in self.known_at.items() if ts(v, f"known_at[{k}]") > a)
@@ -163,8 +249,7 @@ class MarketState:
     assumptions: tuple = ()
 
     def __post_init__(self):
-        ts(self.as_of, "as_of")
-        _need(isinstance(self.model_version, str), f"model_version must be a string, got {self.model_version!r}")
+        _typecheck(self)
         _need(self.probability_kind in PROBABILITY_KINDS, f"probability_kind must be one of {PROBABILITY_KINDS}")
         _need(self.intended_use in ("decision", "retrospective"), "intended_use must be 'decision' or 'retrospective'")
         _need(not (self.probability_kind == "smoothed" and self.intended_use == "decision"),
@@ -191,8 +276,7 @@ class AlphaForecast:
     scale: str = "decimal"
 
     def __post_init__(self):
-        _ident(self.asset, "asset")
-        _ident(self.model_version, "model_version")
+        _typecheck(self)
         _identified(self.provenance, "AlphaForecast")
         _need(self.scale in SCALES, f"scale must be one of {SCALES}: a return of 1 may mean 1% or 100%")
         _need(not (self.unit in SCALE_FREE_UNITS and self.scale != "decimal"), f"unit {self.unit!r} has no percent/bps scale; leave scale='decimal'")
@@ -210,6 +294,7 @@ class AlphaForecast:
         if self.provenance.available_through is not None:
             _need(ts(self.provenance.available_through, "available_through") <= a, "forecast as_of is before its inputs were available: look-ahead")
         object.__setattr__(self, "assumptions", _tup(self.assumptions))
+        _assumed(self)                                              # last: a record with a specific defect reports that defect first
 
     @property
     def target_time(self) -> pd.Timestamp:
@@ -238,9 +323,7 @@ class DistributionForecast:
     scale: str = "decimal"
 
     def __post_init__(self):
-        ts(self.as_of, "as_of")
-        _ident(self.asset, "asset")
-        _ident(self.model_version, "model_version")
+        _typecheck(self)
         _identified(self.provenance, "DistributionForecast")
         _need(self.scale in SCALES, f"scale must be one of {SCALES}")
         _need(_finite(self.horizon_days, "horizon_days") > 0, "horizon_days > 0 is required")
@@ -256,6 +339,7 @@ class DistributionForecast:
         object.__setattr__(self, "values", vals)
         object.__setattr__(self, "samples", sm)
         object.__setattr__(self, "assumptions", _tup(self.assumptions))
+        _assumed(self)
 
 
 @dataclass(frozen=True)
@@ -274,9 +358,8 @@ class RiskForecast:
     scale: str = "decimal"
 
     def __post_init__(self):
-        ts(self.as_of, "as_of")
+        _typecheck(self)
         _need(self.scale in SCALES, f"scale must be one of {SCALES}: volatility, VaR and ES are written in this scale")
-        _ident(self.model_version, "model_version")
         _identified(self.provenance, "RiskForecast")
         _need(_finite(self.horizon_days, "horizon_days") > 0 and _finite(self.volatility, "volatility") >= 0, "horizon_days > 0 and volatility >= 0 are required")
         for lvl, v in self.var.items():
@@ -284,6 +367,7 @@ class RiskForecast:
         for lvl, e in self.es.items():
             _need(lvl in self.var, f"an ES at level {lvl} needs the VaR at that level")
             _need(_finite(e, "ES") >= self.var[lvl] - 1e-12, f"ES at {lvl} must be at least the VaR at {lvl}")
+        _assumed(self)
 
 
 @dataclass(frozen=True)
@@ -301,11 +385,10 @@ class ResearchEvidence:
     limitations: tuple = ()
 
     def __post_init__(self):
-        _need(bool(self.claim) and bool(self.method), "claim and method are required")
+        _typecheck(self)
         _need(self.kind in EVIDENCE_KINDS, f"kind must be one of {EVIDENCE_KINDS}")
         _need(len(_tup(self.assumptions)) > 0, "evidence states the assumptions under which it holds")
         _need(int(self.n_observations) >= 0, "n_observations must be non-negative")
-        ts(self.as_of, "as_of")
         _need(not (self.kind == "prospective" and self.provenance.source == "simulated"), "simulated data cannot be prospective evidence")
         object.__setattr__(self, "assumptions", _tup(self.assumptions))
         object.__setattr__(self, "limitations", _tup(self.limitations))
@@ -328,8 +411,7 @@ class PortfolioDecision:
     notional: float | None = None
 
     def __post_init__(self):
-        _ident(self.decision_id, "decision_id")
-        _ident(self.objective, "objective")
+        _typecheck(self)
         _need((self.notional is None) == (not self.currency), "a notional is a money amount: give notional and its currency together (weights are dimensionless fractions of it)")
         if self.currency:
             from .units import UnitError, check_currency
@@ -372,8 +454,7 @@ class ExecutionPlan:
     currency: str = ""
 
     def __post_init__(self):
-        _ident(self.plan_id, "plan_id")
-        _ident(self.decision_id, "decision_id")
+        _typecheck(self)
         if self.currency:
             from .units import UnitError, check_currency
 
@@ -404,9 +485,7 @@ class RealisedOutcome:
     vintage: str = "first"
 
     def __post_init__(self):
-        _ident(self.outcome_id, "outcome_id")
-        _ident(self.subject_id, "subject_id")
-        ts(self.realised_at, "realised_at")
+        _typecheck(self)
         _need(len(self.outcomes) > 0 and all(math.isfinite(float(v)) for v in self.outcomes.values()), "outcomes are finite numbers")
         _need(self.vintage in ("first", "revised"), "vintage is 'first' or 'revised'")
 
@@ -428,9 +507,7 @@ class ModelArtifact:
     metrics: Mapping = field(default_factory=dict)
 
     def __post_init__(self):
-        for n in ("artifact_id", "kind", "version", "config_hash"):
-            _ident(getattr(self, n), n)
-        ts(self.fit_cutoff, "fit_cutoff")
+        _typecheck(self)
 
     @property
     def cutoff_exclusive(self) -> pd.Timestamp:
@@ -462,9 +539,7 @@ class ExperimentManifest:
     warnings: tuple = ()
 
     def __post_init__(self):
-        _ident(self.experiment_id, "experiment_id")
-        _ident(self.config_hash, "config_hash")
-        ts(self.created, "created")
+        _typecheck(self)
         _need(self.evidence_kind in EVIDENCE_KINDS, f"evidence_kind must be one of {EVIDENCE_KINDS}")
         object.__setattr__(self, "warnings", _tup(self.warnings))
 
@@ -476,15 +551,15 @@ RULES: dict[str, list[str]] = {
     "DataSnapshot": ["observed_through <= available_through <= as_of", "real data carries a content hash"],
     "FeatureSet": ["every feature's known_at <= as_of"],
     "MarketState": ["a smoothed probability may not be used for a decision", "probabilities sum to one"],
-    "AlphaForecast": ["horizon > 0", "uncertainty estimated or explicitly not_estimated", "inputs available by as_of", "return scale is decimal, percent or bps (rank scores and probabilities are scale-free)"],
-    "DistributionForecast": ["quantile levels increase and values do not decrease (no crossing)"],
-    "RiskForecast": ["ES >= VaR at each level"],
-    "ResearchEvidence": ["kind in simulated/historical/replicated/prospective", "assumptions stated", "simulated data is never prospective"],
+    "AlphaForecast": ["horizon > 0", "uncertainty estimated or explicitly not_estimated", "inputs available by as_of", "return scale is decimal, percent or bps (rank scores and probabilities are scale-free)", "assumptions stated (non-empty, non-blank)"],
+    "DistributionForecast": ["quantile levels increase and values do not decrease (no crossing)", "assumptions stated (non-empty, non-blank)"],
+    "RiskForecast": ["ES >= VaR at each level", "assumptions stated (non-empty, non-blank)"],
+    "ResearchEvidence": ["claim and method are non-empty strings", "kind in simulated/historical/replicated/prospective", "assumptions stated", "simulated data is never prospective"],
     "PortfolioDecision": ["constraints satisfied when the solver reports optimal/feasible", "a notional always carries its currency"],
     "ExecutionPlan": ["explicit fill convention", "no fill before the decision", "a same-close fill is listed as an optimistic simulation assumption"],
     "RealisedOutcome": ["not realised before the forecast target time (check_after)"],
     "ModelArtifact": ["forecast as_of is after the fit cutoff (a date-only cutoff covers the whole day; check_can_forecast)"],
-    "ExperimentManifest": ["evidence kind declared"],
+    "ExperimentManifest": ["evidence kind declared", "dataset_key is a non-empty string"],
 }
 
 

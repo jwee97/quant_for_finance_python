@@ -183,7 +183,16 @@ class Conversion:
 
 
 def _t(x) -> pd.Timestamp:
-    t = pd.Timestamp(x)
+    from .contracts import NUMERIC_TIME_MESSAGE, is_numeric_time
+
+    if is_numeric_time(x):
+        raise UnitError(f"{NUMERIC_TIME_MESSAGE}, got {x!r}")
+    try:
+        t = pd.Timestamp(x)
+    except (ValueError, TypeError, OverflowError) as error:
+        raise UnitError(f"not a timestamp: {x!r}") from error
+    if pd.isna(t):
+        raise UnitError("a timestamp is missing")
     return t.tz_convert(None) if t.tzinfo is not None else t
 
 

@@ -41,7 +41,17 @@ class LedgerError(ValueError):
 
 
 def _ts(x) -> pd.Timestamp:
+    from ..research.contracts import NUMERIC_TIME_MESSAGE, is_numeric_time
+
+    if is_numeric_time(x):
+        raise LedgerError(f"{NUMERIC_TIME_MESSAGE}, got {x!r}")
     return pd.Timestamp(x)
+
+
+def record_deadline(decision_ts) -> pd.Timestamp:
+    """The first instant at which a commitment for ``decision_ts`` is no longer prospective whatever label start it declares: ``decision_ts + MAX_FILL_LAG_BDAYS`` business days (Monday to Friday, with the time
+    of day kept; **no exchange holiday calendar**, so a holiday is counted as a business day). :func:`classify` and ``research.pipeline.PipelineRun.problems`` both use this one function, so the two cannot diverge."""
+    return _ts(decision_ts) + pd.offsets.BDay(MAX_FILL_LAG_BDAYS)
 
 
 def commit_key(strategy_version: str, decision_ts, universe_version: str, horizon: int) -> str:
@@ -62,7 +72,7 @@ def classify(created: pd.Timestamp, decision_ts: pd.Timestamp, horizon_label_sta
     # The label's first return day is a caller-supplied field; the only trusted facts are the server clock (``created``) and the decision timestamp. A label cannot start later than a fill after the decision
     # can plausibly happen (MAX_FILL_LAG_BDAYS business days after the decision), so a later claim is not believed and the cap is used (a commitment must then be written within that many sessions of the decision to count): a 2024 decision committed in 2026 with a declared 2035
     # label start is a replay (its first return was observable long before the commitment).
-    cap = decision_ts + pd.offsets.BDay(MAX_FILL_LAG_BDAYS)
+    cap = record_deadline(decision_ts)
     if horizon_label_start > cap:
         horizon_label_start = cap
     if created >= horizon_label_start:

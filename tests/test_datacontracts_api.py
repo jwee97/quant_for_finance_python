@@ -14,7 +14,7 @@ from src.webapp.datacontracts_api import DataContractsApi, build_contract
 
 A = DataContractsApi()
 PROV = {"source": "platform", "content_hash": "abc", "observed_through": "2030-02-27", "available_through": "2030-02-28"}
-ALPHA = {"asset": "A", "as_of": "2030-03-01", "horizon_days": 5, "value": 0.01, "unit": "simple_return", "model_version": "m1", "provenance": PROV, "uncertainty_sd": 0.02}
+ALPHA = {"asset": "A", "as_of": "2030-03-01", "horizon_days": 5, "value": 0.01, "unit": "simple_return", "model_version": "m1", "provenance": PROV, "uncertainty_sd": 0.02, "assumptions": ["test fixture: Gaussian forecast error"]}
 
 
 def j(x):
@@ -275,12 +275,15 @@ def test_adapt_vintages_and_signal():
     assert A.adapt({"source": "vintages", "rows": rec, "as_of": "2020-05-15"})["values_as_known"][0]["value"] == 2.0
     assert A.adapt({"source": "vintages", "rows": rec, "as_of": "2020-07-01"})["values_as_known"][0]["value"] == 2.6
     sig = [{"date": "2020-03-02", "asset": "A", "value": 0.4}, {"date": "2020-03-02", "asset": "B", "value": -0.2}, {"date": "2020-03-09", "asset": "A", "value": 9.0}]
-    r = A.adapt({"source": "signal", "rows": sig, "as_of": "2020-03-03", "horizon_days": 5, "unit": "rank_score"})
+    r = A.adapt({"source": "signal", "rows": sig, "as_of": "2020-03-03", "horizon_days": 5, "unit": "rank_score", "assumptions": ["rank score of a fixed test signal"]})
     assert r["n"] == 2 and {f["asset"] for f in r["forecasts"]} == {"A", "B"} and all(f["uncertainty_status"] == "not_estimated" for f in r["forecasts"])        # the 9 March row is the future
     with pytest.raises(ApiError):
-        A.adapt({"source": "signal", "rows": sig, "as_of": "2020-02-01"})
+        A.adapt({"source": "signal", "rows": sig, "as_of": "2020-02-01", "assumptions": ["fixture"]})
     with pytest.raises(ApiError):
-        A.adapt({"source": "signal", "rows": sig, "as_of": "2020-03-03", "unit": "rank_score", "scale": "bps"})
+        A.adapt({"source": "signal", "rows": sig, "as_of": "2020-03-03", "unit": "rank_score", "scale": "bps", "assumptions": ["fixture"]})
+    for bad in (None, [], [""], ["  "], "text", [5]):                                                              # the adapter does not invent assumptions: the caller states them
+        with pytest.raises(ApiError):
+            A.adapt({"source": "signal", "rows": sig, "as_of": "2020-03-03", "unit": "rank_score", "assumptions": bad} if bad is not None else {"source": "signal", "rows": sig, "as_of": "2020-03-03"})
     with pytest.raises(ApiError):
         A.adapt({"source": "experiment", "id": "x"})                                                                 # no registry on a bare API object
 

@@ -203,9 +203,9 @@ def test_contract_unit_tags_reach_the_research_contracts():
     from src.research import contracts as C
 
     prov = C.Provenance(source="simulated")
-    f = C.AlphaForecast(asset="A", as_of="2030-03-01", horizon_days=5, value=150.0, unit="simple_return", model_version="m", provenance=prov, uncertainty_sd=200.0, scale="bps")
+    f = C.AlphaForecast(asset="A", as_of="2030-03-01", horizon_days=5, value=150.0, unit="simple_return", model_version="m", provenance=prov, uncertainty_sd=200.0, scale="bps", assumptions=("test fixture",))
     assert f.value_decimal == pytest.approx(0.015)
-    g = C.AlphaForecast(asset="A", as_of="2030-03-01", horizon_days=5, value=1.5, unit="simple_return", model_version="m", provenance=prov, uncertainty_sd=2.0, scale="percent")
+    g = C.AlphaForecast(asset="A", as_of="2030-03-01", horizon_days=5, value=1.5, unit="simple_return", model_version="m", provenance=prov, uncertainty_sd=2.0, scale="percent", assumptions=("test fixture",))
     assert g.value_decimal == pytest.approx(f.value_decimal)
     with pytest.raises(C.ContractError, match="scale"):
         C.AlphaForecast(asset="A", as_of="2030-03-01", horizon_days=5, value=1.0, unit="simple_return", model_version="m", provenance=prov, uncertainty_sd=1.0, scale="ppm")

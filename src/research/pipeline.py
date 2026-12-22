@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from ..ml.prospective import MAX_FILL_LAG_BDAYS, record_deadline
 from ..ml.provenance import canon
 from ..validation import sequential as sq
 from .contracts import ts
@@ -28,7 +29,7 @@ PRE_DECISION = STAGES[:STAGES.index("outcomes")]                                
 MODES = ("batch", "prospective")
 
 
-MAX_RECORD_LAG_BDAYS = 1          # a prospective run's pre-decision records must be written within this many business days of the decision (the prospective ledger's MAX_FILL_LAG_BDAYS)
+MAX_RECORD_LAG_BDAYS = MAX_FILL_LAG_BDAYS          # a prospective run's pre-decision records must be written strictly before decision_time + this many business days: the prospective ledger's cap, from the same function (``record_deadline``)
 
 
 class PipelineError(ValueError):
@@ -94,7 +95,7 @@ class PipelineRun:
         outcomes = [r for r in self.records.values() if r.stage == "outcomes"]
         if self.mode == "prospective":
             first = min((o.as_of for o in outcomes), default=None)
-            lag_end = self.decision_time.normalize() + pd.offsets.BDay(MAX_RECORD_LAG_BDAYS) + pd.Timedelta(days=1)      # end of the MAX_RECORD_LAG_BDAYS-th business day after the decision day (exclusive)
+            lag_end = record_deadline(self.decision_time)          # the ledger's own cap (decision + MAX_FILL_LAG_BDAYS business days, time of day kept, no holiday calendar): a record at or after it is a replay
             for r in self.records.values():
                 if r.stage in PRE_DECISION:
                     if r.recorded_at is None:
@@ -102,7 +103,7 @@ class PipelineRun:
                     elif first is not None and not r.recorded_at < first:
                         out.append(f"prospective run: {r.artifact_id} ({r.stage}) was recorded at {r.recorded_at}, not before the first outcome at {first}: this is historical, not prospective, evidence")
                     if r.recorded_at is not None and r.recorded_at >= lag_end:
-                        out.append(f"prospective run: {r.artifact_id} ({r.stage}) was recorded at {r.recorded_at}, more than {MAX_RECORD_LAG_BDAYS} business day after the decision at {self.decision_time} "
+                        out.append(f"prospective run: {r.artifact_id} ({r.stage}) was recorded at {r.recorded_at}, not before {lag_end} (the decision at {self.decision_time} plus {MAX_RECORD_LAG_BDAYS} business day; Monday-Friday, no exchange holiday calendar) "
                                    "(the same bound as the prospective ledger's fill-lag cap): the path the forecast is about was already public, so this is not prospective evidence")
         return out
 
