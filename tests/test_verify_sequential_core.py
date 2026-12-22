@@ -285,7 +285,6 @@ def test_invalid_inputs_are_refused_with_value_error(call):
 _D = "alpha / alpha_levels is not validated in (0, 1): a level of 2 rejects at once, 0 divides by zero in summary(); found by the section-6 re-verification"
 
 
-@pytest.mark.xfail(strict=True, reason=_D)
 @pytest.mark.parametrize("call", [
     lambda: sq.betting_e_process([0.1] * 5, 0.0, -1, 1, alpha_levels=(2.0,)), lambda: sq.mixture_e_process([0.1] * 5, 0.0, -1, 1, alpha_levels=(-1.0,)),
     lambda: sq.var_e_process([1.0] * 5, [0.5] * 5, 0.9, alpha_levels=(0.0,)), lambda: sq.lord_plus_plus(np.full(5, 0.9), alpha=2.0), lambda: sq.saffron(np.full(5, 0.9), alpha=3.0),
@@ -295,14 +294,12 @@ def test_alpha_outside_the_unit_interval_is_refused_by_every_procedure(call):
         call()
 
 
-@pytest.mark.xfail(strict=True, reason="p_to_e passes NaN through and e_to_p maps a negative e-value to p = 1; merge_e_values returns NaN: no finiteness / sign validation in the calibrators (library level; the API refuses them first)")
 def test_calibrators_refuse_nan_and_negative_values():
     for call in (lambda: sq.p_to_e([float("nan")]), lambda: sq.e_to_p([-1.0]), lambda: sq.merge_e_values([float("nan"), 1.0])):
         with pytest.raises(ValueError):
             call()
 
 
-@pytest.mark.xfail(strict=True, reason="grid=0 fails with an opaque 'argmax of an empty sequence' and every=0 / grid=1 are silently accepted: grid and every are not validated")
 def test_confidence_sequence_grid_and_every_are_validated():
     for kw in ({"grid": 0}, {"grid": 1}, {"every": 0}):
         with pytest.raises(ValueError, match="grid|every"):

@@ -122,7 +122,13 @@ def numbers(body: dict, key: str, lo_n: int, hi_n: int, positive: bool = False) 
     v = items(body, key, hi_n, minimum=lo_n)
     out = []
     for x in v:
-        if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)) or (positive and not float(x) > 0):
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
             raise ApiError(f"{key} must hold finite {'positive ' if positive else ''}numbers")
-        out.append(float(x))
+        try:
+            f = float(x)
+        except OverflowError:                                                                  # an integer literal beyond the float range (400 digits) is not a finite number
+            raise ApiError(f"{key} must hold finite {'positive ' if positive else ''}numbers") from None
+        if not math.isfinite(f) or (positive and not f > 0):
+            raise ApiError(f"{key} must hold finite {'positive ' if positive else ''}numbers")
+        out.append(f)
     return out

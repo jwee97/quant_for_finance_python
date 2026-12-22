@@ -26,7 +26,7 @@ from scipy import optimize
 
 __all__ = [
     "METHOD_ASSUMPTIONS", "EProcess", "ConfidenceSequence", "betting_e_process", "mixture_e_process", "confidence_sequence_betting", "confidence_sequence_subgaussian", "sprt_gaussian",
-    "p_to_e", "e_to_p", "merge_e_values", "e_bh", "e_bonferroni", "gamma_sequence", "lord_plus_plus", "saffron", "e_lond", "sequential_mean_test", "sequential_sharpe_bounds",
+    "p_to_e", "e_to_p", "merge_e_values", "e_bh", "e_bonferroni", "online_e_bh", "dependence_diagnostic", "gamma_sequence", "lord_plus_plus", "saffron", "e_lond", "sequential_mean_test", "sequential_sharpe_bounds",
     "compare_forecasters", "var_e_process", "es_e_process", "joint_var_es_e_process", "e_detector",
 ]
 
@@ -60,6 +60,18 @@ METHOD_ASSUMPTIONS: dict[str, dict] = {
         "label": "e-BH multiple testing", "guarantee": "FDR <= alpha * m0 / m under ANY dependence between the e-values",
         "null": "each e_i is a valid e-value for its own hypothesis", "bounded": "n/a", "dependence": "arbitrary", "moments": "n/a",
         "reference": "Wang and Ramdas (2022), JRSSB 84(3):822-852",
+    },
+    "online_e_bh": {
+        "label": "Online e-BH (online ARC: rejections are never retracted, earlier acceptances can become rejections)",
+        "guarantee": "SupFDR = E[sup_t FDP_t] <= alpha * pi0 <= alpha under ARBITRARY dependence between the e-values, with pi0 the sum of the weights gamma_i of the true nulls; this implies FDR <= alpha at every fixed AND every data-adaptive stopping time",
+        "null": "each e_t is a valid e-value for its own hypothesis (E[e_t] <= 1 under H_t); the weights gamma_i >= 0 with sum <= 1 are fixed in advance (they do not depend on the data)",
+        "bounded": "n/a", "dependence": "arbitrary (the base procedure implemented here; the boosted variants that assume independence, PRDS or local dependence are not implemented)", "moments": "n/a",
+        "reference": "Fischer, Xu and Ramdas (2024+), An online generalization of the (e-)Benjamini-Hochberg procedure, arXiv:2407.20683 (v5), Section 2 and Theorem 2.2; uniformly improves e-LOND (Xu and Ramdas 2024), Section 2.2",
+    },
+    "e_bonferroni": {
+        "label": "e-Bonferroni multiple testing", "guarantee": "FWER <= alpha under ANY dependence between the e-values (reject e_i >= m / alpha; a familywise guarantee, stronger than FDR control)",
+        "null": "each e_i is a valid e-value for its own hypothesis", "bounded": "n/a", "dependence": "arbitrary", "moments": "n/a",
+        "reference": "Markov's inequality with a union bound; Vovk and Wang (2021), Annals of Statistics 49(3):1736-1754; Wang and Ramdas (2022), JRSSB 84(3):822-852",
     },
     "e_lond": {
         "label": "e-LOND online FDR control", "guarantee": "FDR <= alpha at all times, for e-values arriving one at a time",
@@ -177,6 +189,34 @@ def _array(x, name: str, lo: float | None = None, hi: float | None = None) -> np
     return a
 
 
+def _alpha(alpha, name: str = "alpha") -> float:
+    """A level strictly inside (0, 1): 0 divides by zero, 1 or more rejects at once without evidence (a silent mistake), NaN compares false with everything."""
+    try:
+        a = float(alpha)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be a number in (0, 1)") from None
+    if not 0.0 < a < 1.0:
+        raise ValueError(f"{name} must lie strictly between 0 and 1 (got {alpha!r})")
+    return a
+
+
+def _alpha_levels(levels) -> tuple:
+    """The rejection levels reported with an e-process: a non-empty tuple of numbers each strictly inside (0, 1)."""
+    try:
+        seq = tuple(levels)
+    except TypeError:
+        raise ValueError("alpha_levels must be a sequence of levels in (0, 1)") from None
+    if not seq:
+        raise ValueError("alpha_levels must name at least one level in (0, 1)")
+    return tuple(_alpha(a, "alpha_levels entry") for a in seq)
+
+
+def _positive_int(value, name: str, minimum: int = 1) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < minimum:
+        raise ValueError(f"{name} must be an integer of at least {minimum} (got {value!r})")
+    return int(value)
+
+
 def _nan_to_none(a: np.ndarray) -> list:
     return [None if not np.isfinite(v) else float(v) for v in np.asarray(a, float)]
 
@@ -232,6 +272,7 @@ def betting_e_process(x, null_mean: float, lower: float, upper: float, side: str
         raise ValueError("side must be 'greater' or 'less'")
     if not 0.0 < cap < 1.0:
         raise ValueError("cap must lie in (0, 1)")
+    alpha_levels = _alpha_levels(alpha_levels)
     x, n_bad = _as_bounded(x, lower, upper, clip)
     xs, m = _unit(x, null_mean, lower, upper)
     if side == "less":
@@ -261,6 +302,7 @@ def mixture_e_process(x, null_mean: float, lower: float, upper: float, side: str
     """
     if n_lambda < 2:
         raise ValueError("n_lambda must be at least 2")
+    alpha_levels = _alpha_levels(alpha_levels)
     x, n_bad = _as_bounded(x, lower, upper, clip)
     xs, m = _unit(x, null_mean, lower, upper)
     if side == "less":
@@ -290,8 +332,9 @@ def confidence_sequence_betting(x, lower: float, upper: float, alpha: float = 0.
     process is a test martingale at the true mean, so ``{m : capital_t(m) < 1/alpha}`` contains the truth at every time with probability >= 1 - alpha. Intersecting the sets over time
     keeps the guarantee and tightens them. The returned interval is the hull of the accepted grid points (so its resolution is ``(upper - lower) / grid``).
     """
-    if not 0.0 < alpha < 1.0:
-        raise ValueError("alpha must lie in (0, 1)")
+    alpha = _alpha(alpha)
+    grid = _positive_int(grid, "grid", 2)
+    every = _positive_int(every, "every", 1)
     x, n_bad = _as_bounded(x, lower, upper, clip)
     xs = (x - lower) / (upper - lower)
     T = len(xs)
@@ -363,8 +406,12 @@ def confidence_sequence_subgaussian(x, sigma: float, alpha: float = 0.05, t_opt:
     ``(1 + v s^2 t)^(-1/2) exp(v S_t^2 / (2 (1 + v s^2 t)))`` and ``|S_t| <= sqrt((s^2 t + 1/v) (log(1 + v s^2 t) + 2 log(2/alpha)))`` for all t with probability >= 1 - alpha.
     ``v`` is chosen to make the interval narrowest at ``t_opt`` (the interval is valid at every t whatever ``t_opt`` is).
     """
-    if sigma <= 0:
+    if not sigma > 0:
         raise ValueError("sigma must be positive")
+    alpha = _alpha(alpha)
+    every = _positive_int(every, "every", 1)
+    if not t_opt > 0:
+        raise ValueError("t_opt must be positive")
     x = np.asarray(x, float).ravel()
     if not np.all(np.isfinite(x)) or len(x) == 0:
         raise ValueError("observations must be finite and non-empty")
@@ -392,7 +439,7 @@ def sprt_gaussian(x, mu0: float, mu1: float, sigma: float, alpha: float = 0.05, 
     The log likelihood ratio is accumulated; the test stops accepting H1 when it reaches ``log((1 - beta) / alpha)`` and accepting H0 when it falls to ``log(beta / (1 - alpha))``. The
     likelihood ratio of H1 to H0 is itself a test martingale under H0, so its running maximum is an e-process (reported as ``log_e``).
     """
-    if sigma <= 0 or mu1 == mu0:
+    if not sigma > 0 or mu1 == mu0:
         raise ValueError("sigma must be positive and mu1 must differ from mu0")
     if not (0 < alpha < 1 and 0 < beta < 1 and alpha + beta < 1):
         raise ValueError("alpha and beta must lie in (0, 1) with alpha + beta < 1")
@@ -416,21 +463,26 @@ def p_to_e(p, kappa: float = 0.5):
     """The calibrator ``kappa p^(kappa - 1)`` (kappa in (0, 1)) turns a p-value into an e-value: its integral over [0, 1] is 1, so ``E[e] <= 1`` for any super-uniform ``p``."""
     if not 0.0 < kappa < 1.0:
         raise ValueError("kappa must lie in (0, 1)")
-    p = np.clip(np.asarray(p, float), 1e-300, 1.0)
+    p = np.clip(_array(p, "p-values", 0.0, 1.0), 1e-300, 1.0)
     return kappa * p ** (kappa - 1.0)
 
 
 def e_to_p(e):
     """``min(1, 1/e)``: a valid p-value from an e-value (Markov's inequality)."""
-    return np.minimum(1.0, 1.0 / np.maximum(np.asarray(e, float), 1e-300))
+    e = np.asarray(e, float)
+    if np.any(np.isnan(e)) or np.any(e < 0):
+        raise ValueError("e-values must be non-negative numbers (a NaN or negative value is not an e-value; mapping it to p = 1 would hide the error)")
+    return np.minimum(1.0, 1.0 / np.maximum(e, 1e-300))
 
 
 def merge_e_values(e, how: str = "mean"):
     """Combine e-values for the SAME hypothesis. ``'mean'`` is valid under arbitrary dependence; ``'product'`` is valid only when the e-values are independent or sequentially conditional
     (each a conditional e-value given the earlier ones), and is then the capital process of the combined bets."""
-    e = np.asarray(e, float)
-    if np.any(e < 0):
-        raise ValueError("e-values are non-negative")
+    e = np.asarray(e, float).ravel()
+    if len(e) == 0:
+        raise ValueError("need at least one e-value to merge")
+    if np.any(np.isnan(e)) or np.any(e < 0):
+        raise ValueError("e-values must be non-negative numbers (a NaN would propagate silently)")
     if how == "mean":
         return float(e.mean())
     if how == "product":
@@ -442,8 +494,9 @@ def e_bh(e, alpha: float = 0.05) -> dict:
     """The e-BH procedure: reject the hypotheses with the ``k*`` largest e-values where ``k* = max{k : e_(k) >= m / (alpha k)}``. FDR <= alpha m0/m under arbitrary dependence."""
     e = _array(e, "e-values", 0.0)
     m = len(e)
-    if m == 0 or not 0.0 < alpha < 1.0:
-        raise ValueError("need at least one e-value and alpha in (0, 1)")
+    alpha = _alpha(alpha)
+    if m == 0:
+        raise ValueError("need at least one e-value")
     order = np.argsort(-e)
     ks = np.arange(1, m + 1)
     ok = e[order] >= m / (alpha * ks)
@@ -456,8 +509,11 @@ def e_bh(e, alpha: float = 0.05) -> dict:
 def e_bonferroni(e, alpha: float = 0.05) -> dict:
     """Reject every hypothesis with ``e_i >= m / alpha``: familywise error <= alpha under arbitrary dependence."""
     e = _array(e, "e-values", 0.0)
+    alpha = _alpha(alpha)
+    if len(e) == 0:
+        raise ValueError("need at least one e-value")
     rej = e >= len(e) / alpha
-    return {"rejected": rej, "n_rejected": int(rej.sum()), "threshold_e": len(e) / alpha, "guarantee": "FWER <= alpha under any dependence"}
+    return {"rejected": rej, "n_rejected": int(rej.sum()), "threshold_e": len(e) / alpha, "guarantee": METHOD_ASSUMPTIONS["e_bonferroni"]["guarantee"]}
 
 
 _GAMMA_CACHE: dict = {}
@@ -480,6 +536,7 @@ def gamma_sequence(n: int = GAMMA_HORIZON) -> np.ndarray:
 def lord_plus_plus(p, alpha: float = 0.05, w0: float | None = None, gamma: np.ndarray | None = None) -> dict:
     """LORD++: ``alpha_t = gamma_t W0 + gamma_(t - tau_1) (alpha - W0) + alpha sum_{j >= 2} gamma_(t - tau_j)`` with ``tau_j`` the time of the j-th rejection; reject when ``p_t <= alpha_t``."""
     p = _array(p, "p-values", 0.0, 1.0)
+    alpha = _alpha(alpha)
     n = len(p)
     g = gamma_sequence() if gamma is None else gamma
     if n >= len(g):
@@ -505,6 +562,7 @@ def saffron(p, alpha: float = 0.05, lam: float = 0.5, w0: float | None = None, g
     """SAFFRON: ``alpha_t = min(lambda, W0 gamma_(t - C0+) + ((1 - lambda) alpha - W0) gamma_(t - tau_1 - C1+) + (1 - lambda) alpha sum_{j >= 2} gamma_(t - tau_j - Cj+))`` where
     ``C_j+`` counts the candidates (``p <= lambda``) after the j-th rejection; reject when ``p_t <= alpha_t`` (Ramdas et al. 2018)."""
     p = _array(p, "p-values", 0.0, 1.0)
+    alpha = _alpha(alpha)
     n = len(p)
     if not 0.0 < lam < 1.0:
         raise ValueError("lam must lie in (0, 1)")
@@ -537,6 +595,7 @@ def saffron(p, alpha: float = 0.05, lam: float = 0.5, w0: float | None = None, g
 def e_lond(e, alpha: float = 0.05, gamma: np.ndarray | None = None) -> dict:
     """e-LOND: reject hypothesis t when ``e_t >= 1 / (alpha gamma_t (R_(t-1) + 1))`` where ``R`` counts earlier rejections; FDR <= alpha under arbitrary dependence (Xu and Ramdas 2024)."""
     e = _array(e, "e-values", 0.0)
+    alpha = _alpha(alpha)
     n = len(e)
     g = gamma_sequence() if gamma is None else gamma
     if n >= len(g):
@@ -550,6 +609,132 @@ def e_lond(e, alpha: float = 0.05, gamma: np.ndarray | None = None) -> dict:
             rej[t - 1] = True
             r += 1
     return {"rejected": rej, "levels": levels, "n_rejected": int(rej.sum()), "guarantee": METHOD_ASSUMPTIONS["e_lond"]["guarantee"]}
+
+
+def _weights(gamma, n: int) -> np.ndarray:
+    """The error-budget weights ``gamma_1..gamma_n`` (index 0 unused as in :func:`gamma_sequence`): finite, non-negative, summing to at most 1 over ALL indices (a larger sum voids the guarantee)."""
+    g = gamma_sequence() if gamma is None else np.asarray(gamma, float)
+    if g.ndim != 1 or len(g) < 2:
+        raise ValueError("gamma must be a vector with an unused index 0 followed by gamma_1, gamma_2, ...")
+    if not np.all(np.isfinite(g)) or np.any(g < 0):
+        raise ValueError("gamma must be finite and non-negative")
+    if g[1:].sum() > 1.0 + 1e-9:
+        raise ValueError("the weights gamma_1, gamma_2, ... must sum to at most 1: a larger total spends more error budget than alpha")
+    if n >= len(g):
+        raise ValueError("more hypotheses than the gamma sequence covers")
+    return g
+
+
+def online_e_bh(e, alpha: float = 0.05, gamma: np.ndarray | None = None) -> dict:
+    """Online e-BH of Fischer, Xu and Ramdas (arXiv:2407.20683, Section 2), the base procedure for arbitrarily dependent e-values.
+
+    With weights ``gamma_i >= 0`` (``sum <= 1``) the rejection set after ``t`` hypotheses is ``R_t = {i <= t : E_i >= 1 / (k*_t alpha gamma_i)}`` where
+    ``k*_t = max{k in 1..t : #{j <= t : E_j >= 1/(k alpha gamma_j)} >= k}`` (``max(empty) = 0``, ``1/0 = inf``). ``k*_t`` is non-decreasing, so ``R_1 <= R_2 <= ...``: a rejection is
+    never retracted, but a hypothesis that was NOT rejected when it arrived can be rejected later ("online with accept-to-reject changes"; the page and the reply say so: this is *not* a
+    fully online procedure that must decide at arrival). ``|R_t| = k*_t``. Guarantee: ``E[sup_t FDP_t] <= alpha * pi0``, hence FDR <= alpha at every fixed and every data-adaptive stopping time.
+    With ``gamma_i = 1/K`` for ``i <= K`` and ``0`` after, ``R_K`` is exactly the batch :func:`e_bh` rejection set. ``R_t`` contains the e-LOND rejection set at every ``t``.
+
+    Returns ``rejected`` (final set), ``k_star`` (the path ``k*_t``), ``rejection_time`` (the 1-based time at which each rejected hypothesis entered the set, -1 if never; a value greater than its
+    own index is an accept-to-reject change), ``n_late`` (how many rejections came after arrival) and ``levels`` (p-scale levels ``alpha gamma_i k*_n``: reject iff ``1/e_i <= level_i``).
+    Cost is O(n * kmax) with ``kmax`` the final number of rejections, so streams of 1e5 with a few thousand rejections remain fast.
+    """
+    e = _array(e, "e-values", 0.0)
+    alpha = _alpha(alpha)
+    n = len(e)
+    if n == 0:
+        raise ValueError("need at least one e-value")
+    g = _weights(gamma, n)
+    w = alpha * g[1:n + 1] * e                                                         # hypothesis i is in R when k * w_i >= 1
+    need = np.full(n, np.inf)
+    pos = w > 0
+    with np.errstate(over="ignore", divide="ignore"):
+        k0 = np.ceil(1.0 / w[pos])
+    k0 = np.maximum(k0, 1.0)
+    k0 = np.where(np.isfinite(k0) & (k0 * w[pos] < 1.0), k0 + 1.0, k0)                  # rounding guards at the boundary k * w == 1
+    k0 = np.where(np.isfinite(k0) & (k0 > 1.0) & ((k0 - 1.0) * w[pos] >= 1.0), k0 - 1.0, k0)
+    need[pos] = k0                                                                       # the smallest integer k with E_i >= 1 / (k alpha gamma_i)
+    finite = np.sort(need[need <= n])
+    ks = np.arange(1, len(finite) + 1)
+    ok = finite <= ks                                                                    # the final k* is max{k : #{need <= k} >= k}, an upper bound on every k*_t
+    kmax = int(ks[ok].max()) if ok.any() else 0
+    path = np.zeros(n, dtype=int)
+    if kmax:
+        counts = np.zeros(kmax + 1, dtype=np.int64)                                    # counts[k] = #{j so far : need_j <= k}
+        grid = np.arange(kmax + 1)
+        k_now = 0
+        for t in range(n):
+            v = need[t]
+            if v <= kmax:
+                counts[int(v):] += 1
+                lo = k_now + 1
+                hit = np.nonzero(counts[lo:] >= grid[lo:])[0]
+                if len(hit):
+                    k_now = lo + int(hit[-1])
+            path[t] = k_now
+    rej_time = np.full(n, -1, dtype=int)
+    reach = need <= (path[-1] if n else 0)
+    first = np.searchsorted(path, need[reach], side="left") + 1                          # first t (1-based) with k*_t >= need_i
+    rej_time[reach] = np.maximum(first, np.nonzero(reach)[0] + 1)
+    rejected = rej_time > 0
+    kfin = int(path[-1])
+    late = int((rej_time[rejected] > np.nonzero(rejected)[0] + 1).sum())
+    return {"rejected": rejected, "n_rejected": int(rejected.sum()), "k_star": path, "rejection_time": rej_time, "n_late": late, "levels": alpha * g[1:n + 1] * kfin,
+            "guarantee": METHOD_ASSUMPTIONS["online_e_bh"]["guarantee"]}
+
+
+def dependence_diagnostic(p, other_streams=None, tie_min: int = 5, z: float = 4.0, rho_min: float = 0.3, ks_level: float = 1e-3) -> dict:
+    """A WARNING about p-value streams that look incompatible with the independence LORD++ and SAFFRON assume. It is a screen for four specific patterns, not a test of independence:
+    a failure to flag proves nothing (measured: a common-factor correlation of 0.9 inside ONE stream is not reliably flagged, see the simulation study).
+
+    * ``duplicates``      the same value in (0, 1) repeated at least ``max(tie_min, 2% of n)`` times: independent continuous p-values never tie (discrete tests do: then the ties are expected but the p-values are not uniform either);
+    * ``serial``          the largest |autocorrelation| over lags 1..5 of the normal scores ``Phi^-1(p)`` exceeds ``z / sqrt(n)`` (false-alarm probability about 3e-4 per stream at z = 4 under independence);
+    * ``null_region``     the p-values above 1/2, which are overwhelmingly nulls, depart from uniformity on (1/2, 1) by a Kolmogorov-Smirnov test at level ``ks_level`` (needs 20 such values). Strong common dependence concentrates them, but so does any non-uniform (conservative or anti-conservative) null: the flag says "look", not "dependent";
+    * ``cross_series``    when ``other_streams`` (aligned p-value series for the same positions) are given: the largest |Spearman correlation| between any two series exceeds ``max(rho_min, z / sqrt(n))``.
+    Each check has a documented false-alarm rate under independent uniform nulls and is exercised in the tests; none has power against every dependence structure.
+    """
+    from scipy import stats
+    p = _array(p, "p-values", 0.0, 1.0)
+    n = len(p)
+    flags: list[dict] = []
+    checked = ["duplicates", "serial", "null_region"]
+    inner = p[(p > 0.0) & (p < 1.0)]
+    if len(inner):
+        _, counts = np.unique(np.round(inner, 12), return_counts=True)
+        top = int(counts.max())
+        if top >= max(tie_min, int(np.ceil(0.02 * n))):
+            flags.append({"code": "duplicates", "statistic": top, "message": f"{top} p-values are identical (a value repeated {top} times in {n}); independent continuous p-values never tie, so these are copies of one another or come from a discrete test"})
+    if n >= 30:
+        sc = stats.norm.ppf(np.clip(p, 1e-12, 1 - 1e-12))
+        c = sc - sc.mean()
+        den = float((c * c).sum())
+        if den > 0:
+            r = np.array([float((c[:-k] * c[k:]).sum()) / den for k in range(1, 6)])
+            worst = int(np.argmax(np.abs(r)))
+            if abs(r[worst]) > z / np.sqrt(n):
+                flags.append({"code": "serial", "statistic": float(r[worst]), "message": f"the normal scores of the p-values have lag-{worst + 1} autocorrelation {r[worst]:+.2f} (|r| > {z / np.sqrt(n):.2f} = {z:g}/sqrt(n))"})
+    upper = p[p > 0.5]
+    if len(upper) >= 20:
+        ks = stats.kstest(upper, "uniform", args=(0.5, 0.5))
+        if ks.pvalue < ks_level:
+            flags.append({"code": "null_region", "statistic": float(ks.statistic), "message": f"the {len(upper)} p-values above 1/2 are not uniform on (1/2, 1) (Kolmogorov-Smirnov p = {ks.pvalue:.1e}); that happens under strong common dependence but also when the null p-values are not uniform (conservative or discrete tests)"})
+    if other_streams:
+        checked.append("cross_series")
+        series = [p] + [_array(o, "other_streams entry", 0.0, 1.0) for o in other_streams]
+        if any(len(s_) != n for s_ in series):
+            raise ValueError("every stream in other_streams must have the same length as the p-values")
+        if n >= 10:
+            rho = np.corrcoef(np.vstack([stats.rankdata(s_) for s_ in series]))                  # Spearman = Pearson on ranks
+            off = np.abs(rho - np.eye(len(series)))
+            off[np.isnan(off)] = 0.0
+            thr = max(rho_min, z / np.sqrt(n))
+            i, j = np.unravel_index(int(np.argmax(off)), off.shape)
+            if off[i, j] > thr:
+                flags.append({"code": "cross_series", "statistic": float(rho[i, j]), "message": f"series {i} and {j} have Spearman correlation {rho[i, j]:+.2f} over {n} positions (threshold {thr:.2f}); LORD++ and SAFFRON need independence"})
+    warning = None
+    if flags:
+        warning = ("The p-value stream looks dependent or non-uniform (" + "; ".join(f["message"] for f in flags) + "). LORD++ and SAFFRON assume independent p-values and can exceed their level otherwise (SAFFRON: FDR 0.15 at alpha 0.10 "
+                   "under correlation 0.9, 0.375 when the null p-values are one repeated draw). Where dependence is plausible use e-values with e-LOND or online e-BH (arbitrary dependence). This screen detects only the listed patterns.")
+    return {"flags": flags, "checked": checked, "n": n, "warning": warning, "caveat": "A screen for specific patterns (ties, serial correlation of normal scores, a non-uniform null region, cross-series correlation); not a test of independence."}
 
 
 # --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- applications
@@ -634,6 +819,7 @@ def var_e_process(losses, var_forecast, level: float = 0.99, side: str = "greate
     """
     if not 0.0 < level < 1.0:
         raise ValueError("level must lie in (0, 1)")
+    alpha_levels = _alpha_levels(alpha_levels)
     L, V = _array(losses, "losses"), _array(var_forecast, "var_forecast")
     if L.shape != V.shape or len(L) == 0:
         raise ValueError("losses and var_forecast must have the same non-zero length")
@@ -681,6 +867,7 @@ def es_e_process(losses, var_forecast, es_forecast, level: float = 0.975, lam_ma
     """
     if not 0.0 < level < 1.0 or not 0.0 < lam_max < 1.0:
         raise ValueError("level and lam_max must lie in (0, 1)")
+    alpha_levels = _alpha_levels(alpha_levels)
     L, V, E = (_array(a, n) for a, n in ((losses, "losses"), (var_forecast, "var_forecast"), (es_forecast, "es_forecast")))
     if not (L.shape == V.shape == E.shape) or len(L) == 0:
         raise ValueError("losses, var_forecast and es_forecast must have the same non-zero length")
@@ -710,6 +897,7 @@ def e_detector(x, reference_mean: float, lower: float, upper: float, delta: floa
     """
     if direction not in ("decrease", "increase"):
         raise ValueError("direction must be 'decrease' or 'increase'")
+    alpha = _alpha(alpha)
     x, _ = _as_bounded(x, lower, upper, False)
     xs, m = _unit(x, reference_mean, lower, upper)
     d = delta / (upper - lower)

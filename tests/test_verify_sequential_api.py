@@ -65,7 +65,6 @@ def test_garbage_fuzz_never_escapes_as_a_bare_exception_except_the_pinned_defect
     print("unpolished (generic-400) fuzz cases:", len(bad))
 
 
-@pytest.mark.xfail(strict=True, reason="a 400-digit integer in values / an upper-only or lower-only series bound escape the API as OverflowError/TypeError (the server turns them into a generic 400 'could not be processed', not a message naming the setting)")
 @pytest.mark.parametrize("route,body", [("series", {"values": [10**400] + GOOD, "bound": 1}), ("fdr", {"procedure": "e_lond", "values": [10**400] * 6}), ("series", {"values": GOOD, "lower": -1}),
                                         ("series", {"values": GOOD, "upper": 1})])
 def test_values_and_bounds_are_validated_with_a_message_naming_the_setting(route, body):
@@ -73,7 +72,6 @@ def test_values_and_bounds_are_validated_with_a_message_naming_the_setting(route
         call(route, body)
 
 
-@pytest.mark.xfail(strict=True, reason="values are not strictly typed: numeric strings ('0.1') and booleans are accepted as numbers by float(), and 'sharpe': 'yes' is read as truthy; the other labs use the strict typed.num")
 @pytest.mark.parametrize("body", [{"values": ["0.1"] * 6, "bound": 1}, {"values": [True] * 6, "bound": 1}, {"values": GOOD, "bound": 1, "sharpe": "yes"}])
 def test_strict_typing_of_values_and_flags(body):
     with pytest.raises(ApiError):
@@ -177,7 +175,6 @@ def test_the_sequential_card_works_at_390px_with_no_console_errors_and_no_horizo
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT S06.0.19/S06.0.11: POST /fdr with procedure 'lord_pp' returns the e-BH assumptions (label 'e-BH multiple testing', dependence 'arbitrary') under the key 'lord_pp', because the METHOD_ASSUMPTIONS key is 'lord_plus_plus'; the page shows LORD++ as valid under arbitrary dependence, the opposite of its assumption (independence)")
 def test_the_lord_reply_carries_the_lord_assumptions_not_the_e_bh_ones():
     out = call("fdr", {"procedure": "lord_pp", "values": [0.01, 0.5, 0.7, 0.2, 0.9], "alpha": 0.1})
     a = out.get("data", out)["assumptions"]["lord_pp"]

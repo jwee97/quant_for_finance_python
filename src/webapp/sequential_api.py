@@ -28,24 +28,26 @@ from .api import ApiError
 from .typed import only as _only
 from .typed import num as _num
 from .typed import boolean_text as _bool
+from .typed import numbers as _numbers
 from .payload import clean
 
 SEGMENTS = ("train", "validation")
 MAX_VALUES = 20000
 SIM_LIMITS = {"peeking": (50, 600), "power": (20, 300), "violations": (50, 600), "fdr": (20, 120), "var_es": (20, 200)}
+FDR_PROCEDURES = ("lord_pp", "saffron", "e_lond", "e_bh", "online_e_bh", "e_bonferroni")
+ASSUMPTION_KEY = {"lord_pp": "lord_plus_plus", "saffron": "saffron", "e_lond": "e_lond", "e_bh": "e_bh", "online_e_bh": "online_e_bh", "e_bonferroni": "e_bonferroni"}      # request name -> METHOD_ASSUMPTIONS key
+P_PROCEDURES = ("lord_pp", "saffron")
 
 
 def _values(body: dict, key: str = "values") -> np.ndarray:
-    raw = body.get(key)
-    if not isinstance(raw, list) or not 5 <= len(raw) <= MAX_VALUES:
+    """A list of 5 to MAX_VALUES finite JSON numbers: strictly typed (no numeric strings, booleans or nulls) and range-checked BEFORE conversion, so a 400-digit integer is a 400 naming the setting."""
+    if not isinstance(body.get(key), list):
         raise ApiError(f"{key} must be a list of between 5 and {MAX_VALUES} numbers")
-    try:
-        x = np.array([float(v) for v in raw], float)
-    except (TypeError, ValueError):
-        raise ApiError(f"{key} must contain only numbers") from None
-    if not np.all(np.isfinite(x)):
-        raise ApiError(f"{key} contains a missing or infinite value; remove or fill it before the analysis (dropping an observation is a choice the test cannot make for you)")
-    return x
+    return np.array(_numbers(body, key, 5, MAX_VALUES), float)
+
+
+def _bad_stream():
+    raise ApiError("every entry of other_streams must be a list of p-values with the same length as values")
 
 
 class SequentialApi:
@@ -86,13 +88,13 @@ class SequentialApi:
         n = sum(int(getattr(x, "attrs", {}).get("dropped_missing", 0)) for x in series)
         return [f"{n} day(s) with a missing return were dropped (not treated as zero returns)."] if n else []
 
-    def _envelope(self, kind: str, data: dict, source: str, notes: list[str]) -> dict:
+    def _envelope(self, kind: str, data: dict, source: str, notes: list[str], warnings: list[str] | None = None) -> dict:
         data = dict(data)
         for reserved in ("notes", "warnings", "source", "sources", "kind", "as_of"):                      # keys the provenance envelope owns: the method's own text moves to method_<key>
             if reserved in data:
                 data[f"method_{reserved}"] = data.pop(reserved)
         part = "simulated" if kind == "sequential_simulation" else ("user_file" if "user-supplied" in source else "platform")
-        return clean(common.envelope(kind, {**data, "source_description": source}, {"evidence": part}, [], None, notes))
+        return clean(common.envelope(kind, {**data, "source_description": source}, {"evidence": part}, warnings or [], None, notes))
 
     # ------------------------------------------------------------------------------------------------------------------------------------ routes
     def catalog(self, q: dict) -> dict:
@@ -125,6 +127,10 @@ class SequentialApi:
             source = f"saved experiment {body['experiment']}, {seg} segment, {col} daily returns"
         else:
             x = _values(body)
+        if ("lower" in body) != ("upper" in body):
+            raise ApiError("give both lower and upper (the bounds are declared before the data are seen), or the symmetric bound alone")
+        if "lower" in body and "bound" in body:
+            raise ApiError("give either bound (symmetric) or lower and upper, not both")
         bound = _num(body, "bound", 0.2, 1e-9, 1e9) if "lower" not in body else None
         lower = _num(body, "lower", None, -1e12, 1e12) if "lower" in body else -bound
         upper = _num(body, "upper", None, -1e12, 1e12) if "upper" in body else bound
@@ -138,7 +144,7 @@ class SequentialApi:
         out["times"] = cs.times.tolist()
         out["bounds"] = [lower, upper]
         out["source_description"] = source
-        if body.get("sharpe"):
+        if _bool(body, "sharpe"):
             try:
                 sh = sq.sequential_sharpe_bounds(x, lower, upper, alpha=alpha, grid=301, every=max(1, len(x) // 100), clip=_bool(body, "clip"))
             except ValueError as error:
@@ -274,25 +280,39 @@ class SequentialApi:
         return self._envelope("sequential_ledger", out, "prospective forecast ledger (settled, prospective commitments only)", ["Replays never count; decisions are thinned to non-overlapping outcome windows."])
 
     def fdr(self, body: dict) -> dict:
-        """``POST /api/evidence/sequential/fdr {procedure, values, alpha, kappa?, lam?}``: ``lord_pp`` and ``saffron`` read **p-values** (independent); ``e_lond``, ``e_bh`` and ``e_bonferroni`` read **e-values**
-        (arbitrary dependence), or p-values calibrated with ``kappa`` (``input: "p"``). Hypotheses are in the order they arrived."""
-        _only(body, {"procedure", "values", "input", "alpha", "kappa", "lam"}, "/api/evidence/sequential/fdr")
-        proc = str(body.get("procedure") or "")
-        if proc not in ("lord_pp", "saffron", "e_lond", "e_bh", "e_bonferroni"):
-            raise ApiError("procedure must be one of lord_pp, saffron, e_lond, e_bh, e_bonferroni")
+        """``POST /api/evidence/sequential/fdr {procedure, values, alpha, kappa?, lam?, other_streams?}``: ``lord_pp`` and ``saffron`` read **p-values** (independent); ``e_lond``, ``online_e_bh``, ``e_bh`` and
+        ``e_bonferroni`` read **e-values** (arbitrary dependence), or p-values calibrated with ``kappa`` (``input: "p"``). Hypotheses are in the order they arrived. ``online_e_bh`` may reject a hypothesis
+        after it arrived (accept-to-reject); ``e_bh`` and ``e_bonferroni`` are BATCH procedures. For the p-value procedures a dependence screen runs and its warning is returned (``other_streams``: aligned p-value series)."""
+        _only(body, {"procedure", "values", "input", "alpha", "kappa", "lam", "other_streams"}, "/api/evidence/sequential/fdr")
+        proc = body.get("procedure")
+        if not isinstance(proc, str) or proc not in FDR_PROCEDURES:
+            raise ApiError(f"procedure must be one of {', '.join(FDR_PROCEDURES)}")
         v = _values(body)
         if len(v) > 5000:
             raise ApiError("at most 5000 hypotheses per request")
         alpha = _num(body, "alpha", 0.05, 0.0001, 0.5)
-        want_p = proc in ("lord_pp", "saffron")
-        given = str(body.get("input") or ("p" if want_p else "e"))
+        want_p = proc in P_PROCEDURES
+        given = body.get("input", "p" if want_p else "e")
         if given not in ("p", "e"):
             raise ApiError("input must be 'p' (p-values) or 'e' (e-values)")
-        notes = []
+        notes, warnings, diag = [], [], None
+        if "other_streams" in body and not want_p:
+            raise ApiError("other_streams is read by the p-value procedures (lord_pp, saffron) only")
         if want_p:
             if given != "p" or np.any((v < 0) | (v > 1)):
                 raise ApiError(f"{proc} reads p-values in [0, 1]")
             vals = v
+            others = body.get("other_streams")
+            if others is not None:
+                if not isinstance(others, list) or not 1 <= len(others) <= 20:
+                    raise ApiError("other_streams must be a list of 1 to 20 p-value series")
+                others = [np.array(_numbers({"other_streams entry": o}, "other_streams entry", len(v), len(v)), float) if isinstance(o, list) else _bad_stream() for o in others]
+            try:
+                diag = sq.dependence_diagnostic(vals, others)
+            except ValueError as error:
+                raise ApiError(str(error)) from None
+            if diag["warning"]:
+                warnings.append(diag["warning"])
         elif given == "p":
             if np.any((v < 0) | (v > 1)):
                 raise ApiError("p-values must lie in [0, 1]")
@@ -310,6 +330,8 @@ class SequentialApi:
                 r = sq.saffron(vals, alpha, lam=_num(body, "lam", 0.5, 0.05, 0.95))
             elif proc == "e_lond":
                 r = sq.e_lond(vals, alpha)
+            elif proc == "online_e_bh":
+                r = sq.online_e_bh(vals, alpha)
             elif proc == "e_bh":
                 r = sq.e_bh(vals, alpha)
             else:
@@ -317,8 +339,17 @@ class SequentialApi:
         except ValueError as error:
             raise ApiError(str(error)) from None
         out = {"procedure": proc, "alpha": alpha, "n": len(vals), "n_rejected": int(r["n_rejected"]), "rejected": r["rejected"].astype(int).tolist(), "guarantee": r["guarantee"],
-               "levels": np.asarray(r["levels"]).tolist() if "levels" in r else None, "assumptions": {proc: sq.METHOD_ASSUMPTIONS.get(proc, sq.METHOD_ASSUMPTIONS["e_bh"])}, "method_notes": notes}
-        return self._envelope("sequential_fdr", out, "user-supplied p-values or e-values", [])
+               "levels": np.asarray(r["levels"]).tolist() if "levels" in r else None, "assumptions": {proc: sq.METHOD_ASSUMPTIONS[ASSUMPTION_KEY[proc]]}, "method_notes": notes,
+               "dependence_diagnostic": diag}
+        if proc == "online_e_bh":
+            out["rejection_time"] = [int(t) if t > 0 else None for t in r["rejection_time"]]
+            out["n_late_rejections"] = int(r["n_late"])
+            out["k_star"] = np.asarray(r["k_star"]).tolist()
+            notes.append("Online e-BH is an online procedure with accept-to-reject changes: a rejection is never retracted, but a hypothesis not rejected when it arrived can be rejected later (rejection_time gives the step). "
+                         "The guarantee is for the sup over time of the false discovery proportion, so it holds at any stopping time.")
+        elif proc == "e_bh":
+            notes.append("e-BH is a BATCH procedure: adding later hypotheses can retract an earlier rejection. Use online_e_bh for a stream.")
+        return self._envelope("sequential_fdr", out, "user-supplied p-values or e-values", notes, warnings)
 
     def sprt(self, body: dict) -> dict:
         """``POST /api/evidence/sequential/sprt``: Wald's test of ``mu0`` against ``mu1`` with a declared ``sigma``, on ``values`` or a saved experiment's returns."""

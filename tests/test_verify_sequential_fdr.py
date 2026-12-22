@@ -232,12 +232,11 @@ def test_e_bh_equals_wang_ramdas_by_enumeration_and_is_a_batch_procedure():
     assert bool(sq.e_bh(np.concatenate([e1, np.ones(99)]), 0.05)["rejected"][0]) is False               # 99 more hypotheses arrive: threshold 2000, the earlier rejection is retracted
 
 
-def test_there_is_no_online_e_bh_and_the_api_offers_e_bh_only_as_a_batch_rerun():
-    assert not any("online" in n and "bh" in n for n in dir(sq)), "an online e-BH has appeared: replace this test with its verification"
+def test_batch_e_bh_stays_labelled_batch_next_to_the_online_procedure():
+    assert "online_e_bh" in sq.METHOD_ASSUMPTIONS                                                  # verified in tests/test_sequential_online_e_bh.py
     assert "e_bh" in sq.METHOD_ASSUMPTIONS and "online" not in sq.METHOD_ASSUMPTIONS["e_bh"]["label"].lower()
 
 
-@pytest.mark.xfail(strict=True, reason="S06 online e-BH (Fischer, Xu and Ramdas, 'An online generalization of the (e-)Benjamini-Hochberg procedure', arXiv:2407.20683) is not implemented: no online_e_bh function")
 def test_online_e_bh_exists_and_dominates_e_lond():
     assert hasattr(sq, "online_e_bh")
     e = np.exp(np.random.default_rng(0).normal(1.0, 2.0, 200))

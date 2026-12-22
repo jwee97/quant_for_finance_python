@@ -245,7 +245,6 @@ def test_ledger_evidence_thinning_uses_business_days_and_ignores_the_future():
         pr.evaluate, pr._rows = orig_eval, orig_rows
 
 
-@pytest.mark.xfail(strict=True, reason="S06.0.19: e_bonferroni has no METHOD_ASSUMPTIONS entry, and the /fdr API reply for it carries the e_bh entry (an FDR guarantee) under the key 'e_bonferroni' instead of its FWER guarantee")
 def test_every_method_the_api_exposes_has_its_own_documented_assumptions():
     from src.webapp.sequential_api import SequentialApi
     assert "e_bonferroni" in sq.METHOD_ASSUMPTIONS
