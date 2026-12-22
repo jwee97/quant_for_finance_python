@@ -19,6 +19,11 @@ def world(tmp_path_factory):
     return make_bundle(8, 1500, seed=51, alpha=1.0, macro=False), rg.Registry(tmp_path_factory.mktemp("ml"))
 
 
+@pytest.fixture(autouse=True)
+def _ladder_on_the_data_the_agents_train_on(world, benchmark_ladder):
+    benchmark_ladder(horizons=(5,), prices=world[0].prices)                                         # S14.0.27: a real ladder run on THIS bundle's prices; a ladder on other data would not unlock the run
+
+
 def test_every_predeclared_seed_is_run_on_the_same_windows_and_reported_with_the_two_uncertainties_apart(world):
     bundle, reg = world
     out = ms.run_seeds(OVER, [1, 2, 3, 4], bundle=bundle, registry=reg, stop_after="validation")

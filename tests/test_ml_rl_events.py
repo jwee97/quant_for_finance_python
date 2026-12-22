@@ -12,6 +12,7 @@ import pytest
 
 from src.ml import experiments as xe, models as md, registry as rg
 from src.utils.optional import unavailable_reason
+from tests.gate_helpers import record_real_ladder
 from tests.ml_helpers import make_bundle
 
 pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
@@ -33,8 +34,20 @@ def world(tmp_path_factory):
     _need()
     reg = rg.Registry(tmp_path_factory.mktemp("rl_events") / "ml")
     bundle = make_bundle(8, 1300, seed=9, alpha=1.0)
-    exp = xe.run_experiment(AGENT, bundle=bundle, registry=reg, explain=False, robustness=False)
+    from src.mllab import gate
+
+    root = tmp_path_factory.mktemp("rl_ladder")
+    with pytest.MonkeyPatch.context() as mp:                                                        # S14.0.27: a real ladder run on THIS bundle's prices, in a private gate root for the build of the module's world
+        mp.setattr(gate, "ROOT", root)
+        record_real_ladder(root, (5,), prices=bundle.prices)
+        exp = xe.run_experiment(AGENT, bundle=bundle, registry=reg, explain=False, robustness=False)
     return reg, exp, bundle
+
+
+@pytest.fixture(autouse=True)
+def _ladder_on_the_world_bundle(request, benchmark_ladder):
+    if "world" in request.fixturenames:
+        benchmark_ladder(horizons=(5,), prices=request.getfixturevalue("world")[2].prices)
 
 
 def test_every_event_the_environment_reports_has_a_stable_kind_and_the_kinds_cover_what_it_can_say():

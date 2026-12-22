@@ -15,6 +15,7 @@ import pytest
 from src.ml import experiments as xe, models as md, registry as rg
 from src.utils.optional import unavailable_reason
 from src.webapp.api import ApiError
+from tests.gate_helpers import record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app, _safe, finished
 
@@ -38,6 +39,11 @@ def _need(*packages):
 @pytest.fixture(scope="module")
 def bundle():
     return make_bundle(8, 1200, seed=5, alpha=1.0)
+
+
+@pytest.fixture(autouse=True)
+def _ladder_on_the_data_the_networks_train_on(bundle, benchmark_ladder):
+    benchmark_ladder(horizons=(5,), prices=bundle.prices)                                           # S14.0.27: a real ladder run on THIS bundle's prices; a ladder on other data would not unlock the run
 
 
 def _plotted(x: dict) -> list[dict]:
@@ -155,7 +161,9 @@ def test_an_agent_ranked_by_another_rule_is_refused_unless_you_say_so_and_one_th
 def mlapp(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("models_api")
     data = make_bundle(n_assets=8, n=1300, seed=3, alpha=1.0)
-    return _app(tmp, lambda config: data, root=tmp)
+    app = _app(tmp, lambda config: data, root=tmp)
+    record_real_ladder(app.root, (5, 21), prices=data.prices)                                       # S14.0.27: a real ladder on the data this app trains on; the gate stays on
+    return app
 
 
 def test_the_catalog_carries_every_models_settings_family_and_outputs_and_the_search_engines(mlapp):

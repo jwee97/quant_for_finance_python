@@ -46,10 +46,22 @@ class Panel:
     source: str = "simulated"
     signal: pd.Series | None = None                     # the true g(x), simulated panels only
     features_info: dict = field(default_factory=dict)
+    prices: pd.DataFrame | None = None                  # platform panels: the raw price window the panel was built from (what a benchmark ladder's data identity fingerprints)
 
     @property
     def n_rows(self) -> int:
         return int(len(self.X))
+
+
+def panel_fingerprint(panel: "Panel") -> str:
+    """A 16-hex content fingerprint of the panel actually used: the feature matrix, the label and the first and last date. The run manifest's ``data_hash`` and a benchmark ladder's ``panel_hash`` are this."""
+    import hashlib
+
+    h = hashlib.sha256()
+    h.update(np.ascontiguousarray(panel.X.to_numpy(dtype=np.float64)).tobytes())
+    h.update(np.ascontiguousarray(panel.y.to_numpy(dtype=np.float64)).tobytes())
+    h.update(str(panel.dates[0]).encode() + str(panel.dates[-1]).encode())
+    return h.hexdigest()[:16]
 
 
 def _g(truth: str, Z: np.ndarray, n_true: int, sign: np.ndarray | None = None) -> np.ndarray:
@@ -138,7 +150,7 @@ def platform_panel(prices: pd.DataFrame, horizon: int = 5, cs_rank: bool = True)
         X = X.apply(z)
     X.index.names, y.index.names = ["date", "asset"], ["date", "asset"]
     dates = pd.DatetimeIndex(sorted(X.index.get_level_values(0).unique()))
-    return Panel(X, y, int(horizon), dates, sorted(set(X.index.get_level_values(1))), {"note": "HISTORICAL features from bundled prices, train and validation segments only"}, "platform")
+    return Panel(X, y, int(horizon), dates, sorted(set(X.index.get_level_values(1))), {"note": "HISTORICAL features from bundled prices, train and validation segments only"}, "platform", prices=prices)
 
 
 def make_model(name: str, complexity: float | None = None, seed: int = 0):

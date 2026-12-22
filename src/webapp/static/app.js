@@ -1346,7 +1346,7 @@
   }
   /* Rebuild the results from the data they came from. The page must stay where it is, so this is the same redraw the Backtest tab uses for a theme or width change. */
   /* The benchmark gate refused a neural network (MASTER_SPEC 14: benchmarks before complex architectures): one action runs the ladder on the platform's data at the horizon the refusal names (the naive and ridge baselines,
-     train and validation segments only), which records it for the gate. The request is not retried for the reader: they press Run again, knowing a benchmark now exists. */
+     train and validation segments only), which records it, with the identity of the data it ran on (universe, window, price fingerprints), for the gate. The request is not retried for the reader: they press Run again, knowing a benchmark now exists. */
   function benchmarkAction(lab, banner, error) {
     const hz = (/horizon (\d+)/.exec(error) || [])[1] || (lab.form && lab.form.horizon) || 21;
     const b = h("button", "btn", banner, "Run the benchmark first"); b.dataset.role = "run-benchmark"; b.style.marginLeft = "8px"; b.type = "button";
@@ -1357,7 +1357,7 @@
         let r = await api("/api/mllab/ablation", { kind: "ladder", source: "platform", models: "naive, ridge", horizon: Number(hz) });
         if (r && r.job) r = await waitJob(r.job, (j) => { note.textContent = `${j.message || "running"} (${Math.round(j.elapsed || 0)} s)`; }, 1000);
         lab.errors[lab.mode] = null; drawLab(lab);
-        toast(`Benchmark ladder recorded at horizon ${hz} (platform data, naive and ridge). Press Run again.`);
+        toast(`Benchmark ladder recorded at horizon ${hz} on the platform data (its default universe and development window; naive and ridge). It unlocks a network trained on that data and a forward-return target. Press Run again; if the refusal names another universe, date range or target, that request needs its own ladder.`);
       } catch (e) { b.disabled = false; note.textContent = "The benchmark did not run: " + e.message; }
     });
   }

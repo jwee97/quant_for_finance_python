@@ -223,8 +223,15 @@ def run_experiment(overrides: dict | None = None, bundle=None, config=None, buil
     progress = progress or (lambda msg: None)
     from ..mllab import gate as _benchmark_gate                                     # the library choke point of the neural benchmark gate (operator floor; the request-level modes act at the API)
 
+    def _gate_prices():                                                              # the prices this run will read, for the ladder's data identity (read only when a ladder exists to compare with)
+        if dataset is not None:
+            return dataset.prices
+        if bundle is not None:
+            return bundle.prices
+        return resolve_bundle(config, cfg["dataset"]["universe"], builder)[0].prices
+
     try:
-        _benchmark_gate.guard(cfg)
+        _benchmark_gate.guard(cfg, _gate_prices)
     except ValueError as exc:
         raise ExperimentError(str(exc)) from None
     try:

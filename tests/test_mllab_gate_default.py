@@ -18,7 +18,7 @@ import pytest
 
 from src.mllab import gate as bg
 from src.webapp.api import ApiError
-from tests.gate_helpers import record_real_ladder
+from tests.gate_helpers import default_bundle_prices, record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app, wait
 
@@ -297,6 +297,6 @@ def test_the_cli_opt_ins_are_explicit_labelled_and_validated(tmp_path):
 
 
 def test_the_cli_proceeds_with_a_real_ladder_at_its_horizon(tmp_path):
-    record_real_ladder(tmp_path, (5,))
+    record_real_ladder(tmp_path, (5,), prices=default_bundle_prices())                                      # the CLI trains on the platform's etf universe: the ladder is run on the same prices
     code, out = _cli(tmp_path, "--model", "lstm", "--param", "epochs=1", timeout=25)
     assert code == "timeout" or "benchmark ladder" not in out                                              # past the gate: training began

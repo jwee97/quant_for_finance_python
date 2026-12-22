@@ -91,7 +91,7 @@ def test_the_watchdog_stops_a_run_before_the_kernel_does_and_cannot_be_swallowed
 def app(tmp_path):
     config = load_config()
     a = App(config, builder=UniverseBuilder(config, TickerStore(tmp_path / "prices", fetch=_fake_fetch), default_loader=_default), root=isolated_root(tmp_path / "root", config))
-    record_real_ladder(a.root, (5, 21))                                                              # S14.0.27: a real benchmark ladder (random-walk prices); the gate stays on
+    record_real_ladder(a.root, (5, 21), prices=a.builder.default_bundle().prices)                     # S14.0.27: a real benchmark ladder on the prices this app trains on; the gate stays on
     return a
 
 

@@ -512,13 +512,22 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         kinds = bench_gate.neural_in(bench_gate.model_kinds(cfg["model"]))            # the model's own kind AND every ensemble member or nested model
         if kinds:
             try:
-                bench_gate.enforce(self.root, int(cfg["dataset"]["horizon"]), kinds, body, "ml:_overrides")
+                bench_gate.enforce(self.root, int(cfg["dataset"]["horizon"]), kinds, body, "ml:_overrides", self._gate_identity(cfg))
             except ValueError as exc:
                 raise ApiError(str(exc)) from None
         guard = self.memory_estimate(cfg)
         if guard["level"] == "stop":                                                     # refused before a job is queued, with what to change: a run that would be killed halfway helps nobody
             raise ApiError(guard["message"])
         return over
+
+    def _gate_identity(self, cfg: dict) -> dict:
+        """The data this configuration will read, for the benchmark gate (mllab.gate.request_identity): the dataset section and the prices of its universe, resolved lazily (only when a ladder exists to compare with)."""
+        def prices():
+            return resolve_bundle(self.app.config, cfg["dataset"]["universe"], self.app.builder)[0].prices
+
+        from ..mllab import gate as bench_gate
+
+        return bench_gate.request_identity(cfg["dataset"], prices)
 
     def memory_estimate(self, cfg: dict) -> dict:
         """A rough price, in memory, of an experiment, against what is free (src/ml/resources.py): the feature table (assets x days x features) and, for a network, what training it keeps."""
@@ -667,7 +676,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         over = self._overrides(body)
         explain, robust = bool(body.get("explain", True)), bool(body.get("robustness", False))
         label = over.get("name") or f"{over['model']['kind']} on {over.get('dataset', {}).get('universe', 'etf')}"
-        run = prepare_training(self.app.root, over, body, "/api/ml/train", label)         # a deep model gets a run folder (checkpoints, metrics) and the resource profile; any other model: None
+        run = prepare_training(self.app.root, over, body, "/api/ml/train", label, self._gate_identity(experiment_config(over)))         # a deep model gets a run folder (checkpoints, metrics) and the resource profile; any other model: None
 
         def work(progress):
             with _user_errors(), (train_context.use(run["dir"], run["resume"], run["warm"], str(body.get("grad_monitor") or "auto")) if run else contextlib.nullcontext()):

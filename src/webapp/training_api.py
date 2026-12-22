@@ -24,17 +24,17 @@ from ..ml.param_schema import DEEP_KINDS
 from .api import ApiError, _number
 
 
-def prepare(root, over: dict, body: dict, path: str, label: str) -> dict | None:
+def prepare(root, over: dict, body: dict, path: str, label: str, identity: dict | None = None) -> dict | None:
     """For a deep model: choose the run folder, apply a resource profile, check the memory estimate and save the request so that the run can be resumed. Returns ``None`` for any other model. The folder and the resume
     flag are NOT put in the experiment's parameters (they would change its fingerprint)."""
     model = over.get("model") or {}
-    from ..mllab import gate as bench_gate                                          # S14.0.27: a complex neural architecture needs a benchmark ladder on the same data first (flagged by default, refused in 'enforce' mode)
+    from ..mllab import gate as bench_gate                                          # S14.0.27: a complex neural architecture needs a benchmark ladder on the same data first (refused by default, the owner's 'enforce'; 'flag' only as an explicit opt-in); ``identity`` is the request's data (mllab.gate.request_identity): the ladder must have been run on it
 
     gate = None
     kinds = bench_gate.neural_in(bench_gate.model_kinds(model))                     # the model's own kind AND every ensemble member or nested model
     if kinds:                                                                       # checked BEFORE any early return: checkpointing=false and the graph networks do not skip it
         try:
-            gate = bench_gate.enforce(root, int((over.get("dataset") or {}).get("horizon") or 21), kinds, body, path)
+            gate = bench_gate.enforce(root, int((over.get("dataset") or {}).get("horizon") or 21), kinds, body, path, identity)
         except ValueError as exc:
             raise ApiError(str(exc)) from None
     if model.get("kind") not in DEEP_KINDS or body.get("checkpointing") is False:

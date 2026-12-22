@@ -1,8 +1,7 @@
 """Independent verification (round 6) of S14.0.27: the benchmark gate with the owner's default ``enforce``.
 
 Written by the verifier, not by the implementer. Adversarial: env garbage, kind and member grammar variants, horizon identity, tampered or handwritten ladder records, the operator floor, thread scope, garbage fuzz on
-every ML POST route. Jobs are stubbed (nothing trains to completion); no protected segment, saved experiment or holdout is read. A strict xfail pins a defect (it turns into a failure when fixed so the pin is
-removed); a plain test of a documented limitation states the limitation and does not hide it.
+every ML POST route. Jobs are stubbed (nothing trains to completion); no protected segment, saved experiment or holdout is read. A strict xfail pinned each defect until it was fixed (round 7: the pins are now plain tests); a plain test of a documented limitation states the limitation and does not hide it.
 """
 
 from __future__ import annotations
@@ -164,18 +163,25 @@ def test_handwritten_and_tampered_records_are_a_documented_limitation_not_a_boun
             with pytest.raises(ApiError):
                 _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": DS})
     p.write_text(json.dumps({"source": "platform", "horizon": 42, "models": ["naive", "ridge"]}) + "\n")
-    _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": DS})                             # the limitation: a handwritten record unlocks
+    with pytest.raises(ApiError, match="identity"):                                                   # round 7: a legacy record without a dataset identity no longer unlocks
+        _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": DS})
+    real = record_real_ladder(Path(app.root) / "scratch", (42,), prices=_bundle_prices(app))[0]
+    p.write_text(json.dumps(real) + "\n")
+    _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": DS})                             # the limitation that remains: a handwritten record WITH a matching identity unlocks (anybody who can write there can do it)
+
+
+def _bundle_prices(app):
+    return app.builder.default_bundle().prices
 
 
 _BAD_LINES = ["[1,2]", "\"x\"", "3", "null", json.dumps({"source": "platform", "horizon": 42, "models": 5}), json.dumps({"source": "platform", "horizon": 42, "models": None})]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN (robustness, fails closed): one well-formed-JSON but non-record line (a list, a number, models: 5, nested models) in mllab/ladders.jsonl raises AttributeError / TypeError inside gate.find: the API answers 500 for every neural request instead of ignoring the line, and a valid ladder after it is never read")
 @pytest.mark.parametrize("line", _BAD_LINES)
 def test_a_malformed_ladder_line_is_skipped_not_a_crash_and_a_valid_ladder_after_it_still_counts(app, line):
     p = Path(app.root) / "mllab" / "ladders.jsonl"
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(line + "\n" + json.dumps({"source": "platform", "horizon": 42, "models": ["naive", "ridge"], "best": "ridge"}) + "\n")
+    p.write_text(line + "\n" + json.dumps(record_real_ladder(Path(app.root) / "scratch", (42,), prices=_bundle_prices(app))[0]) + "\n")
     assert bg.find(app.root, 42) is not None
 
 
@@ -190,14 +196,12 @@ def test_a_malformed_ladder_line_never_unlocks_a_network(app, line):
     assert exc.type is not None
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN: the gate counts models, not distinct rungs: a record whose two 'models' are the same baseline twice (not a ladder) unlocks a network")
 def test_a_ladder_of_two_identical_rungs_must_not_unlock(app):
     bg.record_ladder(app.root, 42, ["naive", "naive"], "naive", [], "x")
     with pytest.raises(ApiError):
         _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": DS})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN (stated limitation): the ladder record carries no identity of the data it was run on (universe, panel or date range), so a ladder run on one dataset unlocks a network on another")
 def test_a_ladder_record_names_the_data_it_was_run_on(app, bundle):
     rec = record_real_ladder(app.root, (42,), prices=bundle.prices)[0]
     assert {"universe", "panel", "data_hash", "start", "end", "tickers", "dataset"} & set(rec), sorted(rec)
@@ -262,7 +266,6 @@ def test_a_plain_thread_never_inherits_a_request_scope_and_the_scope_is_restored
 
 
 # ------------------------------------------------------------------------------------------------------------------ (6) status route, refusal logging
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN (robustness): gate.status raises AttributeError on a non-record JSON line in gate_events.jsonl / ladders.jsonl, so GET /api/ml/benchmark-gate answers 500 exactly when the log is damaged")
 def test_the_status_route_never_leaks_a_raw_exception_on_a_broken_event_log(app):
     p = Path(app.root) / "mllab"
     p.mkdir(parents=True, exist_ok=True)
@@ -331,7 +334,6 @@ def test_garbage_benchmark_override_is_a_400_on_every_ml_post_route(app):
     assert not accepted, accepted[:10]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN (low severity): benchmark_override has no length cap; a 100 kB 'reason' is accepted and written to the run's saved request and to gate_events.jsonl")
 def test_an_absurdly_long_override_reason_is_refused(app):
     with pytest.raises(ApiError):
         _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": DS, "benchmark_gate": "off", "benchmark_override": "x" * 100000})
@@ -345,23 +347,14 @@ def test_the_docs_state_the_security_boundary_the_default_and_the_covered_path_h
     assert "anybody with write access" in text or "anyone who can write there" in text                    # a handwritten record is admitted
 
 
-@pytest.mark.xfail(strict=True, reason="DOCS DEFECT PIN (low): the lists of neural training outside the gate (docs/alpha_ml_lab.md, KNOWN_LIMITATIONS.md, gate.py) omit the Scenarios tab's neural generators wgan_gp, factor_vae and diffusion (POST /api/scenarios/run trains a GAN / VAE / diffusion model with no ladder)")
 def test_the_docs_name_the_scenario_generators_among_the_ungated_neural_trainers():
-    text = (ROOT / "docs" / "alpha_ml_lab.md").read_text() + (ROOT / "KNOWN_LIMITATIONS.md").read_text() + (ROOT / "src" / "mllab" / "gate.py").read_text()
-    assert any(w in text for w in ("wgan_gp", "factor_vae", "scenario generators", "Scenarios tab"))
+    for f in (ROOT / "docs" / "alpha_ml_lab.md", ROOT / "KNOWN_LIMITATIONS.md", ROOT / "src" / "mllab" / "gate.py"):
+        text = f.read_text()
+        assert all(w in text for w in ("wgan_gp", "factor_vae", "diffusion")), f.name
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN (medium; stated as a limitation, but the acceptance criterion says a ladder for another dataset or asset must not unlock): the gate keys the ladder by horizon only, so a ladder run on assets A00-A02 unlocks a network trained on the disjoint universe A05-A08 or from another start date")
 @pytest.mark.parametrize("dataset", [{"universe": ["A05", "A06", "A07", "A08"]}, {"start": "2018-01-01"}])
 def test_a_ladder_run_on_other_assets_or_dates_must_not_unlock(app, bundle, dataset):
     record_real_ladder(app.root, (42,), prices=bundle.prices.iloc[:, :3])
     with pytest.raises(ApiError):
         _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": {**DS, **dataset}})
-
-
-def test_the_unlock_by_a_ladder_of_other_assets_is_the_documented_limitation_today(app, bundle):
-    """Positive statement of today's behaviour (the pin above is the defect): the docs say the identity checked is 'the platform data and the horizon', not the universe."""
-    record_real_ladder(app.root, (42,), prices=bundle.prices.iloc[:, :3])
-    res = _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": {**DS, "universe": ["A05", "A06", "A07", "A08"]}})
-    assert res["training_run"]["benchmark_gate"]["status"] == "satisfied"
-    assert "not that the ladder used the network's data" in (ROOT / "KNOWN_LIMITATIONS.md").read_text() or "does not check that the ladder was run on the data" in (ROOT / "src" / "mllab" / "gate.py").read_text()

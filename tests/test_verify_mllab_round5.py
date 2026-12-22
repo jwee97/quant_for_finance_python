@@ -19,6 +19,7 @@ from src.ml.ensemble_models import parse_members
 from src.ml.models import make_model
 from src.mllab import gate as bg
 from src.webapp.api import ApiError
+from tests.gate_helpers import default_bundle_prices, record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app
 
@@ -95,7 +96,7 @@ def test_bracketed_neural_members_are_refused_at_the_route_the_library_guard_and
 @pytest.mark.parametrize("h,accepted", [(5, False), (21, True), (42, False)])
 def test_compare_strategies_checks_the_ladder_at_the_horizon_the_models_train_at(app, monkeypatch, h, accepted):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
-    bg.record_ladder(app.root, 21, ["naive", "ridge"], "ridge", [], "r5")
+    record_real_ladder(app.root, (21,), prices=app.builder.default_bundle().prices)
     body = {"models": [M("lstm"), M("ridge")], "dataset": {"horizon": h, "target": f"fwd_ret_{h}"}}
     if accepted:
         res = app.extra_post["/api/ml/compare-strategies"](body)
@@ -108,7 +109,7 @@ def test_compare_strategies_checks_the_ladder_at_the_horizon_the_models_train_at
 
 def test_compare_strategies_without_a_dataset_uses_the_default_horizon_consistently(app, monkeypatch):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
-    bg.record_ladder(app.root, 21, ["naive", "ridge"], "ridge", [], "r5")
+    record_real_ladder(app.root, (21,), prices=app.builder.default_bundle().prices)
     assert app.extra_post["/api/ml/compare-strategies"]({"models": [M("lstm"), M("ridge")]})["benchmark_gate"]["status"] == "satisfied"
 
 
@@ -128,7 +129,7 @@ def test_the_factory_refuses_every_neural_kind_under_enforce_and_logs_it_once(ap
 
 def test_with_a_ladder_at_any_horizon_the_factory_builds_and_the_horizon_check_stays_at_the_experiment(app, monkeypatch):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
-    bg.record_ladder(app.root, 63, ["naive", "ridge"], "ridge", [], "r5")
+    record_real_ladder(app.root, (63,), prices=app.builder.default_bundle().prices)
     assert make_model("lstm", {"epochs": 1}) is not None and make_model("model_ensemble", {"members": "lstm[epochs=1],ridge"}) is not None
     with pytest.raises(ValueError, match="operator requires"):
         bg.guard(experiment_config({"model": M("lstm"), "dataset": {"horizon": 5, "target": "fwd_ret_5"}}))               # the experiment guard IS horizon-specific
@@ -190,10 +191,10 @@ def test_the_cli_is_refused_without_a_ladder_for_plain_and_bracketed_models_and_
     for args in (["--model", "lstm"], ["--model", "model_ensemble", "--param", "members=lstm[epochs=1],ridge"], ["--model", "model_ensemble", "--param", "members= ridge , gcn [hidden=8] "]):
         code, out = _cli(tmp_path, *args)
         assert code == 2 and "operator requires" in out, (args, code, out[-200:])
-    bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "r5")
+    record_real_ladder(tmp_path, (21,), prices=default_bundle_prices())
     code, out = _cli(tmp_path, "--model", "lstm")
     assert code == 2 and "operator requires" in out                                                   # the CLI trains at horizon 5: a ladder at 21 is not enough
-    bg.record_ladder(tmp_path, 5, ["naive", "ridge"], "ridge", [], "r5")
+    record_real_ladder(tmp_path, (5,), prices=default_bundle_prices())
     code, out = _cli(tmp_path, "--model", "lstm", "--param", "epochs=1", timeout=25)
     assert code == "timeout" or (code != 2 or "operator requires" not in out)                          # past the gate: training began (killed by the timeout)
     assert any(r["route"] == "ml.experiments.run_experiment" and r["status"] == "refused" for r in _events(tmp_path))
