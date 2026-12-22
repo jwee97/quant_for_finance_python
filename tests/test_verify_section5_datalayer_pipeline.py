@@ -249,7 +249,6 @@ def test_prospective_run_must_be_recorded_before_the_first_outcome():
     assert any("no recorded_at" in p for p in none.problems())
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: a prospective run is accepted when its pre-decision records were written AFTER the decision time but before the first outcome (here recorded 4 days after the decision, 1 day before the horizon ends): by then most of the path the forecast is about was public, so it is not prospective evidence")
 def test_prospective_run_recorded_after_the_decision_is_not_prospective():
     r = full_run("prospective", recorded="2020-06-05")                                 # decision 2020-06-01, outcomes 2020-06-06
     assert r.problems()

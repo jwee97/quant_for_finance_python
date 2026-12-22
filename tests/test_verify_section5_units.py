@@ -58,7 +58,7 @@ def test_position_notional_with_multiplier_and_sign():
             un.Position(**base)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: Position refuses a negative price, but negative prices exist (WTI futures 20 Apr 2020 settled at -37.63 USD; some spreads/rates): a legitimate position cannot be valued")
+@pytest.mark.xfail(strict=True, reason="DEFAULT STAYS STRICT BY DESIGN (fixer): Position now accepts a negative price only when the contract declares it (allow_negative_price=True, see tests/test_section5_fixes.py); without the declaration a negative price is still refused as a likely sign error. Original defect: negative prices exist (WTI futures 20 Apr 2020 settled at -37.63 USD; some spreads/rates)")
 def test_negative_price_is_a_real_market_state():
     assert un.Position("CLK0", 1, -37.63, "USD", 1000).notional().amount == pytest.approx(-37630.0)
 
@@ -231,7 +231,6 @@ def test_huge_and_extreme_inputs_raise_unit_errors_not_crashes():
             b.add("EUR", "2024-03-01", bad)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: a 400-digit integer reaches math.isfinite and raises OverflowError instead of UnitError (FxRateBook.add, Money, Position); the HTTP layer maps OverflowError to 400 but the library contract is UnitError")
 def test_400_digit_integers_raise_unit_error():
     b = un.FxRateBook("USD")
     with pytest.raises(un.UnitError):
@@ -240,7 +239,6 @@ def test_400_digit_integers_raise_unit_error():
         un.Money(10**400, "USD")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: a conversion whose cross rate overflows returns amount_out=inf and rate=inf instead of refusing")
 def test_extreme_rate_overflow_is_refused_not_infinite():
     b = un.FxRateBook("USD")
     b.add("EUR", "2024-03-01", 1e-300)

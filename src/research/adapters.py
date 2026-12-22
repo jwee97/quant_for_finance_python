@@ -76,7 +76,9 @@ def pit_frame_snapshot(frame: pd.DataFrame, as_of, name: str, available_col: str
     keep = frame[av <= a].copy()
     if keep.empty:
         raise AdapterError(f"no row of {name!r} was public by {a}")
-    keep = keep.assign(**{available_col: av[av <= a]}).sort_values([c for c in ([entity_col] if entity_col else []) + [available_col]]).reset_index(drop=True)
+    keep = keep.assign(**{available_col: av[av <= a]})
+    lead = [c for c in ([entity_col] if entity_col else []) + [available_col]]
+    keep = keep.sort_values(lead + [c for c in keep.columns if c not in lead], kind="stable", na_position="last").reset_index(drop=True)      # a total order over every column: rows tied on entity and time hash the same in any input order
     obs = pd.to_datetime(keep[observed_col]).max() if observed_col and observed_col in keep.columns else keep[available_col].max()
     fields = tuple(value_cols) if value_cols else tuple(c for c in keep.columns if c not in (available_col, entity_col))
     ents = tuple(sorted(set(keep[entity_col].astype(str)))) if entity_col else (name,)
@@ -118,6 +120,8 @@ def forecasts_from_panel(panel: pd.DataFrame, as_of, horizon_days: float, model_
     if len(ok) == 0:
         raise AdapterError("the panel has no row on or before as_of")
     d = ok[-1]
+    if not idx.is_unique:
+        raise AdapterError(f"the panel index has duplicated dates (for example {idx[idx.duplicated()][0].date()}): which row is the signal is ambiguous")
     row = panel.loc[d]
     srow = None if std is None else std.loc[:d].iloc[-1]
     notes = tuple(assumptions) + (f"signal date {d.date()}",)

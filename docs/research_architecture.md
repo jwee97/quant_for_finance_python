@@ -6,7 +6,10 @@ Extends `docs/research_data_layer.md` (bitemporal store, versions, adjustment, d
 
 ## S5.1.07 Historical universe membership (`universe_pit.PitUniverse`)
 Events `add | remove | delist` are stored on the existing `BitemporalStore` with an *effective* date (valid time) and a *known* date (knowledge time). State on date `d` for research that knew up to `k` is the latest event with
-`effective <= d` and `known <= k`; `as_known="decision"` additionally requires `known <= d` (what the researcher of that day could know). Corrections are new rows. The store refuses `known < effective`, so an announcement
+`effective <= d` and `known <= k`; `as_known="decision"` additionally requires `known <= d` (what the researcher of that day could know). Corrections are new rows, and the decision reading keeps SUPERSEDED rows
+(`BitemporalStore.all_revisions`, added; `as_of` is unchanged for its other users): a correction recorded a year later for the same effective date does not erase what was believed on the decision date, and an explicit
+`known_at` after the date only caps what may be read. The same holds for coverage declarations (a later "incomplete" does not rewrite what was declared "complete" earlier). `study.run_study(known_at=, as_known=)` passes
+the reading to `universelab.membership.eligibility`; a valid-time `Membership` table refuses `as_known="decision"` / `known_at` (it records no knowledge dates). The store refuses `known < effective`, so an announcement
 made before the effective date is recorded at the effective date (conservative, never early).
 **Completeness is bitemporal data too**: `declare_coverage(from, complete|incomplete|unavailable)`; a date with no declaration is `unavailable`. `strict=True` refuses research touching any date outside a `complete`
 declaration; otherwise the report carries `hindsight_risk` and the limitation text. There is no constructor from present-day constituents. Integration: `universelab.membership.eligibility` accepts a `PitUniverse`
@@ -20,24 +23,31 @@ follows an explicit `StalePolicy` (`refuse` / `carry_forward` with flag; hard `m
 (sum of converted parts vs conversion of per-currency subtotals). Simulated check: 2000 random conversions A->B->A, worst relative error **2.9e-16**; 200 random multi-currency valuations (multipliers 1/10/50), worst
 reconciliation difference **1.7e-16**. Return units (`decimal`, `percent`, `bps`) are tagged in the contracts (`scale`), and money amounts in `PortfolioDecision`/`ExecutionPlan` carry a currency. Wired into
 `portfolio.engine.instruments.exposure_table(fx=, at=, policy=)`, bridged to `ml.alloc_fx.FxTable` and `ledger.currency.CurrencyConverter`. **Not modelled**: forwards/carry, cross-currency basis, settlement-date rates,
-minor-unit rounding, a real FX history (none ships; rates are caller-supplied).
+minor-unit rounding, a real FX history (none ships; rates are caller-supplied). Integers too large for a float and conversions whose cross rate or amount over/underflows are refused with `UnitError` (never `inf`).
+`Position` refuses a negative price unless the contract declares it (`allow_negative_price=True`; WTI futures settled at -37.63 USD on 20 April 2020): the default stays strict because a negative price is usually a sign error.
 
 ## Contracts and adapters (S5.2)
 `adapters.py` builds contracts from real platform objects: ML `Dataset` -> `DataSnapshot` + `FeatureSet` (hash over rows `<= as_of`, labels only once available; rewriting the future leaves the hash bit-identical),
 fundamentals `PitStore.as_of` frames and macro vintage logs -> snapshots, prediction/signal panels -> `AlphaForecast`, portfolio-engine `Solution` -> `PortfolioDecision`, `ExecutionResult` -> `ExecutionPlan`, registry
 reports -> `ModelArtifact` / `ExperimentManifest`. The API validates every record with strict typing (a boolean or string is not a number, NaN/inf and explicit null refused, caps before building). The contracts' own
-numeric validation now refuses booleans and strings (a defect found while testing the API: `"0.01"` passed as a value).
+numeric validation now refuses booleans and strings (a defect found while testing the API: `"0.01"` passed as a value). Identifier fields (`asset`, `model_version`, ids, hashes) must be non-empty strings.
+`RiskForecast.var`/`es` arrive over JSON with string keys: the API parses a plain-decimal key strictly (`"0.95"`; no sign, exponent, space or duplicate) into a numeric level. `ModelArtifact.fit_cutoff` is "the last day
+of data the fit used": a date-only (midnight) cutoff covers the WHOLE day including its close, so the first allowed forecast time is the start of the next day (`cutoff_exclusive`); a cutoff with a time of day is that instant and a forecast
+must be strictly after it. A forecast built on real data (`platform|user_file|downloaded|mixed`) must identify it: at least one of `content_hash`, `dataset_key`, `lineage`, `observed_through`, `available_through`.
+**Not enforced**: non-empty `assumptions` on a forecast (MASTER_SPEC 5.2 says every forecast carries them): the contracts accept an empty list for compatibility with existing callers and the validate endpoint adds a WARNING note;
+this part of S5.2.13 is open. A prospective pipeline run (`research.pipeline`) must also record its pre-decision records within one business day of the decision (the prospective ledger's fill-lag cap), not merely before the first outcome.
 
 ## Integrity checks (`integrity.py`)
 Truncation invariance (look-ahead), survivorship, vintage use, corporate-action discontinuities, delisting treatment, stale prices, closed-market observations (calendar), cross-market alignment, missing data,
 overlapping labels, dataset mutation, provenance mismatch. `controls()` runs **29** deterministic fixtures: **16 planted defects, all 16 caught; 13 clean controls, all 13 passed**. Each result states its scope: truncation
-invariance is exact for the given deterministic builder at the given cuts; split detection covers split-sized jumps only (not dividends); the delisting check cannot discover a delisting from prices.
+invariance is exact for the given deterministic builder at the given cuts; split detection covers split-sized jumps only (not dividends); the delisting check works from a delisting date the caller supplies (prices after it, no terminal-return policy) and cannot discover a delisting from prices: a series that merely stops passes.
 
 ## Audits of existing rows
 S5.1.05 provenance: `frame_hash` is sensitive to a 1e-12 change, column order/names, dtype, index and row count and treats all NaN alike; `dataset_manifest`/`input_manifest` change when one past price changes; source labels
 separate simulated/historical/delayed/mixed/unavailable. S5.1.09 calendars: the rule-based US calendar reproduces the NYSE trading-day counts for 2019-2024 (252, 253, 252, 251, 250, 252). The audit found one **defect**:
 the TARGET session used `Europe/Frankfurt`, which is not an IANA zone, so `get_calendar("TARGET").session_bounds` raised; fixed to `Europe/Berlin`. **Not modelled** (executable limitation tests): early closes, ad-hoc
-closures (9/11 2001 needs `extra_holidays`), exchanges other than US/TARGET/London/24x7.
+closures (9/11 2001 needs `extra_holidays`; Sandy 2012 and the 2025-01-09 day of mourning are not in the US rule calendar), one-off UK bank holiday moves, exchanges other than US/TARGET/London/24x7. A ticker change
+(FB -> META) has no identity link in the universe: record it as remove + add of two identifiers, the continuity of the security is not represented. An unrecorded 3:2 split (ratio 1.5) is outside the split detector's 2:1..20:1 integer scope.
 
 ## Tests
 `tests/test_universe_pit.py`, `test_units_fx.py`, `test_research_adapters.py`, `test_research_integrity.py`, `test_datacontracts_api.py`, `test_provenance_calendar_audit.py`, `test_research_architecture_studies.py`,

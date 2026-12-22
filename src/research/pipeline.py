@@ -28,6 +28,9 @@ PRE_DECISION = STAGES[:STAGES.index("outcomes")]                                
 MODES = ("batch", "prospective")
 
 
+MAX_RECORD_LAG_BDAYS = 1          # a prospective run's pre-decision records must be written within this many business days of the decision (the prospective ledger's MAX_FILL_LAG_BDAYS)
+
+
 class PipelineError(ValueError):
     """A stage record that cannot belong to the chain."""
 
@@ -91,12 +94,16 @@ class PipelineRun:
         outcomes = [r for r in self.records.values() if r.stage == "outcomes"]
         if self.mode == "prospective":
             first = min((o.as_of for o in outcomes), default=None)
+            lag_end = self.decision_time.normalize() + pd.offsets.BDay(MAX_RECORD_LAG_BDAYS) + pd.Timedelta(days=1)      # end of the MAX_RECORD_LAG_BDAYS-th business day after the decision day (exclusive)
             for r in self.records.values():
                 if r.stage in PRE_DECISION:
                     if r.recorded_at is None:
                         out.append(f"prospective run: {r.artifact_id} ({r.stage}) has no recorded_at, so it cannot be shown to precede the outcome")
                     elif first is not None and not r.recorded_at < first:
                         out.append(f"prospective run: {r.artifact_id} ({r.stage}) was recorded at {r.recorded_at}, not before the first outcome at {first}: this is historical, not prospective, evidence")
+                    if r.recorded_at is not None and r.recorded_at >= lag_end:
+                        out.append(f"prospective run: {r.artifact_id} ({r.stage}) was recorded at {r.recorded_at}, more than {MAX_RECORD_LAG_BDAYS} business day after the decision at {self.decision_time} "
+                                   "(the same bound as the prospective ledger's fill-lag cap): the path the forecast is about was already public, so this is not prospective evidence")
         return out
 
     def validate(self) -> None:

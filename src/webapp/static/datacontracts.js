@@ -82,12 +82,12 @@
     h("p", "note", card, "Typed contracts for every stage from data to outcome are validated by the backend; membership history carries both the date a change took effect and the date it was known, with its completeness; money is converted with the rate public at the "
       + "instant and an explicit stale policy; the integrity checks come with planted defects they must catch. Calculators over the rows you type: nothing is stored. Passing a check certifies only what its scope says.");
     let tool = TOOLS[0]; const vals = {};
-    const form = h("div", "params", card), out = h("div", "stack", card); out.dataset.role = "datacontracts-out"; out.setAttribute("aria-live", "polite");
+    const form = h("div", "params", card), out = h("div", "stack", card); out.dataset.role = "datacontracts-out"; out.style.minWidth = "0"; out.style.maxWidth = "100%"; out.setAttribute("aria-live", "polite");
     const render = () => {
       form.replaceChildren(); form.style.gridTemplateColumns = "repeat(auto-fit, minmax(min(100%, 220px), 1fr))";
       const l = h("label", "f", form, "Tool"), s = h("select", "", l); s.dataset.key = "tool";
       for (const t of TOOLS) { const o = h("option", "", s, t.title); o.value = t.id; if (t.id === tool.id) o.selected = true; }
-      s.addEventListener("change", () => { tool = TOOLS.find((t) => t.id === s.value); out.replaceChildren(); render(); });
+      s.addEventListener("change", () => { seq++; tool = TOOLS.find((t) => t.id === s.value); out.replaceChildren(); render(); });
       const cur = vals[tool.id] || (vals[tool.id] = {});
       for (const f of tool.fields) {
         if (cur[f.k] === undefined) cur[f.k] = f.v;
@@ -102,10 +102,12 @@
       const b = h("button", "btn primary", form, "Run"); b.type = "button"; b.dataset.role = "datacontracts-run"; b.addEventListener("click", run);
       const c = h("button", "btn", form, "Run the integrity controls"); c.type = "button"; c.dataset.role = "datacontracts-controls"; c.addEventListener("click", controls);
     };
+    let seq = 0;                                                                                       // request sequencing: only the latest request may write to ``out`` (a slow earlier response is dropped)
     async function call(path, body) {
+      const mine = ++seq;
       out.replaceChildren(); Q.loading(out, "Working…");
-      try { const r = await api(path, body); out.replaceChildren(); show(r); for (const n of r.notes || []) h("p", "hint", out, n); }
-      catch (e) { out.replaceChildren(); h("div", "banner err", out, e.message || String(e)); }
+      try { const r = await api(path, body); if (mine !== seq) return; out.replaceChildren(); show(r); for (const n of r.notes || []) h("p", "hint", out, n); }
+      catch (e) { if (mine !== seq) return; out.replaceChildren(); h("div", "banner err", out, e.message || String(e)); }
     }
     function run() {
       let body; try { body = tool.body(vals[tool.id]); } catch (e) { out.replaceChildren(); h("div", "banner err", out, e.message); return; }
@@ -126,7 +128,7 @@
       const val = d.valuation;
       if (val) { h("div", "banner " + (val.reconciliation.ok ? "ok" : "err"), out, `Value in ${val.base_currency}: ${Math.round(val.total * 100) / 100}; reconciles: ${val.reconciliation.ok}` + (val.any_stale ? "; a stale rate was carried forward" : "")); table(val.parts, out); }
       for (const k of ["rows", "findings", "differences", "forecasts", "checks", "sessions_first_10", "values_as_known"]) table(d[k], out);
-      const kv = h("div", "card", out), ul = h("ul", "", kv);
+      const kv = h("div", "card", out), ul = h("ul", "", kv); kv.style.maxWidth = "100%"; kv.style.minWidth = "0"; kv.style.boxSizing = "border-box"; ul.style.cssText = "max-width:100%;min-width:0;padding-left:1.1em;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap";
       const META = ["kind", "source", "sources", "warnings", "notes", "as_of", "provenance", "rows", "findings", "differences", "forecasts", "checks", "sessions_first_10", "values_as_known", "valuation"];
       for (const [k, v] of Object.entries(d)) { if (META.includes(k)) continue; h("li", "", ul, `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`); }
     }

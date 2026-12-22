@@ -109,6 +109,25 @@ class BitemporalStore:
             out[c] = pd.to_datetime(out[c], utc=True)
         return out
 
+    def all_revisions(self, series: str, entity: str | None, known_at) -> pd.DataFrame:
+        """EVERY row of a series known at ``known_at`` (superseded revisions are kept, unlike :meth:`as_of`, which keeps the latest one per ``(entity, valid_time)``), ordered by
+        ``entity, valid_time, known_time, id``. Columns ``id, entity, valid_time, known_time, value, revision``. A reader that must answer "what was believed on day d" for several
+        different ``d`` needs the superseded revisions: a correction recorded later must not erase what was believed earlier."""
+        q = "SELECT id,entity,valid_time,known_time,value FROM obs WHERE series=? AND known_time<=?"
+        args: list = [str(series), _iso(known_at)]
+        if entity is not None:
+            q += " AND entity=?"
+            args.append(str(entity))
+        rows = self._db.execute(q + " ORDER BY entity, valid_time, known_time, id", args).fetchall()
+        cols = ["id", "entity", "valid_time", "known_time", "value", "revision"]
+        if not rows:
+            return pd.DataFrame(columns=cols)
+        df = pd.DataFrame(rows, columns=cols[:-1])
+        df["revision"] = df.groupby(["entity", "valid_time"]).cumcount()
+        for c in ("valid_time", "known_time"):
+            df[c] = pd.to_datetime(df[c], utc=True)
+        return df[cols]
+
     def history(self, series: str, entity: str, valid_time) -> pd.DataFrame:
         """Every revision of one value, oldest knowledge first: what was believed, and when."""
         rows = self._db.execute("SELECT known_time,value,source,note FROM obs WHERE series=? AND entity=? AND valid_time=? ORDER BY known_time,id", (str(series), str(entity), _iso(valid_time))).fetchall()

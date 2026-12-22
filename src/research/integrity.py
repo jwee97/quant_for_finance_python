@@ -11,7 +11,7 @@ Checks (and what they reuse):
 * ``survivorship``           names recorded as having left the universe during the sample (``research.universe_pit``) that are absent from the price panel, and a panel in which no name ever ends.
 * ``vintage_use``            values used in a decision that differ from the value public at the decision date (a revised value used before its revision was released).
 * ``corporate_actions``      recorded splits not reflected in the unadjusted series / unexplained discontinuities (``data.health.check_corporate_actions``).
-* ``delisting``              a series that stops without a recorded terminal return treatment, and returns continuing after the delisting date.
+* ``delisting``              for a delisting date YOU supply: prices printed after that date, and a delisting with no recorded terminal-return policy. It does NOT detect a series that merely stops: a series that ends inside the panel with no delisting date given passes (it cannot tell a delisting from a data gap or the end of the sample; use ``survivorship`` against a recorded membership history for that).
 * ``stale_prices``           runs of unchanged prices (``data.health.check_series``).
 * ``closed_market``          observations dated on days the exchange calendar is closed, and missing sessions (``instruments.calendars``).
 * ``alignment``              cross-market joins that use a value not yet available at the decision time, or not the latest available (``datalayer.align_asof`` as the reference).
@@ -108,7 +108,7 @@ def corporate_actions(close: pd.Series, splits: pd.DataFrame | None = None, adju
 
 
 def delisting(close: pd.Series, delist_date=None, terminal_return_recorded: bool = False, last_valid_tolerance_days: int = 5) -> dict:
-    """A series that ends without a recorded delisting treatment, or that keeps printing prices after the delisting date."""
+    """For a delisting date supplied by the caller: prices after it, and no terminal-return policy. A series that stops with no ``delist_date`` is NOT flagged (documented limitation)."""
     s = close.dropna()
     findings = []
     if delist_date is not None:

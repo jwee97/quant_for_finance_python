@@ -111,7 +111,6 @@ def test_outcome_and_model_artifact_time_rules():
         art.check_can_forecast(alpha(model_version="v2"))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: ModelArtifact.fit_cutoff is 'the last day of data' but check_can_forecast compares it as midnight, so a forecast stamped 09:00 on the cutoff day (before that day's close, which the fit already used) passes as if no look-ahead")
 def test_forecast_on_the_cutoff_day_before_the_close_is_look_ahead():
     art = C.ModelArtifact("m", "ridge", "v1", "2030-02-28", "cfg")
     with pytest.raises(C.ContractError):
@@ -129,13 +128,11 @@ def test_evidence_kinds_and_assumptions():
         C.ResearchEvidence(**kw, kind="oracle", assumptions=("a",), provenance=P)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S5.2.13): a forecast 'carries data provenance' only nominally: Provenance(source='platform') with no hash, dataset key, lineage or times is accepted on an AlphaForecast (DataSnapshot demands a hash, forecasts do not), and assumptions may be empty")
 def test_a_forecast_from_real_data_must_identify_its_data():
     with pytest.raises(C.ContractError):
         alpha(provenance=C.Provenance(source="platform"))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S5.2.06): RiskForecast.var/es need numeric level keys but JSON object keys are always strings, so a RiskForecast with VaR/ES can never be validated through the API or the UI (the card's own RiskForecast sample is refused: 'level must be a number, got '0.95'')")
 def test_riskforecast_with_var_and_es_validates_through_the_json_api():
     from src.webapp.datacontracts_api import DataContractsApi
     rec = {"as_of": "2030-03-01", "horizon_days": 1, "volatility": 0.012, "model_version": "r1", "provenance": {"source": "simulated"}, "var": {"0.95": 0.02}, "es": {"0.95": 0.027}}

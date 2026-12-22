@@ -14,7 +14,8 @@ event with ``effective <= d`` and ``known <= k``. Two reading modes:
 * ``as_known="final"`` (default): all knowledge up to ``known_at`` (default: everything recorded). What a researcher who has the complete, corrected history would say the membership was on ``d``. Right for
   evaluating a past period *if* the history is declared complete for it.
 * ``as_known="decision"``: each date ``d`` uses only the events known on ``d`` itself (``k = d``): what the researcher of that day could have known, retroactive corrections apply only from the day they
-  were recorded. Right for a walk-forward that must not use later knowledge of membership.
+  were recorded. Superseded revisions are kept for this reading (``BitemporalStore.all_revisions``), so a correction recorded for the same effective date later does not erase what was believed before;
+  an explicit ``known_at`` after ``d`` only caps what may be read (events recorded after ``known_at`` are never used), it does not make later revisions visible on ``d``. Right for a walk-forward that must not use later knowledge of membership.
 
 The store refuses ``known < effective`` (a value cannot be known before the instant it describes), so an index change announced before it takes effect is recorded with ``known = effective``: this is the
 conservative direction (the announcement is not used early) and it is stated here, not hidden.
@@ -100,15 +101,19 @@ class PitUniverse:
         return {"added": added, "removed": removed}
 
     # ------------------------------------------------------------------------------------------------------------------------------ reading
-    def _events(self, known_at) -> pd.DataFrame:
-        df = self.store.as_of(self.series, None, known_at)
+    def _events(self, known_at, revisions: bool = False) -> pd.DataFrame:
+        """Events known at ``known_at``. ``revisions=False``: the latest revision per (security, effective date) (the final, corrected view). ``revisions=True``: every revision
+        including superseded ones, which the decision-time reading needs (a correction recorded later must not erase what was believed earlier)."""
+        df = self.store.all_revisions(self.series, None, known_at) if revisions else self.store.as_of(self.series, None, known_at)
         if df.empty:
             return df.assign(kind=pd.Series(dtype=object))
         df = df.copy()
         df["valid_time"] = df["valid_time"].dt.tz_convert(None)
         df["known_time"] = df["known_time"].dt.tz_convert(None)
         df["kind"] = [("coverage" if e == COVERAGE_KEY else _KIND[float(v)]) for e, v in zip(df["entity"], df["value"])]
-        return df.sort_values(["entity", "valid_time", "known_time"]).reset_index(drop=True)
+        if revisions:
+            return df.sort_values(["entity", "valid_time", "known_time", "id"], kind="stable").reset_index(drop=True)
+        return df.sort_values(["entity", "valid_time", "known_time"], kind="stable").reset_index(drop=True)
 
     def _state_at(self, day, known) -> dict:
         ev = self._events(known)
@@ -128,7 +133,7 @@ class PitUniverse:
     def coverage_on(self, dates, known_at=None, as_known: str = "final") -> pd.Series:
         """The declared completeness of the history on each date (``unavailable`` where nothing was declared by then). In ``decision`` mode a declaration counts from its known date."""
         idx = pd.DatetimeIndex(dates)
-        ev = self._events(known_at if known_at is not None else FOREVER)
+        ev = self._events(known_at if known_at is not None else FOREVER, revisions=as_known == "decision")
         c = ev[ev["entity"] == COVERAGE_KEY]
         out = []
         for d in idx:
@@ -152,7 +157,7 @@ class PitUniverse:
             raise UniverseHistoryError(f"the universe history is {bad.iloc[0]!r} on {bad.index[0].date()} ({len(bad)} of {len(idx)} dates are not covered by a complete history): research that depends on membership is refused; "
                                        "declare a complete history for the period or use strict=False and read the flag")
         final_at = known_at if known_at is not None else FOREVER
-        base = self._events(final_at)
+        base = self._events(final_at, revisions=as_known == "decision")
         ev = base[base["entity"] != COVERAGE_KEY]
         by = {s: g for s, g in ev.groupby("entity")}
         out = pd.DataFrame(False, index=idx, columns=secs)
