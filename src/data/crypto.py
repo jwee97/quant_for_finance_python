@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from ..utils.timeparse import parse_time
+
 DERIBIT = "https://www.deribit.com/api/v2/public"
 LLAMA = "https://stablecoins.llama.fi/stablecoincharts/all"
 INSTRUMENTS = {"BTC": "BTC-PERPETUAL", "ETH": "ETH-PERPETUAL"}
@@ -38,13 +40,15 @@ def _get(url: str, retries: int = 4):
 
 
 def _ms(ts) -> int:
-    return int(pd.Timestamp(ts, tz="UTC").timestamp() * 1000)
+    return int(parse_time(ts, "timestamp").tz_localize("UTC").timestamp() * 1000)
 
 
 def fetch_funding(instrument: str, start: str = START, end: str | None = None) -> pd.DataFrame:
-    end = pd.Timestamp(end or datetime.now(timezone.utc).date())
+    end = parse_time(end if end is not None else datetime.now(timezone.utc).date(), "end")
     rows = []
-    cursor = pd.Timestamp(start)
+    cursor = parse_time(start, "start")
+    if cursor >= end:
+        raise ValueError(f"start {cursor.date()} must be before end {end.date()}")
     while cursor < end:
         nxt = min(cursor + pd.DateOffset(months=1), end)
         rows += _get(f"{DERIBIT}/get_funding_rate_history?instrument_name={instrument}&start_timestamp={_ms(cursor)}&end_timestamp={_ms(nxt)}")["result"]
@@ -55,7 +59,7 @@ def fetch_funding(instrument: str, start: str = START, end: str | None = None) -
 
 
 def fetch_perp_daily(instrument: str, start: str = "2018-08-14", end: str | None = None) -> pd.DataFrame:
-    end = end or str(datetime.now(timezone.utc).date())
+    end = end if end is not None else str(datetime.now(timezone.utc).date())
     r = _get(f"{DERIBIT}/get_tradingview_chart_data?instrument_name={instrument}&start_timestamp={_ms(start)}&end_timestamp={_ms(end)}&resolution=1D")["result"]
     return pd.DataFrame({"time": pd.to_datetime(r["ticks"], unit="ms", utc=True), "close": r["close"]})
 

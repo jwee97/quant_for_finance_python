@@ -282,6 +282,12 @@ class Ledger:
 
     def split(self, ts, instrument_id: str, ratio: float, note: str = "") -> None:
         """A stock split of ``ratio`` new shares per old one: quantity scales up, prices scale down, value is unchanged."""
+        try:
+            finite = bool(np.isfinite(float(ratio)))
+        except (TypeError, ValueError, OverflowError):
+            finite = False
+        if not finite:                                                   # NaN / inf would turn the quantity (and every later equity) into NaN / inf; ratio <= 0 is ignored by design
+            raise ValueError(f"a split ratio must be a finite number, got {ratio!r}")
         pos = self.positions.get(instrument_id)
         if pos is None or ratio <= 0:
             return

@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from ..ml.provenance import digest, frame_hash
+from ..utils.timeparse import time_index
 from . import contracts as C
 
 
@@ -30,9 +31,7 @@ def _time_column(col: pd.Series, name: str) -> pd.Series:
     """A time column as datetimes. A NUMERIC column is refused (``pd.to_datetime`` would read 20200131 as nanoseconds since 1970, a silent look-ahead hole); strings, datetimes and Timestamps are read normally."""
     if pd.api.types.is_datetime64_any_dtype(col):
         return col
-    if pd.api.types.is_bool_dtype(col) or pd.api.types.is_numeric_dtype(col) or any(C.is_numeric_time(x) for x in col):
-        raise AdapterError(f"column {name!r} holds numbers: {C.NUMERIC_TIME_MESSAGE}")
-    return pd.to_datetime(col)
+    return pd.Series(time_index(col, f"column {name!r}", AdapterError), index=col.index)       # numbers and 'now'-like words are refused
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ ML dataset -> snapshot + feature set
@@ -93,7 +92,7 @@ def pit_frame_snapshot(frame: pd.DataFrame, as_of, name: str, available_col: str
     ents = tuple(sorted(set(keep[entity_col].astype(str)))) if entity_col else (name,)
     h = frame_hash(keep)
     avail_through = keep[available_col].max()
-    prov = C.Provenance(source=source, dataset_key=name, content_hash=h["sha256"], observed_through=min(pd.Timestamp(obs), avail_through), available_through=avail_through, lineage=(f"rows:{h['rows']}",), label=name)
+    prov = C.Provenance(source=source, dataset_key=name, content_hash=h["sha256"], observed_through=min(obs, avail_through), available_through=avail_through, lineage=(f"rows:{h['rows']}",), label=name)
     snap = C.DataSnapshot(snapshot_id=f"{name}@{a.date()}", as_of=a, universe=ents, fields=fields, provenance=prov, quality={"n_rows": int(len(keep)), "dropped_future_rows": int((av > a).sum())},
                           assumptions=("only rows with available_at <= as_of are included; later restatements are not visible",))
     return snap, {"dropped_future_rows": int((av > a).sum()), "rows": int(len(keep)), "sha256": h["sha256"]}
@@ -126,7 +125,10 @@ def forecasts_from_panel(panel: pd.DataFrame, as_of, horizon_days: float, model_
     a = _ts(as_of)
     if isinstance(assumptions, str) or not len(tuple(assumptions)) or not all(isinstance(x, str) and x.strip() for x in assumptions):
         raise AdapterError("state the forecast's assumptions: a non-empty list of non-blank strings (model class, what the score means, data treatment); the adapter does not invent them")
-    idx = pd.DatetimeIndex(panel.index)
+    idx = time_index(panel.index, "panel index", AdapterError)               # a number is refused; date strings are read as dates
+    panel = panel.set_axis(idx) if not isinstance(panel.index, pd.DatetimeIndex) else panel
+    if std is not None and not isinstance(std.index, pd.DatetimeIndex):
+        std = std.set_axis(time_index(std.index, "std index", AdapterError))
     ok = idx[idx <= a]
     if len(ok) == 0:
         raise AdapterError("the panel has no row on or before as_of")
@@ -174,7 +176,7 @@ def plan_from_execution(result, decision_id: str, decision_time, currency: str =
         raise AdapterError(f"the run's convention {conv!r} is not one of {C.FILL_CONVENTIONS}")
     if result.fills is None or not len(result.fills):
         raise AdapterError("the execution result has no fills: there is nothing to record as a plan's execution")
-    first = pd.to_datetime(result.fills["ts"]).min()
+    first = time_index(result.fills["ts"], "fills ts", AdapterError).min()
     o = result.orders
     acol = "security_id" if "security_id" in o.columns else ("asset" if "asset" in o.columns else None)
     orders = tuple({"asset": str(r[acol]), "quantity": float(r["quantity"]), "filled": float(r.get("filled", float("nan"))) if r.get("filled") == r.get("filled") else None, "state": str(r["state"])}

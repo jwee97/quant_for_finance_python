@@ -25,6 +25,7 @@ from typing import Mapping
 import numpy as np
 import pandas as pd
 
+from ..utils.timeparse import NUMERIC_TIME_MESSAGE, parse_time
 from . import execution as xe
 from . import provenance as pv
 
@@ -41,25 +42,13 @@ class LedgerError(ValueError):
     pass
 
 
-# Duplicated from research.contracts on purpose: ml must not import research (architecture ratchet);
-# tests/test_section5_round2_fixes.py pins that the two stay identical.
-_NUMERIC_TIME_MESSAGE = "a number is not a timestamp (pandas would read it as nanoseconds since 1970): give an ISO date string such as '2030-02-28', a datetime, a date or a pandas Timestamp"
+# The shared primitive lives in utils.timeparse (foundation layer), which research.contracts re-exports: ml must not import research.
+_NUMERIC_TIME_MESSAGE = NUMERIC_TIME_MESSAGE
 
 
 def _ts(x) -> pd.Timestamp:
-    if isinstance(x, (bool, int, float, np.number, np.bool_)):
-        raise LedgerError(f"{_NUMERIC_TIME_MESSAGE}, got {x!r}")
-    if isinstance(x, str):
-        x = str(x)
-        if x.strip().lower() in ("now", "today", "tomorrow", "yesterday"):
-            raise LedgerError(f"{x!r} reads the wall clock: give an explicit date")
-    try:
-        out = pd.Timestamp(x)
-    except (TypeError, ValueError, OverflowError) as error:
-        raise LedgerError(f"not a timestamp: {x!r}") from error
-    if pd.isna(out):
-        raise LedgerError("timestamp is missing")
-    return out.tz_convert("UTC").tz_localize(None) if out.tzinfo is not None else out        # a timezone-aware instant is converted to UTC (as research.pipeline does), so naive and aware times compare
+    """A naive-UTC timestamp (a timezone-aware instant is converted to UTC, as research.pipeline does, so naive and aware times compare); numbers and 'now'-like words are refused with :class:`LedgerError`."""
+    return parse_time(x, "timestamp", LedgerError)
 
 
 def record_deadline(decision_ts) -> pd.Timestamp:
@@ -82,6 +71,7 @@ def _content_hash(forecasts: Mapping, weights: Mapping | None, data_cutoff, fit_
 def classify(created: pd.Timestamp, decision_ts: pd.Timestamp, horizon_label_start: pd.Timestamp, data_cutoff, fit_cutoff, model_created) -> tuple[str, str]:
     """``('prospective' | 'replay', why)``. Prospective needs every one of: the commitment made before the first return of the label could be observed; the data cutoff and the fit cutoff at or before the decision;
     the model artifact in existence before the commitment. Anything else is a replay."""
+    created, decision_ts, horizon_label_start = _ts(created), _ts(decision_ts), _ts(horizon_label_start)         # numbers and 'now'-like words are refused whoever calls (commit() passes parsed Timestamps)
     problems = []
     # The label's first return day is a caller-supplied field; the only trusted facts are the server clock (``created``) and the decision timestamp. A label cannot start later than a fill after the decision
     # can plausibly happen (MAX_FILL_LAG_BDAYS business days after the decision), so a later claim is not believed and the cap is used (a commitment must then be written within that many sessions of the decision to count): a 2024 decision committed in 2026 with a declared 2035
@@ -186,7 +176,7 @@ def counts(registry, strategy_version: str) -> dict:
         rows = _rows(registry, strategy_version, cls)
         sett = _settlements(registry, [r["commitment_id"] for r in rows])
         done = [r for r in rows if sett[r["commitment_id"]]]
-        out[cls] = {"committed": len(rows), "settled": len(done), "distinct_settled_days": len({pd.Timestamp(r["decision_ts"]).normalize() for r in done})}
+        out[cls] = {"committed": len(rows), "settled": len(done), "distinct_settled_days": len({_ts(r["decision_ts"]).normalize() for r in done})}
     out["note"] = "replays are listed so that they are visible; they never count toward prospective evidence or Gate C"
     return out
 
@@ -226,7 +216,7 @@ def equity(registry, strategy_version: str, prices: pd.DataFrame, spec: "xe.Exec
     rows = [r for r in _rows(registry, strategy_version, classification) if r["weights"]]
     if not rows:
         return {"eligibility": "insufficient", "reason": "no committed weights for this strategy version", "equity": None}
-    w = pd.DataFrame({pd.Timestamp(r["decision_ts"]).normalize(): json.loads(r["weights"]) for r in rows}).T.reindex(columns=prices.columns).fillna(0.0).sort_index()
+    w = pd.DataFrame({_ts(r["decision_ts"]).normalize(): json.loads(r["weights"]) for r in rows}).T.reindex(columns=prices.columns).fillna(0.0).sort_index()
     common = w.index.intersection(prices.index)
     full = pd.DataFrame(float("nan"), index=prices.index, columns=prices.columns)
     full.loc[common] = w.loc[common]

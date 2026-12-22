@@ -32,6 +32,7 @@ import numpy as np
 import pandas as pd
 
 from ..utils.logging import get_logger
+from ..utils.timeparse import time_index
 from .macro import MacroDownloader, MacroSeriesSpec, asof_panel
 
 LOGGER = get_logger(__name__)
@@ -193,7 +194,7 @@ def alt_feature_levels(raw: dict[str, pd.Series], specs: list[MacroSeriesSpec], 
     panel = asof_panel(raw_work, series_specs, calendar)
     cf_series, cf_specs = cftc_series(positioning, cftc_lag)
     cf_panel = asof_panel(cf_series, cf_specs, calendar)
-    out = pd.DataFrame(index=pd.DatetimeIndex(calendar))
+    out = pd.DataFrame(index=time_index(calendar, "calendar"))
     out["baa10y_level"] = panel["BAA10Y"]
     out["baa10y_change_63"] = panel["BAA10Y"].diff(63)
     out["claims_4w_log"] = panel["claims_4w_log"]

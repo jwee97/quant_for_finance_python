@@ -24,6 +24,7 @@ import pandas as pd
 from ..risk import performance
 from . import conventions, metrics as metric_registry
 from .contracts import ts as _strict_ts
+from .contracts import time_index
 from .extract import returns_from_equity
 
 MIN_DAYS = 30                                                                           # fewest returns on the common dates for which a comparison is made
@@ -49,7 +50,7 @@ def _levels(art: dict) -> pd.Series | None:
     s = art.get("series") or {}
     if not s.get("dates") or not s.get("equity"):
         return None
-    lv = pd.Series([np.nan if v is None else float(v) for v in s["equity"]], index=pd.to_datetime(list(s["dates"]))).dropna()
+    lv = pd.Series([np.nan if v is None else float(v) for v in s["equity"]], index=time_index(list(s["dates"]), "series dates")).dropna()
     return lv if len(lv) else None
 
 
@@ -57,7 +58,7 @@ def _extra(art: dict, name: str, index: pd.DatetimeIndex) -> pd.Series | None:
     vals = ((art.get("series") or {}).get("extra") or {}).get(name)
     if vals is None:
         return None
-    dates = pd.to_datetime(art["series"]["dates"])
+    dates = time_index(art["series"]["dates"], "series dates")
     return pd.Series(vals, index=dates, dtype=object).reindex(index)
 
 
@@ -340,7 +341,7 @@ def compare(arts: list[dict], *, benchmark: str = "", start: str = "", end: str 
     for v in have.values():
         ix = v.loc[lo:hi].index
         grid = ix if grid is None else grid.intersection(ix)
-    grid = pd.DatetimeIndex(sorted(grid)) if grid is not None else pd.DatetimeIndex([])
+    grid = grid.sort_values() if grid is not None else pd.DatetimeIndex([])
     days = max(len(grid) - 1, 0)
     window = (str((grid[0] if len(grid) else lo).date()), str((grid[-1] if len(grid) else hi).date()))
     out["window"] = {"start": window[0], "end": window[1]}

@@ -23,6 +23,7 @@ import re
 import numpy as np
 import pandas as pd
 
+from ..utils.timeparse import parse_time, time_list
 from ..assets import common
 from ..ml.provenance import frame_hash
 from ..research import adapters as ad
@@ -54,21 +55,16 @@ MIN_YEAR, MAX_YEAR = 1700, 2250          # pandas nanosecond timestamps cover 16
 def _date(v, key: str) -> pd.Timestamp:
     if isinstance(v, bool) or not isinstance(v, str) or not v or len(v) > 40:
         raise ApiError(f"{key} must be a date string")
-    try:
-        t = pd.Timestamp(v)
-    except (ValueError, TypeError):
-        raise ApiError(f"{key} is not a date: {v[:40]!r}") from None
-    if pd.isna(t):
-        raise ApiError(f"{key} is not a date")
+    t = parse_time(v, key, ApiError)                                    # 'now'/'today' (wall clock) and unparseable text are refused with a 400
     if not MIN_YEAR <= t.year <= MAX_YEAR:
         raise ApiError(f"{key} must be a date between {MIN_YEAR} and {MAX_YEAR} (the range every calendar and timestamp operation here supports), got {v[:40]!r}")
-    return t.tz_convert(None) if t.tzinfo is not None else t
+    return t
 
 
 def _dates(v, key: str, lo: int = 1, hi: int = 5000) -> pd.DatetimeIndex:
     if not isinstance(v, list) or not lo <= len(v) <= hi:
         raise ApiError(f"{key} must be a list of {lo} to {hi} dates")
-    return pd.DatetimeIndex([_date(x, f"{key}[]") for x in v])
+    return time_list([_date(x, f"{key}[]") for x in v], key, ApiError)
 
 
 def _floats(v, key: str, lo: int = 1, hi: int = 5000, allow_null: bool = False) -> list[float]:

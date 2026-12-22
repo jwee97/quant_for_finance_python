@@ -54,22 +54,17 @@ def test_np_str_is_accepted_where_the_round3_fix_applied(f):
 
 
 @pytest.mark.parametrize("v", ["now", "today"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low-medium): datalayer._stamp (used by BitemporalStore.append/as_of, adjust_prices known_at, quality_score as_of, apply_delisting) reads the WALL CLOCK for 'now'/'today': "
-                   "BitemporalStore().append('s','e','now','2031-01-01',1.0) is accepted and stamped with today's date, so a stored valid_time / an as_of query differs every time it is run; the round-3 fix covered contracts.ts and ml.prospective._ts only")
 def test_datalayer_refuses_wall_clock_words(v):
     with pytest.raises(ValueError, match="wall clock"):
         dl._stamp(v)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): datalayer._stamp(np.str_('2030-02-28')) says 'not a timestamp' for a valid date (pandas rejects the str subclass); contracts.ts and ml.prospective._ts were fixed, datalayer was not")
 def test_datalayer_accepts_np_str():
     assert dl._stamp(np.str_("2030-02-28")) == pd.Timestamp("2030-02-28")
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ data.health: numeric / wall-clock / np.str_ scalars and numeric indexes
 @pytest.mark.parametrize("n", [20300228, np.int64(20300228), 20300228.0])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low-medium, library only): data.health time arguments are read with pd.Timestamp, so a yyyymmdd NUMBER is 1970 nanoseconds: check_quote(1,2,20300228,'2030-01-02') answers 'stale_quote 1893542400 s old', "
-                   "check_series(as_of=20300228), missing_runs(first=20300228) (a 15,657-period 'gap' from 1970), readiness(as_of=20300228) and report(as_of=...) run on the 1970 instant with no refusal (the module is in the verifier's scope: 'every time-taking function ... data/health.py')")
 def test_health_scalar_times_refuse_numbers(n):
     refused = 0
     for call in (lambda: h.check_quote(1, 2, n, "2030-01-02"), lambda: h.check_quote(1, 2, "2030-01-02", n), lambda: h.check_series(_frame(DATES), "t", as_of=n, max_age_days=3),
@@ -82,7 +77,6 @@ def test_health_scalar_times_refuse_numbers(n):
 
 
 @pytest.mark.parametrize("word", ["now", "today"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): data.health.check_quote / check_series(as_of=) / missing_runs(first=) / readiness(as_of=) read the wall clock for 'now'/'today' (a finding such as 'stale_quote 95,617,790 s old' changes every day it is read)")
 def test_health_refuses_wall_clock_words(word):
     with pytest.raises(ValueError, match="wall clock"):
         h.check_quote(1, 2, word, "2030-01-02")
@@ -90,14 +84,11 @@ def test_health_refuses_wall_clock_words(word):
         h.missing_runs(DATES, first=word)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): data.health.check_quote(1, 2, np.str_('2030-01-02'), '2030-01-03') raises a raw pandas TypeError ('Expected str, got numpy.str_') for a valid date string; same in check_series/missing_runs/readiness/report")
 def test_health_accepts_np_str():
     assert h.check_quote(1, 2, np.str_("2030-01-02"), "2030-01-02")[0:0] == []
 
 
 @pytest.mark.parametrize("kind", list(NUMERIC_INDEXES))
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, library only; the HTTP quality route types dates as strings): data.health.check_series / coverage / missing_runs / check_corporate_actions / report given a frame whose INDEX holds yyyymmdd numbers (int, float, object) "
-                   "read it as 1970 nanoseconds and return a verdict: coverage() answers first='1970-01-01', last='1970-01-01', observations=1 for 40 rows and report() carries it; datalayer.quality_score and integrity.* refuse the same frame")
 def test_health_refuses_a_numeric_index(kind):
     df = _frame(NUMERIC_INDEXES[kind])
     refused = 0
@@ -135,8 +126,6 @@ def test_quality_score_and_vintage_and_snapshot_adapters_refuse_numeric_times(ki
 
 
 @pytest.mark.parametrize("kind", list(NUMERIC_INDEXES))
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, library only): integrity.alignment(claimed=...) with a numeric (yyyymmdd) claimed INDEX reads it as 1970 and reports 'the joined value is not the latest one available' (a spurious finding, not a refusal); "
-                   "the decision_times argument IS refused. The other integrity checks refuse numeric indexes")
 def test_alignment_refuses_a_numeric_claimed_index(kind):
     ix = NUMERIC_INDEXES[kind]
     series = {"x": pd.DataFrame({"available_at": DATES, "value": np.linspace(1, 2, 40)})}
@@ -145,8 +134,6 @@ def test_alignment_refuses_a_numeric_claimed_index(kind):
 
 
 @pytest.mark.parametrize("kind", list(NUMERIC_INDEXES) + ["str", "np_str"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): integrity.survivorship and integrity.truncation_invariance given a price/feature frame whose index is numbers or date STRINGS fail with raw errors ('numpy.int64' object has no attribute 'days'; "
-                   "'<' not supported between instances of 'str' and 'Timestamp') instead of the clear ContractError the sibling checks give (stale_prices, closed_market, delisting accept strings and refuse numbers cleanly)")
 def test_survivorship_and_truncation_give_clear_errors_for_non_datetime_indexes(kind):
     ix = {**NUMERIC_INDEXES, "str": pd.Index([d.strftime("%Y-%m-%d") for d in DATES]), "np_str": pd.Index([np.str_(d.strftime("%Y-%m-%d")) for d in DATES], dtype=object)}[kind]
     df = _frame(ix)
@@ -210,8 +197,6 @@ def test_ledger_ts_refuses_non_time_objects_with_a_ledger_error(bad):
 
 # ------------------------------------------------------------------------------------------------------------------------------ look-ahead guards that PASS when a date is a number
 @pytest.mark.parametrize("kind", ["int_column", "int_index", "float_column"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, library only): integrity.provenance_match reads date_col with pd.DatetimeIndex(frame[date_col]): a yyyymmdd NUMBER is 1970 ns, so data running to 2030-05-01 against available_through 2030-02-01 PASSES (passed=True); "
-                   "a numeric (or string) frame INDEX is silently not examined at all (idx=None, no finding, passed=True). Repro: provenance_match(snap, pd.DataFrame({'d':[20300101,20300301,20300501],'x':[1.,2.,3.]}), date_col='d')['passed'] is True")
 def test_provenance_match_does_not_pass_a_look_ahead_when_dates_are_numbers(kind):
     df = pd.DataFrame({"d": [20300101, 20300301, 20300501], "x": [1.0, 2.0, 3.0]})
     snap = C.DataSnapshot(snapshot_id="s", as_of="2030-02-01", universe=("A",), fields=("x",), provenance=C.Provenance(source="simulated", available_through="2030-02-01"))
@@ -226,8 +211,6 @@ def test_provenance_match_does_not_pass_a_look_ahead_when_dates_are_numbers(kind
 
 
 @pytest.mark.parametrize("n", [20300228, np.int64(20300228), 20300228.0])
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, library only): data.health.check_point_in_time(period_end=[20300228], available=['2030-01-01']) returns [] -- the number is read as 1970 ns, so a figure stamped available 2030-01-01 for a period ending 2030-02-28 "
-                   "(look-ahead) is NOT flagged 'available_before_period_end'; the same guard run on ISO strings flags it. A false pass of an availability guard, the class of defect that failed S05.1.03 in round 3 (vintage_use)")
 def test_check_point_in_time_does_not_pass_a_look_ahead_when_a_period_end_is_a_number(n):
     iso = h.check_point_in_time(["2030-02-28"], ["2030-01-01"])
     assert [f.check for f in iso] == ["available_before_period_end"]
@@ -239,8 +222,6 @@ def test_check_point_in_time_does_not_pass_a_look_ahead_when_a_period_end_is_a_n
 
 
 @pytest.mark.parametrize("kind", ["int", "float", "str"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): adapters.forecasts_from_panel with a numeric or date-STRING panel index reads it as 1970 / does not convert it and fails with a raw KeyError ('Timestamp(1970-01-01 00:00:00.020300102)') instead of an AdapterError; "
-                   "a DatetimeIndex works. (The HTTP route builds the panel itself from typed dates.)")
 def test_forecasts_from_panel_gives_an_adapter_error_for_a_non_datetime_panel_index(kind):
     ix = {"int": pd.Index([20300102]), "float": pd.Index([20300102.0]), "str": pd.Index(["2030-01-02"])}[kind]
     try:

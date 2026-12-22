@@ -19,6 +19,7 @@ import math
 import numpy as np
 import pandas as pd
 
+from ..utils.timeparse import time_index
 from ..assets import common
 from ..research import datalayer as dl
 from ..research import pipeline as pl
@@ -53,7 +54,7 @@ def _dates(values: list, key: str) -> pd.DatetimeIndex:
         for v in values:
             if is_numeric_time(v) or not isinstance(v, str):
                 raise ApiError(f"{key} must be date strings such as '2024-01-31', not {type(v).__name__}: a number would be read as nanoseconds since 1970")
-        return pd.DatetimeIndex(pd.to_datetime(values))
+        return time_index(values, key, ApiError)
     except (ValueError, TypeError, OverflowError):
         raise ApiError(f"{key} must be dates") from None
 

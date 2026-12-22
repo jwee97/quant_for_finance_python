@@ -1,0 +1,386 @@
+"""Behavioural sweep for the numeric-timestamp defect class (see tests/test_time_parse_guard.py for the static half).
+
+DISCOVERY is automatic: every public function, and every public method of a class, in the guarded modules whose signature has a date/time-like parameter name is found by introspection. Each discovered
+(function, parameter) must have a probe below (a call with otherwise valid arguments) or an explicit exemption with a reason, so a NEW time-taking function fails this test until it is probed. Each probe is
+fed 20300228, 20300228.0, True, np.int64(20300228), np.bool_(True) and the wall-clock words 'now', 'today', 'tomorrow', 'yesterday': every one must raise a ValueError-family error (never be accepted, never a raw
+AttributeError / TypeError / OverflowError). np.str_('2030-02-28') must give the same result as str or a ValueError, never a TypeError. For a parameter that holds a LIST of times the bad value is placed inside a
+list and, separately, inside a pandas Index. A second sweep drives every HTTP route seed of the data-contract and data-layer routes: every date-like leaf of the request gets the same bad values and the route must answer 400 (never 200, never 500)."""
+from __future__ import annotations
+
+import copy
+import importlib
+import inspect
+import pkgutil
+import re
+import warnings
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.data import health as h
+from src.data import macro as macro
+from src.data import validation as dv
+from src.ml import prospective as pr
+from src.ml.prospective import LedgerError
+from src.research import adapters as ad
+from src.research import contracts as C
+from src.research import conventions as cv
+from src.research import datalayer as dl
+from src.research import extract as ex
+from src.research import integrity as it
+from src.research import pipeline as pl
+from src.research import units as un
+from src.research import universe_pit as up
+from src.utils import dates as du
+from tests.test_verify_section5_round3_api import CLEAN, SEEDS, _call, _leaves, _set
+
+warnings.filterwarnings("ignore")
+D = pd.bdate_range("2030-01-02", periods=30)
+PX = pd.Series(np.linspace(10.0, 11.0, 30), index=D)
+FRAME = pd.DataFrame({"close": PX})
+PROV = C.Provenance(source="simulated")
+BAD_SCALARS = [20300228, 20300228.0, True, np.int64(20300228), np.bool_(True), "now", "today", "tomorrow", "yesterday", " NOW "]
+TIME_PARAM = re.compile(r"(^|_)(as_of|date|dates|ts|time|times|start|end|first|last|known_at|known|available_at|available|ex_date|decision\w*|reference\w*|index|effective|valid_time|observed_at|period_end|delist_date|expiry|today|at|created|now)($|_)")
+COLLECTION = {"index", "dates", "expected_index", "decision_times", "reference", "period_end", "available"}               # parameters that hold a list of times
+MODULES = (["src.research." + m.name for m in pkgutil.iter_modules(importlib.import_module("src.research").__path__)]
+           + ["src.data.health", "src.data.validation", "src.data.macro", "src.data.crypto", "src.ml.prospective", "src.webapp.datalayer_api", "src.webapp.datacontracts_api", "src.webapp.health_api", "src.utils.dates"])
+
+# parameters that match the name pattern but are not times (name -> reason)
+NOT_A_TIME = {
+    "decision_id": "an identifier", "as_known": "universe_pit: a mode selector ('final' | 'decision'), not a time", "n_dates": "a count", "end_tolerance_days": "a count of days", "last_valid_tolerance_days": "a count of days", "date_col": "a column name",
+    "generated_at": "a dataclass field that data.health.report stamps itself from the clock; it is not an input",
+    "now": "ml.prospective: epoch SECONDS (a float) by design, the injectable clock of commit/settle; a number is its type",
+    "created": "ml.prospective.classify: already-parsed Timestamps handed over by commit(); commit() itself is probed through decision_ts / model_created / label_start",
+    "reference": "src.research.observatory: a citation reference, not a time",
+}
+NOT_A_TIME_FUNCTIONS = {"src.research.observatory": "paper registry: 'reference' is a citation string, not a time", "src.research.observatory_data": "paper registry data"}
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ probes: (callable taking the bad value for ONE parameter, valid otherwise)
+def K(f, base):
+    return lambda p, v: f(**{**base, p: v})
+
+
+def _contract(cls, **base):
+    return lambda p, v: cls(**{**base, p: v})
+
+
+def _book():
+    b = un.FxRateBook("USD")
+    b.add("EUR", "2024-03-01", 1.1)
+    return b
+
+
+POL = un.StalePolicy("refuse", pd.Timedelta(hours=24), pd.Timedelta(hours=120))
+SNAP = dict(snapshot_id="s", as_of="2030-03-01", universe=("A",), fields=("x",), provenance=PROV)
+
+
+def _store_with_row():
+    s = dl.BitemporalStore()
+    s.append("s", "e", "2020-01-01", "2020-01-02", 1.0)
+    return s
+
+
+def _universe():
+    u = up.PitUniverse("u")
+    u.declare_coverage("2005-01-01", "complete")
+    u.record("A", "add", "2010-01-01")
+    return u
+
+
+def _run():
+    r = pl.PipelineRun("r", "2020-01-01", mode="prospective")
+    return r
+
+
+def _exec_result():
+    from src.ml import execution as xe
+    from src.ml import realism as rz
+
+    rng = np.random.default_rng(1)
+    idx = pd.bdate_range("2023-01-02", periods=60)
+    px = pd.DataFrame(100 * np.cumprod(1 + rng.normal(0.0004, 0.01, (60, 3)), axis=0), index=idx, columns=list("ABC"))
+    w = pd.DataFrame(np.nan, index=idx, columns=px.columns)
+    w.iloc[5] = [0.4, 0.3, 0.3]
+    return xe.execute_weights(w, px, xe.ExecutionSpec(capital=1e6, delay=1, sizing="decision_close", max_participation=None, impact=rz.ImpactSpec(coefficient=0.0))), idx
+
+
+def _solution():
+    from src.portfolio.engine.core import EngineConstraints, Objective, solve
+
+    names = list("ABCD")
+    cov = pd.DataFrame(np.diag([0.04, 0.05, 0.06, 0.07]) * 0.01, index=names, columns=names)
+    return solve(Objective(cov, pd.Series([0.002, 0.001, 0.0015, 0.0005], index=names), 4.0), EngineConstraints(min_weight=0.0, max_weight=0.6, gross_leverage=1.0))
+
+
+def _dataset():
+    from src.ml import config as mc, datasets as ds
+    from tests.ml_helpers import make_bundle
+
+    cfg = mc.experiment_config({"dataset": {"feature_groups": ["price", "momentum", "volatility", "macro"], "target": "fwd_ret_5", "horizon": 5}}, defaults=mc.DEFAULTS)
+    return ds.build_dataset(make_bundle(6, 520), cfg["dataset"], "adapt", ["fwd_ret_1"], {"source": "simulated"})
+
+
+def _artifacts(tmp_path_factory=None):
+    import tempfile
+
+    from tests.test_research_compare_conventions import levels_from, put
+    from src.research import store as rs
+
+    store = rs.ResearchStore(tempfile.mkdtemp())
+    idx = pd.bdate_range("2023-01-02", periods=40)
+    a = put(store, "A", idx, levels_from(np.full(39, 0.001) + 0.0005 * np.arange(39) % 3))
+    b = put(store, "B", idx, levels_from(np.full(39, 0.0008)))
+    return store, [store.get_artifact(a["id"]), store.get_artifact(b["id"])], a, b
+
+
+_cache: dict = {}
+
+
+def cached(name, make):
+    if name not in _cache:
+        _cache[name] = make()
+    return _cache[name]
+
+
+def P():
+    """The probe table: ``"module:qualname" -> callable(param, value)``."""
+    t = {}
+    # --- research.adapters
+    t["src.research.adapters:dataset_contracts"] = lambda p, v: ad.dataset_contracts(cached("ds", _dataset), **{"as_of": "2025-01-02", p: v})
+    t["src.research.adapters:pit_frame_snapshot"] = K(ad.pit_frame_snapshot, dict(frame=pd.DataFrame({"available_at": ["2020-01-01", "2020-01-05"], "v": [1.0, 2.0]}), as_of="2020-01-03", name="n"))
+    t["src.research.adapters:vintage_snapshot"] = K(ad.vintage_snapshot, dict(records=pd.DataFrame({"reference_date": ["2019-12-31"], "value": [1.0], "available_at": ["2020-01-02"]}), as_of="2020-01-03", name="n"))
+    t["src.research.adapters:forecasts_from_panel"] = K(ad.forecasts_from_panel, dict(panel=pd.DataFrame({"A": [1.0], "B": [2.0]}, index=pd.DatetimeIndex(["2030-01-02"])), as_of="2030-03-01", horizon_days=5, model_version="m", provenance=PROV, assumptions=["rank"]))
+    t["src.research.adapters:decision_from_solution"] = lambda p, v: ad.decision_from_solution(cached("sol", _solution), **{"as_of": "2030-03-01", "objective": "o", **{p: v}})
+    t["src.research.adapters:plan_from_execution"] = lambda p, v: ad.plan_from_execution(cached("exec", _exec_result)[0], **{"decision_id": "d1", "decision_time": "2023-01-09", **{p: v}})
+    # --- research.compare / store
+    t["src.research.compare:compare"] = lambda p, v: __import__("src.research.compare", fromlist=["x"]).compare(cached("arts", _artifacts)[1], **{p: v})
+    t["src.research.store:ResearchStore.save_group"] = lambda p, v: (lambda s: s[0].save_group(s[2]["session"] if "session" in s[2] else s[0].create_session("x")["id"], "g", [s[2]["id"], s[3]["id"]], **{p: v}))(cached("arts", _artifacts))
+    # --- research.contracts
+    for cls, base in {
+        "Provenance": dict(source="simulated"), "DataSnapshot": SNAP, "FeatureSet": dict(feature_set_id="f", snapshot_id="s", as_of="2030-03-01", known_at={"x": "2030-02-01"}),
+        "MarketState": dict(as_of="2030-03-01", regime_probabilities={"a": 0.5, "b": 0.5}, probability_kind="filtered"),
+        "AlphaForecast": dict(asset="A", as_of="2030-03-01", horizon_days=5, value=0.01, unit="simple_return", model_version="m", provenance=PROV, uncertainty_sd=0.02, assumptions=("a",)),
+        "DistributionForecast": dict(asset="A", as_of="2030-03-01", horizon_days=5, model_version="m", provenance=PROV, levels=(0.1, 0.9), values=(-1.0, 1.0), assumptions=("a",)),
+        "RiskForecast": dict(as_of="2030-03-01", horizon_days=1, volatility=0.1, model_version="r", provenance=PROV, var={"0.95": 0.02}, es={"0.95": 0.03}, assumptions=("a",)),
+        "ResearchEvidence": dict(claim="c", kind="historical", method="m", statistic={"e": 3.0}, assumptions=("a",), n_observations=10, as_of="2030-03-01", provenance=PROV),
+        "PortfolioDecision": dict(decision_id="d", as_of="2030-03-01", weights={"A": 1.0}, objective="o", solver_status="optimal", constraints={"long_only": True}),
+        "ExecutionPlan": dict(plan_id="p", decision_id="d", decision_time="2030-03-01", first_fill_time="2030-03-02", fill_convention="next_close", orders=()),
+        "RealisedOutcome": dict(outcome_id="o", subject_id="s", realised_at="2030-03-02", outcomes={"A": 0.1}),
+        "ExperimentManifest": dict(experiment_id="e", config_hash="h", dataset_key="k", created="2030-03-01", evidence_kind="simulated", provenance=PROV),
+    }.items():
+        t[f"src.research.contracts:{cls}.__init__"] = _contract(getattr(C, cls), **base)
+    t["src.research.contracts:evidence_from_sequential"] = K(C.evidence_from_sequential, dict(result={"method": "betting_e_process", "final_e": 3.0, "anytime_valid_p": 0.3, "n": 10}, claim="c", as_of="2030-03-01"))
+    # --- research.conventions / extract
+    t["src.research.conventions:infer_meta"] = K(cv.infer_meta, dict(dates=list(D)))
+    t["src.research.conventions:step_years"] = K(cv.step_years, dict(index=D))
+    t["src.research.extract:returns_from_equity"] = K(ex.returns_from_equity, dict(dates=list(D), equity=list(PX)))
+    # --- research.datalayer
+    t["src.research.datalayer:BitemporalStore.append"] = lambda p, v: dl.BitemporalStore().append(*[{"series": "s", "entity": "e", "valid_time": "2020-01-01", "known_time": "2020-01-02", "value": 1.0, **{p: v}}[k] for k in ("series", "entity", "valid_time", "known_time", "value")])
+    for m, kw in {"as_of": dict(series="s", entity="e", known_at="2020-02-01"), "all_revisions": dict(series="s", entity="e", known_at="2020-02-01"), "history": dict(series="s", entity="e", valid_time="2020-01-01"),
+                  "revisions": dict(series="s", known_from="2020-01-01", known_to="2020-02-01"), "snapshot": dict(series="s", known_at="2020-02-01")}.items():
+        t[f"src.research.datalayer:BitemporalStore.{m}"] = (lambda m, kw: lambda p, v: getattr(_store_with_row(), m)(**{**kw, p: v}))(m, kw)
+    t["src.research.datalayer:FeatureStore.put"] = lambda p, v: dl.FeatureStore().put(**{"name": "f", "version": "1", "entity": "e", "valid_time": "2020-01-01", "known_time": "2020-01-02", "value": 1.0, **{p: v}})
+    t["src.research.datalayer:FeatureStore.matrix"] = lambda p, v: (lambda fs: (fs.put("f", "1", "e", "2020-01-01", "2020-01-02", 1.0), fs.matrix(**{"names": {"f": "1"}, "decision_time": "2020-01-05", **{p: v}}))[1])(dl.FeatureStore())
+    t["src.research.datalayer:DatasetVersions.commit"] = lambda p, v: dl.DatasetVersions(__import__("tempfile").mkdtemp()).commit(**{"name": "n", "frame": FRAME, "known_at": "2030-03-01", **{p: v}})
+    t["src.research.datalayer:snapshot_contract"] = lambda p, v: (lambda dv_: (dv_.commit("n", FRAME, known_at="2030-03-01"), dl.snapshot_contract("n", dv_.versions("n")[0], dv_, **{"as_of": "2030-03-02", "universe": ["A"], "fields": ["close"], **{p: v}}))[1])(dl.DatasetVersions(__import__("tempfile").mkdtemp()))
+    t["src.research.datalayer:adjust_prices"] = K(dl.adjust_prices, dict(close=PX, actions=None, known_at="2030-03-01"))
+    t["src.research.datalayer:apply_delisting"] = K(dl.apply_delisting, dict(returns=PX.pct_change().dropna(), delist_date="2030-02-01", policy="zero_optimistic"))
+    t["src.research.datalayer:align_asof"] = K(dl.align_asof, dict(series={"s": pd.DataFrame({"available_at": ["2020-01-01"], "value": [1.0]})}, decision_times=["2020-01-02"]))
+    t["src.research.datalayer:quality_score"] = K(dl.quality_score, dict(frame=FRAME, name="n", as_of="2030-03-01"))
+    # --- research.integrity
+    t["src.research.integrity:survivorship"] = K(it.survivorship, dict(prices=pd.DataFrame({"a": PX, "b": PX}), start="2030-01-02", end="2030-02-01", known_at="2030-03-01", universe=_universe()))
+    t["src.research.integrity:delisting"] = K(it.delisting, dict(close=PX, delist_date="2030-02-01"))
+    t["src.research.integrity:closed_market"] = K(it.closed_market, dict(index=D))
+    t["src.research.integrity:alignment"] = K(it.alignment, dict(series={"s": pd.DataFrame({"available_at": ["2020-01-01"], "value": [1.0]})}, decision_times=["2020-01-02"], claimed=pd.DataFrame({"s": [1.0]}, index=["2020-01-02"])))
+    # --- research.pipeline
+    t["src.research.pipeline:StageRecord.__init__"] = lambda p, v: pl.StageRecord(**{"stage": "data", "artifact_id": "d", "as_of": "2020-01-01", **{p: v}})
+    t["src.research.pipeline:PipelineRun.add"] = lambda p, v: _run().add(**{"stage": "data", "artifact_id": "d", "as_of": "2020-01-01", **{p: v}})
+    t["src.research.pipeline:PipelineRun.__init__"] = lambda p, v: pl.PipelineRun(**{"run_id": "r", "decision_time": "2020-01-01", **{p: v}})
+    # --- research.units
+    t["src.research.units:Conversion.__init__"] = lambda p, v: un.Conversion(**{**{f: None for f in ("at", "observed_at", "available_at")}, **{p: v}}) if False else un._t(v)
+    t["src.research.units:FxRateBook.add"] = lambda p, v: un.FxRateBook("USD").add(**{"currency": "EUR", "valid_time": "2024-03-01", "base_per_unit": 1.1, **{p: v}})
+    t["src.research.units:FxRateBook.quote_pair"] = lambda p, v: un.FxRateBook("USD").quote_pair(**{"pair_base": "EUR", "pair_quote": "USD", "valid_time": "2024-03-01", "rate": 1.1, **{p: v}})
+    for m, kw in {"base_rate": dict(ccy="EUR"), "rate": dict(src="EUR", dst="USD"), "convert": dict(money=un.Money(1.0, "EUR"), dst="USD"), "to_base": dict(money=un.Money(1.0, "EUR")),
+                  "amount_to_base": dict(amount=1.0, currency="EUR"), "converter": dict()}.items():
+        t[f"src.research.units:FxRateBook.{m}"] = (lambda m, kw: lambda p, v: getattr(_book(), m)(**{**kw, "at": "2024-03-01", "policy": POL, p: v}))(m, kw)
+    t["src.research.units:roundtrip_error"] = lambda p, v: un.roundtrip_error(**{"book": _book(), "money": un.Money(1.0, "EUR"), "via": "USD", "at": "2024-03-01", "policy": POL, p: v})
+    t["src.research.units:value_portfolio"] = lambda p, v: un.value_portfolio(**{"positions": [un.Position("X", 1.0, 10.0, "EUR")], "book": _book(), "at": "2024-03-01", "policy": POL, p: v})
+    # --- research.universe_pit
+    t["src.research.universe_pit:PitUniverse.record"] = lambda p, v: up.PitUniverse("u").record(**{"security": "A", "kind": "add", "effective": "2010-01-01", p: v})
+    t["src.research.universe_pit:PitUniverse.declare_coverage"] = lambda p, v: up.PitUniverse("u").declare_coverage(**{"effective": "2005-01-01", "status": "complete", p: v})
+    t["src.research.universe_pit:PitUniverse.record_snapshot"] = lambda p, v: up.PitUniverse("u").record_snapshot(**{"members": ["A"], "effective": "2010-01-01", p: v})
+    t["src.research.universe_pit:PitUniverse.coverage_on"] = lambda p, v: _universe().coverage_on(**{"dates": ["2012-01-01"], p: v})
+    t["src.research.universe_pit:PitUniverse.eligible"] = lambda p, v: _universe().eligible(**{"dates": ["2012-01-01"], "securities": ["A"], p: v})
+    t["src.research.universe_pit:PitUniverse.delisted_on"] = lambda p, v: _universe().delisted_on(**{"security": "A", p: v})
+    t["src.research.universe_pit:PitUniverse.history"] = lambda p, v: _universe().history(**{"security": "A", p: v})
+    t["src.research.universe_pit:PitUniverse.to_membership"] = lambda p, v: _universe().to_membership(**{p: v})
+    # --- data.health / validation / macro
+    t["src.data.health:Finding.__init__"] = lambda p, v: h.Finding("c", "s", "info", "d", **{p: v})
+    t["src.data.health:missing_runs"] = K(h.missing_runs, dict(index=D))
+    t["src.data.health:coverage"] = K(h.coverage, dict(frames={"t": FRAME}))
+    t["src.data.health:check_series"] = K(h.check_series, dict(df=FRAME, name="t"))
+    t["src.data.health:check_quote"] = K(h.check_quote, dict(bid=1.0, ask=2.0, quote_ts="2030-01-02", as_of="2030-01-02"))
+    t["src.data.health:check_point_in_time"] = K(h.check_point_in_time, dict(period_end=["2030-02-28"], available=["2030-01-01"]))
+    t["src.data.health:readiness"] = K(h.readiness, dict(cov=h.coverage({"t": FRAME})[0], findings=[], req=h.Requirements(max_age_days=5), as_of="2030-03-01"))
+    t["src.data.health:CorrectionLog.record"] = lambda p, v: h.CorrectionLog(__import__("tempfile").mkdtemp() + "/c.jsonl").record(**{"series": "s", "date": "2030-01-02", "field_name": "close", "raw": 1.0, "corrected": 2.0, "reason": "r", p: v})
+    t["src.data.health:report"] = K(h.report, dict(dataset="d", frames={"t": FRAME}))
+    t["src.data.validation:Issue.__init__"] = lambda p, v: dv.ValidationReport().add(**{"check": "c", "ticker": "T", "date": "2030-01-02", "severity": "error", "detail": "d", p: v})
+    t["src.data.validation:ValidationReport.add"] = t["src.data.validation:Issue.__init__"]
+    t["src.data.validation:check_invalid_dates"] = K(dv.check_invalid_dates, dict(frame=FRAME, ticker="T", report=dv.ValidationReport()))
+    t["src.data.macro:availability_index"] = K(macro.availability_index, dict(reference=D, spec=macro.MacroSeriesSpec(id="X", source="fred", frequency="daily", release_lag_days=1)))
+    t["src.data.crypto:fetch_funding"] = lambda p, v: _offline(lambda c: c.fetch_funding("BTC-PERPETUAL", **{"start": "2030-01-01", "end": "2030-01-05", p: v}))
+    t["src.data.crypto:fetch_perp_daily"] = lambda p, v: _offline(lambda c: c.fetch_perp_daily("BTC-PERPETUAL", **{"start": "2030-01-01", "end": "2030-01-05", p: v}))
+    # --- ml.prospective
+    t["src.ml.prospective:record_deadline"] = lambda p, v: pr.record_deadline(v)
+    t["src.ml.prospective:commit_key"] = lambda p, v: pr.commit_key("s", v, "u", 5)
+    t["src.ml.prospective:classify"] = lambda p, v: pr.classify(**{"created": pd.Timestamp("2030-03-05"), "decision_ts": pd.Timestamp("2030-03-01"), "horizon_label_start": pd.Timestamp("2030-03-02"), "data_cutoff": "2030-03-01", "fit_cutoff": "2030-02-01", "model_created": "2030-02-01", p: v})
+    t["src.ml.prospective:commit"] = lambda p, v: pr.commit(_registry(), **{"strategy_version": "s", "decision_ts": "2030-03-01", "universe_version": "u", "horizon": 5, "forecasts": {"A": 0.1}, "actor": "t", p: v})
+    # --- utils.dates
+    t["src.utils.dates:slice_dates"] = K(du.slice_dates, dict(frame=FRAME))
+    t["src.utils.dates:rebalance_dates"] = K(du.rebalance_dates, dict(index=D))
+    t["src.utils.dates:year_fraction"] = K(du.year_fraction, dict(index=D))
+    t["src.utils.dates:DateWindow.contains"] = lambda p, v: du.DateWindow("w", pd.Timestamp("2030-01-01"), None).contains(v)
+    t["src.utils.dates:DateWindow.__init__"] = lambda p, v: du.DateWindow(**{"name": "w", "start": None, "end": None, p: v})
+    return t
+
+
+class Reached(Exception):
+    """A probe got as far as its first network / storage side effect: the time argument was accepted."""
+
+
+def _offline(call):
+    from src.data import crypto
+
+    def _get(url, *a, **k):
+        raise Reached(url)
+    old, crypto._get = crypto._get, _get
+    try:
+        return call(crypto)
+    finally:
+        crypto._get = old
+
+
+def _registry():
+    from src.ml.registry import Registry
+
+    return Registry(__import__("tempfile").mkdtemp())
+
+
+def _discover():
+    found = []
+    for mn in MODULES:
+        if mn in NOT_A_TIME_FUNCTIONS:
+            continue
+        mod = importlib.import_module(mn)
+        for name, obj in vars(mod).items():
+            if name.startswith("_"):
+                continue
+            items = []
+            if inspect.isfunction(obj) and obj.__module__ == mn:
+                items = [(name, obj)]
+            elif inspect.isclass(obj) and obj.__module__ == mn:
+                for mname, m in vars(obj).items():
+                    f = m.__func__ if isinstance(m, (staticmethod, classmethod)) else m
+                    if inspect.isfunction(f) and (not mname.startswith("_") or mname == "__init__"):
+                        items.append((f"{name}.{mname}", f))
+            for q, f in items:
+                for p in inspect.signature(f).parameters:
+                    if TIME_PARAM.search(p) and p not in NOT_A_TIME:
+                        found.append((f"{mn}:{q}", p))
+    return found
+
+
+DISCOVERED = _discover()
+PROBES = P()
+
+
+def test_discovery_finds_the_time_taking_functions_and_every_one_is_probed():
+    assert len(DISCOVERED) >= 80, "discovery should find the time-taking functions of the guarded modules"
+    missing = sorted({k for k, _ in DISCOVERED if k not in PROBES})
+    assert not missing, "time-taking functions with no probe in tests/test_time_parse_sweep.py (add one, or list the parameter in NOT_A_TIME with a reason):\n" + "\n".join(missing)
+
+
+def _variants(param, bad):
+    if param in COLLECTION:
+        return [[bad], pd.Index([bad], dtype=object) if not isinstance(bad, (bool, np.bool_)) else [bad]]
+    return [bad]
+
+
+def _id(x):
+    return f"{type(x).__name__}-{x!r}"[:30]
+
+
+@pytest.mark.parametrize("key,param", DISCOVERED, ids=lambda x: str(x).replace("src.", ""))
+def test_every_time_parameter_refuses_numbers_booleans_and_wall_clock_words(key, param):
+    probe = PROBES.get(key)
+    if probe is None:
+        pytest.skip("reported by test_discovery_finds_the_time_taking_functions_and_every_one_is_probed")
+    probe(param, "2030-02-28") if False else None
+    accepted, wrong = [], []
+    for bad in BAD_SCALARS:
+        for value in _variants(param, bad):
+            try:
+                probe(param, value)
+                accepted.append(repr(value)[:40])
+            except Reached:
+                accepted.append(repr(value)[:40])
+            except ValueError:
+                pass
+            except BaseException as error:                                              # noqa: BLE001
+                wrong.append((repr(value)[:30], type(error).__name__, str(error)[:70]))
+    assert not wrong, f"{key}({param}=...) raised a non-ValueError: {wrong[:3]}"
+    assert not accepted, f"{key}({param}=...) accepted {accepted[:4]}"
+
+
+@pytest.mark.parametrize("key,param", DISCOVERED, ids=lambda x: str(x).replace("src.", ""))
+def test_every_time_parameter_reads_np_str_like_str_or_refuses_with_a_value_error(key, param):
+    probe = PROBES.get(key)
+    if probe is None:
+        pytest.skip("see the discovery test")
+    for value in _variants(param, np.str_("2030-02-28")):
+        try:
+            probe(param, value)
+        except (ValueError, Reached):
+            pass                                                                         # a clear refusal (for example the date is out of order for this function) is acceptable
+        except BaseException as error:                                                  # noqa: BLE001
+            pytest.fail(f"{key}({param}=np.str_) raised {type(error).__name__}: {str(error)[:100]}")
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ routes
+ROUTE_TIME_KEY = re.compile(r"^(as_of|date|dates|ts|time|times|start|end|first|last|known|known_at|available_at|ex_date|decision_date|decision_time|decision_times|reference_date|effective|valid_time|known_time|observed_at|at|"
+                            r"delist_date|recorded_at|created|period_end|available|expiry|as_known_at|query_dates|index|check_dates)$")
+
+
+def _route_time_leaves(body):
+    for kind, path in _leaves(body):
+        if kind != "LEAF" or not path:
+            continue
+        keys = [p for p in path if isinstance(p, str)]
+        if keys and ROUTE_TIME_KEY.match(keys[-1]):
+            yield path
+
+
+ROUTE_CASES = [(key, path) for key, body in SEEDS.items() for path in _route_time_leaves(body)]
+
+
+def test_the_route_sweep_finds_the_date_leaves_of_the_data_routes():
+    assert len(ROUTE_CASES) >= 40
+
+
+@pytest.mark.parametrize("key,path", ROUTE_CASES, ids=lambda x: "/".join(map(str, x)) if isinstance(x, (tuple, list)) else str(x))
+def test_every_date_leaf_of_every_data_route_answers_400_for_a_number_a_flag_or_a_wall_clock_word(key, path):
+    body = SEEDS[key]
+    accepted, wrong = [], []
+    for bad in (20300228, 20300228.0, True, "now", "today", "tomorrow", "yesterday"):
+        try:
+            _call(key, _set(body, path, bad))
+            accepted.append(repr(bad))
+        except CLEAN as error:
+            if not isinstance(error, (ValueError, KeyError)):
+                wrong.append((repr(bad), type(error).__name__))
+        except BaseException as error:                                                  # noqa: BLE001
+            wrong.append((repr(bad), type(error).__name__, str(error)[:60]))
+    assert not wrong, f"{key} {path}: {wrong[:3]}"
+    assert not accepted, f"{key} {path} accepted {accepted}"

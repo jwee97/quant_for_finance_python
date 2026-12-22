@@ -31,6 +31,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from ..utils.timeparse import time_index
 from ..data import health as dh
 from ..marketdata import capability_registry
 from .api import ApiError
@@ -73,7 +74,7 @@ class HealthApi:
                     if frame is not None and t in frame.columns:
                         cols[k] = frame[t]
                 frames[t] = pd.DataFrame(cols).dropna(how="all", subset=["close"])
-            return frames, dict(b.asset_class), pd.DatetimeIndex(b.index), pd.Timestamp.now(), "a versioned snapshot kept with the repository: prices carried over a closed market are not counted as observations"
+            return frames, dict(b.asset_class), time_index(b.index, "dataset index"), pd.Timestamp.now(), "a versioned snapshot kept with the repository: prices carried over a closed market are not counted as observations"
         if name == "market":
             store = self.app.data.market.store
             frames, classes = {}, {}

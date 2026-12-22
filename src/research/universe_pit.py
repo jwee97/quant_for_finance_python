@@ -30,6 +30,8 @@ from __future__ import annotations
 
 import pandas as pd
 
+from ..utils.timeparse import parse_time, time_list
+
 from .datalayer import BitemporalStore, DataLayerError
 
 EVENTS = {"add": 1.0, "remove": 0.0, "delist": -1.0}
@@ -46,24 +48,14 @@ class UniverseHistoryError(ValueError):
 
 
 def _t(x) -> pd.Timestamp:
-    from .contracts import NUMERIC_TIME_MESSAGE, is_numeric_time
-
-    if is_numeric_time(x):
-        raise UniverseHistoryError(f"{NUMERIC_TIME_MESSAGE}, got {x!r}")
-    try:
-        t = pd.Timestamp(x)
-    except (ValueError, TypeError, OverflowError) as error:
-        raise UniverseHistoryError(f"not a timestamp: {x!r}") from error
-    if pd.isna(t):
-        raise UniverseHistoryError("a timestamp is missing")
-    return t.tz_convert(None) if t.tzinfo is not None else t
+    return parse_time(x, "timestamp", UniverseHistoryError)
 
 
 def _index(dates) -> pd.DatetimeIndex:
     """A DatetimeIndex whose every element passes :func:`_t` (numbers are refused, not read as epoch nanoseconds)."""
     if isinstance(dates, pd.DatetimeIndex):
         return dates
-    return pd.DatetimeIndex([_t(d) for d in (dates if not isinstance(dates, (str, bytes)) else [dates])])
+    return time_list(dates if not isinstance(dates, (str, bytes)) else [dates], "dates", UniverseHistoryError)
 
 
 class PitUniverse:

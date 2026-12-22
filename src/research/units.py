@@ -31,6 +31,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from ..utils.timeparse import parse_time
+
 CCY = re.compile(r"^[A-Z][A-Z0-9]{1,9}$")
 SCALES = {"decimal": 1.0, "percent": 1e-2, "bps": 1e-4}
 STALE_MODES = ("refuse", "carry_forward")
@@ -183,17 +185,7 @@ class Conversion:
 
 
 def _t(x) -> pd.Timestamp:
-    from .contracts import NUMERIC_TIME_MESSAGE, is_numeric_time
-
-    if is_numeric_time(x):
-        raise UnitError(f"{NUMERIC_TIME_MESSAGE}, got {x!r}")
-    try:
-        t = pd.Timestamp(x)
-    except (ValueError, TypeError, OverflowError) as error:
-        raise UnitError(f"not a timestamp: {x!r}") from error
-    if pd.isna(t):
-        raise UnitError("a timestamp is missing")
-    return t.tz_convert(None) if t.tzinfo is not None else t
+    return parse_time(x, "timestamp", UnitError)
 
 
 class FxRateBook:
