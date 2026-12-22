@@ -99,7 +99,13 @@ def parse_returns(returns_text: str, columns_text: str) -> pd.DataFrame:
 
 
 def load(app, p: dict, min_assets: int = 3) -> Ctx:
-    """Build the data context of a request; caps are checked before anything is allocated."""
+    """Build the data context of a request; caps are checked before anything is allocated. A request with an ``asof`` decision date has its window cut there (point in time)."""
+    from .portfolio_engine_integration import apply_asof
+
+    return apply_asof(_load(app, p, min_assets), p)
+
+
+def _load(app, p: dict, min_assets: int = 3) -> Ctx:
     src = p.get("source", "simulated")
     h = int(p.get("horizon", 21))
     if src == "simulated":

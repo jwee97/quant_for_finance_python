@@ -415,8 +415,25 @@ class RegimesApi:
                              "entropy": _thin(unc["normalised_entropy"], stride), "note": ("real-time (tradable) only for rows from realtime_from on: the rows before it lie in the fitting window and were filtered with parameters fitted on their own future (not tradable)" if frac < 1.0 else "causal, but the parameters were fitted on the whole sample (parameter look-ahead): not tradable as it stands")},
                 "smoothed": {"probability_kind": "smoothed", "parameters": parameters, "realtime": False, "probabilities": _thin(smoothed, stride), "note": "retrospective: each row uses the whole sample, including later days; shown for comparison only"},
                 "agreement_filtered_smoothed": float(np.mean(lab_f == lab_s)), "parameters_fitted": params, "loglik": loglik, "durations": dur,
-                "mean_entropy_filtered": float(unc["normalised_entropy"].mean()), "uncertain_share": float(np.mean(unc["max_prob"] < 0.6))}
+                "mean_entropy_filtered": float(unc["normalised_entropy"].mean()), "uncertain_share": float(np.mean(unc["max_prob"] < 0.6)),
+                "handoff_path": self._handoff_path(filtered, dates, s["source"], frac, k, K)}
         return self._envelope("regimes_hmm", data, s["source"], ["Filtered and smoothed probabilities are returned side by side and labelled; only the filtered ones from the out-of-sample start are real-time."], s["label"])
+
+    @staticmethod
+    def _handoff_path(filtered, dates, source: str, frac: float, k: int, K: int) -> dict:
+        """The filtered probability path another workspace may use (``regime_to_pfe``, ``regime_to_alpha``): only the REAL-TIME rows (after the fitting window, ``fit_fraction < 1``), unthinned and dated, from a platform
+        series. A model fitted on the whole series (parameter look-ahead), an undated or typed series and smoothed probabilities are never offered, with the reason."""
+        if source != "platform" or dates is None:
+            return {"available": False, "reason": "the path is offered only for a platform series with dates: a typed series has no calendar the receiver could check the path against"}
+        if frac >= 1.0:
+            return {"available": False, "reason": "the model was fitted on the whole series, so every filtered probability uses parameters estimated on its own future (not tradable): set fit_fraction below 1 to hand over the rows after the fitting window"}
+        T = len(dates)
+        rows = list(range(max(k, T - 600), T))
+        if len(rows) < 60:
+            return {"available": False, "reason": f"only {len(rows)} real-time rows follow the fitting window; the receivers need at least 60"}
+        text = ";".join(f"{dates[i]}:" + "|".join(f"{float(v):.6f}" for v in filtered[i]) for i in rows)
+        return {"available": True, "kind": "filtered_realtime", "text": text, "rows": len(rows), "first": dates[rows[0]], "last": dates[rows[-1]], "n_states": int(K),
+                "note": "filtered probabilities of the rows after the fitting window: each uses data up to its own date and parameters fitted before the first of these rows"}
 
     def hierarchical(self, body: dict) -> dict:
         _only(body, SOURCE_KEYS | {"L", "alpha", "kappa", "gamma", "n_iter", "burn", "seed"}, "/api/regimes/bayes/hierarchical")

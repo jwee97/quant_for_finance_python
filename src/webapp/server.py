@@ -98,6 +98,8 @@ FILES.update({"blocks.js": JS, "workspaces.js": JS})        # slot:engineering
 
 FILES.update({"datacontracts.js": JS})  # slot:datacontracts
 
+FILES.update({"integration_handoffs.js": JS})  # slot:integration
+
 MAX_BODY = 200_000
 MAX_QUERY_FIELDS = 40
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}

@@ -16,7 +16,10 @@ restricted to the train and validation segments of the default plan: the protect
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from .alpha_kinds_a import KINDS_A
+from .alpha_kinds_data import EXTERNAL_FIELDS, EXTERNAL_KINDS
 from .alpha_kinds_b import KINDS_B
 from .alpha_ml_common import LabRoutes
 
@@ -77,8 +80,22 @@ LIMITATIONS = [
 LIMITS = {"assets": 200, "days": 3000, "signals_per_request": 10, "reps": 80, "boot": 400}
 
 
+def with_external_signal(tabs: dict) -> dict:
+    """The analyses that score one named signal also accept the signal 'external' and the panel fields (a signal handed over by another workspace); the ledger and lifecycle analyses do not."""
+    out = {}
+    for tab, kinds in tabs.items():
+        out[tab] = []
+        for k in kinds:
+            if k.id in EXTERNAL_KINDS and any(f.key == "signal" for f in k.fields):
+                fields = [replace(f, options=list(f.options) + ["external"], help=f.help + " external: a panel handed over from another workspace (fields below)") if f.key == "signal" else f for f in k.fields] + EXTERNAL_FIELDS
+                k = replace(k, fields=fields)
+            out[tab].append(k)
+    return out
+
+
 def alpha_routes(app) -> LabRoutes:
     tabs = {}
     tabs.update(KINDS_A())
     tabs.update(KINDS_B())
+    tabs = with_external_signal(tabs)
     return LabRoutes(app, "alphaexp", "Alpha Lab expansion", tabs, ROWS, REFERENCES, LIMITATIONS, LIMITS)

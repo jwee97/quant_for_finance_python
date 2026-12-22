@@ -26,6 +26,8 @@ from ..portfolio.engine import regime as rg
 from ..portfolio.engine import scenario as scen
 from .alpha_ml_common import Fld, Kind, Result, bars, df_table, kv, line, table, text
 from .api import ApiError
+from .portfolio_engine_integration import (ASOF_FIELD, RATES_FIELDS, REGIME_PATH_FIELDS, SYSTEMIC_FIELDS, apply_systemic_caps, distribution_contracts, external_regime_path, run_rates, systemic_cap_block)
+from .integration_inputs import parse_asset_caps
 from .portfolio_engine_common import (ALPHA_FIELDS, COV_CHOICES, CONSTRAINTS, DATA, ESTIMATION, MAX_ASSETS, Ctx, book_blocks, estimated_seconds_inputs, load, make_constraints, make_inputs, parse_budget, parse_factor_bands, parse_views,
                                       reading)
 
@@ -71,8 +73,8 @@ SPECIFIC = {
     "distributional": [Fld("utility", "Utility", "select", "crra", options=["crra", "exponential"]), Fld("param", "Risk aversion of the utility", "number", 5.0, 0.1, 50.0),
                        Fld("scenarios", "Scenario generator", "select", "student_t_copula", options=["student_t_copula", "historical", "density_forecast"], help="density_forecast: the predictive density of a src/distributional model fitted on the window only, joined by a Gaussian copula"),
                        Fld("density_model", "Density model (density_forecast)", "select", "vol_scaled_normal", options=["constant_normal", "vol_scaled_normal", "bayes_linear", "historical", "linear_qr", "dboost_normal"], show=("scenarios", ["density_forecast"])), Fld("n_scenarios", "Scenarios (copula)", "int", 3000, 500, 8000),
-                       Fld("center", "Scenario means", "select", "inputs", options=["inputs", "sample"], help="inputs: shifted to the expected returns chosen above; sample: left as in the window")],
-    "regime": [Fld("mode", "Allocation", "select", "mixture", options=["mixture", "blend", "current"]), Fld("n_states", "Regimes", "int", 2, 2, 3), Fld("use_means", "Use regime-conditional means (else zero)", "check", False)],
+                       Fld("center", "Scenario means", "select", "inputs", options=["inputs", "sample"], help="inputs: shifted to the expected returns chosen above; sample: left as in the window"), ASOF_FIELD],
+    "regime": [Fld("mode", "Allocation", "select", "mixture", options=["mixture", "blend", "current"]), Fld("n_states", "Regimes", "int", 2, 2, 3), Fld("use_means", "Use regime-conditional means (else zero)", "check", False), ASOF_FIELD] + REGIME_PATH_FIELDS,
     "model_uncertainty": [Fld("criterion", "Criterion", "select", "maximin", options=["maximin", "minimax_regret", "average"])],
 }
 
@@ -87,6 +89,8 @@ def _method_params(mid: str, p: dict, inp: M.Inputs) -> dict:
         kw["budget"] = parse_budget(kw.pop("budget_text", ""), inp.assets)
     if mid == "nco":
         kw["n_clusters"] = kw.pop("n_clusters") or None
+    if mid == "regime":
+        kw["external_path"] = p.get("_regime_path")
     if mid in ("robust", "uncertainty_aware") and "ellipsoid_level" in kw:
         kw["ellipsoid_level"] = float(kw["ellipsoid_level"])
     return kw
@@ -109,8 +113,14 @@ def run_construct(mid: str):
         ctx = load(app, p)
         inp = make_inputs(ctx, p)
         cons = make_constraints(ctx, inp, p)
+        extra_notes, data = [], {}
+        if mid == "regime":
+            path, extra_notes = external_regime_path(ctx, p, int(p["n_states"]) if p.get("regime_path_text", "").strip() else None)
+            p = {**p, "_regime_path": path}
         res = M.run(mid, inp, cons, **_method_params(mid, p, inp))
         blocks, warns = book_blocks(res, inp, ctx, p)
+        if mid == "distributional":
+            data = {"contracts": distribution_contracts(res, inp, ctx, p)}
         if mid == "max_sharpe" and res.get("details", {}).get("frontier"):
             f = res["details"]["frontier"]
             blocks.insert(0, line("Constrained efficient frontier (per horizon)", [r["volatility"] for r in f], {"expected return": [r["expected_return"] for r in f]}, "volatility"))
@@ -118,10 +128,10 @@ def run_construct(mid: str):
             d = res.get("details", {})
             if "equilibrium_return" in d:
                 blocks.insert(1, table("Equilibrium and posterior expected returns", ["asset", "equilibrium", "posterior"], [[a, float(d["equilibrium_return"][a]), float(d["posterior_return"][a])] for a in inp.assets]))
-        notes = list(inp.notes)
+        notes = list(inp.notes) + extra_notes
         if ctx.source == "platform":
             notes.append("HISTORICAL data, train and validation segments only: an allocation here is a description of the sample, not a forecast of its future performance.")
-        return Result(blocks, ctx.source, ctx.description, reading(res, LABEL[mid]), warns + ([] if res["status"] in ("optimal",) else [f"status {res['status']}"]), notes)
+        return Result(blocks, ctx.source, ctx.description, reading(res, LABEL[mid]), warns + ([] if res["status"] in ("optimal",) else [f"status {res['status']}"]), notes, data)
     return run
 
 
@@ -156,7 +166,7 @@ CONSTRAINT_PACK = [
     Fld("use_margin", "Margin: sum of margin_rate x |w| within a budget", "check", False),
     Fld("margin_rate", "Margin rate (fraction of exposure)", "number", 0.2, 0.01, 1.0, show=("use_margin", [True])), Fld("margin_budget", "Margin budget (fraction of capital)", "number", 0.5, 0.01, 3.0, show=("use_margin", [True])),
     Fld("use_groups", "Group cap per asset class (platform data)", "check", False), Fld("group_cap", "Largest net weight of a group", "number", 0.5, 0.05, 3.0, show=("use_groups", [True])),
-]
+] + SYSTEMIC_FIELDS
 
 
 def build_pack(ctx: Ctx, inp: M.Inputs, p: dict) -> tuple[core.EngineConstraints, dict, list]:
@@ -203,6 +213,9 @@ def build_pack(ctx: Ctx, inp: M.Inputs, p: dict) -> tuple[core.EngineConstraints
             raise ApiError("group caps need asset classes: use the platform source")
         c.group_map = dict(ctx.groups)
         c.group_limits = {g: float(p["group_cap"]) for g in set(ctx.groups.values())}
+    if p.get("use_systemic"):
+        sn, extra["systemic_rows"] = apply_systemic_caps(c, p, assets)
+        notes.extend(sn)
     return c, extra, notes
 
 
@@ -218,6 +231,8 @@ def run_constrained(app, p):
         blocks.append(df_table("Standard errors of the loadings", ff["std_errors"], "asset"))
         if res["weights"] is not None:
             blocks.append(kv("Book factor exposures (estimated loadings)", {k: float(ff["loadings"][k] @ res["weights"]) for k in ff["loadings"].columns}, "the realised exposure differs from the estimated one by the loadings' estimation error"))
+    if "systemic_rows" in extra:
+        blocks.append(systemic_cap_block(extra["systemic_rows"], res["weights"]))
     if "betas" in extra:
         blocks.append(table("Market beta of each asset", ["asset", "beta"], [[a, float(b)] for a, b in extra["betas"].items()]))
         if res["weights"] is not None:
@@ -693,6 +708,10 @@ def precheck(app, kid: str, p: dict) -> None:
 
             if not FACTOR_DIR.exists():
                 raise ApiError("the cached Fama-French factor files are not in this checkout (data/raw/factors)")
+        if kid == "constrained" and p.get("use_systemic"):
+            parse_asset_caps(p["systemic_caps_text"], assets)
+        if kid == "regime" and p.get("regime_path_text", "").strip():
+            external_regime_path(ctx, p, int(p["n_states"]))
         if kid == "constrained" and p.get("use_groups") and not ctx.groups:
             raise ApiError("group caps need asset classes: use the platform source")
 
@@ -753,5 +772,7 @@ def KINDS():
             Kind("assets", "Asset classes and instruments", ("S18.0.28",), [Fld("spot", "SPY price", "number", 450.0, 1.0, 10000.0), Fld("capital", "Capital", "number", 1e6, 1e4, 1e10), Fld("weight", "Weight of each instrument", "number", 0.1, -2.0, 2.0),
                                                                               Fld("vol", "Option volatility", "number", 0.2, 0.05, 1.5)], run_assets, est_assets,
                  "exposures, margin and lot rounding of equities, futures, FX, perpetuals and an option; what each asset class supports and what it does not"),
+            Kind("rates", "Rates and swaps book (PV01, DV01 limits)", ("S18.0.28",), RATES_FIELDS, run_rates, lambda p: 1.0 + 0.4 * len(p["tenors_text"].split(",")),
+                 "pay-fixed par swaps priced by src.swaps, PV01 by full repricing, a gross DV01 limit and a net DV01 band as constraints, expected return from carry and roll-down; the curve and the yield-change covariance are assumptions"),
         ],
     }

@@ -330,6 +330,8 @@ class App:
 
         from .datacontracts_api import DataContractsApi; extra_parts.append(DataContractsApi(self, ml))  # slot:datacontracts
 
+        from .integration_api import IntegrationApi; extra_parts.append(IntegrationApi(self, ml))  # slot:integration
+
         for part in extra_parts:
             self.extra_get.update(part.get_routes())
             self.extra_post.update(part.post_routes())

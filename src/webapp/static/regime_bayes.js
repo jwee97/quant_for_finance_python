@@ -72,6 +72,11 @@
       if (m === "illustration") { sel("Ticker", "illTicker", ((S.catalog && S.catalog.tickers) || ["SPY"]).map((t) => [t, t])); inp("First day", "illStart", "date"); inp("Last day (optional)", "illEnd", "date"); }
       const go = h("button", "btn primary", row, "Run"); go.type = "button"; go.dataset.role = "rb-run"; go.addEventListener("click", () => run(go));
     };
+    const SHOW = { bocpd: showBocpd, hmm: showHmm, hierarchical: showHier, switching: showSwitching, smc: showSmc, breaks: showBreaks, policy: showPolicy, simulate: showStudy, illustration: showIllustration };
+    const present = (out, m, res) => {
+      if (res && res.notes) for (const n of res.notes) h("p", "hint", out, n);
+      if (res && ["bocpd", "hmm", "hierarchical", "switching", "smc", "breaks"].includes(m)) regimeHandoffs(out, f, m, res);
+    };
     const run = async (go) => {
       out.replaceChildren(); status.textContent = "Computing…"; go.disabled = true;
       try {
@@ -100,11 +105,12 @@
         } else {
           res = await api(P + "illustration", { ticker: f.illTicker, start: f.illStart || undefined, end: f.illEnd || undefined }); showIllustration(out, res);
         }
-        if (res && res.notes) for (const n of res.notes) h("p", "hint", out, n);
-        if (res && ["bocpd", "hmm", "hierarchical", "switching", "smc", "breaks"].includes(m)) regimeHandoffs(out, f, m);
+        S.last = { mode: m, res };                                                              // kept when the page is left and opened again (the form already is)
+        present(out, m, res);
       } catch (e) { const b = h("div", "banner err", out, e.message); b.dataset.role = "rb-error"; b.setAttribute("role", "alert"); b.scrollIntoView && b.scrollIntoView({ block: "nearest" }); }
       status.textContent = ""; go.disabled = false;
     };
+    if (S.last && S.last.mode === S.mode && SHOW[S.last.mode]) { try { SHOW[S.last.mode](out, S.last.res); present(out, S.last.mode, S.last.res); } catch (e) { out.replaceChildren(); S.last = null; } }
     if (S.catalog === null) { S.catalog = false; api("/api/regimes/bayes/catalog").then((c) => { S.catalog = c; mk(); }, () => { S.catalog = {}; mk(); }); }
     if (S.runs === null) { S.runs = []; api("/api/ml/experiments").then((d) => { S.runs = d.rows || []; if (!f.exp && S.runs.length) f.exp = S.runs[0].id; mk(); }, () => mk()); }
     if (!f.exp && (S.runs || []).length) f.exp = S.runs[0].id;
@@ -113,18 +119,22 @@
 
   /* Hand-offs from the regime study to the other workspaces that use regimes. Settings only: the filtered regime path is NOT passed on (the portfolio engine and the alpha lab fit their own models on their own
      windows; there is no point-in-time field for an external regime path), and a series of numbers typed here is refused by the receivers. */
-  function regimeHandoffs(out, f, mode) {
+  function regimeHandoffs(out, f, mode, res) {
     if (!Q.handoffRow) return;
     const prov = f.source === "values" ? "user_file" : "platform", box = h("div", "card", out); box.dataset.role = "rb-handoffs";
     h("h4", "", box, "Use regimes in other workspaces");
     let allocation, means;
+    const path = mode === "hmm" && res && res.handoff_path && res.handoff_path.available ? res.handoff_path : null;                      // only REAL-TIME filtered rows (after the fitting window) are ever offered
+    const pathFields = () => (path ? { regime_path_text: path.text, regime_path_kind: path.kind, regime_path_ref: `${f.hmmModel} ${f.ticker || f.source} fit ${f.fitFraction}`.slice(0, 60) } : {});
     Q.handoffRow(box, { id: "regime_to_pfe", label: "Regime-conditioned allocation in Portfolio construction",
       controls: (row) => { const l = h("label", "f", row, "Allocation"); allocation = h("select", "", l); allocation.dataset.handoffKey = "mode"; for (const [v, t] of [["mixture", "Mixture of regime books"], ["blend", "Blend"], ["current", "Current regime"]]) h("option", "", allocation, t).value = v;
         const c = h("label", "inline", row, " Regime-conditional means"); means = h("input", "", c); means.type = "checkbox"; means.dataset.handoffKey = "use_means"; },
-      build: () => ({ fields: { mode: allocation.value, n_states: Math.min(3, Math.max(2, Math.round(+f.states || 2))), use_means: !!means.checked, source: "platform" }, provenance: prov, request: { mode, source: f.source, ticker: f.ticker, model: f.hmmModel, states: f.states }, label: `${f.source} series, ${mode}` }) });
-    Q.handoffRow(box, { id: "regime_to_alpha", label: "Regime-conditioned alpha weighting in the Alpha Lab", build: () => ({ fields: { source: "platform" }, provenance: prov, request: { mode, source: f.source, ticker: f.ticker }, label: "regime-conditioned alpha weighting" }) });
+      build: () => ({ fields: { mode: allocation.value, n_states: path ? path.n_states : Math.min(3, Math.max(2, Math.round(+f.states || 2))), use_means: !!means.checked, source: "platform", ...pathFields() }, provenance: prov,
+        request: { mode, source: f.source, ticker: f.ticker, model: f.hmmModel, states: f.states, fit: f.fitFraction, path: path ? path.last : null }, label: `${f.source} series, ${mode}${path ? ", filtered path to " + path.last : ""}` }) });
+    Q.handoffRow(box, { id: "regime_to_alpha", label: "Regime-conditioned alpha weighting in the Alpha Lab", build: () => ({ fields: { source: "platform", ...pathFields() }, provenance: prov, request: { mode, source: f.source, ticker: f.ticker, path: path ? path.last : null }, label: "regime-conditioned alpha weighting" }) });
     Q.handoffRow(box, { id: "regime_to_alpha_adaptive", label: "Adaptive (Bayesian) alpha combination in the Alpha Lab", build: () => ({ fields: { source: "platform" }, provenance: prov, request: { mode, source: f.source, ticker: f.ticker }, label: "adaptive alpha combination" }) });
-    h("p", "hint", box, "These carry settings and the data source (" + prov + ") only; the regime probabilities estimated here are not passed on, because each receiver fits its own model on its own window.");
+    h("p", "hint", box, path ? `These carry the settings, the data source (${prov}) and the ${path.rows} real-time FILTERED probability rows ${path.first} to ${path.last} (rows after the fitting window only): the receiver checks them against its own window and refuses a path dated after it.`
+      : "These carry settings and the data source (" + prov + ") only. " + (mode === "hmm" && res && res.handoff_path ? "The probability path is not offered: " + res.handoff_path.reason : "Only a hidden-Markov study fitted on part of a platform series offers its real-time filtered path; every receiver otherwise fits its own model on its own window."));
   }
   /* ------------------------------------------------------------------ chart helpers */
   const badge = (card, kind) => { const b = h("span", "ev " + (kind === "filtered" ? "wf" : "is"), card._extra || card, kind === "filtered" ? "Filtered (real-time)" : kind === "filtered_partial" ? "Filtered: real-time only from the out-of-sample start" : kind === "filtered_insample" ? "Filtered with parameters fitted on the whole series (not real-time)" : kind === "smoothed" ? "Smoothed (retrospective)" : kind === "simulated" ? "Synthetic" : kind); b.dataset.role = "kind-" + kind; };
