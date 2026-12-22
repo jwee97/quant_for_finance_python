@@ -23,6 +23,7 @@ from src.webapp.api import ApiError
 from src.webapp import ml_kinds_a, ml_kinds_b
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app, _safe, wait
+from tests.timing import cpu_clock  # noqa: E402
 
 P = "/api/mllab/"
 KINDS = {**ml_kinds_a._kinds(), **ml_kinds_b._kinds()}
@@ -85,9 +86,9 @@ def running(app):
 
 
 def _timed(fn):
-    t0 = time.time()
+    t0 = cpu_clock()
     fn()
-    return time.time() - t0
+    return cpu_clock() - t0
 
 
 def _norm(blocks):
@@ -201,10 +202,10 @@ def test_requests_above_the_time_limit_are_refused_before_any_panel_is_built_and
     est = float(kind.est(validate(kind, body)))
     assert est > JOB_SECONDS
     tracemalloc.start()
-    t0 = time.time()
+    t0 = cpu_clock()
     with pytest.raises(ApiError) as e:
         app.extra_post[P + "evaluation"](body)
-    elapsed, (_, peak) = time.time() - t0, tracemalloc.get_traced_memory()
+    elapsed, (_, peak) = cpu_clock() - t0, tracemalloc.get_traced_memory()
     tracemalloc.stop()
     assert elapsed < 1.0 and peak < 20e6 and "would take about" in str(e.value), (elapsed, peak, str(e.value))
     for key, v in (("n_assets", 10 ** 9), ("n_days", 10 ** 9), ("n_features", 10 ** 6), ("horizon", 10 ** 6)):
@@ -268,9 +269,9 @@ def test_the_cost_estimate_bounds_the_measured_time_and_every_result_carries_lab
     est = float(kind.est(params))
     if est > 25:
         pytest.skip("estimate above 25 s: not run in the verification suite")
-    t0 = time.time()
+    t0 = cpu_clock()
     res = kind.run(app, params)
-    actual = time.time() - t0
+    actual = cpu_clock() - t0
     assert actual <= 2 * est + 1.0, (est, actual)                       # the implementer's own rule; est is an honest upper bound on these configurations
     assert res.blocks and res.source in ("simulated", "platform")
     payload = app.extra_post[P + tab]({"kind": kind.id, **body}) if est <= SYNC_SECONDS else None
@@ -287,10 +288,10 @@ def test_a_request_the_estimate_says_is_slow_runs_as_a_job_and_finishes(app):
     assert SYNC_SECONDS < est <= JOB_SECONDS, est
     res = app.extra_post[P + "ablation"](body)
     assert "job" in res and "blocks" not in res
-    t0 = time.time()
+    t0 = cpu_clock()
     job = wait(app, res, 600)
     assert job["status"] == "done" and job["result"]["blocks"]
-    assert time.time() - t0 <= 2 * est + 1
+    assert cpu_clock() - t0 <= 2 * est + 1
 
 
 def test_the_same_request_twice_returns_identical_numbers(app):

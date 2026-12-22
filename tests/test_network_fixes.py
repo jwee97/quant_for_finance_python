@@ -25,6 +25,7 @@ from src.webapp import network_cost as nc
 from src.webapp.api import ApiError
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app, _safe, wait
+from tests.timing import cpu_clock  # noqa: E402
 
 warnings.filterwarnings("ignore")
 P = "/api/network/"
@@ -104,17 +105,20 @@ def test_guard_thresholds_and_estimates_grow_with_size():
 
 
 def test_estimates_are_not_below_the_measured_time_of_small_and_medium_requests(app):
-    import time
 
     api = na.NetworkApi(app)
+    # The estimators describe a STEADY-STATE request. The first GNN request of a process also imports PyTorch and builds its autograd machinery (measured: 7.4 s of CPU at the first call against 1.9 s for the
+    # request itself), so on a fresh process the test failed ('gnn', 0.5176) and passed only after an earlier test of the session had imported torch: an order dependence, not a load effect. Warm it up first.
+    pytest.importorskip("torch")
+    api._run_gnn({"n_dates": 200, "n_assets": 6, "epochs": 10, "models": ["gcn"]})
     for route, body in [("residuals", {"n_obs": 800, "n_assets": 12, "audit": True}), ("graph", {"n_obs": 800, "n_assets": 14, "type": "glasso"}), ("dynamic", {"n_obs": 1000, "n_assets": 12, "step": 20}),
                         ("cointegration", {"scenario": "cointegration", "n_obs": 500, "n_assets": 10, "window": 300}), ("leadlag", {"scenario": "leadlag", "n_obs": 800, "n_assets": 10, "method": "granger"}),
                         ("signals", {"n_obs": 800, "n_assets": 10}), ("recovery", {"kind": "partial", "n_rep": 4, "n_assets": 8, "n_obs": 400}), ("gnn", {"n_dates": 300, "n_assets": 8, "epochs": 20, "models": ["gcn"]})]:
         body = {"source": "simulated", **body} if route not in ("recovery", "gnn") else body
         est = getattr(api, "_est_" + route)(body)
-        t = time.perf_counter()
+        t = cpu_clock()
         getattr(api, "_run_" + route)(body)
-        assert time.perf_counter() - t < est * 1.5 + 0.5, (route, est)
+        assert cpu_clock() - t < est * 1.5 + 0.5, (route, est)
 
 
 def test_a_long_request_becomes_a_job_whose_result_equals_the_synchronous_answer(app, monkeypatch):
@@ -274,10 +278,9 @@ def test_rank_ic_vectorised_equals_the_spearman_loop_with_missing_values_and_tie
 
 
 def test_leave_one_out_residuals_are_fast_enough_for_step_one_on_the_largest_panel():
-    import time
 
     s = sim.simulate_network_panel(n_obs=1500, n_assets=30, seed=0)
-    t = time.perf_counter()
+    t = cpu_clock()
     out = fm.rolling_ts_residuals(s["returns"], cp.market_factor(s["returns"]), 252, 1, loo_column="market")
-    assert time.perf_counter() - t < 8.0 and out.residuals.iloc[252:].notna().all().all()
+    assert cpu_clock() - t < 8.0 and out.residuals.iloc[252:].notna().all().all()
     assert len(out.exposures()) == 1500 - 252

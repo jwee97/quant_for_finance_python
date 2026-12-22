@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -59,7 +60,7 @@ def _fsync_dir(folder: Path) -> None:
 def atomic_write_text(path: Path, text: str, durable: bool = True) -> None:
     """Replace ``path`` with ``text`` in one step: write to a sibling, ``fsync``, ``os.replace``. A reader sees the old content or the new, never a half."""
     path = Path(path)
-    tmp = path.with_name(f"{path.name}.tmp{os.getpid()}")
+    tmp = path.with_name(f"{path.name}.tmp{os.getpid()}.{threading.get_ident()}")                  # per process AND per thread: two threads replacing the same file must not write into one temp file
     try:
         with open(tmp, "w", encoding="utf-8") as fh:
             fh.write(text)

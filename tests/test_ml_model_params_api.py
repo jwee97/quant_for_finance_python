@@ -233,7 +233,9 @@ def test_a_network_is_trained_through_the_endpoint_from_a_few_settings_and_recor
 
 
 @pytest.mark.parametrize("kind, quick", [("ppo", {"total_timesteps": 300, "n_steps": 64, "episode_days": 60, "hidden": 8}),
-                                         ("recurrent_ppo", {"total_timesteps": 300, "n_steps": 64, "episode_days": 60, "hidden": 8, "lstm_hidden": 8})])
+                                         ("recurrent_ppo", {"total_timesteps": 300, "n_steps": 64, "episode_days": 60, "hidden": 8, "lstm_hidden": 8, "n_epochs": 1})])
+# ``n_epochs: 1`` for the recurrent agent: profiled, the job is CPU bound in ``torch.lstm`` (3 207 calls of about 15 ms in the first of four walk-forward folds at load 11, ~270 s a fold with the default 5 epochs, so about 18 min), which at
+# load 20 outran every window. The test is about the settings the endpoint records (every one of them is asserted below), not about the length of the optimisation.
 def test_an_agent_is_trained_through_the_endpoint_from_a_few_settings_and_records_every_one_including_its_cost(mlapp, kind, quick):
     _need("gymnasium", "stable_baselines3", "sb3_contrib")
     run = finished(mlapp, mlapp.extra_post["/api/ml/train"]({**API_BASE, "dataset": {**API_BASE["dataset"], "feature_groups": ["price", "momentum", "volatility"]}, "model": {"kind": kind, "params": quick},

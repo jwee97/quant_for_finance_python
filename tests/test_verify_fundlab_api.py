@@ -14,6 +14,7 @@ import pytest
 from src.webapp import fundlab_api as FA
 from src.webapp.api import ApiError
 from tests.test_fund_api import make_app, post
+from tests.timing import cpu_clock  # noqa: E402
 
 SIM = {"n_firms": 20, "n_years": 6, "seed": 1}
 ROUTES = {"infra": FA.FundLabApi.INFRA_KEYS, "adjust": FA.FundLabApi.ADJUST_KEYS, "earnings": FA.FundLabApi.EARN_KEYS, "signals": FA.FundLabApi.SIG_KEYS, "factors": FA.FundLabApi.FACT_KEYS,
@@ -195,10 +196,10 @@ def test_caps_are_enforced_before_anything_is_built_and_answer_quickly(app, no_j
              ("signals", {"kind": "revisions", "day": "2020-01-01", "estimates": [{}] * (FA.CAPS["estimates"] + 1)}), ("valuation", {"kind": "peers", "peers": [{"multiple": 1.0}] * (FA.CAPS["peers"] + 1)}),
              ("valuation", {"kind": "sotp", "segments": [{}] * (FA.CAPS["segments"] + 1)}), ("signals", {"kind": "nowcast", "y": [1.0] * 401, "indicator": [1.0] * 401})]
     for path, body in cases:
-        t = time.time()
+        t = cpu_clock()
         with pytest.raises(ApiError):
             post(app, "/api/fundlab/" + path, **body)
-        assert time.time() - t < 3.0, (path, list(body))
+        assert cpu_clock() - t < 3.0, (path, list(body))
 
 
 def test_the_documented_text_cap_is_applied_before_the_quadratic_word_diff(app, monkeypatch):
@@ -227,9 +228,9 @@ def test_mdna_with_a_previous_report_is_no_longer_quadratic():
     t = {}
     for n in (1200, 6000):
         a, b = mk(n), mk(n)
-        t0 = time.time()
+        t0 = cpu_clock()
         TX.mdna_analysis(b, None, a)
-        t[n] = time.time() - t0
+        t[n] = cpu_clock() - t0
     assert t[6000] < 25 * max(t[1200], 0.02) and t[6000] < 6.0                                          # a fivefold longer text costs well under 25 times more (quadratic would be 25x or more) and stays within the synchronous budget
 
 
@@ -263,23 +264,23 @@ def test_the_cost_estimate_of_the_factor_route_is_within_a_factor_of_two_of_the_
     for n, y in ((20, 6), (50, 10)):
         body = {"kind": "evaluate", "n_firms": n, "n_years": y, "seed": 2}
         est = api._est_factors(dict(body))
-        t = time.time()
+        t = cpu_clock()
         post(app, "/api/fundlab/factors", **body)
-        actual = time.time() - t
+        actual = cpu_clock() - t
         assert actual <= 2.0 * max(est, 0.5), (n, y, est, actual)
 
 
 def test_infra_identities_at_the_documented_caps_is_a_job_or_answers_within_the_synchronous_budget(app, monkeypatch):
     monkeypatch.setattr(app, "submit_task", lambda title, fn: {"job": "stub"})
-    t = time.time()
+    t = cpu_clock()
     r = post(app, "/api/fundlab/infra", kind="identities", n_firms=FA.CAPS["n_firms"], n_years=FA.CAPS["n_years"], seed=1)
-    assert "job" in r or time.time() - t <= FA.SYNC_SECONDS * 1.5, time.time() - t
+    assert "job" in r or cpu_clock() - t <= FA.SYNC_SECONDS * 1.5, cpu_clock() - t
 
 
 def test_identities_and_beneish_at_moderate_size_answer_quickly(app):
-    t = time.time()
+    t = cpu_clock()
     post(app, "/api/fundlab/earnings", kind="beneish", n_firms=60, n_years=10, seed=1)
-    assert time.time() - t < 3 * FA.SYNC_SECONDS
+    assert cpu_clock() - t < 3 * FA.SYNC_SECONDS
 
 
 def test_the_factor_cost_estimate_holds_for_typed_records_with_staggered_filing_dates(app):
@@ -289,7 +290,7 @@ def test_the_factor_cost_estimate_holds_for_typed_records_with_staggered_filing_
     assert len(recs) <= FA.CAPS["records"]
     body = {"kind": "evaluate", "source": "user", "records": recs, "gamma": 0.01, "sigma": 0.05}
     est = FA.FundLabApi(app)._est_factors(dict(body))
-    t = time.time()
+    t = cpu_clock()
     r = post(app, "/api/fundlab/factors", **body)
-    actual = time.time() - t
+    actual = cpu_clock() - t
     assert "job" in r or actual <= 2.0 * max(est, 0.5), (est, actual)

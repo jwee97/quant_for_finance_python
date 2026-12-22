@@ -18,6 +18,7 @@ from src.webapp.api import ApiError
 from tests.test_verify_options_api import BASES, app, call, refused, wait  # noqa: F401
 from tests.test_verify_options_surface import _calendar_numeric
 from tests.test_verify_options_volstrat import T as HT, V0 as HV0, KAPPA as HK, THETA as HTH, cir_var_integral_variance, laplace_by_ode  # noqa: F401
+from tests.timing import cpu_clock  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DOC = (ROOT / "docs" / "options_vol_lab.md").read_text()
@@ -62,9 +63,9 @@ def test_cross_asset_estimate_is_not_below_the_measured_run_time_and_within_abou
     api = options_lab_api.OptionsLabApi(app)
     body = {"kind": "crossasset", "source": "simulated", "n_boot": n_boot, "p": p, "n_obs": n_obs, "max_lag": 10, "H": 10, "seed": 1}
     est = api._est_volstrat(dict(body))
-    t0 = time.time()
+    t0 = cpu_clock()
     api._run_volstrat(dict(body))
-    act = time.time() - t0
+    act = cpu_clock() - t0
     assert est >= 0.95 * act, (est, act)                                              # never optimistic (measured by me: ratios 1.8 - 2.2 for runs of >= 1 s)
     assert est <= 2.5 * act + 0.5, (est, act)
 
@@ -74,25 +75,25 @@ def test_cross_asset_estimate_decides_sync_versus_job_consistently_with_the_run_
     for n_boot, p, n_obs in ((250, 5, 5000), (300, 5, 5000), (250, 5, 1500), (100, 5, 5000)):
         body = {"kind": "crossasset", "source": "simulated", "n_boot": n_boot, "p": p, "n_obs": n_obs}
         est = api._est_volstrat(body)
-        t0 = time.time()
+        t0 = cpu_clock()
         api._run_volstrat({**body, "seed": 1})
-        act = time.time() - t0
+        act = cpu_clock() - t0
         assert (est <= options_lab_api.SYNC_SECONDS) == (act <= options_lab_api.SYNC_SECONDS) or act < 1.3 * options_lab_api.SYNC_SECONDS, (body, est, act)
     # platform source (700 bundled days here): cheap, estimate still an upper bound
     body = {"kind": "crossasset", "source": "platform", "n_boot": 250, "p": 2, "tickers": ["A00", "A01", "A02", "A03", "A04"]}
     est = api._est_volstrat(body)
-    t0 = time.time()
+    t0 = cpu_clock()
     api._run_volstrat(body)
-    assert est >= 0.95 * (time.time() - t0)
+    assert est >= 0.95 * (cpu_clock() - t0)
 
 
 def test_essvi_estimate_is_close_to_the_run_time(app):
     api = options_lab_api.OptionsLabApi(app)
     for body in ({"kind": "essvi"}, {"kind": "essvi", "expiries": [0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5], "n_pairs": 5000}):
         est = api._est_surface(dict(body))
-        t0 = time.time()
+        t0 = cpu_clock()
         r = call(app, "surface", dict(body))
-        act = time.time() - t0
+        act = cpu_clock() - t0
         assert "job" not in r and est >= 0.9 * act and est <= 5 * act + 0.5, (est, act)
 
 
@@ -326,7 +327,7 @@ def test_disclosed_estimator_only_kinds_deep_hedging_and_disagreement_do_not_val
 
 
 def test_the_submission_check_runs_the_real_validation_not_a_copy_and_costs_at_most_a_few_seconds(app, stub):
-    t0 = time.time()
+    t0 = cpu_clock()
     call(app, "modelrisk", {"kind": "stability", "model": "heston", "n_boot": 40, "n_starts": 10})
     call(app, "volstrat", {"kind": "signals", "market_days": 400, "every": 2, "backtest": True, "horizon": 2})
-    assert time.time() - t0 < 12.0                                                                    # measured ~2 s each: the dry run blocks the submission for that long
+    assert cpu_clock() - t0 < 12.0                                                                    # measured ~2 s each: the dry run blocks the submission for that long

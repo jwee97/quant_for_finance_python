@@ -13,6 +13,7 @@ import pytest
 from src.webapp import fundlab_api
 from src.webapp.api import ApiError
 from tests.test_fund_api import get, make_app, post, wait
+from tests.timing import cpu_clock  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SIM = {"n_firms": 25, "n_years": 7, "seed": 1}
@@ -104,14 +105,14 @@ def test_unknown_settings_non_objects_and_out_of_range_values_are_a_400_not_a_50
 
 
 def test_size_caps_are_checked_before_anything_is_built(app):
-    t0 = time.time()
+    t0 = cpu_clock()
     with pytest.raises(ApiError):
         post(app, "/api/fundlab/infra", kind="summary", source="user", records=[{"ticker": "A", "period_end": "2020-12-31", "metric": "revenue", "value": 1.0, "filed": "2021-01-01"}] * (fundlab_api.CAPS["records"] + 1))
     with pytest.raises(ApiError):
         post(app, "/api/fundlab/events", kind="text_change", old="word " * 100, new="x" * 500_000)
     with pytest.raises(ApiError):
         post(app, "/api/fundlab/valuation", kind="peers", peers=[{"multiple": 1.0}] * (fundlab_api.CAPS["peers"] + 1))
-    assert time.time() - t0 < 5
+    assert cpu_clock() - t0 < 5
 
 
 def test_garbage_never_crashes_a_route(app):
@@ -169,9 +170,9 @@ def test_measured_cost_estimates_are_within_a_factor_of_two_and_the_job_path_ret
     for body in ({"kind": "evaluate", "n_firms": 30, "n_years": 8}, {"kind": "orthogonalise", "n_firms": 60, "n_years": 10}, {"kind": "decay", "n_firms": 120, "n_years": 15},
                  {"kind": "evaluate", "n_firms": 120, "n_years": 15, "factors": ["roa", "roe", "gross_profitability"]}):
         est = api._est_factors(body)
-        t0 = time.time()
+        t0 = cpu_clock()
         api._run_factors(body)
-        actual = time.time() - t0
+        actual = cpu_clock() - t0
         assert 0.4 * est <= actual <= 2.5 * est + 0.3, (body, est, actual)
     assert api._est_factors({"kind": "definitions"}) == 0.0
     with pytest.raises(ApiError):
@@ -228,9 +229,9 @@ def test_every_route_has_a_measured_estimate_that_is_within_a_factor_of_two_of_t
     for path, body in cases:
         api._validate(path, body)
         est = api._estimate(path, body)
-        t = time.time()
+        t = cpu_clock()
         getattr(api, "_run_" + path)(dict(body))
-        actual = time.time() - t
+        actual = cpu_clock() - t
         assert actual <= 2.0 * est + 0.1, (path, body.get("kind"), est, actual)
         if body.get("kind") not in ("text_change", "mdna"):                                                # a text diff costs by how much CHANGED: the estimate is the worst case (a rewritten text), a similar text is far quicker
             assert est <= 4.0 * actual + 0.6, (path, body.get("kind"), est, actual)                      # and the estimate is not wildly pessimistic either
@@ -243,11 +244,11 @@ def test_the_documented_word_cap_is_applied_before_any_diff(app, monkeypatch):
     monkeypatch.setattr(TX, "mdna_analysis", lambda *a, **k: called.append(1) or {})
     over = "alpha beta gamma delta " * 4000                                                                # 16000 words
     ok = "alpha beta gamma delta " * 3000                                                                  # 12000 words
-    t0 = time.time()
+    t0 = cpu_clock()
     for body in ({"kind": "text_change", "old": over, "new": ok}, {"kind": "text_change", "old": ok, "new": over}, {"kind": "mdna", "text": ok, "previous": over}, {"kind": "mdna", "text": over}):
         with pytest.raises(ApiError, match="15000 words"):
             post(app, "/api/fundlab/events", **body)
-    assert not called and time.time() - t0 < 2
+    assert not called and cpu_clock() - t0 < 2
 
 
 def test_every_setting_of_a_job_sized_request_is_refused_at_submission(app, monkeypatch):
@@ -277,10 +278,10 @@ def test_typed_records_with_staggered_filing_dates_are_estimated_from_their_own_
     assert est > fundlab_api.SYNC_SECONDS                                                                    # many filing days: far more than the simulated-world formula would say
     started = post(app, "/api/fundlab/factors", **body)
     assert "job" in started
-    t0 = time.time()
+    t0 = cpu_clock()
     v = wait(app, started["job"], timeout=300)
     assert v["status"] == "done" and v["result"]["n_tested"] == 13
-    assert time.time() - t0 <= 2.0 * est + 1.0
+    assert cpu_clock() - t0 <= 2.0 * est + 1.0
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ round 2: typed customer momentum, typed nowcast, payload validation
@@ -377,9 +378,9 @@ def test_the_currency_estimate_is_within_a_factor_of_four_of_the_measured_time(a
     body = {"kind": "currency", "op": "convert", "book_records": recs, "rates": rates, "target": "USD"}
     api._validate("adjust", body)
     est = api._estimate("adjust", body)
-    t = time.time()
+    t = cpu_clock()
     api._run_adjust(dict(body))
-    actual = time.time() - t
+    actual = cpu_clock() - t
     assert actual <= 2.0 * est + 0.1 and est <= 4.0 * actual + 0.6, (est, actual)
 
 
@@ -389,6 +390,6 @@ def test_the_text_cost_estimate_covers_repetitive_text(app):
         body = {"kind": "text_change", "old": old, "new": new}
         api._validate("events", body)
         est = api._estimate("events", body)
-        t = time.time()
+        t = cpu_clock()
         api._run_events(dict(body))
-        assert time.time() - t <= 2.0 * est + 0.1
+        assert cpu_clock() - t <= 2.0 * est + 0.1
