@@ -51,9 +51,52 @@ POISON = [10**400, -(10**400), None, "0.5", b"0.5", [0.5], (0.5,), {}, object(),
           np.float64("nan"), np.array([0.5, 0.6])]
 
 
+def _real_parameters(f) -> list:
+    """Parameters that carry a real number, found from the signature (float annotation or float default), not from a list of names, so a new parameter named anything is caught."""
+    return [p for p, v in inspect.signature(f).parameters.items() if "float" in str(v.annotation) or (isinstance(v.default, float) and not isinstance(v.default, bool))]
+
+
+PUBLIC = [(n, f) for n, f in inspect.getmembers(sq, inspect.isfunction) if not n.startswith("_") and f.__module__ == sq.__name__]
+# full keyword calls (every real-valued parameter spelled out) so that any single one can be replaced by a poison value
+FULL = {
+    "betting_e_process": (lambda **k: sq.betting_e_process(X, **k), dict(null_mean=0.0, lower=-0.1, upper=0.1, cap=0.75, bet="fixed", fixed_lambda=0.5)),
+    "mixture_e_process": (lambda **k: sq.mixture_e_process(X, **k), dict(null_mean=0.0, lower=-0.1, upper=0.1, cap=0.75)),
+    "confidence_sequence_betting": (lambda **k: sq.confidence_sequence_betting(X, grid=11, **k), dict(lower=-0.1, upper=0.1, alpha=0.05, cap=0.75, max_cells=4e7)),
+    "confidence_sequence_subgaussian": (lambda **k: sq.confidence_sequence_subgaussian(X, **k), dict(sigma=0.03, alpha=0.05)),
+    "sprt_gaussian": (lambda **k: sq.sprt_gaussian(X, **k), dict(mu0=0.0, mu1=0.01, sigma=0.03, alpha=0.05, beta=0.2)),
+    "e_bh": (lambda **k: sq.e_bh(E, **k), dict(alpha=0.05)), "e_bonferroni": (lambda **k: sq.e_bonferroni(E, **k), dict(alpha=0.05)),
+    "e_lond": (lambda **k: sq.e_lond(E, **k), dict(alpha=0.05)), "online_e_bh": (lambda **k: sq.online_e_bh(E, **k), dict(alpha=0.05)),
+    "lord_plus_plus": (lambda **k: sq.lord_plus_plus(P, **k), dict(alpha=0.05, w0=0.01)), "saffron": (lambda **k: sq.saffron(P, **k), dict(alpha=0.05, lam=0.5, w0=0.01)),
+    "p_to_e": (lambda **k: sq.p_to_e(P, **k), dict(kappa=0.5)),
+    "sequential_mean_test": (lambda **k: sq.sequential_mean_test(X, grid=11, **k), dict(null_mean=0.0, lower=-0.1, upper=0.1, alpha=0.05)),
+    "sequential_sharpe_bounds": (lambda **k: sq.sequential_sharpe_bounds(X, grid=11, **k), dict(lower=-0.1, upper=0.1, alpha=0.05)),
+    "compare_forecasters": (lambda **k: sq.compare_forecasters(L, L[::-1], grid=11, **k), dict(bound=5.0, alpha=0.05)),
+    "var_e_process": (lambda **k: sq.var_e_process(L, V, **k), dict(level=0.99, cap=0.75)),
+    "es_e_process": (lambda **k: sq.es_e_process(L, V, ES, **k), dict(level=0.975, lam_max=0.75)),
+    "joint_var_es_e_process": (lambda **k: sq.joint_var_es_e_process(L, V, ES, **k), dict(level=0.975)),
+    "e_detector": (lambda **k: sq.e_detector(np.random.default_rng(1).uniform(0, 1, 50), **k), dict(reference_mean=0.5, lower=0.0, upper=1.0, delta=0.1, alpha=0.01)),
+    "dependence_diagnostic": (lambda **k: sq.dependence_diagnostic(P, **k), dict(z=4.0, rho_min=0.3, ks_level=1e-3)),
+}
+REAL_CASES = [(n, p) for n, f in PUBLIC for p in _real_parameters(f)]
+NOT_REAL = [np.complex128(0.5 + 3j), np.complex64(0.2 + 9j), 1 + 0j, float("nan"), float("inf"), -float("inf"), 10**400, "0.5", b"1", True, np.bool_(True), Decimal("sNaN"), [0.5, 0.6], {}]
+
+
 def test_every_public_level_like_parameter_has_a_base_call():
     assert {n for n, _ in CASES} <= set(BASE), sorted({n for n, _ in CASES} - set(BASE))
     assert {p for _, p in CASES} == LEVEL_NAMES                                     # the audit table really covers each parameter name
+    # by SIGNATURE, not by name: any public function with a float-annotated or float-default parameter, however it is named, needs an entry in FULL spelling that parameter out
+    missing = [n for n, f in PUBLIC if _real_parameters(f) and n not in FULL]
+    assert not missing, missing
+    assert not [(n, p) for n, p in REAL_CASES if n not in FULL or p not in FULL[n][1]], "every real-valued parameter must be spelled out in FULL"
+
+
+@pytest.mark.parametrize("name,param", REAL_CASES)
+@pytest.mark.parametrize("bad", NOT_REAL, ids=lambda b: type(b).__name__ + ":" + repr(b)[:14])
+def test_every_real_valued_parameter_raises_only_valueerror_on_non_real_or_non_finite_input(name, param, bad):
+    call, kw = FULL[name]
+    call(**kw)                                                                      # the spelled-out call is itself valid
+    with pytest.raises(ValueError):
+        call(**(kw | {param: bad}))
 
 
 @pytest.mark.parametrize("name,param", CASES)

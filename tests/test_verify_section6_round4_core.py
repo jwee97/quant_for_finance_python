@@ -89,8 +89,6 @@ def test_own_poison_grid_and_every_raise_valueerror(name, param, bad):
 
 
 @pytest.mark.parametrize("name", ["confidence_sequence_betting", "confidence_sequence_subgaussian", "sequential_mean_test", "sequential_sharpe_bounds", "compare_forecasters"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low) in S06.0.05/08/09/13: every larger than int64 (10**29) passes _positive_int and then dies with IndexError ('arrays used as indices must be of integer (or boolean) type') "
-                                       "instead of ValueError or a clamp to the series length. Repro: sq.confidence_sequence_betting(x, -.1, .1, grid=11, every=10**29). every = 10**6 (larger than n) works.")
 def test_every_beyond_int64_is_a_valueerror_or_clamped(name):
     try:
         CALLS[name](every=10**29)
@@ -108,8 +106,6 @@ def test_every_thins_the_output_at_1_plus_k_every_and_never_changes_an_interval(
     assert np.allclose(b.lower, a.lower[b.times - 1]) and np.allclose(b.upper, a.upper[b.times - 1])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): _alpha does float(alpha); float(np.complex128(0.5+3j)) discards the imaginary part with only a ComplexWarning, so a complex numpy scalar is silently accepted as 0.5 by every "
-                                       "level-like parameter (24 cases: alpha, beta, level, cap, lam, lam_max, kappa). Python complex and np.array complex are refused. Repro: sq.e_bh(e, alpha=np.complex128(0.5+3j))")
 def test_numpy_complex_scalars_are_not_silently_truncated_to_their_real_part():
     for v in (np.complex128(0.5 + 3j), np.complex64(0.2 + 9j)):
         with pytest.raises(ValueError):
@@ -140,16 +136,12 @@ def test_own_poison_compare_forecasters_bound(bound):
 
 
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), -float("inf")])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, library only; the API range-checks mu and sigma): sprt_gaussian accepts a non-finite mu1 or sigma. mu1=nan returns decision 'continue' with a NaN log-likelihood ratio "
-                                       "(silently 'no evidence'); sigma=inf returns 'continue'; mu1=inf returns 'accept_h0'. Repro: sq.sprt_gaussian(x, 0, float('nan'), 1)")
 def test_sprt_gaussian_refuses_non_finite_mu_and_sigma(bad):
     for kw in ({"mu1": bad, "sigma": 1.0}, {"mu1": 0.1, "sigma": bad}):
         with pytest.raises(ValueError):
             sq.sprt_gaussian(L, 0.0, **kw)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, library only; the API does not expose it): confidence_sequence_betting(max_cells=nan) silently disables the memory guard (T*grid > nan is False). "
-                                       "Repro: 120000 observations x grid 401 = 4.8e7 cells > 4e7 limit is accepted with max_cells=float('nan')")
 def test_max_cells_nan_does_not_disable_the_memory_guard():
     with pytest.raises((ValueError, MemoryError)):
         sq.confidence_sequence_betting(np.tile(X * 0 + 0.01, 2000), -0.1, 0.1, grid=401, max_cells=float("nan"))
@@ -180,8 +172,6 @@ def test_fixer_table_driven_test_passes_on_the_unmodified_module():
     assert _run_fixer_meta_test("none").returncode == 0
 
 
-@pytest.mark.xfail(strict=True, reason="LIMITATION (pinned, not a defect of the delivered code): the introspection is by parameter NAME (LEVEL_NAMES). A new public function whose level parameter has a different name "
-                                       "(e.g. 'significance') is not caught by the fixer's test. Repro: INJECT=name in this file's helper")
 def test_fixer_table_driven_test_fails_for_a_new_level_parameter_with_an_unlisted_name():
     assert _run_fixer_meta_test("name").returncode != 0
 
@@ -257,8 +247,6 @@ def test_committed_report_and_doc_are_reproduced_by_the_script_seed():
     assert sim.render_docs_section(REP).strip() in doc
 
 
-@pytest.mark.xfail(strict=True, reason="WORDING (low): METHOD_ASSUMPTIONS['confidence_sequence_betting']['guarantee'] reads 'P(for all t: the running average of conditional means lies in C_t) >= 1 - alpha' with no "
-                                       "'when the conditional mean is constant' qualifier, while the next field and the round-3 simulation show that coverage of that quantity FAILS under drift (96%). The two fields contradict if read separately")
 def test_guarantee_field_is_qualified_by_the_constant_mean_condition():
     g = sq.METHOD_ASSUMPTIONS["confidence_sequence_betting"]["guarantee"]
     assert "constant" in g.lower()

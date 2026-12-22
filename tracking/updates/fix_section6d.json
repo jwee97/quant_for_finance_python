@@ -1,0 +1,194 @@
+[
+ {
+  "section": "S06",
+  "match": "^E\\-values\\.",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^E\\-processes\\.",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^Confidence\\ sequences\\.",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^Mixture\\ betting\\ strategies\\.",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential\\ mean\\ and\\ risk\\-adjusted\\ return\\ inference\\.",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential\\ Sharpe\\ ratio\\ inference\\ where\\ theoretically\\ justif",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^LORD\\ and\\ SAFFRON\\ where\\ applicable\\.",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential\\ forecast\\ comparison\\.",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential\\ VaR\\ and\\ Expected\\ Shortfall\\ backtesting\\.",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential\\ probability\\ ratio\\ tests",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition. Code changed in this round (sprt_gaussian / e_detector / dependence_diagnostic / assumption text): re-verification needed.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^Alpha\\ deterioration\\ monitoring",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition. Code changed in this round (sprt_gaussian / e_detector / dependence_diagnostic / assumption text): re-verification needed.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ },
+ {
+  "section": "S06",
+  "match": "^Document\\ dependence,\\ boundedness,\\ moment",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round4_core.py"
+  ],
+  "evidence": "Round-4 defect fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round4_core.py -q -o addopts='': 2849 passed, 22 skipped, 0 xfailed. _real() refuses complex (incl. np.complex128), non-finite, str/bytes/bool/None and 10**400 for every real-valued parameter (found by signature: float annotation or float default), _positive_int caps counts at 2**62 so every=10**29 is a ValueError, sprt_gaussian refuses non-finite mu0/mu1/sigma, max_cells=nan refused, confidence_sequence_betting guarantee string states the constant-mean condition. Code changed in this round (sprt_gaussian / e_detector / dependence_diagnostic / assumption text): re-verification needed.",
+  "limitations": "Awaiting independent re-verification (round 5); the CS time-varying-mean figure is one synthetic design; permutation-level figures in the doc are HISTORICAL."
+ }
+]

@@ -19,6 +19,7 @@ Numerics: capital processes are accumulated as logarithms and every function is 
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -53,7 +54,7 @@ METHOD_ASSUMPTIONS: dict[str, dict] = {
         "moments": "none (boundedness replaces them)", "reference": "Waudby-Smith and Ramdas (2024), JRSSB (discussion paper; arXiv:2010.09686); Ramdas, Grunwald, Vovk and Shafer (2023), Statistical Science 38(4):576-601",
     },
     "confidence_sequence_betting": {
-        "label": "Betting confidence sequence for a bounded mean", "guarantee": "P(for all t: the running average of conditional means lies in C_t) >= 1 - alpha",
+        "label": "Betting confidence sequence for a bounded mean", "guarantee": "when the conditional mean is constant: P(for all t: the running average of conditional means lies in C_t) >= 1 - alpha (no guarantee for a drifting mean)",
         "null": "none (an estimation procedure): it covers the mean when the CONDITIONAL MEAN IS CONSTANT (i.i.d. or stationary conditional mean). The published guarantee is for a constant conditional mean; for a mean that changes over time the interval has NO guarantee{CS_DRIFT}",
         "bounded": "yes, as above", "dependence": "arbitrary dependence is allowed provided the conditional mean is constant; a time-varying conditional mean is NOT covered",
         "moments": "none", "reference": "Waudby-Smith and Ramdas (2024), JRSSB (discussion paper; arXiv:2010.09686)",
@@ -203,14 +204,27 @@ def _array(x, name: str, lo: float | None = None, hi: float | None = None) -> np
     return a
 
 
+def _real(value, name: str) -> float:
+    """A finite real number as a Python float, or ValueError. Refuses bool, str, bytes, None, complex (a numpy complex scalar would otherwise lose its imaginary part in float()), NaN and infinity."""
+    if isinstance(value, (str, bytes, bool, np.bool_, complex, np.complexfloating)) or value is None or np.iscomplexobj(value):
+        raise ValueError(f"{name} must be a finite real number (got {value!r})")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")                                           # a ComplexWarning from float() is a refusal, never a silent truncation
+            a = float(value)
+    except (TypeError, ValueError, ArithmeticError, Warning):                        # OverflowError (10**400), decimal.InvalidOperation (Decimal('sNaN')) are not ValueErrors
+        raise ValueError(f"{name} must be a finite real number") from None
+    if not np.isfinite(a):
+        raise ValueError(f"{name} must be finite (got {value!r})")
+    return a
+
+
 def _alpha(alpha, name: str = "alpha") -> float:
     """A level strictly inside (0, 1): 0 divides by zero, 1 or more rejects at once without evidence (a silent mistake), NaN compares false with everything."""
-    if isinstance(alpha, (str, bytes, bool, np.bool_)) or alpha is None:
-        raise ValueError(f"{name} must be a number in (0, 1) (got {alpha!r})")
     try:
-        a = float(alpha)
-    except (TypeError, ValueError, ArithmeticError):                                 # OverflowError (10**400), decimal.InvalidOperation (Decimal('sNaN')) are not ValueErrors
-        raise ValueError(f"{name} must be a number in (0, 1)") from None
+        a = _real(alpha, name)
+    except ValueError:
+        raise ValueError(f"{name} must be a number in (0, 1) (got {alpha!r})") from None
     if not 0.0 < a < 1.0:
         raise ValueError(f"{name} must lie strictly between 0 and 1 (got {alpha!r})")
     return a
@@ -227,9 +241,12 @@ def _alpha_levels(levels) -> tuple:
     return tuple(_alpha(a, "alpha_levels entry") for a in seq)
 
 
+_MAX_COUNT = 2**62                                                                   # beyond int64 a count cannot index an array: refused with ValueError, not IndexError later
+
+
 def _positive_int(value, name: str, minimum: int = 1) -> int:
-    if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < minimum:
-        raise ValueError(f"{name} must be an integer of at least {minimum} (got {value!r})")
+    if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < minimum or value > _MAX_COUNT:
+        raise ValueError(f"{name} must be an integer between {minimum} and {_MAX_COUNT} (got {value!r})")
     return int(value)
 
 
@@ -242,7 +259,8 @@ def _as_bounded(x, lower: float, upper: float, clip: bool) -> tuple[np.ndarray, 
     x = np.asarray(x, float).ravel()
     if not np.all(np.isfinite(x)):
         raise ValueError("observations must be finite (missing values would have to be handled by the caller: dropping them is a choice of the analyst, not of the test)")
-    if not (np.isfinite(lower) and np.isfinite(upper) and upper > lower):
+    lower, upper = _real(lower, "lower"), _real(upper, "upper")
+    if not upper > lower:
         raise ValueError("lower and upper must be finite with upper > lower: the bounds are an assumption of the method and must be stated before the data are seen")
     bad = (x < lower) | (x > upper)
     n_bad = int(bad.sum())
@@ -253,6 +271,7 @@ def _as_bounded(x, lower: float, upper: float, clip: bool) -> tuple[np.ndarray, 
 
 
 def _unit(x: np.ndarray, m: float, lower: float, upper: float) -> tuple[np.ndarray, float]:
+    m = _real(m, "null_mean")
     width = upper - lower
     xs, ms = (x - lower) / width, (m - lower) / width
     if not 0.0 < ms < 1.0:
@@ -296,7 +315,7 @@ def betting_e_process(x, null_mean: float, lower: float, upper: float, side: str
         mu_prev, var_prev = _plugin_moments(xs)
         lam = _agrapa(mu_prev, var_prev, m, cap)
     elif bet == "fixed":
-        if fixed_lambda is None or not 0.0 <= fixed_lambda < 1.0 / m:
+        if fixed_lambda is None or not 0.0 <= _real(fixed_lambda, "fixed_lambda") < 1.0 / m:
             raise ValueError("fixed_lambda must lie in [0, 1/m) of the scaled null mean so that capital stays positive")
         lam = np.full(len(xs), float(fixed_lambda))
     else:
@@ -305,7 +324,7 @@ def betting_e_process(x, null_mean: float, lower: float, upper: float, side: str
     notes = ["Valid under the conditional null E[X_t | past] <= null_mean with the stated bounds; not valid for a mean that merely *averages* to the null while its conditional mean varies."]
     if n_bad:
         notes.append(f"{n_bad} observation(s) were clipped to the bounds: the guarantee concerns the clipped series.")
-    return EProcess(log_e=log_e, alpha_levels=alpha_levels, method="betting_e_process", side=side, null_mean=float(null_mean), n_clipped=n_bad, bets=lam, notes=notes)
+    return EProcess(log_e=log_e, alpha_levels=alpha_levels, method="betting_e_process", side=side, null_mean=_real(null_mean, "null_mean"), n_clipped=n_bad, bets=lam, notes=notes)
 
 
 def mixture_e_process(x, null_mean: float, lower: float, upper: float, side: str = "greater", n_lambda: int = 41, cap: float = 0.75, clip: bool = False,
@@ -315,8 +334,7 @@ def mixture_e_process(x, null_mean: float, lower: float, upper: float, side: str
     An average of e-processes is an e-process, so the mixture is valid with no tuning and no look at the data; it is never much worse than the best single bet in hindsight, without having
     to know which that is. The price is a log(grid)-sized cost against the best bet.
     """
-    if n_lambda < 2:
-        raise ValueError("n_lambda must be at least 2")
+    n_lambda = _positive_int(n_lambda, "n_lambda", 2)
     cap = _alpha(cap, "cap")                                                         # cap >= 1 makes 1 + lambda (x - m) negative: log of a negative number gave an all-NaN e-process
     alpha_levels = _alpha_levels(alpha_levels)
     x, n_bad = _as_bounded(x, lower, upper, clip)
@@ -331,7 +349,7 @@ def mixture_e_process(x, null_mean: float, lower: float, upper: float, side: str
     notes = [f"Uniform mixture over {n_lambda} fixed bets in [0, {cap / m:.3g}] (scaled units)."]
     if n_bad:
         notes.append(f"{n_bad} observation(s) were clipped to the bounds.")
-    return EProcess(log_e=log_e, alpha_levels=alpha_levels, method="betting_e_process", side=side, null_mean=float(null_mean), n_clipped=n_bad, notes=notes)
+    return EProcess(log_e=log_e, alpha_levels=alpha_levels, method="betting_e_process", side=side, null_mean=_real(null_mean, "null_mean"), n_clipped=n_bad, notes=notes)
 
 
 def _logmeanexp(a: np.ndarray, axis: int) -> np.ndarray:
@@ -357,6 +375,7 @@ def confidence_sequence_betting(x, lower: float, upper: float, alpha: float = 0.
     T = len(xs)
     if T == 0:
         raise ValueError("no observations")
+    max_cells = _real(max_cells, "max_cells")
     if T * grid > max_cells:
         raise ValueError(f"{T} observations x {grid} grid points is {T * grid:,} cells (limit {int(max_cells):,}); use a smaller grid or analyse a subsample (the confidence sequence stays valid at the retained times only if the bets use every observation, so thin the *output* with every=, not the data)")
     if spacing == "linear":
@@ -423,10 +442,12 @@ def confidence_sequence_subgaussian(x, sigma: float, alpha: float = 0.05, t_opt:
     ``(1 + v s^2 t)^(-1/2) exp(v S_t^2 / (2 (1 + v s^2 t)))`` and ``|S_t| <= sqrt((s^2 t + 1/v) (log(1 + v s^2 t) + 2 log(2/alpha)))`` for all t with probability >= 1 - alpha.
     ``v`` is chosen to make the interval narrowest at ``t_opt`` (the interval is valid at every t whatever ``t_opt`` is).
     """
+    sigma = _real(sigma, "sigma")
     if not sigma > 0:
         raise ValueError("sigma must be positive")
     alpha = _alpha(alpha)
     every = _positive_int(every, "every", 1)
+    t_opt = _real(t_opt, "t_opt")
     if not t_opt > 0:
         raise ValueError("t_opt must be positive")
     x = np.asarray(x, float).ravel()
@@ -456,6 +477,7 @@ def sprt_gaussian(x, mu0: float, mu1: float, sigma: float, alpha: float = 0.05, 
     The log likelihood ratio is accumulated; the test stops accepting H1 when it reaches ``log((1 - beta) / alpha)`` and accepting H0 when it falls to ``log(beta / (1 - alpha))``. The
     likelihood ratio of H1 to H0 is itself a test martingale under H0, so its running maximum is an e-process (reported as ``log_e``).
     """
+    mu0, mu1, sigma = _real(mu0, "mu0"), _real(mu1, "mu1"), _real(sigma, "sigma")
     if not sigma > 0 or mu1 == mu0:
         raise ValueError("sigma must be positive and mu1 must differ from mu0")
     alpha, beta = _alpha(alpha), _alpha(beta, "beta")
@@ -559,7 +581,7 @@ def lord_plus_plus(p, alpha: float = 0.05, w0: float | None = None, gamma: np.nd
     g = gamma_sequence() if gamma is None else gamma
     if n >= len(g):
         raise ValueError("more hypotheses than the gamma sequence covers")
-    w0 = alpha / 2.0 if w0 is None else w0
+    w0 = alpha / 2.0 if w0 is None else _real(w0, "w0")
     if not 0.0 <= w0 <= alpha:
         raise ValueError("w0 must lie in [0, alpha]")
     taus: list[int] = []
@@ -587,7 +609,7 @@ def saffron(p, alpha: float = 0.05, lam: float = 0.5, w0: float | None = None, g
     if n >= len(g):
         raise ValueError("more hypotheses than the gamma sequence covers")
     cap = (1.0 - lam) * alpha                                                       # W0 <= alpha in the paper's parameterisation (alpha_t = min(lambda, (1 - lambda)[W0 ... ])), i.e. w0 <= (1 - lambda) alpha here
-    w0 = cap / 2.0 if w0 is None else w0
+    w0 = cap / 2.0 if w0 is None else _real(w0, "w0")
     if not 0.0 <= w0 <= cap:
         raise ValueError(f"w0 must lie in [0, (1 - lambda) * alpha] = [0, {cap:.6g}]")
     cand = (p <= lam).astype(int)
@@ -722,6 +744,8 @@ def dependence_diagnostic(p, other_streams=None, tie_min: int = 5, z: float = 4.
     Each check has a documented false-alarm rate under independent uniform nulls and is exercised in the tests; none has power against every dependence structure.
     """
     from scipy import stats
+    tie_min = _positive_int(tie_min, "tie_min", 1)
+    z, rho_min, ks_level = _real(z, "z"), _real(rho_min, "rho_min"), _alpha(ks_level, "ks_level")
     p = _array(p, "p-values", 0.0, 1.0)
     n = len(p)
     flags: list[dict] = []
@@ -827,8 +851,8 @@ def compare_forecasters(loss_a, loss_b, bound: float | None = None, alpha: float
     d = a - b
     declared = bound is not None
     try:
-        bnd = float(bound) if declared else float(np.max(np.abs(d)))
-    except (TypeError, ValueError, ArithmeticError):
+        bnd = _real(bound, "bound") if declared else float(np.max(np.abs(d)))
+    except ValueError:
         raise ValueError("bound must be a finite positive number") from None
     if not np.isfinite(bnd) or bnd <= 0:
         raise ValueError("bound must be positive and finite (the losses are identical)")
@@ -937,7 +961,7 @@ def e_detector(x, reference_mean: float, lower: float, upper: float, delta: floa
     alpha = _alpha(alpha)
     x, _ = _as_bounded(x, lower, upper, False)
     xs, m = _unit(x, reference_mean, lower, upper)
-    d = delta / (upper - lower)
+    d = _real(delta, "delta") / (upper - lower)
     if not 0.0 < d < min(m, 1.0 - m):
         raise ValueError("delta must be positive and smaller than the distance from the reference mean to the nearer bound")
     if direction == "increase":
