@@ -1,0 +1,187 @@
+[
+ {
+  "section": "S10",
+  "match": "^Feed distributions and uncertainty into ",
+  "status": "In progress",
+  "files": [
+   "src/webapp/handoff.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_integration.py",
+   "src/ml/portfolio_alloc.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_round2_panel.py",
+   "tests/test_verify_integration_dist_rates.py",
+   "tests/test_verify_integration_fuzz.py",
+   "tests/test_verify_integration_regression.py",
+   "tests/test_verify_integration_browser.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_verify_section5_round3_integration.py",
+   "tests/test_verify_distributional_portfolio.py"
+  ],
+  "evidence": "The fixed defect is verified: expect.model_version is compared with the density model that RAN (own tests: for scenarios student_t_copula and historical, any claimed version incl. '' is refused with 'no density model ran'; a density_forecast run accepts its own version and reports 'model_version equals the sender's', refuses a different one with both names; contracts model_version starts with the model that ran). PIT bit-identity retained (own rewrite of every return after asof with t(3) noise leaves contracts, decision weights and handoff_check identical; control without asof changes). Predecessor's 20 refusal cases, own-recomputed predictive moments and quantiles pass again. Re-verifier runs on tip d548075 + verifier tests (OMP_NUM_THREADS=1): tests/test_verify_integration_round2_{panel,api,browser}.py = 118 passed, 7 xfailed (pinned defects: 5 non-ASCII-signature, 1 latent nums overflow, 1 stale engineering audit); predecessor files tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py (13 flipped xfails now plain tests, confirmed faithful by diff a70f78e..a4c6905: each assertion is the same or stronger) all pass; wider API regression (56 files: pfe, alpha_ml, regimes, systemic, distributional, fundlab, handoffs, blocks, mllab, section5 integration) 2089 passed, 7 xfailed, 9 failed: 7 are load-sensitive timing-estimate tests and ALL pass when re-run alone (one needed a third attempt: tests/test_verify_alpha_round2.py cost-estimate 16.9 s CPU vs 7.8 s estimate under load, 3 passed alone); 1 is tests/test_verify_mllab_api.py frontier estimate (passes alone); 1 is tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions, a REAL failure at the tip (see S10.0.18); browser regression 21 files: 195 passed + my datacontracts test (1 failed on my own wrong tab id 'health' vs 'datahealth', fixed, passes alone) with -n 2, OMP_NUM_THREADS=1; engineering docs/static: 43 passed, 8 failed = 4 dependency-report (installed NumPy 2.4.6 / pyarrow 26 vs committed 2.5.3 / 27: environmental) + 4 audit-number tests (committed 5004 of 8679, script computes 5008 of 8688 at the tip: stale, not environmental).",
+  "limitations": "NOT Verified: (1) the contracts of a scenarios=historical run still state 'the dependence between assets is a Gaussian copula fitted on the window' (strict xfail tests/test_verify_section5_round3_integration.py::test_the_historical_generator_does_not_claim_a_gaussian_copula still XFAILs: a false assumption in a research contract); (2) the repository pin tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions FAILS at the tip because the row was moved to 'Implemented \u2014 unverified' while src/ml/portfolio_alloc.py to_expected_return still treats forecast_kind 'distribution' exactly as the mean (no distributional input reaches that optimiser); that pin cannot be weakened, so the row stays In progress until the allocation run() reads distributions or the owner decides the row means the Portfolio Construction Lab only and the pin is retired by its author. Dist UI sends no expect.assets; fingerprints are labels; no empirical claim.",
+  "references": [],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Support equities, FX, futures, options, ",
+  "status": "Verified",
+  "files": [
+   "src/webapp/portfolio_engine_integration.py",
+   "src/webapp/portfolio_engine_api.py",
+   "docs/portfolio_engine.md"
+  ],
+  "tests": [
+   "tests/test_verify_integration_dist_rates.py",
+   "tests/test_verify_integration_round2_api.py",
+   "tests/test_verify_integration_fuzz.py",
+   "tests/test_verify_integration_regression.py",
+   "tests/test_verify_integration_browser.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_integration_handoffs.py"
+  ],
+  "evidence": "Regression of the earlier independent checks after the code change: own swap pricer (par rates 2e-8, PV01 1e-6), own Cy book vol, own scipy SLSQP programme reproduce weights and objective, DV01 limits and net band enforced, infeasible reported: tests/test_verify_integration_dist_rates.py passes. New wording verified: default request (carry off) -> empty_book true, reading starts 'EMPTY BOOK', DV01 all 0, warning block present; banner starts 'SIMULATED (ASSUMED)' and contains no 'known truth'; use_carry true -> non-empty book and no EMPTY reading; with tight DV01 limits empty_book equals (sum |DV01| == 0). Catalogue limitation text no longer says a PV01 must be supplied for the Rates tab. Conformance re-probe: Portfolio Construction Lab 31 analyses (incl. validate/rates), 0 failed, 25 with a chart, 0 page errors (own run of scripts/frontend_conformance_report.py --only 'Portfolio Construction Lab' --all-analyses; committed files restored). Re-verifier runs on tip d548075 + verifier tests (OMP_NUM_THREADS=1): tests/test_verify_integration_round2_{panel,api,browser}.py = 118 passed, 7 xfailed (pinned defects: 5 non-ASCII-signature, 1 latent nums overflow, 1 stale engineering audit); predecessor files tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py (13 flipped xfails now plain tests, confirmed faithful by diff a70f78e..a4c6905: each assertion is the same or stronger) all pass; wider API regression (56 files: pfe, alpha_ml, regimes, systemic, distributional, fundlab, handoffs, blocks, mllab, section5 integration) 2089 passed, 7 xfailed, 9 failed: 7 are load-sensitive timing-estimate tests and ALL pass when re-run alone (one needed a third attempt: tests/test_verify_alpha_round2.py cost-estimate 16.9 s CPU vs 7.8 s estimate under load, 3 passed alone); 1 is tests/test_verify_mllab_api.py frontier estimate (passes alone); 1 is tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions, a REAL failure at the tip (see S10.0.18); browser regression 21 files: 195 passed + my datacontracts test (1 failed on my own wrong tab id 'health' vs 'datahealth', fixed, passes alone) with -n 2, OMP_NUM_THREADS=1; engineering docs/static: 43 passed, 8 failed = 4 dependency-report (installed NumPy 2.4.6 / pyarrow 26 vs committed 2.5.3 / 27: environmental) + 4 audit-number tests (committed 5004 of 8679, script computes 5008 of 8688 at the tip: stale, not environmental).",
+  "limitations": "Curve and yield covariance ASSUMED (no rates data): empirical n/a; options first order; no FX/futures/swap series; the book is empty by design unless carry is on.",
+  "references": [],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate fundamental signals into Alpha",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/panelseal.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/integration_handoffs.js",
+   "docs/portfolio_engine.md"
+  ],
+  "tests": [
+   "tests/test_verify_integration_round2_panel.py",
+   "tests/test_verify_integration_labs.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py",
+   "tests/test_verify_integration_round2_browser.py"
+  ],
+  "evidence": "Receiver-side token verified independently (own HMAC minting from the same-process key): forged signature, edited payload, other key / other domain label, truncated, odd length, '0x' prefix, double tokens (dot, space, comma), upper-cased signature, expired (13d23h accepted, 14d+2s refused), future-dated (+4 min accepted, +6 min refused), v/origin/panel_sha256/issued_at wrong or empty (origin '', None, 'Historical', 'platform', list), payload not an object, token for another panel (one digit, one date, one asset name, case, whitespace inside, Cyrillic lookalike, appended text) all refused with a reason; outer whitespace stripped (same panel); hex-case or inner-whitespace spelling of the BODY is the same bytes and the same signature (benign malleability, documented in the test). Declared 'historical' without token refused for every scoring kind (cross_section, time_series, conditional, decay, turnover, breakeven); a valid token in ext_signal_ref / appended to the text / under another key proves nothing; typed and simulated panels are scored, labelled 'NOT verified' and give handoff None for every scoring kind; a token signed as typed or simulated is VERIFIED but never handed on; a declared origin never overrides the signed one. No panel path reaches the prospective ledger or lifecycle: only the 6 scoring kinds carry ext_signal_* and every other kind refuses signal=external and the 4 ext fields. Company-ticker panel refused with 'names assets the platform book does not hold'. Narrowing to >=5 shared tickers: own per-date Spearman IC (h=1) over the narrowed panel equals the lab's rank ic / mean to 2e-6, column order irrelevant, 4 shared tickers not narrowed, 5 narrowed; book source simulated/platform/user_file signs simulated/historical/typed; no book -> no token and typed. Portfolio lab alpha_origin: documented in docs/portfolio_engine.md as still a label for numbers typed into it (confirmed: portfolio_engine_common.py alpha_origin is a select the sender writes; its field help does not say it is unverified). Re-verifier runs on tip d548075 + verifier tests (OMP_NUM_THREADS=1): tests/test_verify_integration_round2_{panel,api,browser}.py = 118 passed, 7 xfailed (pinned defects: 5 non-ASCII-signature, 1 latent nums overflow, 1 stale engineering audit); predecessor files tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py (13 flipped xfails now plain tests, confirmed faithful by diff a70f78e..a4c6905: each assertion is the same or stronger) all pass; wider API regression (56 files: pfe, alpha_ml, regimes, systemic, distributional, fundlab, handoffs, blocks, mllab, section5 integration) 2089 passed, 7 xfailed, 9 failed: 7 are load-sensitive timing-estimate tests and ALL pass when re-run alone (one needed a third attempt: tests/test_verify_alpha_round2.py cost-estimate 16.9 s CPU vs 7.8 s estimate under load, 3 passed alone); 1 is tests/test_verify_mllab_api.py frontier estimate (passes alone); 1 is tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions, a REAL failure at the tip (see S10.0.18); browser regression 21 files: 195 passed + my datacontracts test (1 failed on my own wrong tab id 'health' vs 'datahealth', fixed, passes alone) with -n 2, OMP_NUM_THREADS=1; engineering docs/static: 43 passed, 8 failed = 4 dependency-report (installed NumPy 2.4.6 / pyarrow 26 vs committed 2.5.3 / 27: environmental) + 4 audit-number tests (committed 5004 of 8679, script computes 5008 of 8688 at the tip: stale, not environmental).",
+  "limitations": "Row stays In progress: (1) the MASTER_SPEC text is 'Alpha Lab, ML, portfolio construction and prospective evaluation': only the Alpha Lab scoring path is wired and receiver-verified; no fundamentals signal reaches the ML Lab or the prospective ledger (the ledger deliberately refuses it), and the portfolio lab receives it only through a hand-off whose alpha_origin is a sender-written label (a typed vector with alpha_origin=historical typed straight into the Portfolio lab is accepted and labelled 'historical'): the seal ends at the Alpha Lab. (2) Low defect: verify_panel_token raises TypeError (hmac.compare_digest) for a token whose signature half contains a non-ASCII character; the Alpha Lab route wrapper turns it into HTTP 400 with the Python message instead of a PanelTokenError refusal (5 strict xfails pin it at unit level; the API-level answer is a 400). (3) The token is an integrity control, not a security boundary (same-process code can seal and sign; a restart without FUNDLAB_SIGNING_KEY invalidates tokens); the receiver does not compare the token's first/last/factor/book fields with the text (they are bound only through the SHA-256 of the text at signing). (4) UNIVERSE MISMATCH: no company panel from the Fundamentals Lab is scorable on the 15 ETFs unless >=5 tickers coincide. No empirical alpha.",
+  "references": [],
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime-conditioned alpha\\.",
+  "status": "Verified",
+  "files": [
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/regimes_api.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/portfolio/engine/regime.py",
+   "src/webapp/integration_inputs.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_labs.py",
+   "tests/test_verify_integration_round2_browser.py",
+   "tests/test_verify_integration_browser.py",
+   "tests/test_webapp_regimes_browser.py",
+   "tests/test_verify_regimes_browser.py",
+   "tests/test_integration_handoffs.py"
+  ],
+  "evidence": "Regression after the JS change: the earlier independent regime path checks pass (filtered-path hand-off to the Portfolio lab and Alpha Lab, rewriting the future changes nothing, soft-count transition checks, refusals); regime and execution sender fingerprints verified in a real Chromium at 1400 and 390 px: the fingerprint shown by the receiver equals QL.handoff.fingerprint({path, body}) of the request body captured off the wire (POST /api/regimes/bayes/* and /api/execsim/participation), and changes when the body or the path changes (own tests/test_verify_integration_round2_browser.py). Browser suites tests/test_webapp_regimes_browser.py, tests/test_verify_regimes_browser.py, tests/test_verify_integration_browser.py pass. Re-verifier runs on tip d548075 + verifier tests (OMP_NUM_THREADS=1): tests/test_verify_integration_round2_{panel,api,browser}.py = 118 passed, 7 xfailed (pinned defects: 5 non-ASCII-signature, 1 latent nums overflow, 1 stale engineering audit); predecessor files tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py (13 flipped xfails now plain tests, confirmed faithful by diff a70f78e..a4c6905: each assertion is the same or stronger) all pass; wider API regression (56 files: pfe, alpha_ml, regimes, systemic, distributional, fundlab, handoffs, blocks, mllab, section5 integration) 2089 passed, 7 xfailed, 9 failed: 7 are load-sensitive timing-estimate tests and ALL pass when re-run alone (one needed a third attempt: tests/test_verify_alpha_round2.py cost-estimate 16.9 s CPU vs 7.8 s estimate under load, 3 passed alone); 1 is tests/test_verify_mllab_api.py frontier estimate (passes alone); 1 is tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions, a REAL failure at the tip (see S10.0.18); browser regression 21 files: 195 passed + my datacontracts test (1 failed on my own wrong tab id 'health' vs 'datahealth', fixed, passes alone) with -n 2, OMP_NUM_THREADS=1; engineering docs/static: 43 passed, 8 failed = 4 dependency-report (installed NumPy 2.4.6 / pyarrow 26 vs committed 2.5.3 / 27: environmental) + 4 audit-number tests (committed 5004 of 8679, script computes 5008 of 8688 at the tip: stale, not environmental).",
+  "limitations": "The regime lab's default series runs to 2026 while allocation books end 2020-11-12, so the default hand-off is refused by the receiver with the reason; path only for fit_fraction<1 platform series; association, not causation; no empirical alpha. Flake noted, not a leak: tests/test_verify_integration_labs.py::test_regime_path_to_portfolio_end_to_end... compares float weights for exact equality and failed ONCE (first run, under load) with a difference at the 1e-15 level in the same weights; it passed alone and in the full regression (a leaked rewrite would move weights by orders of magnitude more); exact equality across threaded BLAS runs is not guaranteed.",
+  "references": [],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^API consistency\\.",
+  "status": "In progress",
+  "files": [
+   "src/webapp/integration_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/handoff.py",
+   "src/fundamentals/lab/panelseal.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_round2_api.py",
+   "tests/test_verify_integration_round2_panel.py",
+   "tests/test_verify_integration_fuzz.py",
+   "tests/test_alpha_ml_api.py"
+  ],
+  "evidence": "systemic_caps verified: for each of base_cap, strength, floor_cap, q, n_obs, n_assets, seed, 16 bad values (400-digit and 4300-digit ints, negatives, 1e999, inf, nan, bool, null, string, list, dict) answer 400, never another exception; None, [], str, int, bool, float and [dict] bodies refused; 15 foreign or mistyped 'kind' values (True, None, 5, list, dict, '', case and whitespace variants, 'mean_variance', 5000 chars) refused; own kind and no kind give identical caps; unknown keys refused; values_text garbage (nan, 400 digits, 1e999, duplicates, unknown name, inf) refused. Shared check_value change: 10**400, -10**400, 10**309, 2**1024, '9'*400 refused for number and int; 10**308 accepted at the 1e308 bound without overflow; bool/None/nan/inf/str/list/out of range/non-integer for int refused. Every number/int/nums field of alphaexp, mllab and pfengine (>400 route probes) refuses a 400-digit integer with a 400. Every lab suite that uses check_value passes (alpha_ml, pfe, verify_pfe*, verify_alpha*, mllab*, blocks, integration). Garbage fuzz over 15 labs / 4,000+ route calls (covariance, regimes/bayes, network, execsim, distribution, systemic, optionslab, fundlab, evidence/sequential, microstructure, mathlib, alphaexp, mllab, pfengine, integration; 10 numeric keys x {10**400, '9'*400, inf, nan, 1e999}): 0 non-ApiError exceptions. Collateral edit confirmed faithful and stronger: enumerating every text field of the three labs, one character over the field's own cap and (where cap < 500) a 500-character string are refused, a string of exactly cap characters accepted. Re-verifier runs on tip d548075 + verifier tests (OMP_NUM_THREADS=1): tests/test_verify_integration_round2_{panel,api,browser}.py = 118 passed, 7 xfailed (pinned defects: 5 non-ASCII-signature, 1 latent nums overflow, 1 stale engineering audit); predecessor files tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py (13 flipped xfails now plain tests, confirmed faithful by diff a70f78e..a4c6905: each assertion is the same or stronger) all pass; wider API regression (56 files: pfe, alpha_ml, regimes, systemic, distributional, fundlab, handoffs, blocks, mllab, section5 integration) 2089 passed, 7 xfailed, 9 failed: 7 are load-sensitive timing-estimate tests and ALL pass when re-run alone (one needed a third attempt: tests/test_verify_alpha_round2.py cost-estimate 16.9 s CPU vs 7.8 s estimate under load, 3 passed alone); 1 is tests/test_verify_mllab_api.py frontier estimate (passes alone); 1 is tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions, a REAL failure at the tip (see S10.0.18); browser regression 21 files: 195 passed + my datacontracts test (1 failed on my own wrong tab id 'health' vs 'datahealth', fixed, passes alone) with -n 2, OMP_NUM_THREADS=1; engineering docs/static: 43 passed, 8 failed = 4 dependency-report (installed NumPy 2.4.6 / pyarrow 26 vs committed 2.5.3 / 27: environmental) + 4 audit-number tests (committed 5004 of 8679, script computes 5008 of 8688 at the tip: stale, not environmental).",
+  "limitations": "Row stays In progress. EXACT list of POST routes that still answer a request carrying an unknown field AND a garbage kind ({'zz_unknown_field':1}, {'kind':['x']}) without a 400 (probed over all 314 routes of the app; the HTTP layer already refuses non-object bodies): /api/crypto/history/record, /api/crypto/margin-schedules/refresh, /api/forecast/run, /api/fund/coverage/backfill, /api/fund/import/create, /api/fund/monitor, /api/fund/pit/export, /api/fund/prices, /api/fund/provider/test, /api/fund/sync/plan, /api/futures/signals, /api/futures/strategy/backtest, /api/health/export, /api/health/retry, /api/health/validate, /api/market/migrate, /api/ml/dataset/build, /api/ml/features/study, /api/ml/search, /api/ml/simulate, /api/ml/train, /api/ml/tune, /api/options/historical-backtest, /api/options/strategy/backtest and /api/options/strategy/compare (these two refuse first with an unrelated 'observed-only mode' error in a fresh app and ignore the field once the option market state is set), /api/rates/dynamic, /api/regime/run, /api/research/session/create, /api/scenarios/run, /api/signals/settings, /api/storage/backup, /api/storage/cache/clear, /api/training/preflight, /api/training/prune (34 routes; pinned by tests/test_verify_integration_round2_api.py so a new route cannot join silently). GET routes and query strings not probed. Latent: check_value itself raises OverflowError (not ApiError) for a 'nums' field fed a 400-digit integer; today the three routes with nums fields (alphaexp decay lags, mllab robustness eps, online lams) wrap it into a 400 (strict xfail pins it). Collateral: the committed engineering audit (5004 of 8679, reports/engineering_audit.json and docs/engineering_architecture.md) is STALE at the tip: scripts/audit_engineering.py computes 5008 of 8688 (the independent AST count agrees within counting-rule differences), so 4 tests in tests/test_engineering_docs.py and tests/test_verify_engineering_static.py fail; the fixer's 'regenerated' claim does not hold at the merged tip (strict xfail pins it). Dependency-report tests (4) fail because installed NumPy 2.4.6 / pyarrow 26 differ from the committed report (2.5.3 / 27): environmental.",
+  "references": [],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Portfolio Construction Lab\\.",
+  "status": "Verified",
+  "files": [
+   "src/webapp/static/workspaces.js",
+   "src/webapp/static/integration_handoffs.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/execution_realism.js",
+   "src/webapp/handoff.py",
+   "reports/frontend_conformance.json",
+   "docs/frontend_conformance.md",
+   "tests/test_webapp_integration_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_round2_browser.py",
+   "tests/test_verify_integration_round2_panel.py",
+   "tests/test_verify_integration_browser.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_browser.py",
+   "tests/test_webapp_integration_handoffs_browser.py",
+   "tests/test_webapp_handoffs_browser.py",
+   "tests/test_webapp_integration_browser.py"
+  ],
+  "evidence": "Content-hash carried text, in real Chromium: QL.handoff.sha256 equals Python hashlib.sha256 on 21 adversarial inputs (empty, 1 char, padding boundaries 55/56/63/64/65/119/120, 200/201, mixed-script unicode, ZWJ emoji and flags, CRLF, lone CR, NUL, combining marks, BOM, U+10FFFF, tabs and NBSP, a 6-digit-row panel, 1,000,000 characters); QL.handoffPayload sends '#sha256:<hex>:<code points>' for values over 200 UTF-16 units (character count equals Python len() incl. astral characters), short values verbatim, and the receiver (handoff.enforce) reports a same-length one-character edit (incl. a Cyrillic lookalike) as modified for 9 sizes/inputs and no edit as unmodified; malformed markers (upper-case hex, short hex, wrong count, trailing space, upper-case prefix) are compared as plain text and reported modified. Legacy '#len:N': same length -> listed in fields_unverifiable_length_only and NOT in fields_modified_after_hand_off; different length -> modified; short values by value. Sender fingerprints of the EXACT posted {path, body}: for the execution participation hand-off and the regime hand-off (HMM), at 1400 and 390 px, the request fingerprint shown in the receiving banner equals QL.handoff.fingerprint({path, body}) of the body captured off the wire, and differs when the body or the path is altered. datacontracts-card is mounted exactly once, on the Data health page only (tabs visited one by one, then back), no console errors. Conformance: Portfolio Construction Lab re-probed by me with --all-analyses: 31 analyses, 0 failed, 25 with a chart, 21 of 21 controls named, no page errors, docs/frontend_conformance.md says 31/31/25/0 (matches); stale probes re-run by me for 4 other rows: Alpha Lab (with --all-analyses: 24 analyses, 0 failed, 17 with a chart: identical to the committed), Regime Research Lab, Systemic Risk Lab: controls all named (10/10, 11/11, 11/11), no page errors, no phone overflow at 390 px; differences only in text lengths and request lists (the Systemic partial-state probe now shows the hand-off card where the committed probe recorded 'The result could not be drawn: Cannot convert undefined or null to object', i.e. the committed probe was stale and the page is better). Committed report/doc restored after probing (git checkout). Re-verifier runs on tip d548075 + verifier tests (OMP_NUM_THREADS=1): tests/test_verify_integration_round2_{panel,api,browser}.py = 118 passed, 7 xfailed (pinned defects: 5 non-ASCII-signature, 1 latent nums overflow, 1 stale engineering audit); predecessor files tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py (13 flipped xfails now plain tests, confirmed faithful by diff a70f78e..a4c6905: each assertion is the same or stronger) all pass; wider API regression (56 files: pfe, alpha_ml, regimes, systemic, distributional, fundlab, handoffs, blocks, mllab, section5 integration) 2089 passed, 7 xfailed, 9 failed: 7 are load-sensitive timing-estimate tests and ALL pass when re-run alone (one needed a third attempt: tests/test_verify_alpha_round2.py cost-estimate 16.9 s CPU vs 7.8 s estimate under load, 3 passed alone); 1 is tests/test_verify_mllab_api.py frontier estimate (passes alone); 1 is tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions, a REAL failure at the tip (see S10.0.18); browser regression 21 files: 195 passed + my datacontracts test (1 failed on my own wrong tab id 'health' vs 'datahealth', fixed, passes alone) with -n 2, OMP_NUM_THREADS=1; engineering docs/static: 43 passed, 8 failed = 4 dependency-report (installed NumPy 2.4.6 / pyarrow 26 vs committed 2.5.3 / 27: environmental) + 4 audit-number tests (committed 5004 of 8679, script computes 5008 of 8688 at the tip: stale, not environmental).",
+  "limitations": "Sender fingerprints are 53-bit non-cryptographic labels; the hand-off check card shows only 'Changed after the hand-off' (fields_unverifiable_length_only is API-only, the UI always sends sha256 markers); a lone UTF-16 surrogate in a carried text would make the server's UTF-8 encode raise, but TEXT_RE refuses it earlier on every route that takes a text field (unreachable); the committed conformance rows of workspaces other than Portfolio Construction were not regenerated by the fixer (I re-probed 4 and they hold, 7 not re-probed); the Observatory row is 'not assessed' by design.",
+  "references": [],
+  "layers": {
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "docs": "yes"
+  }
+ }
+]
