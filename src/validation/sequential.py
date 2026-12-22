@@ -191,6 +191,8 @@ def _array(x, name: str, lo: float | None = None, hi: float | None = None) -> np
 
 def _alpha(alpha, name: str = "alpha") -> float:
     """A level strictly inside (0, 1): 0 divides by zero, 1 or more rejects at once without evidence (a silent mistake), NaN compares false with everything."""
+    if isinstance(alpha, (str, bytes, bool, np.bool_)) or alpha is None:
+        raise ValueError(f"{name} must be a number in (0, 1) (got {alpha!r})")
     try:
         a = float(alpha)
     except (TypeError, ValueError):
@@ -441,7 +443,8 @@ def sprt_gaussian(x, mu0: float, mu1: float, sigma: float, alpha: float = 0.05, 
     """
     if not sigma > 0 or mu1 == mu0:
         raise ValueError("sigma must be positive and mu1 must differ from mu0")
-    if not (0 < alpha < 1 and 0 < beta < 1 and alpha + beta < 1):
+    alpha, beta = _alpha(alpha), _alpha(beta, "beta")
+    if not alpha + beta < 1:
         raise ValueError("alpha and beta must lie in (0, 1) with alpha + beta < 1")
     x = _array(x, "observations")
     llr = np.cumsum((mu1 - mu0) / sigma**2 * (x - 0.5 * (mu0 + mu1)))
@@ -683,6 +686,18 @@ def online_e_bh(e, alpha: float = 0.05, gamma: np.ndarray | None = None) -> dict
             "guarantee": METHOD_ASSUMPTIONS["online_e_bh"]["guarantee"]}
 
 
+def _saffron_dependence_figures() -> str:
+    """The SAFFRON FDR figures quoted in the dependence warning, READ from the committed simulation report (never hand-typed); empty if the report is unavailable."""
+    try:
+        import json
+        from pathlib import Path
+        rep = json.loads((Path(__file__).resolve().parents[2] / "reports" / "sequential_simulations.json").read_text())["online_fdr_dependence"]
+        return (f" (SAFFRON simulated FDR {rep['rho_0.9']['procedures']['saffron']['fdr']:.2f} at alpha {rep['alpha']:g} under correlation 0.9 and {rep['copied_nulls']['procedures']['saffron']['fdr']:.2f} "
+                "when the null p-values are one repeated draw; reports/sequential_simulations.json, online_fdr_dependence)")
+    except Exception:
+        return " (see reports/sequential_simulations.json, online_fdr_dependence, for the simulated excess)"
+
+
 def dependence_diagnostic(p, other_streams=None, tie_min: int = 5, z: float = 4.0, rho_min: float = 0.3, ks_level: float = 1e-3) -> dict:
     """A WARNING about p-value streams that look incompatible with the independence LORD++ and SAFFRON assume. It is a screen for four specific patterns, not a test of independence:
     a failure to flag proves nothing (measured: a common-factor correlation of 0.9 inside ONE stream is not reliably flagged, see the simulation study).
@@ -733,14 +748,15 @@ def dependence_diagnostic(p, other_streams=None, tie_min: int = 5, z: float = 4.
                 flags.append({"code": "cross_series", "statistic": float(rho[i, j]), "message": f"series {i} and {j} have Spearman correlation {rho[i, j]:+.2f} over {n} positions (threshold {thr:.2f}); LORD++ and SAFFRON need independence"})
     warning = None
     if flags:
-        warning = ("The p-value stream looks dependent or non-uniform (" + "; ".join(f["message"] for f in flags) + "). LORD++ and SAFFRON assume independent p-values and can exceed their level otherwise (SAFFRON: FDR 0.15 at alpha 0.10 "
-                   "under correlation 0.9, 0.375 when the null p-values are one repeated draw). Where dependence is plausible use e-values with e-LOND or online e-BH (arbitrary dependence). This screen detects only the listed patterns.")
+        warning = ("The p-value stream looks dependent or non-uniform (" + "; ".join(f["message"] for f in flags) + f"). LORD++ and SAFFRON assume independent p-values and can exceed their level otherwise{_saffron_dependence_figures()}. "
+                   "Where dependence is plausible use e-values with e-LOND or online e-BH (arbitrary dependence). This screen detects only the listed patterns.")
     return {"flags": flags, "checked": checked, "n": n, "warning": warning, "caveat": "A screen for specific patterns (ties, serial correlation of normal scores, a non-uniform null region, cross-series correlation); not a test of independence."}
 
 
 # --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- applications
 def sequential_mean_test(x, null_mean: float, lower: float, upper: float, alpha: float = 0.05, side: str = "greater", clip: bool = False, grid: int = 401, every: int = 1) -> dict:
     """The sequential analysis of a mean (excess return, IC, loss difference...): the e-process against ``null_mean``, the confidence sequence around the running mean, and when each crossed."""
+    alpha = _alpha(alpha)                                                            # validated BEFORE it is divided or passed on
     ep = mixture_e_process(x, null_mean, lower, upper, side=side, clip=clip, alpha_levels=(alpha, alpha / 5))
     ag = betting_e_process(x, null_mean, lower, upper, side=side, clip=clip, alpha_levels=(alpha, alpha / 5))
     cs = confidence_sequence_betting(x, lower, upper, alpha=alpha, grid=grid, every=every, clip=clip)
@@ -756,6 +772,7 @@ def sequential_sharpe_bounds(r, lower: float, upper: float, alpha: float = 0.05,
     (clipped to [-1, 1]; an upper bound of ``rho >= 1`` gives an unbounded upper Sharpe bound). The interval inherits the confidence sequences' requirement of a constant conditional mean and their grid
     resolution. Returns are per period (not annualised). The earlier description of this bound as a conservative bound on the Sharpe ratio was wrong: ``mu / sqrt(m2)`` is not the Sharpe ratio.
     """
+    alpha = _alpha(alpha)                                                            # validated BEFORE halving: alpha = 1.5 or True must not become an effective level in (0.5, 1)
     r, n_bad = _as_bounded(r, lower, upper, clip)
     cs_mean = confidence_sequence_betting(r, lower, upper, alpha=alpha / 2.0, grid=grid, every=every)
     sq_hi = max(lower**2, upper**2)
@@ -818,8 +835,9 @@ def var_e_process(losses, var_forecast, level: float = 0.99, side: str = "greate
     rate for the day after a breach and the day after a non-breach (predictably, from earlier days only), so it also detects *clustered* breaches whose long-run rate is right.
     ``losses`` are positive for losses; ``var_forecast`` is the VaR made *before* each loss was seen.
     """
-    if not 0.0 < level < 1.0:
-        raise ValueError("level must lie in (0, 1)")
+    level = _alpha(level, "level")
+    if side not in ("greater", "less"):                                              # on every path, including by_previous_breach
+        raise ValueError("side must be 'greater' or 'less'")
     alpha_levels = _alpha_levels(alpha_levels)
     L, V = _array(losses, "losses"), _array(var_forecast, "var_forecast")
     if L.shape != V.shape or len(L) == 0:
@@ -866,8 +884,9 @@ def es_e_process(losses, var_forecast, es_forecast, level: float = 0.975, lam_ma
     chosen from the past (growth-optimal on earlier ``Z``). Requires ``ES_t > VaR_t``; the null is conditional on the VaR forecast being the true quantile: combine with
     :func:`var_e_process` (see :func:`joint_var_es_e_process`) to test both.
     """
-    if not 0.0 < level < 1.0 or not 0.0 < lam_max < 1.0:
-        raise ValueError("level and lam_max must lie in (0, 1)")
+    level = _alpha(level, "level")
+    if not 0.0 < lam_max < 1.0:
+        raise ValueError("lam_max must lie in (0, 1)")
     alpha_levels = _alpha_levels(alpha_levels)
     L, V, E = (_array(a, n) for a, n in ((losses, "losses"), (var_forecast, "var_forecast"), (es_forecast, "es_forecast")))
     if not (L.shape == V.shape == E.shape) or len(L) == 0:

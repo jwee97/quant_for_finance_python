@@ -168,8 +168,6 @@ def test_online_e_bh_fdr_in_the_study_design_is_below_alpha_independent_resimula
         assert m - 1.96 * se <= alpha, (kind, m)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT S06.0.19: the user-visible dependence warning (sequential.dependence_diagnostic, returned by the lord_pp/saffron API and shown as a banner) quotes 'SAFFRON: FDR 0.15 ... under correlation 0.9, 0.375 when the null p-values "
-                                       "are one repeated draw', but the committed simulation report (reports/sequential_simulations.json, the only source of simulation numbers) has 0.172 and 0.352. The numbers are hand-typed, not generated from the report, and nothing pins them.")
 def test_numbers_quoted_in_the_user_visible_dependence_warning_equal_the_simulation_report():
     d = REP["online_fdr_dependence"]
     w = sq.dependence_diagnostic(np.full(30, 0.3))["warning"]
