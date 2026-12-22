@@ -1,5 +1,4 @@
-"""Strict-xfail pins of the real defects found by the independent audit of the repository-wide time-parse rewrite (commit a1d068a). Each test asserts the CORRECT behaviour; when a defect is fixed the strict xfail
-turns into an error that says to delete the decorator. Equivalence matrix and intended differences: ``test_verify_timeparse_regression_equivalence.py``."""
+"""Regression tests for the real defects found by the independent audit of the repository-wide time-parse rewrite (commit a1d068a). Each test asserted the CORRECT behaviour as a strict xfail; D1-D3 (src/utils/timeparse.py), D4 (marketdata/store.py f-string, fixed by the lead) and D5 (stale t-copula study, regenerated) are now fixed and the decorators were removed. Equivalence matrix and intended differences: ``test_verify_timeparse_regression_equivalence.py``."""
 from __future__ import annotations
 
 import io
@@ -18,12 +17,10 @@ warnings.simplefilter("ignore")
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.xfail(strict=True, reason="D1: as_datetime_index consumes an iterator (list(x)) to inspect it and then passes the exhausted iterator to pandas: a silently EMPTY index where pd.DatetimeIndex(generator) read the dates")
 def test_as_datetime_index_reads_a_generator():
     assert list(tp.as_datetime_index(d for d in ["2020-01-02", "2020-01-03"])) == [pd.Timestamp("2020-01-02"), pd.Timestamp("2020-01-03")]
 
 
-@pytest.mark.xfail(strict=True, reason="D1: same for any single-pass iterable, e.g. map(): a silently empty index")
 def test_as_datetime_index_reads_a_map_object():
     assert len(tp.as_datetime_index(map(str, ["2020-01-02"]))) == 1
 
@@ -32,7 +29,6 @@ EMPTY = {"empty float ndarray": lambda: np.array([]), "empty float Series": lamb
          "empty float column of a frame": lambda: pd.DataFrame({"t": []}).astype({"t": float})["t"]}
 
 
-@pytest.mark.xfail(strict=True, reason="D2: an EMPTY float/int array or Series is refused as 'holds numbers' (there is no number in it); pd.to_datetime / DatetimeIndex / astype read it as an empty datetime array. An empty query result with a float dtype now raises")
 @pytest.mark.parametrize("name", sorted(EMPTY))
 def test_empty_numeric_dtype_collection_is_an_empty_datetime_collection(name):
     assert len(tp.as_datetime(EMPTY[name]())) == 0
@@ -40,7 +36,6 @@ def test_empty_numeric_dtype_collection_is_an_empty_datetime_collection(name):
     assert tp.as_datetime64(EMPTY[name](), "ns").shape == (0,)
 
 
-@pytest.mark.xfail(strict=True, reason="D3: a float NaN SCALAR is refused ('a number is not a timestamp') although pd.Timestamp(nan) / pd.to_datetime(nan) give NaT and the drop-ins' own collection path treats NaN as a missing entry; as_datetime(pd.Series(['2020-01-02', nan])) works, as_datetime(nan) raises (e.g. a row value read from a frame with a missing date)")
 @pytest.mark.parametrize("v", [float("nan"), np.float64("nan")])
 def test_float_nan_scalar_is_missing_like_pandas_and_like_the_collection_path(v):
     assert tp.as_datetime(v) is pd.NaT
@@ -72,7 +67,6 @@ def test_no_module_uses_python_3_12_only_fstring_quoting():
     assert not offenders, offenders
 
 
-@pytest.mark.xfail(strict=True, reason="D5: the unit-variance Student-t fit (same commit) changed the t-copula scenarios, but reports/portfolio_studies.json and the table in docs/portfolio_engine.md (density_walk_forward, distributional_t_copula: Sharpe 0.933, Holm p 0.0299 ...) were not regenerated; a fresh run of the committed script gives Sharpe 0.920. The other nine studies of the file reproduce exactly (verified by a full run), so only this study is stale. Slow: about 30-75 s.")
 def test_committed_density_walk_forward_report_reproduces_after_the_unit_variance_t_fit():
     import json
 

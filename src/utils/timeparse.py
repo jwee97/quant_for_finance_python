@@ -161,6 +161,8 @@ _COMPONENTS = {"year", "month", "day", "hour", "minute", "second", "microsecond"
 
 
 def _guard_scalar(x, name: str, error: type[Exception]):
+    if isinstance(x, (float, np.floating)) and x != x:                  # a float NaN is a MISSING value (pandas reads it as NaT), the same as in a collection; required=True refuses the resulting NaT
+        return x
     if is_numeric_time(x):
         raise error(f"{name}: {NUMERIC_TIME_MESSAGE}, got {x!r}")
     if isinstance(x, str):
@@ -180,6 +182,8 @@ def _guard_values(x, name: str, error: type[Exception]):
     if hasattr(x, "dtype") and not isinstance(x, (list, tuple)):
         dt = x.dtype
         if pd.api.types.is_bool_dtype(dt) or pd.api.types.is_numeric_dtype(dt):
+            if hasattr(x, "__len__") and len(x) == 0:                                              # an EMPTY numeric array holds no number: pandas reads it as an empty datetime array
+                return x
             if pd.api.types.is_float_dtype(dt) and len(x) and bool(pd.isna(x).all()):             # an all-missing float column (an empty CSV column) is missing data, not numbers: pandas reads it as NaT
                 return x
             raise error(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
@@ -193,6 +197,7 @@ def _guard_values(x, name: str, error: type[Exception]):
         items = list(x) if not (hasattr(x, "__len__") and len(x) > 2_000_000) else []
     else:
         items = list(x)
+    once = iter(x) is x                                                                           # a generator / map is consumed by list(): hand pandas the materialised list
     out, changed = [], False
     for e in items:
         if is_numeric_time(e) and not _is_missing_float(e):
@@ -205,6 +210,8 @@ def _guard_values(x, name: str, error: type[Exception]):
                 e = str(e)
         out.append(e)
     _refuse_incomplete_in(set(e for e in out if isinstance(e, str)), name, error)
+    if once:
+        return out
     if changed:
         return pd.Index(out, dtype=object) if isinstance(x, pd.Index) else (pd.Series(out, index=x.index) if isinstance(x, pd.Series) else out)
     return x
