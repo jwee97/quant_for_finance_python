@@ -151,7 +151,7 @@
     "convergence": 2,
     "dimensional_consistency": 11,
     "extreme_values": 9,
-    "invalid_inputs": 163,
+    "invalid_inputs": 164,
     "known_solutions": 2,
     "limiting_cases": 4,
     "parameter_recovery": 9,
@@ -187,7 +187,7 @@
     "solver_feasibility": 1,
     "timestamp_integrity": 16
    },
-   "tests_direct": 545
+   "tests_direct": 547
   },
   "assistant": {
    "categories": {
@@ -715,7 +715,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 4,
-    "invalid_inputs": 10,
+    "invalid_inputs": 11,
     "known_solutions": 0,
     "limiting_cases": 0,
     "parameter_recovery": 1,
@@ -737,7 +737,7 @@
     "robustness": 1,
     "walk_forward": 1
    },
-   "modules_without_direct_test": 17,
+   "modules_without_direct_test": 16,
    "techniques": {
     "conservation_accounting": 8,
     "finite_difference": 0,
@@ -751,7 +751,7 @@
     "solver_feasibility": 1,
     "timestamp_integrity": 1
    },
-   "tests_direct": 106
+   "tests_direct": 107
   },
   "equity": {
    "categories": {
@@ -819,7 +819,7 @@
     "synthetic_recovery": 1
    },
    "empirical": {
-    "benchmarks": 6,
+    "benchmarks": 7,
     "costs": 66,
     "embargo": 0,
     "liquidity": 7,
@@ -845,7 +845,7 @@
     "solver_feasibility": 4,
     "timestamp_integrity": 2
    },
-   "tests_direct": 247
+   "tests_direct": 248
   },
   "features": {
    "categories": {
@@ -1054,7 +1054,7 @@
     "synthetic_recovery": 24
    },
    "empirical": {
-    "benchmarks": 8,
+    "benchmarks": 10,
     "costs": 38,
     "embargo": 1,
     "liquidity": 7,
@@ -1080,7 +1080,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 11
    },
-   "tests_direct": 1056
+   "tests_direct": 1057
   },
   "instruments": {
    "categories": {
@@ -1091,7 +1091,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 2,
-    "invalid_inputs": 29,
+    "invalid_inputs": 30,
     "known_solutions": 1,
     "limiting_cases": 0,
     "parameter_recovery": 1,
@@ -1101,7 +1101,7 @@
     "synthetic_recovery": 0
    },
    "empirical": {
-    "benchmarks": 1,
+    "benchmarks": 2,
     "costs": 19,
     "embargo": 0,
     "liquidity": 3,
@@ -1127,7 +1127,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 11
    },
-   "tests_direct": 189
+   "tests_direct": 191
   },
   "ledger": {
    "categories": {
@@ -1138,7 +1138,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 4,
-    "invalid_inputs": 18,
+    "invalid_inputs": 20,
     "known_solutions": 0,
     "limiting_cases": 0,
     "parameter_recovery": 0,
@@ -1174,7 +1174,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 1
    },
-   "tests_direct": 92
+   "tests_direct": 93
   },
   "marketdata": {
    "categories": {
@@ -1185,7 +1185,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 2,
-    "invalid_inputs": 32,
+    "invalid_inputs": 36,
     "known_solutions": 0,
     "limiting_cases": 0,
     "parameter_recovery": 0,
@@ -1212,7 +1212,7 @@
     "conservation_accounting": 6,
     "finite_difference": 0,
     "gradient_verification": 0,
-    "leakage_detection": 8,
+    "leakage_detection": 9,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
     "property_based": 0,
@@ -1221,7 +1221,7 @@
     "solver_feasibility": 0,
     "timestamp_integrity": 7
    },
-   "tests_direct": 142
+   "tests_direct": 149
   },
   "mathlib": {
    "categories": {
@@ -1326,7 +1326,7 @@
     "convergence": 0,
     "dimensional_consistency": 5,
     "extreme_values": 52,
-    "invalid_inputs": 419,
+    "invalid_inputs": 420,
     "known_solutions": 15,
     "limiting_cases": 16,
     "parameter_recovery": 14,
@@ -1362,7 +1362,7 @@
     "solver_feasibility": 7,
     "timestamp_integrity": 19
    },
-   "tests_direct": 1433
+   "tests_direct": 1434
   },
   "mllab": {
    "categories": {
@@ -1383,7 +1383,7 @@
     "synthetic_recovery": 7
    },
    "empirical": {
-    "benchmarks": 10,
+    "benchmarks": 11,
     "costs": 10,
     "embargo": 0,
     "liquidity": 0,
@@ -1409,7 +1409,7 @@
     "solver_feasibility": 3,
     "timestamp_integrity": 0
    },
-   "tests_direct": 261
+   "tests_direct": 262
   },
   "models": {
    "categories": {
@@ -1700,9 +1700,9 @@
     "computational_performance": 6,
     "constraint_satisfaction": 1,
     "convergence": 0,
-    "dimensional_consistency": 7,
+    "dimensional_consistency": 8,
     "extreme_values": 25,
-    "invalid_inputs": 218,
+    "invalid_inputs": 219,
     "known_solutions": 12,
     "limiting_cases": 0,
     "parameter_recovery": 16,
@@ -1736,9 +1736,9 @@
     "psd_checks": 0,
     "simulation_based_calibration": 0,
     "solver_feasibility": 2,
-    "timestamp_integrity": 23
+    "timestamp_integrity": 24
    },
-   "tests_direct": 580
+   "tests_direct": 583
   },
   "research_db": {
    "categories": {
@@ -2219,7 +2219,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 0,
-    "invalid_inputs": 6,
+    "invalid_inputs": 7,
     "known_solutions": 0,
     "limiting_cases": 0,
     "parameter_recovery": 1,
@@ -2255,7 +2255,7 @@
     "solver_feasibility": 2,
     "timestamp_integrity": 0
    },
-   "tests_direct": 30
+   "tests_direct": 32
   },
   "systemic": {
    "categories": {
@@ -2355,12 +2355,12 @@
    "categories": {
     "analytical_benchmarks": 6,
     "boundary_conditions": 10,
-    "computational_performance": 3,
+    "computational_performance": 5,
     "constraint_satisfaction": 18,
     "convergence": 0,
     "dimensional_consistency": 2,
     "extreme_values": 22,
-    "invalid_inputs": 232,
+    "invalid_inputs": 236,
     "known_solutions": 0,
     "limiting_cases": 12,
     "parameter_recovery": 6,
@@ -2370,7 +2370,7 @@
     "synthetic_recovery": 7
    },
    "empirical": {
-    "benchmarks": 26,
+    "benchmarks": 28,
     "costs": 24,
     "embargo": 0,
     "liquidity": 4,
@@ -2394,9 +2394,9 @@
     "psd_checks": 0,
     "simulation_based_calibration": 0,
     "solver_feasibility": 1,
-    "timestamp_integrity": 11
+    "timestamp_integrity": 13
    },
-   "tests_direct": 930
+   "tests_direct": 938
   },
   "validation": {
    "categories": {
@@ -2556,9 +2556,9 @@
   "model_cells_with_a_tagged_test": 354,
   "model_families": 38,
   "property_based_tests": 14,
-  "test_files": 886,
-  "tests_scanned": 11866,
-  "tests_with_any_family": 10741,
-  "tests_with_no_category_tag": 6757
+  "test_files": 887,
+  "tests_scanned": 11892,
+  "tests_with_any_family": 10765,
+  "tests_with_no_category_tag": 6768
  }
 }
