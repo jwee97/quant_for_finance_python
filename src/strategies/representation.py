@@ -31,6 +31,9 @@ class DeepRepresentation(ForecastModel):
         from sklearn.linear_model import Ridge
 
         h, index = self.horizon, data.index
+        from ..mllab import gate as benchmark_gate
+
+        benchmark_gate.guard_data(self.kind, h, data.prices, list(data.assets), route="strategies.deep_representation")   # the encoder is a neural network trained at every refit: same ladder rule as deep_window (S14.0.27)
         origins = month_end_dates(index)
         pos, asset_idx, X, ok, z, sigma = _origin_rows(data, origins, h)
         mean = np.full(len(pos), np.nan)

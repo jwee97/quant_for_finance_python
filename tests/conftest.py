@@ -81,6 +81,16 @@ def _gate_root_restored_after_module():
     gate.ROOT = saved
 
 
+@pytest.fixture(autouse=True, scope="class")
+def _gate_root_restored_after_class():
+    """A class-scoped fixture that calls ``gate.configure(root)`` (root and ladders) does not leak into the next class of the module (D9b)."""
+    from src.mllab import gate
+
+    saved = gate.ROOT
+    yield
+    gate.ROOT = saved
+
+
 @pytest.fixture(autouse=True)
 def _gate_root_restored_after_test():
     """A function-scoped fixture or test that calls ``gate.configure`` does not leak its root into the next test."""

@@ -35,6 +35,7 @@ import logging
 import os
 import threading
 import time
+import warnings
 from pathlib import Path
 
 LOG = logging.getLogger(__name__)
@@ -271,6 +272,16 @@ def explain_missing(root, horizon: int, identity: dict | None = None) -> str:
     return "; ".join(mismatches(at[-1], identity)) or "no ladder"
 
 
+def window_note(root, horizon: int) -> str:
+    """The window of the latest ladder at ``horizon`` and what it does not cover: a request with no explicit end reads the whole history, and rows after the ladder's end are not compared with the ladder (a stated limit; on the
+    repository's real bundle 28.2% of the rows, 1468 of 5211, lie after the ladder's end). Empty when there is no ladder at the horizon."""
+    at = _ladders(root, horizon)
+    ds = at[-1].get("dataset") if at else None
+    if not isinstance(ds, dict):
+        return ""
+    return f"the latest ladder at horizon {int(horizon)} covers {ds.get('start')} to {ds.get('end')}; price rows after {ds.get('end')} are not compared with it"
+
+
 def env_mode() -> str:
     """The operator's mode: ``QUANT_BENCHMARK_GATE`` (``flag`` or ``enforce``), ``enforce`` when unset."""
     env = os.environ.get("QUANT_BENCHMARK_GATE", DEFAULT_MODE)
@@ -319,8 +330,9 @@ def check(root, horizon: int, kind: str, body: dict | None = None, identity: dic
     elif not rec:
         way = (f"run the benchmark ladder on the platform data at horizon {int(horizon)} first (ML Lab, 'Linear versus nonlinear benchmarks', source platform, at least a naive and a ridge model), "
                "or opt out explicitly: benchmark_gate 'flag', or 'off' with benchmark_override (a reason)")
+        note = window_note(root, horizon)
         if mode == "enforce":
-            raise ValueError(f"no benchmark ladder exists for the platform data of this request at horizon {int(horizon)}: {out['mismatch']}. To proceed: {way}")
+            raise ValueError(f"no benchmark ladder exists for the platform data of this request at horizon {int(horizon)}: {out['mismatch']}{' (' + note + ')' if note else ''}. To proceed: {way}")
         out["warning"] = f"FLAGGED: this {kind} network is trained without a benchmark ladder for its data at horizon {int(horizon)} ({out['mismatch']}; {way})"
     return out
 
@@ -339,7 +351,8 @@ def log_event(root, record: dict, route: str = "", reason: str | None = None) ->
 def _refusal(horizon, why: str | None = None) -> str:
     where = f"at horizon {horizon}" if horizon is not None else "(at any horizon)"
     way = "run the ML Lab's 'Linear versus nonlinear benchmarks' (source platform) first"
-    detail = f" ({why})" if why else ""
+    note = window_note(app_root(), horizon) if horizon is not None else ""
+    detail = f" ({why}{'; ' if why and note else ''}{note})" if (why or note) else ""
     if env_is_floor():
         return f"the operator requires a benchmark ladder before a neural network (QUANT_BENCHMARK_GATE=enforce) and none exists for the platform data {where}{detail}: {way}"
     return (f"a benchmark ladder is required before a neural network (the default policy, MASTER_SPEC 14) and none exists for the platform data {where}{detail}: {way}, "
@@ -390,9 +403,11 @@ def status(root) -> dict:
         counts[k] = counts.get(k, 0) + 1
     return {"mode": mode, "environment": env, "environment_problem": problem, "default": DEFAULT_MODE, "operator_floor": env_is_floor(), "modes": list(MODES),
             "ladder_horizons": sorted({r["horizon"] for r in ladders}), "ladders": ladders[-20:], "event_counts": counts, "events": events[-50:],
+            "ladder_windows": {str(h): {"start": l["identity"]["start"], "end": l["identity"]["end"]} for l in ladders if l.get("identity") for h in [l["horizon"]]},
+            "window_limit": "A request with no explicit end reads the whole price history; rows after a ladder's end are not compared with it (on the repository's real bundle 28.2% of rows, 1468 of 5211, lie after the ladder's end). The unlock rule is unchanged: an explicit request end must lie within the ladder's window.",
             "policy": "A neural network needs a recorded benchmark ladder run on the data it trains on (platform source; same horizon and forward-return target; the request's universe a subset of the ladder's, its dates inside the ladder's window, its price history identical; distinct models including naive and a linear baseline). A legacy record without a dataset identity does not count. Default enforce; 'flag' (warn and record) and 'off' (needs a reason) are explicit opt-ins "
                       "that no operator floor (QUANT_BENCHMARK_GATE=enforce) allows. A policy and integrity control, not a security boundary: it checks that a ladder record exists, not that the network beat it.",
-            "covers": "the ML experiment path: /api/ml/* routes, training_api.prepare, ml.experiments.run_experiment, ml.models.make_model (CLI, re-runs), and the backtest deep_window model (strategies.deep, same ladder rule on the backtest's prices). Not: distributional networks, network GNN, deep hedging, mathlib neural SDE, the Scenarios generators wgan_gp / factor_vae / diffusion."}
+            "covers": "the ML experiment path: /api/ml/* routes, training_api.prepare, ml.experiments.run_experiment, ml.models.make_model (CLI, re-runs), and the backtest deep_window and deep_representation models (strategies.deep, strategies.representation, same ladder rule on the backtest's prices). Not: (owner decisions, documented ungated) distributional MDN / ProbabilisticNN, Scenarios wgan_gp / factor_vae / diffusion, chronos / timesfm (pre-trained), ml_factor_model mlp, network GNN, deep hedging, mathlib neural SDE."}
 
 
 def guard(cfg: dict, prices=None) -> None:
@@ -419,10 +434,17 @@ def guard_data(kind: str, horizon: int, prices, universe=None, route: str = "str
     """The gate for a forecaster that is built outside the ML experiment path but reads a price frame directly (the backtest's ``deep_window`` model). Same rule as :func:`guard`: under ``enforce`` (the default; an
     explicit request scope or ``QUANT_BENCHMARK_GATE=flag`` opts down) a platform ladder at ``horizon`` that was run on these prices (universe a subset of the ladder's, identical price history over the ladder's window,
     forward-return label) must exist. ``prices`` is a frame or a callable returning one. Raises ``ValueError`` and logs the refusal."""
-    if scope_mode() != "enforce":                                                      # every kind of the caller is a neural network (deep_window trains one in every fold), so no kind filter
-        return
+    mode = scope_mode()                                                                # every kind of the caller is a neural network (it trains one in every fold), so no kind filter
     identity = request_identity({"target": f"fwd_ret_{int(horizon)}", "horizon": int(horizon), "universe": list(universe) if universe is not None else None}, prices)
     root = app_root()
+    if mode != "enforce":                                                              # opted down (flag / off): train, but leave the trace the ML path leaves (event row and a warning)
+        rec = find(root, int(horizon), identity)
+        status_ = "satisfied" if rec is not None else "missing"
+        why = None if rec is not None else explain_missing(root, int(horizon), identity)
+        log_event(root, {"mode": mode, "status": status_, "kind": kind, "horizon": int(horizon)}, route, why)
+        if rec is None:
+            warnings.warn(f"FLAGGED: this {kind} network ({route}) is trained without a benchmark ladder for its data at horizon {int(horizon)} ({why}; mode {mode})", RuntimeWarning, stacklevel=3)
+        return
     if find(root, int(horizon), identity) is None:
         why = explain_missing(root, int(horizon), identity)
         log_event(root, {"mode": "enforce", "status": "refused", "kind": kind, "horizon": int(horizon)}, route, why)

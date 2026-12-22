@@ -161,8 +161,6 @@ def test_gate_root_is_restored_after_exceptions_failing_fixtures_and_module_fixt
     assert "1 failed" in out and "1 error" in out, out[-800:]                                          # exactly the two deliberate ones: helper B (the observer) failed nothing
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN D9b (low, test hygiene, no current user): the conftest restores gate.ROOT per module and per test but not per CLASS. A class-scoped fixture that calls gate.configure(root) leaves "
-                   "its root (and ladders) visible to the next class of the same module. Fix: a class-scoped autouse finalizer in tests/conftest.py")
 def test_a_class_scoped_app_root_does_not_leak_into_the_next_class_of_the_module():
     r = _run_pytest("tests/gate_r8_leak_c.py")
     assert r.returncode == 0, r.stdout[-600:]
@@ -292,8 +290,6 @@ def test_an_explicit_enforce_floor_is_not_lowered_by_a_request_scope(bundle, no_
     assert no_training == []
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN D10 (low, traceability): deep_window under flag (env or request scope) trains with NO trace. guard_data returns at once when the mode is not enforce: no gate_events row, no FLAGGED warning, "
-                   "whereas the ML path writes status flagged/missing into the run and the event log (docs: 'a model trained without a benchmark is visibly marked as such'). Fix: log_event(... status 'missing' / 'flagged') before returning")
 def test_a_deep_window_trained_under_flag_leaves_a_record_in_the_event_log(bundle, no_training, monkeypatch):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")
     before = len(gate.read_events(gate.app_root(), 1000))
@@ -342,9 +338,6 @@ def test_a_returns_frame_that_disagrees_with_the_prices_is_not_checked_a_policy_
 
 
 # ------------------------------------------------------------------------------------------------------------------ (4) neural network that the gate does not cover
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN D11 (medium, scope: an unlisted trainable neural path): the registered backtest forecaster 'deep_representation' (src/strategies/representation.py) trains an AUTOENCODER or contrastive encoder "
-                   "on return windows in every refit and is not behind the gate, under the default enforce, with no ladder. gate.neural_kinds() itself lists autoencoder / ae / vae as neural kinds for the ML path, and it is "
-                   "registered beside deep_window, shares its window code and is reachable through POST /api/backtest (models: [{name: deep_representation}]: the route accepts any registered name; it is not in the page's picklist). It is not in the docs' list of ungated paths either (unlisted bypass). Fix: gate.guard_data(...) in DeepRepresentation.forecast")
 def test_deep_representation_trains_an_autoencoder_without_a_ladder_under_the_default_enforce(bundle, monkeypatch):
     calls = []
     import src.strategies.representation as rep
@@ -360,12 +353,34 @@ def test_deep_representation_trains_an_autoencoder_without_a_ladder_under_the_de
     assert calls == []
 
 
-def test_deep_representation_really_does_train_a_network_when_not_stubbed(bundle):
-    """Evidence for D11: real run, no ladder, default enforce (no env flag): the autoencoder is fitted and a forecast comes back."""
+def test_deep_representation_with_a_ladder_on_its_prices_really_trains_a_network_and_a_refusal_is_logged(bundle, benchmark_ladder):
+    """Round 9: not stubbed. Refused (and logged under strategies.deep_representation) without a ladder; with a real ladder on its prices the autoencoder is fitted and a forecast comes back."""
     assert os.environ.get("QUANT_BENCHMARK_GATE") in (None, "")
-    f = MODELS.create("deep_representation", min_train=1100, epochs=1, refit_every=252).forecast(bundle)
+    m = MODELS.create("deep_representation", min_train=1100, epochs=1, refit_every=252)
+    with pytest.raises(ValueError, match="benchmark ladder"):
+        m.forecast(bundle)
+    assert [e["route"] for e in gate.read_events(gate.app_root(), 10)] == ["strategies.deep_representation"]
+    benchmark_ladder(horizons=(21,), prices=bundle.prices)
+    f = m.forecast(bundle)
     assert f.mean.stack().dropna().size > 0
-    assert gate.read_events(gate.app_root(), 10) == []                                                   # and the gate never saw it
+
+
+def test_deep_representation_under_flag_is_marked_in_the_event_log_and_warns(bundle, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")
+    with pytest.warns(RuntimeWarning, match="FLAGGED"):
+        MODELS.create("deep_representation", min_train=1100, epochs=1, refit_every=252).forecast(bundle)
+    ev = gate.read_events(gate.app_root(), 10)
+    assert ev and ev[-1]["status"] == "missing" and ev[-1]["mode"] == "flag" and ev[-1]["route"] == "strategies.deep_representation"
+
+
+def test_status_and_refusal_show_the_ladder_window(bundle, benchmark_ladder):
+    benchmark_ladder(horizons=(21,), prices=bundle.prices.iloc[:1200])
+    st = gate.status(gate.app_root())
+    assert st["ladder_windows"]["21"]["start"] and st["ladder_windows"]["21"]["end"] and "28.2%" in st["window_limit"]
+    px = bundle.prices.copy()
+    px.iloc[100, 0] *= 1.01
+    with pytest.raises(ValueError, match="covers .* to .*price rows after"):
+        _dw().forecast(bundle_from_prices(px, name="w"))
 
 
 # Every place in src that builds a neural network, classified. A new torch / sklearn-MLP user outside this table fails the inventory test below.
@@ -380,8 +395,9 @@ DOCUMENTED_OUTSIDE = {"src/distributional/neural.py": "distributional MDN / Prob
                       "src/derivatives/deep_hedging.py": "deep hedging on SIMULATED GBM paths: documented, ungated", "src/mathlib/neuralsde.py": "neural SDE on simulated paths: documented, ungated",
                       "src/models/generative.py": "Scenarios wgan_gp / factor_vae: documented, ungated", "src/models/diffusion.py": "Scenarios diffusion: documented, ungated",
                       "src/mathlib/signatures.py": "(path signatures: numpy, mentions torch only in text)"}
-UNLISTED = {"src/strategies/representation.py": "deep_representation (via models/representation.py): trains an autoencoder / contrastive encoder: UNLISTED BYPASS (D11)",
-            "src/models/representation.py": "the encoder trainer used by deep_representation",
+GATED["src/strategies/representation.py"] = "deep_representation (gate.guard_data, route strategies.deep_representation; round 9)"
+GATED["src/models/representation.py"] = "the encoder trainer used only by the gated deep_representation"
+UNLISTED = {
             "src/strategies/factor_models.py": "ml_factor_model kind=mlp: sklearn MLPRegressor, 8 hidden units: NOT in gate.neural_kinds() (the ML path treats sklearn MLPs as the ladder's own nonlinear rung): small, not 'complex'; undocumented",
             "src/models/graph_forecast.py": "graph attention forecaster: train_and_predict_graph has no caller in src or scripts (library only): unlisted, not reachable from the app",
             "src/models/pinn.py": "physics-informed nets: not imported by any route (library only): unlisted, not reachable from the app",
@@ -396,7 +412,10 @@ def test_inventory_every_neural_trainer_in_src_is_classified():
     assert unknown == [], f"neural trainers not classified by the round-8 inventory: {unknown}"
 
 
-def test_the_docs_list_of_ungated_paths_omits_deep_representation_and_the_zero_shot_models():
-    """Evidence for D11: the gate's own list of what it does not cover (docs, KNOWN_LIMITATIONS, gate.py) never names deep_representation, chronos or timesfm."""
-    text = (ROOT / "docs" / "alpha_ml_lab.md").read_text() + (ROOT / "KNOWN_LIMITATIONS.md").read_text() + (ROOT / "src" / "mllab" / "gate.py").read_text()
-    assert "deep_representation" not in text and "timesfm" not in text
+def test_the_docs_classify_deep_representation_and_name_every_owner_decision_ungated_path():
+    """Round 9: docs, KNOWN_LIMITATIONS and gate.py state deep_representation as gated and list the owner-decision ungated paths in one list."""
+    for f in ("docs/alpha_ml_lab.md", "KNOWN_LIMITATIONS.md"):
+        t = (ROOT / f).read_text()
+        assert "deep_representation" in t and "owner decisions" in t.lower(), f
+        for name in ("MDN", "wgan_gp", "factor_vae", "diffusion", "chronos", "timesfm", "ml_factor_model", "GNN", "deep hedging", "neural SDE", "pinn", "graph_forecast", "rl.deep"):
+            assert name in t, (f, name)

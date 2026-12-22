@@ -156,9 +156,12 @@ def test_encoders_train_without_labels_and_are_deterministic():
 
 
 @pytest.mark.parametrize("kind", ["autoencoder", "contrastive"])
-def test_representation_model_is_causal_and_forecasts(bundle, kind):
+def test_representation_model_is_causal_and_forecasts(bundle, kind, benchmark_ladder):
     model = MODELS.create("deep_representation", kind=kind, epochs=4, min_train=756, refit_every=504)
-    assert check_causality(model, bundle, cutoff=bundle.index[1600])["ok"]
+    cutoff = bundle.index[1600]
+    benchmark_ladder(horizons=(21,), prices=bundle.prices)                                                # the gate (default enforce) needs a real ladder run on this data
+    benchmark_ladder(horizons=(21,), prices=bundle.perturbed_after(cutoff, seed=0).prices)                # the causality check also trains on the noise-after-cutoff bundle: its own real ladder
+    assert check_causality(model, bundle, cutoff=cutoff)["ok"]
     f = model.forecast(bundle)
     assert f.mean.stack().dropna().shape[0] > 2000 and np.isfinite(f.mean.stack().dropna()).all()
     for bad in ({"kind": "x"}, {"embed_dim": 1}, {"epochs": 0}, {"min_train": 100}):
