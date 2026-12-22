@@ -43,3 +43,4 @@ artifacts/ml/
 .coverage
 coverage.xml
 mllab/
+.claude/worktrees/
