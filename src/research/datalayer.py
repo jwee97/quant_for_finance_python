@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from ..ml.provenance import canon, frame_hash
+from ..utils import timeparse as _tp
 
 
 MAX_QUALITY_SPAN_YEARS = 100
@@ -38,18 +39,9 @@ class DataLayerError(ValueError):
 
 
 def _stamp(t, name: str = "timestamp") -> pd.Timestamp:
-    """``pd.Timestamp`` that refuses numbers (a yyyymmdd integer would become an instant in 1970) and unparseable values with :class:`DataLayerError`."""
-    from .contracts import NUMERIC_TIME_MESSAGE, is_numeric_time
-
-    if is_numeric_time(t):
-        raise DataLayerError(f"{name}: {NUMERIC_TIME_MESSAGE}, got {t!r}")
-    try:
-        out = pd.Timestamp(t)
-    except (ValueError, TypeError, OverflowError) as error:
-        raise DataLayerError(f"{name} is not a timestamp: {t!r}") from error
-    if pd.isna(out):
-        raise DataLayerError(f"{name} is missing")
-    return out
+    """A naive-UTC timestamp through the shared primitive (:func:`src.utils.timeparse.parse_time`): numbers (a yyyymmdd integer would become an instant in 1970), booleans, 'now'/'today'-like words (they read the wall
+    clock) and unparseable values are refused with :class:`DataLayerError`; np.str_ is accepted."""
+    return _tp.parse_time(t, name, DataLayerError)
 
 
 def _utc(t) -> pd.Timestamp:
@@ -313,14 +305,14 @@ def snapshot_contract(name: str, version: str, versions: DatasetVersions, as_of,
 
 # ------------------------------------------------------------------------------------------------------------------ corporate actions and delisting
 ACTION_COLUMNS = ("ex_date", "kind", "value")
+MAX_SPLIT_RATIO = 1e6                                           # the same bound as data.health.check_corporate_actions and the integrity route
 
 
 def _datetimes(col: pd.Series, name: str, allow_missing: bool = False) -> pd.Series:
     """A datetime column from user values: already-datetime dtypes pass, anything else is read element by element with :func:`_stamp` (numbers are refused, not read as epoch nanoseconds)."""
     if pd.api.types.is_datetime64_any_dtype(col):
         return col
-    out = [pd.NaT if (allow_missing and (x is None or (isinstance(x, float) and x != x))) else _stamp(x, name) for x in col]
-    return pd.Series(pd.to_datetime(out), index=col.index)
+    return _tp.time_series(col, name, DataLayerError, allow_missing=allow_missing)
 
 
 def _actions(actions: pd.DataFrame | None) -> pd.DataFrame:
@@ -336,8 +328,22 @@ def _actions(actions: pd.DataFrame | None) -> pd.DataFrame:
     bad = ~a["kind"].isin(("split", "dividend"))
     if bad.any():
         raise DataLayerError(f"unknown action kinds {sorted(a.loc[bad, 'kind'].unique())}: use 'split' (value = new shares per old) or 'dividend' (cash per post-split share)")
-    if ((a["kind"] == "split") & (a["value"] <= 0)).any() or ((a["kind"] == "dividend") & (a["value"] < 0)).any():
-        raise DataLayerError("a split ratio must be positive and a dividend non-negative")
+    values = []
+    for kind, x in zip(a["kind"], a["value"]):
+        if x is None or isinstance(x, (bool, np.bool_, str, bytes)):
+            raise DataLayerError(f"an action value must be a number, got {x!r} (a flag or a string is not a split ratio or a dividend)")
+        try:
+            v = float(x)
+        except (TypeError, ValueError, OverflowError):
+            raise DataLayerError(f"an action value must be a number, got {x!r}") from None
+        if not np.isfinite(v):
+            raise DataLayerError(f"an action value must be finite, got {x!r}")
+        if kind == "split" and not (0 < v <= MAX_SPLIT_RATIO):
+            raise DataLayerError(f"a split ratio must be positive and at most {MAX_SPLIT_RATIO:g} (new shares per old), got {x!r}")
+        if kind == "dividend" and v < 0:
+            raise DataLayerError("a dividend must be non-negative")
+        values.append(v)
+    a["value"] = values
     return a.sort_values("ex_date").reset_index(drop=True)
 
 
@@ -345,13 +351,14 @@ def adjust_prices(close: pd.Series, actions: pd.DataFrame | None, known_at=None)
     """Backward-adjusted prices from an UNADJUSTED close (see the module docstring for the convention). Returns ``close``, ``factor``, ``adjusted`` and ``total_return``.
 
     ``known_at``: the series and the actions are truncated to that date (and to ``recorded_at <= known_at`` when the actions carry it): the adjustment a researcher had on that day."""
-    c = close.astype(float).sort_index()
+    c = close.astype(float).copy()
+    c.index = _tp.time_index(c.index, "close index", DataLayerError)          # a numeric (yyyymmdd) index would be read as 1970 instants and every ex-date would fall after the data
+    c = c.sort_index()
     if (c <= 0).any() or c.isna().any():
         raise DataLayerError("close must be positive and complete (clean it first); a missing price cannot be adjusted")
     act = _actions(actions)
     if known_at is not None:
         t = _stamp(known_at, "known_at")
-        t = t.tz_localize(None) if t.tzinfo else t
         c = c[c.index <= t]
         act = act[act["ex_date"] <= t]
         if "recorded_at" in act.columns:
@@ -408,13 +415,13 @@ def apply_delisting(returns: pd.Series, delist_date, policy: str, delist_return:
 def align_asof(series: dict[str, pd.DataFrame], decision_times, max_age: pd.Timedelta | None = None) -> pd.DataFrame:
     """Multi-market alignment on availability. Each frame has ``available_at`` and ``value``; for every decision time the latest value with ``available_at <= decision_time`` (never the value of the same calendar day if it was published later), with its age.
     Values older than ``max_age`` become NaN rather than silently stale. Returns columns ``<name>`` and ``<name>_age_hours``."""
-    t = pd.DatetimeIndex([_utc(x) for x in decision_times]).sort_values()
+    t = _tp.time_list(decision_times, "decision_times", DataLayerError, utc=True).sort_values()
     left = pd.DataFrame({"decision": t})
     for name, f in series.items():
         if not {"available_at", "value"} <= set(f.columns):
             raise DataLayerError(f"{name}: needs 'available_at' and 'value'")
         g = f[["available_at", "value"]].copy()
-        g["available_at"] = pd.to_datetime([_utc(x) for x in g["available_at"]])
+        g["available_at"] = pd.Series(_tp.time_list(g["available_at"], f"{name}.available_at", DataLayerError, utc=True), index=g.index)
         g = g.sort_values("available_at").rename(columns={"available_at": f"{name}__at", "value": name})
         left = pd.merge_asof(left, g, left_on="decision", right_on=f"{name}__at", direction="backward")
         age = (left["decision"] - left[f"{name}__at"]).dt.total_seconds() / 3600.0
@@ -444,14 +451,9 @@ QUALITY_DEFINITION = ("score = 100 * completeness * (1 - 0.25 * n_error_checks -
 def quality_score(frame: pd.DataFrame, name: str, asset_class: str = "equity", as_of=None, max_age_days: float | None = None) -> QualityScore:
     from ..data.health import check_series
 
-    from .contracts import ContractError, time_index
-
     as_of = None if as_of is None else _stamp(as_of, "as_of")
     if frame is not None and len(frame):
-        try:
-            _span = time_index(frame.index, "frame index")
-        except ContractError as error:
-            raise DataLayerError(str(error)) from None
+        _span = _tp.time_index(frame.index, "frame index", DataLayerError)
         span_years = (_span.max() - _span.min()).days / 365.25
         if span_years > MAX_QUALITY_SPAN_YEARS:
             raise DataLayerError(f"the series spans {span_years:.0f} years; the checks and the completeness calendar are built day by day (about {QUALITY_SECONDS_PER_YEAR * 1e3:.1f} ms per year of span, measured), so a span above {MAX_QUALITY_SPAN_YEARS} years is refused: "
@@ -463,7 +465,7 @@ def quality_score(frame: pd.DataFrame, name: str, asset_class: str = "equity", a
     if frame is None or not len(frame):
         completeness = 0.0
     else:
-        idx = pd.DatetimeIndex(pd.to_datetime(frame.index)).normalize().unique()
+        idx = _span.normalize().unique()
         exp = pd.date_range(idx.min(), idx.max(), freq="D" if asset_class.startswith("crypto") else "B")
         completeness = float(min(1.0, len(idx.intersection(exp)) / max(1, len(exp))))
     penalty = max(0.0, 1.0 - 0.25 * len(errs) - 0.05 * len(warns))

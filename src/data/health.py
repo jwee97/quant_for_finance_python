@@ -25,6 +25,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..utils.timeparse import is_numeric_time, is_relative_word, parse_time, time_index
+
 SEVERITY_ORDER = {"info": 0, "warning": 1, "error": 2}
 
 
@@ -39,7 +41,7 @@ class Finding:
 
     def __post_init__(self):
         if self.date is not None:
-            self.date = str(pd.Timestamp(self.date).date())
+            self.date = str(parse_time(self.date, "finding date").date())
 
     def as_dict(self) -> dict:
         return {"check": self.check, "series": self.series, "severity": self.severity, "detail": self.detail, "date": self.date, "value": self.value}
@@ -53,12 +55,13 @@ def calendar_for(asset_class: str) -> str:
 def missing_runs(index: pd.DatetimeIndex, freq: str = "B", min_run: int = 1, first=None, last=None, expected: pd.DatetimeIndex | None = None) -> list[dict]:
     """Runs of expected periods inside ``first..last`` (default: the series' own span) that have no observation. The expected periods are the calendar ``freq`` or, when given, the dates of ``expected`` (the calendar
     of a panel the series belongs to). A weekday holiday is a run of length 1: pass ``min_run`` to ignore single holidays."""
-    idx = pd.DatetimeIndex(pd.to_datetime(index)).normalize().unique().sort_values()
+    idx = time_index(index, "index").normalize().unique().sort_values()
+    lo, hi = (parse_time(first, "first") if first is not None else None), (parse_time(last, "last") if last is not None else None)      # validated before the early return: a bad argument is refused whatever the data
     if len(idx) < 2:
         return []
-    lo, hi = (pd.Timestamp(first) if first is not None else idx[0]), (pd.Timestamp(last) if last is not None else idx[-1])
+    lo, hi = (lo if lo is not None else idx[0]), (hi if hi is not None else idx[-1])
     if expected is not None:
-        exp = pd.DatetimeIndex(pd.to_datetime(expected)).normalize().unique().sort_values()
+        exp = time_index(expected, "expected").normalize().unique().sort_values()
         exp = exp[(exp >= lo) & (exp <= hi)]
         gone = exp.difference(idx)
         if not len(gone):
@@ -97,9 +100,9 @@ def coverage(frames: dict[str, pd.DataFrame], asset_class: dict | str = "equity"
             continue
         ac = asset_class.get(name, "equity") if isinstance(asset_class, dict) else asset_class
         freq = calendar_for(ac)
-        idx = pd.DatetimeIndex(pd.to_datetime(df.index)).normalize().unique().sort_values()
+        idx = time_index(df.index, f"{name}: index").normalize().unique().sort_values()
         if expected_index is not None:
-            exp_idx = pd.DatetimeIndex(pd.to_datetime(expected_index)).normalize().unique()
+            exp_idx = time_index(expected_index, "expected_index").normalize().unique()
             expected = int(((exp_idx >= idx[0]) & (exp_idx <= idx[-1])).sum())
         else:
             expected = len(pd.date_range(idx[0], idx[-1], freq=freq))
@@ -114,13 +117,15 @@ def check_series(df: pd.DataFrame, name: str, *, asset_class: str = "equity", ju
                  expiry=None, expected_index: pd.DatetimeIndex | None = None) -> list[Finding]:
     """The self-consistency checks of one dated series (a close column, or OHLCV). Nothing is modified."""
     out: list[Finding] = []
+    as_of = None if as_of is None else parse_time(as_of, "as_of")
+    expiry = None if expiry is None else parse_time(expiry, "expiry")
 
     def add(check, sev, detail, date=None, value=None):
-        out.append(Finding(check, name, sev, detail, None if date is None else str(pd.Timestamp(date).date()), None if value is None else float(value)))
+        out.append(Finding(check, name, sev, detail, None if date is None else str(parse_time(date, "finding date").date()), None if value is None else float(value)))
     if df is None or not len(df):
         add("empty", "error", "the series has no observations")
         return out
-    idx = pd.DatetimeIndex(pd.to_datetime(df.index))
+    idx = time_index(df.index, f"{name}: index")
     dup = idx[idx.duplicated(keep=False)]
     if len(dup):
         add("duplicate_dates", "error", f"{len(dup.unique())} dates appear more than once (first {dup[0].date()})", dup[0], len(dup.unique()))
@@ -168,13 +173,13 @@ def check_series(df: pd.DataFrame, name: str, *, asset_class: str = "equity", ju
     elif runs:
         add("missing_periods", "info", f"{sum(r['periods'] for r in runs)} expected periods have no observation in {len(runs)} runs (first {runs[0]['start']})", runs[0]["start"], len(runs))
     if as_of is not None and max_age_days is not None and len(close):
-        age = (pd.Timestamp(as_of).normalize() - close.index[-1].normalize()).days
+        age = (as_of.normalize() - close.index[-1].normalize()).days
         if age > max_age_days:
             add("stale_series", "warning", f"the last observation is {age} days old (allowed {max_age_days:g})", close.index[-1], age)
     if expiry is not None and len(close):
-        after = close.index[close.index > pd.Timestamp(expiry)]
+        after = close.index[close.index > expiry]
         if len(after):
-            add("observations_after_expiry", "error", f"{len(after)} observations after the contract's expiry on {pd.Timestamp(expiry).date()} (first {after[0].date()})", after[0], len(after))
+            add("observations_after_expiry", "error", f"{len(after)} observations after the contract's expiry on {expiry.date()} (first {after[0].date()})", after[0], len(after))
     return out
 
 
@@ -188,7 +193,7 @@ def check_quote(bid: float, ask: float, quote_ts, as_of, *, name: str = "quote",
         out.append(Finding("crossed_market", name, "error", f"bid {b:g} is above ask {a:g}", value=b - a))
     elif b == a:
         out.append(Finding("locked_market", name, "warning", f"bid and ask are both {b:g}"))
-    age = (pd.Timestamp(as_of) - pd.Timestamp(quote_ts)).total_seconds()
+    age = (parse_time(as_of, "as_of") - parse_time(quote_ts, "quote_ts")).total_seconds()
     if age < 0:
         out.append(Finding("quote_from_the_future", name, "error", f"the quote is stamped {-age:.1f} s after the time it is used at", value=age))
     elif age > max_age_s:
@@ -213,10 +218,28 @@ def check_symbol_mapping(provider_symbols, mapping: dict, name: str = "symbols")
     return out
 
 
+def _times(values, name: str) -> pd.Series:
+    """A datetime Series from user values, element by element: a missing value (None / NaN / NaT) or an unparseable string is NaT (a figure with no usable date); a NUMBER (read by pandas as nanoseconds since 1970, so a
+    look-ahead would pass), a boolean or a 'now'-like word is refused."""
+    out = []
+    for x in (values if (hasattr(values, "__iter__") and not isinstance(values, (str, bytes))) else [values]):       # a scalar is one time
+        if x is None or x is pd.NaT or (isinstance(x, float) and x != x):
+            out.append(pd.NaT)
+            continue
+        if is_numeric_time(x) or is_relative_word(x):
+            out.append(parse_time(x, name))                       # raises
+            continue
+        try:
+            out.append(parse_time(x, name))
+        except ValueError:
+            out.append(pd.NaT)
+    return pd.Series(out, dtype="datetime64[ns]")
+
+
 def check_point_in_time(period_end, available, name: str = "figures") -> list[Finding]:
     """Each figure's availability date against the end of the period it describes: a figure available before its period ended could not have been known, and one with no availability date cannot be used point-in-time."""
-    pe = pd.to_datetime(pd.Series(period_end), errors="coerce")
-    av = pd.to_datetime(pd.Series(available), errors="coerce")
+    pe = _times(period_end, "period_end")
+    av = _times(available, "available")
     out = []
     none = av.isna()
     if none.any():
@@ -232,15 +255,19 @@ def check_corporate_actions(close: pd.Series, adjusted: pd.Series | None, splits
     adjusted one; a jump of that size in the unadjusted close with no recorded split is an unexplained discontinuity."""
     out: list[Finding] = []
     c = pd.to_numeric(close, errors="coerce")
-    c.index = pd.DatetimeIndex(pd.to_datetime(c.index))
+    c.index = time_index(c.index, "close index")
     ratio = c / c.shift(1)
     recorded = {}
     if splits is not None and len(splits):
         for _, r in splits.iterrows():
-            _ratio = float(r["ratio"])
+            raw = r["ratio"]
+            try:
+                _ratio = float(raw) if not (raw is None or isinstance(raw, (bool, np.bool_, str, bytes))) else float("nan")
+            except (TypeError, ValueError, OverflowError):
+                _ratio = float("nan")
             if not (np.isfinite(_ratio) and 0 < _ratio <= 1e6):
-                raise ValueError(f"split ratio must be a finite number > 0, got {r['ratio']!r}")
-            recorded[pd.Timestamp(r["date"]).normalize()] = _ratio
+                raise ValueError(f"split ratio must be a finite number > 0 and at most 1e6 (not a string, a flag or missing), got {raw!r}")
+            recorded[parse_time(r["date"], "split date").normalize()] = _ratio
     for d, ratio_split in recorded.items():
         if d in ratio.index and np.isfinite(ratio.loc[d]):
             expect = 1.0 / ratio_split
@@ -255,7 +282,7 @@ def check_corporate_actions(close: pd.Series, adjusted: pd.Series | None, splits
                 break
     if adjusted is not None:
         a = pd.to_numeric(adjusted, errors="coerce")
-        a.index = pd.DatetimeIndex(pd.to_datetime(a.index))
+        a.index = time_index(a.index, "adjusted index")
         f = (a / c).dropna()
         if len(f) > 1:
             step = (f / f.shift(1)).dropna()
@@ -291,6 +318,7 @@ def readiness(cov: dict, findings: list[Finding], req: Requirements | None = Non
     """``ready``, ``ready_with_caveats`` or ``blocked`` for one series, with every reason. A blocking reason is an error finding, too few observations, too long a gap, too incomplete or too old; a caveat is a warning or
     a short gap."""
     req = req or Requirements()
+    as_of = None if as_of is None else parse_time(as_of, "as_of")
     block: list[str] = []
     caveat: list[str] = []
     if cov["observations"] < req.min_observations:
@@ -303,7 +331,7 @@ def readiness(cov: dict, findings: list[Finding], req: Requirements | None = Non
     elif longest:
         caveat.append(f"gaps up to {longest} periods")
     if req.max_age_days is not None and cov["last"] and as_of is not None:
-        age = (pd.Timestamp(as_of).normalize() - pd.Timestamp(cov["last"])).days
+        age = (parse_time(as_of, "as_of").normalize() - parse_time(cov["last"], "coverage last")).days
         if age > req.max_age_days:
             block.append(f"the last observation is {age} days old (limit {req.max_age_days:g})")
     for f in findings:
@@ -326,7 +354,7 @@ class CorrectionLog:
     def record(self, series: str, date, field_name: str, raw, corrected, reason: str, by: str = "user") -> dict:
         if not reason.strip():
             raise ValueError("a correction needs a reason")
-        entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "series": series, "date": str(pd.Timestamp(date).date()), "field": field_name, "raw": raw, "corrected": corrected, "reason": reason.strip(), "by": by}
+        entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "series": series, "date": str(parse_time(date, "date").date()), "field": field_name, "raw": raw, "corrected": corrected, "reason": reason.strip(), "by": by}
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8") as fh:
@@ -350,7 +378,7 @@ class CorrectionLog:
         """A COPY of ``df`` with this series' corrections applied (the raw frame is untouched); later entries win."""
         out = df.copy()
         for e in self.entries(series):
-            d = pd.Timestamp(e["date"])
+            d = parse_time(e["date"], "correction date")
             if d in out.index and e["field"] in out.columns:
                 out.loc[d, e["field"]] = e["corrected"]
         return out
@@ -377,6 +405,7 @@ class HealthReport:
 
 def report(dataset: str, frames: dict[str, pd.DataFrame], asset_class: dict | str = "equity", req: Requirements | None = None, as_of=None, expected_index: pd.DatetimeIndex | None = None, **check_kw) -> HealthReport:
     """Coverage, integrity and readiness of every series of a dataset in one pass. ``expected_index`` is the calendar of a panel whose series share dates (the platform dataset); without it each series is held to the calendar of its asset class."""
+    as_of = None if as_of is None else parse_time(as_of, "as_of")
     cov = coverage(frames, asset_class, expected_index=expected_index)
     findings: list[Finding] = []
     ready = []

@@ -46,6 +46,11 @@ class StageRecord:
     recorded_at: pd.Timestamp | None = None
     note: str = ""
 
+    def __post_init__(self):
+        object.__setattr__(self, "as_of", ts(self.as_of, "as_of"))                                   # a number, a flag or 'now' is refused here too, not only through PipelineRun.add
+        if self.recorded_at is not None:
+            object.__setattr__(self, "recorded_at", ts(self.recorded_at, "recorded_at"))
+
 
 @dataclass
 class PipelineRun:

@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .store import StoreError
+from .contracts import time_index
 
 BACKTEST_METRICS = ("cagr", "ann_return", "ann_vol", "vol", "sharpe", "sortino", "calmar", "max_drawdown", "turnover", "avg_turnover", "cost_drag", "hit_rate", "skew", "kurtosis", "total_return", "var_95", "cvar_95")
 
@@ -195,7 +196,7 @@ def _allocation_fields(out: dict, report: dict, cfg: dict, ds: dict) -> None:
 
 def returns_from_equity(dates, equity) -> pd.Series:
     """Daily returns of an equity curve (the first day's return is relative to 1.0, the starting capital)."""
-    eq = pd.Series(np.asarray(equity, dtype=float), index=pd.to_datetime(list(dates)))
+    eq = pd.Series(np.asarray(equity, dtype=float), index=time_index(list(dates), "dates"))
     return eq.pct_change().fillna(eq.iloc[0] - 1.0) if len(eq) else eq
 
 

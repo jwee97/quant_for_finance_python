@@ -24,6 +24,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..utils.logging import get_logger
+from ..utils.timeparse import time_index
 
 LOGGER = get_logger(__name__)
 
@@ -93,7 +94,7 @@ def _normalise_yahoo(frame: pd.DataFrame, ticker: str) -> pd.DataFrame:
         # auto_adjust=True was applied upstream; record the fact explicitly.
         data["adj_close"] = data["close"]
 
-    data.index = pd.DatetimeIndex(pd.to_datetime(data.index)).tz_localize(None).normalize()
+    data.index = time_index(data.index, "provider index").tz_localize(None).normalize()
     data.index.name = "date"
     data = data.reset_index()
     data["ticker"] = ticker

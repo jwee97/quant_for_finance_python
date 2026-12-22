@@ -25,6 +25,8 @@ import math
 import numpy as np
 import pandas as pd
 
+from ..utils.timeparse import time_index
+
 YEAR_DAYS = 365.25
 STANDARD = {"business_days": 252.0, "continuous": 365.0}
 FREQ_PPY = {"daily": None, "weekly": 52.0, "monthly": 12.0, "quarterly": 4.0}
@@ -38,7 +40,7 @@ class ConventionError(ValueError):
 def infer_meta(dates) -> dict:
     """The convention a series' own dates imply, marked ``source: inferred``. Weekend observations make a daily series ``continuous``; a median spacing near 7, 30 or 91 days makes it weekly, monthly or quarterly; anything
     else, or a very uneven spacing, is ``irregular`` and is annualised by elapsed time."""
-    idx = pd.DatetimeIndex(pd.to_datetime(list(dates))).sort_values().unique()
+    idx = time_index(list(dates), "dates", ConventionError).sort_values().unique()
     meta = {"frequency": "irregular", "calendar": "custom", "periods_per_year": None, "return_type": "simple", "currency": "unspecified", "timezone": "date-level (no time of day)", "risk_free": RF_CONVENTION, "source": "inferred"}
     if len(idx) < 4:
         return meta
@@ -87,7 +89,7 @@ def grid_annualisation(grid: pd.DatetimeIndex, metas: list[dict]) -> dict:
 
 def step_years(index: pd.DatetimeIndex) -> np.ndarray:
     """Elapsed calendar time, in years, that each return after the first level covers."""
-    return np.diff(index.values).astype("timedelta64[s]").astype(float) / (86400.0 * YEAR_DAYS)
+    return np.diff(time_index(index, "index", ConventionError).values).astype("timedelta64[s]").astype(float) / (86400.0 * YEAR_DAYS)
 
 
 def rf_accrual(rf: float, dt: np.ndarray) -> np.ndarray:
@@ -129,10 +131,10 @@ def measure_returns(r: pd.Series, rf: float = 0.0, ann: dict | None = None) -> d
     r = r.dropna().astype(float)
     if len(r) < 2:
         return {"n_days": len(r)}
-    idx = pd.DatetimeIndex(r.index)
+    idx = time_index(r.index, "returns index", ConventionError)
     step = pd.Series(idx).diff().median()
     start = idx[0] - (step if pd.notna(step) else pd.Timedelta(days=1))
-    lv = pd.Series(np.concatenate([[1.0], (1.0 + r.to_numpy()).cumprod()]), index=pd.DatetimeIndex([start, *idx]))
+    lv = pd.Series(np.concatenate([[1.0], (1.0 + r.to_numpy()).cumprod()]), index=idx.insert(0, start))
     return measure_levels(lv, ann or grid_annualisation(lv.index, [infer_meta(lv.index)]), rf)
 
 
@@ -166,7 +168,7 @@ def relative_to(r: pd.Series, b: pd.Series, ann: dict) -> dict:
     if ann["basis"] == "periods":
         k, ks = ann["periods_per_year"], math.sqrt(ann["periods_per_year"])
     else:
-        T = step_years(pd.DatetimeIndex([both.index[0] - (both.index[1] - both.index[0])] + list(both.index))).sum()
+        T = step_years(both.index.insert(0, both.index[0] - (both.index[1] - both.index[0]))).sum()
         k, ks = len(both) / T, math.sqrt(len(both) / T)                         # observations per elapsed year of this pair
     te = float(np.std(act, ddof=1) * ks)
     up, down = y > 0, y < 0

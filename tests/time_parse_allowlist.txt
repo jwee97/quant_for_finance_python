@@ -1,0 +1,6 @@
+# Calls of pd.Timestamp( / pd.to_datetime( / pd.DatetimeIndex( / np.datetime64( on a non-literal argument that are NOT routed through src/utils/timeparse.py.
+# Format: path::enclosing scope::unparsed call | one-line reason.  tests/test_time_parse_guard.py fails on a call that is not listed and on a listed entry that no longer exists.
+# Exempt without a listing: literal arguments and calls with an explicit format= or unit= keyword.
+src/research/datalayer.py::BitemporalStore.as_of::pd.to_datetime(out[c], utc=True) | reads back ISO-8601 'Z' strings that BitemporalStore itself wrote with _iso() (validated on the way in), never user input
+src/research/datalayer.py::BitemporalStore.all_revisions::pd.to_datetime(df[c], utc=True) | reads back ISO-8601 'Z' strings written by _iso() on append (validated on the way in), never user input
+src/research/datalayer.py::BitemporalStore.history::pd.to_datetime(out['known_time'], utc=True) | reads back ISO-8601 'Z' strings written by _iso() on append (validated on the way in), never user input

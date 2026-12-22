@@ -41,6 +41,16 @@ for granted (the ledger adapter, the portfolio-engine integration and the UI sam
 A prospective pipeline run (`research.pipeline`) must record its pre-decision records strictly before `ml.prospective.record_deadline(decision)` = decision + 1 business day (Monday-Friday, time of day kept, **no holiday calendar**), the one function the
 ledger's `classify` also uses, not merely before the first outcome. API ranges: dates 1700-2250 for `/api/datacontracts/*`; `/api/data/layer/quality` spans at most 100 years (cost estimate about 4.5 ms per year, measured).
 
+**One time parser (round 4).** The numeric-timestamp defect class failed rows in four rounds because each fix patched individual entry points. The root cause is now one choke point, `src/utils/timeparse.py`
+(foundation layer, imports only numpy and pandas, so research, ml, data and webapp share it without an upward import; `research.contracts` re-exports it and `ml.prospective` imports it instead of keeping a copy). It provides
+`parse_time` (scalar, naive UTC, np.str_ accepted), `time_index` / `time_list` / `time_series` (lists, indexes, columns) and `date_label`, and refuses numbers, booleans, 'now' / 'today' / 'tomorrow' / 'yesterday' (they read the wall clock, so a
+record would differ every time it is read) and unparseable values with a ValueError-family error. Everything that turns user, frame or API input into a time goes through it: `research/*`, `data/health.py`, `data/validation.py`, `data/macro.py`,
+`data/crypto.py`, `utils/dates.py`, `ml/prospective.py`, and the datalayer / datacontracts / health routes. Two repository tests keep it that way: `tests/test_time_parse_guard.py` walks the AST of the guarded modules and fails on any
+`pd.Timestamp(` / `pd.to_datetime(` / `pd.DatetimeIndex(` / `np.datetime64(` on a non-literal argument outside the primitive that is not in `tests/time_parse_allowlist.txt` (one line and a reason per entry, stale entries fail too; a call with an
+explicit `format=` or `unit=` is exempt); `tests/test_time_parse_sweep.py` finds every public function and method with a time-like parameter by introspection and feeds each 20300228, 20300228.0, True, np.int64, 'now' and the other
+relative words (it fails for a new time-taking function until a probe is written), then drives every date leaf of every data-route seed and requires an HTTP 400. A bare integer index that is not the default positional one (`RangeIndex(0..n)`) is refused by
+`integrity.provenance_match`; a string index is read as dates. Corporate-action values are validated strictly in the library as well as the route: a split ratio is a finite number in (0, 1e6] (no string, no flag, no NaN), a dividend a finite number >= 0.
+
 ## Integrity checks (`integrity.py`)
 Truncation invariance (look-ahead), survivorship, vintage use, corporate-action discontinuities, delisting treatment, stale prices, closed-market observations (calendar), cross-market alignment, missing data,
 overlapping labels, dataset mutation, provenance mismatch. `controls()` runs **29** deterministic fixtures: **16 planted defects, all 16 caught; 13 clean controls, all 13 passed**. Each result states its scope: truncation

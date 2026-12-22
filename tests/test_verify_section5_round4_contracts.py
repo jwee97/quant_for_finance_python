@@ -55,15 +55,12 @@ def test_health_check_corporate_actions_refuses_bad_ratios(ratio):
 
 
 @pytest.mark.parametrize("ratio", [float("nan"), float("inf"), True, 1e9, 1e6 + 1])
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): datalayer.adjust_prices (the corporate-action adjustment itself, S05.1.06) only refuses value <= 0: a NaN, inf, True or 1e9 split value is accepted. inf gives factor 0.0 (every price before the split "
-                   "is adjusted to ZERO), NaN gives an all-NaN adjusted history, True is read as a 1:1 split, 1e9 divides history by a billion; round-3 validated the ratio only in integrity.corporate_actions and the integrity route")
 def test_adjust_prices_library_refuses_non_finite_or_absurd_split_values(ratio):
     with pytest.raises(ValueError):
         dl.adjust_prices(CLOSE, pd.DataFrame({"ex_date": [IDX[5]], "kind": ["split"], "value": [ratio]}))
 
 
 @pytest.mark.parametrize("ratio", [float("nan"), float("inf"), True, 1e9, 1e6 + 1])
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): POST /api/datalayer/adjust answers 200 for a split value of NaN / inf / true / 1e9 (the same defect as the library: the route validates only value > 0)")
 def test_adjust_http_route_refuses_non_finite_or_absurd_split_values(ratio):
     body = copy.deepcopy(SEEDS[("dl", "adjust", "a")])
     body["actions"][0]["value"] = ratio
@@ -72,10 +69,9 @@ def test_adjust_http_route_refuses_non_finite_or_absurd_split_values(ratio):
 
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), True])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): a NaN / inf / true DIVIDEND value is accepted by datalayer.adjust_prices and /api/datalayer/adjust (only value < 0 is refused); NaN poisons the adjusted history")
 def test_adjust_prices_refuses_non_finite_dividends(value):
-    dl.adjust_prices(CLOSE, pd.DataFrame({"ex_date": [IDX[5]], "kind": ["dividend"], "value": [value]}))
-    pytest.fail("accepted")
+    with pytest.raises(ValueError):
+        dl.adjust_prices(CLOSE, pd.DataFrame({"ex_date": [IDX[5]], "kind": ["dividend"], "value": [value]}))
 
 
 @pytest.mark.parametrize("ratio", [2.0, 3.0, 0.5, 10.0])
@@ -84,8 +80,6 @@ def test_adjust_prices_split_factor_is_exact(ratio):
     assert out["factor"].iloc[:5].tolist() == pytest.approx([1.0 / ratio] * 5) and out["factor"].iloc[5:].tolist() == [1.0] * 5
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): data.check_corporate_actions with a string split ratio '2' is accepted (float('2')) and with a NaN/None ratio raises a raw TypeError ('float() argument must be ... not NaTType') instead of the clean ValueError "
-                   "that inf / 0 / negative / >1e6 get; integrity.corporate_actions also coerces '2' and True through pd.to_numeric (the HTTP route refuses both)")
 def test_split_ratio_types_are_strict_in_the_library():
     refused = 0
     for r in ("2", True, None, float("nan")):
@@ -140,7 +134,6 @@ def test_non_numbers_in_statistic_constraints_metrics_are_refused_with_a_contrac
 
 
 @pytest.mark.parametrize("name", list(MAKERS) + ["outcomes"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): a 400-digit integer in a statistic / constraint / metric / outcome raises a raw OverflowError ('int too large to convert to float') out of contracts._finite instead of a ContractError (the HTTP route maps OverflowError to 400, a library caller gets a non-contract exception)")
 def test_huge_integers_give_a_contract_error(name):
     with pytest.raises(C.ContractError):
         ({**MAKERS, "outcomes": _outcome})[name](10 ** 400)
@@ -157,7 +150,6 @@ def test_realised_outcome_accepts_numbers(v):
     _outcome(v)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, inconsistency): RealisedOutcome.outcomes accepts np.bool_ (np.True_ is read as 1.0) although Python True is refused ('a flag is not a number'); contracts._finite tests isinstance(x, bool) which numpy's bool is not")
 def test_realised_outcome_refuses_numpy_bool_like_python_bool():
     with pytest.raises(C.ContractError):
         _outcome(np.bool_(True))
@@ -225,9 +217,6 @@ def test_density_forecast_assumption_names_the_density_model_fitted_on_the_windo
     assert c["model_version"].startswith("vol_scaled_normal-")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, truthfulness): the student_t_copula assumption says the margins are Student-t 'fitted by maximum likelihood to each asset'. The engine uses the SAMPLE MEAN and SAMPLE SD (method of moments) for location and scale "
-                   "and maximum likelihood only for the degrees of freedom of the standardised values (student_t_copula_scenarios: m = x.mean(), s = x.std(ddof=1), nu = fit_t_scale((x-m)/s)); the engine docstring repeats the overstatement; and the contract omits the "
-                   "stated approximation (the h-day margin is the daily t with location x h and scale x sqrt(h), a sum of t variables is not t)")
 def test_student_t_assumption_does_not_overstate_the_estimator(app):
     text, _ = _text(app, "student_t_copula")
     R = _returns()
@@ -237,8 +226,6 @@ def test_student_t_assumption_does_not_overstate_the_estimator(app):
     assert "maximum likelihood" not in text or "degrees of freedom" in text
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, truthfulness): every generator's assumptions say 'values are simple returns over the horizon'. For 'historical' they are overlapping SUMS of daily simple returns (np.cumsum differences), not the compounded h-day "
-                   "simple return prod(1+r)-1 (differs at second order); for student_t_copula they are t draws scaled by h and sqrt(h), not compounded either. Only density_forecast (expm1 of a log-return sum) produces simple returns over the horizon")
 def test_historical_values_are_not_described_as_compounded_simple_returns(app):
     text, _ = _text(app, "historical")
     R = _returns()
@@ -248,7 +235,6 @@ def test_historical_values_are_not_described_as_compounded_simple_returns(app):
     assert "simple returns over the horizon" not in text                                # ...so the text must not call them that
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, truthfulness): with center='sample' the assumption says 'the predictive means of the density were kept' for EVERY generator, including 'historical' and 'student_t_copula' that have no predictive density (the kept means are the window's sample means)")
 def test_center_sample_note_is_true_for_a_generator_without_a_predictive_density(app):
     text, _ = _text(app, "historical", center="sample")
     assert "predictive means of the density" not in text
@@ -256,8 +242,6 @@ def test_center_sample_note_is_true_for_a_generator_without_a_predictive_density
 
 # ------------------------------------------------------------------------------------------------------------------------------ S19.0.21 regression: the ledger's own split
 @pytest.mark.parametrize("ratio", [float("nan"), float("inf")])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low; the execsim route caps split_ratio to 1.5..10 and the scenario fails closed, so no HTTP path reaches it): Ledger.split(ts, id, ratio) multiplies the position quantity by NaN / inf (a documented, tested design ignores ratio <= 0, "
-                   "but a non-finite ratio is neither ignored nor refused: quantity becomes NaN and every later equity is NaN); src/ml/realism.apply_action passes the payload ratio through unvalidated")
 def test_ledger_split_refuses_a_non_finite_ratio(ratio):
     from tests.test_ledger_operations import T0, Fill, make_ledger
     _, led = make_ledger()

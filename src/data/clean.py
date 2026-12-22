@@ -35,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 from ..utils.logging import get_logger
+from ..utils.timeparse import time_index
 from .validation import universe_calendar
 
 LOGGER = get_logger(__name__)
@@ -197,7 +198,7 @@ def clean_one(
     data = frame.copy()
     if "date" in data.columns:
         data = data.set_index("date")
-    data.index = pd.DatetimeIndex(pd.to_datetime(data.index)).tz_localize(None).normalize()
+    data.index = time_index(data.index, "provider index").tz_localize(None).normalize()
     data = data[~data.index.duplicated(keep="first")].sort_index()
 
     for column in PRICE_FIELDS + ("volume",):

@@ -14,7 +14,7 @@ result is certified by the KKT conditions of the last quadratic model, which coi
 smooth there). ``exponential``: ``u(r) = -exp(-a r)``.
 
 **Scenario generators.** ``historical`` -- overlapping ``h``-period sums of the supplied returns (no distribution assumed; the scenarios overlap, so they are not independent); ``student_t_copula`` --
-Student-t margins fitted by maximum likelihood to each asset and a Gaussian copula with the sample correlation (the existing :func:`src.distributional.portfolio.scenarios_from_forecasts`), the ``h``-period
+Student-t margins (location and scale are the sample mean and sample standard deviation; only the degrees of freedom are fitted by maximum likelihood, on the standardised values, per asset) and a Gaussian copula with the sample correlation (the existing :func:`src.distributional.portfolio.scenarios_from_forecasts`), the ``h``-period
 margin approximated by scaling location by ``h`` and scale by ``sqrt(h)`` at the fitted degrees of freedom (a stated approximation: a sum of t variables is not t). Both are descriptions of the *sample*,
 not forecasts of the future; the walk-forward density forecasts of :mod:`src.distributional` are the forecast-based route.
 """
@@ -170,7 +170,7 @@ def historical_scenarios(returns: pd.DataFrame, horizon: int = 1) -> np.ndarray:
 
 
 def student_t_copula_scenarios(returns: pd.DataFrame, horizon: int = 1, n: int = 4000, seed: int = 0) -> tuple[np.ndarray, dict]:
-    """``n`` scenarios from Student-t margins (location, scale and degrees of freedom by maximum likelihood per asset, location scaled by ``horizon`` and scale by ``sqrt(horizon)``) joined by a Gaussian
+    """``n`` scenarios from Student-t margins (location and scale are the sample mean and sample standard deviation, only the degrees of freedom are fitted by maximum likelihood on the standardised values, per asset; location scaled by ``horizon`` and scale by ``sqrt(horizon)``) joined by a Gaussian
     copula with the sample correlation. Returns the scenarios and the fitted parameters."""
     X = returns.dropna(how="any")
     if len(X) < 60:

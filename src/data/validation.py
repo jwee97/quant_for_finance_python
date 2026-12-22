@@ -34,6 +34,7 @@ import numpy as np
 import pandas as pd
 
 from ..utils.logging import get_logger
+from ..utils.timeparse import date_label, parse_time, time_index, time_list
 
 LOGGER = get_logger(__name__)
 
@@ -76,7 +77,7 @@ class ValidationReport:
             raise ValueError(f"severity must be one of {SEVERITIES}")
         stamp = None
         if date is not None and not (isinstance(date, float) and np.isnan(date)):
-            stamp = str(pd.Timestamp(date).date())
+            stamp = date_label(date, "date")
         self.issues.append(
             Issue(check=check, ticker=ticker, date=stamp, severity=severity, detail=detail,
                   value=None if value is None else float(value))
@@ -123,14 +124,14 @@ class ValidationReport:
 # ---------------------------------------------------------------------------
 def check_duplicates(frame: pd.DataFrame, ticker: str, report: ValidationReport) -> None:
     duplicated = frame.index.duplicated(keep=False)
-    for stamp in pd.DatetimeIndex(frame.index[duplicated]).unique():
+    for stamp in time_index(frame.index[duplicated], "frame index").unique():
         report.add("duplicate_date", ticker, stamp, "error", "more than one row for this date")
 
 
 def check_invalid_dates(frame: pd.DataFrame, ticker: str, report: ValidationReport,
                         today: pd.Timestamp | None = None) -> None:
-    index = pd.DatetimeIndex(frame.index)
-    today = pd.Timestamp(today or pd.Timestamp.today().normalize())
+    index = time_index(frame.index, "frame index")
+    today = parse_time(today if today is not None else pd.Timestamp.today().normalize(), "today")
     for stamp in index[index > today]:
         report.add("future_date", ticker, stamp, "error", "observation dated in the future")
     weekend = index[index.dayofweek >= 5]
@@ -203,7 +204,7 @@ def check_jumps(frame: pd.DataFrame, ticker: str, report: ValidationReport,
 
 
 def check_calendar_gaps(frame: pd.DataFrame, ticker: str, report: ValidationReport, max_gap_days: int = 5) -> None:
-    index = pd.DatetimeIndex(frame.index).sort_values()
+    index = time_index(frame.index, "frame index").sort_values()
     if len(index) < 2:
         return
     gaps = pd.Series(index[1:], index=index[:-1]) - pd.Series(index[:-1], index=index[:-1])
@@ -221,7 +222,7 @@ def check_missing_vs_calendar(frame: pd.DataFrame, ticker: str, calendar: pd.Dat
     Only dates at or after the ticker's own inception are counted: absence
     before inception is not missing data, it is non-existence (see §7.5.2).
     """
-    index = pd.DatetimeIndex(frame.index)
+    index = time_index(frame.index, "frame index")
     if len(index) == 0:
         return pd.DatetimeIndex([])
     live = calendar[(calendar >= index.min()) & (calendar <= index.max())]
@@ -305,12 +306,12 @@ def universe_calendar(panel: dict[str, pd.DataFrame], min_tickers: int = 2) -> p
     """
     counts: dict[pd.Timestamp, int] = {}
     for frame in panel.values():
-        for stamp in pd.DatetimeIndex(frame.index):
+        for stamp in time_index(frame.index, "frame index"):
             counts[stamp] = counts.get(stamp, 0) + 1
     if not counts:
         return pd.DatetimeIndex([])
     kept = [stamp for stamp, n in counts.items() if n >= min(min_tickers, len(panel))]
-    return pd.DatetimeIndex(sorted(kept))
+    return time_list(sorted(kept), "calendar")
 
 
 def validate_panel(panel: dict[str, pd.DataFrame], config: dict | None = None) -> ValidationReport:
@@ -323,7 +324,7 @@ def validate_panel(panel: dict[str, pd.DataFrame], config: dict | None = None) -
         frame = raw.copy()
         if "date" in frame.columns:
             frame = frame.set_index("date")
-        frame.index = pd.DatetimeIndex(pd.to_datetime(frame.index)).tz_localize(None).normalize()
+        frame.index = time_index(frame.index, "frame index").tz_localize(None).normalize()
         frame = frame.sort_index()
 
         check_history_length(frame, ticker, report, int(config.get("min_observations", 500)))
@@ -340,7 +341,7 @@ def validate_panel(panel: dict[str, pd.DataFrame], config: dict | None = None) -
         check_volume(frame, ticker, report, float(config.get("min_volume", 0.0)))
         ratio = check_adjustment_factor(frame, ticker, report)
 
-        index = pd.DatetimeIndex(frame.index)
+        index = time_index(frame.index, "frame index")
         adjusted = pd.to_numeric(frame.get("adj_close", pd.Series(dtype=float)), errors="coerce")
         returns = adjusted.pct_change().dropna()
         report.summary[ticker] = {
@@ -457,7 +458,7 @@ def investigate_jumps(
             rows.append(
                 {
                     "ticker": ticker,
-                    "date": pd.Timestamp(stamp).date().isoformat(),
+                    "date": date_label(stamp, "date"),
                     "return": float(value),
                     "peer_median_return": peer,
                     "universe_median_return": cross,

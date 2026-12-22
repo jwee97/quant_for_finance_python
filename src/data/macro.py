@@ -30,6 +30,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..utils.logging import get_logger
+from ..utils.timeparse import time_index
 
 LOGGER = get_logger(__name__)
 
@@ -99,7 +100,7 @@ class MacroDownloader:
     def _fetch_fred(self, spec: MacroSeriesSpec) -> pd.DataFrame:
         frame = pd.read_csv(FRED_URL.format(id=spec.id), na_values=[".", ""])
         frame.columns = ["date", "value"]
-        frame["date"] = pd.to_datetime(frame["date"])
+        frame["date"] = time_index(frame["date"], "FRED date")
         frame["value"] = pd.to_numeric(frame["value"], errors="coerce")
         return frame.dropna(subset=["value"])
 
@@ -113,7 +114,7 @@ class MacroDownloader:
         close = raw["Close"]
         close = close.iloc[:, 0] if isinstance(close, pd.DataFrame) else close
         frame = close.rename("value").to_frame()
-        frame.index = pd.DatetimeIndex(pd.to_datetime(frame.index)).tz_localize(None).normalize()
+        frame.index = time_index(frame.index, "provider index").tz_localize(None).normalize()
         frame.index.name = "date"
         return frame.reset_index().dropna(subset=["value"])
 
@@ -198,11 +199,12 @@ def availability_index(reference: pd.DatetimeIndex, spec: MacroSeriesSpec) -> pd
     month and the lag is measured from it.
     """
     lag = int(spec.release_lag_days)
+    reference = time_index(reference, "reference")                       # a number (yyyymmdd) would be read as 1970 and every value would look published long ago
     if lag == 0:
-        return pd.DatetimeIndex(reference)
+        return reference
     if spec.frequency == "daily":
-        return pd.DatetimeIndex(reference) + pd.offsets.BDay(lag)
-    return pd.DatetimeIndex(reference) + pd.Timedelta(days=lag)
+        return reference + pd.offsets.BDay(lag)
+    return reference + pd.Timedelta(days=lag)
 
 
 def asof_series(series: pd.Series, spec: MacroSeriesSpec, calendar: pd.DatetimeIndex) -> pd.Series:
@@ -212,34 +214,37 @@ def asof_series(series: pd.Series, spec: MacroSeriesSpec, calendar: pd.DatetimeI
     forward until the next one is published. A value is never visible before
     its availability date: that is the invariant the tests pin down.
     """
+    calendar = time_index(calendar, "calendar")
     available = availability_index(series.index, spec)
     published = pd.Series(series.to_numpy(), index=available).sort_index()
     published = published[~published.index.duplicated(keep="last")]
-    union = published.index.union(pd.DatetimeIndex(calendar)).sort_values()
-    return published.reindex(union).ffill().reindex(pd.DatetimeIndex(calendar))
+    union = published.index.union(calendar).sort_values()
+    return published.reindex(union).ffill().reindex(calendar)
 
 
 def asof_panel(series: dict[str, pd.Series], specs: list[MacroSeriesSpec],
                calendar: pd.DatetimeIndex) -> pd.DataFrame:
     """Daily panel of what was known on each trading date."""
     by_id = {s.id: s for s in specs}
+    calendar = time_index(calendar, "calendar")
     return pd.DataFrame({k: asof_series(v, by_id[k], calendar) for k, v in series.items()},
-                        index=pd.DatetimeIndex(calendar))
+                        index=calendar)
 
 
 def staleness(series: dict[str, pd.Series], specs: list[MacroSeriesSpec],
               calendar: pd.DatetimeIndex) -> pd.DataFrame:
     """Days since the value held on each date was published (a diagnostic)."""
     by_id = {s.id: s for s in specs}
+    calendar = time_index(calendar, "calendar")
     out = {}
     for key, values in series.items():
         available = availability_index(values.index, by_id[key])
         stamp = pd.Series(available, index=available).sort_index()
         stamp = stamp[~stamp.index.duplicated(keep="last")]
-        union = stamp.index.union(pd.DatetimeIndex(calendar)).sort_values()
-        last = stamp.reindex(union).ffill().reindex(pd.DatetimeIndex(calendar))
-        out[key] = (pd.DatetimeIndex(calendar) - pd.DatetimeIndex(last)).days
-    return pd.DataFrame(out, index=pd.DatetimeIndex(calendar))
+        union = stamp.index.union(calendar).sort_values()
+        last = stamp.reindex(union).ffill().reindex(calendar)
+        out[key] = (calendar - time_index(last, "last")).days
+    return pd.DataFrame(out, index=calendar)
 
 
 def ensure_macro_raw(config, force: bool = False) -> tuple[list[MacroSeriesSpec], dict[str, pd.Series]]:

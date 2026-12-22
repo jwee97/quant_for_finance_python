@@ -13,6 +13,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from .timeparse import parse_time, time_index
+
 TRADING_DAYS_PER_YEAR = 252
 
 
@@ -28,7 +30,7 @@ def to_timestamp(value) -> pd.Timestamp | None:
     """Parse a config date. ``None``/``"null"`` mean 'open ended'."""
     if value is None or (isinstance(value, str) and value.lower() in {"", "null", "none"}):
         return None
-    return pd.Timestamp(value)
+    return parse_time(value, "date")
 
 
 def slice_dates(
@@ -52,7 +54,7 @@ def rebalance_dates(index: pd.DatetimeIndex, frequency: str = "monthly") -> pd.D
     Using the last *observed* day (rather than a calendar month end) means the
     rebalance date is always a date on which a price exists.
     """
-    index = pd.DatetimeIndex(index).sort_values()
+    index = time_index(index, "index").sort_values()
     freq = frequency.lower()
     if freq in {"daily", "d"}:
         return index
@@ -71,7 +73,7 @@ def rebalance_dates(index: pd.DatetimeIndex, frequency: str = "monthly") -> pd.D
 
 def year_fraction(index: pd.DatetimeIndex) -> float:
     """Calendar length of a series in years (used for CAGR)."""
-    index = pd.DatetimeIndex(index)
+    index = time_index(index, "index")
     if len(index) < 2:
         return float("nan")
     return (index[-1] - index[0]).days / 365.25
@@ -86,6 +88,10 @@ class DateWindow:
     end: pd.Timestamp | None
     label: str = ""
 
+    def __post_init__(self):
+        object.__setattr__(self, "start", None if self.start is None else parse_time(self.start, "start"))        # a number (20300228) would be an instant in 1970
+        object.__setattr__(self, "end", None if self.end is None else parse_time(self.end, "end"))
+
     @classmethod
     def from_config(cls, name: str, payload: dict) -> "DateWindow":
         return cls(
@@ -99,7 +105,7 @@ class DateWindow:
         return slice_dates(frame, self.start, self.end)
 
     def contains(self, ts) -> bool:
-        ts = pd.Timestamp(ts)
+        ts = parse_time(ts, "ts")
         if self.start is not None and ts < self.start:
             return False
         if self.end is not None and ts > self.end:

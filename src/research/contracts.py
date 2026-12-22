@@ -24,6 +24,9 @@ from typing import Any, Mapping
 import numpy as np
 import pandas as pd
 
+from ..utils import timeparse as _tp
+from ..utils.timeparse import NUMERIC_TIME_MESSAGE, RELATIVE_TIME_WORDS, is_numeric_time  # noqa: F401  (re-exported: the shared primitive lives in utils.timeparse)
+
 SOURCES = ("platform", "user_file", "downloaded", "simulated", "mixed", "unavailable")      # the same vocabulary as assets.common.SOURCES
 EVIDENCE_KINDS = ("simulated", "historical", "replicated", "prospective")
 PROBABILITY_KINDS = ("filtered", "smoothed")
@@ -38,42 +41,14 @@ class ContractError(ValueError):
     """A record that breaks the contract it claims to satisfy."""
 
 
-def is_numeric_time(x) -> bool:
-    """True for a bool/int/float (also numpy numbers): never a timestamp. ``pd.Timestamp(20300228)`` is 1970-01-01 00:00:00.020300228 (epoch nanoseconds), so a yyyymmdd integer would silently become a
-    1970 instant and every look-ahead guard comparing against it would pass. Timestamps are ISO strings, ``datetime``/``date``, ``numpy.datetime64`` or ``pandas.Timestamp``."""
-    return isinstance(x, (bool, int, float, np.number, np.bool_))
-
-
-NUMERIC_TIME_MESSAGE = "a number is not a timestamp (pandas would read it as nanoseconds since 1970): give an ISO date string such as '2030-02-28', a datetime, a date or a pandas Timestamp"
-
-
-RELATIVE_TIME_WORDS = ("now", "today", "tomorrow", "yesterday")
+def ts(x, name: str = "timestamp") -> pd.Timestamp:
+    """A naive-UTC timestamp through the shared primitive (:func:`src.utils.timeparse.parse_time`): numbers, booleans and 'now'-like words are refused with a :class:`ContractError`."""
+    return _tp.parse_time(x, name, ContractError)
 
 
 def time_index(idx, name: str = "index") -> pd.DatetimeIndex:
-    """An index/column of times as a DatetimeIndex. A NUMERIC one (yyyymmdd) is refused: pandas would read it as nanoseconds since 1970 and every date check would pass silently."""
-    if isinstance(idx, pd.DatetimeIndex):
-        return idx
-    values = pd.Index(idx)
-    if pd.api.types.is_bool_dtype(values) or pd.api.types.is_numeric_dtype(values) or any(is_numeric_time(x) for x in values):
-        raise ContractError(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
-    return pd.DatetimeIndex(pd.to_datetime(values))
-
-
-def ts(x, name: str = "timestamp") -> pd.Timestamp:
-    if is_numeric_time(x):
-        raise ContractError(f"{name}: {NUMERIC_TIME_MESSAGE}, got {x!r}")
-    if isinstance(x, str):
-        x = str(x)                                                   # np.str_ is a str subclass pandas rejects
-        if x.strip().lower() in RELATIVE_TIME_WORDS:
-            raise ContractError(f"{name}: {x!r} reads the wall clock, so the record would differ every time it is read (not point-in-time, not reproducible): give an explicit date")
-    try:
-        out = pd.Timestamp(x)
-    except Exception as error:
-        raise ContractError(f"{name} is not a timestamp: {x!r}") from error
-    if pd.isna(out):
-        raise ContractError(f"{name} is missing")
-    return out.tz_convert(None) if out.tzinfo is not None else out
+    """An index/column of times as a DatetimeIndex; numbers (yyyymmdd) are refused (see :func:`src.utils.timeparse.time_index`)."""
+    return _tp.time_index(idx, name, ContractError)
 
 
 def _need(ok: bool, message: str) -> None:
@@ -82,12 +57,14 @@ def _need(ok: bool, message: str) -> None:
 
 
 def _finite(x: Any, name: str) -> float:
-    if isinstance(x, (bool, str)):                                   # True is not 1 and "0.01" is not a number: a unit or type mistake must not pass as a value
+    if isinstance(x, (bool, np.bool_, str)):                         # True is not 1 and "0.01" is not a number: a unit or type mistake must not pass as a value
         raise ContractError(f"{name} must be a number, got {x!r}")
     try:
         v = float(x)
     except (TypeError, ValueError):
         raise ContractError(f"{name} must be a number, got {x!r}") from None
+    except OverflowError:
+        raise ContractError(f"{name} is too large to be a finite number") from None
     _need(math.isfinite(v), f"{name} must be finite")
     return v
 

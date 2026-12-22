@@ -21,6 +21,7 @@ import pandas as pd
 
 from ..utils.dates import slice_dates
 from ..utils.logging import get_logger
+from ..utils.timeparse import time_index
 from .clean import CleaningResult, clean_panel
 from .download import data_version, load_manifest
 from .validation import ValidationReport, validate_panel
@@ -126,7 +127,7 @@ class MarketData:
 
     @property
     def index(self) -> pd.DatetimeIndex:
-        return pd.DatetimeIndex(self.prices.index)
+        return time_index(self.prices.index, "prices index")
 
     def returns(self, kind: str = "simple", exclude_filled: bool = True) -> pd.DataFrame:
         """Total returns from adjusted prices.
@@ -183,7 +184,7 @@ class MarketData:
         eligible = counts[counts >= target]
         if eligible.empty:
             raise ValueError(f"no date has {target} investable assets")
-        return pd.Timestamp(eligible.index[0])
+        return eligible.index[0]
 
     def inception_dates(self) -> pd.Series:
         out = {}

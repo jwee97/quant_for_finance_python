@@ -38,6 +38,11 @@ def _with_time_index(series, name: str):
     return out
 
 
+def _d(x, name: str = "date") -> str:
+    """``YYYY-MM-DD`` of a time, through the strict parser."""
+    return str(_ts(x, name).date())
+
+
 def _res(check: str, findings: list[dict], scope: str) -> dict:
     return {"check": check, "passed": len(findings) == 0, "findings": findings[:50], "n_findings": len(findings), "scope": scope}
 
@@ -47,6 +52,10 @@ def truncation_invariance(builder, data: pd.DataFrame, cuts, tol: float = 1e-10)
     """``builder(data) -> DataFrame`` indexed like ``data``. For each cut ``t`` the builder is run on ``data.loc[:t]``; its rows must equal the full-data builder's rows ``<= t``.
 
     A difference means a row of the features depends on data after its own date (the rows of the truncated run are all that the researcher of day ``t`` could have computed)."""
+    if not isinstance(data, (pd.DataFrame, pd.Series)):
+        raise _ContractError("data must be a DataFrame indexed by date")
+    data = data.copy()
+    data.index = _time_index(data.index, "data index")               # a numeric (yyyymmdd) index would make every cut a 1970 slice; a string index is read as dates
     full = builder(data)
     findings = []
     for c in cuts:
@@ -69,7 +78,11 @@ def truncation_invariance(builder, data: pd.DataFrame, cuts, tol: float = 1e-10)
 def survivorship(prices: pd.DataFrame, universe=None, start=None, end=None, known_at=None, end_tolerance_days: int = 5) -> dict:
     """The price panel against the recorded membership history. ``universe`` is a ``research.universe_pit.PitUniverse``. Findings: securities recorded as removed/delisted inside ``[start, end]`` that are NOT in
     the panel (their history was dropped: survivors only), and (without a universe) a panel in which every name has data to the end of the sample (nothing ever ended)."""
+    prices = prices.copy()
+    prices.index = _time_index(prices.index, "prices index")         # numbers are refused (the index arithmetic below would be on 1970 instants); strings are read as dates
     px = prices.dropna(how="all")
+    if not len(px):
+        raise _ContractError("prices hold no observation")
     lo = _ts(start, "start") if start is not None else px.index[0]
     hi = _ts(end, "end") if end is not None else px.index[-1]
     findings = []
@@ -103,12 +116,12 @@ def vintage_use(used: pd.DataFrame, records: pd.DataFrame, tol: float = 1e-12) -
         try:
             truth = known_value(records, r.reference_date, r.decision_date)
         except (PITError, ValueError, KeyError) as error:
-            findings.append({"reference_date": str(pd.Timestamp(r.reference_date).date()), "decision_date": str(pd.Timestamp(r.decision_date).date()), "problem": f"no value was public: {error}"})
+            findings.append({"reference_date": _d(r.reference_date, "reference_date"), "decision_date": _d(r.decision_date, "decision_date"), "problem": f"no value was public: {error}"})
             continue
         if not np.isfinite(truth):
-            findings.append({"reference_date": str(pd.Timestamp(r.reference_date).date()), "decision_date": str(pd.Timestamp(r.decision_date).date()), "used": float(r.value), "problem": "no value was public at the decision date, yet one was used"})
+            findings.append({"reference_date": _d(r.reference_date, "reference_date"), "decision_date": _d(r.decision_date, "decision_date"), "used": float(r.value), "problem": "no value was public at the decision date, yet one was used"})
         elif abs(float(r.value) - float(truth)) > tol * (1 + abs(truth)):
-            findings.append({"reference_date": str(pd.Timestamp(r.reference_date).date()), "decision_date": str(pd.Timestamp(r.decision_date).date()), "used": float(r.value), "public_then": float(truth),
+            findings.append({"reference_date": _d(r.reference_date, "reference_date"), "decision_date": _d(r.decision_date, "decision_date"), "used": float(r.value), "public_then": float(truth),
                              "problem": "the value used differs from the one public at the decision date (a later revision, or a value not yet released)"})
     return _res("vintage_use", findings, "compares each used value with the record's own vintage log; assumes the log's availability times are correct")
 
@@ -123,9 +136,9 @@ def corporate_actions(close: pd.Series, splits: pd.DataFrame | None = None, adju
     if splits is not None and len(splits):
         splits = splits.copy()
         splits["date"] = _time_index(splits["date"], "splits.date")
-        ratios = pd.to_numeric(splits["ratio"], errors="coerce").to_numpy(dtype=float)
-        if not (np.isfinite(ratios).all() and (ratios > 0).all() and (ratios <= 1e6).all()):
-            raise _ContractError("every split ratio must be a finite number > 0 (and at most 1e6): a zero or negative ratio is not a split")
+        if not {"date", "ratio"} <= set(splits.columns):
+            raise _ContractError("splits needs 'date' and 'ratio' columns")
+        # the ratio is validated strictly (a number that is finite, > 0 and <= 1e6; a string such as '2', a flag or a missing value is refused) by data.health.check_corporate_actions
     f = [x.as_dict() for x in check_corporate_actions(close, adjusted, splits) if x.severity in ("warning", "error")]
     return _res("corporate_actions", f, "split-sized discontinuities (2:1..20:1) only; dividends, spin-offs and mergers are not detected")
 
@@ -177,7 +190,7 @@ def alignment(series: dict[str, pd.DataFrame], decision_times, claimed: pd.DataF
     ref = align_asof(series, decision_times)
     findings = []
     cl = claimed.copy()
-    cl.index = pd.DatetimeIndex(pd.to_datetime(cl.index))
+    cl.index = _time_index(cl.index, "claimed index")
     cl = cl.tz_localize("UTC") if cl.index.tz is None else cl.tz_convert("UTC")
     for name in series:
         for t in ref.index:
@@ -232,9 +245,18 @@ def provenance_match(snapshot, frame: pd.DataFrame | None = None, date_col: str 
         miss = [c for c in snapshot.fields if c not in frame.columns]
         if miss:
             f.append({"problem": f"declared fields not in the data: {miss[:5]}"})
-        idx = pd.DatetimeIndex(frame[date_col]) if date_col else (pd.DatetimeIndex(frame.index) if isinstance(frame.index, pd.DatetimeIndex) else None)
-        if idx is not None and len(idx) and p.available_through is not None and idx.max() > pd.Timestamp(p.available_through):
-            f.append({"problem": f"the data contain dates up to {idx.max().date()}, after the declared available_through {pd.Timestamp(p.available_through).date()}"})
+        if date_col is not None:
+            if date_col not in frame.columns:
+                raise _ContractError(f"date_col {date_col!r} is not a column of the data")
+            idx = _time_index(frame[date_col], f"date column {date_col!r}")
+        elif isinstance(frame.index, pd.DatetimeIndex):
+            idx = frame.index
+        elif frame.index.equals(pd.RangeIndex(len(frame))):
+            idx = None                                                   # a default positional index carries no dates: nothing to examine (give date_col to examine a column)
+        else:
+            idx = _time_index(frame.index, "frame index")               # a numeric index is refused, a string index is read as dates (never skipped silently)
+        if idx is not None and len(idx) and p.available_through is not None and idx.max() > _ts(p.available_through, "available_through"):
+            f.append({"problem": f"the data contain dates up to {idx.max().date()}, after the declared available_through {_d(p.available_through, 'available_through')}"})
     return _res("provenance_match", f, "hash, field names and the last date; lineage strings are not verified")
 
 
