@@ -1,0 +1,161 @@
+[
+ {
+  "section": "S10",
+  "match": "^Feed distributions and uncertainty into ",
+  "status": "Failed verification",
+  "files": [
+   "src/webapp/handoff.py",
+   "src/webapp/portfolio_engine_integration.py",
+   "src/webapp/portfolio_engine_api.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_dist_rates.py",
+   "tests/test_verify_integration_fuzz.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "Independently verified: asof PIT (rewriting every return after asof leaves contracts, weights, handoff record bit-identical; control without asof changes), per-asset predictive mean/sd equal own recomputation (1e-9), asset quantiles equal expm1(m+s z) within MC error, portfolio quantiles equal quantiles of scenarios @ weights, refusals for horizon/model_version/currency/asset order/set/provenance/receiver/undeclared fields (20 parametrised cases), browser flow 1400 and 390 px. Verifier runs on tip 9aee317 + verifier tests: python -m pytest tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py -o addopts='' = 142 passed, 13 strict xfail (pinned defects) [71+33+34+4=142 tests incl. xfails]; tests/test_verify_integration_browser.py = 11 passed (Chromium, 1400 and 390 px); wider API regression (54 files: pfe, alpha_ml, regimes api, systemic api, distributional portfolio/api, fundlab api, handoffs, architecture, engineering static) 1476 passed, 13 xfailed, 7 failed: 2 timing-estimate tests pass alone (load), 2 dependency-report tests fail only because NumPy 2.5.3 differs from the committed report (environmental), 2 audit tests fail because docs/engineering_architecture.md and reports/engineering_audit.json say 4992 of 8660 public functions annotated, the tree gives 4999 of 8670 (stale at the tip), tests/test_alpha_ml_api.py::test_selects_checks_text_and_lists_are_strict FAILS at the tip (new ext_signal_text field, hi=120000, accepts the 500-character string the test expects refused); 21 browser files = 143 passed, 1 failed (tests/test_webapp_integration_browser.py::test_every_page_mounts_each_card_once_and_no_id_repeats: orphan card datacontracts-card, from the section 5 work, not this pass). DEFECT (low), strict xfail test_s10018_handoff_claims_a_model_version_for_a_run_that_used_no_density_model: POST /api/pfengine/construct kind=distributional scenarios=student_t_copula with handoff expect.model_version='constant_normal' is ACCEPTED and the record says \"model_version equals the sender's\" (the check compares the density_model setting, not what ran). Fix: check only when scenarios=density_forecast.",
+  "limitations": "Dist UI sends no expect.assets (asset order check is API-only); fingerprints are labels; no empirical claim; ml.portfolio_alloc experiment path still reads the mean only.",
+  "references": [],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Support equities, FX, futures, options, ",
+  "status": "Verified",
+  "files": [
+   "src/webapp/portfolio_engine_integration.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "docs/portfolio_engine.md"
+  ],
+  "tests": [
+   "tests/test_verify_integration_dist_rates.py",
+   "tests/test_verify_integration_fuzz.py",
+   "tests/test_verify_integration_regression.py",
+   "tests/test_verify_integration_browser.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "Par rates and PV01 for 3 curves match the verifier's own swap pricer (own log-linear DF, schedules only from leg tables) to 2e-8 / 1e-6; book vol = sqrt(w' D Cy D w) with own Cy; independent scipy SLSQP programme (u,v split) reproduces weights (2e-3) and objective; gross DV01 limit, net band (long and short forced), max_notional and risk aversion enforced; infeasible programme reported, no book; labelled SIMULATED/assumed; 34 strict-schema refusals; browser 1400/390 px. Verifier runs on tip 9aee317 + verifier tests: python -m pytest tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py -o addopts='' = 142 passed, 13 strict xfail (pinned defects) [71+33+34+4=142 tests incl. xfails]; tests/test_verify_integration_browser.py = 11 passed (Chromium, 1400 and 390 px); wider API regression (54 files: pfe, alpha_ml, regimes api, systemic api, distributional portfolio/api, fundlab api, handoffs, architecture, engineering static) 1476 passed, 13 xfailed, 7 failed: 2 timing-estimate tests pass alone (load), 2 dependency-report tests fail only because NumPy 2.5.3 differs from the committed report (environmental), 2 audit tests fail because docs/engineering_architecture.md and reports/engineering_audit.json say 4992 of 8660 public functions annotated, the tree gives 4999 of 8670 (stale at the tip), tests/test_alpha_ml_api.py::test_selects_checks_text_and_lists_are_strict FAILS at the tip (new ext_signal_text field, hi=120000, accepts the 500-character string the test expects refused); 21 browser files = 143 passed, 1 failed (tests/test_webapp_integration_browser.py::test_every_page_mounts_each_card_once_and_no_id_repeats: orphan card datacontracts-card, from the section 5 work, not this pass).",
+  "limitations": "Curve and yield covariance ASSUMED (no rates data): empirical n/a; options first order; no FX/futures/swap series; default request (carry off) gives the all-zero book; generic source banner says 'known truth'; catalogue LIMITATIONS text still says PV01 must be supplied (stale wording).",
+  "references": [],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate fundamental signals into Alpha",
+  "status": "In progress",
+  "files": [
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/integration_inputs.py",
+   "src/webapp/fundlab_api.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_labs.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "Verified: per-date Spearman IC (h=1,5) equals own computation; weekend dates map to the NEXT trading day (own IC, earlier-session mapping gives another number); future dates refused by 1 day; ledger/lifecycle and every non-IC analysis refuse the panel; same-process seal() limit confirmed as documented. Verifier runs on tip 9aee317 + verifier tests: python -m pytest tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py -o addopts='' = 142 passed, 13 strict xfail (pinned defects) [71+33+34+4=142 tests incl. xfails]; tests/test_verify_integration_browser.py = 11 passed (Chromium, 1400 and 390 px); wider API regression (54 files: pfe, alpha_ml, regimes api, systemic api, distributional portfolio/api, fundlab api, handoffs, architecture, engineering static) 1476 passed, 13 xfailed, 7 failed: 2 timing-estimate tests pass alone (load), 2 dependency-report tests fail only because NumPy 2.5.3 differs from the committed report (environmental), 2 audit tests fail because docs/engineering_architecture.md and reports/engineering_audit.json say 4992 of 8660 public functions annotated, the tree gives 4999 of 8670 (stale at the tip), tests/test_alpha_ml_api.py::test_selects_checks_text_and_lists_are_strict FAILS at the tip (new ext_signal_text field, hi=120000, accepts the 500-character string the test expects refused); 21 browser files = 143 passed, 1 failed (tests/test_webapp_integration_browser.py::test_every_page_mounts_each_card_once_and_no_id_repeats: orphan card datacontracts-card, from the section 5 work, not this pass). DEFECT (medium), strict xfail test_a_typed_panel_with_a_forged_origin_is_not_passed_on_as_historical: a typed panel posted with ext_signal_origin='historical' is scored and its latest cross-section is returned as res['handoff'], then accepted by the Portfolio lab as alpha_origin 'historical' (test_forged_historical_label_reaches_the_portfolio_lab...): 'platform-sealed only' is a self-declared label, no token travels with signal_panel. Also: no panel the Fundamentals Lab can build is scorable (simulated panel names S000.., sec_fixtures gives <5 assets, store/company tickers are not the 15 ETFs).",
+  "limitations": "Missing: receiver-verifiable provenance of the panel; a ticker-compatible fundamentals->Alpha path; ML and prospective-evaluation integration (ledger deliberately excluded).",
+  "references": [],
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime-conditioned alpha\\.",
+  "status": "Verified",
+  "files": [
+   "src/webapp/regimes_api.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/portfolio/engine/regime.py",
+   "src/webapp/integration_inputs.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_labs.py",
+   "tests/test_verify_integration_browser.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "Hand-off path equals the verifier's own causal forward filter with the reported parameters (<5e-3) and differs visibly from the smoother; fit_fraction=1 offers none; refusals: smoothed, in-sample, stale, reversed, duplicate, off-calendar, non-vector, negative, wrong state count, short, nan/inf, simulated; weights bit-identical when all later returns are rewritten (real data); Alpha Lab regime weighting with external path: cumulative OOS IC up to D identical when later path rows are flipped; soft-count transition matrix overstates switching in 12 simulated worlds, more when poorly separated (claim holds); browser regime->portfolio on REAL data accepted (1400/390 px), result survives navigation. Verifier runs on tip 9aee317 + verifier tests: python -m pytest tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py -o addopts='' = 142 passed, 13 strict xfail (pinned defects) [71+33+34+4=142 tests incl. xfails]; tests/test_verify_integration_browser.py = 11 passed (Chromium, 1400 and 390 px); wider API regression (54 files: pfe, alpha_ml, regimes api, systemic api, distributional portfolio/api, fundlab api, handoffs, architecture, engineering static) 1476 passed, 13 xfailed, 7 failed: 2 timing-estimate tests pass alone (load), 2 dependency-report tests fail only because NumPy 2.5.3 differs from the committed report (environmental), 2 audit tests fail because docs/engineering_architecture.md and reports/engineering_audit.json say 4992 of 8660 public functions annotated, the tree gives 4999 of 8670 (stale at the tip), tests/test_alpha_ml_api.py::test_selects_checks_text_and_lists_are_strict FAILS at the tip (new ext_signal_text field, hi=120000, accepts the 500-character string the test expects refused); 21 browser files = 143 passed, 1 failed (tests/test_webapp_integration_browser.py::test_every_page_mounts_each_card_once_and_no_id_repeats: orphan card datacontracts-card, from the section 5 work, not this pass).",
+  "limitations": "LIMITATION: the regime lab's default series runs to 2026-09-21 while allocation books end 2020-11-12, so the default hand-off is refused by the receiver (reason shown) unless Last day <= 2020-11-12 is set; path only for fit_fraction<1 platform series; association, not causation; no empirical alpha.",
+  "references": [],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^API consistency\\.",
+  "status": "In progress",
+  "files": [
+   "src/webapp/integration_api.py",
+   "src/webapp/handoff.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_fuzz.py"
+  ],
+  "evidence": "Garbage fuzz over 700+ (field,value) pairs of every new field of 15 changed analyses and the hand-off object: all 400. Verifier runs on tip 9aee317 + verifier tests: python -m pytest tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py -o addopts='' = 142 passed, 13 strict xfail (pinned defects) [71+33+34+4=142 tests incl. xfails]; tests/test_verify_integration_browser.py = 11 passed (Chromium, 1400 and 390 px); wider API regression (54 files: pfe, alpha_ml, regimes api, systemic api, distributional portfolio/api, fundlab api, handoffs, architecture, engineering static) 1476 passed, 13 xfailed, 7 failed: 2 timing-estimate tests pass alone (load), 2 dependency-report tests fail only because NumPy 2.5.3 differs from the committed report (environmental), 2 audit tests fail because docs/engineering_architecture.md and reports/engineering_audit.json say 4992 of 8660 public functions annotated, the tree gives 4999 of 8670 (stale at the tip), tests/test_alpha_ml_api.py::test_selects_checks_text_and_lists_are_strict FAILS at the tip (new ext_signal_text field, hi=120000, accepts the 500-character string the test expects refused); 21 browser files = 143 passed, 1 failed (tests/test_webapp_integration_browser.py::test_every_page_mounts_each_card_once_and_no_id_repeats: orphan card datacontracts-card, from the section 5 work, not this pass). DEFECTS pinned by strict xfail: (1) /api/integration/systemic_caps with a 400-digit int for base_cap/strength/floor_cap/q raises uncaught OverflowError (HTTP 500); (2) null body is treated as {} and answered; (3) any 'kind' value (True, None, list) is silently dropped.",
+  "limitations": "Rest of S21.0.15 (silent-ignore routes) unchanged; tests/test_alpha_ml_api.py::test_selects_checks_text_and_lists_are_strict regressed at the tip; engineering audit doc/json stale (4992/8660 vs 4999/8670).",
+  "references": [],
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Portfolio Construction Lab\\.",
+  "status": "In progress",
+  "files": [
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/static/integration_handoffs.js",
+   "src/webapp/static/workspaces.js",
+   "docs/frontend_conformance.md"
+  ],
+  "tests": [
+   "tests/test_verify_integration_browser.py",
+   "tests/test_verify_integration_regression.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "Browser flows pass on 1400 and 390 px with no console errors: dist->portfolio (run, contracts card, results kept after leaving, stale horizon refusal visible), regime->portfolio on real data, systemic->portfolio (binding table, unknown-asset refusal visible), rates, fundamentals refusal visible. Backend table enforcement: all 400+ illegal (hand-off, receiver tab/kind) pairs refused, provenance matrix, bad fingerprints refused. Verifier runs on tip 9aee317 + verifier tests: python -m pytest tests/test_verify_integration_{dist_rates,labs,fuzz,regression}.py -o addopts='' = 142 passed, 13 strict xfail (pinned defects) [71+33+34+4=142 tests incl. xfails]; tests/test_verify_integration_browser.py = 11 passed (Chromium, 1400 and 390 px); wider API regression (54 files: pfe, alpha_ml, regimes api, systemic api, distributional portfolio/api, fundlab api, handoffs, architecture, engineering static) 1476 passed, 13 xfailed, 7 failed: 2 timing-estimate tests pass alone (load), 2 dependency-report tests fail only because NumPy 2.5.3 differs from the committed report (environmental), 2 audit tests fail because docs/engineering_architecture.md and reports/engineering_audit.json say 4992 of 8660 public functions annotated, the tree gives 4999 of 8670 (stale at the tip), tests/test_alpha_ml_api.py::test_selects_checks_text_and_lists_are_strict FAILS at the tip (new ext_signal_text field, hi=120000, accepts the 500-character string the test expects refused); 21 browser files = 143 passed, 1 failed (tests/test_webapp_integration_browser.py::test_every_page_mounts_each_card_once_and_no_id_repeats: orphan card datacontracts-card, from the section 5 work, not this pass). DEFECT (low), strict xfail: long text carried as '#len:N' is compared by length, a same-length edit is reported unmodified.",
+  "limitations": "Missing: reports/frontend_conformance.json and docs matrix still count 30 analyses (31 now, rates unprobed); sender_fingerprint for regime/execution is of a summary object, not the exact request (request_fingerprint is exact).",
+  "references": [],
+  "layers": {
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "docs": "no"
+  }
+ }
+]
