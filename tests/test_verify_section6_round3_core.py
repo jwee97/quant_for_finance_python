@@ -89,8 +89,6 @@ def test_valid_levels_of_any_numeric_type_are_accepted(name, param, ok):
 
 @pytest.mark.parametrize("name,param", [(n, p) for n, (_, ps) in CALLS.items() for p in ps])
 @pytest.mark.parametrize("huge", [10**400, -(10**400)], ids=["+1e400", "-1e400"])
-@pytest.mark.xfail(strict=True, reason="DEFECT S06.0.09/S06.0.14 (low severity): an integer level outside the float range raises OverflowError (float() inside _alpha) instead of ValueError, so the documented 'ValueError for an invalid level' contract "
-                                       "fails for every public procedure. Repro: sq.sequential_sharpe_bounds(x, -.1, .1, alpha=10**400, grid=11); sq.var_e_process(L, V, level=10**400). The API converts it to 400 only because it range-checks first")
 def test_out_of_float_range_integer_level_is_a_valueerror(name, param, huge):
     with pytest.raises(ValueError):
         CALLS[name][0](param, _wrap(param, huge))
@@ -103,21 +101,15 @@ def test_es_lam_max_numeric_out_of_range_raises_valueerror(bad):
 
 
 @pytest.mark.parametrize("bad", [None, "0.5", b"0.5", "", [0.5], (0.5,), {}, object(), 1 + 0j, Decimal("NaN")], ids=lambda b: type(b).__name__)
-@pytest.mark.xfail(strict=True, reason="DEFECT S06.0.14 (low): es_e_process(lam_max=None / '0.5' / list / complex / Decimal('NaN')) raises TypeError / decimal.InvalidOperation instead of ValueError "
-                                       "(numeric lam_max out of (0, 1) is correctly a ValueError, the non-numeric forms are not). Repro: sq.es_e_process(L, V, ES, lam_max=None)")
 def test_es_lam_max_non_numeric_raises_valueerror(bad):
     with pytest.raises(ValueError):
         sq.es_e_process(L, V, ES, lam_max=bad)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S06.0.07/compare, outside the 3 re-verified rows; pinned): compare_forecasters never normalises alpha (no _alpha, no float()): a VALID alpha=Decimal('0.2') passes the level checks "
-                                       "downstream and then dies with TypeError at np.log(2.0 / alpha), and the result echoes the raw alpha object. Repro: sq.compare_forecasters(a, b, 5.0, alpha=Decimal('0.2'), grid=11)")
 def test_compare_forecasters_accepts_a_valid_decimal_alpha():
     sq.compare_forecasters(L, L[::-1], 5.0, alpha=Decimal("0.2"), grid=11)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S06.0.07 mixture betting, outside the 3 re-verified rows; pinned): mixture_e_process never validates cap. cap=1.5 or 5 gives log(negative) and returns an all-NaN e-process "
-                                       "silently (RuntimeWarning only), cap=-1 a meaningless one; betting_e_process refuses cap outside (0, 1). Repro: sq.mixture_e_process(np.array([0,0,1,.2,0.]), .5, 0, 1, cap=1.5).log_e")
 @pytest.mark.parametrize("cap", [1.5, 5.0, -1.0, 0.0, 1.0, float("nan"), float("inf")])
 def test_mixture_e_process_validates_cap(cap):
     with pytest.raises(ValueError):
@@ -301,9 +293,6 @@ def test_historical_unregenerated_figures_are_labelled():
     assert "HISTORICAL" in t[max(0, i - 400):i] and "not reproducible" in t[max(0, i - 400):i]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT S06.0.19 (same class as the round-2 finding, smaller): METHOD_ASSUMPTIONS['confidence_sequence_betting']['null'], shown to users by /api/evidence/sequential/catalog and the Lab page, states "
-                                       "'simulation: mean 0.3 then 0.7, true average missed in 97% of runs'. No committed report holds this figure and no committed script generates it (the design is unstated; an independent 100-run "
-                                       "replication of 'Bernoulli(0.3) x150 then Bernoulli(0.7) x150, alpha 0.1' gave 99%, with 100x100 observations 87%). A hand-typed simulation figure in a user-visible string")
 def test_every_percentage_in_user_visible_method_assumptions_is_in_the_report():
     pct = set()
     def walk(o):
@@ -325,8 +314,6 @@ def test_every_percentage_in_user_visible_method_assumptions_is_in_the_report():
     assert not bad, bad
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT S06.0.19 (documentation provenance, minor): docs/sequential_evidence.md section 7 quotes the permutation test's measured level ('3000 runs each ... i.i.d. normal 4.7-5.3%, Student-t(6) 4.9%, t(3) 5.2%, GARCH 4.5%') "
-                                       "with no committed script or report that produces it (the test file points back at the doc: circular), and unlike the SAFFRON 10.7%/18.3% it is not labelled historical")
 def test_permutation_level_figures_are_labelled_or_reproducible():
     t = (ROOT / "docs" / "sequential_evidence.md").read_text()
     i = t.index("4.7–5.3%")

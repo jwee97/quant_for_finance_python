@@ -30,6 +30,19 @@ __all__ = [
     "compare_forecasters", "var_e_process", "es_e_process", "joint_var_es_e_process", "e_detector",
 ]
 
+def _time_varying_figure() -> str:
+    """The sentence quoting the simulated miss rate of the betting confidence sequence under a changing mean, READ from the committed simulation report (never hand-typed); a pointer if it is unavailable."""
+    try:
+        import json
+        from pathlib import Path
+        d = json.loads((Path(__file__).resolve().parents[2] / "reports" / "sequential_simulations.json").read_text())["confidence_sequence_time_varying_mean"]
+        r = d["ever_missed"]
+        return (f" (simulation, synthetic: {d['design']}; alpha {d['alpha']:g}: the running average was missed at some look in {r['k']} of {r['n']} runs, {100 * r['rate']:.1f}%; "
+                "reports/sequential_simulations.json, confidence_sequence_time_varying_mean)")
+    except Exception:
+        return " (see reports/sequential_simulations.json, confidence_sequence_time_varying_mean, for the simulated miss rate)"
+
+
 # --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- assumptions
 METHOD_ASSUMPTIONS: dict[str, dict] = {
     "betting_e_process": {
@@ -41,7 +54,7 @@ METHOD_ASSUMPTIONS: dict[str, dict] = {
     },
     "confidence_sequence_betting": {
         "label": "Betting confidence sequence for a bounded mean", "guarantee": "P(for all t: the running average of conditional means lies in C_t) >= 1 - alpha",
-        "null": "none (an estimation procedure): it covers the mean when the CONDITIONAL MEAN IS CONSTANT (i.i.d. or stationary conditional mean). The published guarantee is for a constant conditional mean; for a mean that changes over time the interval has NO guarantee (simulation: mean 0.3 then 0.7, true average missed in 97% of runs)",
+        "null": "none (an estimation procedure): it covers the mean when the CONDITIONAL MEAN IS CONSTANT (i.i.d. or stationary conditional mean). The published guarantee is for a constant conditional mean; for a mean that changes over time the interval has NO guarantee{CS_DRIFT}",
         "bounded": "yes, as above", "dependence": "arbitrary dependence is allowed provided the conditional mean is constant; a time-varying conditional mean is NOT covered",
         "moments": "none", "reference": "Waudby-Smith and Ramdas (2024), JRSSB (discussion paper; arXiv:2010.09686)",
     },
@@ -118,6 +131,7 @@ METHOD_ASSUMPTIONS: dict[str, dict] = {
         "moments": "none (boundedness replaces them); grid resolution applies", "reference": "composition of two Waudby-Smith and Ramdas (2024) confidence sequences; the monotone map is elementary algebra",
     },
 }
+METHOD_ASSUMPTIONS["confidence_sequence_betting"]["null"] = METHOD_ASSUMPTIONS["confidence_sequence_betting"]["null"].replace("{CS_DRIFT}", _time_varying_figure())
 
 # --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- containers
 
@@ -195,7 +209,7 @@ def _alpha(alpha, name: str = "alpha") -> float:
         raise ValueError(f"{name} must be a number in (0, 1) (got {alpha!r})")
     try:
         a = float(alpha)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, ArithmeticError):                                 # OverflowError (10**400), decimal.InvalidOperation (Decimal('sNaN')) are not ValueErrors
         raise ValueError(f"{name} must be a number in (0, 1)") from None
     if not 0.0 < a < 1.0:
         raise ValueError(f"{name} must lie strictly between 0 and 1 (got {alpha!r})")
@@ -272,8 +286,7 @@ def betting_e_process(x, null_mean: float, lower: float, upper: float, side: str
     """
     if side not in ("greater", "less"):
         raise ValueError("side must be 'greater' or 'less'")
-    if not 0.0 < cap < 1.0:
-        raise ValueError("cap must lie in (0, 1)")
+    cap = _alpha(cap, "cap")
     alpha_levels = _alpha_levels(alpha_levels)
     x, n_bad = _as_bounded(x, lower, upper, clip)
     xs, m = _unit(x, null_mean, lower, upper)
@@ -304,6 +317,7 @@ def mixture_e_process(x, null_mean: float, lower: float, upper: float, side: str
     """
     if n_lambda < 2:
         raise ValueError("n_lambda must be at least 2")
+    cap = _alpha(cap, "cap")                                                         # cap >= 1 makes 1 + lambda (x - m) negative: log of a negative number gave an all-NaN e-process
     alpha_levels = _alpha_levels(alpha_levels)
     x, n_bad = _as_bounded(x, lower, upper, clip)
     xs, m = _unit(x, null_mean, lower, upper)
@@ -335,6 +349,7 @@ def confidence_sequence_betting(x, lower: float, upper: float, alpha: float = 0.
     keeps the guarantee and tightens them. The returned interval is the hull of the accepted grid points (so its resolution is ``(upper - lower) / grid``).
     """
     alpha = _alpha(alpha)
+    cap = _alpha(cap, "cap")
     grid = _positive_int(grid, "grid", 2)
     every = _positive_int(every, "every", 1)
     x, n_bad = _as_bounded(x, lower, upper, clip)
@@ -464,8 +479,7 @@ def sprt_gaussian(x, mu0: float, mu1: float, sigma: float, alpha: float = 0.05, 
 # --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- e-values and multiple testing
 def p_to_e(p, kappa: float = 0.5):
     """The calibrator ``kappa p^(kappa - 1)`` (kappa in (0, 1)) turns a p-value into an e-value: its integral over [0, 1] is 1, so ``E[e] <= 1`` for any super-uniform ``p``."""
-    if not 0.0 < kappa < 1.0:
-        raise ValueError("kappa must lie in (0, 1)")
+    kappa = _alpha(kappa, "kappa")
     _array(p, "p-values", 0.0, 1.0)                                                      # validation only: the shape of the input (a scalar stays a scalar) is kept
     p = np.clip(np.asarray(p, float), 1e-300, 1.0)
     return kappa * p ** (kappa - 1.0)
@@ -568,8 +582,7 @@ def saffron(p, alpha: float = 0.05, lam: float = 0.5, w0: float | None = None, g
     p = _array(p, "p-values", 0.0, 1.0)
     alpha = _alpha(alpha)
     n = len(p)
-    if not 0.0 < lam < 1.0:
-        raise ValueError("lam must lie in (0, 1)")
+    lam = _alpha(lam, "lam")
     g = gamma_sequence() if gamma is None else gamma
     if n >= len(g):
         raise ValueError("more hypotheses than the gamma sequence covers")
@@ -807,14 +820,18 @@ def compare_forecasters(loss_a, loss_b, bound: float | None = None, alpha: float
     ``D_t = loss_A - loss_B`` must satisfy ``|D_t| <= bound`` with ``bound`` fixed in advance. Two one-sided e-processes (A better, B better) and a confidence sequence for the average loss
     difference are returned. If ``bound`` is not given the largest observed |D| is used and the result is marked ``anytime_valid: False`` (the bound then depends on the data).
     """
+    alpha = _alpha(alpha)
     a, b = _array(loss_a, "loss_a"), _array(loss_b, "loss_b")
     if a.shape != b.shape or len(a) == 0:
         raise ValueError("the two loss series must have the same non-zero length")
     d = a - b
     declared = bound is not None
-    bnd = float(bound) if declared else float(np.max(np.abs(d)))
-    if bnd <= 0:
-        raise ValueError("bound must be positive (the losses are identical)")
+    try:
+        bnd = float(bound) if declared else float(np.max(np.abs(d)))
+    except (TypeError, ValueError, ArithmeticError):
+        raise ValueError("bound must be a finite positive number") from None
+    if not np.isfinite(bnd) or bnd <= 0:
+        raise ValueError("bound must be positive and finite (the losses are identical)")
     a_better = mixture_e_process(d, 0.0, -bnd, bnd, side="less", alpha_levels=(alpha,))          # evidence that the mean difference is below 0: A's loss is smaller
     b_better = mixture_e_process(d, 0.0, -bnd, bnd, side="greater", alpha_levels=(alpha,))
     cs = confidence_sequence_betting(d, -bnd, bnd, alpha=alpha, grid=grid, every=every)
@@ -836,6 +853,7 @@ def var_e_process(losses, var_forecast, level: float = 0.99, side: str = "greate
     ``losses`` are positive for losses; ``var_forecast`` is the VaR made *before* each loss was seen.
     """
     level = _alpha(level, "level")
+    cap = _alpha(cap, "cap")
     if side not in ("greater", "less"):                                              # on every path, including by_previous_breach
         raise ValueError("side must be 'greater' or 'less'")
     alpha_levels = _alpha_levels(alpha_levels)
@@ -885,8 +903,7 @@ def es_e_process(losses, var_forecast, es_forecast, level: float = 0.975, lam_ma
     :func:`var_e_process` (see :func:`joint_var_es_e_process`) to test both.
     """
     level = _alpha(level, "level")
-    if not 0.0 < lam_max < 1.0:
-        raise ValueError("lam_max must lie in (0, 1)")
+    lam_max = _alpha(lam_max, "lam_max")
     alpha_levels = _alpha_levels(alpha_levels)
     L, V, E = (_array(a, n) for a, n in ((losses, "losses"), (var_forecast, "var_forecast"), (es_forecast, "es_forecast")))
     if not (L.shape == V.shape == E.shape) or len(L) == 0:

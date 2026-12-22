@@ -13,7 +13,7 @@ from scipy import stats
 from ..utils.cancellation import checkpoint
 from . import sequential as sq
 
-__all__ = ["wilson", "peeking_type1", "power_and_delay", "assumption_violations", "online_fdr", "online_fdr_dependence", "online_e_bh_stopping", "confidence_sequence_coverage", "sharpe_coverage",
+__all__ = ["wilson", "peeking_type1", "power_and_delay", "assumption_violations", "online_fdr", "online_fdr_dependence", "online_e_bh_stopping", "confidence_sequence_coverage", "confidence_sequence_time_varying_mean", "sharpe_coverage",
            "forecast_comparison", "var_es_backtests", "run_all", "render_docs_section"]
 
 
@@ -249,6 +249,26 @@ def confidence_sequence_coverage(n_sims: int = 300, n: int = 200, alpha: float =
     return out
 
 
+def confidence_sequence_time_varying_mean(n_sims: int = 300, n_each: int = 150, low: float = 0.3, high: float = 0.7, alpha: float = 0.1, seed: int = 21) -> dict:
+    """The betting confidence sequence OUTSIDE its assumption: Bernoulli(low) for ``n_each`` observations, then Bernoulli(high) for ``n_each`` (a conditional mean that changes over time). The sequence
+    targets the running average of the conditional means; the study reports the share of runs in which that average left the interval at ANY look (it would be at most alpha if the mean were constant).
+    This is the source of the figure quoted in ``METHOD_ASSUMPTIONS['confidence_sequence_betting']['null']`` (generated from the committed report, never typed by hand)."""
+    rng = np.random.default_rng(seed)
+    n = 2 * n_each
+    cond = np.r_[np.full(n_each, low), np.full(n_each, high)]
+    truth = np.cumsum(cond) / np.arange(1, n + 1)
+    miss = 0
+    for _i in range(n_sims):
+        if _i % max(n_sims // 50, 1) == 0:
+            checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
+        x = (rng.uniform(size=n) < cond).astype(float)
+        cs = sq.confidence_sequence_betting(x, 0.0, 1.0, alpha=alpha, grid=101)
+        miss += bool(np.any((truth[cs.times - 1] < cs.lower) | (truth[cs.times - 1] > cs.upper)))
+    return {"design": f"Bernoulli({low:g}) for {n_each} observations then Bernoulli({high:g}) for {n_each}; target = running average of the conditional means", "alpha": alpha, "n": n, "n_each": n_each, "low": low, "high": high,
+            "n_sims": n_sims, "ever_missed": _rate(miss, n_sims),
+            "reading": "With a conditional mean that changes over time the guarantee does not apply: the share of runs that ever missed the running average is far above alpha."}
+
+
 def sharpe_coverage(n_sims: int = 120, n: int = 300, alpha: float = 0.1, seed: int = 19) -> dict:
     """Coverage of the true per-period Sharpe ratio S = mu / sigma by ``sequential_sharpe_bounds`` at every look, for i.i.d. normal returns clipped to [-0.1, 0.1] (S computed for the CLIPPED law by a large
     sample) with mean 0.002 and sd 0.02. Reports misses at any look, and median final interval width (the bound is wide at daily scales)."""
@@ -305,6 +325,8 @@ def render_docs_section(rep: dict) -> str:
     c = rep["confidence_sequence_coverage"]
     L.append(f"**Confidence-sequence coverage** (alpha {c['alpha']}, n {c['n']}, {c['n_sims']} runs each; share of runs that EVER missed the truth, must be at most alpha): " +
              "; ".join(f"{k.replace('_', ' ')} {f(v['ever_missed'])}" for k, v in c.items() if isinstance(v, dict)) + ".")
+    tv = rep["confidence_sequence_time_varying_mean"]
+    L.append(f"**Confidence sequence outside its assumption** (alpha {tv['alpha']}, {tv['n_sims']} runs; {tv['design']}): the running average was missed at some look in {f(tv['ever_missed'])} of runs.")
     s_ = rep["sharpe_coverage"]
     L.append(f"**Sharpe interval coverage** (true per-period Sharpe {s_['true_sharpe']:.3f}, n {s_['n']}, {s_['n_sims']} runs): ever missed {f(s_['ever_missed'])}; median final width {s_['median_final_width']:.2f}.")
     fc = rep["forecast_comparison"]
@@ -369,6 +391,7 @@ def run_all(seed: int = 2026, scale: float = 1.0) -> dict:
     s = lambda n: max(20, int(n * scale))
     return {"seed": seed, "peeking_type1": peeking_type1(s(1000), seed=seed), "power_and_delay": power_and_delay(n_sims=s(300), seed=seed + 1), "assumption_violations": assumption_violations(s(1000), seed=seed + 2),
             "online_fdr_independent": online_fdr(s(200), rho=0.0, seed=seed + 3), "online_fdr_correlated": online_fdr(s(200), rho=0.5, seed=seed + 4), "var_es_backtests": var_es_backtests(s(300), seed=seed + 5), "confidence_sequence_coverage": confidence_sequence_coverage(s(300), seed=seed + 6),
+            "confidence_sequence_time_varying_mean": confidence_sequence_time_varying_mean(s(300), seed=seed + 11),
             "sharpe_coverage": sharpe_coverage(s(120), seed=seed + 7), "forecast_comparison": forecast_comparison(s(300), seed=seed + 8), "online_fdr_dependence": online_fdr_dependence(s(200), seed=seed + 9),
             "online_e_bh_stopping": online_e_bh_stopping(s(400), seed=seed + 10),
             "note": "Synthetic simulations: they show how the methods behave under stated assumptions, not how any market behaves."}

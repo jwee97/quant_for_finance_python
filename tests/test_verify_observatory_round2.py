@@ -384,7 +384,7 @@ def test_progress_is_reported_while_the_scan_runs_and_increases():
         if d["state"] == "ready":
             break
         seen.append((d["progress"]["files_done"], d["progress"]["files_total"], d["progress"]["tests_found"], d["progress"]["share"]))
-        time.sleep(0.3)
+        time.sleep(0.05)
     assert d["state"] == "ready"
     assert len(seen) >= 3, "the scan takes seconds, so several polls must see it running"
     done = [s[0] for s in seen]

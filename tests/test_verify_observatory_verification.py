@@ -211,15 +211,19 @@ def test_totals_cells_with_a_tagged_test_add_up_and_the_gap_list_is_consistent()
         assert set(r["category_gaps"]) == {k for k, v in r["categories"].items() if v == 0}
 
 
-def test_no_test_imports_hypothesis_so_property_based_tests_is_zero():
+def test_property_based_test_count_agrees_with_the_files_that_import_hypothesis():
+    # Originally pinned "no test imports hypothesis, so the count is 0" (a recorded gap).  The gap is
+    # partly closed (tests/test_sequential_online_e_bh.py uses Hypothesis), so the pin now asserts the
+    # reported count is zero exactly when no test imports hypothesis and positive otherwise.
     users = []
     for p in TESTS:
         tree = ast.parse(p.read_text(encoding="utf-8", errors="replace"))
         for n in ast.walk(tree):
             if isinstance(n, ast.Import) and any(a.name.split(".")[0] == "hypothesis" for a in n.names) or isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[0] == "hypothesis":
                 users.append(p.name)
-    assert users == []
-    assert vc.matrix()["totals"]["property_based_tests"] == 0
+    n = vc.matrix()["totals"]["property_based_tests"]
+    assert (n > 0) == bool(users)
+    assert not users or "test_sequential_online_e_bh.py" in users
 
 
 def test_tag_precision_and_recall_on_the_verifiers_own_samples():
