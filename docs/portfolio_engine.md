@@ -249,8 +249,8 @@ Unadjusted 95% bootstrap intervals of the Sharpe difference that exclude zero: r
 | method | annualised return | volatility | Sharpe | max drawdown | mean turnover | Sharpe diff vs 1/N [95% bootstrap] | raw bootstrap p | p Holm, own family | p Holm, pooled family |
 |---|---|---|---|---|---|---|---|---|---|
 | equal_weight | 0.0550 | 0.1337 | 0.411 | 0.374 | 0.037 | benchmark | | | |
-| min_variance | 0.0575 | 0.0650 | 0.884 | 0.131 | 0.048 | 0.473 [0.014, 0.877] | 0.0224 | 0.0299 | 0.332 |
-| distributional_t_copula | 0.0608 | 0.0651 | 0.933 | 0.134 | 0.036 | 0.521 [0.045, 0.920] | 0.015 | 0.0299 | 0.135 |
+| min_variance | 0.0575 | 0.0650 | 0.884 | 0.131 | 0.048 | 0.473 [0.014, 0.877] | 0.0224 | 0.0249 | 0.332 |
+| distributional_t_copula | 0.0600 | 0.0652 | 0.920 | 0.136 | 0.035 | 0.509 [0.065, 0.896] | 0.0125 | 0.0249 | 0.112 |
 | distributional_density_vol_scaled_normal | 0.0695 | 0.0666 | 1.044 | 0.129 | 0.156 | 0.632 [0.268, 0.982] | 0.00249 | 0.00748 | 0.0249 |
 
 ### Multi-period plan against myopic trading (SIMULATED: forecast path mu_t = mu_0 phi^t given to both policies (so the comparison is of the optimiser, not of the forecast); utility measured on the same path; the plan cannot be worse than the myopic path (global optimum))

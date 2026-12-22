@@ -185,3 +185,99 @@ def test_numpy_reads_a_yyyymmdd_string_as_a_year_the_drop_in_as_a_date():
     assert str(np.datetime64("20200102", "D")).startswith("20200102-")      # the pre-rewrite call: year 20,200,102
     assert str(tp.as_datetime64("20200102", "D")) == "2020-01-02"
     assert str(tp.as_datetime64("01/02/2020", "D")) == "2020-01-02"         # numpy refused it; the drop-in reads it month-first (more permissive, ambiguous with day-first)
+
+
+# ------------------------------------------------------------------------------------------------------ options added after the first audit (naive=, required=, parse_duration, require_timestamp, read_csv_times)
+AWARE = [pd.Timestamp("2020-01-02 10:00", tz=M5), pd.DatetimeIndex(["2020-01-02 10:00"], tz=M5), pd.Series(pd.to_datetime(["2020-01-02 10:00"]).tz_localize(M5))]
+
+
+@pytest.mark.parametrize("fn", [tp.as_timestamp, tp.as_datetime, tp.as_datetime_index], ids=lambda f: f.__name__)
+@pytest.mark.parametrize("x", SCALARS, ids=lambda v: repr(v)[:40])
+def test_naive_false_is_the_default_and_changes_nothing(fn, x):
+    if fn is tp.as_datetime_index:
+        x = [x]
+    try:
+        a = fn(x)
+    except Exception as exc:                                         # noqa: BLE001
+        with pytest.raises(type(exc)):
+            fn(x, naive=False)
+        return
+    assert _same(a, fn(x, naive=False))
+
+
+def test_naive_true_converts_aware_input_to_naive_utc_and_leaves_naive_input_alone():
+    assert tp.as_timestamp(AWARE[0], naive=True) == pd.Timestamp("2020-01-02 15:00") and tp.as_timestamp(AWARE[0], naive=True).tz is None
+    assert tp.as_datetime(AWARE[1], naive=True)[0] == pd.Timestamp("2020-01-02 15:00") and tp.as_datetime(AWARE[1], naive=True).tz is None
+    assert tp.as_datetime(AWARE[2], naive=True).iloc[0] == pd.Timestamp("2020-01-02 15:00") and tp.as_datetime(AWARE[2], naive=True).dt.tz is None
+    assert tp.as_datetime_index(AWARE[1], naive=True).tz is None
+    assert tp.as_timestamp("2020-01-02 10:00", naive=True) == pd.Timestamp("2020-01-02 10:00")
+    assert tp.as_timestamp("2020-01-02T10:00:00+01:00", naive=True) == pd.Timestamp("2020-01-02 09:00")
+    assert tp.as_timestamp(pd.NaT, naive=True) is pd.NaT
+
+
+@pytest.mark.parametrize("missing", [None, "", "  ", pd.NaT, float("nan"), np.float64("nan"), "NaT"])
+def test_required_refuses_every_missing_form(missing):
+    with pytest.raises(tp.TimeInputError):
+        tp.as_timestamp(missing, required=True)
+    with pytest.raises(tp.TimeInputError):
+        tp.require_timestamp(missing)
+
+
+def test_required_keeps_numbers_and_wall_clock_refusals_and_accepts_real_instants():
+    for bad in (20200102, True, "now"):
+        with pytest.raises(tp.TimeInputError):
+            tp.as_timestamp(bad, required=True)
+    assert tp.as_timestamp("2020-01-02", required=True) == pd.Timestamp("2020-01-02")
+    assert tp.require_timestamp(AWARE[0]) == pd.Timestamp("2020-01-02 15:00")                  # strict family: naive UTC
+
+
+@pytest.mark.parametrize("good,want", [("1D", pd.Timedelta(days=1)), ("6h", pd.Timedelta(hours=6)), ("30min", pd.Timedelta(minutes=30)), ("0s", pd.Timedelta(0)), ("1 day", pd.Timedelta(days=1)),
+                                      (pd.Timedelta(hours=2), pd.Timedelta(hours=2)), (dt.timedelta(days=3), pd.Timedelta(days=3)), (np.timedelta64(5, "D"), pd.Timedelta(days=5)), (" 2h ", pd.Timedelta(hours=2))])
+def test_parse_duration_reads_explicit_units_exactly_like_pandas(good, want):
+    assert tp.parse_duration(good) == want
+
+
+@pytest.mark.parametrize("bad", [1, 1.5, 0, True, np.int64(1), np.float64(2.0), "1", "0", "2.5", "-3", None, "", pd.NaT, "now", "Today", "garbage", [1]])
+def test_parse_duration_refuses_bare_numbers_missing_values_and_wall_clock_words(bad):
+    with pytest.raises(tp.TimeInputError):
+        tp.parse_duration(bad)
+
+
+def test_parse_duration_refusal_is_the_point_a_bare_number_would_be_a_nanosecond():
+    assert pd.Timedelta(1) == pd.Timedelta(nanoseconds=1)
+    with pytest.raises(ValueError):
+        tp.parse_duration(1)
+
+
+def test_read_csv_times_equals_parse_dates_on_good_files_and_refuses_the_wall_clock(tmp_path):
+    f = tmp_path / "a.csv"
+    f.write_text("date,x\n2020-01-02,1\n2020-01-03,2\n,3\n")
+    got = tp.read_csv_times(f, ["date"])
+    want = pd.read_csv(f, parse_dates=["date"])
+    assert got["date"].isna().tolist() == want["date"].isna().tolist() == [False, False, True]
+    assert got["date"].iloc[:2].tolist() == want["date"].iloc[:2].tolist() and got["x"].tolist() == [1, 2, 3]
+    compact = tmp_path / "b.csv"
+    compact.write_text("date,x\n20200102,1\n20200103,2\n")
+    assert tp.read_csv_times(compact, "date")["date"].tolist() == [pd.Timestamp("2020-01-02"), pd.Timestamp("2020-01-03")]
+    for word in ("now", "today"):
+        bad = tmp_path / f"{word}.csv"
+        bad.write_text(f"date,x\n{word},1\n")
+        with pytest.raises(tp.TimeInputError):
+            tp.read_csv_times(bad, ["date"])
+        assert pd.read_csv(bad, parse_dates=["date"])["date"].iloc[0] != pd.Timestamp("2020-01-02")     # pandas itself would read the wall clock or leave text
+    idx = tmp_path / "c.csv"
+    idx.write_text("date,x\n2020-01-02,1\n2020-01-03,2\n")
+    assert tp.read_csv_times(idx, ["date"], index_col="date").index.tolist() == [pd.Timestamp("2020-01-02"), pd.Timestamp("2020-01-03")]
+    with pytest.raises(ValueError):
+        tp.read_csv_times(idx, ["nope"])
+
+
+def test_the_three_fixed_defects_do_not_loosen_any_refusal():
+    for f in (tp.as_datetime, tp.as_datetime_index):
+        for bad in ([1, 2], np.array([1.0, 2.0]), pd.Series([True, False]), (d for d in [1, 2]), iter(["now"])):
+            with pytest.raises(tp.TimeInputError):
+                f(bad)
+    with pytest.raises(tp.TimeInputError):
+        tp.as_timestamp(1.0)
+    assert tp.as_datetime(pd.Series([], dtype=float)).empty and tp.as_datetime_index(np.array([], dtype="int64")).empty
+    assert tp.as_timestamp(float("nan")) is pd.NaT and tp.as_datetime(np.float64("nan")) is pd.NaT
