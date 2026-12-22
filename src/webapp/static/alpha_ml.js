@@ -78,6 +78,7 @@
       else if (Q.drawBlock) Q.drawBlock(out, b, "aml");
     }
     for (const n of r.notes || []) h("p", "hint", out, n);
+    if (r.handoff_check && Q.handoffCheckCard) Q.handoffCheckCard(out, r.handoff_check, "aml-handoff-check");
     if (r.manifest) { const d = h("details", "", out); h("summary", "", d, "Run manifest (reproducibility)"); h("p", "hint", d, `request ${r.manifest.request_hash || "n/a"}, data ${r.manifest.data_hash || "n/a"}, seed ${r.manifest.seed ?? "n/a"}; ${r.manifest.reading || ""}`); }
   }
 
@@ -95,10 +96,18 @@
         let names = Object.keys(hnd.z), txt = "", tick = []; for (const n of names) { if (tick.join(", ").length + n.length + 2 > 190 || tick.length >= 30) break; tick.push(n); }
         txt = tick.map((n) => `${n}:${hnd.z[n].toFixed(4)}`).join(", ");
         const req = body(kind, v), h2 = Number(req.horizon);
-        return { fields: { source: "platform", tickers: tick.join(", "), mu_method: "external", alpha_text: txt, alpha_asof: hnd.as_of, alpha_ic: x, alpha_origin: hnd.source === "platform" ? "historical" : hnd.source === "simulated" ? "simulated" : "typed", alpha_ref: Q.handoff.fingerprint(req), ...(h2 >= 1 && h2 <= 63 ? { horizon: Math.round(h2) } : {}) }, provenance: hnd.source, request: req, label: `${hnd.signal} as of ${hnd.as_of}` };
+        return { fields: { source: "platform", tickers: tick.join(", "), mu_method: "external", alpha_text: txt, alpha_asof: hnd.as_of, alpha_ic: x, alpha_origin: hnd.source === "platform" ? "historical" : hnd.source === "simulated" ? "simulated" : "typed", alpha_ref: Q.handoff.fingerprint(req), ...(h2 >= 1 && h2 <= 63 ? { horizon: Math.round(h2) } : {}) }, provenance: hnd.source, request: req, expect: { ...(h2 >= 1 && h2 <= 63 ? { horizon_days: Math.round(h2) } : {}), assets: tick, currency: "USD" }, label: `${hnd.signal} as of ${hnd.as_of}` };
       } });
   }
 
+  /* the hand-off the receiving API is asked to check (server-side): only when the Alpha Lab card was filled by one, for the analysis it targeted, claiming only the settings still sent */
+  function handoffFor(kind) {
+    const st = state("aml-alpha"), hd = st.handoff; if (!hd || !Q.handoffPayload) return null;
+    const t = hd.ho.target || {};
+    if ((t.tab && t.tab !== st.tab) || (t.kind && t.kind !== kind.id)) return null;
+    const sent = new Set(kind.fields.map((f) => f.key));
+    return Q.handoffPayload(hd.ho, hd.applied.filter(([k]) => sent.has(k)));
+  }
   // ------------------------------------------------------------------------------------------------------------------------ card
   function draw(cfg, card) {
     const st = state(cfg.id);
@@ -138,7 +147,7 @@
       st.errors[key] = null; st.results[key] = null; status.textContent = "Computing…"; run.disabled = true; st.busy = true;
       const shown = card.querySelector("[data-role=aml-results]"); if (shown) shown.replaceChildren();
       try {
-        const b = body(kind, v);
+        const b = body(kind, v), hp = cfg.id === "aml-alpha" ? handoffFor(kind) : null; if (hp) b.handoff = hp;
         let r = await api(`/api/${cfg.lab}/${st.tab}`, b);
         if (r && r.job) { status.textContent = "A longer request: running it as a background job…"; r = await Q.waitJob(r.job, (j) => { status.textContent = `${j.message || "running"} (${Math.round(j.elapsed || 0)} s)`; }, 1000); }
         st.results[key] = r;

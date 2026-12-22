@@ -48,6 +48,14 @@
     return b;
   }
 
+  /* the hand-off the receiving API is asked to check: only when this card was filled by one, for the analysis it targeted, claiming only the settings that were applied and are still sent */
+  function handoffFor(kind) {
+    const hd = ST.handoff; if (!hd || !Q.handoffPayload) return null;
+    const t = hd.ho.target || { tab: "construct", kind: null };
+    if (t.tab !== ST.tab || (t.kind && t.kind !== kind.id)) return null;
+    const sent = new Set(kind.fields.map((f) => f.key));
+    return Q.handoffPayload(hd.ho, hd.applied.filter(([k]) => sent.has(k)));
+  }
   const lineCard = (out, b) => {
     const xs0 = b.x || []; const numeric = xs0.length && xs0.every((x) => typeof x === "number");
     const xs = numeric ? xs0 : xs0.map((_, i) => i);
@@ -70,6 +78,13 @@
       else if (Q.drawBlock) Q.drawBlock(out, b, "pfe");
     }
     for (const n of r.notes || []) h("p", "hint", out, n);
+    if (r.handoff_check && Q.handoffCheckCard) Q.handoffCheckCard(out, r.handoff_check, "pfe-handoff-check");
+    if (r.contracts && r.contracts.decision) contractsCard(out, r.contracts);
+  }
+  function contractsCard(out, c) {
+    const card = h("div", "card", out); card.dataset.role = "pfe-contracts"; h("h4", "", card, "What the allocation consumed and produced (research contracts)");
+    Q.simpleTable(card, [{ label: "Item", get: (x) => x[0] }, { label: "Value", get: (x) => x[1] }], [["asset order", c.asset_order.join(", ")], ["horizon (trading days)", String(c.horizon_days)], ["decision date (data observed through)", c.as_of], ["model version", c.model_version], ["dataset", `${c.dataset.source}: ${c.dataset.key} (hash ${c.dataset.content_hash})`],
+      ["units", `${c.units.returns}; weights: ${c.units.weights}`], ["currency", c.currency || "none (dimensionless returns)"], ["distribution forecasts", `${c.distribution_forecasts.length}, one per asset, quantiles ${c.distribution_forecasts[0].levels.join(", ")}`], ["portfolio return quantiles in the scenarios", Object.entries(c.uncertainty.portfolio_return_quantiles).map(([k, v]) => `${k}: ${num(v, 4)}`).join(", ")]]);
   }
 
   function draw(card) {
@@ -110,7 +125,7 @@
       ST.errors[key] = null; ST.results[key] = null; status.textContent = "Computing…"; run.disabled = true; ST.busy = true;
       const shown = card.querySelector("[data-role=pfe-results]"); if (shown) shown.replaceChildren();
       try {
-        const b = body(kind, v);
+        const b = body(kind, v), hp = handoffFor(kind); if (hp) b.handoff = hp;
         let r = await api(`/api/pfengine/${ST.tab}`, b);
         if (r && r.job) { status.textContent = "A longer request: running it as a background job…"; r = await Q.waitJob(r.job, (j) => { status.textContent = `${j.message || "running"} (${Math.round(j.elapsed || 0)} s)`; }, 1000); }
         ST.results[key] = r;

@@ -316,3 +316,12 @@ Maximum-drawdown reduction 0.2925 [0.2766, 0.3083]; total return given up -0.038
 | regime | 2.94 |
 
 <!-- END:studies -->
+
+
+## 6. Cross-lab hand-offs (S10.0.18, S18.0.28, regime path, systemic caps)
+
+* **Distribution to allocation (S10.0.18).** `scenarios=density_forecast` draws scenarios from a distributional model fitted only on the window up to the decision date (`asof`, point-in-time: a date after the data or with fewer than 120 days before it is refused; rewriting every later return changes nothing). The result carries `contracts`: asset order, horizon in days, currency (USD for platform data, none for simulated), units, model version with a content hash, per-asset predictive standard deviation and the portfolio's scenario-return quantiles, one `DistributionForecast` per asset and the `PortfolioDecision` that references them. `center=sample` keeps the density's own mean, `inputs` replaces it by the engine's expected-return input.
+* **Rates and swaps (S18.0.28).** The `rates` analysis (validate tab) builds par pay-fixed swaps on an ASSUMED, labelled SIMULATED zero curve (no yield history is on the platform), prices them with `src/swaps`, takes PV01 by full repricing (central difference of 1 bp) and builds the book in units of pay-fixed notional per unit of capital: return per unit weight = PV01 x curve change in bp. A gross DV01 limit enters as a margin-style budget with rate |PV01|, the net DV01 band as a factor loading; the KKT multipliers certify optimality. Options, FX, futures and crypto remain as before; a real rates book needs your curve history.
+* **Regime path.** `regime_path_text` (`date:p1|p2;...`, 60 to 600 rows, kind `filtered_realtime`) replaces the engine's own hidden-Markov filter; the transition matrix is estimated from the path by soft counts (biased toward switching, as filtered probabilities lag), next-period probabilities propagate the last row. Smoothed and in-sample paths, rows after the window and paths off its calendar are refused.
+* **Systemic caps.** `use_systemic` with `systemic_caps_text` adds hard per-name bounds; `POST /api/integration/systemic_caps` computes MES per asset against the equal-weighted market and applies cap = max(floor, base (1 - strength x MES / max MES)). A cap is a policy rule over an association measure, not a forecast.
+* Evidence: `tests/test_integration_handoffs.py`, `tests/test_webapp_integration_handoffs_browser.py`.

@@ -1,14 +1,14 @@
 {
- "files": 913,
+ "files": 923,
  "annotation": {
-  "fully_annotated_public_functions": 4944,
-  "public_functions": 8559,
-  "fraction": 0.5776,
+  "fully_annotated_public_functions": 4992,
+  "public_functions": 8660,
+  "fraction": 0.5764,
   "by_package": {
    "algo": {
     "annotated": 80,
-    "public": 126,
-    "fraction": 0.635
+    "public": 124,
+    "fraction": 0.645
    },
    "alphalab": {
     "annotated": 103,
@@ -37,8 +37,8 @@
    },
    "cashflow": {
     "annotated": 13,
-    "public": 24,
-    "fraction": 0.542
+    "public": 26,
+    "fraction": 0.5
    },
    "causal": {
     "annotated": 7,
@@ -177,8 +177,8 @@
    },
    "portfolio": {
     "annotated": 203,
-    "public": 384,
-    "fraction": 0.529
+    "public": 386,
+    "fraction": 0.526
    },
    "probability": {
     "annotated": 52,
@@ -191,9 +191,9 @@
     "fraction": 1.0
    },
    "research": {
-    "annotated": 120,
-    "public": 151,
-    "fraction": 0.795
+    "annotated": 138,
+    "public": 207,
+    "fraction": 0.667
    },
    "research_db": {
     "annotated": 6,
@@ -271,9 +271,9 @@
     "fraction": 0.633
    },
    "webapp": {
-    "annotated": 639,
-    "public": 903,
-    "fraction": 0.708
+    "annotated": 669,
+    "public": 946,
+    "fraction": 0.707
    }
   }
  },

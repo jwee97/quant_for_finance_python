@@ -19,6 +19,7 @@ from ..alphalab import orthogonal as og
 from ..alphalab import signal_eval as se
 from ..alphalab.world import hmm_filter
 from ..ml import prospective as pr
+from .integration_inputs import PATH_KINDS, align_regime_path, parse_regime_path
 from ..models.regression import cross_sectional_ic
 from .alpha_kinds_data import HORIZON, SOURCE, WORLD, make_ctx, signal_field, signals_field, wc
 from .alpha_ml_common import Fld, Kind, Result, bars, compound_forward, df_table, kv, line, table, text
@@ -102,6 +103,8 @@ def run_bayes(app, p) -> Result:
 
 def run_regime(app, p) -> Result:
     if p["source"] == "simulated":
+        if str(p.get("regime_path_text", "")).strip():
+            raise ApiError("an external regime path is accepted only on the platform's book: the simulated world has its own hidden regime and observable")
         b = p["strength"]
         ctx = make_ctx(app, p, {"betas": (b, 0.0, 0.0, 0.0), "regime_betas": {0: (b, -b)}, "regime_stay": (0.97, 0.97), "regime_obs_noise": p["obs_noise"]})
         obs = ctx.world["obs"].to_numpy()
@@ -111,9 +114,17 @@ def run_regime(app, p) -> Result:
         sigs = {k: ctx.signals[k] for k in ("signal_0", "signal_1", "signal_2")}
     else:
         ctx = make_ctx(app, p)
-        mvol = ctx.returns.mean(axis=1).rolling(21, min_periods=15).std()
-        probs = cb.pit_state_labels(mvol.shift(1), 2, 120).fillna(0.5)
-        desc = ctx.description + " Regimes: two states from expanding quantiles of the market's trailing 21-day volatility (point in time, no model)."
+        if str(p.get("regime_path_text", "")).strip():
+            path = parse_regime_path(p["regime_path_text"], p["regime_path_kind"])
+            path, path_notes = align_regime_path(path, pd.DatetimeIndex(ctx.returns.index))
+            probs = path.reindex(ctx.returns.index).ffill()                                    # a filtered probability stays the latest known one until the next path row; before the first row: no information
+            probs = probs.fillna(1.0 / probs.shape[1])
+            desc = ctx.description + (f" Regimes: the EXTERNAL filtered path of {len(path)} rows ({path.index[0].date()} to {path.index[-1].date()}{', ' + p['regime_path_ref'] if p.get('regime_path_ref') else ''}) handed over from the regime lab, "
+                                      "carried forward between rows and uninformative (equal probabilities) before the first row; no regime model was fitted here. " + " ".join(path_notes))
+        else:
+            mvol = ctx.returns.mean(axis=1).rolling(21, min_periods=15).std()
+            probs = cb.pit_state_labels(mvol.shift(1), 2, 120).fillna(0.5)
+            desc = ctx.description + " Regimes: two states from expanding quantiles of the market's trailing 21-day volatility (point in time, no model)."
         sigs = ctx.pick_many(p["signals"], 2, 6)
     ics = pd.DataFrame({k: cross_sectional_ic(v, ctx.forward, "pearson", _mincols(ctx)) for k, v in sigs.items()})
     rw = cb.regime_weights(ics, probs.reindex(ics.index), p["horizon"], p["min_history"])
@@ -333,7 +344,10 @@ def _kinds() -> dict:
                  Fld("ridge", "Ridge on the signal correlation matrix (optimal)", "number", 0.1, 0.0, 5.0)], run_combination, lambda p: 1.3 * (1.0 + 9.0 * wc(p)), "Equal, IC, IC-IR and optimal (C^-1 rho) weights, out of sample, point in time."),
             Kind("bayes", "Bayesian alpha weighting", ("S13.0.20",), DATA + [signals_field(), HORIZON, signal_field("Signal for the local-level filter", "dynamic_signal"), Fld("drift", "Local level: sd of the per-period drift of the true IC (IC units; your assumption, not estimated)", "number", 0.003, 0.0, 0.2), mn], run_bayes,
                  lambda p: 1.3 * (1.5 + 9.0 * wc(p)), "Empirical-Bayes shrinkage of mean ICs, probability of being best, and a Kalman local-level filter of the IC."),
-            Kind("regime", "Regime-conditioned alpha weighting", ("S13.0.21",), DATA + [signals_field(), HORIZON, mn, Fld("obs_noise", "Simulated: noise sd of the regime observable", "number", 0.6, 0.2, 2.0, show=("source", ["simulated"]))], run_regime,
+            Kind("regime", "Regime-conditioned alpha weighting", ("S13.0.21",), DATA + [signals_field(), HORIZON, mn, Fld("obs_noise", "Simulated: noise sd of the regime observable", "number", 0.6, 0.2, 2.0, show=("source", ["simulated"])),
+                 Fld("regime_path_text", "External regime path 'YYYY-MM-DD:p1|p2;...' filtered probabilities (platform only; blank = the volatility rule)", "text", "", hi=40000, show=("source", ["platform"])),
+                 Fld("regime_path_kind", "What the path is", "select", "filtered_realtime", options=list(PATH_KINDS), show=("source", ["platform"])),
+                 Fld("regime_path_ref", "Reference of the regime study (optional label)", "text", "", hi=60, show=("source", ["platform"]))], run_regime,
                  lambda p: 0.5 + 1.0 * wc(p), "Weights from regime-specific ICs and filtered regime probabilities, against unconditional weights."),
         ],
         "evidence": [

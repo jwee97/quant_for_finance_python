@@ -339,17 +339,22 @@ def distributional(inp: Inputs, cons: EngineConstraints, utility: str = "crra", 
         return _pack("distributional", inp, cons, None, res["status"], res.get("reason", ""), None)
     out = _pack("distributional", inp, cons, res["weights"], res["status"], "" if res["converged"] else "the SQP iteration did not converge", res["solution"], linear_cost=linear_cost)
     out["details"] = {"scenarios": info, **{k: res[k] for k in ("expected_utility", "certainty_equivalent", "iterations", "floor_scenarios", "mean_return", "volatility", "skewness")}, "utility": utility, "param": param}
+    levels = (0.05, 0.25, 0.5, 0.75, 0.95)                                                  # the distribution the book was optimised against, for the research contracts (not displayed as a table)
+    out["scenario_summary"] = {"levels": list(levels), "assets": list(inp.assets), "asset_quantiles": np.quantile(R, levels, axis=0).T.tolist(), "portfolio_quantiles": np.quantile(R @ res["weights"].to_numpy(), levels).tolist(),
+                               "n": int(len(R)), "mean_retained": center == "sample"}
     return out
 
 
-def regime(inp: Inputs, cons: EngineConstraints, mode: str = "mixture", n_states: int = 2, risk_aversion: float = 5.0, use_means: bool = False, seed: int = 0, linear_cost: float = 0.0, **_) -> dict:
-    res = reg.regime_conditioned_weights(inp.returns, cons, n_states=n_states, mode=mode, risk_aversion=risk_aversion, horizon=inp.horizon, use_means=use_means, seed=seed, w0=inp.w0, linear_cost=linear_cost)
+def regime(inp: Inputs, cons: EngineConstraints, mode: str = "mixture", n_states: int = 2, risk_aversion: float = 5.0, use_means: bool = False, seed: int = 0, linear_cost: float = 0.0, external_path=None, **_) -> dict:
+    res = reg.regime_conditioned_weights(inp.returns, cons, n_states=n_states, mode=mode, risk_aversion=risk_aversion, horizon=inp.horizon, use_means=use_means, seed=seed, w0=inp.w0, linear_cost=linear_cost,
+                                         external_path=external_path)
     if res["weights"] is None:
         return _pack("regime", inp, cons, None, res["status"], res.get("reason", ""), None)
     sol = res.get("solution")
     out = _pack("regime", inp, cons, res["weights"], res["status"], res.get("reason", ""), sol if mode != "blend" else None, risk_aversion=risk_aversion, linear_cost=linear_cost)
     out["details"] = {"mode": mode, "next_probabilities": res["next_probabilities"], "state_volatility_daily": res["state_vol"], "state_mean_daily": res["state_mean"], "transition": res["transition"],
                       "effective_observations": res["n_eff"], "filter_degenerate": res["degenerate"], "regime_books": {int(k): v for k, v in res["regime_weights"].items() if v is not None}, "uses_regime_means": use_means,
+                      "regime_source": "external filtered path (real-time, from the regime lab)" if external_path is not None else "the engine's own hidden-Markov filter on the window",
                       "note": "filtered probabilities only (the window's own information); the regime-return link is an association"}
     return out
 

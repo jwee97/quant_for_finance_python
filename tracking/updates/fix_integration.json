@@ -1,0 +1,247 @@
+[
+ {
+  "section": "S10",
+  "match": "^Feed distributions and uncertainty into ",
+  "status": "In progress",
+  "files": [
+   "src/distributional/portfolio.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/distributional_api.py",
+   "src/webapp/static/distributional.js",
+   "docs/distributional_forecasting.md",
+   "src/webapp/handoff.py",
+   "src/webapp/integration_inputs.py",
+   "src/webapp/portfolio_engine_integration.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/portfolio_engine_api.py"
+  ],
+  "tests": [
+   "tests/test_distributional_api.py",
+   "tests/test_distributional_fixes.py",
+   "tests/test_distributional_portfolio.py",
+   "tests/test_verify_distributional_api.py",
+   "tests/test_verify_distributional_browser.py",
+   "tests/test_verify_distributional_conformal.py",
+   "tests/test_verify_distributional_ensemble_tail.py",
+   "tests/test_verify_distributional_historical.py",
+   "tests/test_verify_distributional_models.py",
+   "tests/test_verify_distributional_pit.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_verify_distributional_round2.py",
+   "tests/test_verify_distributional_scoring.py",
+   "tests/test_webapp_distributional_browser.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_distributional_*.py tests/test_distributional_fixes.py -q -p no:cacheprovider -o addopts='' on the merged tip 1a33c6b: all pass; one verifier test that pinned 'ml/calibration.py byte-identical' was updated because the file was deliberately changed; 2 strict xfails remain in the round-2 file (old level-grid claim; NaN-forecast ACI defect); author suites re-run (scoring, conformal, existing, ensemble_tail, pipeline, density, api, browser, fixes) pass; python scripts/run_distributional_studies.py re-run: 1155 numbers compared with the committed JSON, 1117 identical (<=1e-9), the 38 that differ are fit_seconds only; reports/distributional_studies.json restored; tests/test_verify_distributional_portfolio.py::test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions passes on the merged tip (ml.portfolio_alloc is still byte-identical to 4123a1c; forecast_kind='distribution' is read as the mean only). Status unchanged. || INTEGRATION PASS (implementer, not independently verified): A distributional forecast is consumed by the portfolio engine through the real route: python -m pytest tests/test_integration_handoffs.py -q -o addopts='' (36 passed): walk-forward density model -> POST /api/pfengine/construct kind=distributional with a handoff object; the result carries contracts (asset order, horizon 5 days, currency USD, units, model_version name-hash, content hash of the window, per-asset predictive sd and portfolio quantiles, DistributionForecast per asset, PortfolioDecision referencing them); the receiver refuses horizon / model_version / currency / asset order / asset set / provenance / wrong receiver / undeclared field mismatches with a reason; PIT: asof after the data or under 120 days refused and rewriting every return after asof leaves the scenarios bit-identical.",
+  "limitations": "Allocation consumes samples of ONE density model per asset with the engine's own covariance structure; no empirical alpha or out-of-sample superiority is claimed; fingerprints are labels, not signatures; the sender's expect block is trusted to describe the sender (the receiver checks it against what it ran, not against the sender's own model object). || EARLIER: Not wired into the experiment allocation pipeline.",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Support equities, FX, futures, options, ",
+  "status": "In progress",
+  "files": [
+   "src/portfolio/engine/core.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/static/portfolio_engine.js",
+   "docs/portfolio_engine.md",
+   "scripts/run_portfolio_studies.py",
+   "reports/portfolio_studies.json",
+   "src/portfolio/engine/instruments.py",
+   "tests/pfe_verify_util.py",
+   "src/webapp/handoff.py",
+   "src/webapp/integration_inputs.py",
+   "src/webapp/portfolio_engine_integration.py"
+  ],
+  "tests": [
+   "tests/test_pfe_core.py",
+   "tests/test_pfe_methods.py",
+   "tests/test_pfe_analytics_evaluate.py",
+   "tests/test_pfe_api.py",
+   "tests/test_pfe_fixes.py",
+   "tests/test_pfe_docs.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_pfe_api.py",
+   "tests/test_verify_pfe_analytics.py",
+   "tests/test_verify_pfe_studies.py",
+   "tests/test_verify_pfe_qp.py",
+   "tests/pfe_verify_util.py",
+   "tests/test_verify_pfe_round2.py",
+   "tests/test_verify_pfe_browser.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_pfe_qp.py tests/test_verify_pfe_scenario.py tests/test_verify_pfe_methods.py tests/test_verify_pfe_analytics.py tests/test_verify_pfe_dynamic.py tests/test_verify_pfe_studies.py tests/test_verify_pfe_eval.py tests/test_verify_pfe_round2.py tests/test_pfe_core.py tests/test_pfe_methods.py tests/test_pfe_analytics_evaluate.py tests/test_pfe_api.py tests/test_pfe_docs.py tests/test_pfe_fixes.py -o addopts=\"\": 272 passed in 263 s; python -m pytest tests/test_verify_pfe_api.py tests/test_verify_pfe_browser.py tests/test_webapp_pfe_browser.py: 29 passed in 207 s; the 31-page phone test (tests/test_webapp_research_browser.py -k fits_a_phone) passes; a full rerun of python scripts/run_portfolio_studies.py (10 studies, now including density_walk_forward) reproduces the committed reports/portfolio_studies.json exactly apart from wall-clock seconds. Row-specific: D7 re-verified and my round-1 pin judged: the round-1 strict xfail was INVALID evidence (its fixture raised in the Future constructor because the default maintenance margin exceeded the initial margin, so the xfail passed for the wrong reason). The defect was nevertheless real: with a valid fixture (maintenance_margin 0.05) the round-1 code returned an exposure of 3 000 000 for Future(inverse=True), the same as the linear contract (reproduced by running the round-1 function from git). Now exposure_per_unit refuses Future(inverse=True), inverse perpetuals (CryptoPerp, CryptoFuture) and an option with inverse=True, still maps the linear counterparts exactly, and contracts_for_weights and exposure_table propagate the refusal (tests/test_verify_pfe_round2.py builds the fixtures outside pytest.raises). || INTEGRATION PASS (implementer, not independently verified): Rates and swaps in the portfolio API and UI: validate-tab kind 'rates' next to 'assets': par pay-fixed swaps priced by src/swaps, PV01 equals an independent central difference of a full repricing (rel 1e-6), return covariance = D C_y D, gross DV01 limit and net DV01 band respected and the book certified by KKT (tests/test_integration_handoffs.py, 36 passed; tests/test_webapp_pfe_browser.py runs all 31 analyses incl. rates).",
+  "limitations": "The zero curve and the curve-change covariance are ASSUMED parameters (no yield history on the platform): result source is 'simulated' and labelled; no real rates data; options remain first order; no bundled FX/futures/crypto series; swaps are priced single-curve-family only by the existing module. || EARLIER: STATUS KEPT In progress: rates and swaps have only the function dv01_exposure; no API or page path computes or accepts a PV01 (src.swaps.risk.pv01 is not wired), the 'assets' view lists them in the support matrix only; options are first order (gamma, vega, theta unmodelled); no bundled FX, futures, option or swap series. Remaining: an API/UI path for PV01 exposures of bonds and swaps with the rate-factor covariance supplied or estimated.",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate fundamental signals into Alpha",
+  "status": "In progress",
+  "files": [
+   "src/fundamentals/lab/factorlab.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/static/fundamentals_expansion.js",
+   "src/webapp/handoff.py",
+   "src/webapp/integration_inputs.py",
+   "src/webapp/portfolio_engine_integration.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/static/integration_handoffs.js"
+  ],
+  "tests": [
+   "tests/test_fund_lab_api.py",
+   "tests/test_fund_lab_research.py",
+   "tests/test_verify_fundlab_api.py",
+   "tests/test_verify_fundlab_round2.py",
+   "tests/test_verify_fundlab_round3.py",
+   "tests/test_verify_fundlab_valuation_text_graph.py",
+   "tests/test_webapp_fundlab_browser.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "python -m pytest tests/test_verify_fundlab_{infra,accounting,stats,valuation_text_graph,reused_import,api,browser,round2,round2_browser,round3,round3_browser}.py + tests/test_fund_lab_*.py + tests/test_webapp_fundlab_browser.py + the existing import suites -q -o addopts=\"\": 499 passed, 0 xfail left (every defect pinned in rounds 1 and 2 is fixed; two further tests added afterwards, run alone: pass); python scripts/run_fundamentals_studies.py rerun: 0 numeric differences to reports/fundamentals_studies.json. THE TOKEN: commit_to_ledger demands a valid HMAC provenance token that the book puts on its panel; missing, malformed, edited-source, edited-digest, zero-signature and attrs-only tokens are all refused; a declared source can neither supply nor override a token (platform, platform_historical, simulated and None on a bare series all refused; a mismatching declaration on a valid token is refused as relabelling); a typed or simulated book carries a token for what it is, which the ledger refuses; a row changed after sealing breaks the seal; a token signed under another key is refused; an honest sealed book commits as prospective and a later commit is a replay. portfolio_alpha point in time (non-vacuous), ML point-in-time join and the dry-run API (no route commits or seals) verified as before. || INTEGRATION PASS (implementer, not independently verified): Fundamentals factor panel -> Alpha Lab external signal on the sealed platform book, validated by the receiving API (tests/test_integration_handoffs.py, 36 passed): rank IC equals an independent Spearman per date on the next-period return; a panel dated after the book, naming assets the book does not hold, built on a simulated world, mis-declared provenance or sent to the ledger / lifecycle kinds is refused with a reason; typed/simulated origin panels are labelled and never passed to the portfolio; non-trading dates move to the NEXT trading day only. Browser: simulated panel offered, Alpha Lab refuses with the reason beside the button.",
+  "limitations": "Only the Alpha Lab's IC family accepts the panel (cross_section, time_series, conditional, decay, turnover, breakeven); the prospective ledger deliberately does not. No real fundamentals panel is bundled, so the platform-origin path is exercised with test panels; a rank IC is an association; seal()/sign_provenance() limit recorded earlier still stands. || EARLIER: KEPT In progress. Verified as a library MECHANISM, but (1) honest limit CONFIRMED BY TEST: seal() and sign_provenance() are public, so code in the same process can seal a SIMULATED book as \"platform\" (test_the_provenance_token_is_an_integrity_check...: the sealed simulated panel commits as prospective, and a token signed with the public helper is accepted): the token is an integrity check against careless relabelling and edited rows, not a security boundary, and is documented as such; (2) there is still no API or UI route that registers a fundamental signal in the Alpha Lab, feeds it to ML or commits it (the hand-off route is a dry run by design), so the integration into those four systems exists only as library functions and a dry run; no real-data path. What would complete it: either a route/button that performs the registration for a platform-sealed book only (refusing simulated and typed), or an explicit scope statement that the hand-off is library-level plus a dry run, and loaders (not callers) as the only users of seal().",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime-conditioned alpha\\.",
+  "status": "In progress",
+  "files": [
+   "src/models/regime_policy.py",
+   "src/webapp/handoff.py",
+   "src/webapp/integration_inputs.py",
+   "src/webapp/portfolio_engine_integration.py",
+   "src/portfolio/engine/regime.py",
+   "src/portfolio/engine/methods.py",
+   "src/webapp/regimes_api.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/static/regime_bayes.js"
+  ],
+  "tests": [
+   "tests/test_regime_policy.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py",
+   "tests/test_webapp_handoffs_browser.py"
+  ],
+  "evidence": "Weighted IC equals the subset correlation under hard assignments, Fisher-z interval on the effective sample; fit_apply_regime_alpha fits only on outcomes known at the training end (rewriting later outcomes changes nothing). Run: python -m pytest tests/test_regime_*.py tests/test_regimes_api.py tests/test_webapp_regimes_browser.py -q -o addopts=\"\". || INTEGRATION PASS (implementer, not independently verified): The real-time FILTERED regime probability path (rows after the fitting window, kind filtered_realtime) travels from the Regime lab (handoff_path) to the Portfolio regime book and the Alpha Lab regime weighting, validated by the receivers (tests/test_integration_handoffs.py, 36 passed): smoothed / in-sample / wrong state count / future-dated / off-calendar / stale paths refused; the portfolio weights at a decision date are bit-identical when every later return is rewritten; transition matrix = documented soft-count formula. The Regime source=experiment no-op was fixed earlier; the page now keeps its last result when you leave and return.",
+  "limitations": "Soft-count transitions from filtered probabilities overstate switching (tested direction); only a platform series fitted on fit_fraction<1 offers a path, otherwise the reason is shown; an association between regime and return, not causation; no empirical alpha. || EARLIER: Backend and tests only: no API endpoint or UI control yet; association, not causation. No empirical validation on market data: evidence is analytical and simulated (synthetic); the historical illustration scores nothing.",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^API consistency\\.",
+  "status": "In progress",
+  "files": [
+   "src/webapp/typed.py",
+   "scripts/audit_api_consistency.py",
+   "reports/api_consistency.json",
+   "tests/test_api_route_sweep.py",
+   "src/webapp/handoff.py",
+   "src/webapp/integration_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/cashflow/liquidation_model.py",
+   "src/algo/liquidation.py",
+   "src/cashflow/redemption.py",
+   "config/architecture_baseline.json"
+  ],
+  "tests": [
+   "tests/test_api_route_sweep.py",
+   "tests/test_jobs_progress.py",
+   "tests/test_verify_engineering_bench.py",
+   "tests/test_verify_engineering_browser.py",
+   "tests/test_verify_engineering_jobs.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_static.py",
+   "tests/test_verify_engineering_sweep.py",
+   "tests/test_webapp_typed.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "Audit: 0 byte-identical copies, 10 divergent readers (from 19); strict readers now used by covariance/sequential; 305 POST and 180+ GET routes swept (0 5xx). Workspaces routes add 2 GET: no 5xx on hostile queries, POST refused. Round 2 commands: python -m pytest tests/test_verify_engineering_{static,jobs,bench,sweep}.py -> 98 passed, 0 xfail (all 24 round-1 pins flipped to passing); tests/test_verify_engineering_round2.py -> 23 passed + 1 xfail (design limitation); tests/test_verify_engineering_round2_browser.py -> 10 passed; 11 workspace probes -> 11 passed (19 chart cards, every one saves SVG, PNG and CSV; 136 controls fields, 70 verified, 0 dead); S21 regression batch (architecture, typed, jobs, benchmarks x5 reruns of the BLAS tests, blas stress, providers, webapp, sweep, docs) -> 227 passed; browser regression (ux conformance 16, integration, interactive charts, accessibility, 31-page phone, my browser file) -> 65 passed; typed-garbage sweep of all 305 POST routes x 3 bodies -> 0 HTTP 5xx. || INTEGRATION PASS (implementer, not independently verified): Hand-off table enforced by the receiving APIs (pfengine, alphaexp): strict handoff object, receiver/tab/kind/provenance/fields/expect checks, fingerprint of the exact posted request, contract-shaped record (tests/test_integration_handoffs.py, 36 passed). The new route /api/integration/systemic_caps has a strict schema (unknown keys, booleans, non-finite and out-of-range values refused). Architecture ratchet: liquidation model moved to src/cashflow/liquidation_model.py behind an unchanged import path, upward imports 72 -> 71 (python scripts/check_architecture.py).",
+  "limitations": "mllab and other lab routes do not take a handoff object yet; the import cycle of 10 packages is unchanged; one upward import removed of 72. || EARLIER: Kept In progress: 35 routes silently ignore unknown keys, 27 ignore wrong-typed values, success envelopes not unified, 10 divergent readers remain.",
+  "layers": {
+   "api": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Portfolio Construction Lab\\.",
+  "status": "In progress",
+  "files": [
+   "docs/frontend_conformance.md",
+   "reports/frontend_conformance.json",
+   "scripts/frontend_conformance_report.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/portfolio_engine_common.py",
+   "src/webapp/portfolio_engine_kinds.py",
+   "src/webapp/static/alpha_ml.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/distributional.js",
+   "src/webapp/static/execution_realism.js",
+   "src/webapp/static/portfolio_engine.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/workspaces_api.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/ux_probe.py",
+   "src/webapp/static/integration_handoffs.js",
+   "src/webapp/static/systemic.js",
+   "src/webapp/static/fundamentals_expansion.js"
+  ],
+  "tests": [
+   "tests/test_blocks.py",
+   "tests/test_pfe_external_alpha.py",
+   "tests/test_verify_engineering_round2.py",
+   "tests/test_verify_engineering_round2_browser.py",
+   "tests/test_verify_engineering_round3.py",
+   "tests/test_verify_engineering_round3_browser.py",
+   "tests/test_webapp_handoffs_browser.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_webapp_ux_conformance_browser.py",
+   "tests/test_workspaces_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "External alpha (mu_method=external, only for mean_variance/max_sharpe/robust; other kinds refuse the fields; catalogue offers `external` only there): REWRITE-THE-FUTURE: replacing every return after alpha_asof with violent random numbers leaves the weight tables bit-identical for all three kinds, while rewriting the past changes them (control); mu = IC x (daily std ddof=1 on data up to the signal date x sqrt(horizon)) x z reproduced independently to 1e-12; signal after the last day, before 120 days, undated, unknown asset, missing asset, duplicate, NaN/inf/1e999/400-digit values, |z| > 8, IC outside 0..0.5 or non-numeric, bool, null, forged origin, 500-char ref, 2000-pair text, 400-digit date, malformed date, typed table (no dates): all ApiError 400 across the 3 kinds (69 garbage requests, no 500); result notes say 'EXTERNAL ALPHA (origin, ref) ... not evidence that the signal earns anything'; the fields are inert when mu_method is not external. Hand-offs dist_to_pfe, exec_to_pfe, regime_to_pfe, alpha_to_pfe: receiver changes exactly the named fields (kind switched to distributional / constrained / regime / mean_variance) and every unnamed setting is unchanged; banner carries provenance, the fingerprint of the sender's request (equal to QL.handoff.fingerprint of it), 'Settings only: nothing was computed for you' and an 'Open <sender>' button; 390 px dark and 1400 px light fit, no console error. Round 3 commands: python -m pytest tests/test_verify_engineering_round3.py tests/test_verify_engineering_round3_browser.py -> 22 passed (+ DML governor test 1); implementer's tests/test_webapp_handoffs_browser.py tests/test_workspaces_handoffs.py tests/test_pfe_external_alpha.py -> 36 passed; round-2 files + engineering docs + alpha/pfe API + ux conformance regression -> see report. || INTEGRATION PASS (implementer, not independently verified): Systemic Risk Lab -> Portfolio Construction Lab: caps computed on the server (MES vs the equal-weighted market, stated rule), sent as a hand-off, enforced by the portfolio backend as hard bounds with a binding table (tests/test_integration_handoffs.py end-to-end; tests/test_webapp_integration_handoffs_browser.py drives it in Chromium: banner, kind=constrained, use_systemic, accepted record shown).",
+  "limitations": "Caps are a risk-policy rule over an association measure, not a forecast. Typed-series and simulated hand-offs keep the refusals recorded earlier. || EARLIER: Kept In progress: not wired: Systemic -> constraints, Fundamentals -> Alpha dry run, the filtered regime path itself (settings only, stated in the table and the banner), simulated alpha (refused: different assets). Fingerprints of regime and execution hand-offs are of a summary object built by the sender ({mode, source, ticker, ...}, {tab, ...request}) rather than the exact posted request body, so 'fingerprint equals the sender request' holds for alpha and distributional only.",
+  "layers": {
+   "ui": "yes",
+   "integration_test": "yes"
+  }
+ }
+]

@@ -15,10 +15,14 @@ allocated; a request the estimate puts above a few seconds runs as a background 
 
 from __future__ import annotations
 
+import hashlib
+
 import numpy as np
+import pandas as pd
 
 from .alpha_ml_common import JOB_SECONDS, SYNC_SECONDS, LabRoutes, validate
 from .api import ApiError
+from .handoff import split as handoff_split
 from .portfolio_engine_common import load, make_inputs
 from .portfolio_engine_kinds import KINDS, precheck
 
@@ -85,6 +89,17 @@ LIMITS = {"assets": 30, "rows": 3000, "scenarios": 2500, "drawdown_scenarios": 1
 
 
 class Routes(LabRoutes):
+    def _handoff_context(self, handoff: dict, tab: str, kid: str, params: dict) -> dict:
+        """What this receiver can verify of a hand-off's ``expect``: the asset order and set of the book it will use, its currency (the bundled ETFs are quoted in USD, simulated and typed returns have no currency),
+        the window's last day and a hash of the window's returns."""
+        if "n_factors" not in params:
+            return {}
+        ctx = load(self.app, params)
+        R = ctx.returns
+        key = f"{ctx.source}:{list(R.columns)}:{len(R)}"
+        return {"assets": list(R.columns), "currency": "USD" if ctx.source == "platform" else "", "dataset_key": key, "content_hash": hashlib.sha256(np.ascontiguousarray(R.to_numpy(dtype=float)).tobytes()).hexdigest()[:16],
+                "observed_through": R.index[-1] if isinstance(R.index, pd.DatetimeIndex) else None, "model_version": f"{params.get('density_model', '')}" if kid == "distributional" else ""}
+
     """:class:`LabRoutes` with a synchronous ``precheck`` before a request is submitted as a job: an invalid setting of a job-sized request (an unknown ticker, a malformed view, a minimum weight above the maximum)
     is refused with a 400 at submission instead of failing inside the job."""
 
@@ -97,14 +112,16 @@ class Routes(LabRoutes):
                 if isinstance(kid, bool) or not isinstance(kid, str) or kid not in self.index[tab]:
                     raise ApiError(f"kind must be one of {list(self.index[tab])}")
                 kind = self.index[tab][kid]
+                body, handoff = handoff_split(body)                                         # an optional hand-off record is checked against the table by this API, not only by the page
                 params = validate(kind, body)
                 seconds = float(kind.est(params)) if kind.est else 0.5
                 if seconds > JOB_SECONDS:
                     raise ApiError(f"that request would take about {seconds:.0f} s (limit {JOB_SECONDS:.0f} s): reduce the sizes, the methods or the decision dates")
                 precheck(self.app, kid, params)
+                record = self._check_handoff(handoff, tab, kid, params, body)
                 if seconds <= SYNC_SECONDS:
-                    return self._reply(tab, kind, params)
-                return self.app.submit_task(f"{self.lab}: {kid} (~{seconds:.0f} s)", lambda progress: self._reply(tab, kind, params))
+                    return self._reply(tab, kind, params, record)
+                return self.app.submit_task(f"{self.lab}: {kid} (~{seconds:.0f} s)", lambda progress: self._reply(tab, kind, params, record))
             except ApiError:
                 raise
             except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, FloatingPointError, ImportError, IndexError) as error:

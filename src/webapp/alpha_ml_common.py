@@ -24,6 +24,8 @@ import pandas as pd
 from ..assets import common
 from ..ml.splitters import segment_plan
 from .api import ApiError
+from .handoff import enforce as handoff_enforce
+from .handoff import split as handoff_split
 from .payload import clean
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 300.0
@@ -307,20 +309,31 @@ class LabRoutes:
                 if isinstance(kid, bool) or not isinstance(kid, str) or kid not in self.index[tab]:
                     raise ApiError(f"kind must be one of {list(self.index[tab])}")
                 kind = self.index[tab][kid]
+                body, handoff = handoff_split(body)                                         # an optional hand-off record is checked against the table by the receiving API itself
                 params = validate(kind, body)
+                record = self._check_handoff(handoff, tab, kid, params, body)
                 seconds = float(kind.est(params)) if kind.est else 0.5
                 if seconds > JOB_SECONDS:
                     raise ApiError(f"that request would take about {seconds:.0f} s (limit {JOB_SECONDS:.0f} s): reduce the sizes, replications or bootstraps")
                 if seconds <= SYNC_SECONDS:
-                    return self._reply(tab, kind, params)
-                return self.app.submit_task(f"{self.lab}: {kid} (~{seconds:.0f} s)", lambda progress: self._reply(tab, kind, params))
+                    return self._reply(tab, kind, params, record)
+                return self.app.submit_task(f"{self.lab}: {kid} (~{seconds:.0f} s)", lambda progress: self._reply(tab, kind, params, record))
             except ApiError:
                 raise
             except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, FloatingPointError, ImportError, IndexError) as error:
                 raise ApiError(str(error)) from None
         return route
 
-    def _reply(self, tab: str, kind: Kind, params: dict) -> dict:
+    def _check_handoff(self, handoff, tab: str, kid: str, params: dict, posted: dict) -> dict | None:
+        """The enforced hand-off record of a request that carries one (``None`` without). Receivers that can verify asset order, currency or a model version override :meth:`_handoff_context`."""
+        if handoff is None:
+            return None
+        return handoff_enforce(handoff, self.lab, tab, kid, params, posted, **self._handoff_context(handoff, tab, kid, params))
+
+    def _handoff_context(self, handoff: dict, tab: str, kid: str, params: dict) -> dict:
+        return {}
+
+    def _reply(self, tab: str, kind: Kind, params: dict, handoff: dict | None = None) -> dict:
         try:
             res = kind.run(self.app, params)
         except ApiError:
@@ -328,6 +341,8 @@ class LabRoutes:
         except (ValueError, KeyError, TypeError, OverflowError, ZeroDivisionError, np.linalg.LinAlgError, MemoryError, FloatingPointError, ImportError, IndexError) as error:
             raise ApiError(str(error)) from None
         data = {"tab": tab, "view": kind.id, "label": kind.label, "rows": list(kind.rows), "description": res.description, "reading": res.reading, "blocks": res.blocks, "params": params, "source_text": SOURCE_TEXT.get(res.source, res.source), **res.data}
+        if handoff is not None:
+            data["handoff_check"] = handoff
         if self.lab == "mllab" and not (data.get("manifest") or {}).get("request_hash"):
             from .ml_kinds_data import manifest                                  # every ML lab result carries a manifest: request hash, seed and library versions (data hash when a panel was used)
 

@@ -761,12 +761,32 @@ class FundLabApi:
             for c in info.columns:
                 info[c] = first.get(c, pd.NaT)
             chk = reg.pit_violations(pan, info.apply(pd.to_datetime))
-            data = {"view": "handoff", "description": desc, "factor": lead, "dates": int(len(pan)), "assets": int(pan.shape[1]), "pit_check": chk, "dry_run": True,
+            data = {"view": "handoff", "description": desc, "factor": lead, "dates": int(len(pan)), "assets": int(pan.shape[1]), "pit_check": chk, "dry_run": True, "signal_panel": self._signal_panel(pan, src, lead, chk),
                     "would_register": {"alpha_lab": f"fund_{lead}", "ml": "records (reference_date, value, available_at) for src.ml.pit.vintage_asof", "portfolio": "alphalab.calibrate walk-forward expected returns", "ledger": "alphalab.lifecycle.commit_signal"},
                     "note": "This endpoint performs a DRY RUN only: it checks that no value is dated before it was public. Register and commit from real, non-simulated data in the Alpha Lab; a simulated signal must never enter the prospective ledger."}
             return self._env("fundlab_handoff", data, src, warn if src == "simulated" else None)
         except (FL.FactorError, BookError) as e:
             raise ApiError(str(e)) from None
+
+    @staticmethod
+    def _signal_panel(pan: pd.DataFrame, src: str, name: str, pit_check: dict) -> dict:
+        """The factor panel as the external-signal text of the Alpha Lab (``fund_to_alpha``): the last 24 dates with at least five assets, each value public by its date (the dry-run check above found no violation, or no panel is
+        offered). ``origin`` says whether it is built from platform data (historical), a seeded world (simulated) or typed statements (typed): the Alpha Lab scores only platform assets and never commits any of it to the ledger."""
+        from .integration_inputs import NAME_RE, panel_to_text
+
+        viol = (pit_check or {}).get("violations", (pit_check or {}).get("n_violations", 0))
+        if viol:
+            return {"available": False, "reason": "the point-in-time check found values dated before they were public: the panel is not offered"}
+        cols = [c for c in pan.columns if NAME_RE.match(str(c))]
+        sub = pan[cols].dropna(how="all")
+        sub = sub[sub.notna().sum(axis=1) >= 5].tail(24)
+        if len(sub) < 1 or sub.shape[1] < 5:
+            return {"available": False, "reason": "fewer than five assets with a value on any date"}
+        text = panel_to_text(sub)
+        if len(text) > 110_000:
+            return {"available": False, "reason": "the panel is too large to hand over in one request"}
+        return {"available": True, "text": text, "origin": {"platform": "historical", "simulated": "simulated", "user_file": "typed"}.get(src, "typed"), "factor": name, "dates": int(len(sub)), "assets": int(sub.shape[1]),
+                "first": str(pd.Timestamp(sub.index[0]).date()), "last": str(pd.Timestamp(sub.index[-1]).date())}
 
     # ------------------------------------------------------------------------------------------------------------------------------ 15.2 valuation
     VAL_KEYS = SOURCE_KEYS | {"kind", "equity_value", "debt_value", "tax_rate", "cost_of_debt", "cost_of_equity", "risk_free", "beta", "equity_risk_premium", "wacc", "waccs", "nopat", "invested_capital", "enterprise_value", "fcf0",

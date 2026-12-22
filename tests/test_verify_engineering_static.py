@@ -256,7 +256,7 @@ def test_arch_independent_graph_reproduces_the_counts_the_documentation_states(o
     layers = ca.LAYERS
     up = [e for e in own_graph if e[2] in layers and e[3] in layers and layers[e[3]] > layers[e[2]]]
     pairs = {(e[0], e[3]) for e in up}
-    assert (len(up), len(pairs)) == (72, 52)
+    assert (len(up), len(pairs)) == (71, 51)
     g = collections.defaultdict(set)
     for f, ln, a, b, d in own_graph:
         if not d:

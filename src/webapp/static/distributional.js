@@ -138,10 +138,12 @@
     const usable = Object.keys(r.models).filter((m) => PFE_DENSITY.includes(m) && typeof r.models[m].crps === "number").sort((a, b) => r.models[a].crps - r.models[b].crps);
     const box = h("div", "card", out); box.dataset.role = "dist-handoff"; h("h4", "", box, "Use this forecast in portfolio construction");
     if (!usable.length) { h("p", "hint", box, "None of the models compared here is a density model the Portfolio Construction Lab can use as a scenario generator (it offers " + PFE_DENSITY.join(", ") + ")."); return; }
-    let pick;
+    let pick, keep;
     Q.handoffRow(box, { id: "dist_to_pfe", label: "Use this density model in Portfolio construction",
-      controls: (row) => { const l = h("label", "f", row, "Density model (best mean CRPS first)"); pick = h("select", "", l); pick.dataset.handoffKey = "model"; for (const m of usable) h("option", "", pick, m).value = m; },
-      build: () => ({ fields: { scenarios: "density_forecast", density_model: pick.value, ...(r.horizon >= 1 && r.horizon <= 63 ? { horizon: r.horizon } : {}), source: r.source }, provenance: r.source, request: S.lastReq.walkforward || { model: pick.value }, label: `${pick.value}, ${r.source}` }) });
+      controls: (row) => { const l = h("label", "f", row, "Density model (best mean CRPS first)"); pick = h("select", "", l); pick.dataset.handoffKey = "model"; for (const m of usable) h("option", "", pick, m).value = m;
+        const c = h("label", "inline", row, " Keep the density's own mean"); keep = h("input", "", c); keep.type = "checkbox"; keep.checked = true; keep.dataset.handoffKey = "center"; },
+      build: () => ({ fields: { scenarios: "density_forecast", density_model: pick.value, center: keep.checked ? "sample" : "inputs", ...(r.horizon >= 1 && r.horizon <= 63 ? { horizon: r.horizon } : {}), source: r.source }, provenance: r.source, request: S.lastReq.walkforward || { model: pick.value },
+        expect: { ...(r.horizon >= 1 && r.horizon <= 63 ? { horizon_days: r.horizon } : {}), model_version: pick.value, currency: r.source === "platform" ? "USD" : "" }, label: `${pick.value}, ${r.source}` }) });
     h("p", "hint", box, "Carries the model choice, the horizon and the data source (" + r.source + "); the portfolio draws its own scenarios from that model fitted on ITS window. Nothing computed here is passed on as a result.");
   }
   const foot = (out, r) => { for (const n of r.notes || []) h("p", "hint", out, n); };

@@ -37,7 +37,7 @@
       if (!rule.accepts.includes("any") && !rule.accepts.includes(msg.provenance)) { const reason = `${rule.to} does not accept ${msg.provenance} data from ${rule.from}` + (rule.why_refused ? ` (${rule.why_refused})` : ""); Q.toast(reason); return { ok: false, reason }; }
       const extra = Object.keys(msg.fields || {}).filter((k) => !rule.fields.includes(k));
       if (extra.length) { const reason = `${msg.id} does not carry ${extra.join(", ")}`; Q.toast(reason); return { ok: false, reason }; }
-      PENDING = { id: msg.id, from: rule.from, to: rule.to, fields: { ...msg.fields }, provenance: msg.provenance, fingerprint: msg.request ? fingerprint(msg.request) : null, label: msg.label || "", target: rule.target || null, note: msg.note || rule.carries || "" };
+      PENDING = { id: msg.id, from: rule.from, to: rule.to, fields: { ...msg.fields }, expect: msg.expect || null, provenance: msg.provenance, fingerprint: msg.request ? fingerprint(msg.request) : null, label: msg.label || "", target: rule.target || null, note: msg.note || rule.carries || "" };
       const ws = byName(rule.to); if (ws) Q.showTab(ws.page);
       setTimeout(() => window.dispatchEvent(new CustomEvent("ql-handoff", { detail: { to: rule.to } })), 0);                 // the receiving card redraws and takes it
       return { ok: true, reason: "" };
@@ -59,6 +59,24 @@
       else { vv[k] = val; applied.push([k, typeof val === "string" && val.length > 40 ? val.slice(0, 37) + "..." : val]); }
     }
   };
+  /* handoffPayload(ho, applied): the `handoff` object the receiving API checks against the table (server-side enforcement; the checks above are a convenience). `applied` is the list of [key, value] the receiver really
+     applied: only those are claimed as carried. A long text value is represented by its length (the server compares lengths), so a path or a panel is not sent twice. */
+  Q.handoffPayload = (ho, applied) => {
+    const fields = {}; for (const [k, v] of applied || []) { const full = ho.fields[k]; fields[k] = typeof full === "string" && full.length > 200 ? "#len:" + full.length : full; }
+    const b = { id: ho.id, provenance: ho.provenance, fields, label: String(ho.label || "").slice(0, 160).replace(/[^\x20-\x7e]/g, " ") };
+    if (ho.fingerprint) b.sender_fingerprint = ho.fingerprint;
+    if (ho.expect && Object.keys(ho.expect).length) b.expect = ho.expect;
+    return b;
+  };
+  /* handoffCheckCard(parent, rec, role): what the receiving API recorded about an accepted hand-off (fingerprint of the exact request, the checks made, carried values changed afterwards) */
+  Q.handoffCheckCard = (parent, rec, role) => {
+    const c = h("div", "card", parent); c.dataset.role = role || "handoff-check"; h("h4", "", c, `Hand-off ${rec.id} accepted by the receiving API`);
+    h("p", "hint", c, `${rec.from} to ${rec.to}; provenance ${rec.provenance}; request fingerprint ${rec.request_fingerprint}${rec.sender_fingerprint ? "; sender fingerprint " + rec.sender_fingerprint : ""}.`);
+    if (rec.fields_modified_after_hand_off && rec.fields_modified_after_hand_off.length) h("div", "banner", c, "Changed after the hand-off: " + rec.fields_modified_after_hand_off.join(", ")).dataset.role = "handoff-modified";
+    const ul = h("ul", "", c); for (const x of rec.checks || []) h("li", "", ul, x);
+    if (rec.note) h("p", "hint", c, rec.note);
+    return c;
+  };
   Q.handoff = handoff;
   /* handoffRow(parent, { id, label, build, controls }): one row with a button that sends a hand-off. build() returns { fields, provenance, request, label } or throws an Error that is shown beside the button;
      a hand-off the table refuses shows its reason there as well (and in a toast), so a refusal is never silent. */
@@ -69,7 +87,7 @@
     const why = h("span", "hint", row, ""); why.dataset.role = "handoff-reason"; why.setAttribute("role", "status");
     btn.addEventListener("click", async () => {
       why.textContent = "";
-      try { const msg = spec.build(); const r = await handoff.send({ id: spec.id, ...msg }); if (!r.ok) why.textContent = "Not sent: " + r.reason; }
+      try { const msg = await spec.build(); const r = await handoff.send({ id: spec.id, ...msg }); if (!r.ok) why.textContent = "Not sent: " + r.reason; }
       catch (e) { why.textContent = "Not sent: " + e.message; }
     });
     return row;

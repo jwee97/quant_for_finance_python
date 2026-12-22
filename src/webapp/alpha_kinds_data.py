@@ -12,6 +12,7 @@ from ..alphalab.discover import signal_library
 from ..alphalab.world import simulate_alpha_world
 from .alpha_ml_common import Fld, compound_forward, platform_prices, split_names
 from .api import ApiError
+from .integration_inputs import PANEL_ORIGINS, align_signal_panel, parse_signal_panel
 
 LIB = ["mom_63", "mom_126", "mom_252", "rev_5", "rev_10", "rev_21", "lowvol_21", "lowvol_63", "lowvol_126", "trend_50", "trend_100", "trend_200", "high_126", "high_252"]
 SIM_SIGNALS = ["signal_0", "signal_1", "signal_2", "signal_3"]
@@ -81,7 +82,39 @@ class Ctx:
         return out
 
 
+EXTERNAL_FIELDS = [
+    Fld("ext_signal_text", "External signal panel 'YYYY-MM-DD|SPY:1.2,TLT:-0.4;...' (used when the signal is 'external'; platform data only)", "text", "", hi=120000, show=("signal", ["external"]),
+        help="handed over from another workspace (the Fundamentals Lab): one row per date, one value per asset of the platform book. Refused when dated after the last day of the book or when it names an asset the book does not hold."),
+    Fld("ext_signal_origin", "What the external signal is", "select", "typed", options=list(PANEL_ORIGINS), show=("signal", ["external"]), help="historical: computed from platform data; simulated: from a seeded world; typed: numbers you wrote. Labelled in the result; none of them is evidence of alpha."),
+    Fld("ext_signal_ref", "Reference of the study that produced the signal (optional label)", "text", "", hi=60, show=("signal", ["external"])),
+]
+EXTERNAL_KINDS = ("cross_section", "time_series", "conditional", "decay", "turnover", "breakeven")          # analyses that take one named signal and never write to the prospective ledger
+
+
+def attach_external(ctx: "Ctx", p: dict) -> "Ctx":
+    """Add the external signal panel of the request to ``ctx.signals['external']`` for a sealed platform book, point in time (see :func:`integration_inputs.align_signal_panel`). Simulated worlds are refused: their
+    assets are not the panel's. The panel never reaches the prospective ledger: the ledger kinds do not offer 'external' and take no panel."""
+    if ctx.source != "platform":
+        raise ApiError("an external signal is accepted only on the platform's sealed book (source platform): a simulated world has its own assets and a typed table has no calendar to check the signal dates against")
+    if not str(p.get("ext_signal_text", "")).strip():
+        raise ApiError("signal 'external' needs ext_signal_text: the panel 'YYYY-MM-DD|asset:value,...;...'")
+    panel = parse_signal_panel(p["ext_signal_text"])
+    aligned, rec = align_signal_panel(panel, pd.DatetimeIndex(ctx.prices.index), list(ctx.prices.columns), int(p.get("horizon", 1)))
+    ctx.signals = {**ctx.signals, "external": aligned}
+    ref = str(p.get("ext_signal_ref", "")).strip()
+    moved = f"; {rec['n_moved']} non-trading date(s) moved to the NEXT trading day" if rec["n_moved"] else ""
+    ctx.description += (f" EXTERNAL SIGNAL ({p.get('ext_signal_origin', 'typed')}{', ' + ref if ref else ''}): {rec['dates']} date(s) {rec['first']} to {rec['last']} on {rec['assets']} assets, dated no later than the book's last day{moved}. "
+                        "ICs are computed only on the dates the panel supplies; the HAC lags assume consecutive dates, so a sparse panel's statistics are approximate. This signal is never committed to the prospective ledger.")
+    ctx.info = {**(ctx.info or {}), "external_signal": rec}
+    return ctx
+
+
 def make_ctx(app, p: dict, extra_world: dict | None = None, min_assets: int = 5) -> Ctx:
+    ctx = _make_ctx(app, p, extra_world, min_assets)
+    return attach_external(ctx, p) if p.get("signal") == "external" else ctx
+
+
+def _make_ctx(app, p: dict, extra_world: dict | None = None, min_assets: int = 5) -> Ctx:
     src = p.get("source", "simulated")
     h = int(p.get("horizon", 1))
     seed = int(p.get("seed", 0))

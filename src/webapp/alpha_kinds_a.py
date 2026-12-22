@@ -63,7 +63,7 @@ def run_cross_section(app, p) -> Result:
         rho = b / np.sqrt(sum(x * x for x in ctx.truth["betas"][:3]) + 1.0)
         truth = f" Truth in this world: population Pearson IC {rho:.4f}, Spearman {se.spearman_from_pearson(rho):.4f}."
     return Result(blocks, ctx.source, ctx.description, f"{name}: rank IC {rep['rank_ic']['mean']:.4f} (t {rep['rank_ic']['t']:.2f}), Pearson {rep['pearson_ic']['mean']:.4f}, IC IR {ir['ir']:.3f} per period." + truth,
-                  notes=["An IC is a prediction statistic: association between a signal and a later return, not causation."], data={"handoff": latest_cross_section(ctx, name, sig, rep["rank_ic"]["mean"])})
+                  notes=["An IC is a prediction statistic: association between a signal and a later return, not causation."], data={"handoff": None if name == "external" and p.get("ext_signal_origin") != "historical" else latest_cross_section(ctx, name, sig, rep["rank_ic"]["mean"])})
 
 
 def run_time_series(app, p) -> Result:

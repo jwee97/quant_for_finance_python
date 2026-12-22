@@ -218,6 +218,7 @@
   function show(out, r) {
     provenance(out, r);
     const view = r.view;
+    if (Q.integration && Q.integration.systemic && ["covar", "rolling_covar", "mes", "srisk"].includes(view)) Q.integration.systemic(out, r);                // hand-off of exposure caps to the Portfolio Construction Lab
     if (r.kind === "systemic_scenario") return showScenario(out, r);
     if (view === "covar") {
       const rows = Object.entries(r.estimates).filter(([k]) => k !== "bootstrap").map(([k, e]) => [k.replace("_", " "), num(e.covar, 5), num(e.delta_covar, 5), num(r.estimates.bootstrap && r.estimates.bootstrap[k] ? r.estimates.bootstrap[k].delta_covar[0] : null, 5) + (r.estimates.bootstrap && r.estimates.bootstrap[k] ? " to " + num(r.estimates.bootstrap[k].delta_covar[1], 5) : "")]);

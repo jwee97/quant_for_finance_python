@@ -95,15 +95,52 @@ def filtered_regimes(returns: pd.DataFrame, n_states: int = 2, *, kappa: float =
     return {"probs": P, "q": q, "fit": res.fit, "transition": res.fit.transmat, "state_mean": res.fit.means[:, 0], "state_vol": vol, "degenerate": bool(res.fit.is_degenerate), "converged": bool(res.fit.converged)}
 
 
+def path_regimes(returns: pd.DataFrame, path: pd.DataFrame, horizon: int = 1) -> dict:
+    """The regime objects of :func:`filtered_regimes` from an EXTERNAL filtered probability path (one row per date, one column per state), e.g. the real-time filtered probabilities of the regime lab.
+
+    Only the rows of ``returns`` whose date is on the path are used (the path must be a subset of the window's dates). The transition matrix is estimated from the path by soft counts over pairs of
+    consecutive window days, ``A_ij = sum_t p_t(i) p_(t+1)(j) / sum_t p_t(i)`` (a pair that skips a window day is not counted), and the next-period probabilities propagate the LAST path row, ``q = (1/h) sum_(j=1..h)
+    p_T A^j``, exactly as for the internal filter. Nothing dated after the last path row is used. Raises ``ValueError`` if a path date is not a date of the window."""
+    clean = returns.dropna(how="any")
+    missing = path.index.difference(clean.index)
+    if len(missing):
+        raise ValueError(f"{len(missing)} date(s) of the regime path are not rows of the window")
+    X = clean.loc[path.index]
+    P = path.to_numpy(dtype=float)
+    K = P.shape[1]
+    pos = clean.index.get_indexer(path.index)
+    num, den = np.zeros((K, K)), np.zeros(K)
+    for t in range(len(P) - 1):
+        if pos[t + 1] - pos[t] == 1:
+            num += np.outer(P[t], P[t + 1])
+            den += P[t]
+    A = np.where(den[:, None] > 1e-9, num / np.maximum(den[:, None], 1e-300), np.full((K, K), 1.0 / K))
+    A = A / A.sum(axis=1, keepdims=True)
+    cur, acc = P[-1], np.zeros(K)
+    for _ in range(max(int(horizon), 1)):
+        cur = cur @ A
+        acc += cur
+    q = acc / max(int(horizon), 1)
+    q = q / q.sum()
+    w = P / np.maximum(P.sum(axis=0, keepdims=True), 1e-12)
+    state_mean = np.array([float((w[:, k] * X.mean(axis=1).to_numpy()).sum()) for k in range(K)])
+    state_vol = np.sqrt(np.array([float((w[:, k] * (X.mean(axis=1).to_numpy() - state_mean[k]) ** 2).sum()) for k in range(K)]))
+    return {"probs": P, "q": q, "returns": X, "transition": A, "state_mean": state_mean, "state_vol": state_vol, "degenerate": False, "converged": True, "external": True}
+
+
 def regime_conditioned_weights(returns: pd.DataFrame, cons: EngineConstraints | None = None, *, n_states: int = 2, mode: str = "mixture", risk_aversion: float = 5.0, horizon: int = 21,
-                               use_means: bool = True, kappa: float = 10.0, seed: int = 0, w0: pd.Series | None = None, linear_cost: float = 0.0) -> dict:
+                               use_means: bool = True, kappa: float = 10.0, seed: int = 0, w0: pd.Series | None = None, linear_cost: float = 0.0, external_path: pd.DataFrame | None = None) -> dict:
     """Allocation from regime-conditioned moments of the window ``returns`` (period = one day; moments scaled by ``horizon`` days). ``use_means=False`` takes the regime means as zero, so only the covariance is
     regime-dependent (the usual honest default: regime means are the least reliable inputs)."""
     if mode not in ("mixture", "blend", "current"):
         raise ValueError("mode must be mixture, blend or current")
     clean = returns.dropna(how="any")
     assets = list(clean.columns)
-    reg = filtered_regimes(clean, n_states, kappa=kappa, seed=seed, horizon=horizon)
+    if external_path is not None:
+        reg = path_regimes(clean, external_path, horizon=horizon)
+        clean = reg["returns"]                                                          # the rows on the path: probabilities are known there, and only there
+    else:
+        reg = filtered_regimes(clean, n_states, kappa=kappa, seed=seed, horizon=horizon)
     mom = regime_moments(clean, reg["probs"])
     mus = mom["mu"] * horizon if use_means else np.zeros_like(mom["mu"])
     covs = mom["cov"] * horizon
@@ -131,7 +168,7 @@ def regime_conditioned_weights(returns: pd.DataFrame, cons: EngineConstraints | 
     status = "optimal" if weights is not None and all(s.status == "optimal" for s in ([sol] if mode != "blend" else per_regime)) else (sol.status if sol else "failed")
     return {"status": status, "reason": getattr(sol, "reason", ""), "weights": weights, "next_probabilities": q, "state_mean": reg["state_mean"], "state_vol": reg["state_vol"], "transition": reg["transition"],
             "regime_weights": {k: (s.weights if s.weights is not None else None) for k, s in enumerate(per_regime)}, "n_eff": mom["n_eff"], "degenerate": reg["degenerate"], "converged": reg["converged"], "mode": mode,
-            "solution": sol, "use_means": use_means}
+            "solution": sol, "use_means": use_means, "external_path": external_path is not None}
 
 
 def dynamic_risk_budget(cov: pd.DataFrame, q, budgets: dict, *, vol_targets: dict | None = None, vol_floor_cap: float | None = None) -> dict:
