@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from ..algo.liquidation import liquidation_profile
+from .liquidation_model import liquidation_profile
 from .policies import POLICIES, allocate_flow
 
 

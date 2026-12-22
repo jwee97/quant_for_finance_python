@@ -580,3 +580,17 @@ def test_a_long_text_field_is_compared_by_its_length_marker_and_an_edited_one_is
     assert apost(app, "ic", {**body, "handoff": h})["handoff_check"]["fields_modified_after_hand_off"] == []
     rec = apost(app, "ic", {**body, "ext_signal_text": text + " ", "handoff": h})["handoff_check"]
     assert rec["fields_modified_after_hand_off"] == ["ext_signal_text"]
+
+
+def test_the_liquidation_model_lives_in_a_lower_layer_and_the_old_import_path_is_the_same_object():
+    from src.algo import liquidation as old
+    from src.cashflow import liquidation_model as new
+    assert old.liquidation_profile is new.liquidation_profile and old.liquidation_horizon is new.liquidation_horizon
+    import ast
+    import pathlib
+    tree = ast.parse(pathlib.Path("src/cashflow/redemption.py").read_text())
+    mods = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.level == 1}
+    assert "liquidation_model" in mods and "algo.liquidation" not in mods                                    # the cash-flow layer no longer imports upward into the execution-algorithm layer
+    v = np.array([1e6, 5e5])
+    prof = new.liquidation_profile(v, np.array([2e6, 1e6]), np.array([0.01, 0.02]))
+    assert len(prof) > 0 and np.isfinite(prof.to_numpy(dtype=float)).all()

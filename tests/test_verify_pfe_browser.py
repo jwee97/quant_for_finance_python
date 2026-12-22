@@ -50,7 +50,7 @@ def test_every_kind_fits_a_390px_phone_without_horizontal_overflow_or_console_er
             right = pg.evaluate(f"document.querySelector('{CARD}').getBoundingClientRect().right")
             assert right <= 392, (scheme, tab, kid, right)
             n += 1
-    assert n == 30 and not pg.problems, pg.problems
+    assert n == 31 and not pg.problems, pg.problems
     pg.close()
 
 

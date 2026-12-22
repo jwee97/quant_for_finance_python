@@ -91,7 +91,7 @@ def test_every_analysis_runs_from_its_controls_and_labels_its_source(browser, li
                 assert "SIMULATED" in pg.locator(f"{CARD} [data-role=pfe-source]").text_content()
             assert out.strip()
             ran += 1
-    assert ran == sum(len(v) for v in all_kinds.values()) == 30 and not pg.problems, pg.problems
+    assert ran == sum(len(v) for v in all_kinds.values()) == 31 and not pg.problems, pg.problems
     pg.close()
 
 

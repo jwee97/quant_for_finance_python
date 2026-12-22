@@ -16,7 +16,6 @@
   "src/algo/catalog.py -> src.framework [deferred]",
   "src/assets/strategy_runs.py -> src.webapp.payload [deferred]",
   "src/books/catalog.py -> src.framework [deferred]",
-  "src/cashflow/redemption.py -> src.algo.liquidation [module-level]",
   "src/derivatives/deep_hedging.py -> src.ml [module-level]",
   "src/derivatives/deep_hedging.py -> src.ml.deep.session [deferred]",
   "src/derivatives/modelrisk.py -> src.assets [deferred]",
