@@ -1,0 +1,90 @@
+[
+ {
+  "section": "S13",
+  "match": "^Prospective alpha validation",
+  "status": "Blocked",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "reports/alpha_ml_studies.json",
+   "scripts/run_alpha_ml_studies.py",
+   "src/alphalab/lifecycle.py",
+   "src/ml/prospective.py",
+   "src/validation/evidence_engine.py",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_lab_api.py",
+   "src/webapp/alpha_ml_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/alpha_ml.js",
+   "docs/preregistration/semis_prospective_holdout_v1.md",
+   "docs/preregistration/semis_prospective_holdout_v1.plan.json",
+   "docs/preregistration/semis_prospective_holdout_v1.power.json",
+   "docs/preregistration/consumed_holdouts.json",
+   "docs/preregistration/APPROVAL_REQUIRED.md",
+   "src/research/prereg.py",
+   "scripts/preregistration_freeze.py",
+   "scripts/preregistration_verify.py",
+   "scripts/preregistration_power.py",
+   "src/webapp/prereg_api.py",
+   "src/webapp/static/prereg.js"
+  ],
+  "tests": [
+   "tests/test_alpha_ml_api.py",
+   "tests/test_alpha_ml_docs.py",
+   "tests/test_alpha_ml_fixes.py",
+   "tests/test_alpha_ml_lifecycle.py",
+   "tests/test_ml_prospective_commitments.py",
+   "tests/test_verify_alpha_evidence.py",
+   "tests/test_verify_alpha_round2.py",
+   "tests/test_verify_alpha_round3.py",
+   "tests/test_verify_mllab_existing.py",
+   "tests/test_webapp_alpha_ml_browser.py",
+   "tests/test_preregistration.py",
+   "tests/test_prereg_api.py",
+   "tests/test_webapp_prereg_browser.py"
+  ],
+  "evidence": "Round-2 hole closed (cap = 1 business day = the first return day that settlement uses). Attacks tried (tests/test_verify_alpha_round3.py): the mid-week decision committed the evening after, with label_start two sessions out, and with label_start the next session, is a replay; the Friday decision committed on Monday evening with label_start Tuesday and with label_start Monday is a replay; label_start 2099, +30 days, +2 and +10 business days with an on-time-looking or a late clock are all replays; ml.prospective.classify and ml.prospective.commit directly, the same; a replay that is settled stays out of the prospective evidence (prospective settled 0, replay 1); a 400-trial random search over decision dates, label starts, horizons 1-5 and clocks from 3 days before to 12 days after finds no commitment classified prospective that was written after the first session following the decision (40+ prospective cases, so the search is not vacuous); the API refuses now, label_start, model_created, decision_ts, data_cutoff and fit_cutoff. Legitimate use unchanged: 60 on-time commitments prospective, settled, n_used 60; 40 late ones replays; a commitment written one minute before the first return day counts and one minute after does not; a Friday decision committed on Sunday with label_start Monday counts; a horizon-5 commitment written three sessions late is a replay. Other consumers of the ledger independently re-run: tests/test_ml_prospective_commitments.py, test_ml_champion.py, test_ml_forward_equity.py, test_ml_promotion_gates.py, test_ml_gate_guidance.py, test_ml_horizons.py, test_ml_interval_splits.py, test_ml_advanced_surfaces.py, test_ml_statistical_api.py, test_sequential_evidence_api.py, test_sequential_evidence_adversarial_api.py, test_distributional_netportfolio.py, test_alpha_ml_lifecycle.py, test_alpha_ml_fixes.py, test_mllab_api.py: 294 passed in 303 s. Thinning by max(stored, passed horizon) re-verified in round 2. OMP_NUM_THREADS=1 python -m pytest tests/test_verify_alpha_{ic,factors,economics,combine,evidence,api,browser,round2,round3}.py -q -o addopts=\"\" -rx (files listed individually) -> final run: 196 passed, 0 xfailed, 0 failed in 447 s (the three round-2 strict xfails now pass; 14 new round-3 tests of which 19 cases count in the file). Implementer's regression and browser files re-run independently at this tip: tests/test_webapp_alpha_research_browser.py tests/test_webapp_labs.py tests/test_webapp_research_browser.py::test_every_page_old_and_new_fits_a_phone_in_both_themes tests/test_webapp_alpha_ml_browser.py tests/test_alpha_ml_{fixes,docs,api,orthogonal,combine,lifecycle,dashboard}.py: 138 passed in 410 s; ledger consumers (15 files): 294 passed in 303 s | NEW (pre-registration, owner decision 4): python -m pytest tests/test_preregistration.py tests/test_prereg_api.py tests/test_webapp_prereg_browser.py tests/test_time_parse_sweep.py tests/test_time_parse_guard.py -q -o addopts=\"\" with OMP_NUM_THREADS=1: see the final report for counts; python scripts/preregistration_verify.py docs/preregistration/semis_prospective_holdout_v1.plan.json exits 0 as an UNFROZEN draft (frozen: false); python scripts/preregistration_power.py --reps 2000 (seeded, synthetic) gives HAC power 0.83 (P1, central) and 0.83 (P2, central) at 156 decisions.",
+  "limitations": "BLOCKED on three things that cannot be produced here: (1) explicit owner approval of docs/preregistration/semis_prospective_holdout_v1.md (docs/preregistration/APPROVAL_REQUIRED.md lists 12 decisions); (2) a point-in-time semiconductor data source: the bundled data holds 15 ETFs only and Yahoo single-name data has no point-in-time membership, no delisted names and no verified classification history; (3) elapsed real time: the holdout starts after the freeze and the plan needs 156 weekly decisions (about 3.1 years). The plan is a DRAFT submitted for approval: the freeze tool was NOT run, no holdout window exists or was accessed, no NVDA/MU or candidate-window return was read to choose dates, assets or thresholds (design from first principles and synthetic power arithmetic only). The previous NVDA/MU holdout is machine-classified consumed (docs/preregistration/consumed_holdouts.json; classify_use refuses confirmatory use, permits labelled retrospective/exploratory use only); its exact end date cannot be recovered (study registry not retained), so the covered window is the conservative 2008-01-02 to 2026-12-22. The stated power (0.83 at 156 decisions, 30 names, effect IC 0.05 / difference 0.03) is simulated and holds only for those effect sizes; the study is not powered for IC 0.03 (power 0.38 to 0.66), and a null result is never evidence of absence. A hash proves unchanged files, not when they were hashed: the freeze time and commit hash must be recorded outside the working tree. The anytime-valid e-process is monitoring only (simulated power 0.70 vs 0.83 for the fixed test). No empirical alpha is claimed; nothing is Verified. PREVIOUS NOTES: STAYS In progress: no prospective evidence exists, and none can before time elapses and a live feed commits signals; the demonstration ledger is a SIMULATION. The mechanics are now verified, with these notes: (1) the cap is global: src/ml/monitoring.py (forward monitor) declares label_start = date + BDay(lag) with lag = dataset lag + extra_lag, so with a lag above 1 a commitment written after the first session following the decision is now a replay although its own label starts later (the monitor commits on the decision date, so the default is unaffected); (2) the classification still trusts the caller's model_created, data_cutoff and fit_cutoff and the server clock; `now` exists for tests and is refused by the API. empirical: n/a - the row makes no empirical claim; platform results are labelled HISTORICAL illustrations, no alpha is claimed | ROUND-5 FIXER (not independently re-verified): src files of this row were touched by the repository-wide time-parse fix (every pd.Timestamp / pd.to_datetime / pd.DatetimeIndex / np.datetime64 / astype('datetime64') call site on a non-literal value now goes through src/utils/timeparse: a number, a boolean and 'now'/'today'/'tomorrow'/'yesterday' are refused with a ValueError, np.str_ is read as text; behaviour for valid input is unchanged; deliberate integer nanoseconds say unit='ns'). Needs independent re-verification of this row.",
+  "references": "R: RESEARCH_REGISTRY.md AM9",
+  "layers": {
+   "empirical": "no"
+  }
+ },
+ {
+  "section": "S14",
+  "match": "^Prospective model evaluation",
+  "status": "Blocked",
+  "files": [
+   "docs/alpha_ml_lab.md",
+   "src/ml/prospective.py",
+   "src/webapp/ml_kinds_b.py",
+   "docs/preregistration/semis_prospective_holdout_v1.md",
+   "docs/preregistration/semis_prospective_holdout_v1.plan.json",
+   "docs/preregistration/semis_prospective_holdout_v1.power.json",
+   "docs/preregistration/consumed_holdouts.json",
+   "docs/preregistration/APPROVAL_REQUIRED.md",
+   "src/research/prereg.py",
+   "scripts/preregistration_freeze.py",
+   "scripts/preregistration_verify.py",
+   "scripts/preregistration_power.py",
+   "src/webapp/prereg_api.py",
+   "src/webapp/static/prereg.js"
+  ],
+  "tests": [
+   "tests/test_mllab_shift.py",
+   "tests/test_mllab_gate.py",
+   "tests/test_verify_mllab_round3.py",
+   "tests/test_verify_mllab_round2.py",
+   "tests/test_verify_mllab_existing.py",
+   "tests/test_preregistration.py",
+   "tests/test_prereg_api.py",
+   "tests/test_webapp_prereg_browser.py"
+  ],
+  "evidence": "Only the docs changed in round 3; the checks are unchanged and green: the docs state that model_created, data_cutoff and fit_cutoff are CALLER-SUPPLIED and unprovable, that the classification is conservative (a commitment written more than one business day after its decision is a replay), that nothing here is prospective evidence until real time has elapsed, and that 'no result is prospective'; ml.prospective.MAX_FILL_LAG_BDAYS == 1 (test_the_prospective_docs_state...); the replay classification tests of rounds 1-2 (2035/2099 label_start replay, on-time commitments prospective, ledger immutable/idempotent) pass on the merged tip. Round-3 runs on the merged tip (OMP_NUM_THREADS=1): tests/test_verify_mllab_models|shift|econ_uncertainty|stability_online|existing|leakage|gate_and_reuse|round2|round3 + tests/test_mllab_gate.py + tests/test_mllab_shift.py = 220 passed + 5 strict xfail (all in test_verify_mllab_round3.py); tests/test_verify_mllab_api.py + browser + round3_browser + tests/test_webapp_alpha_ml_browser.py + tests/test_mllab_api.py = 128 passed. Full ML study rerun (python scripts/run_alpha_ml_studies.py --only ml, about 17 minutes under load): every number of the 7 ML studies equals the committed reports/alpha_ml_studies.json (0 numeric differences, seconds excluded). | NEW (pre-registration, owner decision 4): python -m pytest tests/test_preregistration.py tests/test_prereg_api.py tests/test_webapp_prereg_browser.py tests/test_time_parse_sweep.py tests/test_time_parse_guard.py -q -o addopts=\"\" with OMP_NUM_THREADS=1: see the final report for counts; python scripts/preregistration_verify.py docs/preregistration/semis_prospective_holdout_v1.plan.json exits 0 as an UNFROZEN draft (frozen: false); python scripts/preregistration_power.py --reps 2000 (seeded, synthetic) gives HAC power 0.83 (P1, central) and 0.83 (P2, central) at 156 decisions.",
+  "limitations": "BLOCKED on three things that cannot be produced here: (1) explicit owner approval of docs/preregistration/semis_prospective_holdout_v1.md (docs/preregistration/APPROVAL_REQUIRED.md lists 12 decisions); (2) a point-in-time semiconductor data source: the bundled data holds 15 ETFs only and Yahoo single-name data has no point-in-time membership, no delisted names and no verified classification history; (3) elapsed real time: the holdout starts after the freeze and the plan needs 156 weekly decisions (about 3.1 years). The plan is a DRAFT submitted for approval: the freeze tool was NOT run, no holdout window exists or was accessed, no NVDA/MU or candidate-window return was read to choose dates, assets or thresholds (design from first principles and synthetic power arithmetic only). The previous NVDA/MU holdout is machine-classified consumed (docs/preregistration/consumed_holdouts.json; classify_use refuses confirmatory use, permits labelled retrospective/exploratory use only); its exact end date cannot be recovered (study registry not retained), so the covered window is the conservative 2008-01-02 to 2026-12-22. The stated power (0.83 at 156 decisions, 30 names, effect IC 0.05 / difference 0.03) is simulated and holds only for those effect sizes; the study is not powered for IC 0.03 (power 0.38 to 0.66), and a null result is never evidence of absence. A hash proves unchanged files, not when they were hashed: the freeze time and commit hash must be recorded outside the working tree. The anytime-valid e-process is monitoring only (simulated power 0.70 vs 0.83 for the fixed test). No empirical alpha is claimed; nothing is Verified. PREVIOUS NOTES: STAYS In progress: prospective evidence needs elapsed real time; the lab's route can only record replays. Empirical layer n/a: SIMULATED worlds with a known truth; a MECHANISM is verified, no alpha claim. Protected test/forward segments, saved experiments and the NVDA/MU holdout were not read: every test uses a synthetic bundle in a temporary root and no network was trained (job submission stubbed).",
+  "references": "none",
+  "layers": {
+   "empirical": "no"
+  }
+ }
+]

@@ -33,6 +33,7 @@ from src.research import integrity as it
 from src.research import pipeline as pl
 from src.research import units as un
 from src.research import universe_pit as up
+from src.research import prereg as prg
 from src.utils import dates as du
 from tests.test_verify_section5_round3_api import CLEAN, SEEDS, _call, _leaves, _set
 
@@ -276,6 +277,11 @@ def P():
     t["src.research.universe_pit:PitUniverse.delisted_on"] = lambda p, v: _universe().delisted_on(**{"security": "A", p: v})
     t["src.research.universe_pit:PitUniverse.history"] = lambda p, v: _universe().history(**{"security": "A", p: v})
     t["src.research.universe_pit:PitUniverse.to_membership"] = lambda p, v: _universe().to_membership(**{p: v})
+    # --- research.prereg (pre-registration: the freeze time, the holdout start and the consumed-holdout check are decided by these times)
+    t["src.research.prereg:holdout_start_from_freeze"] = lambda p, v: prg.holdout_start_from_freeze(**{"frozen_at": "2030-02-28", "embargo_sessions": 5, p: v})
+    t["src.research.prereg:classify_use"] = lambda p, v: prg.classify_use(**{"assets": ["NVDA"], "use_start": "2010-01-01", "use_end": "2011-01-01", "purpose": "exploratory", p: v})
+    t["src.research.prereg:verify_plan"] = lambda p, v: prg.verify_plan(**{"plan_path": prg.PREREG_DIR / "semis_prospective_holdout_v1.plan.json", p: v})
+    t["src.research.prereg:freeze_plan"] = lambda p, v: prg.freeze_plan(**{"plan_path": prg.PREREG_DIR / "semis_prospective_holdout_v1.plan.json", "frozen_at": "2030-02-28", "approval": {}, p: v})
     # --- data.health / validation / macro
     t["src.data.health:Finding.__init__"] = lambda p, v: h.Finding("c", "s", "info", "d", **{p: v})
     t["src.data.health:missing_runs"] = K(h.missing_runs, dict(index=D))

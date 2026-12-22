@@ -130,7 +130,7 @@ def holdout_start_from_freeze(frozen_at, embargo_sessions: int, calendar: str = 
         raise PreregError("embargo_sessions must be a whole number of sessions between 0 and 60")
     cal = get_calendar(calendar)
     first = cal.next_business_day(t.normalize(), include_self=False)                 # strictly after the freeze day
-    return pd.Timestamp(cal.add_business_days(first, embargo_sessions)).normalize()
+    return parse_time(cal.add_business_days(first, embargo_sessions), "holdout_start").normalize()
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------------------------- consumed holdouts
@@ -183,6 +183,7 @@ def verify_plan(plan_path, freeze_path=None, text_path=None, as_of=None, root: P
 
     ``as_of`` caps the 'freeze is not in the future' check (default: the freeze record is not compared with a clock, so a test is deterministic)."""
     checks: list[dict] = []
+    t_cap = None if as_of is None else parse_time(as_of, "as_of")
     plan = load_plan(plan_path)
     pp = Path(plan_path)
     text_path = Path(text_path) if text_path else pp.with_suffix("").with_suffix(".md") if pp.name.endswith(".plan.json") else pp.with_suffix(".md")
@@ -253,7 +254,7 @@ def verify_plan(plan_path, freeze_path=None, text_path=None, as_of=None, root: P
     except ValueError as exc:
         _check(checks, "freeze timestamps parse", False, str(exc))
         return {"ok": False, "frozen": True, "status": plan["status"], "checks": checks}
-    _check(checks, "freeze time is not in the future", as_of is None or t_freeze <= parse_time(as_of, "as_of"), f"frozen_at {t_freeze}")
+    _check(checks, "freeze time is not in the future", t_cap is None or t_freeze <= t_cap, f"frozen_at {t_freeze}")
     _check(checks, "holdout starts strictly after the freeze", t_start.normalize() > t_freeze.normalize(), f"freeze {t_freeze.date()}, start {t_start.date()}")
     expected = holdout_start_from_freeze(t_freeze, rule.get("embargo_sessions", 0), rec.get("calendar", "US"))
     _check(checks, "holdout start equals the rule applied to the freeze time", t_start.normalize() == expected, f"expected {expected.date()}, recorded {t_start.date()}")
@@ -275,6 +276,7 @@ def freeze_plan(plan_path, frozen_at, approval: dict, text_path=None, root: Path
 
     Refuses: a plan that does not verify structurally, an approval that is missing or approves different text, a freeze time in the future of ``frozen_at`` for the approval, uncommitted changes to the
     declared code paths (the recorded commit must contain exactly the code that is hashed)."""
+    t_freeze = parse_time(frozen_at, "frozen_at")
     pp = Path(plan_path)
     text_path = Path(text_path) if text_path else pp.with_suffix("").with_suffix(".md") if pp.name.endswith(".plan.json") else pp.with_suffix(".md")
     plan = load_plan(pp)
@@ -284,7 +286,6 @@ def freeze_plan(plan_path, frozen_at, approval: dict, text_path=None, root: Path
         raise PreregError("the plan does not pass the structural checks: " + "; ".join(f"{c['check']} ({c['detail']})" for c in bad))
     if plan["status"] != "awaiting_owner_approval":
         raise PreregError(f"only a plan with status 'awaiting_owner_approval' can be frozen, not {plan['status']!r}")
-    t_freeze = parse_time(frozen_at, "frozen_at")
     if not isinstance(approval, dict) or not approval.get("approved_by") or "approved_at" not in approval:
         raise PreregError("an approval record with approved_by and approved_at is required")
     if parse_time(approval["approved_at"], "approved_at") > t_freeze:
