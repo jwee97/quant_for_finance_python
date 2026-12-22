@@ -1326,7 +1326,7 @@
     "convergence": 0,
     "dimensional_consistency": 4,
     "extreme_values": 48,
-    "invalid_inputs": 387,
+    "invalid_inputs": 389,
     "known_solutions": 14,
     "limiting_cases": 16,
     "parameter_recovery": 14,
@@ -1362,7 +1362,7 @@
     "solver_feasibility": 7,
     "timestamp_integrity": 16
    },
-   "tests_direct": 1368
+   "tests_direct": 1370
   },
   "mllab": {
    "categories": {
@@ -1373,7 +1373,7 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 8,
-    "invalid_inputs": 51,
+    "invalid_inputs": 60,
     "known_solutions": 6,
     "limiting_cases": 2,
     "parameter_recovery": 7,
@@ -1383,7 +1383,7 @@
     "synthetic_recovery": 7
    },
    "empirical": {
-    "benchmarks": 5,
+    "benchmarks": 8,
     "costs": 10,
     "embargo": 0,
     "liquidity": 0,
@@ -1409,7 +1409,7 @@
     "solver_feasibility": 3,
     "timestamp_integrity": 0
    },
-   "tests_direct": 203
+   "tests_direct": 216
   },
   "models": {
    "categories": {
@@ -2360,7 +2360,7 @@
     "convergence": 0,
     "dimensional_consistency": 2,
     "extreme_values": 20,
-    "invalid_inputs": 197,
+    "invalid_inputs": 198,
     "known_solutions": 0,
     "limiting_cases": 11,
     "parameter_recovery": 6,
@@ -2370,7 +2370,7 @@
     "synthetic_recovery": 7
    },
    "empirical": {
-    "benchmarks": 18,
+    "benchmarks": 20,
     "costs": 24,
     "embargo": 0,
     "liquidity": 4,
@@ -2396,7 +2396,7 @@
     "solver_feasibility": 1,
     "timestamp_integrity": 3
    },
-   "tests_direct": 876
+   "tests_direct": 878
   },
   "validation": {
    "categories": {
@@ -2454,7 +2454,7 @@
     "convergence": 1,
     "dimensional_consistency": 7,
     "extreme_values": 83,
-    "invalid_inputs": 697,
+    "invalid_inputs": 708,
     "known_solutions": 3,
     "limiting_cases": 9,
     "parameter_recovery": 14,
@@ -2464,7 +2464,7 @@
     "synthetic_recovery": 4
    },
    "empirical": {
-    "benchmarks": 14,
+    "benchmarks": 19,
     "costs": 37,
     "embargo": 0,
     "liquidity": 8,
@@ -2490,7 +2490,7 @@
     "solver_feasibility": 4,
     "timestamp_integrity": 5
    },
-   "tests_direct": 1495
+   "tests_direct": 1507
   }
  },
  "family_kinds": {
@@ -2556,9 +2556,9 @@
   "model_cells_with_a_tagged_test": 348,
   "model_families": 38,
   "property_based_tests": 0,
-  "test_files": 820,
-  "tests_scanned": 10801,
-  "tests_with_any_family": 9897,
-  "tests_with_no_category_tag": 6302
+  "test_files": 822,
+  "tests_scanned": 10822,
+  "tests_with_any_family": 9916,
+  "tests_with_no_category_tag": 6309
  }
 }
