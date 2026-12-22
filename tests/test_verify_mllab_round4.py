@@ -12,6 +12,7 @@ import pytest
 from src.ml.config import experiment_config
 from src.mllab import gate as bg
 from src.webapp.api import ApiError
+from tests.gate_helpers import default_bundle_prices, record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app
 
@@ -153,17 +154,17 @@ def test_search_with_neural_kinds_is_refused_up_front_under_the_floor_and_a_matc
     with pytest.raises(ApiError, match="benchmark"):
         app.extra_post["/api/ml/search"](body)
     assert _events(app)[-1]["status"] == "refused" and _events(app)[-1]["route"] == "/api/ml/search"
-    bg.record_ladder(app.root, 42, ["naive", "ridge"], "ridge", [], "r4")
+    record_real_ladder(app.root, (42,), prices=app.builder.default_bundle().prices)
     ok = app.extra_post["/api/ml/search"](body)
     assert ok["job"] == "stub" and ok["benchmark_gate"]["status"] == "satisfied"
-    bg.record_ladder(app.root, 21, ["naive", "ridge"], "ridge", [], "r4")
+    record_real_ladder(app.root, (21,), prices=app.builder.default_bundle().prices)
     with pytest.raises(ApiError):                                                        # a ladder at another horizon is not enough
         app.extra_post["/api/ml/search"]({**body, "dataset": {"horizon": 63, "target": "fwd_ret_63"}})
 
 
 def test_the_horizon_of_the_gate_is_the_requests_target_suffix_when_no_horizon_is_sent(app, monkeypatch):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
-    bg.record_ladder(app.root, 21, ["naive", "ridge"], "ridge", [], "r4")
+    record_real_ladder(app.root, (21,), prices=app.builder.default_bundle().prices)
     body = {"kinds": ["lstm"], "n_random": 2, "n_bayes": 0, "dataset": {"target": "fwd_ret_21"}}
     assert app.extra_post["/api/ml/search"](body)["benchmark_gate"]["status"] == "satisfied"
     with pytest.raises(ApiError):
@@ -185,6 +186,6 @@ def test_resume_warm_and_restart_are_gated_and_logged(app, monkeypatch):
 @pytest.mark.parametrize("h", [5, 42])
 def test_compare_strategies_checks_the_ladder_at_the_horizon_the_models_are_trained_at(app, monkeypatch, h):
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
-    bg.record_ladder(app.root, 21, ["naive", "ridge"], "ridge", [], "r4")
+    record_real_ladder(app.root, (21,), prices=app.builder.default_bundle().prices)
     with pytest.raises(ApiError, match="benchmark"):
         app.extra_post["/api/ml/compare-strategies"]({"models": [M("lstm"), M("ridge")], "dataset": {"horizon": h, "target": f"fwd_ret_{h}"}})

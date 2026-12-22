@@ -47,11 +47,13 @@ def test_the_pairings_that_make_sense_pass(kind, task, target, method):
     assert check_signal_use(kind, task, target, {"method": method}) == output_kind(kind, task, target)
 
 
-def test_an_experiment_with_a_misread_output_is_refused_before_any_training():
+def test_an_experiment_with_a_misread_output_is_refused_before_any_training(benchmark_ladder):
+    bundle = make_bundle(6, 600, seed=1)
+    benchmark_ladder(horizons=(5,), prices=bundle.prices)                                            # S14.0.27: a real ladder on the data the agent would train on; the gate stays on
     with pytest.raises(xe.ExperimentError, match="sizes its own positions"):
-        xe.run_experiment({**BASE, "model": {"kind": "ppo", "params": {}}, "signal": {"method": "top_n_long_short"}}, bundle=make_bundle(6, 600, seed=1))
+        xe.run_experiment({**BASE, "model": {"kind": "ppo", "params": {}}, "signal": {"method": "top_n_long_short"}}, bundle=bundle)
     with pytest.raises(xe.ExperimentError, match="forecasts volatility forecast"):
-        xe.run_experiment({**BASE, "dataset": {**BASE["dataset"], "target": "fwd_vol_5"}, "model": {"kind": "ridge", "params": {}}}, bundle=make_bundle(6, 600, seed=1))
+        xe.run_experiment({**BASE, "dataset": {**BASE["dataset"], "target": "fwd_vol_5"}, "model": {"kind": "ridge", "params": {}}}, bundle=bundle)
 
 
 def test_a_report_carries_the_versioned_output_contract():

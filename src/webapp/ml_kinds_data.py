@@ -65,6 +65,11 @@ def make_panel(app, p: dict, **over) -> cm.Panel:
     px, info = platform_prices(app, min_assets=5, min_days=500)
     px = px.iloc[:, :cm.MAX_ROWS // max(len(px), 1)] if px.shape[1] * len(px) > cm.MAX_ROWS else px
     panel = cm.platform_panel(px, h)
+    try:                                                                      # the raw bundle prices over the window the panel read: what a benchmark ladder fingerprints, and what a training request fingerprints the same way
+        raw = app.builder.default_bundle().prices.astype(float)
+        panel.prices = raw.loc[px.index[0]:px.index[-1], list(px.columns)]
+    except Exception:                                                         # noqa: BLE001
+        panel.prices = px
     if panel.n_rows > cm.MAX_ROWS:
         raise ApiError(f"the platform panel has {panel.n_rows} rows, above the {cm.MAX_ROWS} cap")
     panel.features_info = {"description": f"HISTORICAL panel: {px.shape[1]} assets, {info['first']} to {info['last']} (train and validation segments of the default plan; the protected test segment starts {info['protected_segments_start']} and is not read), "
@@ -80,11 +85,7 @@ def manifest(kind: str, params: dict, panel: cm.Panel | None) -> dict:
     req = hashlib.sha256(json.dumps({"kind": kind, "params": params}, sort_keys=True, default=str).encode()).hexdigest()[:16]
     dh = None
     if panel is not None:
-        h = hashlib.sha256()
-        h.update(np.ascontiguousarray(panel.X.to_numpy(dtype=np.float64)).tobytes())
-        h.update(np.ascontiguousarray(panel.y.to_numpy(dtype=np.float64)).tobytes())
-        h.update(str(panel.dates[0]).encode() + str(panel.dates[-1]).encode())
-        dh = h.hexdigest()[:16]
+        dh = cm.panel_fingerprint(panel)
     return {"request_hash": req, "data_hash": dh, "seed": params.get("seed"), "versions": {"numpy": np.__version__, "pandas": pd.__version__, "scipy": scipy.__version__, "scikit-learn": sklearn.__version__},
             "reading": "identical request and data hashes mean the numbers can be reproduced exactly; a different data hash with the same request means the data changed"}
 

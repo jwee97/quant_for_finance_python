@@ -10,6 +10,7 @@ import pytest
 from src.mllab import gate as bg
 from src.webapp import training_api as ta
 from src.webapp.api import ApiError
+from tests.gate_helpers import default_prices, record_real_ladder
 
 OVER = {"model": {"kind": "lstm", "params": {}}, "dataset": {"horizon": 21}}
 
@@ -22,7 +23,11 @@ def test_a_ladder_needs_two_models_one_of_them_a_baseline_on_the_platform_at_the
     assert bg.find(tmp_path, 21) is None
     bg.record_ladder(tmp_path, 21, ["naive", "ridge", "gbm"], "ridge", ["ridge"], "h", source="simulated")      # simulated data says nothing about the platform's data
     assert bg.find(tmp_path, 21) is None
-    rec = bg.record_ladder(tmp_path, 21, ["naive", "ridge", "gbm"], "ridge", ["ridge"], "h")
+    bg.record_ladder(tmp_path, 21, ["naive", "naive"], "naive", [], "h", dataset=bg.ladder_dataset(default_prices(), 21))      # the same rung twice is not a ladder
+    assert bg.find(tmp_path, 21) is None
+    bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "h")                        # a legacy record (no dataset identity) does not count
+    assert bg.find(tmp_path, 21) is None
+    rec = bg.record_ladder(tmp_path, 21, ["naive", "ridge", "gbm"], "ridge", ["ridge"], "h", dataset=bg.ladder_dataset(default_prices(), 21))
     assert bg.find(tmp_path, 21)["models"] == rec["models"] and bg.find(tmp_path, 21)["best"] == "ridge"
 
 
@@ -39,9 +44,9 @@ def test_enforce_refuses_without_a_ladder_and_accepts_after_one_is_recorded(tmp_
     with pytest.raises(ApiError, match="no benchmark ladder"):
         ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-enf", "benchmark_gate": "enforce"}, "/api/ml/train", "t")
     assert not list(tmp_path.rglob("gate-enf"))                                                  # nothing was created by the refused request
-    bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "h")
+    record_real_ladder(tmp_path, (21,))
     run = ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-enf", "benchmark_gate": "enforce"}, "/api/ml/train", "t")
-    assert run["benchmark_gate"]["status"] == "satisfied" and run["benchmark_gate"]["ladder"]["best"] == "ridge"
+    assert run["benchmark_gate"]["status"] == "satisfied" and run["benchmark_gate"]["ladder"]["best"] in run["benchmark_gate"]["ladder"]["models"]
 
 
 def test_off_needs_a_recorded_reason_and_bad_values_are_refused(tmp_path):
@@ -65,7 +70,7 @@ def test_the_environment_is_a_floor_the_request_cannot_lower_but_may_raise(tmp_p
     for lower in ({"benchmark_gate": "flag"}, {"benchmark_gate": "off", "benchmark_override": "a reason"}):
         with pytest.raises(ApiError, match="operator"):
             ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env2", **lower}, "/api/ml/train", "t")
-    bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "h")
+    record_real_ladder(tmp_path, (21,))
     assert ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env3", "benchmark_gate": "enforce"}, "/api/ml/train", "t")["benchmark_gate"]["status"] == "satisfied"
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")
     assert ta.prepare(tmp_path, json.loads(json.dumps(OVER)), {"run_id": "gate-env4", "benchmark_gate": "enforce"}, "/api/ml/train", "t")["benchmark_gate"]["mode"] == "enforce"      # the request may raise
@@ -96,7 +101,7 @@ def test_the_library_choke_point_applies_the_operator_floor(tmp_path, monkeypatc
     with pytest.raises(ValueError, match="operator"):
         bg.guard(cfg)
     bg.guard({"model": {"kind": "ridge"}, "dataset": {"horizon": 21}})                                    # non-neural: never gated
-    bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "h")
+    record_real_ladder(tmp_path, (21,))
     bg.guard(cfg)
 
 
@@ -164,7 +169,7 @@ def test_the_factory_backstop_refuses_a_neural_model_or_member_under_the_floor_a
             make_model(kind, params)
     rows = [json.loads(x) for x in (tmp_path / "mllab" / "gate_events.jsonl").read_text().splitlines()]
     assert [r["status"] for r in rows] == ["refused"] * 3 and rows[0]["route"] == "ml.models.make_model"
-    bg.record_ladder(tmp_path, 5, ["naive", "ridge"], "ridge", [], "h")                                      # a ladder at any horizon opens the factory; the horizon-specific check is made earlier
+    record_real_ladder(tmp_path, (5,))                                      # a ladder at any horizon opens the factory; the horizon-specific check is made earlier
     make_model("model_ensemble", {"members": "ridge,lasso"})
 
 
@@ -176,7 +181,7 @@ def test_the_ladder_record_is_found_by_the_library_and_cli_through_the_app_root(
     assert bg.app_root() == project_root()                                                                   # the web app's own default root
     monkeypatch.setenv("QUANT_APP_ROOT", str(tmp_path))
     assert bg.app_root() == tmp_path
-    bg.record_ladder(tmp_path, 21, ["naive", "ridge"], "ridge", [], "h")
+    record_real_ladder(tmp_path, (21,))
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
     bg.guard({"model": {"kind": "lstm"}, "dataset": {"horizon": 21}})                                        # the CLI (no web app) satisfies the gate through the same record
     with pytest.raises(ValueError):

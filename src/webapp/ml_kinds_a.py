@@ -62,7 +62,8 @@ def run_ladder(app, p):
         from ..mllab import gate as bench_gate
         from .ml_kinds_data import manifest as _mf
 
-        bench_gate.record_ladder(app.root, int(p.get("horizon", 1)), models, r["best"], earned, _mf("ladder", p, panel)["request_hash"])
+        mf = _mf("ladder", p, panel)
+        bench_gate.record_ladder(app.root, int(p.get("horizon", 1)), models, r["best"], earned, mf["request_hash"], dataset=bench_gate.ladder_dataset(panel.prices, int(p.get("horizon", 1)), mf["data_hash"]))
     return result(blocks, panel, "ladder", p, f"Best model by IC: {r['best']}. Models that earn their complexity over the best simpler rung: {', '.join(earned) or 'none'}.",
                   notes=["The gate is what S14.27 asks for: a complex architecture needs a meaningful benchmark and must beat it."])
 

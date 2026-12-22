@@ -19,6 +19,7 @@ from src.mllab import gate as bg
 from src.mllab import shift as sh
 from src.webapp import ml_kinds_a
 from src.webapp.api import ApiError
+from tests.gate_helpers import default_bundle_prices, record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.test_webapp_assets_ml import _app, _safe, wait
 
@@ -190,7 +191,7 @@ def test_after_a_matching_platform_ladder_the_floor_is_satisfied_everywhere_incl
     cfg = experiment_config({"model": M("lstm"), "dataset": ds21})
     with pytest.raises(ValueError, match="operator requires"):
         bg.guard(cfg)
-    bg.record_ladder(app.root, 21, ["naive", "ridge"], "ridge", [], "r3")                  # the lab route writes exactly this record (verified in round 2)
+    record_real_ladder(app.root, (21,), prices=app.builder.default_bundle().prices)                  # the lab route writes exactly this record (verified in round 2)
     out = _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": ds21})
     assert out["training_run"]["benchmark_gate"]["status"] == "satisfied"
     assert bg.guard(cfg) is None
