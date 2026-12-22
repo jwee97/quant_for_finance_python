@@ -42,5 +42,5 @@ artifacts/ml/
 # Coverage data
 .coverage
 coverage.xml
-mllab/
+/mllab/
 .claude/worktrees/

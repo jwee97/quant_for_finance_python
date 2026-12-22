@@ -13,7 +13,7 @@
   const pv = (v) => (v === null || v === undefined || !isFinite(v) ? "n/a" : v < 0.001 ? "<0.001" : v.toFixed(3));
   const WORLDS = [["hetero", "Heteroskedastic normal (mean and scale move with the features)"], ["student", "Heavy tails (Student t, moving scale)"], ["bimodal", "Two modes (a mixture; the mean sits in the gap)"], ["regime", "Mixture whose weights move with a feature"], ["noise", "Pure noise (the null world)"]];
   const SOURCE = [["simulated", "Simulated (synthetic, known truth)"], ["platform", "Platform daily prices (historical)"], ["user", "My own returns (pasted)"]];
-  const WF_MODELS = [["constant_normal", "Unconditional normal"], ["historical", "Historical quantiles"], ["vol_scaled_normal", "Volatility-scaled normal (baseline)"], ["linear_qr", "Linear quantile regression"], ["quantile_gbm", "Quantile boosting"], ["cde_kde", "Conditional kernel density"], ["dboost_normal", "Distributional boosting (normal)"], ["dboost_t", "Distributional boosting (Student t)"], ["mdn", "Mixture density network"], ["pnn_normal", "Probabilistic NN (normal)"], ["pnn_t", "Probabilistic NN (Student t)"], ["bayes_linear", "Bayesian linear"]];
+  const WF_MODELS = [["constant_normal", "Unconditional normal"], ["constant_student_t", "Unconditional Student t (benchmark baseline)"], ["historical", "Historical quantiles"], ["vol_scaled_normal", "Volatility-scaled normal (baseline)"], ["linear_qr", "Linear quantile regression"], ["quantile_gbm", "Quantile boosting"], ["cde_kde", "Conditional kernel density"], ["dboost_normal", "Distributional boosting (normal)"], ["dboost_t", "Distributional boosting (Student t)"], ["mdn", "Mixture density network"], ["pnn_normal", "Probabilistic NN (normal)"], ["pnn_t", "Probabilistic NN (Student t)"], ["bayes_linear", "Bayesian linear"]];
   const WORLD_MODELS = WF_MODELS.filter((m) => !["historical", "vol_scaled_normal"].includes(m[0]));
   const isSim = (v) => (v.source || "simulated") === "simulated";
   const NP_MODELS = [["constant_normal", "Unconditional normal"], ["vol_scaled_normal", "Volatility-scaled normal"], ["bayes_linear", "Bayesian linear (Student t)"], ["dboost_normal", "Distributional boosting (normal)"], ["dboost_t", "Distributional boosting (Student t)"]];
@@ -33,7 +33,8 @@
       ["source", "Data", "select", "simulated", SOURCE, ""], ["n_obs", "Simulated days", "number", "2400", null, "", (v) => isSim(v)], ["nu", "Innovation degrees of freedom", "number", "6", null, "", (v) => isSim(v)], ["seed", "Seed", "number", "0", null, ""],
       ["ticker", "Platform ticker (blank = first)", "text", "", null, "", (v) => v.source === "platform"], ["rows", "Platform days", "number", "2400", null, "", (v) => v.source === "platform"], ["returns", "Daily log returns, oldest first", "list", "", null, "", (v) => v.source === "user"],
       ["horizon", "Horizon (days)", "number", "5", null, "The forecast is the cumulative return over this many days"], ["models", "Models", "multi", ["constant_normal", "vol_scaled_normal", "linear_qr", "dboost_normal", "bayes_linear"], WF_MODELS, ""],
-      ["min_train", "First training window (days)", "number", "750", null, ""], ["refit_every", "Refit every (origins)", "number", "25", null, ""], ["evidence", "Sequential evidence against the baseline", "check", true, null, ""]] },
+      ["min_train", "First training window (days)", "number", "750", null, ""], ["refit_every", "Refit every (origins)", "number", "25", null, ""], ["evidence", "Sequential evidence against the baseline", "check", true, null, ""],
+      ["research_mode", "Research mode", "select", "formal", [["formal", "Formal: benchmarked inline (default)"], ["exploratory", "Exploratory: UNVALIDATED output"]], "A neural model needs its task benchmark (baselines run on the same data). Exploratory is an explicit opt-in; its output is labelled unvalidated and is not promotion-eligible."]] },
     conformal: { label: "Conformal intervals", path: "conformal", fields: [
       ["source", "Data", "select", "simulated", [["simulated", "Simulated variance shift"], ["user", "My outcomes and point forecasts"]], ""], ["n_obs", "Days", "number", "3000", null, "", (v) => isSim(v)], ["shift_at", "Shift at day", "number", "", null, "Blank: the middle", (v) => isSim(v)], ["scale_before", "Scale before", "number", "1", null, "", (v) => isSim(v)], ["scale_after", "Scale after", "number", "3", null, "", (v) => isSim(v)], ["seed", "Seed", "number", "0", null, "", (v) => isSim(v)],
       ["y", "Outcomes", "list", "", null, "", (v) => !isSim(v)], ["mid", "Point forecasts", "list", "", null, "", (v) => !isSim(v)],
@@ -73,7 +74,7 @@
       form(body, draw);
       const res = h("div", "stack", body); res.dataset.role = "dist-results"; res.setAttribute("aria-live", "polite");
       if (S.errors[S.tab]) h("div", "banner err", res, S.errors[S.tab]);
-      else if (S.results[S.tab]) SHOW[S.tab](res, S.results[S.tab]);
+      else if (S.results[S.tab]) { SHOW[S.tab](res, S.results[S.tab]); Q.benchmarkBadge(res, S.results[S.tab]); }
       else h("p", "hint", res, "Nothing run yet: choose the settings and press Run.");
     };
     if (!S.cat && !S.catError) api("/api/distribution/catalog").then((c) => { S.cat = c; draw(); }, (e) => { S.catError = "The distributional service is not available: " + e.message + " (restart the app if it was just updated)."; draw(); });

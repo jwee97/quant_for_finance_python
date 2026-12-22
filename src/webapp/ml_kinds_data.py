@@ -64,7 +64,20 @@ def make_panel(app, p: dict, **over) -> cm.Panel:
         return panel
     px, info = platform_prices(app, min_assets=5, min_days=500)
     px = px.iloc[:, :cm.MAX_ROWS // max(len(px), 1)] if px.shape[1] * len(px) > cm.MAX_ROWS else px
-    panel = cm.platform_panel(px, h)
+    target = str(p.get("target", "excess_ret"))
+    groups = None
+    if target == "sector_ret":                                                # the platform's group map: static (asset classes of the bundle), NOT point in time: the panel records that
+        try:
+            full = dict(app.builder.default_bundle().group or {})
+        except Exception:                                                     # noqa: BLE001
+            full = {}
+        groups = {a: full[a] for a in px.columns if full.get(a)}
+        if not groups:
+            raise ApiError("sector_ret needs a group map and the platform bundle has none for these assets: refused (fail closed)")
+    try:
+        panel = cm.platform_panel(px, h, target=target, groups=groups)
+    except ValueError as exc:
+        raise ApiError(str(exc)) from None
     try:                                                                      # the raw bundle prices over the window the panel read: what a benchmark ladder fingerprints, and what a training request fingerprints the same way
         raw = app.builder.default_bundle().prices.astype(float)
         panel.prices = raw.loc[px.index[0]:px.index[-1], list(px.columns)]

@@ -1,9 +1,9 @@
 {
- "files": 928,
+ "files": 932,
  "annotation": {
-  "fully_annotated_public_functions": 5020,
-  "public_functions": 8729,
-  "fraction": 0.5751,
+  "fully_annotated_public_functions": 5067,
+  "public_functions": 8781,
+  "fraction": 0.577,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -29,6 +29,11 @@
     "annotated": 55,
     "public": 70,
     "fraction": 0.786
+   },
+   "benchmarks": {
+    "annotated": 33,
+    "public": 34,
+    "fraction": 0.971
    },
    "books": {
     "annotated": 1,
@@ -72,8 +77,8 @@
    },
    "distributional": {
     "annotated": 39,
-    "public": 228,
-    "fraction": 0.171
+    "public": 230,
+    "fraction": 0.17
    },
    "econometrics": {
     "annotated": 53,
@@ -147,13 +152,13 @@
    },
    "ml": {
     "annotated": 829,
-    "public": 1325,
-    "fraction": 0.626
+    "public": 1326,
+    "fraction": 0.625
    },
    "mllab": {
-    "annotated": 59,
-    "public": 109,
-    "fraction": 0.541
+    "annotated": 72,
+    "public": 122,
+    "fraction": 0.59
    },
    "models": {
     "annotated": 132,
@@ -271,8 +276,8 @@
     "fraction": 0.644
    },
    "webapp": {
-    "annotated": 672,
-    "public": 954,
+    "annotated": 673,
+    "public": 956,
     "fraction": 0.704
    }
   }

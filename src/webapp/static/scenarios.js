@@ -20,7 +20,7 @@
     about: "Make thousands of possible futures for your tickers with several generators, from resampling the past to a GAN, and check how closely each resembles the history it was made from.",
     modes: [["scenarios", "Scenario generators"]], runLabel: { scenarios: "Generate the scenarios" },
     blurb: { scenarios: "Each generator makes the same number of scenarios from the same history. The page scores every one against that history, and none of them knows the future." },
-    plan: null, planError: "", loading: false, chosen: null, job: null, form: { horizon: "21", n: "500", seed: "0" },
+    plan: null, planError: "", loading: false, chosen: null, job: null, form: { horizon: "21", n: "500", seed: "0", research_mode: "formal" },
   };
 
   /* ---------- the plan ---------- */
@@ -81,13 +81,15 @@
     Q.labField(c, { key: "horizon", label: "How far ahead", kind: "choice", options: horizons, help: "The length of each scenario, in trading days." }, S.form, after);
     Q.labField(c, { key: "n", label: "Scenarios per generator", kind: "number", step: 100, min: S.plan ? S.plan.n_limits[0] : 100, max: S.plan ? S.plan.n_limits[1] : 2000, help: "More scenarios make the distribution smoother, not truer." }, S.form, after);
     Q.labField(c, { key: "seed", label: "Random seed", kind: "number", step: 1, min: 0 }, S.form, after);
+    Q.labField(c, { key: "research_mode", label: "Research mode (learned generators)", kind: "choice", options: [["formal", "Formal: benchmarked against the bootstrap and the Student copula on held-out windows (default)"], ["exploratory", "Exploratory: UNVALIDATED output"]],
+      help: "A learned generator (GAN, variational autoencoder, diffusion) is a complex neural architecture. Formal runs record its benchmark; exploratory is an explicit opt-in and the result is labelled unvalidated and is not promotion-eligible." }, S.form, after);
     h("p", "hint", c, "The same seed and settings give the same scenarios.");
   };
 
   /* ---------- running ---------- */
   function requestBody() {
     const u = Q.universeBody(), f = S.form;
-    return { classes: u.classes, start: u.start, source: u.source, refresh: u.refresh, tickers: tickersNow().map((x) => x.t), generators: [...S.chosen], horizon: Number(f.horizon), n: Number(f.n), seed: Number(f.seed) };
+    return { classes: u.classes, start: u.start, source: u.source, refresh: u.refresh, tickers: tickersNow().map((x) => x.t), generators: [...S.chosen], horizon: Number(f.horizon), n: Number(f.n), seed: Number(f.seed), research_mode: f.research_mode || "formal" };
   }
   S.run = async () => {
     if (S.busy) return;

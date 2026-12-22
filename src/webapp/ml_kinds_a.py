@@ -51,22 +51,43 @@ def run_model_ablation(app, p):
 
 
 def run_ladder(app, p):
+    target = p.get("target", "excess_ret")
+    if target != "excess_ret" and p.get("source", "simulated") != "platform":
+        raise ApiError(f"the {target} target families run on the platform data only (a ladder on a simulated panel says nothing about the platform's data): choose source platform")
     panel = make_panel(app, p)
     models = tuple(parse_models(p["models"], 2, 6))
-    r = ab.benchmark_ladder(panel, models, _first_test(panel), 42, p["alpha"], None, p["seed"])
+    first_test = _first_test(panel)
+    r = ab.benchmark_ladder(panel, models, first_test, 42, p["alpha"], None, p["seed"])
     t = r["table"]
     cols = ["ic", "ic_t", "oos_r2", "compared_with", "ic_gain", "t", "p_holm", "earns_complexity"]
     blocks = [df_table("Benchmark ladder: each model against the best simpler one", t[[c for c in cols if c in t.columns]], "model", "earns_complexity: the paired test (Holm over the rungs, one-sided) says it beats the best simpler model AND its own IC is positive. A model that does not earn it should not be used instead of its simpler rival."),
               line("Cumulative daily rank IC", r["preds"][models[0]].index.get_level_values(0).unique(), {m: _cum(cm.daily_ic(r["preds"][m], panel.y).reindex(r["preds"][models[0]].index.get_level_values(0).unique())) for m in models}, "date")]
+    tmetrics = None
+    if target != "excess_ret":
+        from ..mllab import targets_eval as te
+
+        tmetrics = {m: {k: (None if isinstance(v, float) and not np.isfinite(v) else v) for k, v in te.target_metrics(target, r["preds"][m], panel).items()} for m in models}
+        mt = pd.DataFrame({m: {k: v for k, v in d.items() if isinstance(v, (int, float)) and not isinstance(v, bool)} for m, d in tmetrics.items()}).T
+        note = {"rank": "rank IC / ICIR, the spread of REALISED forward returns between the top and bottom fifth by score, and day-to-day stability of the scores",
+                "riskadj": "association with the volatility-scaled label, the spread and information ratio of that label, and the score's correlation with trailing volatility (a volatility ranking is not a risk-adjusted-return forecast)",
+                "resid_ret": "residual IC, factor neutrality (correlation of the score with the benchmark loading and the loading of the long-short portfolio it defines) and the residual spread; ONE factor only (the benchmark): the platform has no point-in-time size, value or momentum factors",
+                "sector_ret": "within-group ranking IC, sector-relative IC and the group-neutral spread; the platform's group map is STATIC (asset classes of the bundle), not point in time: the record carries classification_pit false"}[target]
+        blocks.append(df_table(f"Target-family metrics: {target} ({panel.target_info.get('unit', '')})", mt.round(5), "model", note))
     earned = [m for m in models if bool(t.loc[m, "earns_complexity"])]
     if panel.source == "platform":                                              # the record the neural-training gate looks for (src/mllab/gate.py): a ladder on the platform's data at this horizon
         from ..mllab import gate as bench_gate
         from .ml_kinds_data import manifest as _mf
 
         mf = _mf("ladder", p, panel)
-        bench_gate.record_ladder(app.root, int(p.get("horizon", 1)), models, r["best"], earned, mf["request_hash"], dataset=bench_gate.ladder_dataset(panel.prices, int(p.get("horizon", 1)), mf["data_hash"]))
-    return result(blocks, panel, "ladder", p, f"Best model by IC: {r['best']}. Models that earn their complexity over the best simpler rung: {', '.join(earned) or 'none'}.",
-                  notes=["The gate is what S14.27 asks for: a complex architecture needs a meaningful benchmark and must beat it."])
+        extra = {}
+        if target == "sector_ret":
+            extra = {"groups_hash": bench_gate.groups_hash(panel.aux["groups"]), "classification_pit": False, "classification": "static group map of the bundle (not point in time)"}
+        if target == "resid_ret":
+            extra = {"benchmark": "equal_weight", "beta_window": 252, "factors": ["benchmark return (single factor)"]}
+        bench_gate.record_ladder(app.root, int(p.get("horizon", 1)), models, r["best"], earned, mf["request_hash"], dataset=bench_gate.ladder_dataset(panel.prices, int(p.get("horizon", 1)), mf["data_hash"], target, extra),
+                                 target_metrics=tmetrics, partition={"first_test": int(first_test), "step": 42, "purge": int(panel.horizon), "embargo": 0, "label_lag": 0, "n_dates": int(len(panel.dates))})
+    return result(blocks, panel, "ladder", p, f"Best model by IC ({target}): {r['best']}. Models that earn their complexity over the best simpler rung: {', '.join(earned) or 'none'}.",
+                  notes=["The gate is what S14.27 asks for: a complex architecture needs a meaningful benchmark and must beat it."] + ([f"Recorded for the {target} family at horizon {p.get('horizon', 1)}: it unlocks only a {target} target on this data."] if panel.source == "platform" and target != "excess_ret" else []))
 
 
 def run_frontier(app, p):
@@ -258,7 +279,8 @@ def _kinds() -> dict:
                  Fld("permutation", "Also permutation importance", "check", True), Fld("n_boot", "Bootstrap resamples", "int", 100, 20, 300)], run_feature_ablation,
                  lambda p: 1.0 + 1.3 * r10k(p) * wf_cost(p["model"]) * 4 + (0.5 * r10k(p) * wf_cost(p["model"]) if p["permutation"] else 0.0), "Refit and permutation ablation of feature groups, with intervals."),
             Kind("model_ablation", "Model ablation", ("S14.0.02",), D + [Fld("preset", "Components to remove", "select", "gbm", options=["gbm", "ridge"])], run_model_ablation, lambda p: 1.0 + 1.3 * r10k(p) * (1.4 if p["preset"] == "gbm" else 0.4), "Variants that each drop one component, paired against the full model."),
-            Kind("ladder", "Linear versus nonlinear benchmarks (the gate)", ("S14.0.04", "S14.0.27"), D + [models_field("naive, ridge, forest, gbm"), Fld("alpha", "Level for the gate (Holm)", "number", 0.05, 0.001, 0.2)], run_ladder,
+            Kind("ladder", "Linear versus nonlinear benchmarks (the gate)", ("S14.0.04", "S14.0.27"), D + [models_field("naive, ridge, forest, gbm"), Fld("alpha", "Level for the gate (Holm)", "number", 0.05, 0.001, 0.2),
+                 Fld("target", "Target family (platform only)", "select", "excess_ret", options=["excess_ret", "rank", "riskadj", "resid_ret", "sector_ret"], help="excess_ret: the demeaned forward return; rank, riskadj, resid_ret, sector_ret: the approved forward-return-derived families, each with its own metrics. A ladder unlocks only its own family.")], run_ladder,
                  lambda p: 1.0 + 1.3 * r10k(p) * sum(wf_cost(m.strip()) for m in names_of(p["models"])), "Each model against the best simpler one; complex models must earn their complexity."),
             Kind("frontier", "Complexity frontier", ("S14.0.03",), D + [Fld("family", "Model family", "select", "ridge", options=list(fr.FAMILIES))], run_frontier, lambda p: 1.0 + 1.5 * r10k(p) * 6 * wf_cost(p["family"]), "In-sample versus out-of-sample IC along a complexity path; the one-standard-error rule."),
         ],

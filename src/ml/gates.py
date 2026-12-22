@@ -411,11 +411,31 @@ def stage_history(registry: Registry, model_id: str) -> list[dict]:
 NEEDS = {"staging": ("A", "B"), "production": ("A", "B", "C")}
 
 
+def benchmark_promotion_block(registry, experiment_id: str) -> str | None:
+    """Benchmark policy ``ml.forward_return.neural`` (owner decision 1, tier 4): a complex neural architecture is promotion-ineligible until the benchmark acceptance criteria can be evaluated for it. A recorded ladder proves the DATA has a
+    benchmark; it does not say the network beat it, and no runner places a torch model in the ladder with the ladder's protocol, so the check fails closed for every neural model kind the registry names (the model kind is the
+    experiment's own; the members of an ensemble are not stored in the registry row, a stated limit). Returns the reason, or ``None`` when the model is not a neural architecture."""
+    from ..mllab import gate as bench_gate
+
+    try:
+        kind = registry.get_experiment(experiment_id).get("model_kind")
+    except Exception:                                                                                 # noqa: BLE001 - an unreadable experiment is not made promotable by this clause; the gates below refuse it
+        return None
+    kinds = bench_gate.neural_in(bench_gate.model_kinds({"kind": kind}))
+    if not kinds:
+        return None
+    return (f"benchmark policy ml.forward_return.neural: the {'+'.join(kinds)} model is a complex neural architecture and no candidate-versus-benchmark acceptance evidence exists for it (the ladder records the baselines of the data, "
+            "not that the network beat them; no runner evaluates a torch model with the ladder's protocol): promotion and downstream strategy eligibility are refused (fail closed)")
+
+
 def authorize_stage(registry: Registry, model_id: str, experiment_id: str, stage: str, approval: dict | None = None, policy: GatePolicy | None = None) -> dict:
     """Allow or refuse a stage change from the persisted evidence. ``none``, ``candidate`` and ``archived`` need none (a model leaving use, or being registered, is not a claim). ``staging`` needs Gates A and B;
     ``production`` needs A, B and C and a recorded human approval (``{"actor": ..., "note": ...}``): the approval is a decision of a person, never inferred from the gates."""
     if stage not in NEEDS:
         return {"allowed": True, "stage": stage, "gate_seqs": {}, "reason": "this stage makes no claim that needs evidence"}
+    blocked = benchmark_promotion_block(registry, experiment_id)
+    if blocked:
+        raise PromotionBlocked(f"{model_id} cannot move to {stage}: {blocked}")
     res = decide(registry, experiment_id, "promotion", policy or DEFAULT_POLICY)
     bad = [(n, res["gates"][n]) for n in NEEDS[stage] if res["gates"][n]["status"] != "passed" or res["gates"][n]["stale"]]
     if bad:

@@ -312,13 +312,19 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
                 "/api/ml/lineage": self.lineage, "/api/ml/holdout": self.holdout, "/api/ml/promotion-status": self.promotion_status, "/api/ml/statistical-diagnostics": self.statistical_diagnostics,
                 "/api/ml/null-controls": self.null_controls, "/api/ml/trading-diagnostics": self.trading_diagnostics, "/api/ml/validation-policy": self.validation_policy, "/api/ml/governance": self.governance_status,
                 "/api/ml/alpha-diagnostics": self.alpha_diagnostics, "/api/ml/portfolio-diagnostics": self.portfolio_diagnostics, "/api/ml/improvement-experiment": self.improvement_get,
-                "/api/ml/delay-report": self.delay_report, "/api/ml/benchmark-gate": self.benchmark_gate_status, "/api/ml/allocation/catalog": self.allocation_catalog, "/api/ml/allocation/readiness": self.allocation_readiness, **self.strategy_get_routes(), **self.research_get_routes(), **self.advanced_get_routes(), **self.selection_get_routes(), **self.training.get_routes()}
+                "/api/ml/delay-report": self.delay_report, "/api/ml/benchmark-gate": self.benchmark_gate_status, "/api/ml/benchmark-policies": self.benchmark_policies, "/api/ml/allocation/catalog": self.allocation_catalog, "/api/ml/allocation/readiness": self.allocation_readiness, **self.strategy_get_routes(), **self.research_get_routes(), **self.advanced_get_routes(), **self.selection_get_routes(), **self.training.get_routes()}
 
     def benchmark_gate_status(self, q: dict | None = None) -> dict:
         """``GET /api/ml/benchmark-gate``: the benchmark gate's mode and policy, the recorded platform ladders, the counts of gated builds by status (refusals included) and the latest events (S14.0.27)."""
         from ..mllab import gate as bench_gate
 
         return bench_gate.status(self.root)
+
+    def benchmark_policies(self, q: dict | None = None) -> dict:
+        """``GET /api/ml/benchmark-policies``: the central benchmark policy registry (owner decision 1): every policy with its architectures, baselines, runner status and tiers, the target families and their ladders (decision 2), the recorded events and what remains ungated."""
+        from ..benchmarks import policy as pol
+
+        return pol.report(self.root)
 
     def post_routes(self) -> dict:
         return {path: self._gated(path, fn) for path, fn in self._raw_post_routes().items()}
@@ -526,9 +532,12 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         def prices():
             return resolve_bundle(self.app.config, cfg["dataset"]["universe"], self.app.builder)[0].prices
 
+        def groups():                                                              # a sector-relative target is tied to the group map it was built with
+            return dict(resolve_bundle(self.app.config, cfg["dataset"]["universe"], self.app.builder)[0].group or {})
+
         from ..mllab import gate as bench_gate
 
-        return bench_gate.request_identity(cfg["dataset"], prices)
+        return bench_gate.request_identity(cfg["dataset"], prices, groups=groups)
 
     def memory_estimate(self, cfg: dict) -> dict:
         """A rough price, in memory, of an experiment, against what is free (src/ml/resources.py): the feature table (assets x days x features) and, for a network, what training it keeps."""

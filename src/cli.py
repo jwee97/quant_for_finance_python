@@ -490,11 +490,29 @@ def cmd_scenarios(args, config) -> int:
             print(text, file=sys.stderr, flush=True)
             last[0] = time.time()
 
+    from .benchmarks import policy as bench_policy
+    from .benchmarks import runners as bench_runners
+    from .mllab import gate as bench_gate
+
+    learned = [x for x in dict.fromkeys(names) if x in bench_runners.SCENARIO_CANDIDATES]
+    mode = getattr(args, "research_mode", "formal")
+    status = None
     try:
+        if learned and mode == "exploratory":
+            bench_policy.research_mode({"research_mode": mode})                       # refused under QUANT_BENCHMARK_GATE=enforce
+            status = bench_policy.exploratory_status("scenario.generative")
         result = report.run(returns, names, args.n, args.horizon, args.seed, progress)
+        if learned and status is None:                                                # formal (default): the learned generators are benchmarked on held-out windows (policy scenario.generative); a failure is printed, not hidden
+            status = {c: bench_policy.finalise_inline(bench_gate.app_root(), ev, "cli scenarios") for c, ev in zip(learned, bench_runners.scenario_evidence(returns, learned, args.horizon, min(args.n, 200), args.seed, source="platform"))}
     except report.ScenarioError as error:
         print(error, file=sys.stderr)
         return 2
+    except ValueError as error:
+        print(f"benchmark policy scenario.generative: {error}", file=sys.stderr)
+        return 2
+    if status:
+        for key, st in ({"learned generators": status} if "validation_status" in status else status).items():
+            print(f"[{key}] validation status: {st['validation_status']}: {st['label']}", file=sys.stderr)
     ok = [g for g in result["generators"] if not g["error"]]
     print(f"{len(tickers)} tickers ({', '.join(tickers)}), {result['days']} days {result['first']} to {result['last']}: {result['n']} scenarios of {result['horizon']} days from each generator\n")
     keys = [m["id"] for m in result["metrics"] if any(g["quality"].get(m["id"]) is not None for g in ok)]
@@ -1085,6 +1103,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("tickers", nargs="*", help="columns of the platform's ETFs, or of --prices (default: the first four); at most 12"); p.add_argument("--list", action="store_true", help="name the generators and stop")
     p.add_argument("--generators", nargs="*", help="generator ids, or `all` (default: bootstrap, arima_garch, factor_vae; see --list)"); p.add_argument("--horizon", type=int, default=21, choices=[5, 10, 21, 63], help="trading days per scenario")
     p.add_argument("--n", type=int, default=500, help="scenarios per generator (100 to 2000)"); p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--research-mode", choices=("formal", "exploratory"), default="formal", help="formal (default): the learned generators are benchmarked against the bootstrap and the Student copula; exploratory: explicit opt-in, the output is labelled UNVALIDATED")
     p.add_argument("--prices", help="a CSV of prices (one date column and one column per asset) instead of the platform's ETFs"); p.add_argument("--json", help="also write the whole result to this file")
     p.set_defaults(func=cmd_scenarios)
     p = sub.add_parser("models", help="option-pricing models on a chain: fit Merton, Kou, variance gamma, NIG and Heston, price a digital, barrier, average-price or American option under each, and cost a hedge when trades cost money")

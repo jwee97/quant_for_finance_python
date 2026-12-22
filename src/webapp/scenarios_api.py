@@ -74,6 +74,17 @@ class ScenariosApi:
             app.builder.preflight(tickers, body.get("start"), body.get("source"))
         except UniverseError as error:
             raise ApiError(str(error)) from None
+        from ..benchmarks import policy as pol
+        from ..benchmarks import runners as bench_runners
+
+        learned = [x for x in dict.fromkeys(names) if x in bench_runners.SCENARIO_CANDIDATES]
+        mode = None
+        try:
+            mode = pol.research_mode(body)                                                       # owner decision 1: the learned generators are complex neural architectures: a formal run needs the benchmark (inline, below), an explicit exploratory run is labelled unvalidated
+            if learned:
+                pol.gate_inline(app.root, "scenario.generative", body, "/api/scenarios/run")
+        except ValueError as error:
+            raise ApiError(str(error)) from None
         stop = threading.Event()
 
         def work(progress) -> dict:
@@ -90,6 +101,20 @@ class ScenariosApi:
                 raise ApiError(str(error)) from None
             result["universe"] = universe
             result["stopped"] = bool(stop.is_set())
+            if learned and mode == "exploratory":
+                return pol.stamp(result, pol.exploratory_status("scenario.generative"))
+            if learned and stop.is_set():                                                        # stopped before the benchmark: the learned generators are returned, but never as validated
+                st = pol.exploratory_status("scenario.generative", "The run was stopped before its benchmark ran.")
+                return pol.stamp(result, {**st, "tier": "formal", "research_mode": "formal"})
+            if learned:
+                progress("benchmarking the learned generators against the bootstrap and the Student copula on held-out windows")
+                try:
+                    evs = bench_runners.scenario_evidence(returns, learned, horizon, min(n, 200), seed, source="platform")
+                    stat = {e["candidate"]["name"]: pol.finalise_inline(app.root, e, "/api/scenarios/run") for e in evs}
+                except ValueError as error:
+                    raise ApiError(f"no benchmark could be recorded for the learned generators, so the run is not returned as validated: {error}. Use a longer history or a shorter horizon, or research_mode 'exploratory' for an explicitly UNVALIDATED run") from None
+                result["benchmark_policy"] = stat
+                result["validation_status"] = pol.PASSED if all(v["validation_status"] == pol.PASSED for v in stat.values()) else pol.FAILED
             return result
 
         for old in [j for j in self.stops if j not in app.jobs or app.jobs[j].status not in ACTIVE]:

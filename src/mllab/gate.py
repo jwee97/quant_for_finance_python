@@ -19,9 +19,14 @@ Every neural build through the ML API is also appended to ``mllab/gate_events.js
 POLICY, stated plainly: the specification says benchmarks are REQUIRED before complex neural architectures and the owner approved enforcement: the default is ``enforce``. The gate is a POLICY / INTEGRITY control, not a security boundary: it checks that a ladder RECORD exists (platform source, same horizon, at least two models one of them naive or linear)
 in a file under the app root that anybody with write access to the root can edit; it does not check that the ladder used the network's feature set, nor that the network beat the baselines.
 
-WHAT THE GATE COVERS, plainly: the ML EXPERIMENT PATH and the backtest's ``deep_window`` forecaster (``strategies.deep``, :func:`guard_data`, same ladder rule on the backtest's prices) (the ML API routes, ``training_api.prepare``, ``ml.experiments.run_experiment`` and the model factory ``ml.models.make_model``, which the CLI, saved-experiment re-runs, multiseed, retraining, simulation and frozen evaluation all use). Neural training elsewhere in the repository is NOT behind
-the gate: the distributional neural networks, the network (graph) similarity GNN, deep hedging in the options lab, the mathlib neural SDE, and the Scenarios tab's generators ``wgan_gp``, ``factor_vae`` and ``diffusion`` (``POST /api/scenarios/run`` trains them with no ladder: generative models of return paths, not forecasters, so a forecasting ladder is not their benchmark; documented, not gated); each is a separate research tool outside the ML experiment path. The CLI and library callers find the ladder record through
+WHAT THE GATE COVERS, plainly: the ML EXPERIMENT PATH and the backtest's ``deep_window`` / ``deep_representation`` forecasters, the Chronos / TimesFM forecasters and ``ml_factor_model`` kind ``mlp`` (``guard_data``, same ladder rule on the backtest's prices; the last two with the models their policy requires in the ladder): the ML API routes, ``training_api.prepare``,
+``ml.experiments.run_experiment`` and the model factory ``ml.models.make_model``, which the CLI, saved-experiment re-runs, multiseed, retraining, simulation and frozen evaluation all use. The OTHER research-facing neural architectures (distributional MDN / ProbabilisticNN, the Scenarios generators ``wgan_gp``, ``factor_vae`` and ``diffusion``, the network GNN,
+deep hedging, the mathlib neural SDE on your own series, PINN, graph forecasting, deep RL) are covered by TASK-SPECIFIC policies in :mod:`benchmarks.policy` (owner decision 1, Dec 22; ``GET /api/ml/benchmark-policies``): the forward-return ladder is not their benchmark. Four tiers: library execution (no certificate), an explicit
+``research_mode: "exploratory"`` (output ``unvalidated``, never promotion-eligible), the default formal run (the policy's baselines run inline on one partition) and promotion (fail closed). A policy whose runner is not implemented is exploratory-only and listed as such. The CLI and library callers find the ladder record through
 :func:`app_root` (the web app's root when it configured one, else ``QUANT_APP_ROOT``, else the repository root, the web app's own default).
+
+TARGET FAMILIES (owner decision 2): a ladder is measured on ONE label family (``excess_ret``, or ``rank``, ``riskadj``, ``resid_ret``, ``sector_ret``: :mod:`mllab.targets_eval`) and unlocks only a request on the SAME family (a rank ladder does not unlock a riskadj network); a ``sector_ret`` ladder
+additionally binds the group map, and its classification is static (not point in time), recorded as such.
 
 What the gate does not do: it does not require the neural network to beat the baselines (the ladder reports whether a model earns its complexity; whether to deploy it is a decision), and the ladder's panel is
 the lab's own price features, not the training request's feature set: the identity checked is the platform data (universe, window, price history), the label and the horizon. Protected test and forward segments are never read by the ladder."""
@@ -43,6 +48,7 @@ _WARNED: set = set()                                                            
 MODES = ("flag", "enforce", "off")
 ENV_MODES = ("flag", "enforce")
 DEFAULT_MODE = "enforce"
+UNVALIDATED, BENCHMARK_RECORDED = "unvalidated", "benchmark_recorded"                    # validation_status of a build: no ladder for its data (explicit opt-down) / a ladder exists (the network itself was not compared with it: never 'validated')
 ROOT = None                                                                          # the app's data root, set once by the lab's API (configure); the library choke point reads the ladder record there
 
 
@@ -74,6 +80,7 @@ LINEAR = ("ridge", "lasso", "enet")
 FILE = "ladders.jsonl"
 MAX_OVERRIDE = 500                                                                   # characters of a benchmark_override reason (it is stored with the run and in the event log)
 IDENTITY_VERSION = 1
+DERIVED_TARGETS = ("rank", "riskadj", "resid_ret", "sector_ret")                       # forward-return-DERIVED target families (owner decision 2): each is unlocked only by a ladder measured on the SAME family (mllab.targets_eval)
 FORWARD_RETURN_TARGETS = ("fwd_ret", "excess_ret")                                   # the ladder's label is the h-day forward return, cross-sectionally demeaned (``excess_ret_h`` in the ML lab's grammar); ``fwd_ret_h`` is the same return not demeaned
 FEATURE_SPEC = "platform_panel: ret_1, ret_5, ret_21, ret_63, vol_21, vol_63, mom_252_21, dist_high_126 (cross-sectional rank normal scores)"
 
@@ -105,21 +112,31 @@ def price_hashes(prices, assets, start=None, end=None) -> dict:
     return out
 
 
-def ladder_dataset(prices, horizon: int, panel_hash: str | None = None) -> dict:
+def ladder_dataset(prices, horizon: int, panel_hash: str | None = None, target: str = "excess_ret", extra: dict | None = None) -> dict:
     """The identity recorded with a ladder: the universe (ordered), the price window, the label and feature specification, the horizon, a content fingerprint of the panel actually used (``panel_hash``) and the
-    per-asset fingerprints of the price history it read. ``prices`` are the prices the ladder's panel was built from."""
+    per-asset fingerprints of the price history it read. ``prices`` are the prices the ladder's panel was built from. ``target`` is the label family the ladder measured (``excess_ret`` or one of
+    :data:`DERIVED_TARGETS`); ``extra`` adds family-specific identity (the group map hash and its point-in-time status for ``sector_ret``, the benchmark for ``resid_ret``)."""
+    if target not in FORWARD_RETURN_TARGETS and target not in DERIVED_TARGETS:
+        raise ValueError(f"target must be one of {list(FORWARD_RETURN_TARGETS + DERIVED_TARGETS)}")
     assets = [str(c) for c in prices.columns]
     start, end = str(prices.index[0].date()), str(prices.index[-1].date())
-    return {"version": IDENTITY_VERSION, "universe": assets, "start": start, "end": end, "target": f"excess_ret_{int(horizon)}", "target_family": "forward_return", "horizon": int(horizon), "features": FEATURE_SPEC,
-            "panel_hash": panel_hash, "asset_hashes": price_hashes(prices, assets, prices.index[0], prices.index[-1])}
+    return {"version": IDENTITY_VERSION, "universe": assets, "start": start, "end": end, "target": f"{target}_{int(horizon)}", "target_kind": target, "target_family": "forward_return", "horizon": int(horizon), "features": FEATURE_SPEC,
+            "label_lag": 0, "panel_hash": panel_hash, "asset_hashes": price_hashes(prices, assets, prices.index[0], prices.index[-1]), **(extra or {})}
 
 
-def request_identity(dataset: dict | None, prices=None) -> dict:
+def groups_hash(groups: dict | None) -> str | None:
+    """A 16-hex fingerprint of an asset-to-group map (order independent): what ties a sector-relative ladder to the classification it used."""
+    if not groups:
+        return None
+    return hashlib.sha256(json.dumps(sorted((str(k).upper(), str(v)) for k, v in groups.items())).encode()).hexdigest()[:16]
+
+
+def request_identity(dataset: dict | None, prices=None, groups=None, benchmark: str | None = None) -> dict:
     """What a training request looks at: the target, horizon, explicit ``start`` / ``end`` (``None`` is the default window), the universe resolved to its assets and the ``prices`` the request will read (a frame, or a
     callable returning one: it is read only when a ladder exists to compare with). A request whose data cannot be read has ``prices`` None and is refused where an identity is required."""
     ds = dataset if isinstance(dataset, dict) else {}
     uni = ds.get("universe")
-    return {"target": ds.get("target"), "horizon": ds.get("horizon"), "start": ds.get("start"), "end": ds.get("end"), "universe": uni, "prices": prices}
+    return {"target": ds.get("target"), "horizon": ds.get("horizon"), "start": ds.get("start"), "end": ds.get("end"), "universe": uni, "prices": prices, "groups": groups, "benchmark": benchmark if benchmark is not None else ds.get("benchmark")}
 
 
 def _target_kind(target) -> str | None:
@@ -151,8 +168,22 @@ def mismatches(ladder: dict, identity: dict | None) -> list:
         return []
     out = []
     kind = _target_kind(identity.get("target"))
-    if kind not in FORWARD_RETURN_TARGETS:
-        out.append(f"target: the request trains on {identity.get('target')!r} but the ladder measured the {ds.get('horizon')}-day forward return ({' / '.join(FORWARD_RETURN_TARGETS)})")
+    lad = ds.get("target_kind") or _target_kind(ds.get("target")) or "excess_ret"
+    if kind in FORWARD_RETURN_TARGETS:
+        if lad not in FORWARD_RETURN_TARGETS:
+            out.append(f"target: the request trains on {identity.get('target')!r} (a forward return) but the ladder measured the {lad} family; a {lad} ladder does not unlock a forward-return network [ladder target: excess_ret]")
+    elif kind in DERIVED_TARGETS:
+        if lad != kind:
+            out.append(f"target: the request trains on {identity.get('target')!r} (family {kind}) but the ladder measured {ds.get('target')!r} (family {lad}): a ladder unlocks only its own target family [ladder target: {kind}]")
+        elif kind == "sector_ret":
+            want, have = identity.get("groups"), ds.get("groups_hash")
+            want = want() if callable(want) else want
+            if isinstance(want, dict) and have is not None and groups_hash(want) != have:
+                out.append("groups: the request's group map differs from the classification the sector_ret ladder used (a different map is a different target) [ladder target: sector_ret]")
+        elif kind == "resid_ret" and identity.get("benchmark") is not None and ds.get("benchmark") is not None and identity.get("benchmark") != ds.get("benchmark"):
+            out.append(f"benchmark: the request's residual target uses benchmark {identity.get('benchmark')!r} but the ladder used {ds.get('benchmark')!r} [ladder target: resid_ret]")
+    else:
+        out.append(f"target: {identity.get('target')!r} is not a forward-return target the benchmark gate supports (supported: {', '.join(FORWARD_RETURN_TARGETS + DERIVED_TARGETS)}); it stays refused (fail closed)")
     prices = identity.get("prices")
     if callable(prices):
         try:
@@ -193,10 +224,15 @@ def mismatches(ladder: dict, identity: dict | None) -> list:
 
 
 # ------------------------------------------------------------------------------------------------------------------ the record
-def record_ladder(root, horizon: int, models, best: str, earned, request_hash: str | None = None, source: str = "platform", dataset: dict | None = None) -> dict:
+def record_ladder(root, horizon: int, models, best: str, earned, request_hash: str | None = None, source: str = "platform", dataset: dict | None = None, target_metrics: dict | None = None,
+                  partition: dict | None = None) -> dict:
     """Append one ladder run to the record (platform data only: a ladder on a simulated panel says nothing about the platform's data). ``dataset`` is the identity of the data it was run on
     (:func:`ladder_dataset`); a record without one is legacy and does not unlock a network."""
     rec = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), "source": source, "horizon": int(horizon), "models": list(models), "best": best, "earned_complexity": list(earned), "request_hash": request_hash, "dataset": dataset}
+    if target_metrics is not None:
+        rec["target_metrics"] = target_metrics                                       # per model: the target family's metrics (mllab.targets_eval)
+    if partition is not None:
+        rec["partition"] = partition
     p = _path(root)
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a+b") as f:
@@ -250,25 +286,27 @@ def is_ladder(r: dict) -> bool:
     return len(d) >= 2 and "naive" in d and bool(d & set(LINEAR))
 
 
-def _ladders(root, horizon: int | None = None) -> list:
-    return [r for r in read_records(root) if is_ladder(r) and (horizon is None or r["horizon"] == int(horizon))]
+def _ladders(root, horizon: int | None = None, models_required=()) -> list:
+    return [r for r in read_records(root) if is_ladder(r) and (horizon is None or r["horizon"] == int(horizon)) and set(models_required) <= set(r["models"])]
 
 
-def find(root, horizon: int, identity: dict | None = None) -> dict | None:
-    """The latest recorded platform ladder at ``horizon`` that is a ladder (:func:`is_ladder`), carries a dataset identity and, when an ``identity`` of the request is given, matches it (:func:`mismatches`)."""
+def find(root, horizon: int, identity: dict | None = None, models_required=()) -> dict | None:
+    """The latest recorded platform ladder at ``horizon`` that is a ladder (:func:`is_ladder`), carries a dataset identity and, when an ``identity`` of the request is given, matches it (:func:`mismatches`).
+    ``models_required``: models the ladder must contain (a task-specific policy asks for more than naive plus a linear baseline: ``ml.factor_mlp`` needs ``enet`` as well)."""
     best = None
-    for r in _ladders(root, horizon):
+    for r in _ladders(root, horizon, models_required):
         if not mismatches(r, identity):
             best = r
     return best
 
 
-def explain_missing(root, horizon: int, identity: dict | None = None) -> str:
+def explain_missing(root, horizon: int, identity: dict | None = None, models_required=()) -> str:
     """Why no ladder unlocks this request, naming the dimensions that differ (horizon, target, universe, dates, fingerprint, identity) for the latest ladder at the horizon, or the horizons that exist."""
-    at = _ladders(root, horizon)
+    at = _ladders(root, horizon, models_required)
     if not at:
-        have = sorted({r["horizon"] for r in _ladders(root)})
-        return f"horizon: no benchmark ladder exists at horizon {int(horizon)}" + (f" (ladders exist at horizons {have})" if have else " (none recorded)")
+        have = sorted({r["horizon"] for r in _ladders(root, None, models_required)})
+        need = f" containing {', '.join(models_required)}" if models_required else ""
+        return f"horizon: no benchmark ladder{need} exists at horizon {int(horizon)}" + (f" (ladders exist at horizons {have})" if have else " (none recorded)")
     return "; ".join(mismatches(at[-1], identity)) or "no ladder"
 
 
@@ -318,7 +356,11 @@ def check(root, horizon: int, kind: str, body: dict | None = None, identity: dic
     when mode ``enforce`` finds no ladder for this data, or mode ``off`` has no reason."""
     mode, override = mode_from(body)
     rec = find(root, horizon, identity)
-    out = {"mode": mode, "kind": kind, "horizon": int(horizon), "status": "satisfied" if rec else "missing", "ladder": _summary(rec), "override": override}
+    out = {"mode": mode, "kind": kind, "horizon": int(horizon), "status": "satisfied" if rec else "missing", "ladder": _summary(rec), "override": override,
+           "validation_status": BENCHMARK_RECORDED if rec else UNVALIDATED}
+    if rec is None and mode != "enforce":
+        out["promotion_eligible"] = False
+        out["promotion_blockers"] = ["unvalidated: trained without a benchmark ladder for its data (explicit opt-down)"]
     if not rec:
         out["mismatch"] = explain_missing(root, horizon, identity)
     if mode == "off":
@@ -328,7 +370,9 @@ def check(root, horizon: int, kind: str, body: dict | None = None, identity: dic
         if not rec:
             out["warning"] = f"BENCHMARK WAIVED (benchmark_gate off): this {kind} network is trained without a benchmark ladder for its data at horizon {int(horizon)} ({out['mismatch']}); reason: {override}"
     elif not rec:
-        way = (f"run the benchmark ladder on the platform data at horizon {int(horizon)} first (ML Lab, 'Linear versus nonlinear benchmarks', source platform, at least a naive and a ridge model), "
+        tk = _target_kind((identity or {}).get("target"))
+        tnote = f" with target '{tk}' (a ladder unlocks only its own target family) [ladder target: {tk}]" if tk in DERIVED_TARGETS else ""
+        way = (f"run the benchmark ladder on the platform data at horizon {int(horizon)}{tnote} first (ML Lab, 'Linear versus nonlinear benchmarks', source platform, at least a naive and a ridge model), "
                "or opt out explicitly: benchmark_gate 'flag', or 'off' with benchmark_override (a reason)")
         note = window_note(root, horizon)
         if mode == "enforce":
@@ -407,7 +451,8 @@ def status(root) -> dict:
             "window_limit": "A request with no explicit end reads the whole price history; rows after a ladder's end are not compared with it (on the repository's real bundle 28.2% of rows, 1468 of 5211, lie after the ladder's end). The unlock rule is unchanged: an explicit request end must lie within the ladder's window.",
             "policy": "A neural network needs a recorded benchmark ladder run on the data it trains on (platform source; same horizon and forward-return target; the request's universe a subset of the ladder's, its dates inside the ladder's window, its price history identical; distinct models including naive and a linear baseline). A legacy record without a dataset identity does not count. Default enforce; 'flag' (warn and record) and 'off' (needs a reason) are explicit opt-ins "
                       "that no operator floor (QUANT_BENCHMARK_GATE=enforce) allows. A policy and integrity control, not a security boundary: it checks that a ladder record exists, not that the network beat it.",
-            "covers": "the ML experiment path: /api/ml/* routes, training_api.prepare, ml.experiments.run_experiment, ml.models.make_model (CLI, re-runs), and the backtest deep_window and deep_representation models (strategies.deep, strategies.representation, same ladder rule on the backtest's prices). Not: (owner decisions, documented ungated) distributional MDN / ProbabilisticNN, Scenarios wgan_gp / factor_vae / diffusion, chronos / timesfm (pre-trained), ml_factor_model mlp, network GNN, deep hedging, mathlib neural SDE."}
+            "covers": "the ML experiment path: /api/ml/* routes, training_api.prepare, ml.experiments.run_experiment, ml.models.make_model (CLI, re-runs), the backtest deep_window and deep_representation models, chronos / timesfm and ml_factor_model mlp (same ladder rule on the backtest's prices). Task-specific policies (benchmarks.policy, GET /api/ml/benchmark-policies) cover the distributional MDN / ProbabilisticNN, Scenarios wgan_gp / factor_vae / diffusion, the network GNN and deep hedging (inline benchmarks) and define, without a runner, the neural SDE, PINN, graph_forecast and rl.deep (exploratory-only). Not: the forward-return ladder is not their benchmark and this gate does not check them.",
+            "target_families": list(FORWARD_RETURN_TARGETS + DERIVED_TARGETS), "policy_registry": "/api/ml/benchmark-policies"}
 
 
 def guard(cfg: dict, prices=None) -> None:
@@ -430,25 +475,27 @@ def guard(cfg: dict, prices=None) -> None:
         raise ValueError(_refusal(horizon, why))
 
 
-def guard_data(kind: str, horizon: int, prices, universe=None, route: str = "strategies.deep_window") -> None:
+def guard_data(kind: str, horizon: int, prices, universe=None, route: str = "strategies.deep_window", policy: str | None = None, models_required=()) -> None:
     """The gate for a forecaster that is built outside the ML experiment path but reads a price frame directly (the backtest's ``deep_window`` model). Same rule as :func:`guard`: under ``enforce`` (the default; an
     explicit request scope or ``QUANT_BENCHMARK_GATE=flag`` opts down) a platform ladder at ``horizon`` that was run on these prices (universe a subset of the ladder's, identical price history over the ladder's window,
-    forward-return label) must exist. ``prices`` is a frame or a callable returning one. Raises ``ValueError`` and logs the refusal."""
+    forward-return label) must exist. ``prices`` is a frame or a callable returning one. ``policy`` names the benchmark policy of the architecture (``benchmarks.policy``) and ``models_required`` the models its
+    ladder must contain; both are recorded with the event. Raises ``ValueError`` and logs the refusal."""
     mode = scope_mode()                                                                # every kind of the caller is a neural network (it trains one in every fold), so no kind filter
     identity = request_identity({"target": f"fwd_ret_{int(horizon)}", "horizon": int(horizon), "universe": list(universe) if universe is not None else None}, prices)
     root = app_root()
+    tag = f" [policy {policy}]" if policy else ""
     if mode != "enforce":                                                              # opted down (flag / off): train, but leave the trace the ML path leaves (event row and a warning)
-        rec = find(root, int(horizon), identity)
+        rec = find(root, int(horizon), identity, models_required)
         status_ = "satisfied" if rec is not None else "missing"
-        why = None if rec is not None else explain_missing(root, int(horizon), identity)
-        log_event(root, {"mode": mode, "status": status_, "kind": kind, "horizon": int(horizon)}, route, why)
+        why = None if rec is not None else explain_missing(root, int(horizon), identity, models_required)
+        log_event(root, {"mode": mode, "status": status_, "kind": kind, "horizon": int(horizon)}, route + (f" ({policy})" if policy else ""), why)
         if rec is None:
-            warnings.warn(f"FLAGGED: this {kind} network ({route}) is trained without a benchmark ladder for its data at horizon {int(horizon)} ({why}; mode {mode})", RuntimeWarning, stacklevel=3)
+            warnings.warn(f"FLAGGED, UNVALIDATED: this {kind} network ({route}{tag}) is trained without a benchmark ladder for its data at horizon {int(horizon)} ({why}; mode {mode}); it is not validated and not promotion-eligible", RuntimeWarning, stacklevel=3)
         return
-    if find(root, int(horizon), identity) is None:
-        why = explain_missing(root, int(horizon), identity)
-        log_event(root, {"mode": "enforce", "status": "refused", "kind": kind, "horizon": int(horizon)}, route, why)
-        raise ValueError(_refusal(int(horizon), why))
+    if find(root, int(horizon), identity, models_required) is None:
+        why = explain_missing(root, int(horizon), identity, models_required)
+        log_event(root, {"mode": "enforce", "status": "refused", "kind": kind, "horizon": int(horizon)}, route + (f" ({policy})" if policy else ""), why)
+        raise ValueError(_refusal(int(horizon), why) + tag)
 
 
 # ------------------------------------------------------------------------------------------------------------------ what a request builds
@@ -567,7 +614,7 @@ def enforce(root, horizon: int, kinds, body, route: str = "", identity: dict | N
     log_event(root, rec, route)
     recs = getattr(_TL, "recs", None)
     if recs is not None:
-        item = {k: rec[k] for k in ("mode", "status", "kind", "horizon", "override", "warning") if k in rec}
+        item = {k: rec[k] for k in ("mode", "status", "kind", "horizon", "override", "warning", "validation_status", "promotion_eligible", "promotion_blockers") if k in rec}
         if item not in recs:
             recs.append(item)
     return rec
@@ -580,7 +627,8 @@ def summarise(recs: list) -> dict | None:
     if len(recs) == 1:
         return recs[0]
     order = {"missing": 0, "overridden": 1, "satisfied": 2}
-    return {"status": min((r["status"] for r in recs), key=lambda s: order.get(s, 0)), "builds": recs, "warning": next((r["warning"] for r in recs if r.get("warning")), None)}
+    worst = min((r["status"] for r in recs), key=lambda s: order.get(s, 0))
+    return {"status": worst, "builds": recs, "warning": next((r["warning"] for r in recs if r.get("warning")), None), "validation_status": UNVALIDATED if any(r.get("validation_status") == UNVALIDATED for r in recs) else BENCHMARK_RECORDED}
 
 
 def find_any(root) -> dict | None:

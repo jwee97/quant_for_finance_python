@@ -96,6 +96,14 @@ class DeepWindow(ForecastModel):
         return self.forecast(data).mean
 
 
+def _tsfm_guard(model, data) -> None:
+    """Benchmark policy ``tsfm.zero_shot`` (owner decision 1): a time-series foundation model is a complex architecture even when nothing is fitted. Under the default ``enforce`` a ladder run on these prices at the model's horizon, containing the naive
+    and ridge baselines (ridge on trailing returns is the classical linear time-series model; seasonal naive does not apply to daily returns), must exist; an explicit request scope or ``QUANT_BENCHMARK_GATE=flag`` opts down (labelled, logged)."""
+    from ..mllab import gate as benchmark_gate
+
+    benchmark_gate.guard_data(model.name, int(model.horizon), data.prices, list(data.assets), route=f"strategies.deep {model.name}", policy="tsfm.zero_shot", models_required=("naive", "ridge"))
+
+
 def _zero_shot(model, data, predict, batch: int, min_history: int, halflife: float = 40.0) -> ForecastPanel:
     """Feed the normalised window to ``predict(windows) -> summed 21-day path in normalised units`` for every month-end origin with enough history."""
     origins = month_end_dates(data.index)
@@ -122,6 +130,7 @@ class ChronosZeroShot(ForecastModel):
         self.model, self.batch, self.min_history = model, batch, min_history
 
     def forecast(self, data, min_observations: int = 504, allow_negative: bool = False, halflife: float = 40.0) -> ForecastPanel:
+        _tsfm_guard(self, data)
         try:
             import torch
             from chronos import ChronosBoltPipeline
@@ -166,6 +175,7 @@ class TimesFMZeroShot(ForecastModel):
         self.model, self.batch, self.min_history = model, batch, min_history
 
     def forecast(self, data, min_observations: int = 504, allow_negative: bool = False, halflife: float = 40.0) -> ForecastPanel:
+        _tsfm_guard(self, data)
         timesfm = _import_timesfm()
         net = timesfm.TimesFM_2p5_200M_torch.from_pretrained(self.model)
         net.compile(timesfm.ForecastConfig(max_context=256, max_horizon=self.horizon, normalize_inputs=True, use_continuous_quantile_head=False,

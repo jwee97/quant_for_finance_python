@@ -67,7 +67,7 @@
         S_("vol_shock_ratio", "Volatility shock per unit of spot shock", "0"), S_("hedge1_K", "Hedge option 1: strike", "100"), S_("hedge1_T", "expiry", "0.5"), S_("hedge2_K", "Hedge option 2: strike", "110"), S_("hedge2_T", "expiry", "1")],
       dynamic: [S_("K", "Strike of the sold option", "100"), S_("T", "Expiry T", "0.25"), S_("horizon", "Hedging horizon (years)", "0.0833"), S_("steps", "Dates", "21"), S_("n_paths", "Paths", "3000"), S_("nu", "Vol of implied volatility", "0.8"), S_("rho", "Spot-volatility correlation", "-0.6"),
         S_("kappa", "Mean reversion of volatility", "3"), S_("cost_bps", "Cost: shares (bp); options 5x", "0"), S_("tolerance", "No-trade tolerance (share of the option's Greek)", "0"), ["levels", "Hedges", "text", "delta, delta_gamma, delta_gamma_vega", null, "Names from delta, delta_gamma, delta_gamma_vega"], SEED],
-      costs: [S_("K", "Strike", "100"), S_("T", "Expiry T", "0.25"), S_("sigma", "Volatility", "0.2"), S_("cost_bps", "Cost (bp of value traded)", "10"), S_("steps", "Dates", "21"), S_("n_paths", "Paths", "5000"), S_("risk_aversion", "Risk aversion (premium units)", "1"), SEED],
+      costs: [S_("K", "Strike", "100"), S_("T", "Expiry T", "0.25"), S_("sigma", "Volatility", "0.2"), S_("cost_bps", "Cost (bp of value traded)", "10"), S_("steps", "Dates", "21"), S_("n_paths", "Paths", "5000"), S_("risk_aversion", "Risk aversion (premium units)", "1"), SEED, ["research_mode", "Research mode", "select", "formal", [["formal", "Formal: benchmarked inline (default)"], ["exploratory", "Exploratory: UNVALIDATED output"]], "A neural model needs its task benchmark (baselines run on the same data). Exploratory is an explicit opt-in; its output is labelled unvalidated and is not promotion-eligible."]],
       rl: [S_("K", "Strike", "100"), S_("T", "Expiry T", "0.25"), S_("sigma", "Volatility", "0.2"), S_("cost_bps", "Cost (bp)", "20"), S_("n_dates", "Decision dates", "8"), S_("n_nodes", "Spot nodes", "33"), S_("n_hold", "Holding levels", "9"), S_("risk_aversion", "Risk aversion (premium units)", "1"),
         S_("n_rounds", "Q-learning rounds per date", "200"), S_("batch", "Samples per round", "2000"), SEED],
       deep: [S_("K", "Strike", "100"), S_("T", "Expiry T", "0.25"), S_("sigma", "Volatility", "0.2"), S_("cost_bps", "Cost (bp)", "20"), S_("steps", "Dates (5 to 42)", "21"), S_("iterations", "Training iterations (10 to 120)", "40"), S_("batch", "Paths per iteration", "1024"), S_("risk_aversion", "Risk aversion (premium units)", "1"), SEED],
@@ -127,7 +127,7 @@
       const res = h("div", "stack", body); res.dataset.role = "ovl-results"; res.setAttribute("aria-live", "polite");
       const key = S.tab + ":" + kindOf(S.tab);
       if (S.errors[key]) h("div", "banner err", res, S.errors[key]).dataset.role = "ovl-error";
-      else if (S.results[key]) { try { show(res, S.results[key]); } catch (e) { h("div", "banner err", res, "The result could not be drawn: " + e.message).dataset.role = "ovl-error"; } }
+      else if (S.results[key]) { try { show(res, S.results[key]); Q.benchmarkBadge(res, S.results[key]); } catch (e) { h("div", "banner err", res, "The result could not be drawn: " + e.message).dataset.role = "ovl-error"; } }
       else h("p", "hint", res, "Nothing run yet: set the inputs and press Run.");
       if (Q.refsBox) Q.refsBox(body, () => S.cat);
     };

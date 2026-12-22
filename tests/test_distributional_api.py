@@ -113,7 +113,7 @@ def test_ensemble_pooling_shows_the_overdispersed_pool_and_the_uncertainty_job_r
     r = post(app, "ensemble", {"kind": "pooling", "n": 6000, "seed": 1})
     f = r["forecasters"]
     assert r["method_kind"] == "pooling" and r["source"] == "simulated" and f["linear_pool"]["pit_variance"] < f["member_1"]["pit_variance"] and f["linear_pool"]["coverage_90"] > 0.93 and f["ideal"]["crps"] < f["linear_pool"]["crps"]
-    u = result(app, "ensemble", {"kind": "uncertainty", "n_train": 600, "n_members": 4, "epochs": 40})
+    u = result(app, "ensemble", {"kind": "uncertainty", "n_train": 600, "n_members": 4, "epochs": 40, "research_mode": "exploratory"})  # a bootstrap ensemble of ProbabilisticNN on simulated data: no formal benchmark runner for this variant (policy dist.mdn_pnn), so the explicit exploratory mode
     assert u["summary"]["epistemic_outside"] > u["summary"]["epistemic_inside"] and len(u["grid"]) == 60
 
 

@@ -314,6 +314,10 @@ class MLFactorModel(ForecastModel):
         self.refit_every = int(refit_every) or (3 if kind in ("cart", "forest", "mlp") else 1)         # the slow learners are refitted quarterly, the linear ones monthly
 
     def score(self, data):
+        if self.kind == "mlp":                                                                 # benchmark policy ml.factor_mlp (owner decision 1): the network needs a 21-day ladder on these prices with naive, ridge and enet
+            from ..mllab import gate as benchmark_gate
+
+            benchmark_gate.guard_data("mlp", 21, data.prices, list(data.assets), route="strategies.factor_models mlp", policy="ml.factor_mlp", models_required=("naive", "ridge", "enet"))
         chars = price_characteristics(data)
         names = _characteristic_list(self.characteristics)
         grid, forward = _grid(data)

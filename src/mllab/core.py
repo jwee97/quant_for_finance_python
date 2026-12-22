@@ -48,6 +48,9 @@ class Panel:
     signal: pd.Series | None = None                     # the true g(x), simulated panels only
     features_info: dict = field(default_factory=dict)
     prices: pd.DataFrame | None = None                  # platform panels: the raw price window the panel was built from (what a benchmark ladder's data identity fingerprints)
+    target: str = "excess_ret"                          # the label family (``excess_ret`` for every simulated panel; platform panels may carry rank, riskadj, resid_ret or sector_ret)
+    aux: dict = field(default_factory=dict)             # platform panels of the four target families: the realised forward return (``fwd``), trailing volatility (``vol``), benchmark loading (``beta``) and the ``groups`` map the target metrics need
+    target_info: dict = field(default_factory=dict)     # what the label means: definition, unit, transform, lag, point-in-time status
 
     @property
     def n_rows(self) -> int:
@@ -129,18 +132,45 @@ def simulate_panel(n_assets: int = 40, n_days: int = 800, n_features: int = 6, n
     return Panel(X, y, int(horizon), idx[:n_days], assets, truth_d, "simulated", sig, {"phi_x": phi_x})
 
 
-def platform_panel(prices: pd.DataFrame, horizon: int = 5, cs_rank: bool = True) -> Panel:
+def platform_panel(prices: pd.DataFrame, horizon: int = 5, cs_rank: bool = True, target: str = "excess_ret", groups: dict | None = None, benchmark: str = "equal_weight") -> Panel:
     """Features and label from bundled prices: trailing returns over 1, 5, 21 and 63 days, volatilities over 21 and 63 days, the 12-month-skip-1-month momentum and the distance below the 126-day high; each
     known at the close of its date; the label is the return over the next ``horizon`` days, cross-sectionally demeaned. ``cs_rank`` replaces every feature by its cross-sectional rank (within the date) mapped
-    to a standard normal, which uses only the date's own cross-section."""
+    to a standard normal, which uses only the date's own cross-section.
+
+    ``target`` (owner decision 2): ``excess_ret`` (the default, the label above), or one of the forward-return-derived families ``rank``, ``riskadj``, ``resid_ret``, ``sector_ret`` whose definitions are those of
+    :mod:`ml.targets` at ``lag = 0`` (the label window starts at the close of the decision date, as for ``excess_ret``); the label is then centred on each date, and the panel carries what the family's metrics need
+    in ``aux`` (:mod:`mllab.targets_eval`). ``sector_ret`` needs ``groups`` (asset to group): a static map is not point in time and the panel says so."""
     r = prices.pct_change()
     feats = {"ret_1": r, "ret_5": prices.pct_change(5), "ret_21": prices.pct_change(21), "ret_63": prices.pct_change(63), "vol_21": r.rolling(21).std(), "vol_63": r.rolling(63).std(),
              "mom_252_21": prices.shift(21) / prices.shift(252) - 1.0, "dist_high_126": prices / prices.rolling(126).max() - 1.0}
     fwd = prices.shift(-int(horizon)) / prices - 1.0
-    fwd = fwd.sub(fwd.mean(axis=1), axis=0)
+    info = {"kind": target, "horizon": int(horizon), "lag": 0, "unit": "decimal return over the window, cross-sectionally demeaned on each date", "label_transform": "minus the date's cross-sectional mean"}
+    aux_wide: dict = {}
+    if target == "excess_ret":
+        lab = fwd.sub(fwd.mean(axis=1), axis=0)
+    else:
+        from ..ml import targets as tg
+
+        if target not in ("rank", "riskadj", "resid_ret", "sector_ret"):
+            raise ValueError("target must be excess_ret, rank, riskadj, resid_ret or sector_ret")
+        if target == "sector_ret" and not groups:
+            raise ValueError("a sector_ret panel needs a group map (asset to group); the platform's bundle map is static and is not point in time")
+        raw = tg.make_target(f"{target}_{int(horizon)}", prices, r, lag=0, benchmark=benchmark, groups=dict(groups) if groups else None)
+        lab = raw.sub(raw.mean(axis=1), axis=0)
+        aux_wide = {"fwd": tg.forward_return(prices, int(horizon), 0), "vol": r.rolling(63, min_periods=40).std(ddof=1)}
+        info.update(tg.describe(f"{target}_{int(horizon)}", dict(groups) if groups else None, benchmark, 0))
+        info["label_transform"] = "the target of ml.targets at lag 0, minus the date's cross-sectional mean"
+        if target == "resid_ret":
+            aux_wide["beta"] = tg.rolling_beta(r, tg.benchmark_daily(r, benchmark))
+        if target == "rank":
+            info["unit"] = "cross-sectional percentile rank in (0, 1], centred on each date: NOT a return"
+        if target == "riskadj":
+            info["unit"] = "forward return over trailing 63-day volatility scaled by sqrt(horizon): NOT a return"
+        if target == "sector_ret":
+            info["classification"] = {"point_in_time": False, "source": "a static group map", "groups": sorted({str(v) for v in (groups or {}).values() if v})}
     stackd = {k: v.stack() for k, v in feats.items()}
     X = pd.DataFrame(stackd)
-    y = fwd.stack().rename("y")
+    y = lab.stack().rename("y")
     both = X.join(y, how="inner").dropna()
     X, y = both[list(feats)], both["y"]
     if cs_rank:
@@ -151,7 +181,12 @@ def platform_panel(prices: pd.DataFrame, horizon: int = 5, cs_rank: bool = True)
         X = X.apply(z)
     X.index.names, y.index.names = ["date", "asset"], ["date", "asset"]
     dates = as_datetime_index(sorted(X.index.get_level_values(0).unique()))
-    return Panel(X, y, int(horizon), dates, sorted(set(X.index.get_level_values(1))), {"note": "HISTORICAL features from bundled prices, train and validation segments only"}, "platform", prices=prices)
+    aux = {k: v.stack().reindex(y.index) for k, v in aux_wide.items()}
+    for v in aux.values():
+        v.index.names = ["date", "asset"]
+    if target == "sector_ret":
+        aux["groups"] = dict(groups)
+    return Panel(X, y, int(horizon), dates, sorted(set(X.index.get_level_values(1))), {"note": "HISTORICAL features from bundled prices, train and validation segments only"}, "platform", prices=prices, target=target, aux=aux, target_info=info)
 
 
 def make_model(name: str, complexity: float | None = None, seed: int = 0):
