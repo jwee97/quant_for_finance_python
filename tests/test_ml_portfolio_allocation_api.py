@@ -149,3 +149,14 @@ def test_a_return_forecast_is_ready(app, parent):
     assert _safe(app.extra_get["/api/ml/allocation/readiness"]({"id": parent["id"]})) == {"ok": True, "target": "fwd_ret_5", "model": "ridge"}
     with pytest.raises(ApiError, match="forecast_kind must be one of"):
         app.extra_get["/api/ml/allocation/readiness"]({"id": parent["id"], "forecast_kind": "magic"})
+
+
+def test_forecast_kind_distribution_through_the_route_consumes_the_models_error_distribution(app, parent):
+    """S10.0.18: the saved forecasts are read as a point forecast with the distribution of their own resolved errors around it (labelled as such), and the CVaR book reads those scenarios."""
+    child = finished(app, app.extra_post["/api/ml/rebacktest"]({"id": parent["id"], "name": "cvar on error distribution", "signal": {"method": "portfolio_allocation", "holding_period": 1,
+                     "allocation": {"allocator": "cvar", "forecast_kind": "distribution", "calibrate": "none", "limits": {"max_weight": 0.9}}}}))
+    pa = child["report"]["portfolio_allocation"]
+    assert pa["distribution"]["source"] == "model_errors" and pa["distribution"]["origin"] == "historical" and "not a density model" in pa["distribution"]["note"]
+    rec = [x for x in pa["records"] if x.get("weights") and x.get("distribution", {}).get("n_scenarios")][-1]
+    assert rec["distribution"]["n_scenarios"] >= 60 and "scenarios (tail and dependence)" in rec["distribution"]["consumed_by_allocator"] and rec["distribution"]["book_tail"]["cvar"] > 0
+    json.dumps(pa, allow_nan=False)

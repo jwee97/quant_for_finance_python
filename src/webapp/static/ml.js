@@ -680,7 +680,7 @@
       u.textContent = doc.uses_forecast ? "This allocator reads the calibrated forecast." : "This allocator is risk-only: it does not respond to the ML forecast. It uses only the covariance of past returns.";
       if (doc.min_assets > 2) h("p", "hint", b3, `Needs at least ${doc.min_assets} assets.`);
     }
-    Q.labField(b3, { key: "alKind", label: "The forecast is a", kind: "choice", options: [["return", "Return over the horizon"], ["price", "Future price"], ["probability", "Probability of a rise (needs a direction classifier)"], ["distribution", "Return distribution"]] }, f, after);
+    Q.labField(b3, { key: "alKind", label: "The forecast is a", kind: "choice", options: [["return", "Return over the horizon"], ["price", "Future price"], ["probability", "Probability of a rise (needs a direction classifier)"], ["distribution", "Return distribution (the model's own past errors around its forecast; simulated or historical, not a density model)"]] }, f, after);
     Q.labField(b3, { key: "alCov", label: "Risk model", kind: "choice", options: (cat.risk_models || ["lw_constant_correlation"]).map((k) => [k, k.replace(/_/g, " ")]) }, f, after);
     Q.labField(b3, { key: "alCovWindow", label: "Risk window (days)", kind: "number", step: 21, min: 60, max: 1000 }, f, after);
     if (!preset) Q.labField(b3, { key: "alRiskAversion", label: "Risk aversion", kind: "number", step: 1, min: 0.01, max: 1000, help: "Higher means a smaller bet on the forecast and a book nearer the minimum-risk one. The historical default is 5." }, f, after);

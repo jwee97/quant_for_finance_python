@@ -37,6 +37,7 @@ from scipy.optimize import linprog, minimize
 from . import allocation as alloc
 from . import alloc_adapters as ad
 from . import alloc_calibration as cal
+from . import alloc_distribution as dist
 from . import alloc_fx as fxm
 from . import alloc_horizon as hz
 from . import alloc_stability as stab
@@ -45,6 +46,7 @@ from . import risk_models as rm
 VERSION = "portfolio-allocation-v1"
 CORE_ALLOCATORS = ("equal_weight", "inverse_vol", "erc", "mean_variance", "black_litterman", "hrp", "cvar", "robust_mv", "kelly")
 ALLOCATORS = CORE_ALLOCATORS + tuple(ad.ADAPTERS)          # the adapters (alloc_adapters) are listed after the original nine
+COVARIANCE_ALLOCATORS = ("mean_variance", "robust_mv", "kelly", "black_litterman", "erc", "hrp")
 FORECAST_KINDS = ("return", "price", "probability", "distribution")
 FAILURE_POLICIES = ("risk_only", "hold", "equal_weight", "cash")
 LIFECYCLES = ("single_book", "staggered_tranches")
@@ -499,15 +501,18 @@ def check_forecast_contract(cfg: AllocConfig, dataset_horizon: int, base_currenc
 
 
 def to_expected_return(score: pd.DataFrame, kind: str, prices: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Per-asset expected simple return from a model output of the given kind. A return is itself; a price is ``F / P - 1`` at the decision date; a probability and a distribution need their own estimators and are
-    handled in :class:`ForecastModel` (a probability is never read as a return)."""
-    if kind == "return" or kind == "distribution":
+    """Per-asset expected simple return from a model output of the given kind. A return is itself; a price is ``F / P - 1`` at the decision date; a probability needs its own estimator and is handled in
+    :class:`ForecastModel` (a probability is never read as a return). A distribution is not a point: :class:`ForecastModel` takes its mean from the :class:`~alloc_distribution.DistributionPanel` (or
+    the point forecast that is the centre of the model's own error distribution) and the allocation reads the scenarios themselves; asking this function to flatten one is refused."""
+    if kind == "return":
         return score
     if kind == "price":
         if prices is None:
             raise AllocationError("a price forecast needs the decision-date prices to become a return")
         p = prices.reindex(index=score.index, columns=score.columns)
         return score / p.where(p > 0) - 1.0
+    if kind == "distribution":
+        raise AllocationError("a distribution is not a point forecast: it is consumed as scenarios (a DistributionPanel, or the model's own resolved errors), not flattened to its mean here")
     if kind == "probability":
         raise AllocationError("a directional probability is not an expected return: it needs the conditional payoff of an up and a down move, estimated from past outcomes (ForecastModel does that)")
     raise AllocationError(f"unknown forecast kind '{kind}'")
@@ -517,7 +522,7 @@ class ForecastModel:
     """Calibrated expected returns and their uncertainty, as of any row, from outcomes known by then."""
 
     def __init__(self, score: pd.DataFrame, returns: pd.DataFrame, cfg: AllocConfig, horizon: int, lag: int, prices: pd.DataFrame | None = None, probability: pd.DataFrame | None = None,
-                 predictive_sd: pd.DataFrame | None = None, groups: dict | None = None):
+                 predictive_sd: pd.DataFrame | None = None, groups: dict | None = None, panel: "dist.DistributionPanel | None" = None):
         self.cfg, self.h, self.lag = cfg, int(horizon), int(lag)
         self.groups = groups
         self.returns = returns.reindex(index=score.index, columns=score.columns)
@@ -528,10 +533,23 @@ class ForecastModel:
                 raise AllocationError("a probability forecast needs the model's predicted probabilities; this model does not provide them")
             self.p = probability.reindex(index=score.index, columns=score.columns)
             self.x = None
+        elif self.kind == "distribution":
+            self.x = score if panel is None else panel.mean_frame().reindex(index=score.index, columns=score.columns).where(score.notna())    # the centre of the distribution: a panel's mean, else the point forecast the errors are measured around
+            self.p = None
         else:
             self.x = to_expected_return(score, self.kind, prices)
             self.p = None
+        self.panel = panel
         self.real = realised_window_returns(self.returns, self.h, self.lag)
+
+    def error_deviations(self, i: int, names: list, min_rows: int = 60) -> np.ndarray | None:
+        """The model's own resolved forecast errors ``y_s - x_s`` (``s <= i - lag - h``: outcome complete by row ``i``) of ``names``, one row per date, within the calibration window; ``None`` with fewer than ``min_rows``."""
+        last = i - self.lag - self.h
+        lo = max(0, last - self.cfg.calib_window + 1)
+        if last < 0 or last < lo:
+            return None
+        err = (self.real.iloc[lo:last + 1][names] - self.x.iloc[lo:last + 1][names]).dropna(how="any")
+        return err.to_numpy(dtype=float) if len(err) >= min_rows else None
 
     def asof(self, i: int) -> Estimate:
         cfg = self.cfg
@@ -931,9 +949,14 @@ def decision_sensitivity(inp: dict, cfg: AllocConfig, groups: dict | None, seed:
 
 
 def run(score: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | None, sig: dict, groups: dict | None = None, *, prices: pd.DataFrame | None = None, probability: pd.DataFrame | None = None,
-        predictive_sd: pd.DataFrame | None = None, allocator: str | None = None, fx: "fxm.FxContext | None" = None) -> tuple[pd.DataFrame, dict]:
+        predictive_sd: pd.DataFrame | None = None, allocator: str | None = None, fx: "fxm.FxContext | None" = None, distribution: "dist.DistributionPanel | None" = None,
+        expect_model_version: str | None = None) -> tuple[pd.DataFrame, dict]:
     """Target weights for every row of ``score`` plus the log of every decision. ``sig`` is the ``signal`` section of an experiment configuration (``signal.allocation`` holds the settings, ``window_days`` the
-    dataset's horizon and ``lag_total`` the lag between a decision and the first return it earns). Row ``t`` uses the scores, returns and eligibility of rows up to ``t``."""
+    dataset's horizon and ``lag_total`` the lag between a decision and the first return it earns). Row ``t`` uses the scores, returns and eligibility of rows up to ``t``.
+
+    ``forecast_kind == "distribution"`` consumes the distribution (see :mod:`alloc_distribution`): from ``distribution`` (a validated :class:`~alloc_distribution.DistributionPanel`; its mean replaces the values
+    of ``score``, which then only says which dates and assets are decided; ``expect_model_version`` refuses a panel of another model) or, when none is given, from the model's own resolved errors around its point
+    forecast. A panel given with any other forecast kind is refused."""
     cfg = config_from_signal(sig)
     if allocator is not None:
         cfg = AllocConfig(**{**{k: getattr(cfg, k) for k in _CFG_KEYS}, "allocator": allocator, "limits": cfg.limits})
@@ -941,6 +964,25 @@ def run(score: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | N
     h = int(sig["window_days"])
     lag = int(sig.get("lag_total", 1))
     check_forecast_contract(cfg, h, None, fx)
+    panel = distribution
+    dist_log: dict | None = None
+    if panel is not None and cfg.forecast_kind != "distribution":
+        raise AllocationError(f"a distribution panel was given but forecast_kind is '{cfg.forecast_kind}': it would be ignored; set forecast_kind to 'distribution'")
+    if cfg.forecast_kind == "distribution":
+        if cfg.holding_days and int(cfg.holding_days) != h:
+            raise AllocationError(f"a distribution is of the {h}-day return and the holding window is {int(cfg.holding_days)}: distributions are not rescaled to another window; train and forecast at the holding window")
+        if panel is not None:
+            if fx is not None:
+                raise AllocationError("a distribution panel is in one currency and cannot be converted with an exchange-rate context; give the panel in the base currency and no fx")
+            try:
+                panel.validate_for(score, h, cfg.forecast_horizon, expect_model_version)
+            except dist.DistributionError as exc:
+                raise AllocationError(str(exc)) from None
+            dist_log = {**panel.record(), "consumed": "the predictive mean (calibrated) and, as scenarios, the tail and the dependence"}
+        else:
+            dist_log = {"source": "model_errors", "origin": "historical", "horizon_days": h, "unit": "simple_return",
+                        "note": "no density was supplied: the distribution around the point forecast is the empirical distribution of the model's own resolved errors (joint across assets), not a density model's belief; windows overlap when the horizon exceeds one day",
+                        "consumed": "the calibrated mean from the point forecast and, as scenarios, the error distribution"}
     fx_report = None
     if fx is not None:                                                                 # everything below is then read in the base currency
         try:
@@ -963,7 +1005,7 @@ def run(score: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | N
     if len(cols) < need:
         raise AllocationError(f"{DOCS[cfg.allocator]['label']} needs at least {need} assets and this universe has {len(cols)}: {DOCS[cfg.allocator]['failure']}")
     ret = returns.reindex(index=score.index, columns=cols)
-    fm = ForecastModel(score, ret, cfg, h, lag, prices, probability, predictive_sd, groups)
+    fm = ForecastModel(score, ret, cfg, h, lag, prices, probability, predictive_sd, groups, panel)
     cov_spec = rm.CovSpec(cfg.cov_method, window=cfg.cov_window, halflife=cfg.cov_halflife, min_obs=cfg.cov_min_obs)
     out = np.zeros(score.shape)
     last = pd.Series(0.0, index=cols)
@@ -1072,7 +1114,23 @@ def run(score: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | N
         extra_bad: list = []
         blend_alpha_used, blend_base_book = None, None
         w0 = start_book().reindex(names).fillna(0.0)
-        scen = scenario_matrix(ret, i, cfg.cov_window, L, names) if (cfg.allocator == "cvar" or cfg.allocator in ad.NEEDS_SCENARIOS) else None
+        dev = None
+        if cfg.forecast_kind == "distribution":                                               # the scenarios of the distribution (centred: the calibrated forecast supplies the mean) replace the trailing window's
+            raw = panel.scenarios_at(i, names) if panel is not None else fm.error_deviations(i, names)
+            dev = None if raw is None else raw - raw.mean(axis=0, keepdims=True)
+            scen = dev
+            used = []
+            if dev is not None and cfg.allocator in COVARIANCE_ALLOCATORS:                      # the predictive covariance of the scenarios replaces the trailing-window covariance
+                pc = dist.predictive_covariance(dev)
+                if pc is not None:
+                    cov_w = pd.DataFrame(pc, index=names, columns=names)
+                    used.append("predictive covariance")
+            if dev is not None and (cfg.allocator == "cvar" or cfg.allocator in ad.NEEDS_SCENARIOS):
+                used.append("scenarios (tail and dependence)")
+            rec["distribution"] = {"source": dist_log["source"], "n_scenarios": None if dev is None else int(len(dev)), "consumed_by_allocator": used or ["nothing: this allocator reads neither scenarios nor a covariance"],
+                                   **({} if dev is not None else {"status": "insufficient_history", "reason": "fewer than 60 resolved forecast errors are known at this date, so no distribution can be formed"})}
+        else:
+            scen = scenario_matrix(ret, i, cfg.cov_window, L, names) if (cfg.allocator == "cvar" or cfg.allocator in ad.NEEDS_SCENARIOS) else None
         res = allocate(cfg.allocator, mu, sd, cov_w, vol_daily, w0, cfg, groups, est, scen)
         rec["allocator_detail"] = res.detail
         if res.weights is None:
@@ -1150,6 +1208,8 @@ def run(score: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | N
         rec["mu_raw"] = {str(k): None if not np.isfinite(v) else float(v) for k, v in est.mu_raw.reindex(names).items()}
         rec["sd"] = {str(k): None if not np.isfinite(v) else float(v) for k, v in sd.items()}
         rec["volatility_daily"] = {str(k): float(v) for k, v in vol_daily.items()}
+        if dev is not None:
+            rec["distribution"]["book_tail"] = dist.tail_summary(dev, wf.to_numpy(), cfg.cvar_alpha)
         rec["expected_return"] = float(wf @ mu)
         rec["forecast_vol_window"] = float(math.sqrt(max(wf.to_numpy() @ cov_w.to_numpy() @ wf.to_numpy(), 0.0)))
         rec["risk_contributions"] = risk_contributions(wf, cov_w)
@@ -1182,7 +1242,7 @@ def run(score: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | N
     if shown:                                                                                    # the plain-language account of the latest decision, from its own record
         shown[-1]["narrative"] = stab.narrative(shown[-1], cfg.content())
     log = {"version": VERSION, "config": cfg.content(), "config_hash": cfg.content_hash(), "allocator": cfg.allocator, "documentation": DOCS[cfg.allocator], "holding_window_days": L, "forecast_horizon_days": h, "lag": lag, "opt_every": every,
-           "counts": counts, "records": records, **({"fx": fx_report} if fx_report is not None else {}), "note": "weights at row t use the scores, returns and eligibility known at t; the backtest applies the execution lag, drift, costs and the ledger"}
+           "counts": counts, "records": records, **({"fx": fx_report} if fx_report is not None else {}), **({"distribution": dist_log} if dist_log is not None else {}), "note": "weights at row t use the scores, returns and eligibility known at t; the backtest applies the execution lag, drift, costs and the ledger"}
     return weights, log
 
 

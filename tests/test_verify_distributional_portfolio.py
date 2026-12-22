@@ -205,18 +205,43 @@ def test_existing_portfolio_alloc_and_scoring_files_are_byte_identical_to_the_or
         assert out.strip() == "", f
 
 
-def test_s10_0_18_is_honestly_in_progress_and_allocation_run_does_not_read_distributions():
+def test_s10_0_18_is_honestly_not_verified_and_allocation_run_now_reads_distributions():
+    """History: this test pinned that ``forecast_kind = 'distribution'`` was read as the mean and that no distributional input reached the optimiser. Round 3 (owner assignment) wired it: the status check is kept
+    (the row may be anything short of Verified until an independent pass) and the two assertions about the old no-op are replaced by their TRUE OPPOSITES (the former source-text pins are inverted and a behavioural
+    check is added: a distribution with the same mean and a fatter left tail gives a different, more defensive book)."""
     import csv
     import inspect
 
+    import numpy as np
+    import pandas as pd
+
+    from src.ml import alloc_distribution as dist
     from src.ml import portfolio_alloc as pa
+    from tests.test_portfolio_allocation import panel, score_of, signal
 
     rows = list(csv.DictReader(open("tracking/requirements.csv", encoding="utf-8")))
     row = [r for r in rows if r.get("id") == "S10.0.18" or r.get(list(r.keys())[0]) == "S10.0.18"][0]
-    # originally "In progress or Not started" (the engine did not read distributions); the portfolio-engine route now consumes a density
-    # model (S10.0.18 integration, not independently verified yet), so the honest states are everything short of Verified.
+    # originally "In progress or Not started" (the engine did not read distributions); the portfolio-engine route consumes a density model and, since round 3, the allocation run() consumes a distribution (not
+    # independently verified yet), so the honest states are everything short of Verified.
     assert list(row.values())[4] in ("In progress", "Not started", "Implemented — unverified", "Failed verification")
-    # forecast_kind 'distribution' is accepted but handled exactly like 'return' (the mean): no distributional input reaches the optimiser
+    # former assertion: forecast_kind 'distribution' is accepted but handled exactly like 'return'. Now: it is no longer flattened, and the module that reads the distribution is wired in.
     src = inspect.getsource(pa)
-    assert 'if kind == "return" or kind == "distribution":' in src
-    assert "distributional" not in src
+    assert 'if kind == "return" or kind == "distribution":' not in src
+    assert "alloc_distribution" in src and "distribution" in src
+    with pytest.raises(pa.AllocationError, match="not a point forecast"):
+        pa.to_expected_return(pd.DataFrame({"a": [0.01]}), "distribution")
+    # former assertion: no distributional input reaches the optimiser. Now: same mean, fatter left tail in asset 0 -> a different, more defensive allocation.
+    r = panel(vols=(0.01, 0.01, 0.01), seed=1, n=330)
+
+    def book(tail):
+        rng = np.random.default_rng(0)
+        b = rng.standard_normal((len(r), 200, 3)) * 0.03
+        if tail:
+            b[..., 0] = np.where(rng.random((len(r), 200)) < 0.08, -0.20, b[..., 0])
+        b = b - b.mean(axis=1, keepdims=True) + 0.01
+        p = dist.DistributionPanel(r.index, tuple(r.columns), 5, b, "density-test", r.index)
+        w, _ = pa.run(score_of(r, [0.01] * 3), r, None, signal("cvar", forecast_kind="distribution", risk_aversion=10.0), distribution=p)
+        return w.iloc[-1]
+
+    thin, fat = book(False), book(True)
+    assert fat["S0"] < thin["S0"] - 0.10, (thin.to_dict(), fat.to_dict())

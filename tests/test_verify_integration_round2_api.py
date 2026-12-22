@@ -95,7 +95,6 @@ def test_check_value_nums_and_text_unchanged_by_the_fix():
     assert check_value(n, [1, 2]) == [1.0, 2.0]
 
 
-@pytest.mark.xfail(strict=True, reason="LATENT DEFECT (S21.0.15, low): check_value itself raises OverflowError (not ApiError) for a 'nums' field fed a 400-digit integer (the fix covers only number/int); today every route that has a nums field (alphaexp decay lags, mllab robustness eps, online lams) wraps it into a 400, so no HTTP 500 is reachable, but a new route without that wrapper would 500")
 def test_check_value_nums_with_a_400_digit_integer_is_a_400_not_an_overflow():
     n = Fld("k", "k", "nums", [1.0], -1e308, 1e308, n_min=1, n_max=3)
     with pytest.raises(ApiError):
@@ -219,20 +218,18 @@ def test_the_list_of_post_routes_that_silently_ignore_an_unknown_field_is_the_do
                 break
             lenient.append(r)
             break
-    expected = ["/api/crypto/history/record", "/api/crypto/margin-schedules/refresh", "/api/forecast/run", "/api/fund/coverage/backfill", "/api/fund/import/create", "/api/fund/monitor", "/api/fund/pit/export", "/api/fund/prices",
-                "/api/fund/provider/test", "/api/fund/sync/plan", "/api/futures/signals", "/api/futures/strategy/backtest", "/api/health/export", "/api/health/retry", "/api/health/validate", "/api/market/migrate",
-                "/api/ml/dataset/build", "/api/ml/features/study", "/api/ml/search", "/api/ml/simulate", "/api/ml/train", "/api/ml/tune", "/api/options/historical-backtest", "/api/options/strategy/backtest", "/api/options/strategy/compare", "/api/rates/dynamic", "/api/regime/run",
-                "/api/research/session/create", "/api/scenarios/run", "/api/signals/settings", "/api/storage/backup", "/api/storage/cache/clear", "/api/training/preflight", "/api/training/prune"]
+    expected: list = []                                                                                  # S21.0.15 round 3: every legacy route refuses an unknown key (src/webapp/route_schemas.py); a new route that does not must fail here
     assert lenient == expected, sorted(set(lenient) ^ set(expected))
 
 
 # ------------------------------------------------------------------------------------------------------------------ collateral: engineering audit, rates wording
 def test_engineering_audit_numbers_reproduce_from_the_tree():
-    """Counts the public functions and annotated ones independently (ast) and compares with the committed report and document (the fixer says 5004 of 8679)."""
+    """Counts the public functions and annotated ones independently (ast) and compares with the committed report and document (the committed report and document)."""
     rep = json.loads((ROOT / "reports" / "engineering_audit.json").read_text(encoding="utf-8"))
     doc = (ROOT / "docs" / "engineering_architecture.md").read_text(encoding="utf-8")
     flat = json.dumps(rep)
-    assert "5004" in flat and "8679" in flat and "5004" in doc and "8679" in doc
+    ann_c, pub_c = rep["annotation"]["fully_annotated_public_functions"], rep["annotation"]["public_functions"]                    # the committed numbers (they move with the tree: the same assertion without frozen constants)
+    assert str(ann_c) in flat and str(pub_c) in flat and f"{ann_c} of {pub_c}" in doc
     import ast
     pub = ann = 0
     for p in (ROOT / "src").rglob("*.py"):
@@ -248,7 +245,7 @@ def test_engineering_audit_numbers_reproduce_from_the_tree():
                 if node.returns is not None and all(x.annotation is not None for x in params):
                     ann += 1
     print("independent count", ann, pub)
-    assert abs(pub - 8679) <= 60 and abs(ann - 5004) <= 150, (ann, pub)                                          # a different but defensible counting rule: within the rule differences (nested defs, varargs)
+    assert abs(pub - pub_c) <= 60 and abs(ann - ann_c) <= 150, (ann, pub, ann_c, pub_c)                                          # a different but defensible counting rule: within the rule differences (nested defs, varargs)
 
 
 def test_rates_default_request_says_empty_book_and_banner_says_simulated_assumed(app):
@@ -266,8 +263,6 @@ def test_rates_reading_is_truthful_when_the_book_is_empty_because_of_limits_not_
     assert (res["empty_book"] is True) == (wsum < 1e-9), (res["empty_book"], wsum)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S21.0.15 collateral, low): at the branch tip the committed engineering audit (reports/engineering_audit.json, docs/engineering_architecture.md: 5004 of 8679 annotated) is stale again: scripts/audit_engineering.py "
-                                       "computes 5008 of 8688 (the S14.0.27 merge landed after the fixer regenerated it). Regenerate with python scripts/audit_engineering.py and the documents; this test then XPASSes and the marker is removed")
 def test_the_committed_engineering_audit_equals_what_the_script_computes_at_the_tip():
     import importlib.util
     spec = importlib.util.spec_from_file_location("audit_engineering_r2", ROOT / "scripts" / "audit_engineering.py")

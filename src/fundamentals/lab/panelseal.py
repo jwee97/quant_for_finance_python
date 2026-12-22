@@ -43,6 +43,11 @@ def _sig(raw: bytes) -> str:
     return hmac.new(_KEY, b"panel-seal-v1|" + raw, hashlib.sha256).hexdigest()
 
 
+def _same(a: str, b: str) -> bool:
+    """Constant-time equality of two texts compared as UTF-8 bytes: ``hmac.compare_digest`` on ``str`` raises TypeError for a non-ASCII character, which would be an HTTP 500 instead of a refusal."""
+    return hmac.compare_digest(a.encode("utf-8", "surrogatepass"), b.encode("utf-8", "surrogatepass"))
+
+
 def panel_sha256(text: str) -> str:
     return hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
 
@@ -69,7 +74,7 @@ def verify_panel_token(token, text: str, now: datetime | None = None) -> dict:
         raw = bytes.fromhex(body)
     except ValueError:
         raise PanelTokenError("the panel token is malformed") from None
-    if not hmac.compare_digest(sig, _sig(raw)):
+    if not _same(sig, _sig(raw)):
         raise PanelTokenError("the panel token's signature is not valid for this platform (forged, edited, or issued by another process or key)")
     try:
         payload = json.loads(raw.decode("ascii"))
@@ -77,7 +82,7 @@ def verify_panel_token(token, text: str, now: datetime | None = None) -> dict:
         raise PanelTokenError("the panel token is malformed") from None
     if not isinstance(payload, dict) or payload.get("v") != 1 or payload.get("origin") not in ORIGINS:
         raise PanelTokenError("the panel token is malformed")
-    if not hmac.compare_digest(str(payload.get("panel_sha256", "")), panel_sha256(text)):
+    if not _same(str(payload.get("panel_sha256", "")), panel_sha256(text)):
         raise PanelTokenError("the panel token was issued for another panel: the panel text does not match the one that was signed")
     try:
         issued = datetime.strptime(str(payload["issued_at"]), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
