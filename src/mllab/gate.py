@@ -19,8 +19,8 @@ Every neural build through the ML API is also appended to ``mllab/gate_events.js
 POLICY, stated plainly: the specification says benchmarks are REQUIRED before complex neural architectures and the owner approved enforcement: the default is ``enforce``. The gate is a POLICY / INTEGRITY control, not a security boundary: it checks that a ladder RECORD exists (platform source, same horizon, at least two models one of them naive or linear)
 in a file under the app root that anybody with write access to the root can edit; it does not check that the ladder used the network's feature set, nor that the network beat the baselines.
 
-WHAT THE GATE COVERS, plainly: the ML EXPERIMENT PATH only (the ML API routes, ``training_api.prepare``, ``ml.experiments.run_experiment`` and the model factory ``ml.models.make_model``, which the CLI, saved-experiment re-runs, multiseed, retraining, simulation and frozen evaluation all use). Neural training elsewhere in the repository is NOT behind
-the gate: the backtest's ``deep_window`` model, the distributional neural networks, the network (graph) similarity GNN, deep hedging in the options lab, the mathlib neural SDE, and the Scenarios tab's generators ``wgan_gp``, ``factor_vae`` and ``diffusion`` (``POST /api/scenarios/run`` trains them with no ladder: generative models of return paths, not forecasters, so a forecasting ladder is not their benchmark; documented, not gated); each is a separate research tool outside the ML experiment path. The CLI and library callers find the ladder record through
+WHAT THE GATE COVERS, plainly: the ML EXPERIMENT PATH and the backtest's ``deep_window`` forecaster (``strategies.deep``, :func:`guard_data`, same ladder rule on the backtest's prices) (the ML API routes, ``training_api.prepare``, ``ml.experiments.run_experiment`` and the model factory ``ml.models.make_model``, which the CLI, saved-experiment re-runs, multiseed, retraining, simulation and frozen evaluation all use). Neural training elsewhere in the repository is NOT behind
+the gate: the distributional neural networks, the network (graph) similarity GNN, deep hedging in the options lab, the mathlib neural SDE, and the Scenarios tab's generators ``wgan_gp``, ``factor_vae`` and ``diffusion`` (``POST /api/scenarios/run`` trains them with no ladder: generative models of return paths, not forecasters, so a forecasting ladder is not their benchmark; documented, not gated); each is a separate research tool outside the ML experiment path. The CLI and library callers find the ladder record through
 :func:`app_root` (the web app's root when it configured one, else ``QUANT_APP_ROOT``, else the repository root, the web app's own default).
 
 What the gate does not do: it does not require the neural network to beat the baselines (the ladder reports whether a model earns its complexity; whether to deploy it is a decision), and the ladder's panel is
@@ -140,7 +140,7 @@ def _day(x):
 def mismatches(ladder: dict, identity: dict | None) -> list:
     """The dimensions on which a request's data differs from the data the ladder was run on, each with the detail; ``[]`` means the ladder is for this request. THE RULE: a ladder unlocks a network only when (1) the
     horizon is the same (checked by the caller), (2) the request's target is a forward-return target (``fwd_ret`` or ``excess_ret``) at that horizon, the label the ladder measured, (3) the request's universe is a SUBSET OR EQUAL
-    of the ladder's, (4) an explicit request ``start`` / ``end`` lies WITHIN the ladder's price window (an unset one is the default window, the same development segments the ladder reads), and (5) the price history
+    of the ladder's, (4) an explicit request ``start`` / ``end`` lies WITHIN the ladder's price window (an unset one reads the whole history, which can run past the ladder's window: later data is not fingerprinted, a stated limit), and (5) the price history
     of every requested asset over the ladder's window is byte-identical to what the ladder read (per-asset fingerprints). Subset and containment rather than equality, because a ladder on a wider panel is evidence
     about a narrower one, never the reverse. A record without an identity is legacy and never unlocks."""
     ds = ladder.get("dataset")
@@ -198,8 +198,13 @@ def record_ladder(root, horizon: int, models, best: str, earned, request_hash: s
     rec = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), "source": source, "horizon": int(horizon), "models": list(models), "best": best, "earned_complexity": list(earned), "request_hash": request_hash, "dataset": dataset}
     p = _path(root)
     p.parent.mkdir(parents=True, exist_ok=True)
-    with p.open("a") as f:
-        f.write(json.dumps(rec) + "\n")
+    with p.open("a+b") as f:
+        f.seek(0, os.SEEK_END)
+        if f.tell() > 0:
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":                                                   # a write cut short left a fragment: end it, so this ladder is a line of its own and is never glued onto the fragment
+                f.write(b"\n")
+        f.write((json.dumps(rec) + "\n").encode())
     return rec
 
 
@@ -387,7 +392,7 @@ def status(root) -> dict:
             "ladder_horizons": sorted({r["horizon"] for r in ladders}), "ladders": ladders[-20:], "event_counts": counts, "events": events[-50:],
             "policy": "A neural network needs a recorded benchmark ladder run on the data it trains on (platform source; same horizon and forward-return target; the request's universe a subset of the ladder's, its dates inside the ladder's window, its price history identical; distinct models including naive and a linear baseline). A legacy record without a dataset identity does not count. Default enforce; 'flag' (warn and record) and 'off' (needs a reason) are explicit opt-ins "
                       "that no operator floor (QUANT_BENCHMARK_GATE=enforce) allows. A policy and integrity control, not a security boundary: it checks that a ladder record exists, not that the network beat it.",
-            "covers": "the ML experiment path: /api/ml/* routes, training_api.prepare, ml.experiments.run_experiment, ml.models.make_model (CLI, re-runs). Not: backtest deep_window, distributional networks, network GNN, deep hedging, mathlib neural SDE, the Scenarios generators wgan_gp / factor_vae / diffusion."}
+            "covers": "the ML experiment path: /api/ml/* routes, training_api.prepare, ml.experiments.run_experiment, ml.models.make_model (CLI, re-runs), and the backtest deep_window model (strategies.deep, same ladder rule on the backtest's prices). Not: distributional networks, network GNN, deep hedging, mathlib neural SDE, the Scenarios generators wgan_gp / factor_vae / diffusion."}
 
 
 def guard(cfg: dict, prices=None) -> None:
@@ -408,6 +413,20 @@ def guard(cfg: dict, prices=None) -> None:
         why = explain_missing(app_root(), horizon, identity)
         log_event(app_root(), {"mode": "enforce", "status": "refused", "kind": "+".join(kinds), "horizon": horizon}, "ml.experiments.run_experiment", why)
         raise ValueError(_refusal(horizon, why))
+
+
+def guard_data(kind: str, horizon: int, prices, universe=None, route: str = "strategies.deep_window") -> None:
+    """The gate for a forecaster that is built outside the ML experiment path but reads a price frame directly (the backtest's ``deep_window`` model). Same rule as :func:`guard`: under ``enforce`` (the default; an
+    explicit request scope or ``QUANT_BENCHMARK_GATE=flag`` opts down) a platform ladder at ``horizon`` that was run on these prices (universe a subset of the ladder's, identical price history over the ladder's window,
+    forward-return label) must exist. ``prices`` is a frame or a callable returning one. Raises ``ValueError`` and logs the refusal."""
+    if scope_mode() != "enforce":                                                      # every kind of the caller is a neural network (deep_window trains one in every fold), so no kind filter
+        return
+    identity = request_identity({"target": f"fwd_ret_{int(horizon)}", "horizon": int(horizon), "universe": list(universe) if universe is not None else None}, prices)
+    root = app_root()
+    if find(root, int(horizon), identity) is None:
+        why = explain_missing(root, int(horizon), identity)
+        log_event(root, {"mode": "enforce", "status": "refused", "kind": kind, "horizon": int(horizon)}, route, why)
+        raise ValueError(_refusal(int(horizon), why))
 
 
 # ------------------------------------------------------------------------------------------------------------------ what a request builds

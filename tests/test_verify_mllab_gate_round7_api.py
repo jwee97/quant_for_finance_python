@@ -141,7 +141,6 @@ def test_a_ladder_line_with_invalid_utf8_or_a_byte_order_mark_is_refused_not_a_c
     assert outcome(app).startswith("refused")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN (low, availability, fails closed): record_ladder appends without checking that the file ends in a newline. After a crash left a truncated last line, the NEXT real ladder is glued onto the fragment, is not valid JSON and is skipped: the benchmark the user just ran never unlocks anything, and the only trace is one logged warning")
 def test_a_ladder_recorded_after_a_truncated_last_line_is_still_read(app, bundle):
     rec = real(app, bundle)
     p = Path(app.root) / "mllab" / "ladders.jsonl"
@@ -283,9 +282,6 @@ def test_the_scenarios_generators_train_without_a_ladder_documented_and_not_a_fo
 
 
 # ------------------------------------------------------------------------------------------------------------------ (4) no state leaks between modules
-@pytest.mark.xfail(strict=True, reason="DEFECT PIN (test hygiene, medium-low): a module-scoped app fixture (test_ml_integration's mlapp, test_mllab_api's app, ...) calls gate.configure(root); nothing restores gate.ROOT afterwards, "
-                   "so every later test in the process that configured no app of its own reads the earlier module's tmp root WITH ITS LADDERS (the per-test private-root fixture only patches when ROOT is None or the fallback). "
-                   "A later test that builds a neural model through the factory (any ladder, any horizon) is then unlocked by a ladder it did not record. Fix: restore gate.ROOT in conftest after each module/test")
 def test_a_later_module_does_not_inherit_the_gate_root_and_ladders_of_an_earlier_module():
     r = subprocess.run([sys.executable, "-m", "pytest", "tests/gate_leak_helper_a.py", "tests/gate_leak_helper_b.py", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "-x"], cwd=ROOT, capture_output=True, text=True, timeout=300,
                        env={**__import__("os").environ, "OMP_NUM_THREADS": "1"})

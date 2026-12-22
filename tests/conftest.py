@@ -71,6 +71,26 @@ def _gate_root_is_private_per_test(tmp_path_factory, monkeypatch):
         monkeypatch.setattr(gate, "ROOT", tmp_path_factory.mktemp("gate_root"))
 
 
+@pytest.fixture(autouse=True, scope="module")
+def _gate_root_restored_after_module():
+    """A module-scoped app fixture calls ``gate.configure(root)``; without this the next module would read that module's root WITH ITS LADDERS. The root is put back when the module ends."""
+    from src.mllab import gate
+
+    saved = gate.ROOT
+    yield
+    gate.ROOT = saved
+
+
+@pytest.fixture(autouse=True)
+def _gate_root_restored_after_test():
+    """A function-scoped fixture or test that calls ``gate.configure`` does not leak its root into the next test."""
+    from src.mllab import gate
+
+    saved = gate.ROOT
+    yield
+    gate.ROOT = saved
+
+
 @pytest.fixture
 def benchmark_ladder():
     """``benchmark_ladder(horizons=(5, 21), prices=None, root=None)``: RECORD a real benchmark ladder (the naive, ridge and lasso baselines walk-forward fitted and tested on ``prices``, ``mllab.ablate.benchmark_ladder``) under

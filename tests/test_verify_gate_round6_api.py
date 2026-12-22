@@ -343,7 +343,7 @@ def test_the_docs_state_the_security_boundary_the_default_and_the_covered_path_h
     text = (ROOT / "docs" / "alpha_ml_lab.md").read_text() + (ROOT / "KNOWN_LIMITATIONS.md").read_text()
     assert "not a security boundary" in text.lower() or "NOT a security boundary" in text
     assert "the default is `enforce`" in text and "explicit" in text
-    assert "ML EXPERIMENT PATH only" in text or "ML experiment path only" in text
+    assert "ML EXPERIMENT PATH and the backtest `deep_window` forecaster" in text or "ML experiment path and the backtest `deep_window` forecaster" in text   # scope widened in round 8: deep_window is gated; the rest stays documented as outside
     assert "anybody with write access" in text or "anyone who can write there" in text                    # a handwritten record is admitted
 
 

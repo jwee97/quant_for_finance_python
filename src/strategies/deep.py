@@ -69,6 +69,9 @@ class DeepWindow(ForecastModel):
 
     def forecast(self, data, min_observations: int = 504, allow_negative: bool = False, halflife: float = 40.0) -> ForecastPanel:
         h, index = self.horizon, data.index
+        from ..mllab import gate as benchmark_gate
+
+        benchmark_gate.guard_data(self.kind, h, data.prices, list(data.assets))         # a neural forecaster needs a benchmark ladder run on these prices (S14.0.27, default enforce)
         origins = month_end_dates(index)
         pos, asset_idx, X, ok, z, sigma = _origin_rows(data, origins, h)
         settings = TrainSettings(max_epochs=self.max_epochs, patience=self.patience)

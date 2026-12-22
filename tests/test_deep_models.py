@@ -33,20 +33,25 @@ def bundle():
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_every_network_kind_gives_a_finite_causal_forecast(kind, bundle):
+def test_every_network_kind_gives_a_finite_causal_forecast(kind, bundle, benchmark_ladder):
+    benchmark_ladder(horizons=(21,), prices=bundle.prices)                                                  # the gate (default enforce) needs a real ladder run on this data
+    cutoff = bundle.index[1500]
+    benchmark_ladder(horizons=(21,), prices=bundle.perturbed_after(cutoff, seed=0).prices)                  # the causality check also trains on the noise-after-cutoff bundle: different data, its own real ladder
     model = MODELS.create("deep_window", kind=kind, min_train=900, max_epochs=4)
-    assert check_causality(model, bundle, cutoff=bundle.index[1500])["ok"]
+    assert check_causality(model, bundle, cutoff=cutoff)["ok"]
     f = model.forecast(bundle)
     values = f.mean.stack().dropna()
     assert len(values) > 500 and np.isfinite(values).all() and f.confidence.stack().dropna().between(0, 1).all()
 
 
-def test_no_forecast_before_the_first_training_window(bundle):
+def test_no_forecast_before_the_first_training_window(bundle, benchmark_ladder):
+    benchmark_ladder(horizons=(21,), prices=bundle.prices)
     f = MODELS.create("deep_window", min_train=1000, max_epochs=3).forecast(bundle).mean
     assert f.dropna(how="all").index[0] >= bundle.index[1000]
 
 
-def test_the_same_seed_gives_the_same_forecast(bundle):
+def test_the_same_seed_gives_the_same_forecast(bundle, benchmark_ladder):
+    benchmark_ladder(horizons=(21,), prices=bundle.prices)
     a = MODELS.create("deep_window", kind="tsmixer", min_train=1000, max_epochs=3, seeds=(3,)).forecast(bundle).mean
     b = MODELS.create("deep_window", kind="tsmixer", min_train=1000, max_epochs=3, seeds=(3,)).forecast(bundle).mean
     assert np.allclose(a.fillna(0.0), b.fillna(0.0))
@@ -58,7 +63,8 @@ def test_deep_window_rejects_invalid_parameters(kwargs):
         MODELS.create("deep_window", **kwargs)
 
 
-def test_deep_window_runs_through_the_pipeline_with_the_same_costs_as_any_model(bundle):
+def test_deep_window_runs_through_the_pipeline_with_the_same_costs_as_any_model(bundle, benchmark_ladder):
+    benchmark_ladder(horizons=(21,), prices=bundle.prices)
     spec = {"models": [{"name": "deep_window", "params": {"kind": "nbeats", "min_train": 1000, "max_epochs": 3}}], "allocation": {"allocator": "forecast_stack"},
             "evaluation": {"causality": False, "benchmarks": []}}
     out = Pipeline(spec, load_config(), bundle).run(validate=False)
