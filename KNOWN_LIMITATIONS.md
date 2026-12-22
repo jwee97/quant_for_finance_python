@@ -41,3 +41,12 @@
 * **Position** refuses negative prices unless `allow_negative_price=True`; the verifier's test that builds a negative-price position without the flag remains a strict xfail by design.
 * **Not modelled**: ad-hoc exchange closures (Sandy 2012, 2025-01-09), early closes (13:00 ET), one-off UK bank holiday moves, ticker changes without an identity link, unrecorded 3:2 splits (ratio 1.5), a silent end of a series with no recorded delisting date (the delisting check needs a date; it cannot discover one). Each is pinned by an executable limitation test (strict xfail).
 * A prospective pipeline run must record its pre-decision records within one business day of the decision; the bound is a convention shared with the prospective ledger, not a statistical property.
+
+## Section 6: numeric-argument edge cases (round-5 verification, 2026-12-22)
+
+Library-level only (the API range-checks first); each fails loudly, never silently, and is pinned as a strict xfail in `tests/test_verify_section6_round5_core.py`:
+- A `Decimal` or mpmath-like bound (`upper`, `lower`) is validated by `_real` but the raw object is then used, so it can raise `TypeError` where `Decimal` alpha and `Fraction` bounds work.
+- Extreme finite values raise `ZeroDivisionError` or `OverflowError` instead of `ValueError` (for example `sprt_gaussian(sigma=5e-324)`, `sigma=1.8e308`, `sequential_sharpe_bounds(lower=-1e308)`).
+- An object whose `__float__` raises `RuntimeError` escapes `_real`.
+- The signature-driven introspection test (`tests/test_section6_fix_round3.py`) can be evaded by an unannotated parameter with a `None` default, `significance: int`, `*a/**kw`, or a tuple of levels under a new name (seven evasions pinned). It is a safety net, not a proof of coverage.
+- The library refuses a whole-number float such as `3.0` for `grid`/`every` while the API converts whole-number JSON floats.
