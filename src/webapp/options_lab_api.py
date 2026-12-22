@@ -655,7 +655,7 @@ class OptionsLabApi:
 
     # ================================================================================================================ hedging
     HEDGE_KEYS = {"kind", "S", "K", "T", "r", "q", "sigma", "call", "cost_bps", "option_cost_bps", "tolerance", "steps", "n_paths", "seed", "levels", "horizon", "kappa", "nu", "rho", "sigma_bar", "hedge1_K", "hedge1_T",
-                  "hedge2_K", "hedge2_T", "shocks", "vol_shock_ratio", "risk_aversion", "n_nodes", "n_hold", "n_dates", "n_rounds", "batch", "iterations", "mu"}
+                  "hedge2_K", "hedge2_T", "shocks", "vol_shock_ratio", "risk_aversion", "n_nodes", "n_hold", "n_dates", "n_rounds", "batch", "iterations", "mu", "research_mode"}
 
     def _est_hedging(self, body: dict) -> float:
         _only(body, self.HEDGE_KEYS, "/api/optionslab/hedging")
@@ -669,8 +669,17 @@ class OptionsLabApi:
                                        _num(body, "batch", 2000, 500, 8000, integer=True))
             return 0.5 + 1.2 * (N / 6) * (rounds / 300) * (batch / 2000) * (nodes / 25) + 0.01 * N * nodes * nodes / 100
         if kind == "deep":
+            self._hedge_policy(body)                                                         # owner decision 1: deep hedging is a complex architecture: formal (default) = benchmarked inline against no hedge and delta, or the explicit exploratory mode
             return 10.0 + 4e-7 * _num(body, "iterations", 40, 10, 120, integer=True) * _num(body, "batch", 1024, 256, 2048, integer=True) * _num(body, "steps", 21, 5, 42, integer=True) * 100
         return 0.3
+
+    def _hedge_policy(self, body: dict) -> None:
+        from ..benchmarks import policy as pol
+
+        try:
+            pol.gate_inline(self.app.root, "hedging.deep", body, "/api/optionslab/hedging")
+        except ValueError as exc:
+            raise ApiError(str(exc)) from None
 
     def _run_hedging(self, body: dict) -> dict:
         _only(body, self.HEDGE_KEYS, "/api/optionslab/hedging")
@@ -759,7 +768,18 @@ class OptionsLabApi:
             rows[rule] = {k: v for k, v in res.items() if k != "pnl"} | {"certainty_equivalent": deep_hedging.certainty_equivalent(res["pnl"], ra)}
         ev = deep_hedging.evaluate(policy, paths, K, T, r, q, sigma, cost, call, prem)
         rows["deep"] = {k: v for k, v in ev.items() if k != "pnl"} | {"certainty_equivalent": deep_hedging.certainty_equivalent(ev["pnl"], ra)}
-        return self._env("optionslab_hedging", {"view": "deep", "rows": rows, "training_curve": _thin(np.array(curve), 100), "iterations": iters, "description": "SIMULATED: a network that places a no-trade band around the delta, trained on fresh constant-volatility paths and compared on common test paths",
+        from ..benchmarks import policy as pol
+        from ..benchmarks import runners as bench_runners
+
+        if pol.research_mode(body) == "exploratory":
+            status = pol.exploratory_status("hedging.deep")
+        else:
+            try:
+                evidence = bench_runners.hedging_evidence(S, K, T, r, q, sigma, cost, steps, call, ra, prem, policy, paths=paths, seed=seed, iterations=iters)
+                status = pol.finalise_inline(self.app.root, evidence, "/api/optionslab/hedging")
+            except ValueError as exc:
+                raise ApiError(f"the deep-hedging benchmark evidence is incomplete: {exc}") from None
+        return self._env("optionslab_hedging", {"view": "deep", "rows": rows, "benchmark_policy": status, "validation_status": status["validation_status"], "training_curve": _thin(np.array(curve), 100), "iterations": iters, "description": "SIMULATED: a network that places a no-trade band around the delta, trained on fresh constant-volatility paths and compared on common test paths",
                          "reading": "Deep hedging (derivatives.deep_hedging reused). With few iterations the network may not beat the Whalley-Wilmott band: compare certainty equivalents, not means."}, "simulated", ["constant volatility; short training: not a converged network"])
 
     # ================================================================================================================ modelrisk

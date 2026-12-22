@@ -579,6 +579,17 @@ def hedge_report(name: str, spec: dict, inputs: dict, progress=None) -> tuple[di
         sims.append(res)
         low, high = deep_hedging.band_curve(policy, spots, K, T, T, r, q, sigma, call)
         deep = {"iterations": iterations, "batch": DEEP_HEDGE["batch"], "training": [float(v) for v in curve], "band_low": low, "band_high": high}
+        try:                                                                       # benchmark policy hedging.deep (owner decision 1): the trained network is judged against no hedge and delta on THESE paths; nothing is recorded here (no app root), and the status is simulated evidence, never promotable
+            from ..benchmarks import policy as bench_policy
+            from ..benchmarks import runners as bench_runners
+
+            evidence = bench_runners.hedging_evidence(S, K, T, r, q, sigma, cost, steps, call, gamma, premium, policy, paths=same_paths, seed=seed, iterations=iterations)
+            judged = bench_policy.evaluate(evidence)
+            deep["benchmark_policy"] = bench_policy.formal_status("hedging.deep", {**evidence, **judged})
+            deep["validation_status"] = deep["benchmark_policy"]["validation_status"]
+        except ValueError as exc:
+            deep["benchmark_policy"] = {**bench_policy.exploratory_status("hedging.deep", f"the benchmark could not be evaluated ({exc})")}
+            deep["validation_status"] = bench_policy.UNVALIDATED
     for res in sims:                                                           # what an investor with this risk aversion would pay to be rid of each rule's outcome: the one number that weighs the mean against the spread
         res["ce"] = _certainty_equivalent(raw[res["strategy"]], gamma)
     allp = np.concatenate(list(raw.values()))

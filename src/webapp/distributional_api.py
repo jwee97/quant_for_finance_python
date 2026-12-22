@@ -37,6 +37,8 @@ from ..distributional import joint as jt
 from ..distributional import netportfolio as npf
 from ..distributional import multivariate as mv
 from ..distributional import pipeline as pl
+from ..benchmarks import policy as pol
+from ..benchmarks import runners as bench_runners
 from ..distributional import portfolio as pf
 from ..distributional import report as rp
 from ..distributional import scoring as sc
@@ -119,11 +121,43 @@ class DistributionalApi:
             _only(body, ALLOWED[name], f"/api/distribution/{name}")
             self._no_stray_data(name, body)
             try:
+                self._policy(name, body)                                                             # benchmark policy dist.mdn_pnn (owner decision 1): a neural model needs its benchmark, or the explicit exploratory mode
                 seconds = est(body)
-                return self._go(name, seconds, lambda progress: self._safe(run, body))
+                return self._go(name, seconds, lambda progress: self._stamp(name, body, self._safe(run, body)))
             except (ValueError, np.linalg.LinAlgError, OverflowError, ZeroDivisionError, MemoryError) as e:
                 raise ApiError(str(e)) from None
         return route
+
+    NEURAL = ("mdn", "pnn_normal", "pnn_t")
+
+    @classmethod
+    def _neural_requested(cls, name: str, body: dict) -> list:
+        """The neural distributional models a request trains (MixtureDensityNetwork, ProbabilisticNN): the ``models`` of the pipeline routes, or the ensemble route's 'uncertainty' kind (a ProbabilisticNN bootstrap ensemble)."""
+        if name == "ensemble":
+            return ["pnn_normal"] if body.get("kind") == "uncertainty" else []
+        models = body.get("models")
+        return [m for m in models if m in cls.NEURAL] if name in ("walkforward", "audit", "worlds") and isinstance(models, list) else []
+
+    def _policy(self, name: str, body: dict) -> None:
+        """Tier gate. ``formal`` (default): only the walk-forward route can benchmark a neural model (it runs the candidate and the policy's baselines inline on one partition); every other variant that trains one is
+        refused with the way forward. ``exploratory``: explicit opt-in, the response is labelled unvalidated. A request without a neural model is untouched (a bad ``research_mode`` is still an error)."""
+        try:
+            mode = pol.research_mode(body)
+            if not self._neural_requested(name, body):
+                return
+            route = f"/api/distribution/{name}"
+            if mode == "formal" and name != "walkforward":
+                pol.log_event(self.app.root, "dist.mdn_pnn", "formal", "refused", route, "no formal runner for this variant")
+                raise ValueError(f"a neural distributional model on /api/distribution/{name} has no formal benchmark runner (policy dist.mdn_pnn benchmarks it on /api/distribution/walkforward against the constant normal, constant Student t, "
+                                 "historical and volatility-scaled normal baselines). Run the walk-forward benchmark, or pass research_mode 'exploratory' for an explicitly UNVALIDATED run")
+            pol.gate_inline(self.app.root, "dist.mdn_pnn", body, route)
+        except ValueError as exc:
+            raise ApiError(str(exc)) from None
+
+    def _stamp(self, name: str, body: dict, result):
+        if self._neural_requested(name, body) and pol.research_mode(body) == "exploratory":
+            return pol.stamp(result, pol.exploratory_status("dist.mdn_pnn"))
+        return result
 
     @staticmethod
     def _no_stray_data(name: str, body: dict) -> None:
@@ -316,7 +350,10 @@ class DistributionalApi:
     # ------------------------------------------------------------------------------------------------------------------------------------------------------ walk-forward
     def _wf_args(self, body: dict) -> dict:
         horizon = _num(body, "horizon", 5, 1, 63, integer=True)
-        return {"horizon": horizon, "models": _names(body, "models", pl.MODELS, ["constant_normal", "vol_scaled_normal", "linear_qr", "dboost_normal", "bayes_linear"]), "min_train": _num(body, "min_train", 750, 250, 4000, integer=True),
+        models = _names(body, "models", pl.MODELS, ["constant_normal", "vol_scaled_normal", "linear_qr", "dboost_normal", "bayes_linear"])
+        if any(m in self.NEURAL for m in models) and pol.research_mode(body) == "formal":                    # the benchmark runs INLINE: the policy's required baselines join the same walk-forward (same origins, features, refits)
+            models = list(dict.fromkeys(list(pol.get("dist.mdn_pnn").baselines_required) + models))
+        return {"horizon": horizon, "models": models, "min_train": _num(body, "min_train", 750, 250, 4000, integer=True),
                 "refit_every": _num(body, "refit_every", 25, 1, 500, integer=True), "stride": _num(body, "stride", None, 1, 250, integer=True), "seed": _num(body, "seed", 0, 0, 10 ** 6, integer=True)}
 
     def _est_walkforward(self, body):
@@ -354,6 +391,15 @@ class DistributionalApi:
                 ev[m]["log_e_a_better_final"] = e["log_e_a_better"][-1] if len(e["log_e_a_better"]) else None
             out["evidence_vs_baseline"] = {"baseline": pl.BASELINE, "bound": declared, "bound_rule": rule, "models": ev,
                                            "reading": "A is the model, B the baseline: 'A better' = the model's CRPS is lower with anytime-valid evidence; 'no decision' is the usual outcome and is reported as it is."}
+        neural = [m for m in a["models"] if m in self.NEURAL]
+        if neural and pol.research_mode(body) == "formal":
+            evs = bench_runners.distributional_evidence(r, a["horizon"], neural, a["min_train"], a["refit_every"], a["stride"], a["seed"], {"platform": "platform", "simulated": "simulated"}.get(part, "user"), result=res)
+            try:
+                stat = {e["candidate"]["name"]: pol.finalise_inline(self.app.root, e, "/api/distribution/walkforward") for e in evs}
+            except ValueError as exc:
+                raise ApiError(f"the benchmark evidence is incomplete, so no result is returned as validated: {exc}") from None
+            out["benchmark_policy"] = stat
+            out["validation_status"] = pol.PASSED if all(v["validation_status"] == pol.PASSED for v in stat.values()) else pol.FAILED
         notes = ["Each model is trained only on rows whose label had ended by the origin and forecasts the next-horizon return; features use returns up to the origin.",
                  "Skill is measured against the 21-day-volatility-scaled normal: beating an unconditional normal on a return series mostly shows that volatility clusters.",
                  "A historical or simulated walk-forward is not prospective evidence and not a claim of alpha."]
@@ -716,15 +762,15 @@ class DistributionalApi:
 ALLOWED = {
     "score": {"source", "world", "n", "seed", "forecast", "y", "mu", "sigma", "family", "nu", "stride", "lag"},
     "propriety": {"score", "truth", "n", "seed", "nu"},
-    "worlds": {"world", "n_train", "n_test", "models", "seed"},
-    "walkforward": {"source", "n_obs", "nu", "seed", "ticker", "rows", "returns", "horizon", "models", "min_train", "refit_every", "stride", "bound", "evidence"},
+    "worlds": {"world", "n_train", "n_test", "models", "seed", "research_mode"},
+    "walkforward": {"source", "n_obs", "nu", "seed", "ticker", "rows", "returns", "horizon", "models", "min_train", "refit_every", "stride", "bound", "evidence", "research_mode"},
     "conformal": {"source", "n_obs", "shift_at", "scale_before", "scale_after", "seed", "y", "mid", "methods", "alpha", "window", "delay", "gamma", "decay", "min_calibration"},
-    "ensemble": {"kind", "n", "seed", "n_train", "n_members", "epochs"},
+    "ensemble": {"kind", "n", "seed", "n_train", "n_members", "epochs", "research_mode"},
     "tail": {"source", "nu", "n_train", "n_test", "seed", "tail_fraction", "ticker", "rows", "returns", "n_obs"},
     "joint": {"source", "n_obs", "nu", "leverage", "seed", "horizon", "n_origins", "n_paths", "refit_every", "window", "ticker", "rows", "returns"},
     "multivariate": {"source", "dimension", "nu", "rho", "window", "max_origins", "seed", "tickers", "returns"},
     "bayes": {"kind", "n_rep", "n", "p", "seed", "misfit"},
     "portfolio": {"kind", "world", "n_train", "n_rep", "risk_aversion", "include_cvar", "seed", "margins", "rho", "n_scenarios", "tickers", "horizon", "models", "rules", "min_train", "refit_every", "cost_bps", "max_weight", "rows"},
-    "audit": {"source", "n_obs", "nu", "seed", "ticker", "rows", "returns", "horizon", "models", "min_train", "refit_every", "stride", "cut"},
+    "audit": {"source", "n_obs", "nu", "seed", "ticker", "rows", "returns", "horizon", "models", "min_train", "refit_every", "stride", "cut", "research_mode"},
     "evidence": {"score_a", "score_b", "bound", "alpha", "stride", "lag"},
 }

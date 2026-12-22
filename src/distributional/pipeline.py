@@ -25,7 +25,7 @@ from . import quantile as qm
 from . import scoring as sc
 from .predictive import Normal, Predictive, QuantileSet
 
-MODELS = ("constant_normal", "historical", "vol_scaled_normal", "linear_qr", "quantile_gbm", "cde_kde", "dboost_normal", "dboost_t", "mdn", "pnn_normal", "pnn_t", "bayes_linear")
+MODELS = ("constant_normal", "constant_student_t", "historical", "vol_scaled_normal", "linear_qr", "quantile_gbm", "cde_kde", "dboost_normal", "dboost_t", "mdn", "pnn_normal", "pnn_t", "bayes_linear")
 SLOW = {"mdn", "pnn_normal", "pnn_t", "cde_kde", "quantile_gbm"}
 BASELINE = "vol_scaled_normal"
 WARMUP = 63
@@ -33,7 +33,7 @@ FEATURES = ("r_t", "mean_5", "mean_21", "log_std_5", "log_std_21", "log_std_63",
 LEVELS = (0.05, 0.25, 0.5, 0.75, 0.95)
 Q19 = np.linspace(0.05, 0.95, 19)
 MAX_ROWS = 8000
-SECONDS_PER_FIT = {"constant_normal": 0.001, "historical": 0.001, "vol_scaled_normal": 0.001, "linear_qr": 0.8, "quantile_gbm": 2.5, "cde_kde": 0.5, "dboost_normal": 0.6, "dboost_t": 0.6, "mdn": 2.5,
+SECONDS_PER_FIT = {"constant_normal": 0.001, "constant_student_t": 0.01, "historical": 0.001, "vol_scaled_normal": 0.001, "linear_qr": 0.8, "quantile_gbm": 2.5, "cde_kde": 0.5, "dboost_normal": 0.6, "dboost_t": 0.6, "mdn": 2.5,
                    "pnn_normal": 2.0, "pnn_t": 2.0, "bayes_linear": 0.01}              # at about 1500 training rows on the development machine, rounded up; scaled linearly with the rows by ``estimate_seconds``
 
 
@@ -100,6 +100,23 @@ class _ConstantNormal:
         return Normal(np.full(len(X), self.m), np.full(len(X), self.s))
 
 
+class _ConstantStudentT:
+    """Unconditional Student t of the training targets, location, scale and degrees of freedom by maximum likelihood (the heavy-tailed constant baseline of the benchmark policy ``dist.mdn_pnn``); the degrees of
+    freedom are kept above 2.2 so that the variance exists (``predictive.StudentT`` requires it)."""
+
+    def fit(self, X, y):
+        from scipy import stats
+
+        nu, loc, scale = stats.t.fit(np.asarray(y, dtype=float))
+        self.nu, self.m, self.s = float(min(max(nu, 2.2), 200.0)), float(loc), float(max(scale, 1e-12))
+        return self
+
+    def predict(self, X):
+        from .predictive import StudentT
+
+        return StudentT(np.full(len(X), self.m), np.full(len(X), self.s), self.nu)
+
+
 class _Historical:
     def fit(self, X, y):
         self.q = np.quantile(y, np.linspace(0.025, 0.975, 39))
@@ -112,6 +129,8 @@ class _Historical:
 def make_model(name: str, h: int, seed: int = 0):
     if name == "constant_normal":
         return _ConstantNormal()
+    if name == "constant_student_t":
+        return _ConstantStudentT()
     if name == "historical":
         return _Historical()
     if name == "vol_scaled_normal":
@@ -244,7 +263,7 @@ def walk_forward(returns, horizon: int = 5, models=("constant_normal", "vol_scal
             row["pinball"] = {f"{lv:g}": float(v) for lv, v in zip(LEVELS, sc.pinball(LEVELS, qs, yo[:len(qs)]).mean(axis=0))}
         table[m] = row
     out = {"horizon": horizon, "stride": stride, "min_train": min_train, "refit_every": refit_every, "n_origins": int(len(origins)), "first_origin": int(origins[0]), "last_origin": int(origins[-1]), "baseline": BASELINE,
-           "models": table, "per_origin_crps": {m: scores[m]["crps"] for m in models if scores[m]["crps"]}, "per_origin_cmp": cmp_series, "origins": origins.tolist(), "realised": yo.tolist(), "features": list(FEATURES),
+           "models": table, "per_origin_crps": {m: scores[m]["crps"] for m in models if scores[m]["crps"]}, "per_origin_crps_q": {m: scores[m]["crps_q"] for m in models if scores[m]["crps_q"]}, "per_origin_cmp": cmp_series, "origins": origins.tolist(), "realised": yo.tolist(), "features": list(FEATURES),
            "per_origin_log": {m: scores[m]["log"] for m in models if len(scores[m]["log"]) == len(scores[m]["crps"]) and scores[m]["log"]}, "pit": {m: scores[m]["pit"] for m in models if scores[m]["pit"]},
            "summaries": summaries, "notes": ["each model is trained only on rows whose label had ended by the origin", f"refitted every {refit_every} origins; frozen in between", "training labels of overlapping horizons are dependent rows"]}
     if oracle is not None:

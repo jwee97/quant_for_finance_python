@@ -29,6 +29,8 @@ from ..network import cointegration as co
 from ..network import compare as cp
 from ..network import factors as fm
 from ..network import gnn
+from ..benchmarks import policy as pol
+from ..benchmarks import runners as bench_runners
 from ..network import graphs as gr
 from ..network import leadlag as ll
 from ..network import orthogonal as orth
@@ -85,7 +87,7 @@ ALLOWED = {
     "compare": SOURCE_KEYS | {"strategies", "cost_bps", "signal_lag", "network_residuals", "window", "step", "horizon", "q", "fdr", "pca_k", "n_boot", "seed", "include_gbm"},
     "recovery": {"method", "n_obs", "n_assets", "density", "strength", "n_rep", "seed", "alpha", "q", "tails", "nu", "kind"},
     "similarity": {"kind", "source", "levels", "level_weights", "table", "k", "kernel", "relations", "n_assets", "seed", "clusters"},
-    "gnn": {"n_dates", "n_assets", "epochs", "seed", "hidden", "noise", "models"},
+    "gnn": {"n_dates", "n_assets", "epochs", "seed", "hidden", "noise", "models", "research_mode"},
     "audit": SOURCE_KEYS | RES_KEYS | {"construction", "cut", "window"},
 }
 
@@ -118,9 +120,26 @@ class NetworkApi:
             if est is None or not isinstance(body, dict):
                 return run(body)
             _only(body, ALLOWED[name], f"/api/network/{name}")
+            if name == "gnn":
+                self._gnn_policy(body)
             seconds = est(body)                                                                  # validates the numbers that set the size; raises ApiError for a request over a cap
             return self._go(name, seconds, lambda progress: run(body))
         return route
+
+    @staticmethod
+    def _graph_models(body: dict) -> list:
+        models = body.get("models") or ["mlp", "gcn", "gat", "gcn_wrong_graph"]
+        return [m for m in models if m in ("gcn", "gat", "gcn_wrong_graph")] if isinstance(models, list) else []
+
+    def _gnn_policy(self, body: dict) -> None:
+        """Benchmark policy ``network.gnn`` (owner decision 1): a graph network is a complex architecture. Formal (default): it runs with its benchmark inline (ridge on its own features, an MLP without the graph, ridge on own plus neighbour-mean features, same split and budget);
+        exploratory is the explicit opt-in and labels the response unvalidated."""
+        try:
+            mode = pol.research_mode(body)
+            if self._graph_models(body):
+                pol.gate_inline(self.app.root, "network.gnn", body, "/api/network/gnn")
+        except ValueError as exc:
+            raise ApiError(str(exc)) from None
 
     def _go(self, name: str, seconds: float, work):
         """``work(progress)`` now when its estimated time is at most ``nc.SYNC_SECONDS``, as a background job (``{"job": id}``, polled at ``/api/job/<id>``) up to ``nc.JOB_SECONDS``, else refused."""
@@ -864,7 +883,7 @@ class NetworkApi:
             raise ApiError(f"relations must be a list of {{source, target, disclosed_at, weight?}}: {error}") from None
 
     def _run_gnn(self, body: dict) -> dict:
-        _only(body, {"n_dates", "n_assets", "epochs", "seed", "hidden", "noise", "models"}, "/api/network/gnn")
+        _only(body, {"n_dates", "n_assets", "epochs", "seed", "hidden", "noise", "models", "research_mode"}, "/api/network/gnn")
         n_dates = _num(body, "n_dates", 600, 200, 900, integer=True)
         n_assets = _num(body, "n_assets", 14, 6, 20, integer=True)
         epochs = _num(body, "epochs", 80, 10, 150, integer=True)
@@ -887,7 +906,21 @@ class NetworkApi:
             p = gnn.predict(net, X[cut:], graph)
             yt = y[cut:]
             rows.append({"model": m, "test_r2": 1 - float(np.sum((yt - p) ** 2) / np.sum((yt - yt.mean()) ** 2)), "final_train_loss": losses[-1], "loss_curve": losses[::max(1, len(losses) // 60)]})
-        return self._envelope("network_gnn", None, {"rows": rows, "task": task["label"], "n_test_dates": n_dates - cut, "mechanism": "y_i = 0.5 x_i + 1.0 x_bar(neighbours of i) + noise", "layers": ["GCN: D^-1/2 (A+I) D^-1/2 H W", "GAT: masked softmax attention over the neighbourhood"]},
+        out = {"rows": rows, "task": task["label"], "n_test_dates": n_dates - cut, "mechanism": "y_i = 0.5 x_i + 1.0 x_bar(neighbours of i) + noise", "layers": ["GCN: D^-1/2 (A+I) D^-1/2 H W", "GAT: masked softmax attention over the neighbourhood"]}
+        graph_models = self._graph_models(body)
+        if graph_models:
+            if pol.research_mode(body) == "exploratory":
+                st = pol.exploratory_status("network.gnn")
+                out["benchmark_policy"], out["validation_status"] = st, st["validation_status"]
+            else:
+                try:
+                    evs = bench_runners.gnn_evidence(task, tuple(graph_models), epochs, hidden, seed, graphs={"gcn_wrong_graph": wrong}, train_fraction=0.7)
+                    stat = {e["candidate"]["name"]: pol.finalise_inline(self.app.root, e, "/api/network/gnn") for e in evs}
+                except ValueError as exc:
+                    raise ApiError(f"the benchmark evidence is incomplete: {exc}") from None
+                out["benchmark_policy"] = stat
+                out["validation_status"] = pol.PASSED if all(v["validation_status"] == pol.PASSED for v in stat.values()) else pol.FAILED
+        return self._envelope("network_gnn", None, out,
                               ["SIMULATED task with a known mechanism: a graph model should beat the MLP when the true graph is given and not when the graph is wrong. This shows the layers can use a graph; it is not a market result.",
                                "Temporal GNN and dynamic spectral embeddings are implemented and tested in src/network/gnn.py (see the documentation); this endpoint trains the static models only."], ["Synthetic: no claim about markets."])
 

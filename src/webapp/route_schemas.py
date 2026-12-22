@@ -68,7 +68,7 @@ _FIXED: dict[str, set[str]] = {
     "/api/rates/dynamic": {"source", "text", "lambda", "horizon", "test_days", "step", "unit", "seed"},
     "/api/regime/run": {"assets", "tickers", "model", "n_states", "min_train", "refit_every", "min_days"} | _UNIVERSE,
     "/api/research/session/create": {"name", "context"},
-    "/api/scenarios/run": {"generators", "horizon", "n", "seed"} | _UNIVERSE,
+    "/api/scenarios/run": {"generators", "horizon", "n", "seed", "research_mode"} | _UNIVERSE,
     "/api/signals/settings": {"paper", "schedule", "webhook"},
     "/api/storage/backup": {"include_settings"},
     "/api/storage/cache/clear": {"kind"},

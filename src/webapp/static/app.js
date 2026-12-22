@@ -1349,17 +1349,31 @@
      train and validation segments only), which records it, with the identity of the data it ran on (universe, window, price fingerprints), for the gate. The request is not retried for the reader: they press Run again, knowing a benchmark now exists. */
   function benchmarkAction(lab, banner, error) {
     const hz = (/horizon (\d+)/.exec(error) || [])[1] || (lab.form && lab.form.horizon) || 21;
-    const b = h("button", "btn", banner, "Run the benchmark first"); b.dataset.role = "run-benchmark"; b.style.marginLeft = "8px"; b.type = "button";
+    const tgt = (/\[ladder target: (\w+)\]/.exec(error) || [])[1] || "excess_ret";                       // owner decision 2: a rank / riskadj / resid_ret / sector_ret network needs a ladder of ITS OWN target family
+    const b = h("button", "btn", banner, tgt === "excess_ret" ? "Run the benchmark first" : `Run the ${tgt} benchmark first`); b.dataset.role = "run-benchmark"; b.style.marginLeft = "8px"; b.type = "button";
     const note = h("span", "hint", banner, ""); note.dataset.role = "benchmark-status"; note.style.marginLeft = "8px";
     b.addEventListener("click", async () => {
-      b.disabled = true; note.textContent = `Running the benchmark ladder at horizon ${hz} on the platform data (naive, ridge)…`;
+      b.disabled = true; note.textContent = `Running the ${tgt} benchmark ladder at horizon ${hz} on the platform data (naive, ridge)…`;
       try {
-        let r = await api("/api/mllab/ablation", { kind: "ladder", source: "platform", models: "naive, ridge", horizon: Number(hz) });
+        let r = await api("/api/mllab/ablation", { kind: "ladder", source: "platform", models: "naive, ridge", horizon: Number(hz), target: tgt });
         if (r && r.job) r = await waitJob(r.job, (j) => { note.textContent = `${j.message || "running"} (${Math.round(j.elapsed || 0)} s)`; }, 1000);
         lab.errors[lab.mode] = null; drawLab(lab);
-        toast(`Benchmark ladder recorded at horizon ${hz} on the platform data (its default universe and development window; naive and ridge). It unlocks a network trained on that data and a forward-return target. Press Run again; if the refusal names another universe, date range or target, that request needs its own ladder.`);
+        toast(`Benchmark ladder (${tgt}) recorded at horizon ${hz} on the platform data (its default universe and development window; naive and ridge). It unlocks a network trained on that data and a ${tgt} target (a ladder unlocks only its own target family). Press Run again; if the refusal names another universe, date range or target, that request needs its own ladder.`);
       } catch (e) { b.disabled = false; note.textContent = "The benchmark did not run: " + e.message; }
     });
+  }
+  /* Owner decision 1 (benchmark policy): every result of a complex neural architecture says what its validation status is. The status comes from the SERVER (validation_status / benchmark_policy / benchmark_gate on the response, or on its data);
+     the page only displays it. An unvalidated run is never drawn as a validated one. */
+  function benchmarkBadge(root, resp) {
+    const pick = (d) => { if (!d || typeof d !== "object") return null; const p = d.benchmark_policy && typeof d.benchmark_policy === "object" ? d.benchmark_policy : null, g = d.benchmark_gate && typeof d.benchmark_gate === "object" ? d.benchmark_gate : null;
+      const v = d.validation_status || (p && p.validation_status) || (g && g.validation_status) || (p && Object.values(p).map((x) => x && x.validation_status).find(Boolean)); return v ? { v, p, g, label: (p && p.label) || (g && g.warning) || "" } : null; };
+    const st = pick(resp) || pick(resp && resp.data) || pick(resp && resp.result); if (!st) return null;
+    const text = { unvalidated: "UNVALIDATED: trained without a benchmark verdict (explicit exploratory mode or opted-down gate). Not eligible for promotion or downstream strategy use.",
+      benchmark_recorded: "A benchmark ladder exists for this data; the network itself was NOT compared with it, so it is not validated and not promotion-eligible.",
+      benchmark_failed: "Benchmark FAILED: the candidate did not beat the best required baseline under the policy's criteria. Preserved as a negative result; promotion-ineligible.",
+      benchmark_passed: "Benchmark passed against the best required baseline. Promotion still needs platform-data evidence and the promotion gates." }[st.v] || `Validation status: ${st.v}`;
+    const el = h("div", "banner" + (st.v === "benchmark_passed" ? "" : " warn"), root, text); el.dataset.role = "benchmark-status-badge"; el.dataset.status = st.v; el.setAttribute("role", "status");
+    root.insertBefore(el, root.firstChild); return el;
   }
   function drawLab(lab) {
     const root = $("#" + lab.id + "-results"); if (!root || serverApi() < (lab.api || LAB_API)) return;
@@ -1371,7 +1385,7 @@
         if (lab.id === "ml" && /benchmark ladder/.test(error)) benchmarkAction(lab, banner, error);                       // S14.0.27: a neural network needs a recorded benchmark ladder first
         if (/^observed-only mode:/.test(error) && lab.dataMode) { const b = h("button", "btn", banner, "Allow model data"); b.dataset.role = "allow-model"; b.style.marginLeft = "8px"; b.addEventListener("click", () => setDataMode("model")); }
       }
-      if (got) lab.build(root, got.data, got.body); else if (!error) lab.empty(root);
+      if (got) { lab.build(root, got.data, got.body); benchmarkBadge(root, got.data); } else if (!error) lab.empty(root);
       if (got) for (const fn of LABDRAW) { try { fn(lab, root, got); } catch (e) { console.error("lab hook", e); } }
       if (lab.paint) lab.paint(root);                                                        // what a tab keeps on top of its results (the list of runs in the background) survives every redraw
     }, root);
@@ -1910,7 +1924,7 @@
     if (booted && wantedTab() === name) showTab(name, route().args);
   }
   window.QL = { exportChart, loading, livePanel, C, h, fmt, $, api, css, store, toast, copy, download, num, pct, money, smoney, axisMoney, bad, bps, grouped, plain, unsign, colorOf, SLOTS, tile, chartCard, actionsCard, simpleTable, sampleRows, keepScroll, labField, checkList, numbers,
-    labHead, labBanner, labEmpty, setDataMode, dataMode: () => DM.mode, labOld, syncLab, renderLab, drawLab, openGuide, serverApi, RESTART, notice, registerWorkspace, registerPage, setTheme, onNavigate: (fn) => NAV.push(fn), onResult: (fn) => RESULT.push(fn), onLabDraw: (fn) => LABDRAW.push(fn), applyContext, setupContext, setupBody, applySetup, lab: (name) => WORKSPACES[name], route, currentTab: () => current, labelPx, running, S, setupGuide, waitJob,
+    labHead, labBanner, labEmpty, setDataMode, dataMode: () => DM.mode, labOld, syncLab, renderLab, drawLab, benchmarkBadge, openGuide, serverApi, RESTART, notice, registerWorkspace, registerPage, setTheme, onNavigate: (fn) => NAV.push(fn), onResult: (fn) => RESULT.push(fn), onLabDraw: (fn) => LABDRAW.push(fn), applyContext, setupContext, setupBody, applySetup, lab: (name) => WORKSPACES[name], route, currentTab: () => current, labelPx, running, S, setupGuide, waitJob,
     universeBody, pickAllocator, useStrategy, setTrials, showTab, refsLine, fieldFor };
   boot();
 })();
