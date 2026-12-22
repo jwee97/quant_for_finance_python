@@ -135,6 +135,7 @@ def test_with_a_ladder_at_any_horizon_the_factory_builds_and_the_horizon_check_s
 
 
 def test_the_factory_does_not_touch_non_neural_models_nor_flag_mode(app, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     for env in (None, "flag", "enforce"):
         if env:
             monkeypatch.setenv("QUANT_BENCHMARK_GATE", env)

@@ -17,6 +17,8 @@ torch = pytest.importorskip("torch")
 from src.ml.deep import trainer as tn  # noqa: E402
 from src.webapp.api import Job, JobCancelled  # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 
 def _tiny_fit(epochs=6, patience=3, seed=0, noisy_val=False, telemetry=None, batch=16):
     torch.manual_seed(seed)

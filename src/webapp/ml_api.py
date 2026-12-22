@@ -311,7 +311,13 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
                 "/api/ml/lineage": self.lineage, "/api/ml/holdout": self.holdout, "/api/ml/promotion-status": self.promotion_status, "/api/ml/statistical-diagnostics": self.statistical_diagnostics,
                 "/api/ml/null-controls": self.null_controls, "/api/ml/trading-diagnostics": self.trading_diagnostics, "/api/ml/validation-policy": self.validation_policy, "/api/ml/governance": self.governance_status,
                 "/api/ml/alpha-diagnostics": self.alpha_diagnostics, "/api/ml/portfolio-diagnostics": self.portfolio_diagnostics, "/api/ml/improvement-experiment": self.improvement_get,
-                "/api/ml/delay-report": self.delay_report, "/api/ml/allocation/catalog": self.allocation_catalog, "/api/ml/allocation/readiness": self.allocation_readiness, **self.strategy_get_routes(), **self.research_get_routes(), **self.advanced_get_routes(), **self.selection_get_routes(), **self.training.get_routes()}
+                "/api/ml/delay-report": self.delay_report, "/api/ml/benchmark-gate": self.benchmark_gate_status, "/api/ml/allocation/catalog": self.allocation_catalog, "/api/ml/allocation/readiness": self.allocation_readiness, **self.strategy_get_routes(), **self.research_get_routes(), **self.advanced_get_routes(), **self.selection_get_routes(), **self.training.get_routes()}
+
+    def benchmark_gate_status(self, q: dict | None = None) -> dict:
+        """``GET /api/ml/benchmark-gate``: the benchmark gate's mode and policy, the recorded platform ladders, the counts of gated builds by status (refusals included) and the latest events (S14.0.27)."""
+        from ..mllab import gate as bench_gate
+
+        return bench_gate.status(self.root)
 
     def post_routes(self) -> dict:
         return {path: self._gated(path, fn) for path, fn in self._raw_post_routes().items()}
@@ -326,6 +332,11 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
 
         @functools.wraps(fn)
         def routed(body):
+            try:
+                bench_gate.validate_request(body)                                       # a garbage benchmark_gate is refused on every route, also one that names no neural model
+            except ValueError as exc:
+                bench_gate.log_event(self.root, {"mode": str(body.get("benchmark_gate")), "status": "refused", "kind": None, "horizon": None, "override": None}, path, str(exc))
+                raise ApiError(str(exc)) from None
             with bench_gate.collect(body) as recs:
                 if isinstance(body, dict):
                     named = bench_gate.neural_in(bench_gate.model_kinds({"kinds": body.get("kinds")}) if body.get("kinds") is not None else [])

@@ -44,6 +44,72 @@ def _short_deep_hedge(monkeypatch):
         monkeypatch.setitem(option_models.DEEP_HEDGE, key, value)
 
 
+_GATE_FALLBACK = {}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _gate_fallback_root(tmp_path_factory):
+    """The benchmark gate's records (ladders, gate events) live under the app root. A library caller, or a job thread that outlives its test, with no configured root would read and WRITE the repository's own ``mllab/``
+    folder: for the whole session the gate gets a private root that nothing records a ladder in, until an app configures its own."""
+    from src.mllab import gate
+
+    mp = pytest.MonkeyPatch()
+    if gate.ROOT is None:
+        _GATE_FALLBACK["root"] = tmp_path_factory.mktemp("gate_fallback")
+        mp.setattr(gate, "ROOT", _GATE_FALLBACK["root"])
+    yield
+    mp.undo()
+
+
+@pytest.fixture(autouse=True)
+def _gate_root_is_private_per_test(tmp_path_factory, monkeypatch):
+    """A test that configured no app root gets its own empty gate root, so a ladder one test records is never seen by the next. This does not relax the gate (the default policy is ``enforce``): a test that trains a
+    neural network records a real ladder with the ``benchmark_ladder`` fixture. A test whose app configured a root keeps it."""
+    from src.mllab import gate
+
+    if gate.ROOT is None or gate.ROOT == _GATE_FALLBACK.get("root"):
+        monkeypatch.setattr(gate, "ROOT", tmp_path_factory.mktemp("gate_root"))
+
+
+@pytest.fixture
+def benchmark_ladder():
+    """``benchmark_ladder(horizons=(5, 21), prices=None, root=None)``: RECORD a real benchmark ladder (the naive, ridge and lasso baselines walk-forward fitted and tested on ``prices``, ``mllab.ablate.benchmark_ladder``) under
+    ``root`` (default: the gate's own app root), which is what the benchmark gate asks for before a neural network trains. It is not a stub and does not switch the gate off."""
+    from tests.gate_helpers import record_real_ladder
+
+    from src.mllab import gate
+
+    def record(horizons=(5, 21), prices=None, root=None, **kw):
+        return record_real_ladder(root if root is not None else gate.app_root(), horizons, prices, **kw)
+
+    return record
+
+
+@pytest.fixture
+def recorded_benchmark_ladder(benchmark_ladder, monkeypatch):
+    """For a test module that trains neural networks through the LIBRARY (``make_model``, ``run_experiment``, subprocess scenarios): record a real ladder at the horizons the modules use (``mark with pytestmark = pytest.mark.usefixtures(
+    "recorded_benchmark_ladder")``) in the gate's app root, and point ``QUANT_APP_ROOT`` at it so a child process finds the same record. A real ladder (see ``benchmark_ladder``), the gate stays on."""
+    from src.mllab import gate
+
+    records = benchmark_ladder(horizons=(1, 5, 10, 21, 42, 63))
+    monkeypatch.setenv("QUANT_APP_ROOT", str(gate.app_root()))
+    return records
+
+
+@pytest.fixture(scope="module")
+def module_benchmark_ladder(tmp_path_factory):
+    """The module-scoped counterpart of ``recorded_benchmark_ladder``: a real ladder (naive, ridge, lasso on random-walk prices) recorded once in a private root that ``QUANT_APP_ROOT`` points at, so module-scoped fixtures and the
+    child processes they start (the recovery and checkpoint scenarios) find it. The gate stays on."""
+    from tests.gate_helpers import record_real_ladder
+
+    mp = pytest.MonkeyPatch()
+    root = tmp_path_factory.mktemp("ladder_root")
+    record_real_ladder(root, (1, 5, 10, 21, 42, 63))
+    mp.setenv("QUANT_APP_ROOT", str(root))
+    yield root
+    mp.undo()
+
+
 @pytest.fixture(scope="session")
 def rng():
     return np.random.default_rng(20240101)

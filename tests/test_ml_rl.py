@@ -17,6 +17,8 @@ from src.ml import config as mc, datasets as dsm, models as md, training as tr  
 from src.ml.rl.env import PortfolioEnv, forward_returns, project_weights, rollout   # noqa: E402
 from tests.ml_helpers import make_bundle                                          # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 warnings.filterwarnings("ignore")
 SPLIT = {"min_train_days": 300, "refit_every": 400}
 TINY = {"total_timesteps": 600, "n_steps": 128, "n_epochs": 2, "batch_size": 32, "hidden": 16, "episode_days": 80}

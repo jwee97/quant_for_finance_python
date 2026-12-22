@@ -6,17 +6,18 @@ and ``ml.experiments.run_experiment`` (every library caller; there only the oper
 on the platform's data at the same label horizon, with at least two models of which one is a naive or linear baseline? The ladder runs of the ML lab (source ``platform``) are recorded here (an append-only
 JSON-lines file under the app's data root), so the answer does not depend on anybody's memory.
 
-Modes. The ``QUANT_BENCHMARK_GATE`` environment variable (``flag`` by default, or ``enforce``) is the operator's FLOOR: a request cannot lower it (an operator who sets ``enforce`` makes the benchmark required; ``benchmark_gate: "flag"`` or ``"off"`` in a request is then
-refused). Without it the request chooses, and may only raise (``enforce``) or, with a recorded reason, lower (``off``):
+Modes. The DEFAULT is ``enforce`` (the owner's decision, MASTER_SPEC 14 makes the benchmark REQUIRED). The ``QUANT_BENCHMARK_GATE`` environment variable, when set explicitly to ``enforce``, is the operator's FLOOR: a request cannot lower it
+(``benchmark_gate: "flag"`` or ``"off"`` in a request is then refused). Set to ``flag`` it is the operator's explicit opt-in to warn-only. Unset, the default is ``enforce`` and a request may opt DOWN explicitly:
 
-* ``flag`` (default, for backward compatibility with every existing training workflow): training proceeds, and the gate's status (``satisfied`` or ``missing``) is written into the run's saved request and
-  returned with the run, so a model trained without a benchmark is visibly marked as such;
-* ``enforce``: a missing ladder REFUSES the training with the way forward (run the ladder first);
-* ``off``: allowed only when the environment is not ``enforce`` and with ``benchmark_override`` (a non-empty reason), which is recorded with the run.
+* ``enforce`` (the default): a missing ladder REFUSES the training with the way forward (run the ladder first);
+* ``flag`` (explicit opt-in only: ``benchmark_gate: "flag"`` in a request, ``--benchmark-gate flag`` on the CLI or ``QUANT_BENCHMARK_GATE=flag``): training proceeds, and the gate's status (``satisfied`` or ``missing``) is written into the run's saved request and
+  returned with the run with a FLAGGED warning, so a model trained without a benchmark is visibly marked as such;
+* ``off`` (explicit, loud): allowed only when the environment is not ``enforce`` and with ``benchmark_override`` (a non-empty reason), which is recorded with the run; the status is ``overridden`` and a warning says the benchmark was waived.
 
 Every neural build through the ML API is also appended to ``mllab/gate_events.jsonl`` (time, mode, status, kind, horizon, override), so a flagged or overridden build leaves a record on every route, not only in a training run's saved request.
 
-POLICY, stated plainly: the specification says benchmarks are REQUIRED before complex neural architectures. With the default mode ``flag`` that requirement is a recorded WARNING, not a refusal, unless the operator sets ``QUANT_BENCHMARK_GATE=enforce``. The default was kept at ``flag`` because about 30 existing test files and workflows train deep models without a ladder; whether to make the requirement binding is the owner's decision.
+POLICY, stated plainly: the specification says benchmarks are REQUIRED before complex neural architectures and the owner approved enforcement: the default is ``enforce``. The gate is a POLICY / INTEGRITY control, not a security boundary: it checks that a ladder RECORD exists (platform source, same horizon, at least two models one of them naive or linear)
+in a file under the app root that anyone with write access to the root can edit; it does not check that the ladder was run on the data or features the network uses, nor that the network beat the baselines.
 
 WHAT THE GATE COVERS, plainly: the ML EXPERIMENT PATH only (the ML API routes, ``training_api.prepare``, ``ml.experiments.run_experiment`` and the model factory ``ml.models.make_model``, which the CLI, saved-experiment re-runs, multiseed, retraining, simulation and frozen evaluation all use). Neural training elsewhere in the repository is NOT behind
 the gate: the backtest's ``deep_window`` model, the distributional neural networks, the network (graph) similarity GNN, deep hedging in the options lab, the mathlib neural SDE; each is a separate research tool outside the ML experiment path. The CLI and library callers find the ladder record through
@@ -36,6 +37,7 @@ from pathlib import Path
 
 MODES = ("flag", "enforce", "off")
 ENV_MODES = ("flag", "enforce")
+DEFAULT_MODE = "enforce"
 ROOT = None                                                                          # the app's data root, set once by the lab's API (configure); the library choke point reads the ladder record there
 
 
@@ -97,10 +99,16 @@ def find(root, horizon: int) -> dict | None:
 
 
 def env_mode() -> str:
-    env = os.environ.get("QUANT_BENCHMARK_GATE", "flag")
+    """The operator's mode: ``QUANT_BENCHMARK_GATE`` (``flag`` or ``enforce``), ``enforce`` when unset."""
+    env = os.environ.get("QUANT_BENCHMARK_GATE", DEFAULT_MODE)
     if env not in ENV_MODES:
         raise ValueError(f"QUANT_BENCHMARK_GATE must be one of {list(ENV_MODES)}, got {env!r}")
     return env
+
+
+def env_is_floor() -> bool:
+    """True when the operator SET ``QUANT_BENCHMARK_GATE=enforce`` explicitly: then no request can lower the mode. Unset, ``enforce`` is only the default and a request may opt down explicitly."""
+    return os.environ.get("QUANT_BENCHMARK_GATE") == "enforce"
 
 
 def mode_from(body: dict | None) -> tuple[str, str | None]:
@@ -110,7 +118,7 @@ def mode_from(body: dict | None) -> tuple[str, str | None]:
     mode = body.get("benchmark_gate", env)
     if not isinstance(mode, str) or mode not in MODES:
         raise ValueError(f"benchmark_gate must be one of {list(MODES)}")
-    if env == "enforce" and mode != "enforce":
+    if env_is_floor() and mode != "enforce":
         raise ValueError("the operator requires a benchmark ladder before a neural network (QUANT_BENCHMARK_GATE=enforce): a request cannot lower that")
     override = body.get("benchmark_override")
     if override is not None and (not isinstance(override, str) or not override.strip()):
@@ -127,9 +135,11 @@ def check(root, horizon: int, kind: str, body: dict | None = None) -> dict:
         if not override:
             raise ValueError("benchmark_gate 'off' needs benchmark_override: a reason for training a neural network without a benchmark ladder (it is recorded with the run)")
         out["status"] = "overridden" if not rec else "satisfied"
+        if not rec:
+            out["warning"] = f"BENCHMARK WAIVED (benchmark_gate off): this {kind} network is trained without a benchmark ladder at horizon {int(horizon)}; reason: {override}"
     elif not rec:
         way = (f"run the benchmark ladder on the platform data at horizon {int(horizon)} first (ML Lab, 'Linear versus nonlinear benchmarks', source platform, at least a naive or ridge model and one more), "
-               "or pass benchmark_override with a reason")
+               "or opt out explicitly: benchmark_gate 'flag', or 'off' with benchmark_override (a reason)")
         if mode == "enforce":
             raise ValueError(f"no benchmark ladder exists for the platform data at horizon {int(horizon)}: {way}")
         out["warning"] = f"FLAGGED: this {kind} network is trained without a benchmark ladder at horizon {int(horizon)} ({way})"
@@ -147,17 +157,79 @@ def log_event(root, record: dict, route: str = "", reason: str | None = None) ->
         fh.write(json.dumps(row) + "\n")
 
 
+def _refusal(horizon) -> str:
+    where = f"at horizon {horizon}" if horizon is not None else "(at any horizon)"
+    way = "run the ML Lab's 'Linear versus nonlinear benchmarks' (source platform) first"
+    if env_is_floor():
+        return f"the operator requires a benchmark ladder before a neural network (QUANT_BENCHMARK_GATE=enforce) and none exists for the platform data {where}: {way}"
+    return (f"a benchmark ladder is required before a neural network (the default policy, MASTER_SPEC 14) and none exists for the platform data {where}: {way}, "
+            "or opt out explicitly (benchmark_gate 'flag', or 'off' with benchmark_override; CLI --benchmark-gate; QUANT_BENCHMARK_GATE=flag)")
+
+
+def scope_mode() -> str:
+    """The mode the library choke points apply: the request scope's (``collect`` / ``scope``: validated at the API against the operator's floor) when it names one, else the environment's (``enforce`` by default)."""
+    req = getattr(_TL, "request", None) or {}
+    if "benchmark_gate" in req:
+        return mode_from(req)[0]
+    return env_mode()
+
+
+def read_events(root, limit: int = 50) -> list:
+    """The last ``limit`` rows of ``mllab/gate_events.jsonl`` (newest last)."""
+    p = Path(root) / "mllab" / "gate_events.jsonl"
+    if not p.exists():
+        return []
+    rows = []
+    for line in p.read_text().splitlines():
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            continue
+    return rows[-int(limit):]
+
+
+def status(root) -> dict:
+    """What the gate says about itself (``GET /api/ml/benchmark-gate``): the mode in force and why, the recorded platform ladders, the counts of every status in the event log (refusals included) and the latest events."""
+    env = os.environ.get("QUANT_BENCHMARK_GATE")
+    try:
+        mode, problem = env_mode(), None
+    except ValueError as exc:
+        mode, problem = None, str(exc)
+    p = _path(root)
+    ladders = []
+    if p.exists():
+        for line in p.read_text().splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if r.get("source") == "platform":
+                ladders.append({k: r.get(k) for k in ("at", "horizon", "models", "best")})
+    events = read_events(root, 10000)
+    counts: dict = {}
+    for e in events:
+        counts[e.get("status")] = counts.get(e.get("status"), 0) + 1
+    return {"mode": mode, "environment": env, "environment_problem": problem, "default": DEFAULT_MODE, "operator_floor": env_is_floor(), "modes": list(MODES),
+            "ladder_horizons": sorted({int(r["horizon"]) for r in ladders if r.get("horizon") is not None}), "ladders": ladders[-20:], "event_counts": counts, "events": events[-50:],
+            "policy": "A neural network needs a recorded benchmark ladder (platform data, same horizon, at least two models one of them naive or linear). Default enforce; 'flag' (warn and record) and 'off' (needs a reason) are explicit opt-ins "
+                      "that no operator floor (QUANT_BENCHMARK_GATE=enforce) allows. A policy and integrity control, not a security boundary: it checks that a ladder record exists, not that the network beat it.",
+            "covers": "the ML experiment path: /api/ml/* routes, training_api.prepare, ml.experiments.run_experiment, ml.models.make_model (CLI, re-runs). Not: backtest deep_window, distributional networks, network GNN, deep hedging, mathlib neural SDE."}
+
+
 def guard(cfg: dict) -> None:
-    """The library choke point (``ml.experiments.run_experiment``): the operator's floor only. With ``QUANT_BENCHMARK_GATE=enforce`` a neural model is refused unless a platform ladder exists at its horizon; the request-level
-    modes are applied earlier, at the ML API. Raises ``ValueError``."""
+    """The library choke point (``ml.experiments.run_experiment``): with the default ``enforce`` (or an explicit one) a neural model is refused unless a platform ladder exists at its horizon; a request that opted down at the ML API
+    (its scope is carried into the job) or ``QUANT_BENCHMARK_GATE=flag`` skips it (the API already recorded the flag). Raises ``ValueError``."""
     kinds = neural_in(model_kinds(cfg.get("model")))
-    if not kinds or env_mode() != "enforce":
+    if not kinds:
+        return
+    mode = scope_mode()
+    if mode != "enforce":
         return
     horizon = int((cfg.get("dataset") or {}).get("horizon") or 21)
     ladder = find(app_root(), horizon)
     if ladder is None:
-        log_event(app_root(), {"mode": "enforce", "status": "refused", "kind": "+".join(kinds), "horizon": horizon}, "ml.experiments.run_experiment", "no benchmark ladder (operator floor)")
-        raise ValueError(f"the operator requires a benchmark ladder before a neural network (QUANT_BENCHMARK_GATE=enforce) and none exists for the platform data at horizon {horizon}: run the ML Lab's 'Linear versus nonlinear benchmarks' (source platform) first")
+        log_event(app_root(), {"mode": "enforce", "status": "refused", "kind": "+".join(kinds), "horizon": horizon}, "ml.experiments.run_experiment", "no benchmark ladder")
+        raise ValueError(_refusal(horizon))
 
 
 # ------------------------------------------------------------------------------------------------------------------ what a request builds
@@ -237,6 +309,28 @@ def collect(body=None):
         _TL.recs, _TL.request = prev
 
 
+def capture() -> dict:
+    """The request-level gate settings of the current scope, to carry into a job's worker thread (``scope``)."""
+    return dict(getattr(_TL, "request", None) or {})
+
+
+@contextlib.contextmanager
+def scope(request: dict | None):
+    """Re-enter a captured request scope in another thread (a job started by an API route), so the library choke points apply the mode the API approved."""
+    prev = getattr(_TL, "request", None)
+    _TL.request = dict(request or {})
+    try:
+        yield
+    finally:
+        _TL.request = prev
+
+
+def validate_request(body) -> None:
+    """Refuse a malformed ``benchmark_gate`` / ``benchmark_override`` on ANY route, whether or not the request names a neural model (a garbage value is an error, never silently ignored). Raises ``ValueError``."""
+    if isinstance(body, dict) and any(k in body for k in KEYS):
+        mode_from(body)
+
+
 def enforce(root, horizon: int, kinds, body, route: str = "") -> dict | None:
     """The gate for building the neural ``kinds`` of one request step at ``horizon``. Applies the mode of the request (merged with the request-level settings of the enclosing scope), logs the build in
     ``gate_events.jsonl`` (a REFUSAL too, with its reason), gathers the record for the response and returns it. Raises ``ValueError`` when the gate refuses. Returns ``None`` when no kind is neural."""
@@ -249,7 +343,7 @@ def enforce(root, horizon: int, kinds, body, route: str = "") -> dict | None:
     try:
         rec = check(root, horizon, label, req)
     except ValueError as exc:
-        log_event(root, {"mode": req.get("benchmark_gate", os.environ.get("QUANT_BENCHMARK_GATE", "flag")), "status": "refused", "kind": label, "horizon": horizon, "override": req.get("benchmark_override")}, route, str(exc))
+        log_event(root, {"mode": req.get("benchmark_gate", os.environ.get("QUANT_BENCHMARK_GATE", DEFAULT_MODE)), "status": "refused", "kind": label, "horizon": horizon, "override": req.get("benchmark_override")}, route, str(exc))
         raise
     log_event(root, rec, route)
     recs = getattr(_TL, "recs", None)
@@ -287,14 +381,14 @@ def find_any(root) -> dict | None:
 
 
 def guard_model(kind: str, params: dict | None = None) -> None:
-    """The factory-level backstop (``ml.models.make_model``, which every path uses: experiments, saved-experiment re-runs, multiseed, retraining, simulation, frozen evaluation, the CLI). Under the operator's
-    ``QUANT_BENCHMARK_GATE=enforce`` a neural model, or an ensemble with a neural member, is not built unless a platform ladder exists (at ANY horizon here: the factory does not know the horizon; the horizon-specific
-    checks are at the API and in ``run_experiment``). Raises ``ValueError``; under ``flag`` it does nothing."""
-    if env_mode() != "enforce":
+    """The factory-level backstop (``ml.models.make_model``, which every path uses: experiments, saved-experiment re-runs, multiseed, retraining, simulation, frozen evaluation, the CLI). Under the default ``enforce`` a neural model, or an
+    ensemble with a neural member, is not built unless a platform ladder exists (at ANY horizon here: the factory does not know the horizon; the horizon-specific checks are at the API and in ``run_experiment``). Raises ``ValueError``;
+    under an explicit ``flag`` / ``off`` scope it does nothing."""
+    if scope_mode() != "enforce":
         return
     kinds = neural_in(model_kinds({"kind": kind, "params": params or {}}))
     if not kinds:
         return
     if find_any(app_root()) is None:
-        log_event(app_root(), {"mode": "enforce", "status": "refused", "kind": "+".join(kinds), "horizon": None}, "ml.models.make_model", "no benchmark ladder (operator floor)")
-        raise ValueError(f"the operator requires a benchmark ladder before a neural network (QUANT_BENCHMARK_GATE=enforce) and none exists for the platform data: run the ML Lab's 'Linear versus nonlinear benchmarks' (source platform) first")
+        log_event(app_root(), {"mode": "enforce", "status": "refused", "kind": "+".join(kinds), "horizon": None}, "ml.models.make_model", "no benchmark ladder")
+        raise ValueError(_refusal(None))

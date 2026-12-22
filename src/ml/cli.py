@@ -167,9 +167,20 @@ def cmd_train(args, config) -> int:
         bundle, info = _bundle_and_info(args, config)
     if getattr(args, "study", None):
         over["study"] = args.study
+    from ..mllab import gate as bench_gate                                          # S14.0.27: the default is 'enforce'; --benchmark-gate flag|off (off needs --benchmark-override REASON) is the explicit, labelled opt-down
+
+    req = {k: v for k, v in (("benchmark_gate", getattr(args, "benchmark_gate", None)), ("benchmark_override", getattr(args, "benchmark_override", None))) if v is not None}
     try:
-        exp = run_experiment(over, bundle=bundle, config=config, registry=registry, save=not args.no_save, info=info, progress=lambda m: print(f"  {m}", file=sys.stderr, flush=True) if args.verbose else None,
-                             explain=not args.no_explain, stop_after="validation" if getattr(args, "development", False) else None, entry_point="cli")
+        with bench_gate.scope(req):
+            mode, override = bench_gate.mode_from(req)
+            kinds = bench_gate.neural_in(bench_gate.model_kinds(experiment_config(over)["model"]))
+            if kinds and mode != "enforce":
+                rec = bench_gate.check(bench_gate.app_root(), int(experiment_config(over)["dataset"]["horizon"]), "+".join(kinds), req)
+                bench_gate.log_event(bench_gate.app_root(), rec, "cli:ml-train")
+                if rec.get("warning"):
+                    print(f"warning: {rec['warning']}", file=sys.stderr)
+            exp = run_experiment(over, bundle=bundle, config=config, registry=registry, save=not args.no_save, info=info, progress=lambda m: print(f"  {m}", file=sys.stderr, flush=True) if args.verbose else None,
+                                 explain=not args.no_explain, stop_after="validation" if getattr(args, "development", False) else None, entry_point="cli")
     except (ExperimentError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -883,7 +894,9 @@ def register(sub) -> None:
     p.add_argument("--window", choices=["expanding", "rolling"]); p.add_argument("--embargo", type=int); p.add_argument("--name"); p.add_argument("--seed", type=int)
     p.add_argument("--robustness", action="store_true", help="also run the stress tests"); p.add_argument("--no-explain", action="store_true", help="skip permutation importance"); p.add_argument("--no-save", action="store_true")
     p.add_argument("--verbose", action="store_true"); p.add_argument("--development", action="store_true", help="stop at the end of the validation segment: the test and forward outcomes are not read")
-    p.add_argument("--study", help="the study this try belongs to (default: the universe)"); p.set_defaults(func=cmd_train)
+    p.add_argument("--study", help="the study this try belongs to (default: the universe)")
+    p.add_argument("--benchmark-gate", dest="benchmark_gate", choices=("enforce", "flag", "off"), help="a neural network needs a recorded benchmark ladder: 'enforce' (default) refuses without one, 'flag' trains with a recorded warning, 'off' needs --benchmark-override")
+    p.add_argument("--benchmark-override", dest="benchmark_override", help="the reason for training a neural network without a benchmark ladder (benchmark-gate off); recorded"); p.set_defaults(func=cmd_train)
     p = sub.add_parser("ml-backtest", help="re-run a saved experiment's predictions under different position rules, rebalancing or costs (no refit)")
     p.add_argument("experiment"); common(p, data=False); signal_options(p); p.add_argument("--no-save", action="store_true"); p.set_defaults(func=cmd_backtest)
     p = sub.add_parser("ml-realistic", help="re-run a saved experiment's predictions through orders, fills and the ledger (the realistic execution mode), as a child run")

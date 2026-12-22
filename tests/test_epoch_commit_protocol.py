@@ -48,7 +48,7 @@ def blob(folder, name):
 
 
 @pytest.fixture(scope="module", params=sorted(UNITS))
-def reference(request, tmp_path_factory):
+def reference(request, tmp_path_factory, module_benchmark_ladder):
     name = request.param
     base = tmp_path_factory.mktemp(f"ref-{name}")
     out = base / "ref.json"

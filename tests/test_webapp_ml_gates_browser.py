@@ -11,6 +11,7 @@ from src.webapp import server
 from src.webapp.api import App
 from src.webapp.universe import TickerStore, UniverseBuilder
 from tests.app_roots import isolated_root
+from tests.gate_helpers import record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.test_webapp import _fetch
 from tests.test_webapp_assets_ml import finished
@@ -28,6 +29,7 @@ def live(tmp_path_factory):
     root = isolated_root(tmp_path_factory.mktemp("gate_root"), config)
     bundle = make_bundle(n_assets=8, n=1300, seed=3, alpha=1.0)
     app = App(config, builder=UniverseBuilder(config, TickerStore(tmp_path_factory.mktemp("gate_prices"), fetch=_fetch), default_loader=lambda c: bundle), root=root)
+    record_real_ladder(app.root, (5, 21), prices=bundle.prices)                                  # S14.0.27: the gate stays on; a real ladder on this app's prices
     exp = finished(app, app.extra_post["/api/ml/train"](DEEP))                                   # an exploratory run (its protected outcomes were read outside a plan) of a deep network
     running = server.start(app, "127.0.0.1", 0)
     yield running, app, exp

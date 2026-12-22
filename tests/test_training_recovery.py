@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
 
 from src.ml.deep import checkpoint as ck, trainer as tn          # noqa: E402
 from src.ml.deep.nets import build_net                          # noqa: E402

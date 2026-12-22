@@ -217,6 +217,7 @@ def test_search_and_null_controls_cannot_train_neural_trials_under_the_floor(tmp
 
 
 def test_resume_goes_through_the_same_gated_route(app, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     flagged = _post(app, "/api/ml/train", {"model": M("gru"), "dataset": DS, "run_id": "r3-resume"})
     assert flagged["training_run"]["benchmark_gate"]["status"] == "missing"
     (Path(flagged["training_run"]["dir"]) / "metrics.jsonl").write_text("")                    # make the (never trained) run listable, as a stopped fit would be
@@ -226,7 +227,8 @@ def test_resume_goes_through_the_same_gated_route(app, monkeypatch):
             app.extra_post["/api/training/resume"]({"id": "r3-resume", "mode": mode})
 
 
-def test_every_neural_build_through_the_api_leaves_an_event_with_route_mode_and_status(app):
+def test_every_neural_build_through_the_api_leaves_an_event_with_route_mode_and_status(app, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     app_root = Path(app.root)
     _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": DS, "run_id": "r3-ev"})
     _post(app, "/api/ml/train", {"model": M("lstm"), "dataset": DS, "checkpointing": False})
@@ -240,14 +242,16 @@ def test_every_neural_build_through_the_api_leaves_an_event_with_route_mode_and_
     assert {r["route"] for r in rows} >= {"ml:_overrides", "/api/ml/train"}
 
 
-def test_flag_default_is_visible_on_the_response_and_the_saved_request_of_a_checkpointed_train(app):
+def test_flag_default_is_visible_on_the_response_and_the_saved_request_of_a_checkpointed_train(app, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     res = _post(app, "/api/ml/train", {"model": M("tcn"), "dataset": DS, "run_id": "r3-vis"})
     g = res["training_run"]["benchmark_gate"]
     assert g["status"] == "missing" and "FLAGGED" in g["warning"]
     assert json.loads((Path(res["training_run"]["dir"]) / "request.json").read_text())["benchmark_gate"]["status"] == "missing"
 
 
-def test_flag_is_visible_on_the_response_of_every_route_that_trains_a_neural_model(app):
+def test_flag_is_visible_on_the_response_of_every_route_that_trains_a_neural_model(app, monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     for path, body in (("/api/ml/train", {"model": M("tcn"), "dataset": DS, "checkpointing": False}), ("/api/ml/tune", {"model": M("lstm"), "dataset": DS, "n_trials": 4})):
         res = _post(app, path, body)
         assert "benchmark_gate" in json.dumps(res), (path, res)
@@ -266,7 +270,8 @@ def test_request_level_enforce_is_never_silently_ignored(app, path, body):
         _post(app, path, {**body, "benchmark_gate": "enforce"})
 
 
-def test_the_library_guard_under_flag_is_silent_by_design_and_says_so():
+def test_the_library_guard_under_flag_is_silent_by_design_and_says_so(monkeypatch):
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", "flag")                                                   # explicit opt-in: the default policy is enforce
     """Under the default flag the library choke point does nothing (flag/override are request-level): a neural trial inside a search run under flag leaves no event. Recorded, not a defect of enforce."""
     from src.ml.config import experiment_config
     assert bg.guard(experiment_config({"model": M("lstm"), "dataset": DS})) is None
@@ -280,4 +285,4 @@ def test_the_prospective_docs_state_the_caller_supplied_claims_the_cap_and_no_pr
     from src.ml import prospective as pr
     assert pr.MAX_FILL_LAG_BDAYS == 1
     assert "no result is prospective" in text
-    assert re.search(r"S14\.0\.27 stays In progress", text)
+    assert re.search(r"S14\.0\.27 is Implemented — unverified", text)                # the owner decided enforcement; the row waits for an independent re-verification

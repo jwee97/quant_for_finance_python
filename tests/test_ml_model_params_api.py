@@ -15,6 +15,7 @@ import pytest
 from src.ml import experiments as xe, models as md, param_schema as ps
 from src.webapp import server
 from src.webapp.api import ApiError
+from tests.gate_helpers import record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.ml_param_cases import invalid_values, request_params, valid_values
 from tests.test_ml_integration import API_BASE, _need
@@ -35,7 +36,9 @@ def market():
 @pytest.fixture(scope="module")
 def mlapp(tmp_path_factory, market):
     tmp = tmp_path_factory.mktemp("model_params_api")
-    return _app(tmp, lambda config: market, root=tmp)
+    app = _app(tmp, lambda config: market, root=tmp)
+    record_real_ladder(app.root, (5, 21, 42, 63), prices=market.prices)                              # S14.0.27: a real benchmark ladder on this data; the gate stays on
+    return app
 
 
 @pytest.fixture(scope="module")

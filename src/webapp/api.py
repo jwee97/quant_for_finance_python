@@ -565,6 +565,14 @@ class App:
         long search does not hold up a fetch, and a fetch does not hold up a backtest. Work in one lane still waits for the work before it in that lane."""
         if lane not in ("compute", "data"):
             raise ValueError("lane must be compute or data")
+        from ..mllab import gate as bench_gate                                             # S14.0.27: the worker thread keeps the request's benchmark-gate scope (an explicit opt-down the API approved)
+
+        gate_scope, user_work = bench_gate.capture(), work
+
+        def work(progress):                                                                # noqa: F811 - wraps the caller's work
+            with bench_gate.scope(gate_scope):
+                return user_work(progress)
+
         job = self._register(Job(label, kind))
         hint = _REQUEST_HINT.get() or {}
         body = hint.get("body") or {}

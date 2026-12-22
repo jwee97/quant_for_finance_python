@@ -14,6 +14,8 @@ from src.ml.deep import data as dd, model as dm, trainer as tn                  
 from src.ml.deep.nets import build_net                                         # noqa: E402
 from tests.ml_helpers import make_bundle                                       # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 warnings.filterwarnings("ignore")
 torch.set_num_threads(1)
 SPLIT = {"min_train_days": 400, "refit_every": 250}

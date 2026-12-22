@@ -7,6 +7,8 @@ from src.ml import multiseed as ms, registry as rg, research_controls as rc
 from src.utils.optional import unavailable_reason
 from tests.ml_helpers import make_bundle
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 AGENT = {"dataset": {"feature_groups": ["price", "momentum", "volatility"]}, "split": {"min_train_days": 500, "refit_every": 500}, "signal": {"method": "target_weights"},
          "model": {"kind": "ppo", "params": {"total_timesteps": 192, "n_steps": 64, "n_epochs": 1, "batch_size": 32, "hidden": 8, "episode_days": 60}}}
 OVER = {"dataset": {"feature_groups": ["price", "momentum", "volatility"]}, "split": {"min_train_days": 500, "refit_every": 252}, "model": {"kind": "random_forest", "params": {"n_estimators": 15, "max_depth": 3}}}

@@ -17,6 +17,8 @@ from src.ml.deep import data as dd, model as dm
 from src.utils.optional import unavailable_reason
 from tests.ml_helpers import FAMILIES, NET, make_bundle
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 warnings.filterwarnings("ignore")
 CFG = mc.experiment_config({"dataset": {"feature_groups": ["price", "volatility"]}, "split": {"min_train_days": 250, "refit_every": 100}}, defaults=mc.DEFAULTS)
 SPLIT = CFG["split"]

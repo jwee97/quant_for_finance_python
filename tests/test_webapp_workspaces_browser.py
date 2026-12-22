@@ -15,6 +15,7 @@ from src.webapp.universe import TickerStore, UniverseBuilder
 from tests.chart_helpers import chart_points
 from tests.app_roots import isolated_root
 from tests.free_data_helpers import FakeFeeds, cboe_payload
+from tests.gate_helpers import record_real_ladder
 from tests.ml_helpers import make_bundle
 from tests.test_webapp import _fetch
 from tests.test_webapp_browser import _page_with, browser, open_tab  # noqa: F401  (``browser`` is the module's Chromium fixture)
@@ -31,7 +32,9 @@ def _start(tmp_path_factory, tag):
     root = isolated_root(tmp_path_factory.mktemp(f"{tag}_root"), config)
     bundle = make_bundle(n_assets=8, n=1300, seed=3, alpha=1.0)
     store = TickerStore(tmp_path_factory.mktemp(f"{tag}_prices"), fetch=_fetch)
-    return server.start(App(config, builder=UniverseBuilder(config, store, default_loader=lambda c: bundle), root=root), "127.0.0.1", 0)
+    app = App(config, builder=UniverseBuilder(config, store, default_loader=lambda c: bundle), root=root)
+    record_real_ladder(app.root, (1, 5, 10, 21, 42, 63), prices=bundle.prices)             # S14.0.27: the benchmark gate stays on; a real ladder (naive, ridge, lasso on this app's prices) is recorded before any network trains
+    return server.start(app, "127.0.0.1", 0)
 
 
 @pytest.fixture(scope="module")

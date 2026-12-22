@@ -10,6 +10,8 @@ from src.ml import config as mc, datasets as dsm, models as md
 from src.utils.optional import unavailable_reason
 from tests.ml_helpers import make_bundle
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
+
 warnings.filterwarnings("ignore")
 TREE, NET = 1e-9, 1e-5
 DEEP = {"epochs": 2, "max_rows": 1500, "batch_size": 128, "lookback": 8, "patience": 2}
