@@ -20,6 +20,7 @@ from dataclasses import asdict, dataclass, field
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 SOURCES = ("platform", "user_file", "downloaded", "simulated", "mixed", "unavailable")
 TRADING_DAYS = 252.0
@@ -60,7 +61,7 @@ def overall_source(parts: dict[str, str]) -> str:
 def envelope(kind: str, data: dict, parts: dict[str, str], warnings: list[str] | None = None, as_of=None, notes: list[str] | None = None, provenance: dict | None = None) -> dict:
     """A payload with its provenance: ``kind``, ``source``, ``sources`` (per part), ``warnings`` (things the reader must know) and ``notes`` (how it was made). ``data`` keys come first-class."""
     out = {"kind": kind, "source": overall_source(parts), "sources": dict(parts), "warnings": list(warnings or []), "notes": list(notes or []),
-           "as_of": None if as_of is None else str(pd.Timestamp(as_of).date())}
+           "as_of": None if as_of is None else str(as_timestamp(as_of).date())}
     from . import provenance as prov
     out["data_provenance" if "provenance" in data else "provenance"] = prov.build(parts, as_of=as_of, warnings=[], **(provenance or {}))     # the one schema every workspace shows: kind, observed time, freshness, instrument, assumptions
     clash = set(out) & set(data)
@@ -141,4 +142,4 @@ def json_series(index, values, digits: int = 6) -> list:
 
 
 def date_strings(index) -> list[str]:
-    return [str(pd.Timestamp(d).date()) for d in index]
+    return [str(as_timestamp(d).date()) for d in index]

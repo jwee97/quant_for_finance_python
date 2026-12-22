@@ -18,6 +18,7 @@ from scipy import stats
 
 from .contracts import validate_distribution, validate_quantiles
 from .models import Model, _import
+from src.utils.timeparse import as_timestamp
 
 MIN_QUERY = 3                                                # a date with fewer assets than this teaches a ranker nothing
 
@@ -91,7 +92,7 @@ class RankerModel(_Tabular):
         spread = pd.Series(rel_all).where(keep).groupby(keys).transform("nunique").to_numpy()
         flat = keep & (spread < 2)                                                             # every asset of the date has the same relevance: nothing to rank
         final = keep & ~flat
-        day = lambda m: [str(pd.Timestamp(d).date()) for d in np.unique(keys[m])[:50]]                    # noqa: E731
+        day = lambda m: [str(as_timestamp(d).date()) for d in np.unique(keys[m])[:50]]                    # noqa: E731
         self.excluded_ = {"non_finite_label_rows": int((~finite).sum()), "small_group_dates": int(len(np.unique(keys[finite & (sizes < MIN_QUERY)]))),
                           "single_relevance_dates": int(len(np.unique(keys[flat]))), "rows_used": int(final.sum()), "dates_used": int(len(np.unique(keys[final]))),
                           "dates": {"fewer_than_%d_finite_labels" % MIN_QUERY: day(finite & (sizes < MIN_QUERY)), "no_finite_label": day(~pd.Series(finite).groupby(keys).transform("any").to_numpy()),

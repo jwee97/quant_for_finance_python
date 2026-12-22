@@ -29,6 +29,7 @@ from ..derivatives import calibration as cal
 from ..derivatives import costs, exotics, fourier, levy, pde, pide
 from ..derivatives.pricing import bsm_price
 from . import options_analytics as oa
+from src.utils.timeparse import as_timestamp
 
 FIT_MODELS = ("merton", "kou", "vg", "nig", "heston")
 BARRIERS = ("down-out", "up-out", "down-in", "up-in")
@@ -103,7 +104,7 @@ def check_models(ids) -> list[str]:
 # ------------------------------------------------------------------------------------------------------------------------------------ fitting
 def fingerprint(chain: pd.DataFrame) -> tuple:
     """A cheap identity of a chain's content (size, date, price and the sums of its volatilities and mids), so that a fit is reused only for the same quotes."""
-    return (len(chain), str(pd.Timestamp(chain["date"].iloc[0]).date()), round(float(chain["underlying"].iloc[0]), 4), round(float(np.nansum(chain["iv"])), 6), round(float(np.nansum(chain["mid"])), 4))
+    return (len(chain), str(as_timestamp(chain["date"].iloc[0]).date()), round(float(chain["underlying"].iloc[0]), 4), round(float(np.nansum(chain["iv"])), 6), round(float(np.nansum(chain["mid"])), 4))
 
 
 def select_quotes(chain: pd.DataFrame, max_expiries: int = 6, min_dte: int = 7, window: float = 0.30) -> cal.Quotes:
@@ -310,7 +311,7 @@ def _density(quotes: cal.Quotes, results: dict[str, cal.Calibration]) -> dict:
 # ------------------------------------------------------------------------------------------------------------------------------------ pricing
 def atm_vol(chain: pd.DataFrame, expiry) -> float:
     """The at-the-money volatility of one expiry (from its own smile, else interpolated along the term structure)."""
-    g = chain[chain["expiry"] == pd.Timestamp(expiry)]
+    g = chain[chain["expiry"] == as_timestamp(expiry)]
     vol = oa.atm_iv(g)
     return vol if np.isfinite(vol) else oa.interpolate_iv(oa.term_structure(chain), float(g["T"].iloc[0]) * 365.0)
 
@@ -330,7 +331,7 @@ def product_spec(chain: pd.DataFrame, product: str = "vanilla", expiry=None, dte
         raise ValueError(f"product must be one of {sorted(PRODUCTS)}")
     if expiry not in (None, ""):
         try:
-            when = pd.Timestamp(str(expiry))
+            when = as_timestamp(str(expiry))
         except ValueError:
             raise ValueError("expiry must be a date like 2026-12-18") from None
         if not (chain["expiry"] == when).any():
@@ -342,7 +343,7 @@ def product_spec(chain: pd.DataFrame, product: str = "vanilla", expiry=None, dte
     if T <= 0:
         raise ValueError("that expiry has passed")
     spot = float(chain["underlying"].iloc[0])
-    spec = {"product": product, "expiry": str(pd.Timestamp(when).date()), "T": T, "dte": T * 365.0, "call": bool(product != "american" if call is None else call), "S": spot,
+    spec = {"product": product, "expiry": str(as_timestamp(when).date()), "T": T, "dte": T * 365.0, "call": bool(product != "american" if call is None else call), "S": spot,
             "K": spot * float(check_range("strike_pct", strike_pct, *LIMITS["strike_pct"])) / 100.0, "forward": float(g["F"].iloc[0]), "steps": int(np.clip(round(T * 252), 10, 252)), "paths": 0, "seed": 0}
     if product in ("barrier", "asian"):
         spec.update(paths=int(check_range("paths", paths, *LIMITS["paths"])), seed=int(check_range("seed", seed, *LIMITS["seed"])))
@@ -517,7 +518,7 @@ def _strike_curve(spec: dict, results: dict, sigma: float) -> dict:
 def hedge_inputs(chain: pd.DataFrame, spec: dict, vol_pct: float | None = None, cost_bp: float = 5.0, steps: int | None = None, risk_aversion: float = 1.0, paths: int = 10_000, seed: int = 0) -> dict:
     """The settings of a hedging report checked against the chain: the rate and dividend yield of the expiry, the volatility (default the at-the-money one), the cost of one trade (basis points of the value
     traded), the rebalancing dates (default every trading day), the risk aversion (in units of the option's price), the simulated paths and the seed. Raises ``ValueError``."""
-    g = chain[chain["expiry"] == pd.Timestamp(spec["expiry"])]
+    g = chain[chain["expiry"] == as_timestamp(spec["expiry"])]
     sigma = atm_vol(chain, spec["expiry"]) if vol_pct in (None, "") else float(check_range("vol", vol_pct, *LIMITS["vol_pct"])) / 100.0
     if not np.isfinite(sigma) or sigma <= 0:
         raise ValueError("the chain has no at-the-money volatility for that expiry: type one in")

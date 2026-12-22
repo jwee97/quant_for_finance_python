@@ -21,6 +21,7 @@ from typing import Callable
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 
 @dataclass(frozen=True)
@@ -66,7 +67,7 @@ class DiscountCurve:
         return np.exp(-self._zero_at(np.maximum(t, 0.0)) * np.maximum(t, 0.0))
 
     def t(self, date) -> float:
-        return (pd.Timestamp(date) - self.valuation).days / 365.0
+        return (as_timestamp(date) - self.valuation).days / 365.0
 
     def df_date(self, date) -> float:
         return float(self.df(self.t(date)))
@@ -118,16 +119,16 @@ class DiscountCurve:
     @staticmethod
     def from_values(valuation, values: dict, interpolation: str = "log_linear_df", name: str = "") -> "DiscountCurve":
         items = sorted((float(t), float(r)) for t, r in values.items())
-        return DiscountCurve(pd.Timestamp(valuation), tuple(t for t, _ in items), tuple(r for _, r in items), interpolation, name)
+        return DiscountCurve(as_timestamp(valuation), tuple(t for t, _ in items), tuple(r for _, r in items), interpolation, name)
 
     @staticmethod
     def flat(valuation, rate: float, name: str = "") -> "DiscountCurve":
-        return DiscountCurve(pd.Timestamp(valuation), (1.0, 30.0), (rate, rate), "log_linear_df", name)
+        return DiscountCurve(as_timestamp(valuation), (1.0, 30.0), (rate, rate), "log_linear_df", name)
 
     @staticmethod
     def from_discount_factors(valuation, tenors, dfs, name: str = "") -> "DiscountCurve":
         t = np.asarray(tenors, float)
-        return DiscountCurve(pd.Timestamp(valuation), tuple(t), tuple(-np.log(np.asarray(dfs, float)) / t), "log_linear_df", name)
+        return DiscountCurve(as_timestamp(valuation), tuple(t), tuple(-np.log(np.asarray(dfs, float)) / t), "log_linear_df", name)
 
     @staticmethod
     def from_nelson_siegel(valuation, beta0: float, beta1: float, beta2: float, lam: float, tenors=(0.25, 0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30), name: str = "") -> "DiscountCurve":
@@ -135,7 +136,7 @@ class DiscountCurve:
 
         t = np.asarray(tenors, float)
         z = np.asarray(nelson_siegel(t, beta0, beta1, beta2, lam), float)
-        return DiscountCurve(pd.Timestamp(valuation), tuple(t), tuple(z), "log_linear_df", name)
+        return DiscountCurve(as_timestamp(valuation), tuple(t), tuple(z), "log_linear_df", name)
 
 
 def bootstrap_par_curve(valuation, par_tenors, par_rates, freq: int = 2, name: str = "") -> DiscountCurve:

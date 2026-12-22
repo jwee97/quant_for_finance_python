@@ -16,6 +16,7 @@ import pandas as pd
 from ..fundamentals import audit, metrics
 from ..fundamentals.pit import PeriodTables, PitSettings
 from ..fundamentals.store import FundamentalsStore
+from src.utils.timeparse import as_datetime_index
 
 MIN_COMPANIES = 6
 
@@ -53,7 +54,7 @@ def panels(store: FundamentalsStore, tickers: list[str], names: list[str], dates
     out, coverage = {}, {}
     inv = {i: t for t, i in held.items()}
     for n in names:
-        panel = tables.panel(n, pd.DatetimeIndex(dates), basis, list(held.values())).rename(columns=inv)
+        panel = tables.panel(n, as_datetime_index(dates), basis, list(held.values())).rename(columns=inv)
         panel = panel.reindex(columns=[t for t in wanted])
         out[f"fund:{n}"] = panel
         per_date = panel.notna().sum(axis=1)

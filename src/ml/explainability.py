@@ -17,6 +17,7 @@ import pandas as pd
 from .datasets import Dataset
 from .models import Model
 from .training import TrainResult
+from src.utils.timeparse import as_timestamp
 
 
 def importance_table(imp: pd.DataFrame) -> pd.DataFrame:
@@ -130,7 +131,7 @@ def feature_ic(ds: Dataset, target: str | None = None, features: list[str] | Non
     t = target or ds.target
     wide_y = ds.Y[t].unstack("asset").reindex(columns=ds.assets)
     if until is not None:
-        wide_y = wide_y.loc[: pd.Timestamp(until)]
+        wide_y = wide_y.loc[: as_timestamp(until)]
     rows = {}
     for f in features or ds.features:
         wide_x = ds.X[f].unstack("asset").reindex(index=wide_y.index, columns=ds.assets)
@@ -180,7 +181,7 @@ def shapley_sampling(model: Model, x_row: pd.DataFrame, background: pd.DataFrame
 def explain_prediction(model: Model, ds: Dataset, date, asset: str, n_background: int = 200, n_perm: int = 40, seed: int = 0, top: int = 12) -> dict:
     """Why did ``model`` score ``asset`` as it did on ``date``? The top contributing features with their (normalised) values, the base and the score. The background is a random sample of rows from the
     ``200`` days before ``date`` so that nothing after the day is used."""
-    d = pd.Timestamp(date)
+    d = as_timestamp(date)
     try:
         row = ds.X.loc[[(d, asset)]]
     except KeyError:

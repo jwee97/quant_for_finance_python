@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 VERSION = "advanced-v1"
 PACKAGES = {"scipy": "scipy", "scikit-learn": "sklearn", "numpy": "numpy", "pandas": "pandas"}
@@ -117,15 +118,15 @@ def run_monitor(registry, exp_id: str, *, as_of=None, reference_end=None, policy
     dist = train.extras.get("distribution")
     if dist is None or len(dist) == 0:
         return {**base, "eligibility": "not_applicable", "reason": "this model reports no predictive distribution (no standard deviation or interval), so there is no stated uncertainty to monitor; that is not a clean bill of health"}
-    dates = pd.DatetimeIndex(dist.index.get_level_values(0))
-    labels = label_days(pd.DatetimeIndex(sorted(set(dates))), train.plan.labels()).reindex(dates).to_numpy()
+    dates = as_datetime_index(dist.index.get_level_values(0))
+    labels = label_days(as_datetime_index(sorted(set(dates))), train.plan.labels()).reindex(dates).to_numpy()
     frame = dist[labels == "validation"]                                                                    # development outcomes only: the protected segments stay sealed
     if len(frame) < 50:
         return {**base, "eligibility": "insufficient", "reason": f"{len(frame)} validation-segment forecasts carry a predictive distribution; at least 50 are needed"}
-    fd = pd.DatetimeIndex(frame.index.get_level_values(0))
-    udates = pd.DatetimeIndex(sorted(set(fd)))
-    ref_end = pd.Timestamp(reference_end) if reference_end is not None else udates[max(int(len(udates) * 0.6) - 1, 0)]
-    when = pd.Timestamp(as_of) if as_of is not None else udates[-1]
+    fd = as_datetime_index(frame.index.get_level_values(0))
+    udates = as_datetime_index(sorted(set(fd)))
+    ref_end = as_timestamp(reference_end) if reference_end is not None else udates[max(int(len(udates) * 0.6) - 1, 0)]
+    when = as_timestamp(as_of) if as_of is not None else udates[-1]
     pos = ds.dates.get_indexer(fd)
     end = pos + int(ds.lag) + int(ds.horizon)
     ends = pd.Series([ds.dates[e] if p >= 0 and e < len(ds.dates) else pd.NaT for p, e in zip(pos, end)], index=frame.index)                  # a label that has not ended has no end date yet

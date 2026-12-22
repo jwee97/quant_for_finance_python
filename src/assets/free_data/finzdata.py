@@ -29,6 +29,7 @@ import pandas as pd
 from .futures import FREE_ROOTS, MONTH_CODES, last_trade_date
 from .http import FetchError
 from .store import Download
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 BASE_URL = "https://api.finzdata.com"
 KEY_VARIABLE = "FINZDATA_API_KEY"
@@ -122,7 +123,7 @@ def _date(value) -> pd.Timestamp:
     if value is None:
         return pd.NaT
     try:
-        stamp = pd.Timestamp(value)
+        stamp = as_timestamp(value)
     except (TypeError, ValueError):
         return pd.NaT
     if stamp is pd.NaT:
@@ -175,7 +176,7 @@ def decode_contract(code, root: str | None = None, reference=None) -> tuple[int,
         return int(digits), month
     if len(digits) == 2:
         return 2000 + int(digits), month
-    today = pd.Timestamp(reference if reference is not None else datetime.now(timezone.utc).date())
+    today = as_timestamp(reference if reference is not None else datetime.now(timezone.utc).date())
     decade = today.year - today.year % 10
     return min((decade + shift + int(digits) for shift in (-10, 0, 10)), key=lambda y: abs(y - today.year)), month
 
@@ -196,7 +197,7 @@ def estimate_expiry(root: str, year: int, month: int) -> tuple[pd.Timestamp, str
     spec = platform_spec(root)
     if spec is not None:
         return last_trade_date(spec.rule, year, month).normalize(), "rule"
-    day = pd.Timestamp(year, month, 15)
+    day = as_timestamp(year, month, 15)
     return (day if day.weekday() < 5 else day - pd.offsets.BDay(1)).normalize(), "15th"
 
 
@@ -204,7 +205,7 @@ def normalise_contracts(payload, root: str, today=None) -> pd.DataFrame:
     """One row per contract the service lists for ``root``: ``code`` (as sent), ``contract`` (``Z26``), ``year``, ``month``, ``expiry``, ``expiry_basis`` (``service``, ``last bar``, ``rule`` or ``15th``),
     ``first_date`` and ``last_date`` (the first and last bar; ``NaT`` when not sent), soonest expiry first. A row whose code cannot be decoded is left out and listed in ``frame.attrs['undecodable']``."""
     root = clean_root(root)
-    today = pd.Timestamp(today if today is not None else datetime.now(timezone.utc).date())
+    today = as_timestamp(today if today is not None else datetime.now(timezone.utc).date())
     rows = _lower(rows_of(payload, f"the contracts of {root}"))
     _need(rows, CONTRACT_NAMES, f"the contracts of {root}", "contract code")
     out, bad = [], []
@@ -298,7 +299,7 @@ def fetch_curve(client, root: str, *, start=None, terms: dict | None = None, tod
     that, or sends rows with no contract, the contracts that traded since ``start`` are asked for one by one, at most ``max_calls`` calls in all (the rest are named in the notes). A refusal of the key,
     the plan or the day's allowance (401, 403, 429) is raised as it is: asking again contract by contract would meet it again."""
     root = clean_root(root)
-    today = pd.Timestamp(today if today is not None else datetime.now(timezone.utc).date())
+    today = as_timestamp(today if today is not None else datetime.now(timezone.utc).date())
     say = progress or (lambda message: None)
     say(f"{root}: the list of contracts")
     contracts = normalise_contracts(client.contracts(root), root, today)
@@ -327,7 +328,7 @@ def fetch_curve(client, root: str, *, start=None, terms: dict | None = None, tod
         notes.append(f"Finzdata would not give every contract of {root} at once ({exc}); they were asked for one by one.")
     if not frames or frames[0].empty:
         mode, frames = "one call per contract", []
-        horizon = (pd.Timestamp(start) if start is not None else today - pd.Timedelta(days=FREE_WINDOW_DAYS)) - pd.Timedelta(days=5)
+        horizon = (as_timestamp(start) if start is not None else today - pd.Timedelta(days=FREE_WINDOW_DAYS)) - pd.Timedelta(days=5)
         started = contracts["first_date"].isna() | (contracts["first_date"] <= today)                          # a contract whose first bar is still to come has none to give
         unfinished = contracts["last_date"].isna() | (contracts["last_date"] >= horizon)
         wanted = contracts[(contracts["expiry"] >= horizon) & started & unfinished]
@@ -371,7 +372,7 @@ def fetch_curve(client, root: str, *, start=None, terms: dict | None = None, tod
              *([f"{len(undecodable)} contract codes could not be read and were left out: {', '.join(undecodable[:5])}."] if undecodable else [])]
     meta = {"incomplete": False, "source_id": SOURCE_ID, "source": SOURCE, "url": f"{BASE_URL}/v1/futures/daily?root={root}", "as_of": str(last.date()), "root": root,
             "contracts": int(df["contract"].nunique()), "contracts_listed": int(len(contracts)), "contracts_on_last_day": int((df["date"] == last).sum()), "first_date": str(df["date"].min().date()),
-            "furthest": furthest["contract"], "furthest_expiry": str(pd.Timestamp(furthest["expiry"]).date()), "calls": calls, "mode": mode, "has_open_interest": bool(df["open_interest"].notna().any()),
+            "furthest": furthest["contract"], "furthest_expiry": str(as_timestamp(furthest["expiry"]).date()), "calls": calls, "mode": mode, "has_open_interest": bool(df["open_interest"].notna().any()),
             "expiry_basis": {str(k): int(v) for k, v in basis.items()},
             "columns": {"contracts": contracts.attrs["columns"], "daily": daily_columns}, **(terms or {}), "notes": notes}
     return Download("futures", root, "curve", frame=df, meta=meta)
@@ -381,16 +382,16 @@ def fetch_curve(client, root: str, *, start=None, terms: dict | None = None, tod
 def gaps(dates, today=None, min_gap_days: int = 4) -> list[dict]:
     """The stretches of the stored history with no bar: ``[{from, to, days}]`` for every two consecutive stored dates more than ``min_gap_days`` apart (a long weekend is four), and one for the time
     between the newest and ``today``. A thirty-day window cannot be asked for again once it has slid past, so these are the days no download caught."""
-    idx = pd.DatetimeIndex(sorted(pd.to_datetime(pd.Series(dates)).dropna().unique()))
+    idx = as_datetime_index(sorted(as_datetime(pd.Series(dates)).dropna().unique()))
     out = [{"from": str(a.date()), "to": str(b.date()), "days": int((b - a).days)} for a, b in zip(idx[:-1], idx[1:]) if (b - a).days > min_gap_days]
-    if len(idx) and today is not None and (pd.Timestamp(today).normalize() - idx[-1]).days > min_gap_days:
-        out.append({"from": str(idx[-1].date()), "to": str(pd.Timestamp(today).date()), "days": int((pd.Timestamp(today).normalize() - idx[-1]).days), "open": True})
+    if len(idx) and today is not None and (as_timestamp(today).normalize() - idx[-1]).days > min_gap_days:
+        out.append({"from": str(idx[-1].date()), "to": str(as_timestamp(today).date()), "days": int((as_timestamp(today).normalize() - idx[-1]).days), "open": True})
     return out
 
 
 def staleness(last_date, today=None, window_days: int = FREE_WINDOW_DAYS) -> dict:
     """How many days ago the newest stored bar is (``age``) and how many days are left before a window of ``window_days`` slides past it: ``{age, left, urgent}``."""
-    today = pd.Timestamp(today if today is not None else datetime.now(timezone.utc).date()).normalize()
-    age = max(int((today - pd.Timestamp(last_date).normalize()).days), 0)
+    today = as_timestamp(today if today is not None else datetime.now(timezone.utc).date()).normalize()
+    age = max(int((today - as_timestamp(last_date).normalize()).days), 0)
     left = window_days - age
     return {"age": age, "left": left, "urgent": left <= 7}

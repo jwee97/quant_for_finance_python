@@ -24,6 +24,7 @@ from . import market_making as mm
 from . import order_flow as of
 from .hawkes import (Covariates, EventData, HawkesParams, _Decay, _trivial_cov, branching_matrix, fit_mle, loglik, mark_weights, spectral_radius, stability_report)
 from .hawkes_sim import BOOK_TYPES, lognormal_marks, simulate_book_events, simulate_cluster, simulate_hawkes
+from src.utils.timeparse import as_timestamp
 
 
 # ============================================================================================================================================== forecasting
@@ -593,7 +594,7 @@ def trades_to_events(times, price, size=None, sign=None, bid=None, ask=None, T: 
     since ``origin`` or the first trade)."""
     t = pd.Series(times)
     if np.issubdtype(t.dtype, np.datetime64):
-        o = pd.Timestamp(origin) if origin is not None else t.iloc[0]
+        o = as_timestamp(origin) if origin is not None else t.iloc[0]
         tt = (t - o).dt.total_seconds().to_numpy()
     else:
         tt = t.to_numpy(float) - (float(origin) if origin is not None else 0.0)

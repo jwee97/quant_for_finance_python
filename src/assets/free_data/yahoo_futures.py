@@ -25,6 +25,7 @@ import pandas as pd
 
 from .http import FetchError, Http
 from .store import Download
+from src.utils.timeparse import as_datetime
 
 CSV = Path(__file__).with_name("yahoo_futures.csv")
 LOOKUP = "https://query1.finance.yahoo.com/v1/finance/lookup"
@@ -243,7 +244,7 @@ def yahoo_series(payload: dict) -> pd.DataFrame:
         values = quote.get(name)
         return pd.to_numeric(pd.Series(values if values is not None and len(values) == len(stamps) else [np.nan] * len(stamps)), errors="coerce")
 
-    frame = pd.DataFrame({"date": pd.to_datetime(dates), "close": column("close"), "high": column("high"), "low": column("low"), "volume": column("volume")})
+    frame = pd.DataFrame({"date": as_datetime(dates), "close": column("close"), "high": column("high"), "low": column("low"), "volume": column("volume")})
     frame = frame.dropna(subset=["close"])
     frame = frame[frame["close"] > 0].drop_duplicates("date", keep="last")
     return frame.reset_index(drop=True)

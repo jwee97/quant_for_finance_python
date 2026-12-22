@@ -69,6 +69,7 @@ from .ml_strategy_api import StrategyRoutes
 from .payload import clean
 from .training_api import TrainingApi, prepare as prepare_training
 from .universe import MAX_TICKERS, UniverseError, normalise
+from src.utils.timeparse import as_timestamp
 
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}$")
 KEY = re.compile(r"^[a-z_]{1,20}\.[a-z_0-9]{1,30}$")
@@ -272,7 +273,7 @@ def _float(q: dict, key: str, default: float, lo: float, hi: float) -> float:
 
 def _date(path: str, raw) -> str:
     try:
-        return str(pd.Timestamp(str(raw)).date())
+        return str(as_timestamp(str(raw)).date())
     except (ValueError, TypeError):
         raise ApiError(f"{path} must be a date such as 2015-01-31") from None
 
@@ -650,7 +651,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         per_asset = ds.X.groupby(level="asset").size().reindex(ds.assets).fillna(0).astype(int)
         first = ds.X.reset_index().groupby("asset")["date"].min().reindex(ds.assets)
         out = {"feature_set": fid, "dataset": ds.summary(), "features": rows, "skipped": {k: str(v) for k, v in ds.meta.get("skipped", {}).items()},
-               "assets": [{"asset": a, "rows": int(per_asset[a]), "first": None if pd.isna(first[a]) else str(pd.Timestamp(first[a]).date())} for a in ds.assets], "plan": plan_info,
+               "assets": [{"asset": a, "rows": int(per_asset[a]), "first": None if pd.isna(first[a]) else str(as_timestamp(first[a]).date())} for a in ds.assets], "plan": plan_info,
                "target": {"name": ds.target, "n": int(len(y)), "mean": float(y.mean()) if len(y) else None, "std": float(y.std()) if len(y) > 1 else None, "share_positive": float((y > 0).mean()) if len(y) else None,
                           "scope": scope},
                "groups": {g: int(sum(1 for r in rows if r["group"] == g)) for g in dict.fromkeys(r["group"] for r in rows)}, "provenance": {"source": info.get("source"), "label": info.get("label")},
@@ -1767,7 +1768,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
                 raise ApiError("this experiment has no saved final model (it was run without one)")
             _, ds, _, _ = load_run(reg, exp_id)
             model = Model.from_bytes(path.read_bytes())
-            date = pd.Timestamp(_date("date", q["date"])) if q.get("date") else ds.dates[-1]
+            date = as_timestamp(_date("date", q["date"])) if q.get("date") else ds.dates[-1]
             if date not in ds.dates:
                 date = ds.dates[ds.dates.searchsorted(date, side="right") - 1] if date > ds.dates[0] else ds.dates[0]
             rows = ds.X.xs(date, level=0, drop_level=False)
@@ -1791,7 +1792,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
               "risk_aversion": _float(body, "risk_aversion", 5.0, 0.5, 50.0), "eta": _float(body, "eta", 5.0, 0.5, 50.0), "seed": _int(body, "seed", 0, 0, 1_000_000)}
         if body.get("development_end"):                                                                  # the best single member is chosen up to this date and each mixture is judged after it
             try:
-                kw["development_end"] = str(pd.Timestamp(str(body["development_end"])).date())
+                kw["development_end"] = str(as_timestamp(str(body["development_end"])).date())
             except (ValueError, TypeError):
                 raise ApiError("development_end is a date, for example 2021-12-31") from None
         with _user_errors(), self._heavy:

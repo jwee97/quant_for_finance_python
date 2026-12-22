@@ -37,6 +37,7 @@ from .contracts import OutputContractError, build_contract, check_signal_use
 from .targets import forward_return, is_classification
 from .training import TrainResult, fit_final, plan_for, walk_forward_train
 from .visualization import equity_payload, importance_bars, ic_series_payload, jsonable, prediction_distribution, render_html
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 
 RL_KINDS = ("ppo", "sac", "recurrent_ppo")
@@ -171,7 +172,7 @@ def _market(cfg: dict, bundle=None, config=None, builder=None, info: dict | None
         try:
             spec = fxm.check_spec(fx_spec)
             first = cfg["dataset"].get("start") or (str(bundle.prices.index[0].date()) if bundle is not None and len(bundle.prices) else "2005-01-03")
-            start = str(pd.Timestamp(first) - pd.Timedelta(days=10))[:10]                      # a few days before the first price, so the first return has a rate to start from
+            start = str(as_timestamp(first) - pd.Timedelta(days=10))[:10]                      # a few days before the first price, so the first return has a rate to start from
             table, report = fxd.load_table(builder.store, spec["base"], spec["currencies"].values(), start, available_lag_days=spec["available_lag_days"],
                                            max_stale_days=spec["max_stale_days"])
             out["fx"] = fxm.context_from_spec(spec, table)
@@ -191,7 +192,7 @@ def _fold_ics(train: TrainResult, ic: pd.Series, ds: Dataset) -> list[float]:
     for f in train.folds:
         if f.get("skipped"):
             continue
-        part = ic.loc[pd.Timestamp(f["test_start"]):pd.Timestamp(f["test_end"])].dropna()
+        part = ic.loc[as_timestamp(f["test_start"]):as_timestamp(f["test_end"])].dropna()
         out.append(float(part.mean()) if len(part) else float("nan"))
     return out
 
@@ -373,7 +374,7 @@ def evaluate_run(cfg: dict, ds: Dataset, train: TrainResult, info: dict, registr
     quant = ev.quantile_spread(scores.loc[ic.index], fwd.loc[ic.index])
     y_oos = ds.Y[train.target].reindex(train.predictions.index)
     pq = {}
-    plabels = label_days(pd.DatetimeIndex(train.predictions.index.get_level_values(0).unique()), train.plan.labels())
+    plabels = label_days(as_datetime_index(train.predictions.index.get_level_values(0).unique()), train.plan.labels())
     row_seg = plabels.reindex(train.predictions.index.get_level_values(0)).to_numpy()
     for seg in ("validation", "test", "forward"):
         sel = row_seg == seg

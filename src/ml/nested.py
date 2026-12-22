@@ -26,17 +26,18 @@ import numpy as np
 import pandas as pd
 
 from . import evaluation as ev
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 VERSION = "nested-v1"
 
 
 def _hash_dates(dates) -> str:
-    d = pd.DatetimeIndex(dates)
+    d = as_datetime_index(dates)
     return hashlib.sha256(np.ascontiguousarray(d.asi8.astype(np.int64)).tobytes()).hexdigest()[:16] if len(d) else "empty"
 
 
 def _ns(index: pd.DatetimeIndex) -> np.ndarray:
-    return pd.DatetimeIndex(index).as_unit("ns").asi8
+    return as_datetime_index(index).as_unit("ns").asi8
 
 
 def select_as_of(candidates: Mapping[str, pd.DataFrame], target: pd.DataFrame, label_end: pd.Series, cutoffs, *, inner_days: int = 252, min_inner: int = 60, tol: float = 0.0,
@@ -47,11 +48,11 @@ def select_as_of(candidates: Mapping[str, pd.DataFrame], target: pd.DataFrame, l
     names = list(candidates)
     if not names:
         raise ValueError("no candidates")
-    cutoffs = [pd.Timestamp(c) for c in cutoffs]
+    cutoffs = [as_timestamp(c) for c in cutoffs]
     if cutoffs != sorted(cutoffs) or len(set(cutoffs)) != len(cutoffs):
         raise ValueError("cutoffs must be strictly increasing")
-    until = pd.Timestamp(until) if until is not None else None
-    dates = pd.DatetimeIndex(sorted(set().union(*[set(c.index) for c in candidates.values()])))
+    until = as_timestamp(until) if until is not None else None
+    dates = as_datetime_index(sorted(set().union(*[set(c.index) for c in candidates.values()])))
     ics = {n: (score or ev.rank_ic_wide)(candidates[n].reindex(index=dates), target.reindex(index=dates, columns=candidates[n].columns)) for n in names}
     ends = label_end.reindex(dates)
     chain = pd.DataFrame(np.nan, index=dates, columns=next(iter(candidates.values())).columns)
@@ -77,7 +78,7 @@ def select_as_of(candidates: Mapping[str, pd.DataFrame], target: pd.DataFrame, l
         outer = dates[(dates > c) & (dates <= end)]
         chain.loc[outer] = candidates[chosen].reindex(index=outer, columns=chain.columns).to_numpy()
         steps.append({"step": k, "cutoff": str(c.date()), "state": "selected", "chosen": chosen, "scores": scores, "tol": tol, "n_inner": len(usable), "inner_first": str(usable[0].date()), "inner_last": str(usable[-1].date()),
-                      "inner_hash": _hash_dates(usable), "max_inner_label_end": str(pd.Timestamp(ends.loc[usable].max()).date()), "n_outer": int(len(outer)),
+                      "inner_hash": _hash_dates(usable), "max_inner_label_end": str(as_timestamp(ends.loc[usable].max()).date()), "n_outer": int(len(outer)),
                       "outer_first": str(outer[0].date()) if len(outer) else None, "outer_last": str(outer[-1].date()) if len(outer) else None, "outer_hash": _hash_dates(outer),
                       "inner_dates": [str(d.date()) for d in usable], "outer_dates": [str(d.date()) for d in outer]})
     n_sel = sum(1 for s in steps if s["state"] == "selected")
@@ -93,13 +94,13 @@ def audit(result: dict, label_end: pd.Series, fold_records: Mapping[str, list] |
     and, when ``fold_records`` (candidate -> the ``folds`` of its ``TrainResult``) are given, that each fold's fit cutoff precedes the first decision it predicted."""
     bad: list[str] = []
     prev_outer_last = None
-    until = pd.Timestamp(result["until"]) if result.get("until") else None
+    until = as_timestamp(result["until"]) if result.get("until") else None
     for s in result["steps"]:
         if s["state"] != "selected":
             continue
-        c = pd.Timestamp(s["cutoff"])
-        inner, outer = pd.DatetimeIndex(s["inner_dates"]), pd.DatetimeIndex(s["outer_dates"])
-        ends = pd.DatetimeIndex(label_end.reindex(inner))
+        c = as_timestamp(s["cutoff"])
+        inner, outer = as_datetime_index(s["inner_dates"]), as_datetime_index(s["outer_dates"])
+        ends = as_datetime_index(label_end.reindex(inner))
         if ends.isna().any() or (ends > c).any():
             bad.append(f"step {s['step']}: an inner row's label ends after the cutoff {c.date()} (latest {ends.max()})")
         if len(outer) and outer.min() <= c:
@@ -118,6 +119,6 @@ def audit(result: dict, label_end: pd.Series, fold_records: Mapping[str, list] |
             for f in folds:
                 if f.get("skipped") or not f.get("fit_cutoff") or not f.get("test_start"):
                     continue
-                if pd.Timestamp(f["fit_cutoff"]) > pd.Timestamp(f["test_start"]):
+                if as_timestamp(f["fit_cutoff"]) > as_timestamp(f["test_start"]):
                     bad.append(f"candidate {name}: a fold was fitted at {f['fit_cutoff']}, after the first decision it predicted ({f['test_start']})")
     return {"ok": not bad, "violations": bad, "steps_checked": sum(1 for s in result["steps"] if s["state"] == "selected")}

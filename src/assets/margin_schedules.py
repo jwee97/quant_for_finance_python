@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 from .free_data.http import FetchError, Http
+from src.utils.timeparse import as_timestamp
 
 OKX = "https://www.okx.com/api/v5"
 NAME = re.compile(r"^[A-Z0-9_-]{2,40}$")
@@ -90,9 +91,9 @@ class ScheduleStore:
 
     def at(self, venue: str, instrument: str, mode: str = "cross", when=None) -> dict | None:
         """The version in force at ``when`` (default now): the latest whose ``effective_from`` is not after it. ``None`` before the first version: nothing is back-dated."""
-        when = pd.Timestamp(when if when is not None else datetime.now(timezone.utc))
+        when = as_timestamp(when if when is not None else datetime.now(timezone.utc))
         when = when.tz_localize("UTC") if when.tzinfo is None else when.tz_convert("UTC")
-        live = [s for s in self.versions(venue, instrument, mode) if pd.Timestamp(s["effective_from"]) <= when]
+        live = [s for s in self.versions(venue, instrument, mode) if as_timestamp(s["effective_from"]) <= when]
         return live[-1] if live else None
 
     def listing(self) -> list[dict]:

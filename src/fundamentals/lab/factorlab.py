@@ -30,6 +30,7 @@ from ..pit import step_panel
 from ..quality import IDENTITY_TOLERANCE  # noqa: F401  (documented dependency: the same balance-sheet tolerance family)
 from .book import StatementBook, ts, verify_provenance
 from .surprise import piotroski
+from src.utils.timeparse import as_datetime, as_datetime64, as_datetime_index, as_timestamp
 
 FACTORS = {
     "gross_profitability": ("profitability", lambda p: (p["revenue"] - p["cost_of_revenue"]) / p["total_assets"]),
@@ -67,15 +68,15 @@ def factor_events(book: StatementBook, names: list[str], tickers=None, until=Non
         fy = fy[fy["ticker"].isin(list(tickers))]
     days = sorted(fy["available_at"].unique())
     if until is not None:
-        days = [d for d in days if d <= np.datetime64(ts(until))]
+        days = [d for d in days if d <= as_datetime64(until)]
     rows = []
     want = [n for n in names if n != "quality_composite"] + (["gross_profitability", "roe", "cash_accruals", "low_leverage"] if "quality_composite" in names else [])
     arrivals = fy.groupby("available_at")["ticker"].unique()
     for d in days:
-        p = book.pairs(pd.Timestamp(d), "FY", list(arrivals[d]))                    # only the companies whose statements arrive that day: the rest cannot produce a new event
+        p = book.pairs(as_timestamp(d), "FY", list(arrivals[d]))                    # only the companies whose statements arrive that day: the rest cannot produce a new event
         if p.empty:
             continue
-        p = p[p["available_at"] == pd.Timestamp(d)]
+        p = p[p["available_at"] == as_timestamp(d)]
         if p.empty:
             continue
         p = p.copy()
@@ -112,8 +113,8 @@ def factor_panel(events: pd.DataFrame, name: str, dates, max_age_days: int = 640
         raise FactorError(f"no values of {name}")
     tick = sorted(e["ticker"].unique())
     pos = {t: i for i, t in enumerate(tick)}
-    ev = pd.DataFrame({"security_id": e["ticker"].map(pos), "available_date": pd.to_datetime(e["available_at"]), "period_end": e["period_end"], "value": e["value"]})
-    out = step_panel(ev, pd.DatetimeIndex(dates), list(range(len(tick))), max_age_days=max_age_days)
+    ev = pd.DataFrame({"security_id": e["ticker"].map(pos), "available_date": as_datetime(e["available_at"]), "period_end": e["period_end"], "value": e["value"]})
+    out = step_panel(ev, as_datetime_index(dates), list(range(len(tick))), max_age_days=max_age_days)
     out.columns = tick
     out.attrs["source"], out.attrs["provenance"] = events.attrs.get("source", "unknown"), events.attrs.get("provenance")
     return out
@@ -230,7 +231,7 @@ def planted_event_returns(events: pd.DataFrame, name: str, dates, gamma: float, 
     for n, v, lo, hi in (("gamma", gamma, -1.0, 1.0), ("rho", rho, 0.01, 0.99), ("sigma", sigma, 1e-6, 10.0)):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:
             raise FactorError(f"{n} must be a number between {lo:g} and {hi:g}")
-    dates = pd.DatetimeIndex(dates)
+    dates = as_datetime_index(dates)
     e = events[events["factor"] == name].copy()
     e["z"] = e.groupby("period_end")["value"].transform(_z)
     tick = sorted(e["ticker"].unique())
@@ -239,7 +240,7 @@ def planted_event_returns(events: pd.DataFrame, name: str, dates, gamma: float, 
     out = sigma * rng.standard_normal((len(dates), len(tick)))
     month = dates.year * 12 + dates.month
     for r in e.itertuples():
-        m0 = pd.Timestamp(r.available_at).year * 12 + pd.Timestamp(r.available_at).month
+        m0 = as_timestamp(r.available_at).year * 12 + as_timestamp(r.available_at).month
         k = month - m0
         w = np.where(k >= 1, gamma * rho ** np.clip(k - 1, 0, None), 0.0)
         out[:, pos[r.ticker]] += w * r.z
@@ -255,7 +256,7 @@ def announcement_decay(events: pd.DataFrame, name: str, returns: pd.DataFrame, h
 
     from ...alphalab import ic as aic
     e = events[events["factor"] == name].copy()
-    e["month"] = pd.to_datetime(e["available_at"]).dt.to_period("M")
+    e["month"] = as_datetime(e["available_at"]).dt.to_period("M")
     idx = returns.index.to_period("M")
     rows = {}
     for k in horizons:
@@ -338,7 +339,7 @@ def to_alpha_lab(registry, name: str, panel: pd.DataFrame, events: pd.DataFrame,
     info = panel.copy()
     for c in info.columns:
         info[c] = first.get(c, pd.NaT)
-    info = info.apply(pd.to_datetime)
+    info = info.apply(as_datetime)
     chk = reg.pit_violations(panel, info)
     if not chk["ok"]:
         raise FactorError(f"{chk['violations']} cells carry a value before it was public: the signal is refused")

@@ -37,6 +37,7 @@ from .errors import FundamentalsError
 from .jsonutil import clean
 from .pit import PeriodTables, PitSettings, availability
 from .store import CompanyProfile, FundamentalsStore, PeriodStatement
+from src.utils.timeparse import as_timestamp
 
 PROVIDER = "manual"
 _WRITING = threading.Lock()                                  # two requests that write the same company at once (a save and a removal) would meet halfway: one at a time
@@ -219,7 +220,7 @@ def _plausible(info: dict | None) -> dict | None:
 
 
 def _end_of_month(year: int, month: int) -> str:
-    return (pd.Timestamp(year=year, month=month, day=1) + pd.offsets.MonthEnd(0)).strftime("%Y-%m-%d")
+    return (as_timestamp(year=year, month=month, day=1) + pd.offsets.MonthEnd(0)).strftime("%Y-%m-%d")
 
 
 def parse_date(cell) -> str | None:
@@ -227,7 +228,7 @@ def parse_date(cell) -> str | None:
     if cell is None:
         return None
     if isinstance(cell, (datetime, date, pd.Timestamp)):
-        return pd.Timestamp(cell).strftime("%Y-%m-%d")
+        return as_timestamp(cell).strftime("%Y-%m-%d")
     s = str(cell).strip()
     if s.lower() in _MISSING:
         return None
@@ -560,8 +561,8 @@ def check_entry(raw, security: dict | None = None, today: date | None = None) ->
             if filing > day.isoformat():
                 issues.append(_issue("error", f"the publication date {filing} is in the future", label, None, column))
                 continue
-            if (pd.Timestamp(filing) - pd.Timestamp(period_end)).days > 400:
-                issues.append(_issue("warning", f"the report is dated {(pd.Timestamp(filing) - pd.Timestamp(period_end)).days} days after the period it covers: check the date", label, None, column))
+            if (as_timestamp(filing) - as_timestamp(period_end)).days > 400:
+                issues.append(_issue("warning", f"the report is dated {(as_timestamp(filing) - as_timestamp(period_end)).days} days after the period it covers: check the date", label, None, column))
         else:
             lag = PitSettings().lag_for(fiscal_period)
             issues.append(_issue("warning", f"no publication date: studies will treat these figures as public {lag} days after the period end and flag them as estimated. "
@@ -622,7 +623,7 @@ def check_entry(raw, security: dict | None = None, today: date | None = None) ->
         issues.extend(_checks(out[-1], money))
     years = sorted(p["period_end"] for p in out if p["fiscal_period"] == "FY")
     for a, b in zip(years, years[1:]):
-        gap = (pd.Timestamp(b) - pd.Timestamp(a)).days
+        gap = (as_timestamp(b) - as_timestamp(a)).days
         if gap > 400 or gap < 330:
             issues.append(_issue("info", f"the annual periods ending {a} and {b} are {gap} days apart: a year-on-year change is measured against a year earlier, so a gap leaves growth missing", None))
     return {"periods": out, "issues": issues, "units": units, "ok": not any(i["level"] == "error" for i in issues) and bool(out)}

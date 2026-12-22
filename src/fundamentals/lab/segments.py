@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from .book import StatementBook, ts
+from src.utils.timeparse import as_timestamp
 
 KINDS = ("operating", "corporate", "eliminations", "geographic", "customer")
 METRICS = ("revenue", "operating_income", "total_assets", "capital_expenditure", "depreciation_amortization")
@@ -121,7 +122,7 @@ def growth(segs: SegmentBook, day, ticker: str, segment: str, metric: str = "rev
     cur = f[f["period_end"] == cur_end].sort_values("vintage").iloc[-1]
     prev = f[f["period_end"] == prev_end].sort_values("vintage")
     first, recast = float(prev.iloc[0]["value"]), float(prev.iloc[-1]["value"])
-    out = {"current_period": str(pd.Timestamp(cur_end).date()), "prior_period": str(pd.Timestamp(prev_end).date()), "current": float(cur["value"]), "prior_as_first_reported": first, "prior_as_recast": recast,
+    out = {"current_period": str(as_timestamp(cur_end).date()), "prior_period": str(as_timestamp(prev_end).date()), "current": float(cur["value"]), "prior_as_first_reported": first, "prior_as_recast": recast,
            "recast": bool(len(prev) > 1)}
     out["growth_as_first_reported"] = float(cur["value"]) / first - 1 if first > 0 else None
     out["growth_as_recast"] = float(cur["value"]) / recast - 1 if recast > 0 else None

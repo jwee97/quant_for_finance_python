@@ -23,6 +23,7 @@ import pandas as pd
 
 from ..forecast import alpha as fa
 from . import studies as st
+from src.utils.timeparse import as_timestamp
 
 MIN_IC_DATES = 60
 MIN_PAIRS = 20
@@ -69,7 +70,7 @@ def forecast_provider(records: list[fa.ForecastRecord], prices: pd.DataFrame, ho
         on, last = data.index[p], data.index[p - 1]
         vals, sds, stale, rejected = {}, {}, 0, []
         for a in data.columns:
-            pool = [r for r in records if r.instrument == a and pd.Timestamp(r.available_at) < on]
+            pool = [r for r in records if r.instrument == a and as_timestamp(r.available_at) < on]
             rec = fa.latest_usable(pool, a, on, None, max_age_days)
             if rec is None:
                 stale += 1 if pool else 0
@@ -82,7 +83,7 @@ def forecast_provider(records: list[fa.ForecastRecord], prices: pd.DataFrame, ho
             vals[a], sds[a] = er.value, er.uncertainty if er.uncertainty is not None else np.nan
         est = pd.Series(vals, dtype=float).reindex(data.columns)
         sd = pd.Series(sds, dtype=float).reindex(data.columns)
-        rel = fa.reliability([r for r in records if pd.Timestamp(r.origin) < last], prices, last, base_currency)
+        rel = fa.reliability([r for r in records if as_timestamp(r.origin) < last], prices, last, base_currency)
         weight, why = 1.0, "uncalibrated"
         if calibrate == "past_slope":
             if rel["slope"] is None or rel["n"] < MIN_PAIRS:

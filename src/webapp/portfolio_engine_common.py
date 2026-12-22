@@ -22,6 +22,7 @@ from ..portfolio.engine import core
 from ..portfolio.engine import methods as M
 from .alpha_ml_common import Fld, bars, df_table, kv, platform_prices, split_names, table, text
 from .api import ApiError
+from src.utils.timeparse import as_timestamp
 
 MAX_ASSETS = 30
 MAX_ROWS = 3000
@@ -172,7 +173,7 @@ def external_alpha(ctx: Ctx, p: dict) -> tuple[pd.DataFrame, pd.Series, list[str
     if not asof_text:
         raise ApiError("mu_method 'external' needs alpha_asof (YYYY-MM-DD): the date the signal was known; a signal without a date cannot be checked against the data window")
     try:
-        asof = pd.Timestamp(datetime.date.fromisoformat(asof_text))
+        asof = as_timestamp(datetime.date.fromisoformat(asof_text))
     except ValueError:
         raise ApiError("alpha_asof must be a date written YYYY-MM-DD") from None
     R = ctx.returns

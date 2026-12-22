@@ -87,6 +87,10 @@ def price_hashes(prices, assets, start=None, end=None) -> dict:
     prices each of them reads, so two different price histories under the same ticker differ here."""
     import numpy as np
 
+    from ..utils.timeparse import as_timestamp
+
+    start = None if start is None else as_timestamp(start, name="start")
+    end = None if end is None else as_timestamp(end, name="end")
     out = {}
     window = prices.loc[start:end] if start is not None or end is not None else prices
     for a in assets:
@@ -125,11 +129,11 @@ def _target_kind(target) -> str | None:
 
 
 def _day(x):
-    import pandas as pd
+    from ..utils.timeparse import TimeInputError, as_timestamp
 
     try:
-        return pd.Timestamp(x)
-    except (ValueError, TypeError):
+        return as_timestamp(x)
+    except (ValueError, TypeError, TimeInputError):
         return None
 
 

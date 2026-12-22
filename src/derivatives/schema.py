@@ -20,6 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime, as_timestamp
 
 REQUIRED = ["date", "expiry", "strike", "right", "bid", "ask", "underlying", "rate"]
 OPTIONAL = {"dividend": 0.0, "volume": 0.0, "open_interest": 0.0}
@@ -36,7 +37,7 @@ class OptionContract:
 
     @property
     def key(self) -> tuple:
-        return (self.underlying, pd.Timestamp(self.expiry), float(self.strike), self.right)
+        return (self.underlying, as_timestamp(self.expiry), float(self.strike), self.right)
 
 
 def normalise_chain(df: pd.DataFrame, underlying: str = "UND") -> pd.DataFrame:
@@ -45,7 +46,7 @@ def normalise_chain(df: pd.DataFrame, underlying: str = "UND") -> pd.DataFrame:
     if missing:
         raise ValueError(f"option chain is missing columns {missing}")
     out = df.copy()
-    out["date"], out["expiry"] = pd.to_datetime(out["date"]), pd.to_datetime(out["expiry"])
+    out["date"], out["expiry"] = as_datetime(out["date"]), as_datetime(out["expiry"])
     out["right"] = out["right"].astype(str).str.upper().str[0]
     for col, default in OPTIONAL.items():
         if col not in out:

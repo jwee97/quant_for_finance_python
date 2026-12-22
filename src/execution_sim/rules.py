@@ -25,6 +25,7 @@ from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, Decimal
 import pandas as pd
 
 from ..instruments.calendars import get_calendar
+from src.utils.timeparse import as_timestamp
 
 SHORT_RULES = ("allowed", "banned", "above_bid_when_restricted")
 ORDER_TYPES = ("limit", "market")
@@ -126,7 +127,7 @@ def band_limits(ref_price, rules: ExchangeRules) -> tuple[float, float] | None:
 
 def session_phase(ts, rules: ExchangeRules) -> str:
     """``regular`` inside the session of a business day, else ``closed``. ``ts`` is UTC (tz-naive), the platform's convention."""
-    t = pd.Timestamp(ts)
+    t = as_timestamp(ts)
     cal = get_calendar(rules.calendar)
     # the session that contains t starts on the local date of t or the previous one (overnight sessions)
     for day in (t.normalize() - pd.Timedelta(days=1), t.normalize(), t.normalize() + pd.Timedelta(days=1)):
@@ -186,7 +187,7 @@ def check_order(rules: ExchangeRules, side: int, quantity: float, price: float |
     if rules.min_notional > 0 and px is not None and quantity * px < rules.min_notional:
         rej.append({"code": "MIN_NOTIONAL", "text": f"notional {quantity * px:g} is below the minimum {rules.min_notional:g}"})
     if ts is not None and session_phase(ts, rules) != "regular":
-        rej.append({"code": "SESSION", "text": f"{pd.Timestamp(ts)} is outside the {rules.calendar} session"})
+        rej.append({"code": "SESSION", "text": f"{as_timestamp(ts)} is outside the {rules.calendar} session"})
     if side == -1 and quantity > position:                                                         # the part of the sale that is not covered by the position is a short sale
         if rules.short_sale == "banned":
             rej.append({"code": "SHORT_SALE", "text": "short sales are banned under these rules"})

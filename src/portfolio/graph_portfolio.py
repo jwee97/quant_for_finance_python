@@ -33,6 +33,7 @@ from scipy.spatial.distance import squareform
 
 from .constraints import Constraints, project_frame
 from .covariance import estimate_covariance, nearest_positive_definite
+from src.utils.timeparse import as_datetime_index
 
 
 def correlation_distance(corr: np.ndarray) -> np.ndarray:
@@ -225,7 +226,7 @@ def hsp_weights(covariance: pd.DataFrame, linkage_method: str = "ward", kind: st
 def graph_book(returns: pd.DataFrame, investable: pd.DataFrame, method: str = "graph", graph: str = "tmfg", centrality_kind: str = "clique", tilt: str = "peripheral", sensitivity: str = "risk",
                lookback: int = 252, rebalance_index: pd.DatetimeIndex | None = None, covariance_method: str = "shrinkage", constraints: Constraints | None = None, min_assets: int = 5) -> pd.DataFrame:
     """``method='graph'`` (centrality weights on the MST or TMFG) or ``'hsp'`` through time, re-solved at each rebalance date from the trailing ``lookback`` window only."""
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     dates = rebalance_index if rebalance_index is not None else index
     book = pd.DataFrame(np.nan, index=index, columns=returns.columns)
     for stamp in dates:

@@ -13,6 +13,7 @@ result is seen.
 from __future__ import annotations
 
 import pandas as pd
+from src.utils.timeparse import as_datetime_index
 
 
 def sleeve_returns(returns: pd.DataFrame, sleeves: dict[str, list[str]],
@@ -37,11 +38,11 @@ def monthly_compound(daily: pd.DataFrame | pd.Series) -> pd.DataFrame | pd.Serie
     """Calendar-month compounded return, stamped at the month's last trading day."""
     grouped = (1.0 + daily.fillna(0.0)).groupby(daily.index.to_period("M")).prod() - 1.0
     last_day = pd.Series(daily.index, index=daily.index).groupby(daily.index.to_period("M")).max()
-    grouped.index = pd.DatetimeIndex(last_day.loc[grouped.index].to_numpy())
+    grouped.index = as_datetime_index(last_day.loc[grouped.index].to_numpy())
     return grouped
 
 
 def month_end_dates(index: pd.DatetimeIndex) -> pd.DatetimeIndex:
     """Last observed trading day of every calendar month."""
-    index = pd.DatetimeIndex(index)
-    return pd.DatetimeIndex(pd.Series(index, index=index).groupby(index.to_period("M")).max().to_numpy())
+    index = as_datetime_index(index)
+    return as_datetime_index(pd.Series(index, index=index).groupby(index.to_period("M")).max().to_numpy())

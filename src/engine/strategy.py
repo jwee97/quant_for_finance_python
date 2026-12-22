@@ -27,6 +27,7 @@ import pandas as pd
 
 from ..instruments.calendars import get_calendar
 from .orders import Order
+from src.utils.timeparse import as_timestamp
 
 
 @dataclass(frozen=True)
@@ -75,9 +76,9 @@ class Schedule:
     times: tuple = ()
 
     def timestamps(self, start, end) -> list[pd.Timestamp]:
-        start, end = pd.Timestamp(start), pd.Timestamp(end)
+        start, end = as_timestamp(start), as_timestamp(end)
         if self.times:
-            return [pd.Timestamp(t) for t in sorted(self.times) if start <= pd.Timestamp(t) <= end]
+            return [as_timestamp(t) for t in sorted(self.times) if start <= as_timestamp(t) <= end]
         h, m = (int(x) for x in self.time.split(":"))
         offset = pd.Timedelta(hours=h, minutes=m)
         if self.freq == "every":

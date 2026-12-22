@@ -35,6 +35,7 @@ from ..portfolio.risk_parity import risk_parity_weights
 from .evaluation import sharpe_of, strategy_summary
 from .robustness import market_states
 from .visualization import similarity_map
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 ANN = 252.0
 METHODS = ("equal", "inverse_vol", "risk_parity", "mean_variance", "bayesian", "regime_conditioned", "online_learning", "bandit", "best_trailing", "regime_selector")
@@ -247,7 +248,7 @@ def mixture_study(R: pd.DataFrame, *, development_end, regimes: pd.Series | None
     from . import inference as inf
 
     R = R.dropna(how="all").fillna(0.0)
-    cut = pd.Timestamp(development_end)
+    cut = as_timestamp(development_end)
     dev, evaluation = R.loc[:cut], R.loc[cut:].iloc[1:]
     if len(dev) < min_dev_days or len(evaluation) < min_eval_days:
         raise ValueError(f"the study needs at least {min_dev_days} development days and {min_eval_days} evaluation days; the streams have {len(dev)} and {len(evaluation)} around {cut.date()}")
@@ -319,7 +320,7 @@ def meta_label_scores(ds, train, model_kind: str = "logistic", params: dict | No
     producer = train.producers()
     lineage = []
     for a, b in blocks:
-        lo, hi = ds.dates.get_indexer([pd.Timestamp(a), pd.Timestamp(b)])
+        lo, hi = ds.dates.get_indexer([as_timestamp(a), as_timestamp(b)])
         past = (pos <= lo - purge) & right.notna().to_numpy()
         now = (pos >= lo) & (pos <= hi)
         if past.sum() < min_rows or not now.any() or right[past].nunique() < 2:
@@ -329,7 +330,7 @@ def meta_label_scores(ds, train, model_kind: str = "logistic", params: dict | No
         prob[now] = p
         out[now] = np.sign(prim[now]) * np.clip(2.0 * p - 1.0, 0.0, 1.0)
         n_models += 1
-        used = producer.reindex(pd.DatetimeIndex(sorted(set(dates[past])))).dropna(subset=["fold"])
+        used = producer.reindex(as_datetime_index(sorted(set(dates[past])))).dropna(subset=["fold"])
         lineage.append({"block": n_models - 1, "meta_fit_cutoff": str(ds.dates[lo].date()), "meta_train_rows": int(past.sum()), "meta_train_last_decision": str(ds.dates[int(pos[past].max())].date()),
                         "meta_label_end_max": str(ds.dates[min(int(pos[past].max()) + purge, len(ds.dates) - 1)].date()), "labels_settled_at_cutoff": bool(int(pos[past].max()) + purge <= lo),
                         "producer_folds": sorted(int(v) for v in used["fold"].unique()), "producer_fit_cutoffs": sorted({c for c in used["fit_cutoff"] if isinstance(c, str)}),

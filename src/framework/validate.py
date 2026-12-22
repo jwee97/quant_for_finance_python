@@ -15,6 +15,7 @@ from ..features.returns import FLAT
 from ..signals.alpha_engine import forward_returns
 from ..utils.dates import DateWindow
 from ..validation.robustness import paired_sharpe_test
+from src.utils.timeparse import as_timestamp
 
 ANN = 252.0
 
@@ -22,7 +23,7 @@ ANN = 252.0
 def check_causality(model, bundle, cutoff=None, seed: int = 0, tolerance: float = 1e-9) -> dict:
     """Output on dates <= cutoff computed on the real bundle and on a bundle whose later data is noise: they must agree."""
     index = bundle.index
-    cutoff = pd.Timestamp(cutoff) if cutoff is not None else index[int(0.7 * len(index))]
+    cutoff = as_timestamp(cutoff) if cutoff is not None else index[int(0.7 * len(index))]
     noisy = bundle.perturbed_after(cutoff, seed=seed)
     real = _output(model, bundle).loc[:cutoff]
     fake = _output(model, noisy).loc[:cutoff]

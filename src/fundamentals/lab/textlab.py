@@ -28,6 +28,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 MAX_WORDS = 40_000
 WORD = re.compile(r"[a-z][a-z'’-]*|\d[\d,\.]*%?", re.I)
@@ -161,7 +162,7 @@ def text_change_signal(reports: list[dict]) -> pd.DataFrame:
     for k, r in enumerate(reports):
         if not isinstance(r, dict) or any(c not in r for c in ("ticker", "period_end", "filed", "text")):
             raise TextError(f"report {k} needs ticker, period_end, filed and text")
-        pe, fl = pd.Timestamp(r["period_end"]), pd.Timestamp(r["filed"])
+        pe, fl = as_timestamp(r["period_end"]), as_timestamp(r["filed"])
         if fl < pe:
             raise TextError(f"report {k} is filed before its period end")
         byt.setdefault(str(r["ticker"]), []).append((pe, fl, r["text"]))

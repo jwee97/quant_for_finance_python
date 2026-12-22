@@ -51,6 +51,20 @@ explicit `format=` or `unit=` is exempt); `tests/test_time_parse_sweep.py` finds
 relative words (it fails for a new time-taking function until a probe is written), then drives every date leaf of every data-route seed and requires an HTTP 400. A bare integer index that is not the default positional one (`RangeIndex(0..n)`) is refused by
 `integrity.provenance_match`; a string index is read as dates. Corporate-action values are validated strictly in the library as well as the route: a split ratio is a finite number in (0, 1e6] (no string, no flag, no NaN), a dividend a finite number >= 0.
 
+**One time parser, repository-wide (round 5 fix).** Round 5 showed the same holes outside the guarded packages (macro vintages, the fundamentals screen and store, universe membership, calendars, settlement, provenance, corporate actions, the look-ahead
+audit cuts, the ledger): 1,003 `pd.Timestamp` / `pd.to_datetime` / `pd.DatetimeIndex` / `np.datetime64` / `astype('datetime64')` call sites in 233 modules read a number as 1970 nanoseconds or 'now' as the wall clock. `src/utils/timeparse.py`
+now has two families. The STRICT one (`parse_time`, `time_index`, `time_series`, `time_list`) refuses missing values too and always returns naive UTC (an aware index is converted like an aware scalar; before, `time_index` left it aware so a frame index
+and a scalar from the same module could not be compared; a float NaN or None inside a text column is a missing entry, not 'a number'). The DROP-IN family (`as_timestamp`, `as_datetime`, `as_datetime_index`, `as_datetime64`) keeps pandas semantics where
+existing code relies on them (NaT stays NaT, a timezone is kept) and refuses what is never a timestamp: numbers, booleans, 'now' / 'today' / 'tomorrow' / 'yesterday', in scalars and in collections; a number is read only when the caller states the
+unit (`as_timestamp(ns, unit="ns")`, `as_datetime(x, unit="s")`; `unit=None` / `format=None` are not such a statement). Every one of those call sites was rewritten onto it (a mechanical, AST-driven rewrite; deliberate integer-nanosecond sites now
+say `unit="ns"`). `tests/test_time_parse_guard.py` now walks EVERY module under `src/` and resolves names (`import pandas as pdx`, `from pandas import to_datetime as td`, `getattr(pd, 'Timestamp')`, `T = pd.Timestamp`, `map(pd.Timestamp, xs)`,
+`astype('datetime64[ns]')`, `dtype='datetime64'`, variable `unit=` / `format=`, `pd.Timestamp(year=y, ...)`); the allowlist has 5 reviewed entries (each a call that reads only already-validated times or allocates an array). The sweep also finds,
+by introspection over all of `src/`, every public function with a time-like parameter (`cutoff`, `valid_from`, `valid_to`, `since`, `until`, `filing_date`, `listed`, `delisted`, `start`, `end`, `ex_date`, `effective`, `cut`, `day`, ...): the modules in
+`MODULES` / `EXTRA_MODULES` must have a probe; for the rest of `src/` the functions that existed are recorded in `tests/time_param_unprobed_baseline.txt` (1,060 entries: protected by the AST guard at their parse sites, not behaviourally
+probed) and a NEW unprobed one fails the sweep. Finite-number rules live in `src/utils/numeric.py` (`finite_number`; split ratio in (0, 1e6], dividend per share in [0, 1e6], cash amount at most 1e15): `Ledger.split` / `Ledger.deposit`,
+`ml.realism.CorporateAction` payloads and `research.datalayer.adjust_prices` use the one rule (no string, no flag, no NaN / inf). The Student-t copula scenario generator now fits the degrees of freedom of a t with UNIT VARIANCE
+(`fit_t_unit_variance`; the unit-scale fit it used before read the extra spread as thin tails and biased nu upward: t(3) data gave about 8.7).
+
 ## Integrity checks (`integrity.py`)
 Truncation invariance (look-ahead), survivorship, vintage use, corporate-action discontinuities, delisting treatment, stale prices, closed-market observations (calendar), cross-market alignment, missing data,
 overlapping labels, dataset mutation, provenance mismatch. `controls()` runs **29** deterministic fixtures: **16 planted defects, all 16 caught; 13 clean controls, all 13 passed**. Each result states its scope: truncation

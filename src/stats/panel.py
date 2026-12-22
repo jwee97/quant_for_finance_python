@@ -21,6 +21,7 @@ import pandas as pd
 from scipy import stats as sps
 
 from .regression import _bartlett_meat, newey_west_lag
+from src.utils.timeparse import as_datetime_index
 
 
 # --------------------------------------------------------------------------------------------------------------- Fama-MacBeth
@@ -85,7 +86,7 @@ def fama_macbeth(returns: pd.DataFrame, characteristics: dict[str, pd.DataFrame]
         counts.append(int(ok.sum()))
         dates.append(t)
     cols_out = (["const"] if add_constant else []) + names
-    gammas = pd.DataFrame(rows, index=pd.DatetimeIndex(dates), columns=cols_out)
+    gammas = pd.DataFrame(rows, index=as_datetime_index(dates), columns=cols_out)
     lags = newey_west_lag(len(gammas)) if lags is None else lags
     mean, se = {}, {}
     for c in cols_out:

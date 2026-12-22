@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from ..data.macro import MacroSeriesSpec
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 
 @dataclass
@@ -34,7 +35,7 @@ class MarketBundle:
 
     @property
     def index(self) -> pd.DatetimeIndex:
-        return pd.DatetimeIndex(self.prices.index)
+        return as_datetime_index(self.prices.index)
 
     @property
     def assets(self) -> list[str]:
@@ -62,11 +63,11 @@ class MarketBundle:
     def perturbed_after(self, cutoff, scale: float = 2.5, seed: int = 0) -> "MarketBundle":
         """A copy whose data AFTER ``cutoff`` is replaced by noise: the input to the causality test."""
         rng = np.random.default_rng(seed)
-        after = self.index > pd.Timestamp(cutoff)
+        after = self.index > as_timestamp(cutoff)
         returns = self.returns.copy()
         noise = rng.normal(0.0, 0.02, size=(int(after.sum()), returns.shape[1]))
         returns.loc[after] = noise * scale
-        base = self.prices.loc[self.index <= pd.Timestamp(cutoff)].iloc[-1]
+        base = self.prices.loc[self.index <= as_timestamp(cutoff)].iloc[-1]
         prices = self.prices.copy()
         prices.loc[after] = base.to_numpy() * (1.0 + returns.loc[after]).cumprod().to_numpy()
         high = self.high.copy() if self.high is not None else None
@@ -80,7 +81,7 @@ class MarketBundle:
             volume.loc[after] = volume.loc[after] * rng.uniform(0.2, 5.0, size=(int(after.sum()), volume.shape[1]))
         macro = self.macro.copy()
         if not macro.empty:
-            macro.loc[macro.index > pd.Timestamp(cutoff)] = rng.normal(size=(int((macro.index > pd.Timestamp(cutoff)).sum()), macro.shape[1])) * 10.0
+            macro.loc[macro.index > as_timestamp(cutoff)] = rng.normal(size=(int((macro.index > as_timestamp(cutoff)).sum()), macro.shape[1])) * 10.0
         return MarketBundle(prices, returns, self.investable, high, low, volume, macro, self.asset_class, self.group, self.name + "+noise", None, self.marks, self.macro_meta)
 
 
@@ -102,7 +103,7 @@ def bundle_from_prices(prices: pd.DataFrame, volume: pd.DataFrame | None = None,
     are not altered: missing prices stay missing (never filled), and returns are simple returns.
     """
     prices = prices.sort_index().astype(float)
-    prices.index = pd.DatetimeIndex(prices.index)
+    prices.index = as_datetime_index(prices.index)
     if prices.index.has_duplicates:
         raise ValueError("duplicate dates in the price frame")
     returns = prices.pct_change()
@@ -130,7 +131,7 @@ def load_prices_csv(path: str | Path, date_column: str = "date") -> pd.DataFrame
         # No named date column: the dates are the first (unnamed) column,
         # as written by DataFrame.to_csv on a frame with an unnamed index.
         frame = frame.set_index(frame.columns[0])
-    frame.index = pd.to_datetime(frame.index)
+    frame.index = as_datetime(frame.index)
     return frame.sort_index().apply(pd.to_numeric, errors="coerce")
 
 
@@ -176,7 +177,7 @@ def load_macro_levels(config, index: pd.DatetimeIndex, download: bool = False) -
                 manifest_name = "framework_manifest.json"
             _Downloader(raw_dir, config.path("metadata")).download_all(extra, force=False)
         series = load_macro_raw(raw_dir, extra)
-        calendar = pd.DatetimeIndex(index)
+        calendar = as_datetime_index(index)
         for spec in extra:
             levels[spec.id] = asof_series(series[spec.id], spec, calendar).reindex(index)
     try:                                                     # the Generation 3 non-price series: credit spread and implied-volatility indices
@@ -185,7 +186,7 @@ def load_macro_levels(config, index: pd.DatetimeIndex, download: bool = False) -
         alt_specs, alt_raw, _ = ensure_alt_raw(config)
         for spec in alt_specs:
             if spec.id in ("BAA10Y", "VIX3M", "VXN", "GVZ", "OVX", "ICSA"):
-                levels[spec.id] = asof_series(alt_raw[spec.id], spec, pd.DatetimeIndex(index)).reindex(index)
+                levels[spec.id] = asof_series(alt_raw[spec.id], spec, as_datetime_index(index)).reindex(index)
                 meta[spec.id] = {"release_lag_days": spec.release_lag_days, "source": spec.source, "frequency": spec.frequency}
     except Exception:                                        # optional: a bundle without them still works; models that need them say so
         pass
@@ -209,7 +210,7 @@ def _with_positioning(config, levels: pd.DataFrame, index: pd.DatetimeIndex, met
     series, specs = cftc_series(table, int(config.get("altdata.cftc.release_lag_days", 4)))
     levels = levels.copy()
     for spec in specs:
-        levels[spec.id] = asof_series(series[spec.id], spec, pd.DatetimeIndex(index)).reindex(index)
+        levels[spec.id] = asof_series(series[spec.id], spec, as_datetime_index(index)).reindex(index)
         if meta is not None:
             meta[spec.id] = {"release_lag_days": spec.release_lag_days, "source": spec.source, "frequency": spec.frequency}
     return levels

@@ -35,6 +35,7 @@ from ..framework import MODELS, load_library
 from ..references import references
 from .api import ApiError, _choice, _number, parameters
 from .payload import clean
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 SYMBOL = re.compile(r"^[A-Za-z0-9._-]{1,12}$")
@@ -218,7 +219,7 @@ class AssetApi:
             chain = oa.prepare_chain(load_option_csv(self.downloads.folder("options") / rec["file"], underlying=symbol))
         except (ValueError, OSError) as exc:
             raise ApiError(f"{name}: {exc}") from None
-        spot, quote_date = float(chain["underlying"].iloc[0]), pd.Timestamp(chain["date"].iloc[0])
+        spot, quote_date = float(chain["underlying"].iloc[0]), as_timestamp(chain["date"].iloc[0])
         b, ctx = self._bundle(), None
         price_note = ""
         if symbol in b.prices.columns:
@@ -272,7 +273,7 @@ class AssetApi:
                 raise ApiError(f"{name}.csv: {exc}") from None
             chain = oa.prepare_chain(raw)
             spot = float(chain["underlying"].iloc[0])
-            ctx = oa.UnderlyingContext(name, spot, pd.Timestamp(chain["date"].iloc[0]), float("nan"), float("nan"), float("nan"), pd.Series(dtype=float), float("nan"))
+            ctx = oa.UnderlyingContext(name, spot, as_timestamp(chain["date"].iloc[0]), float("nan"), float("nan"), float("nan"), pd.Series(dtype=float), float("nan"))
             notes = [f"Quotes are from your file {name}.csv (newest quote date {ctx.as_of.date()}); volatilities not in the file are inverted from the mid prices."]
             return chain, ctx, "user_file", notes
         if not SYMBOL.match(underlying) or underlying not in self._bundle().prices.columns:
@@ -327,7 +328,7 @@ class AssetApi:
         underlying, rate, dividend, premium = self._option_params(q)
         chain, ctx, source, notes = self._option_chain(underlying, rate, dividend, premium)
         try:
-            expiry = pd.Timestamp(q["expiry"]) if q.get("expiry") else oa.nearest_expiry_to(chain, 30)
+            expiry = as_timestamp(q["expiry"]) if q.get("expiry") else oa.nearest_expiry_to(chain, 30)
             dist = oa.implied_distribution(chain, expiry)
         except (ValueError, KeyError) as exc:
             raise ApiError(str(exc)) from None
@@ -367,7 +368,7 @@ class AssetApi:
                 raise ApiError("dealer custom:<call sign>,<put sign> takes two numbers between -1 and 1") from None
         share = _number(q, "dealer_share", 1.0, 0.0, 1.0)
         try:
-            expiry = pd.Timestamp(q["expiry"]) if q.get("expiry") and q.get("expiry") != "all" else None
+            expiry = as_timestamp(q["expiry"]) if q.get("expiry") and q.get("expiry") != "all" else None
             view = oa.positioning(chain, expiry, dealer=dealer, dealer_share=share)
         except ValueError as exc:
             raise ApiError(str(exc)) from None
@@ -455,7 +456,7 @@ class AssetApi:
         elif hit["fit"] and (hit["fit"]["calendar"]["violations"] or hit["fit"]["butterfly_failing_slices"]):
             warnings.append(hit["fit"]["reading"])
         cal = {"status": "calibrated", "model": "SVI per expiry", "rmse": float(hit["fit"]["mean_rmse_vol_points"] / 100.0), "fit_date": as_of} if hit.get("fit") else {"status": "not_applicable"}
-        return _wrap("options_vol_surface", data, {"quotes": "platform" if simulated else ("downloaded" if source == "snapshot" else source), "fitted_surface": "simulated" if simulated else "model"}, warnings, ctx.as_of if as_of == str(ctx.as_of.date()) else pd.Timestamp(as_of),
+        return _wrap("options_vol_surface", data, {"quotes": "platform" if simulated else ("downloaded" if source == "snapshot" else source), "fitted_surface": "simulated" if simulated else "model"}, warnings, ctx.as_of if as_of == str(ctx.as_of.date()) else as_timestamp(as_of),
                      notes + hit["limits"], provenance={"instrument": f"{underlying} options", "assumptions": hit["limits"], "calibration": cal})
 
     def options_surface(self, q: dict) -> dict:
@@ -514,7 +515,7 @@ class AssetApi:
             strike = _number(p, "strike", 0.0, 0.01, 1e7)
             if p.get("expiry"):
                 try:
-                    exp = pd.Timestamp(p["expiry"])
+                    exp = as_timestamp(p["expiry"])
                 except (ValueError, TypeError):
                     raise ApiError(f"position {i + 1}: expiry must be a date") from None
             else:
@@ -577,8 +578,8 @@ class AssetApi:
             compare = oa.compare_structures(chain, ctx.spot, [x for x in dict.fromkeys(others) if x != name], result["curve"]["spot"], dte=dte, offset=offset, width=width, far_dte=far, quantity=qty, analysis=common)
         except ValueError as exc:
             raise ApiError(str(exc)) from None
-        data = {"underlying": underlying, "strategy": name, "group": None if custom else oa.group_of(name), "text": "Your own legs" if custom else oa.STRATEGY_INFO[name], "expiry": str(pd.Timestamp(built["expiry"]).date()),
-                "far_expiry": str(pd.Timestamp(built["far_expiry"]).date()), "atm_iv": atm, "analysis": result, "compare": compare, "references": [] if custom else references("options", name)}
+        data = {"underlying": underlying, "strategy": name, "group": None if custom else oa.group_of(name), "text": "Your own legs" if custom else oa.STRATEGY_INFO[name], "expiry": str(as_timestamp(built["expiry"]).date()),
+                "far_expiry": str(as_timestamp(built["far_expiry"]).date()), "atm_iv": atm, "analysis": result, "compare": compare, "references": [] if custom else references("options", name)}
         return _wrap("options_strategy", data, {"prices": "platform" if simulated else source, "premiums": source}, result["risk_flags"], ctx.as_of,
                                      notes + ["Entry prices are the model's mids (or worse, if you chose to cross the spread). Margin is indicative. Probability of profit and expected value assume a lognormal spot with one volatility."])
 
@@ -912,7 +913,7 @@ class AssetApi:
                 except ValueError as exc:
                     raise ApiError(str(exc)) from None
         kinds = {m["source"] for m in out["snapshots"]}
-        return _wrap("options_history", out, {"chain": "simulated" if kinds == {"simulated"} else "downloaded" if kinds <= {"downloaded"} else "mixed"}, warnings, pd.Timestamp(dates[-1]) if dates else None,
+        return _wrap("options_history", out, {"chain": "simulated" if kinds == {"simulated"} else "downloaded" if kinds <= {"downloaded"} else "mixed"}, warnings, as_timestamp(dates[-1]) if dates else None,
                      ["Each calibration starts from the previous one, which makes the path smoother than independent fits would be; the instability measure is the mean day-to-day change of each parameter over its range."])
 
     # ------------------------------------------------------------------------------------------------------------ saved experiments
@@ -1142,7 +1143,7 @@ class AssetApi:
             s = self._crypto_frames()["stable"].copy()
         except ApiError:
             return None
-        s.index = pd.DatetimeIndex(s.index).tz_localize(None) if pd.DatetimeIndex(s.index).tz is not None else pd.DatetimeIndex(s.index)
+        s.index = as_datetime_index(s.index).tz_localize(None) if as_datetime_index(s.index).tz is not None else as_datetime_index(s.index)
         return s
 
     def crypto_overview(self, q: dict) -> dict:

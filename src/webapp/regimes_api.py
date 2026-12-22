@@ -31,6 +31,7 @@ from .api import ApiError
 from .typed import only as _only
 from .typed import boolean as _bool
 from .payload import clean
+from src.utils.timeparse import as_timestamp
 
 SEGMENTS = ("train", "validation")
 LIMITS = {"bocpd": 5000, "hmm": 2000, "hsmm_cells": 120000, "tvtp": 2000, "hierarchical": 500, "switching": 2000, "smc": 3000, "smc_n": 5000, "breaks": 3000, "policy": 3000, "illustration": 7000}
@@ -101,7 +102,7 @@ def _date(body, key):
     if not isinstance(v, str):
         raise ApiError(f"{key} must be a date string such as 2020-01-31")
     try:
-        return str(pd.Timestamp(v).date())
+        return str(as_timestamp(v).date())
     except (ValueError, OverflowError):
         raise ApiError(f"{key} must be a date such as 2020-01-31") from None
 
@@ -181,7 +182,7 @@ class RegimesApi:
         if body.get("experiment"):
             s = self._experiment_returns(str(body["experiment"]), str(body.get("segment", "validation")), str(body.get("column", "net")))
             x = s.to_numpy(float) * (100.0 if scale else 1.0)
-            dates = [str(pd.Timestamp(d).date()) for d in s.index]
+            dates = [str(as_timestamp(d).date()) for d in s.index]
             label, source, units = f"saved experiment {body['experiment']}, {body.get('segment', 'validation')} segment, daily {body.get('column', 'net')} returns", "platform", "percent" if scale else "fraction"
         elif body.get("ticker"):
             try:
@@ -191,7 +192,7 @@ class RegimesApi:
             for key, op in (("start", lambda a, b: a >= b), ("end", lambda a, b: a <= b)):
                 d = _date(body, key)
                 if d:
-                    r = r[op(r.index, pd.Timestamp(d))]
+                    r = r[op(r.index, as_timestamp(d))]
             x = r.to_numpy(float) * (100.0 if scale else 1.0)
             dates = [str(d.date()) for d in r.index]
             label, source, units = f"{body['ticker']} daily log returns from the platform's offline price store (data/raw)", "platform", "percent" if scale else "fraction"
@@ -275,7 +276,7 @@ class RegimesApi:
                 for key, op in (("start", lambda a, b: a >= b), ("end", lambda a, b: a <= b)):
                     d = _date(body, key)
                     if d:
-                        df = df[op(df.index, pd.Timestamp(d))]
+                        df = df[op(df.index, as_timestamp(d))]
                 X = df.to_numpy(float) * 100.0
                 dates = [str(d.date()) for d in df.index]
                 label, source, units = f"daily log returns of {', '.join(map(str, tick))} from the offline price store", "platform", "percent"

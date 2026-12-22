@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 
 class CausalAccessError(AttributeError):
@@ -23,8 +24,8 @@ class CausalView:
     def __init__(self, ds, until=None):
         if isinstance(ds, CausalView):
             ds = ds._source
-        dates = pd.DatetimeIndex(ds.prices.index)
-        last = len(dates) - 1 if until is None else (int(until) if isinstance(until, (int, np.integer)) else int(dates.get_indexer([pd.Timestamp(until)])[0]))
+        dates = as_datetime_index(ds.prices.index)
+        last = len(dates) - 1 if until is None else (int(until) if isinstance(until, (int, np.integer)) else int(dates.get_indexer([as_timestamp(until)])[0]))
         if last < 0 or last > len(dates) - 1:
             raise CausalAccessError(f"the cutoff {until!r} is not a date of the dataset")
         n = last + 1
@@ -51,7 +52,7 @@ class CausalView:
     # -- what a model may read
     @property
     def dates(self) -> pd.DatetimeIndex:
-        return pd.DatetimeIndex(self.prices.index)
+        return as_datetime_index(self.prices.index)
 
     @property
     def assets(self) -> list[str]:

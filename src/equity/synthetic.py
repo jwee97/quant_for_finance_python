@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 
 @dataclass
@@ -105,7 +106,7 @@ def simulate_fundamental_world(n_assets: int = 80, n_years: int = 14, seed: int 
     n_days = n_years * 252
     days = pd.bdate_range(start, periods=n_days)
     n_q = (n_years + 4) * 4 + 1
-    period_end = pd.period_range(pd.Period(pd.Timestamp(start) - pd.DateOffset(years=4), "Q"), periods=n_q, freq="Q").to_timestamp(how="end").normalize()
+    period_end = pd.period_range(pd.Period(as_timestamp(start) - pd.DateOffset(years=4), "Q"), periods=n_q, freq="Q").to_timestamp(how="end").normalize()
     available = period_end + pd.Timedelta(days=int(filing_lag))
     avail_pos = days.searchsorted(available, side="left")
     tickers = [f"F{i:03d}" for i in range(n)]

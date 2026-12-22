@@ -29,6 +29,7 @@ import pandas as pd
 from ..framework.forecasting import ForecastModel
 from ..framework.registry import register_model
 from ._common import daily_vol, stateful
+from src.utils.timeparse import as_datetime
 
 USER_DATA = Path(__file__).resolve().parents[2] / "data" / "user"
 MISSING = ["", "NaN", "nan", "N/A", "n/a", "#N/A"]                                                          # NOT "NA" or "NULL": those are tickers and event types in real files
@@ -174,7 +175,7 @@ def _file_events(data, path: str) -> pd.DataFrame:
     missing = {"date", "ticker", "type"} - set(table.columns)
     if missing:
         raise KeyError(f"the events file needs the columns date, ticker and type; missing {sorted(missing)}")
-    table["date"] = pd.to_datetime(table["date"])
+    table["date"] = as_datetime(table["date"])
     columns = {c: i for i, c in enumerate(data.returns.columns)}
     table = table[table["ticker"].isin(columns)]
     pos = data.index.searchsorted(table["date"].to_numpy())
@@ -292,7 +293,7 @@ def _decayed_events(data, table: pd.DataFrame, half_life: float, lag: int, expir
     """Dated scores per ticker, rolled to the first trading day on or after their date, delayed by ``lag`` trading days, then decayed by ``half_life`` days (the sum of the live ones)."""
     columns = {c: i for i, c in enumerate(data.returns.columns)}
     table = table[table["ticker"].isin(columns)]
-    pos = data.index.searchsorted(pd.to_datetime(table["date"]).to_numpy()) + lag
+    pos = data.index.searchsorted(as_datetime(table["date"]).to_numpy()) + lag
     keep = pos < len(data.index)
     impulse = np.zeros((len(data.index), len(columns)))
     np.add.at(impulse, (pos[keep], [columns[t] for t in table["ticker"].to_numpy()[keep]]), table["value"].to_numpy()[keep])
@@ -342,7 +343,7 @@ class PanelSignal(ForecastModel):
 
     def score(self, data):
         table = _read(_resolve(self.path, "panel_signal", "Wide: date plus one column per ticker; long: date, ticker, value."))
-        table["date"] = pd.to_datetime(table["date"])
+        table["date"] = as_datetime(table["date"])
         if {"ticker", "value"} <= set(table.columns):
             table = table.pivot_table(index="date", columns="ticker", values="value", aggfunc="last")
         else:

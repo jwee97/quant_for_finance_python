@@ -26,6 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index
 
 
 @dataclass
@@ -135,7 +136,7 @@ def rolling_explained_variance(returns: pd.DataFrame, window: int = 252, step: i
         row["n_for_90pct"] = result.n_components_for(0.90)
         rows.append(row)
         index.append(data.index[end - 1])
-    return pd.DataFrame(rows, index=pd.DatetimeIndex(index))
+    return pd.DataFrame(rows, index=as_datetime_index(index))
 
 
 def marchenko_pastur_bounds(n_obs: int, n_assets: int, sigma2: float = 1.0) -> tuple[float, float]:

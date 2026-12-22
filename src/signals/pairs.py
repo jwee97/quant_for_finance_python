@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from ..features.mean_reversion import half_life_of_reversion
+from src.utils.timeparse import as_timestamp
 
 
 @dataclass
@@ -138,7 +139,7 @@ def screen_pairs(prices: pd.DataFrame, candidates: list[tuple[str, str]] | None 
     the pairs-trading version of the look-ahead problem, and an easy one to
     get wrong.
     """
-    data = prices if sample_end is None else prices.loc[prices.index <= pd.Timestamp(sample_end)]
+    data = prices if sample_end is None else prices.loc[prices.index <= as_timestamp(sample_end)]
     if candidates is None:
         columns = list(data.columns)
         candidates = [(a, b) for i, a in enumerate(columns) for b in columns[i + 1:]]

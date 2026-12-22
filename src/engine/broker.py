@@ -24,6 +24,7 @@ from ..marketdata.schema import normalise_events
 from ..marketdata.store import PointInTimeStore
 from .engine import Engine, EngineConfig
 from .orders import Order
+from src.utils.timeparse import as_timestamp
 
 
 def empty_events() -> pd.DataFrame:
@@ -70,7 +71,7 @@ class PaperBroker:
 
     def fills(self, since=None) -> pd.DataFrame:
         f = self.engine.ledger.fills_frame()
-        return f if since is None or f.empty else f[f["ts"] > pd.Timestamp(since)].reset_index(drop=True)
+        return f if since is None or f.empty else f[f["ts"] > as_timestamp(since)].reset_index(drop=True)
 
     def equity(self) -> float:
         return self.engine.ledger.equity()
@@ -129,7 +130,7 @@ class PaperSession:
         if config.start is None or config.end is None:
             raise ValueError("a PaperSession needs config.start and config.end")
         if config.session_days is None:
-            config.session_days = pd.bdate_range(pd.Timestamp(config.start).normalize(), pd.Timestamp(config.end).normalize())
+            config.session_days = pd.bdate_range(as_timestamp(config.start).normalize(), as_timestamp(config.end).normalize())
         store = PointInTimeStore(history if history is not None and len(history) else empty_events(), config.revision_policy, config.max_mark_age)
         self.engine = Engine(registry, store, strategies, config, **engine_kwargs)
         self.engine.begin()
@@ -159,7 +160,7 @@ class ReplayFeed:
 
     def __init__(self, events: pd.DataFrame, start, end, step: str = "1D", offset: str = "23:59:59"):
         self.events = events.sort_values("available_at", kind="stable")
-        self.start, self.end, self.step, self.offset = pd.Timestamp(start), pd.Timestamp(end), pd.Timedelta(step), pd.Timedelta(offset)
+        self.start, self.end, self.step, self.offset = as_timestamp(start), as_timestamp(end), pd.Timedelta(step), pd.Timedelta(offset)
 
     def __iter__(self) -> Iterator[tuple[pd.Timestamp, pd.DataFrame]]:
         prev = self.start
@@ -181,7 +182,7 @@ class PollingFeed:
 
     def __iter__(self):
         for t in self.times:
-            yield pd.Timestamp(t), self.adapter.poll(t)
+            yield as_timestamp(t), self.adapter.poll(t)
 
 
 class StreamFeed:
@@ -204,7 +205,7 @@ class StreamFeed:
     @staticmethod
     def _flush(rows):
         df = normalise_events(pd.DataFrame(rows), lag="0s")
-        return pd.Timestamp(df["available_at"].max()), df
+        return as_timestamp(df["available_at"].max()), df
 
 
 def run_session(session: PaperSession, feed, on_step=None):

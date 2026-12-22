@@ -19,6 +19,7 @@ import pandas as pd
 from . import evaluation as ev
 from .models import _INFO
 from .targets import forward_return
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 MAX_POINTS = 300
 LIBRARIES = ("numpy", "pandas", "scipy", "sklearn", "torch", "lightgbm", "xgboost", "ngboost", "statsmodels", "hmmlearn", "gymnasium", "stable_baselines3", "sb3_contrib", "optuna")
@@ -29,7 +30,7 @@ def _thin(n: int, limit: int = MAX_POINTS) -> np.ndarray:
 
 
 def _dates(index) -> list[str]:
-    return [str(pd.Timestamp(x).date()) for x in index]
+    return [str(as_timestamp(x).date()) for x in index]
 
 
 def _num(v):
@@ -88,7 +89,7 @@ def ranking_section(scores: pd.DataFrame, fwd: pd.DataFrame, labels: pd.Series |
         days.append(date)
     if not ndcg:
         return None
-    frame = pd.DataFrame({"ndcg": ndcg, "random": rand, "precision": prec}, index=pd.DatetimeIndex(days))
+    frame = pd.DataFrame({"ndcg": ndcg, "random": rand, "precision": prec}, index=as_datetime_index(days))
     out = {"k": k, "levels": levels, "ndcg": float(frame["ndcg"].mean()), "ndcg_random": float(frame["random"].mean()), "precision_top": float(frame["precision"].mean()),
            "precision_random": float(2.0 / levels), "n_days": int(len(frame))}
     if labels is not None:

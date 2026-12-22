@@ -28,6 +28,7 @@ from ..framework.registry import register_model
 from ..utils.dates import rebalance_dates
 from . import alpha_styles
 from .factor_models import CHARACTERISTICS, _characteristic_list, _grid, _to_daily, price_characteristics
+from src.utils.timeparse import as_datetime
 
 
 # ------------------------------------------------------------------------------------------------------------------ the premium forecast
@@ -230,7 +231,7 @@ def announcement_events(data, path: str = "earnings_dates.csv", source: str = "a
         table = alpha_styles._read(p)
         if not {"date", "ticker"} <= set(table.columns):
             raise ValueError(f"{p} needs the columns date and ticker")
-        table["date"] = pd.to_datetime(table["date"])
+        table["date"] = as_datetime(table["date"])
         table = table[table["ticker"].isin(cols)]
         pos = idx.searchsorted(table["date"].to_numpy())                                           # the first trading day on or after the announcement
         keep = pos < len(idx)

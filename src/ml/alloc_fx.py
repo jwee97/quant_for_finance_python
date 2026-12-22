@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime, as_datetime_index
 
 
 class FxError(ValueError):
@@ -61,10 +62,10 @@ class FxTable:
         r = r[(r > 0) & np.isfinite(r)]
         if quote == "local_per_base":
             r = 1.0 / r
-        av = pd.Series(r.index, index=r.index) if available_at is None else pd.Series(pd.to_datetime(available_at)).reindex(r.index)
+        av = pd.Series(r.index, index=r.index) if available_at is None else pd.Series(as_datetime(available_at)).reindex(r.index)
         if av.isna().any():
             raise FxError(f"{ccy}: every rate needs an availability time")
-        if (av < pd.Series(pd.to_datetime(r.index), index=r.index)).any():
+        if (av < pd.Series(as_datetime(r.index), index=r.index)).any():
             raise FxError(f"{ccy}: a rate cannot be available before the time it refers to")
         self._rates[ccy.upper()], self._avail[ccy.upper()] = r, av
 
@@ -79,9 +80,9 @@ class FxTable:
         if ccy not in self._rates:
             raise FxError(f"no exchange-rate series for {ccy} against {self.base}: a rate is not guessed")
         r, av = self._rates[ccy], self._avail[ccy]
-        eff = pd.Series(r.values, index=pd.DatetimeIndex(pd.to_datetime(av.values))).sort_index()      # the observation is in force from the moment it became available
+        eff = pd.Series(r.values, index=as_datetime_index(as_datetime(av.values))).sort_index()      # the observation is in force from the moment it became available
         eff = eff[~eff.index.duplicated(keep="last")]
-        cutoff = pd.DatetimeIndex(dates) + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1)            # what was known by the end of the day
+        cutoff = as_datetime_index(dates) + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1)            # what was known by the end of the day
         pos = eff.index.searchsorted(cutoff, side="right") - 1
         vals = np.where(pos >= 0, eff.to_numpy()[np.clip(pos, 0, None)], np.nan)
         when = np.where(pos >= 0, eff.index.to_numpy()[np.clip(pos, 0, None)], np.datetime64("NaT"))

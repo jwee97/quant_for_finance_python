@@ -296,13 +296,21 @@ class ImportRoutes:
             self._research_cache[key] = ResearchContext(store, UniverseSpec())
         return self._research_cache[key]
 
+    @staticmethod
+    def _bad_request(fn, *args, **kw):
+        """A value the request got wrong (a number or 'now' as a date, a date before the panel, ...) is a 400 with its reason, never a 500."""
+        try:
+            return fn(*args, **kw)
+        except ValueError as error:
+            raise ApiError(str(error)) from None
+
     def screen_route(self, body: dict) -> dict:
         """``POST /api/fund/screen {rules, as_of?, rank_by?, top?, ascending?, within_sector?}``: filter and rank companies on a date from what was public then; every excluded company says why."""
         from ..fundamentals import screen
         rules = body.get("rules")
         if not isinstance(rules, list):
             raise ApiError("rules must be a list")
-        return self._guard(lambda: screen.run(self._research(body), rules, body.get("as_of") or None, body.get("rank_by") or None, bool(body.get("ascending")), int(body["top"]) if body.get("top") else None,
+        return self._guard(lambda: self._bad_request(screen.run, self._research(body), rules, None if body.get("as_of") in (None, "") else body["as_of"], body.get("rank_by") or None, bool(body.get("ascending")), int(body["top"]) if body.get("top") else None,
                                               bool(body.get("within_sector"))))
 
     def screen_history_route(self, body: dict) -> dict:
@@ -310,7 +318,7 @@ class ImportRoutes:
         from ..fundamentals import screen
         if not isinstance(body.get("rules"), list):
             raise ApiError("rules must be a list")
-        return self._guard(lambda: screen.history(self._research(body), body["rules"], body.get("start") or None, body.get("end") or None, int(body.get("step") or 1)))
+        return self._guard(lambda: self._bad_request(screen.history, self._research(body), body["rules"], None if body.get("start") in (None, "") else body["start"], None if body.get("end") in (None, "") else body["end"], int(body.get("step") or 1)))
 
     def scenarios_route(self, body: dict) -> dict:
         """``POST /api/fund/valuation/scenarios {security_id, cases: {name: [rate, growth]}, rates?, growths?}``: the valuation yardsticks under named assumptions, and a rate-by-growth grid."""

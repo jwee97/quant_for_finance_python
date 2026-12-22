@@ -21,6 +21,7 @@ import pandas as pd
 from .futures import MONTH_CODES, FreeRoot
 from .http import FetchError, Http
 from .store import Download
+from src.utils.timeparse import as_datetime, as_timestamp
 
 LIST_URL = "https://www-api.cboe.com/us/futures/market_statistics/historical_data/product/list/VX/"
 FILE_URL = "https://cdn.cboe.com/{path}"
@@ -42,7 +43,7 @@ def contracts(listing, since: int = FIRST_YEAR) -> list[dict]:
             if not isinstance(row, dict) or row.get("futures_root") != "VX" or row.get("duration_type") != "M" or not PATH.match(str(row.get("path") or "")):
                 continue
             try:
-                expiry = pd.Timestamp(str(row["expire_date"]))
+                expiry = as_timestamp(str(row["expire_date"]))
             except (KeyError, ValueError):
                 continue
             if expiry.year >= since:
@@ -61,10 +62,10 @@ def parse_contract(text: str, expiry) -> pd.DataFrame:
     if not need.issubset(raw.columns):
         raise FetchError(f"a Cboe VX file lacks the columns {sorted(need - set(raw.columns))}")
     settle, close = pd.to_numeric(raw["Settle"], errors="coerce"), pd.to_numeric(raw["Close"], errors="coerce")
-    frame = pd.DataFrame({"date": pd.to_datetime(raw["Trade Date"], errors="coerce"), "price": settle.where(settle > 0, close),
+    frame = pd.DataFrame({"date": as_datetime(raw["Trade Date"], errors="coerce"), "price": settle.where(settle > 0, close),
                           "open_interest": pd.to_numeric(raw["Open Interest"], errors="coerce"), "volume": pd.to_numeric(raw["Total Volume"], errors="coerce")})
     frame = frame.dropna(subset=["date", "price"])
-    frame = frame[(frame["price"] > 0) & (frame["date"] <= pd.Timestamp(expiry))]
+    frame = frame[(frame["price"] > 0) & (frame["date"] <= as_timestamp(expiry))]
     return frame.drop_duplicates("date", keep="last").reset_index(drop=True)
 
 
@@ -87,8 +88,8 @@ def fetch_vx_curve(http: Http, since: int = FIRST_YEAR, earlier: pd.DataFrame | 
     todo = contracts(http.get_json(LIST_URL), since)                                              # the list holds only contracts that exist, with a file each
     final: set[str] = set()
     if earlier is not None and len(earlier):
-        done = pd.to_datetime(earlier["date"]).max()
-        have = earlier.assign(expiry=pd.to_datetime(earlier["expiry"])).groupby("contract")["expiry"].first()
+        done = as_datetime(earlier["date"]).max()
+        have = earlier.assign(expiry=as_datetime(earlier["expiry"])).groupby("contract")["expiry"].first()
         final = {code for code, expiry in have.items() if expiry + pd.Timedelta(days=3) <= done}
     frames, missing, blocked = [], [], None
     fetch = [c for c in todo if c["contract"] not in final]
@@ -123,7 +124,7 @@ def fetch_vx_curve(http: Http, since: int = FIRST_YEAR, earlier: pd.DataFrame | 
     keep = earlier[earlier["contract"].isin(final)] if final else None
     df = pd.concat([x for x in (keep, fresh) if x is not None and len(x)], ignore_index=True)
     for col in ("date", "expiry"):
-        df[col] = pd.to_datetime(df[col])
+        df[col] = as_datetime(df[col])
     df = df[["date", "contract", "expiry", "price", "open_interest", "volume"] + (["spot"] if "spot" in df else [])].sort_values(["date", "expiry"]).reset_index(drop=True)
     last = df["date"].max()
     first = df["date"].min()

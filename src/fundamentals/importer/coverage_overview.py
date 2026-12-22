@@ -18,6 +18,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from ..filings import calendar as cal
+from src.utils.timeparse import as_datetime, as_timestamp
 
 ANNUAL_LAG = 150
 QUARTER_LAG = 90
@@ -29,7 +30,7 @@ def _periods(store) -> pd.DataFrame:
         frame = pd.read_sql_query(sql, conn)
     if frame.empty:
         return frame
-    frame["period_end"] = pd.to_datetime(frame["period_end"])
+    frame["period_end"] = as_datetime(frame["period_end"])
     frame["fiscal_year"] = frame["fiscal_year"].fillna(frame["period_end"].dt.year).astype(int)
     return frame
 
@@ -50,7 +51,7 @@ def grid(rows: pd.DataFrame, today: date, years: int, country: str | None = None
             g = held_annual[y]
             out["annual"][str(y)] = {"state": "held", "sources": sorted(set(g["provider"])), "vintages": int(g["vintage"].max()) + 1, "estimated": bool((g["pit_quality"] == "estimated").any())}
         else:
-            end = ends[rows["fiscal_year"] == y].max() if (rows["fiscal_year"] == y).any() else pd.Timestamp(date(y, 12, 31))
+            end = ends[rows["fiscal_year"] == y].max() if (rows["fiscal_year"] == y).any() else as_timestamp(date(y, 12, 31))
             due = (end + timedelta(days=ANNUAL_LAG)).date() <= today
             out["annual"][str(y)] = {"state": "missing" if first_year <= y <= last_year or due and y < last_year + 1 else "notyet", "sources": []}
         for q in ("Q1", "Q2", "Q3", "Q4", "H1"):
@@ -61,7 +62,7 @@ def grid(rows: pd.DataFrame, today: date, years: int, country: str | None = None
                 out["quarters"][f"{y}{q}"] = {"state": "derived" if derived else "held", "sources": sorted(set(g["provider"])), "estimated": bool((g["pit_quality"] == "estimated").any())}
             else:
                 month = 3 * int(q[1]) if q[0] == "Q" else 6
-                due = (pd.Timestamp(date(y, month, 28)) + timedelta(days=QUARTER_LAG)).date() <= today
+                due = (as_timestamp(date(y, month, 28)) + timedelta(days=QUARTER_LAG)).date() <= today
                 wanted = q in cal.expected_periods(country, y)                                     # a country's companies are not expected to file every kind of period
                 out["quarters"][f"{y}{q}"] = {"state": "missing" if (wanted and first_year <= y <= last_year and due) else ("na" if not wanted else "notyet"), "sources": []}
     out["sources"] = dict(Counter(rows["provider"]))

@@ -27,6 +27,7 @@ from ..assets.free_data import finzdata_catalog as catalog
 from ..assets.free_data import futures as ff
 from ..assets.free_data.store import Download, DownloadStore, utc_now
 from .finzdata import FinzdataClient
+from src.utils.timeparse import as_datetime, as_timestamp
 
 ROOT = re.compile(r"^[A-Z0-9]{1,6}$")
 ROOTS_FILE, STORED_FILE, CONTRACTS_FOLDER = "finzdata_roots.json", "finzdata_stored.json", "finzdata_contracts"
@@ -133,7 +134,7 @@ class FinzdataData:
         frame = self.stored_frame(root)
         if frame is None:
             return None
-        today = pd.Timestamp(today if today is not None else self.today())
+        today = as_timestamp(today if today is not None else self.today())
         dates = frame["date"].drop_duplicates()
         newest = dates.max()
         found = fz.gaps(dates, today=None)
@@ -189,7 +190,7 @@ class FinzdataData:
     def contracts(self, root: str, refresh: bool = False, today=None) -> dict:
         """Every contract Finzdata lists for ``root``, soonest expiry first, each with what is stored of it. One call, or none when the list was fetched within the last day (``refresh`` asks anyway)."""
         root = check_root(root)
-        today = pd.Timestamp(today if today is not None else self.today())
+        today = as_timestamp(today if today is not None else self.today())
         path = self.user / CONTRACTS_FOLDER / f"{root}.json"
         cached = _read_json(path)
         if not refresh and isinstance(cached, dict) and isinstance(cached.get("rows"), list) and _hours_since(cached.get("fetched_at")) < CONTRACTS_FRESH_HOURS:
@@ -205,7 +206,7 @@ class FinzdataData:
         per = held.groupby("contract").agg(stored_rows=("date", "size"), stored_from=("date", "min"), stored_to=("date", "max")) if held is not None else None
         out = []
         for r in rows:
-            row = dict(r, status="live" if pd.Timestamp(r["expiry"]) >= today else "expired")
+            row = dict(r, status="live" if as_timestamp(r["expiry"]) >= today else "expired")
             if per is not None and r["contract"] in per.index:
                 p = per.loc[r["contract"]]
                 row.update(stored_rows=int(p["stored_rows"]), stored_from=str(p["stored_from"].date()), stored_to=str(p["stored_to"].date()))
@@ -221,10 +222,10 @@ class FinzdataData:
         """Download ``root`` and merge it into the stored file; returns the :class:`Download` (not yet saved) and a one-line summary. The first download asks for everything the plan shows; a later one
         asks from a week before the newest stored bar, so a corrected bar replaces its old copy."""
         root = check_root(root)
-        today = pd.Timestamp(today if today is not None else self.today())
+        today = as_timestamp(today if today is not None else self.today())
         earlier = self.stored_frame(root)
         known = root in self.registry()
-        start = (pd.to_datetime(earlier["date"]).max() - pd.Timedelta(days=7)) if earlier is not None and known else None
+        start = (as_datetime(earlier["date"]).max() - pd.Timedelta(days=7)) if earlier is not None and known else None
         market = catalog.find(root, self.live_roots())
         d = fz.fetch_curve(self.client, root, start=start, terms=catalog.terms(root, market), today=today, max_calls=max_calls, progress=progress)
         fetched_first, fetched_last = d.frame["date"].min(), d.frame["date"].max()
@@ -236,7 +237,7 @@ class FinzdataData:
             notes.append(f"Finzdata sent {(fetched_last - fetched_first).days + 1} calendar days of history for {root} (its free plan shows the last {fz.FREE_WINDOW_DAYS}). Each download is merged into the stored file, "
                          f"so the history grows as long as you download again within {fz.FREE_WINDOW_DAYS} days.")
         if earlier is not None:
-            before = pd.to_datetime(earlier["date"]).min()
+            before = as_datetime(earlier["date"]).min()
             d.frame = ff.merge_history(earlier, d.frame)
             d.meta["first_date"] = str(d.frame["date"].min().date())
             notes.append(f"Merged with the earlier download: the file now runs from {d.meta['first_date']} (it began {before.date()}) and holds {d.frame['contract'].nunique()} contracts.")

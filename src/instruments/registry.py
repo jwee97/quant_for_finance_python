@@ -9,6 +9,7 @@ import pandas as pd
 
 from .base import Instrument, instrument_from_dict
 from .futures import Future, FutureChain
+from src.utils.timeparse import as_timestamp
 
 
 class InstrumentRegistry:
@@ -86,7 +87,7 @@ class InstrumentRegistry:
 
     def active(self, ts) -> list[Instrument]:
         """Instruments that exist at ``ts``: not yet expired and, for futures, already listed."""
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         out = []
         for i in self:
             if i.expiry is not None and ts > i.expiry + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1):
@@ -98,7 +99,7 @@ class InstrumentRegistry:
 
     def expiring(self, start, end) -> list[Instrument]:
         """Instruments with an expiry in ``(start, end]``, soonest first."""
-        s, e = pd.Timestamp(start), pd.Timestamp(end)
+        s, e = as_timestamp(start), as_timestamp(end)
         return sorted((i for i in self if i.expiry is not None and s < i.expiry <= e), key=lambda i: (i.expiry, i.instrument_id))
 
     def validate(self) -> list[str]:

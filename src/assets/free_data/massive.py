@@ -18,6 +18,7 @@ from ...marketdata.models import BarsRequest, MarketDataError
 from ...marketdata.service import MarketDataService
 from .options import DEFAULT_RATE, build_chain
 from .store import Download
+from src.utils.timeparse import as_datetime, as_timestamp
 
 INDEX_UNDERLYINGS = {"SPX": "I:SPX", "VIX": "I:VIX", "NDX": "I:NDX", "RUT": "I:RUT", "DJI": "I:DJI"}      # Massive's index tickers (the Indices family, not verified for every plan)
 MIN_COIN_DAYS = 250
@@ -129,7 +130,7 @@ def _iv_agreement(snap: pd.DataFrame, chain: pd.DataFrame, spot: float, today: p
     m = chain.merge(prov, on=key, how="inner")
     if m.empty:
         return None
-    T = ((pd.to_datetime(m["expiry"]) - today).dt.days / 365.0).to_numpy(float)
+    T = ((as_datetime(m["expiry"]) - today).dt.days / 365.0).to_numpy(float)
     mid = (0.5 * (m["bid"] + m["ask"])).to_numpy(float)
     calc = np.full(len(m), np.nan)
     for right, call in (("C", True), ("P", False)):
@@ -153,10 +154,10 @@ def historical_chain(svc: MarketDataService, symbol: str, as_of: str, rate: floa
         raise MarketDataError(f"no {symbol} option traded in the window on {as_of}: " + "; ".join(t.warnings), "not_found")
     spot = float(f["underlying"].iloc[0])
     rows = pd.DataFrame({"expiry": f["expiry"], "strike": f["strike"], "right": f["right"], "bid": f["mid"], "ask": f["mid"], "volume": f["volume"], "open_interest": 0.0})
-    df, counts = build_chain(rows, spot, pd.Timestamp(as_of), rate, max_dte + 5)
+    df, counts = build_chain(rows, spot, as_timestamp(as_of), rate, max_dte + 5)
     from .options import _chain_notes
     notes = [f"A REBUILT chain of {symbol} for {as_of}: Massive's contract list for that date and each contract's daily bar. The price of each contract is its daily CLOSE (a last trade), used as both bid and ask: "
              "there are no quotes and no spreads, so spread-based filters and costs are not observed here."] + _chain_notes(df, counts, rate, True, "Massive contract bars") + list(t.warnings)
-    meta = {"source_id": "massive", "source": "Massive (rebuilt from daily closes)", "url": "https://api.massive.com/v3/reference/options/contracts", "as_of": str(pd.Timestamp(as_of).date()), "underlying": symbol, "spot": spot,
+    meta = {"source_id": "massive", "source": "Massive (rebuilt from daily closes)", "url": "https://api.massive.com/v3/reference/options/contracts", "as_of": str(as_timestamp(as_of).date()), "underlying": symbol, "spot": spot,
             "contracts": int(len(df)), "expiries": int(df["expiry"].nunique()), "american_style": True, "rate": float(rate), "carry": counts["carry"], "price_basis": "daily_close", "notes": notes}
-    return Download("options", f"{symbol}_{pd.Timestamp(as_of).strftime('%Y%m%d')}", "chain", frame=df, meta=meta)
+    return Download("options", f"{symbol}_{as_timestamp(as_of).strftime('%Y%m%d')}", "chain", frame=df, meta=meta)

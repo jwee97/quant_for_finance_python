@@ -44,6 +44,7 @@ from .library import AlphaLibrary
 from .library import build_signal as build_alpha_signal
 from .research import ResearchContext
 from .schema import now_iso
+from src.utils.timeparse import as_timestamp
 
 SIDES = ("long_only", "long_short")
 SELECTIONS = ("top_n", "percentile")
@@ -313,8 +314,8 @@ def build_book(ctx: ResearchContext, signal: pd.DataFrame, spec: PortfolioSpec) 
             codes[known] = pd.factorize(labels[known])[0]
             group_limits.append((kind, codes, float(limit), int(known.sum())))
     carried = ctx.adj.ffill().to_numpy(float)
-    start = pd.Timestamp(spec.start) if spec.start else dates[0]
-    end = pd.Timestamp(spec.end) if spec.end else dates[-1]
+    start = as_timestamp(spec.start) if spec.start else dates[0]
+    end = as_timestamp(spec.end) if spec.end else dates[-1]
     weights = np.zeros((len(dates), n_ids))
     live = np.zeros(len(dates), bool)
     rows, notes = [], []
@@ -511,7 +512,7 @@ def backtest(ctx: ResearchContext, signal: pd.DataFrame, spec: PortfolioSpec | d
                      "n_trials": n_trials, "sharpe": summary["sharpe"]})
     splits = {}
     for label, (lo, hi) in (blocks or {}).items():
-        part = net.loc[pd.Timestamp(lo):pd.Timestamp(hi)]
+        part = net.loc[as_timestamp(lo):as_timestamp(hi)]
         splits[label] = {"start": str(lo), "end": str(hi), **_stats(part, benchmark.reindex(part.index))}
     last_book = book.weights.iloc[-1]
     held_now = last_book[last_book.abs() > 1e-9].sort_values(key=np.abs, ascending=False)

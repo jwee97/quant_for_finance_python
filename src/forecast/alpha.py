@@ -30,6 +30,7 @@ import pandas as pd
 
 from .base import ForecastError, History
 from .registry import METHODS
+from src.utils.timeparse import as_timestamp
 
 KINDS = ("price", "return", "volatility", "distribution")
 UNITS = ("price", "log_return", "simple_return", "annualised_volatility")
@@ -72,12 +73,12 @@ class ForecastRecord:
             raise ForecastConversionError(f"units must be one of {', '.join(UNITS)}")
         if int(self.horizon_days) < 1:
             raise ForecastConversionError("the horizon is at least one day")
-        if pd.Timestamp(self.available_at) < pd.Timestamp(self.origin):
+        if as_timestamp(self.available_at) < as_timestamp(self.origin):
             raise ForecastConversionError("a forecast cannot be available before the day it was made from")
 
     def to_dict(self) -> dict:
         d = asdict(self)
-        d["origin"], d["available_at"] = str(pd.Timestamp(self.origin).date()), str(pd.Timestamp(self.available_at).date())
+        d["origin"], d["available_at"] = str(as_timestamp(self.origin).date()), str(as_timestamp(self.available_at).date())
         d["samples"] = None if self.samples is None else len(self.samples)
         return d
 
@@ -172,14 +173,14 @@ def to_optimiser_units(simple_return: float, horizon_days: int) -> float:
 # ------------------------------------------------------------------------------------------------------------------------ availability
 def usable(rec: ForecastRecord, on: pd.Timestamp, max_age_days: int | None = None) -> bool:
     """A record may be used on ``on`` only if it was available strictly before that day and is not stale."""
-    if not pd.Timestamp(rec.available_at) < pd.Timestamp(on):
+    if not as_timestamp(rec.available_at) < as_timestamp(on):
         return False
-    return max_age_days is None or (pd.Timestamp(on) - pd.Timestamp(rec.origin)).days <= max_age_days
+    return max_age_days is None or (as_timestamp(on) - as_timestamp(rec.origin)).days <= max_age_days
 
 
 def latest_usable(records: list[ForecastRecord], instrument: str, on: pd.Timestamp, horizon_days: int | None = None, max_age_days: int | None = None) -> ForecastRecord | None:
     pool = [r for r in records if r.instrument == instrument and usable(r, on, max_age_days) and (horizon_days is None or r.horizon_days == horizon_days)]
-    return max(pool, key=lambda r: pd.Timestamp(r.origin), default=None)
+    return max(pool, key=lambda r: as_timestamp(r.origin), default=None)
 
 
 # ------------------------------------------------------------------------------------------------------------------------ generation
@@ -203,14 +204,14 @@ def generate(prices: pd.DataFrame, method_id: str, origins: list[pd.Timestamp], 
             if len(col) < m.min_history:
                 continue
             hist = History.from_frame(col)
-            rng = np.random.default_rng([int(seed), pd.Timestamp(origin).toordinal(), zlib.crc32(str(a).encode())])
+            rng = np.random.default_rng([int(seed), as_timestamp(origin).toordinal(), zlib.crc32(str(a).encode())])
             try:
                 state = m.fit(hist.tail(m.window), (horizon,))
                 fc = m.predict(state, hist.tail(m.lookback), (horizon,), n_paths, rng)
             except (ForecastError, np.linalg.LinAlgError, FloatingPointError, ValueError):
                 continue
             x = fc.at(horizon)
-            out.append(ForecastRecord(instrument=str(a), origin=pd.Timestamp(origin), available_at=pd.Timestamp(origin), horizon_days=int(horizon), kind="distribution", units="log_return", samples=tuple(x.tolist()),
+            out.append(ForecastRecord(instrument=str(a), origin=as_timestamp(origin), available_at=as_timestamp(origin), horizon_days=int(horizon), kind="distribution", units="log_return", samples=tuple(x.tolist()),
                                       uncertainty=float(x.std(ddof=1)), model_id=method_id, model_version=version, training_fingerprint=_fingerprint(str(a), col.to_numpy(float), method_id, n_paths, seed),
                                       provenance={"history_days": int(len(col)), "n_paths": int(n_paths), "seed": int(seed)}))
     return out
@@ -222,21 +223,21 @@ def reliability(records: list[ForecastRecord], prices: pd.DataFrame, as_of: pd.T
     return with the realised one across assets, averaged over origins), hit rate for the sign, the slope of realised on forecast (a past-only calibration: below one the forecasts overstate), and the sample size."""
     pairs = []
     for r in records:
-        pos = prices.index.get_indexer([pd.Timestamp(r.origin)])[0]
-        if pos < 0 or pos + r.horizon_days >= len(prices) or prices.index[pos + r.horizon_days] > pd.Timestamp(as_of):
+        pos = prices.index.get_indexer([as_timestamp(r.origin)])[0]
+        if pos < 0 or pos + r.horizon_days >= len(prices) or prices.index[pos + r.horizon_days] > as_timestamp(as_of):
             continue
         try:
             er = expected_simple_return(r, base_currency).value
         except ForecastConversionError:
             continue
         y = float(prices[r.instrument].iloc[pos + r.horizon_days] / prices[r.instrument].iloc[pos] - 1.0)
-        pairs.append((pd.Timestamp(r.origin), r.instrument, er, y))
+        pairs.append((as_timestamp(r.origin), r.instrument, er, y))
     if len(pairs) < 20:
-        return {"n": len(pairs), "status": "too few resolved forecasts to say", "ic": None, "hit_rate": None, "slope": None, "as_of": str(pd.Timestamp(as_of).date())}
+        return {"n": len(pairs), "status": "too few resolved forecasts to say", "ic": None, "hit_rate": None, "slope": None, "as_of": str(as_timestamp(as_of).date())}
     df = pd.DataFrame(pairs, columns=["origin", "asset", "forecast", "realised"])
     ics = [g["forecast"].rank().corr(g["realised"].rank()) for _, g in df.groupby("origin") if len(g) >= 3]
     ics = [v for v in ics if np.isfinite(v)]
     x, y = df["forecast"].to_numpy(), df["realised"].to_numpy()
     slope = float(np.cov(x, y)[0, 1] / np.var(x, ddof=1)) if np.var(x) > 0 else None
     return {"n": int(len(df)), "origins": int(df["origin"].nunique()), "ic": float(np.mean(ics)) if ics else None, "hit_rate": float(np.mean(np.sign(x) == np.sign(y))), "slope": slope,
-            "status": "past-only", "as_of": str(pd.Timestamp(as_of).date())}
+            "status": "past-only", "as_of": str(as_timestamp(as_of).date())}

@@ -43,6 +43,7 @@ from ..backtest.metrics import annualised_volatility, cagr, calmar_ratio, sharpe
 from ..features.returns import cumulative_returns, max_drawdown
 from ..ops.hpo import Categorical, Float, Int, LogFloat, Param, Study
 from ..stats.inference import sharpe_standard_error
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 MIN_TUNE_DAYS, MIN_HOLD_DAYS = 252, 63                                     # a year to learn from, a quarter to check on: less says nothing
 MIN_TRIALS, MAX_TRIALS = 6, 300                                            # a search of fewer than six tries is not a search; more than 300 is a way to fool oneself
@@ -303,7 +304,7 @@ class Windows:
 
 def make_windows(index, holdout: float) -> Windows:
     """Split the days the starting settings traded into the tuning window (first) and the hold-out (the last ``holdout`` share). Refuses a split that leaves either too short to say anything."""
-    idx = pd.DatetimeIndex(index).sort_values()
+    idx = as_datetime_index(index).sort_values()
     n = len(idx)
     n_hold = int(round(n * holdout))
     if n - n_hold < MIN_TUNE_DAYS or n_hold < MIN_HOLD_DAYS:
@@ -393,7 +394,7 @@ def _gain(objective: str, value) -> str:
 
 
 def _span(a, b) -> str:
-    return f"{pd.Timestamp(a).date()} to {pd.Timestamp(b).date()}"
+    return f"{as_timestamp(a).date()} to {as_timestamp(b).date()}"
 
 
 def spans(win: Windows) -> tuple[str, str]:

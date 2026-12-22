@@ -24,6 +24,7 @@ import pandas as pd
 
 from ..features.returns import FLAT
 from ..utils.logging import get_logger
+from src.utils.timeparse import as_datetime_index
 
 LOGGER = get_logger(__name__)
 
@@ -76,7 +77,7 @@ class WalkForwardSplitter:
         )
 
     def split(self, index: pd.DatetimeIndex) -> list[Fold]:
-        index = pd.DatetimeIndex(index).sort_values()
+        index = as_datetime_index(index).sort_values()
         if len(index) < 300:
             return []
         start = index[0]
@@ -237,7 +238,7 @@ def purged_kfold_indices(index: pd.DatetimeIndex, n_splits: int = 5, embargo_day
     contains observations immediately after it. Purging removes the first,
     the embargo removes the second.
     """
-    index = pd.DatetimeIndex(index)
+    index = as_datetime_index(index)
     n = len(index)
     fold_bounds = np.linspace(0, n, n_splits + 1).astype(int)
     out = []

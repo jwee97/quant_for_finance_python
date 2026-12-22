@@ -15,6 +15,7 @@ from ..alphalab.world import simulate_alpha_world
 from .alpha_kinds_data import HORIZON, SOURCE, WORLD, make_ctx, signal_field, signals_field, wc
 from .alpha_ml_common import Fld, Kind, Result, bars, df_heatmap, df_table, kv, line, table, text
 from .api import ApiError
+from src.utils.timeparse import as_timestamp
 
 DATA = [SOURCE] + WORLD
 ANN = 252.0
@@ -49,7 +50,7 @@ def latest_cross_section(ctx, name: str, sig, rank_ic: float) -> dict | None:
     if not np.isfinite(sd) or sd <= 0 or len(row) > 60:
         return None
     z = ((row - row.mean()) / sd).clip(-8, 8)
-    return {"signal": name, "as_of": str(pd.Timestamp(date).date()), "source": ctx.source, "z": {str(k): float(v) for k, v in z.items()}, "rank_ic_mean": float(rank_ic) if np.isfinite(rank_ic) else None,
+    return {"signal": name, "as_of": str(as_timestamp(date).date()), "source": ctx.source, "z": {str(k): float(v) for k, v in z.items()}, "rank_ic_mean": float(rank_ic) if np.isfinite(rank_ic) else None,
             "note": "z-scores of the last cross-section on which at least five assets have a value, standardised on that date alone; a hand-off carries settings, not a result"}
 
 

@@ -23,6 +23,7 @@ import pandas as pd
 
 from .http import FetchError, Http
 from .store import Download, utc_now
+from src.utils.timeparse import as_timestamp
 
 COINBASE = "https://api.exchange.coinbase.com"
 KRAKEN = "https://api.kraken.com/0/public"
@@ -216,7 +217,7 @@ def fetch_venues(http: Http, coin: str, progress=None) -> Download:
 
 # ------------------------------------------------------------------------------------------------------------------ histories
 def _day(ms) -> pd.Timestamp:
-    return pd.Timestamp(datetime.fromtimestamp(float(ms) / 1000.0, tz=timezone.utc).date())
+    return as_timestamp(datetime.fromtimestamp(float(ms) / 1000.0, tz=timezone.utc).date())
 
 
 def okx_daily(http: Http, inst: str, days: int) -> pd.Series:
@@ -275,7 +276,7 @@ def okx_funding_daily(http: Http, inst: str, days: int) -> pd.Series:
 
 def _spot_fallback(http: Http, coin: str, days: int) -> tuple[pd.Series, str]:
     """Daily spot closes in US dollars from the first of Kraken, Bitstamp and Coinbase that has the coin. The unfinished day is dropped."""
-    today = pd.Timestamp(datetime.now(timezone.utc).date())
+    today = as_timestamp(datetime.now(timezone.utc).date())
     problems = []
     for name, fn in (("Kraken", _kraken_daily), ("Bitstamp", _bitstamp_daily), ("Coinbase", _coinbase_daily)):
         try:

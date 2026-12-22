@@ -27,6 +27,7 @@ from scipy.stats import norm
 
 from .backtest import Order, OptionStrategy, StrategyContext
 from .pricing import bsm_price
+from src.utils.timeparse import as_timestamp
 
 
 # ============================================================================================================ Heston swaps
@@ -312,14 +313,14 @@ def smile_signals(chain: pd.DataFrame, front_days: float = 30.0, back_days: floa
 def market_chains(market) -> dict:
     """``{date: chain}`` of a ``SyntheticMarket`` (only the dates that were quoted: a market generated with ``every > 1`` has chains on a subset of its dates) or of a dict."""
     if hasattr(market, "_by_date"):
-        return {pd.Timestamp(d): c for d, c in sorted(market._by_date.items())}
-    return {pd.Timestamp(d): c for d, c in sorted(market.items())}
+        return {as_timestamp(d): c for d, c in sorted(market._by_date.items())}
+    return {as_timestamp(d): c for d, c in sorted(market.items())}
 
 
 def signal_series(market, **kw) -> pd.DataFrame:
     """``smile_signals`` for every date of a market (``SyntheticMarket`` or ``{date: chain}``)."""
     chains = market_chains(market)
-    rows = {pd.Timestamp(d): smile_signals(c, **kw) for d, c in chains.items()}
+    rows = {as_timestamp(d): smile_signals(c, **kw) for d, c in chains.items()}
     return pd.DataFrame(rows).T.sort_index()
 
 

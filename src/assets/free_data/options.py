@@ -22,6 +22,7 @@ import pandas as pd
 from ..options_analytics import DEFAULT_RATE
 from .http import FetchError, Http
 from .store import Download, utc_now
+from src.utils.timeparse import as_datetime, as_timestamp
 
 CBOE_URL = "https://cdn.cboe.com/api/global/delayed_quotes/options/{symbol}.json"
 CBOE_INDEXES = {"SPX", "NDX", "RUT", "VIX", "XSP", "DJX", "OEX", "XND", "MRUT"}               # Cboe serves an index chain under an underscore
@@ -54,7 +55,7 @@ def implied_carry(rows: pd.DataFrame, spot: float, quote_date: pd.Timestamp, rat
     found: dict[pd.Timestamp, float] = {}
     clipped = 0
     for expiry, g in rows.groupby("expiry"):
-        days = (pd.Timestamp(expiry) - quote_date).days
+        days = (as_timestamp(expiry) - quote_date).days
         if days < min_days:
             continue
         T = days / 365.0
@@ -78,8 +79,8 @@ def implied_carry(rows: pd.DataFrame, spot: float, quote_date: pd.Timestamp, rat
         if not CARRY_RANGE[0] <= q <= CARRY_RANGE[1]:
             clipped += 1
             q = min(max(q, CARRY_RANGE[0]), CARRY_RANGE[1])
-        found[pd.Timestamp(expiry)] = q
-    expiries = sorted(pd.Timestamp(e) for e in rows["expiry"].unique())
+        found[as_timestamp(expiry)] = q
+    expiries = sorted(as_timestamp(e) for e in rows["expiry"].unique())
     out = {}
     for e in expiries:
         if e in found:
@@ -98,11 +99,11 @@ def implied_carry(rows: pd.DataFrame, spot: float, quote_date: pd.Timestamp, rat
 def build_chain(rows: pd.DataFrame, spot: float, quote_date, rate: float = DEFAULT_RATE, max_dte: int = 365, min_dte: int = 1) -> tuple[pd.DataFrame, dict]:
     """The standard chain from parsed quotes. ``rows`` has ``expiry, strike, right, bid, ask`` and optionally ``volume, open_interest, iv_vendor``. Rows with no offer, a crossed market, an
     expiry outside ``[min_dte, max_dte]`` days or a duplicate contract are dropped (the duplicate with the larger open interest stays); the counts come back in the second value."""
-    quote_date = pd.Timestamp(quote_date).normalize()
+    quote_date = as_timestamp(quote_date).normalize()
     if not np.isfinite(spot) or spot <= 0:
         raise FetchError("the source gave no usable price for the underlying")
     df = rows.copy()
-    df["expiry"] = pd.to_datetime(df["expiry"]).dt.normalize()
+    df["expiry"] = as_datetime(df["expiry"]).dt.normalize()
     df["right"] = df["right"].astype(str).str.upper().str[0]
     for col, default in (("volume", 0.0), ("open_interest", 0.0), ("iv_vendor", np.nan)):
         if col not in df:
@@ -162,7 +163,7 @@ def cboe_rows(payload: dict) -> tuple[pd.DataFrame, float, pd.Timestamp]:
         spot = float("nan")
     stamp = data.get("last_trade_time") or payload.get("timestamp")
     try:
-        quote_date = pd.Timestamp(str(stamp)[:10])
+        quote_date = as_timestamp(str(stamp)[:10])
     except (ValueError, TypeError):
         raise FetchError("Cboe's answer does not say when the quotes are from") from None
     recs = []
@@ -216,11 +217,11 @@ def fetch_yahoo_chain(symbol: str, rate: float = DEFAULT_RATE, max_dte: int = 36
         raise FetchError(f"Yahoo Finance did not answer for {symbol} ({type(exc).__name__}: {exc})") from None
     if not expiries or len(closes) == 0:
         raise FetchError(f"Yahoo Finance has no option chain for {symbol}")
-    spot, last = float(closes.iloc[-1]), pd.Timestamp(closes.index[-1])
+    spot, last = float(closes.iloc[-1]), as_timestamp(closes.index[-1])
     quote_date = (last.tz_localize(None) if last.tzinfo is not None else last).normalize()
     frames, failed = [], 0
     for e in expiries:
-        day = pd.Timestamp(e)
+        day = as_timestamp(e)
         if (day - quote_date).days > max_dte:
             break
         try:
@@ -270,7 +271,7 @@ def deribit_rows(result: list, currency: str, max_dte: int = 365) -> tuple[pd.Da
         if len(parts) != 4 or parts[3] not in ("C", "P"):
             continue
         try:
-            expiry = pd.Timestamp(datetime.strptime(parts[1], "%d%b%y"))
+            expiry = as_timestamp(datetime.strptime(parts[1], "%d%b%y"))
             strike = float(parts[2].replace("d", "."))
         except ValueError:
             continue
@@ -292,7 +293,7 @@ def deribit_rows(result: list, currency: str, max_dte: int = 365) -> tuple[pd.Da
     rows["iv_vendor"] = pd.to_numeric(rows["iv_vendor"], errors="coerce") / 100.0
     spot = float(np.median(index))
     ts = [s for s in stamp if s]
-    quote_date = pd.Timestamp(datetime.fromtimestamp(float(np.median(ts)) / 1000.0, tz=timezone.utc)).tz_localize(None).normalize() if ts else pd.Timestamp(utc_now()).tz_localize(None).normalize()
+    quote_date = as_timestamp(datetime.fromtimestamp(float(np.median(ts)) / 1000.0, tz=timezone.utc)).tz_localize(None).normalize() if ts else as_timestamp(utc_now()).tz_localize(None).normalize()
     return rows, spot, quote_date, forwards
 
 

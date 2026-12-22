@@ -26,6 +26,7 @@ import pandas as pd
 from .pricing import bsm_price
 from .schema import normalise_chain
 from .surface import SSVISurface, ssvi_total_variance
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 
 @dataclass
@@ -67,16 +68,16 @@ class SyntheticMarket:
     _by_date: dict = field(default_factory=dict, repr=False)
 
     def dates(self) -> pd.DatetimeIndex:
-        return pd.DatetimeIndex(self.underlying.index)
+        return as_datetime_index(self.underlying.index)
 
     def chain(self, date) -> pd.DataFrame:
-        return self._by_date[pd.Timestamp(date)]
+        return self._by_date[as_timestamp(date)]
 
     def true_iv(self, date, strike, expiry):
         """The noise-free implied volatility the generator used (for checking surface fits)."""
-        date = pd.Timestamp(date)
+        date = as_timestamp(date)
         row = self.underlying.loc[date]
-        T = (pd.Timestamp(expiry) - date).days / 365.0
+        T = (as_timestamp(expiry) - date).days / 365.0
         F = row["spot"] * np.exp((self.spec.rate - self.spec.dividend) * T)
         w = _surface_total_variance(self.spec, row["var"], np.log(np.asarray(strike, float) / F), T)
         return np.sqrt(w / T)
@@ -117,7 +118,7 @@ def expiry_calendar(date: pd.Timestamp, spec: SyntheticMarketSpec) -> list[pd.Ti
     """Third-Friday monthly expiries within ``[min_dte, max_dte]`` days plus weekly Fridays within ``weekly_dte`` days."""
     out = set()
     horizon = date + pd.Timedelta(days=spec.max_dte)
-    month = pd.Timestamp(date.year, date.month, 1)
+    month = as_timestamp(date.year, date.month, 1)
     while month <= horizon:
         first_friday = month + pd.Timedelta(days=(4 - month.weekday()) % 7)
         out.add(first_friday + pd.Timedelta(days=14))

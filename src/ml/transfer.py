@@ -22,6 +22,7 @@ from sklearn.linear_model import Ridge
 
 from . import alpha as al
 from . import inference as inf
+from src.utils.timeparse import as_datetime, as_datetime64, as_datetime_index, as_timestamp
 
 VERSION = "transfer-v1"
 MIN_ROWS = 60
@@ -41,7 +42,7 @@ def check_split(source_assets, target_assets) -> None:
 
 def label_end(dates: pd.Index, trading_dates: pd.DatetimeIndex, lag: int, horizon: int) -> pd.Series:
     """The date each decision's label ends: ``lag + horizon`` sessions after it, on the real date index (the last decisions have no label end yet and get NaT)."""
-    pos = trading_dates.get_indexer(pd.DatetimeIndex(dates))
+    pos = trading_dates.get_indexer(as_datetime_index(dates))
     end = pos + int(lag) + int(horizon)
     vals = [trading_dates[e] if 0 <= p and e < len(trading_dates) else pd.NaT for p, e in zip(pos, end)]
     return pd.Series(vals, index=dates)
@@ -70,10 +71,10 @@ def run(X: pd.DataFrame, y: pd.Series, trading_dates: pd.DatetimeIndex, source_a
     check_split(list(source_assets), list(target_assets))
     if representation not in ("model", "pca"):
         raise TransferError("the representation is 'model' (the fitted regression) or 'pca' (components learned on the source, then a regression on them)")
-    src_end, ev0 = pd.Timestamp(source_end), pd.Timestamp(eval_start)
+    src_end, ev0 = as_timestamp(source_end), as_timestamp(eval_start)
     if ev0 < src_end:
         raise TransferError(f"the evaluation starts {ev0.date()}, before the source cutoff {src_end.date()}: the target's evaluation period would overlap the period the source model learned from")
-    hist_end = pd.Timestamp(target_history_end) if target_history_end is not None else ev0 - pd.Timedelta(days=1)
+    hist_end = as_timestamp(target_history_end) if target_history_end is not None else ev0 - pd.Timedelta(days=1)
     if hist_end >= ev0:
         raise TransferError("the target history the scratch model trains on must end before the evaluation starts")
     dates = X.index.get_level_values(0)
@@ -86,10 +87,10 @@ def run(X: pd.DataFrame, y: pd.Series, trading_dates: pd.DatetimeIndex, source_a
     ok = y.reindex(X.index).notna().to_numpy() & X.notna().all(axis=1).to_numpy()
     in_src = np.isin(assets, list(source_assets))
     in_tgt = np.isin(assets, list(target_assets))
-    end_arr = pd.to_datetime(ends.to_numpy())
-    src_rows = ok & in_src & (end_arr <= np.datetime64(src_end)) & ~pd.isna(end_arr)
-    tgt_hist = ok & in_tgt & (end_arr <= np.datetime64(hist_end)) & ~pd.isna(end_arr)
-    tgt_eval = ok & in_tgt & (np.asarray(dates) >= np.datetime64(ev0))
+    end_arr = as_datetime(ends.to_numpy())
+    src_rows = ok & in_src & (end_arr <= as_datetime64(src_end)) & ~pd.isna(end_arr)
+    tgt_hist = ok & in_tgt & (end_arr <= as_datetime64(hist_end)) & ~pd.isna(end_arr)
+    tgt_eval = ok & in_tgt & (np.asarray(dates) >= as_datetime64(ev0))
     n_src, n_hist, n_eval = int(src_rows.sum()), int(tgt_hist.sum()), int(tgt_eval.sum())
     out = {"version": VERSION, "source_assets": sorted(source_assets), "target_assets": sorted(target_assets), "source_end": str(src_end.date()), "eval_start": str(ev0.date()), "target_history_end": str(hist_end.date()),
            "lag": int(lag), "horizon": int(horizon), "representation": representation, "rows": {"source_train": n_src, "target_history": n_hist, "target_eval": n_eval},

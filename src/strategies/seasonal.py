@@ -11,6 +11,7 @@ import pandas as pd
 from ..framework.forecasting import ForecastModel
 from ..framework.registry import register_model
 from ._common import in_classes, zero_except
+from src.utils.timeparse import as_datetime_index
 
 
 def _targets(data, classes: tuple) -> list[str]:
@@ -32,7 +33,7 @@ class TurnOfMonth(ForecastModel):
         self.before, self.after, self.classes = before, after, tuple(classes)
 
     def flags(self, index: pd.DatetimeIndex) -> pd.Series:
-        idx = pd.DatetimeIndex(index)
+        idx = as_datetime_index(index)
         month = pd.Series(idx.to_period("M"), index=idx)
         from_start = month.groupby(month).cumcount()                                   # 0 = first trading day of the month
         from_end = month.groupby(month).cumcount(ascending=False)                      # 0 = last trading day of the month
@@ -57,7 +58,7 @@ class SellInMay(ForecastModel):
         self.start_month, self.end_month, self.classes = start_month, end_month, tuple(classes)
 
     def score(self, data):
-        m = pd.Series(pd.DatetimeIndex(data.index).month, index=data.index)
+        m = pd.Series(as_datetime_index(data.index).month, index=data.index)
         inside = (m >= self.start_month) | (m <= self.end_month) if self.start_month > self.end_month else (m >= self.start_month) & (m <= self.end_month)
         score = zero_except(data.index, data.assets, {a: inside.astype(float) for a in _targets(data, self.classes)})
         return score.where(data.investable)

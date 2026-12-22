@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from ..data.macro import MacroSeriesSpec, asof_series
+from src.utils.timeparse import as_datetime_index
 
 # Derived monthly series and the published series each inherits its lag from.
 DERIVED_SOURCE = {
@@ -92,7 +93,7 @@ def build_macro_levels(raw: dict[str, pd.Series], specs: list[MacroSeriesSpec],
         series[key] = asof_series(values, by_id[key], calendar)
     for key, values in monthly_transforms(raw, short_months, long_months).items():
         series[key] = asof_series(values.dropna(), by_id[DERIVED_SOURCE[key]], calendar)
-    return pd.DataFrame(series, index=pd.DatetimeIndex(calendar))
+    return pd.DataFrame(series, index=as_datetime_index(calendar))
 
 
 def build_macro_features(levels: pd.DataFrame, change_windows=(63, 126)) -> pd.DataFrame:
@@ -157,12 +158,12 @@ def macro_feature_panel(raw: dict[str, pd.Series], specs: list[MacroSeriesSpec],
 
     start = min(s.index.min() for s in raw.values())
     start = max(start, pd.Timestamp("1995-01-01"))
-    calendar = pd.bdate_range(start, pd.DatetimeIndex(target_index).max())
+    calendar = pd.bdate_range(start, as_datetime_index(target_index).max())
 
     levels = build_macro_levels(raw, specs, calendar, int(sahm.get("short_months", 3)),
                                 int(sahm.get("long_months", 12)))
     features = build_macro_features(levels, windows)
     z = expanding_zscore(features, int(std.get("min_periods", 756)), float(std.get("winsorize", 4.0)))
-    target = pd.DatetimeIndex(target_index)
+    target = as_datetime_index(target_index)
     return {"levels": levels.reindex(target), "features": features.reindex(target),
             "z": z.reindex(target)}

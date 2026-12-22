@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 NAME = re.compile(r"^[A-Za-z0-9_.:-]{1,40}$")
 
@@ -28,7 +29,7 @@ class History:
     def save(self, underlying: str, chain: pd.DataFrame, as_of, source: str) -> dict:
         d = self._folder(underlying)
         d.mkdir(parents=True, exist_ok=True)
-        day = str(pd.Timestamp(as_of).date())
+        day = str(as_timestamp(as_of).date())
         chain.to_pickle(d / f"{day}.pkl")
         (d / f"{day}.json").write_text(json.dumps({"underlying": underlying, "date": day, "source": source, "rows": int(len(chain))}))
         return {"underlying": underlying, "date": day, "source": source, "rows": int(len(chain)), "dates_kept": len(self.dates(underlying))}

@@ -28,6 +28,7 @@ import pandas as pd
 
 from ..data.loader import MarketData
 from ..utils.logging import get_logger
+from src.utils.timeparse import as_timestamp
 
 LOGGER = get_logger(__name__)
 
@@ -68,7 +69,7 @@ def scramble_future(market: MarketData, split_date, seed: int = 99,
     The pre-split history is untouched, byte for byte.
     """
     rng = np.random.default_rng(seed)
-    split = pd.Timestamp(split_date)
+    split = as_timestamp(split_date)
     future = market.prices.index > split
     if not future.any():
         raise ValueError(f"split date {split.date()} leaves no future observations")
@@ -113,7 +114,7 @@ def check_no_lookahead(
     mode: str = "shock",
 ) -> LeakageTestResult:
     """Run the look-ahead test for one weight-building function."""
-    split = pd.Timestamp(split_date)
+    split = as_timestamp(split_date)
     scrambled = scramble_future(market, split, seed, mode=mode)
 
     original = build_weights(market)
@@ -139,7 +140,7 @@ def check_no_lookahead(
         rows = difference.max(axis=1)
         offending = rows[rows > tolerance]
         if len(offending):
-            first_difference = pd.Timestamp(offending.index[0])
+            first_difference = as_timestamp(offending.index[0])
 
     # Guard against a vacuous pass: the perturbation must actually change the
     # post-split book, otherwise the function ignores the data we scrambled.

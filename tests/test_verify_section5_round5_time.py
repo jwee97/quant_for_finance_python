@@ -37,23 +37,19 @@ def test_calendar_control_reads_a_string_date_correctly():
     assert c.next_business_day("2030-07-04") == pd.Timestamp("2030-07-05")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, S05.1.09): TradingCalendar.next_business_day / add_business_days / business_days / session_bounds / is_business_day read a yyyymmdd NUMBER as 1970 nanoseconds: "
-                   "next_business_day(20300704) == 1970-01-02, business_days(20300101, 20300110) is empty, session_bounds(20300228) is 1970-01-01 14:30; 'now' reads the wall clock. src/instruments/calendars.py:106,144,152,160,171,186,196,205")
 @pytest.mark.parametrize("bad", BAD, ids=repr)
 @pytest.mark.parametrize("name", ["is_business_day", "next_business_day", "previous_business_day", "adjust", "session_bounds", "bounds"])
 def test_calendar_refuses_numbers_and_wall_clock_words_as_a_day(name, bad):
-    assert _refuses(lambda: getattr(_us(), name)(bad))
+    target = _us().session if name == "bounds" else _us()                                  # 'bounds' is a method of Session (TradingCalendar has session_bounds): the verifier's list named it on the calendar, where it does not exist
+    assert _refuses(lambda: getattr(target, name)(bad))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, S05.1.09): add_business_days / business_days / business_days_between accept a number or 'now' (same root cause as above)")
 @pytest.mark.parametrize("bad", BAD, ids=repr)
 def test_calendar_range_functions_refuse_numbers_and_wall_clock_words(bad):
     c = _us()
     assert _refuses(lambda: c.add_business_days(bad, 1)) and _refuses(lambda: c.business_days(bad, "2030-03-10")) and _refuses(lambda: c.business_days_between("2030-01-01", bad))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, S05.1.09 and S19 settlement): execution_sim.settlement.settlement_date(20300228, 1) is 1970-01-05 (a settle date 60 years before the trade); 'now' reads the wall clock; "
-                   "settlement_lag(asset, number) and SettlementBook.add(number, ...) accept it too. src/execution_sim/settlement.py:69,82,94,98")
 @pytest.mark.parametrize("bad", BAD, ids=repr)
 def test_settlement_refuses_numbers_and_wall_clock_words(bad):
     from src.execution_sim import settlement as st
@@ -61,8 +57,6 @@ def test_settlement_refuses_numbers_and_wall_clock_words(bad):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ S05.1.05 provenance (src/assets/provenance.py:59-91)
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, S05.1.05): assets.provenance.build(as_of=20300228) stamps the provenance block with as_of '1970-01-01' and an age of ~499,000 hours (observed_at a number: '1970-01-01 00:00:00.020300228'); "
-                   "'now' reads the wall clock. The block is what every payload shows as 'data as of'. src/assets/provenance.py:59,69-73,91")
 @pytest.mark.parametrize("kw", [{"as_of": YMD}, {"observed_at": YMD}, {"as_of": "now"}, {"as_of": "2030-02-28", "now": YMD}], ids=str)
 def test_provenance_block_refuses_a_numeric_or_wall_clock_time(kw):
     from src.assets import provenance as P
@@ -80,8 +74,6 @@ def test_membership_control_a_string_start_is_not_listed_before_it():
     assert not m.listed("A", "2030-01-15") and m.listed("A", "2030-07-01")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (high for a survivorship guard, S05.1.07): universelab.membership.from_table(start=20300601) reads the number as 1970 nanoseconds, so the name is 'listed' from 1970: listed('A','2030-01-15') is True "
-                   "although the declared start is 2030-06-01 (a numeric end is refused only because 1970 <= start). 'now' as start/end reads the wall clock. src/universelab/membership.py:43-44")
 @pytest.mark.parametrize("col,bad", [("start", 20300601), ("start", 20300601.0), ("start", "now"), ("start", "today"), ("end", "now"), ("end", "today")], ids=repr)
 def test_membership_table_refuses_numeric_or_wall_clock_dates(col, bad):
     # a numeric END is refused only by accident (1970 <= start raises 'end is not after start'), so only the wall-clock words are pinned for end
@@ -90,8 +82,6 @@ def test_membership_table_refuses_numeric_or_wall_clock_dates(col, bad):
     assert _refuses(lambda: _table(**base))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, S05.1.07): Membership.listed / member / security_of / ticker_of and eligibility(dates=[number]) accept a number or 'now' as the query date (ml.realism.Membership: pd.Timestamp(date)); "
-                   "eligibility() returns an index of 1970-01-01 00:00:00.0203... instants. src/ml/realism.py:60,67; src/universelab/membership.py:72")
 @pytest.mark.parametrize("bad", [20300115, "now", "today"], ids=repr)
 def test_membership_queries_refuse_numeric_or_wall_clock_dates(bad):
     from src.universelab.membership import eligibility
@@ -110,15 +100,12 @@ def test_ml_pit_control_a_string_release_is_not_visible_before_it():
     assert pit.known_value(_vintage(), "2029-12-31", "2030-03-02") == 1.0
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (high, macro vintages; S14 ML datasets): ml.pit.known_value / vintage_asof read a numeric available_at as 1970 nanoseconds (src/ml/pit.py:34 pd.to_datetime), so a value released 2030-03-01 "
-                   "(available_at=20300301) is KNOWN on 2030-01-15: known_value(...) == 1.0 and vintage_asof(...) has 10 non-NaN rows where the string release gives none. A look-ahead guard that silently passes")
 def test_ml_pit_refuses_a_numeric_availability_stamp():
     from src.ml import pit
     rec = _vintage().assign(available_at=[20300301])
     assert _refuses(lambda: pit.known_value(rec, "2029-12-31", "2030-01-15")) and _refuses(lambda: pit.vintage_asof(rec, "au_equity", pd.bdate_range("2030-01-01", periods=10)))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium): ml.pit.known_value(at=number|'now'), (reference_date=number) and vintage_asof(decision_dates=[number]) / join_on_reference(dates=[number]) accept the value (NaN / 1970-indexed series). src/ml/pit.py:55,69,73,85-89")
 @pytest.mark.parametrize("bad", [20300115, "now"], ids=repr)
 def test_ml_pit_refuses_numeric_or_wall_clock_query_times(bad):
     from src.ml import pit
@@ -147,8 +134,6 @@ def test_screen_control_a_string_as_of_screens_that_date(screen_ctx):
     assert screen.run(screen_ctx, RULES, "2011-06-30")["as_of"] == "2011-06-30"
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (high, fundamentals screen = point-in-time look-ahead; POST /api/fund/screen passes the JSON value straight through): screen.run(as_of=20110630) (and 'now', and a string date BEFORE the first "
-                   "date, e.g. '1999-01-01') answers as_of=2015-12-31 -- the LATEST date: get_indexer([pd.Timestamp(20110630)], method='pad') is -1 and dates[-1] is used. src/fundamentals/screen.py:57")
 @pytest.mark.parametrize("bad", [20110630, 20110630.0, "now", "1999-01-01"], ids=repr)
 def test_screen_as_of_never_falls_back_to_the_latest_date(screen_ctx, bad):
     from src.fundamentals import screen
@@ -159,8 +144,6 @@ def test_screen_as_of_never_falls_back_to_the_latest_date(screen_ctx, bad):
     assert out["as_of"] != str(screen_ctx.dates[-1])[:10], f"as_of={bad!r} was answered with the latest date {out['as_of']}"
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (high, fundamentals point-in-time store; S15 / S14 consumers): FundamentalsStore.store_financials(filing_date=20300415) stores filing_date '1970-01-01' with pit_quality 'filed' "
-                   "(store._date swallows ValueError to None but reads a number as 1970 ns), so the figures are 'public' from 1970; 'now' stores today's date. src/fundamentals/store.py:66-70,226")
 @pytest.mark.parametrize("bad", [20300415, "now"], ids=repr)
 def test_fundamentals_store_refuses_a_numeric_or_wall_clock_filing_date(bad, tmp_path):
     from src.fundamentals.store import CompanyProfile, FundamentalsStore, PeriodStatement
@@ -179,13 +162,18 @@ def _px():
     return pd.DataFrame(np.random.default_rng(0).standard_normal((10, 2)), index=pd.bdate_range("2030-01-01", periods=10), columns=["a", "b"])
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium; the look-ahead AUDIT itself): network.pit.rewrite_future(df, 20300105) rewrites EVERY row (the number is 1970), 'now' reads the wall clock, np.str_ raises a raw TypeError; "
-                   "validation.leakage.scramble_future / check_no_lookahead and framework.data.MarketBundle.perturbed_after take the same unguarded cut. src/network/pit.py:43,60; src/validation/leakage.py:71,116; src/framework/data.py:65-83")
-@pytest.mark.parametrize("bad", [20300105, "now", np.str_("2030-01-05")], ids=repr)
+@pytest.mark.parametrize("bad", [20300105, "now", True], ids=repr)
 def test_lookahead_audit_cut_refuses_numbers_and_wall_clock(bad):
     from src.network import pit as npit
     df = _px()
     assert _refuses(lambda: npit.rewrite_future(df, bad)) and _refuses(lambda: npit.rewrite_future_check(lambda d: d * 2, df, bad))
+
+
+def test_lookahead_audit_cut_reads_np_str_like_str_not_a_raw_type_error():
+    """The verifier's list put np.str_('2030-01-05') among the refusals: it is a valid date (a str subclass), the defect was the raw TypeError pandas raised for it. It must give the SAME rewrite as the str cut."""
+    from src.network import pit as npit
+    df = _px()
+    pd.testing.assert_frame_equal(npit.rewrite_future(df, np.str_("2030-01-05")), npit.rewrite_future(df, "2030-01-05"))
 
 
 def test_ledger_control_a_string_start_is_read_as_that_day():
@@ -193,7 +181,6 @@ def test_ledger_control_a_string_start_is_read_as_that_day():
     assert Ledger(registry=None, start="2030-01-01").ts == pd.Timestamp("2030-01-01")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, S19 ledger): Ledger(start=20300101).ts is 1970-01-01 00:00:00.020300101; deposit / apply_fill / split / mark(ts=number|'now') accept it and the journal and equity curve are stamped 1970 / the wall clock. src/ledger/ledger.py:55,83,85,119,170,230,252,271,373")
 @pytest.mark.parametrize("bad", [20300101, "now"], ids=repr)
 def test_ledger_refuses_numeric_or_wall_clock_times(bad):
     from src.ledger.ledger import Ledger
@@ -201,8 +188,6 @@ def test_ledger_refuses_numeric_or_wall_clock_times(bad):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ ml route helper reading the wall clock
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): webapp ml_api._date / ml_advanced_api.h._date (development_end, as_of, data_cutoff of /api/ml/*) read 'now'/'today' as the wall clock and answer a date that changes every day; "
-                   "(a number is read as its string 'YYYYMMDD', which is right). src/webapp/ml_api.py:273-277")
 @pytest.mark.parametrize("bad", ["now", "today"])
 def test_ml_route_date_helper_refuses_wall_clock_words(bad):
     from src.webapp import ml_api
@@ -244,8 +229,6 @@ EVASIONS = {
 
 
 @pytest.mark.parametrize("name", list(EVASIONS))
-@pytest.mark.xfail(strict=True, reason="DEFECT (low-medium, the AST guard is a name matcher): tests/test_time_parse_guard._Visitor only sees `pd.X(` / `np.X(` / `pandas.X(` / `numpy.X(` written literally; an alias import, a from-import, getattr, a function "
-                   "reference passed to map/apply, an alias assignment, astype('datetime64'), a variable unit=/format= or unit=None is not seen. No such use exists in the guarded modules today (grep), but a NEW one passes the guard")
 def test_the_ast_guard_catches_this_evasion(name):
     assert _hits(EVASIONS[name]), f"the guard did not flag: {name}"
 
@@ -256,18 +239,15 @@ def test_the_ast_guard_catches_the_plain_forms(src):
     assert _hits(src)
 
 
-def test_the_guard_covers_only_six_packages_while_the_defect_class_is_repo_wide():
-    """Recorded (not a defect pin): the guard walks src/research, src/data, ml/prospective.py and three webapp routes. Count the unguarded src/ call sites on non-literal arguments to show the scale."""
-    from tests.test_time_parse_guard import GUARDED, ROOT, _Visitor
-    guarded = [str(ROOT / g) for g in GUARDED]
-    unguarded = 0
-    for p in sorted((ROOT / "src").rglob("*.py")):
-        if any(str(p).startswith(g) for g in guarded) or p.name == "timeparse.py":
-            continue
-        v = _Visitor(str(p))
-        v.visit(ast.parse(p.read_text(encoding="utf-8")))
-        unguarded += len(v.hits)
-    assert unguarded > 300
+def test_the_guard_covers_every_module_of_src_not_a_package_list():
+    """Round 5 found 1003 call sites outside six guarded packages; the guard now walks every src module, so none is left unguarded."""
+    from tests.test_time_parse_guard import ROOT, SRC_ROOT, _files, _Visitor
+    assert not hasattr(__import__("tests.test_time_parse_guard", fromlist=["x"]), "GUARDED")
+    walked = {p.relative_to(ROOT).as_posix() for p in _files()}
+    assert walked == {p.relative_to(ROOT).as_posix() for p in (ROOT / SRC_ROOT).rglob("*.py")} and len(walked) > 400
+    from tests.test_time_parse_guard import _allowed
+    unlisted = [h for p in sorted(walked - {"src/utils/timeparse.py"}) for h in (lambda v: (v.visit(ast.parse((ROOT / p).read_text(encoding="utf-8"))), v.hits)[1])(_Visitor(p)) if h not in _allowed()]
+    assert unlisted == []
 
 
 def test_the_allowlisted_datalayer_reads_see_only_iso_strings_written_by_append():
@@ -289,12 +269,14 @@ def test_the_allowlisted_datalayer_reads_see_only_iso_strings_written_by_append(
         assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", t)
 
 
-def test_the_sweep_discovery_regex_misses_cutoff_and_valid_from_names_but_the_functions_are_guarded():
-    """Recorded: the discovery pattern TIME_PARAM has no 'cutoff', 'valid_from', 'valid_to', 'since', 'until' or 'split': ml.prospective.commit(data_cutoff, fit_cutoff), classify, ModelArtifact.fit_cutoff and BitemporalStore.as_of(valid_from,
-    valid_to) are therefore not in the 95 probes. Behaviour was checked here and each refuses numbers and wall-clock words."""
-    from tests.test_time_parse_sweep import DISCOVERED, TIME_PARAM
+def test_the_sweep_discovery_regex_now_finds_cutoff_and_valid_from_names_and_probes_them():
+    """Round-5 observation FIXED (the pin recorded that TIME_PARAM had no 'cutoff', 'valid_from', 'valid_to', 'since', 'until', 'filing_date', 'listed', 'delisted' and that ml.prospective.commit(data_cutoff, fit_cutoff), classify,
+    ModelArtifact.fit_cutoff and BitemporalStore.as_of(valid_from, valid_to) were therefore not probed). They are discovered and probed now; behaviour was checked and each refuses numbers and wall-clock words."""
+    from tests.test_time_parse_sweep import DISCOVERED, PROBES, TIME_PARAM
     names = {p for _, p in DISCOVERED}
-    assert not names & {"data_cutoff", "fit_cutoff", "valid_from", "valid_to"} and not TIME_PARAM.search("fit_cutoff") and not TIME_PARAM.search("valid_from")
+    assert names >= {"data_cutoff", "fit_cutoff", "valid_from", "valid_to"} and all(TIME_PARAM.search(x) for x in ("fit_cutoff", "valid_from", "valid_to", "since", "until", "filing_date", "listed", "delisted", "cutoff"))
+    keys = {k for k, p in DISCOVERED if p in ("data_cutoff", "fit_cutoff", "valid_from", "valid_to")}
+    assert {"src.ml.prospective:commit", "src.ml.prospective:classify", "src.research.contracts:ModelArtifact.__init__", "src.research.datalayer:BitemporalStore.as_of"} <= keys and keys <= set(PROBES)
     from src.research import contracts as C
     from src.research import datalayer as dl
     s = dl.BitemporalStore()
@@ -333,16 +315,12 @@ def test_corporate_action_control_a_string_ex_date():
     assert CorporateAction("A", "split", "2030-02-28", {"ratio": 2.0}).ex_date == pd.Timestamp("2030-02-28")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, S19.0.21 own file): ml.realism.CorporateAction(ex_date=20300228) is stamped 1970-01-01 00:00:00.020300228 (pd.Timestamp in __post_init__), 'now' reads the wall clock: the action is then applied "
-                   "in a replay at 1970 / today instead of 2030-02-28 and latest_versions / ordering use that instant. src/ml/realism.py:137")
 @pytest.mark.parametrize("bad", [20300228, 20300228.0, True, "now", "today"], ids=repr)
 def test_corporate_action_refuses_numeric_or_wall_clock_ex_dates(bad):
     from src.ml.realism import CorporateAction
     assert _refuses(lambda: CorporateAction("A", "split", bad, {"ratio": 2.0}))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, S19.0.21): ml.realism.CorporateAction does not validate its payload (ratio NaN / '2' / True / -1 / 0, dividend amount NaN): apply_action then calls float(payload['ratio']) into Ledger.split "
-                   "(a string raises raw TypeError there, True is a 1:1 split). The HTTP route caps the ratio to 1.5..10, the library does not. src/ml/realism.py:124-137,163-167")
 @pytest.mark.parametrize("payload", [{"ratio": float("nan")}, {"ratio": "2"}, {"ratio": True}, {"ratio": -1.0}, {"ratio": 0.0}], ids=repr)
 def test_corporate_action_refuses_an_invalid_split_payload(payload):
     from src.ml.realism import CorporateAction

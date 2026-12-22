@@ -21,6 +21,7 @@ import pandas as pd
 
 from ..instruments.calendars import get_calendar
 from ..instruments.rates import months_in
+from src.utils.timeparse import as_timestamp
 
 DAY_COUNTS = ("ACT/360", "ACT/365F", "30/360", "30E/360", "ACT/ACT")
 
@@ -40,7 +41,7 @@ def _d360(d1, d2, euro: bool) -> float:
 
 def year_fraction(start, end, convention: str) -> float:
     """The accrual fraction of a year between two dates under a day-count convention."""
-    s, e = pd.Timestamp(start), pd.Timestamp(end)
+    s, e = as_timestamp(start), as_timestamp(end)
     if e < s:
         return -year_fraction(e, s, convention)
     if convention == "ACT/360":
@@ -54,7 +55,7 @@ def year_fraction(start, end, convention: str) -> float:
     if convention == "ACT/ACT":
         total, cur = 0.0, s
         while cur < e:
-            year_end = pd.Timestamp(cur.year + 1, 1, 1)
+            year_end = as_timestamp(cur.year + 1, 1, 1)
             nxt = min(e, year_end)
             total += (nxt - cur).days / (366.0 if _cal.isleap(cur.year) else 365.0)
             cur = nxt
@@ -71,7 +72,7 @@ def _add_months(d: pd.Timestamp, k: int, eom: bool) -> pd.Timestamp:
 
 def unadjusted_dates(effective, maturity, frequency: str, stub: str = "short_front", end_of_month: bool = False) -> list[pd.Timestamp]:
     """The period boundary dates (including effective and maturity), before business-day adjustment."""
-    eff, mat = pd.Timestamp(effective), pd.Timestamp(maturity)
+    eff, mat = as_timestamp(effective), as_timestamp(maturity)
     m = months_in(frequency)
     if m == 0:
         return [eff, mat]

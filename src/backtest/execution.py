@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 from ..utils.dates import rebalance_dates
+from src.utils.timeparse import as_datetime_index
 
 
 def apply_execution_lag(weights: pd.DataFrame, lag: int = 1) -> pd.DataFrame:
@@ -134,7 +135,7 @@ def build_held_weights(targets: pd.DataFrame, returns: pd.DataFrame, frequency: 
     the cost model charges for.
     """
     lagged = apply_execution_lag(targets, lag)
-    scheduled = restrict_to_rebalances(lagged, pd.DatetimeIndex(targets.index), frequency)
+    scheduled = restrict_to_rebalances(lagged, as_datetime_index(targets.index), frequency)
 
     if drift:
         held, pre_trade = drift_weights(scheduled, returns, return_pre_trade=True, basis=drift_basis)

@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from .book import ts
+from src.utils.timeparse import as_datetime, as_datetime64, as_timestamp
 
 RELATIONS = ("supplies_to", "has_segment", "subsidiary_of", "competes_with", "audited_by")
 
@@ -140,9 +141,9 @@ def customer_momentum(graph: KnowledgeGraph, returns: pd.DataFrame, lookback: in
     last_key, rows, Wm = None, None, None
     cols = list(cum.columns)
     kf = graph.edges["known_from"].to_numpy("datetime64[ns]")
-    vt = pd.to_datetime(graph.edges["valid_to"]).to_numpy("datetime64[ns]")
+    vt = as_datetime(graph.edges["valid_to"]).to_numpy("datetime64[ns]")
     for pos, d in enumerate(returns.index):
-        dn = np.datetime64(pd.Timestamp(d))
+        dn = as_datetime64(d)
         known = kf <= dn
         if not known.any():
             continue

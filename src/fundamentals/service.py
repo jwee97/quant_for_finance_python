@@ -30,6 +30,7 @@ from .providers.sec_edgar import USER_AGENT_VARIABLE
 from .providers.base import FundamentalDataProvider
 from .store import DEFAULT_PATH, CompanyProfile, FundamentalsStore
 from .usage import UsageLog
+from src.utils.timeparse import as_timestamp
 
 CADENCE = {"annual": 365, "quarter": 91}          # days between periods
 FILING_LAG = {"annual": 150, "quarter": 75}       # a generous typical lag, so "stale" means a filing really is overdue
@@ -172,7 +173,7 @@ class FundamentalsService:
             self._take_up_choice(name)
 
     def _today(self) -> pd.Timestamp:
-        return pd.Timestamp(self.usage.today())
+        return as_timestamp(self.usage.today())
 
     def _call(self, name: str, fn, endpoint: str, symbol: str = ""):
         """Run a provider call through the budget. A keyed provider, or one that counts its own requests, does its own accounting (it knows what each call costs and how many it made); any other
@@ -190,7 +191,7 @@ class FundamentalsService:
         """``missing``, ``history`` (older periods were asked for and never looked for), ``stale`` (a newer filing should exist) or ``None`` (fresh)."""
         today = today or self._today()
         state = self.store.get_sync(security_id, provider, self._state_key(period))
-        checked = pd.Timestamp(state["last_checked"]) if state and state.get("last_checked") else None
+        checked = as_timestamp(state["last_checked"]) if state and state.get("last_checked") else None
         if state and state.get("status") == "not_found":
             return None if checked is not None and (today - checked).days < NOT_FOUND_RETRY_DAYS else "missing"
         if state and state.get("status") == "pending":                                    # the provider is still collecting the filings: ask again, but not within the same day
@@ -200,7 +201,7 @@ class FundamentalsService:
         earliest = state.get("earliest_period_end")
         if start_year and earliest and int(str(earliest)[:4]) > start_year and not state.get("history_exhausted"):
             return "history"
-        last_end = pd.Timestamp(state["last_period_end"]) if state.get("last_period_end") else None
+        last_end = as_timestamp(state["last_period_end"]) if state.get("last_period_end") else None
         if last_end is not None and today >= last_end + pd.Timedelta(days=CADENCE[period] + FILING_LAG[period]):
             if checked is None or (today - checked).days >= RECHECK_DAYS:
                 return "stale"
@@ -305,7 +306,7 @@ class FundamentalsService:
         if not isinstance(saved, dict) or not isinstance(saved.get("profiles"), list):
             return None
         try:
-            age = (today - pd.Timestamp(str(saved.get("at"))[:10])).days
+            age = (today - as_timestamp(str(saved.get("at"))[:10])).days
         except (ValueError, TypeError):
             return None
         profiles = [p for p in (_thaw(provider, raw) for raw in saved["profiles"]) if p is not None]
@@ -660,7 +661,7 @@ class FundamentalsService:
         for sym, sid in profiles.items():
             if not prov.get_company(sym).active:
                 last = prices.loc[prices["ticker"] == sym, "date"].max()
-                self.store.set_active(sid, False, str(pd.Timestamp(last).date()))
+                self.store.set_active(sid, False, str(as_timestamp(last).date()))
         fx = prov.fx()
         self.store.store_fx(fx, "simulated")
         self.store.set_meta("simulated_world", f"{n_companies}:{start_year}:{end_year}:{seed}")

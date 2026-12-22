@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from ..instruments.futures import Future
+from src.utils.timeparse import as_datetime, as_timestamp
 
 
 def validate_specs(registry, prices: dict[str, pd.Series] | None = None) -> list[dict]:
@@ -37,7 +38,7 @@ def validate_specs(registry, prices: dict[str, pd.Series] | None = None) -> list
         if f.expiry is None or pd.isna(f.expiry):
             add(cid, "expiry", "error", "no expiry date")
         elif f.first_trade is not None and f.first_trade > f.expiry:
-            add(cid, "listing_before_expiry", "error", f"first trading day {pd.Timestamp(f.first_trade).date()} is after the expiry {pd.Timestamp(f.expiry).date()}")
+            add(cid, "listing_before_expiry", "error", f"first trading day {as_timestamp(f.first_trade).date()} is after the expiry {as_timestamp(f.expiry).date()}")
         im, mm = getattr(f, "initial_margin", 0.0) or 0.0, getattr(f, "maintenance_margin", 0.0) or 0.0
         if mm > im:
             add(cid, "margin_order", "error", f"maintenance margin {mm:g} is above initial margin {im:g}")
@@ -54,7 +55,7 @@ def validate_specs(registry, prices: dict[str, pd.Series] | None = None) -> list
         by_root.setdefault(str(getattr(f, "root", None) or f.underlying_id or f.instrument_id.rstrip("0123456789")), []).append(f)
     for root, fs in by_root.items():
         fs = [f for f in fs if f.expiry is not None and not pd.isna(f.expiry)]
-        exp = [pd.Timestamp(f.expiry) for f in fs]
+        exp = [as_timestamp(f.expiry) for f in fs]
         if len(set(exp)) != len(exp):
             add(root, "duplicate_expiry", "error", "two contracts of the chain have the same expiry")
         multipliers = {f.contract_multiplier for f in fs}
@@ -71,7 +72,7 @@ def roll_table(long: pd.DataFrame, roll_days: int = 5, exec_cost_points: float =
 
     cs = continuous_series(long, roll_days, "none")
     df = long.copy()
-    df["date"], df["expiry"] = pd.to_datetime(df["date"]), pd.to_datetime(df["expiry"])
+    df["date"], df["expiry"] = as_datetime(df["date"]), as_datetime(df["expiry"])
     px = {c: g.set_index("date")["price"] for c, g in df.groupby("contract")}
     exp = df.drop_duplicates("contract").set_index("contract")["expiry"]
     rows = []

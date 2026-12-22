@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from .base import Instrument, register_kind
+from src.utils.timeparse import as_timestamp
 
 RIGHTS = ("call", "put")
 STYLES = ("european", "american")
@@ -68,7 +69,7 @@ class Option(Instrument):
 
     def time_to_expiry(self, ts) -> float:
         """Years (actual/365) from ``ts`` to expiry, floored at zero."""
-        return max((self.expiry - pd.Timestamp(ts)).total_seconds() / (365.0 * 86400.0), 0.0)
+        return max((self.expiry - as_timestamp(ts)).total_seconds() / (365.0 * 86400.0), 0.0)
 
     def payoff(self, underlying_price: float, quantity: float = 1.0) -> float:
         """Cash payoff at expiry in ``currency`` for a signed ``quantity`` of contracts."""
@@ -121,7 +122,7 @@ class Option(Instrument):
 
 
 def option_id(underlying_id: str, expiry, right: str, strike: float) -> str:
-    return f"{underlying_id}-{pd.Timestamp(expiry):%Y%m%d}-{'C' if right == 'call' else 'P'}{strike:g}"
+    return f"{underlying_id}-{as_timestamp(expiry):%Y%m%d}-{'C' if right == 'call' else 'P'}{strike:g}"
 
 
 def make_option(underlying_id: str, expiry, right: str, strike: float, multiplier: float = 100.0, currency: str = "USD", underlying_kind: str = "spot", exercise_style: str = "european",
@@ -129,7 +130,7 @@ def make_option(underlying_id: str, expiry, right: str, strike: float, multiplie
     """One option contract with sensible exchange defaults (physical delivery for spot and futures underlyings, cash for an index)."""
     st = settlement_type or ("cash" if underlying_kind == "index" else "physical")
     defaults = dict(instrument_id=option_id(underlying_id, expiry, right, strike), asset_class="option", instrument_type="option", currency=currency, tick_size=tick_size,
-                    contract_multiplier=multiplier, calendar=calendar, underlying_id=underlying_id, expiry=pd.Timestamp(expiry), settlement_type=st, margin_type="premium",
+                    contract_multiplier=multiplier, calendar=calendar, underlying_id=underlying_id, expiry=as_timestamp(expiry), settlement_type=st, margin_type="premium",
                     initial_margin=0.20, maintenance_margin=0.10, right=right, strike=strike, exercise_style=exercise_style, underlying_kind=underlying_kind)
     defaults.update(kwargs)
     return Option(**defaults)

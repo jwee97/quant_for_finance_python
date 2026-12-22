@@ -1,6 +1,10 @@
-# Calls of pd.Timestamp( / pd.to_datetime( / pd.DatetimeIndex( / np.datetime64( on a non-literal argument that are NOT routed through src/utils/timeparse.py.
-# Format: path::enclosing scope::unparsed call | one-line reason.  tests/test_time_parse_guard.py fails on a call that is not listed and on a listed entry that no longer exists.
-# Exempt without a listing: literal arguments and calls with an explicit format= or unit= keyword.
-src/research/datalayer.py::BitemporalStore.as_of::pd.to_datetime(out[c], utc=True) | reads back ISO-8601 'Z' strings that BitemporalStore itself wrote with _iso() (validated on the way in), never user input
-src/research/datalayer.py::BitemporalStore.all_revisions::pd.to_datetime(df[c], utc=True) | reads back ISO-8601 'Z' strings written by _iso() on append (validated on the way in), never user input
-src/research/datalayer.py::BitemporalStore.history::pd.to_datetime(out['known_time'], utc=True) | reads back ISO-8601 'Z' strings written by _iso() on append (validated on the way in), never user input
+# Reads of a time that are NOT routed through src/utils/timeparse.py (pd.Timestamp / pd.to_datetime / pd.DatetimeIndex / np.datetime64 on a non-literal argument, astype('datetime64...'), dtype='datetime64...',
+# or the function passed as a value, including through import aliases, from-imports, getattr and alias assignments).
+# Format: path::enclosing scope::unparsed call | one-line reason.  One entry per call site, reviewed individually; no wildcards, no per-file entries.
+# tests/test_time_parse_guard.py fails on a call that is not listed and on a listed entry that no longer exists.
+# Exempt without a listing: all-literal arguments; a literal, non-None unit= or format= (unit=None, format=None and unit=<variable> are NOT exempt).
+src/data/health.py::_times::pd.Series(out, dtype='datetime64[ns]') | out holds only values that parse_time (strict) returned on the lines above, or NaT: the dtype only fixes the resolution of already-validated times
+src/fundamentals/providers/simulated.py::SimulatedWorld._calendar::np.empty((n, y, 4), dtype='datetime64[D]') | allocates an uninitialised calendar array that the loop below fills from the simulator's own pandas dates (nothing is read)
+src/fundamentals/providers/simulated.py::SimulatedWorld._calendar::np.empty((n, y), dtype='datetime64[D]') | allocates an uninitialised calendar array that the loop below fills from the simulator's own pandas dates (nothing is read)
+src/marketdata/schema.py::_to_ns::out.astype('datetime64[ns]') | out is the result of as_datetime() on the line above (a datetime64 Series, numbers and 'now' already refused); the cast only normalises the resolution
+src/marketdata/store.py::PointInTimeStore.history::obs.astype('datetime64[ns]') | obs is the int64 nanosecond array this store itself encoded from validated timestamps in __init__ (as_datetime64): decoding it back is the documented inverse, not a read of caller data

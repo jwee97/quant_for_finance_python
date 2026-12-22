@@ -22,6 +22,7 @@ import pandas as pd
 
 from ..derivatives.validation import bootstrap, walk_forward
 from .crypto_research import PERIODS, calendar_audit, is_observed, unavailable
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 FAMILIES = {
     "tsmom": {"family": "directional", "label": "Time-series momentum", "needs": "spot", "params": {"lookback": 90}, "grid": {"lookback": [30, 60, 90, 120, 180]}},
@@ -40,7 +41,7 @@ def _calendar(s: pd.Series | None, index: pd.DatetimeIndex) -> pd.Series | None:
     if s is None:
         return None
     s = pd.Series(s).astype(float)
-    s.index = pd.DatetimeIndex(s.index).normalize()
+    s.index = as_datetime_index(s.index).normalize()
     s = s[~s.index.duplicated(keep="last")]
     return s.reindex(index).ffill(limit=2)
 
@@ -55,8 +56,8 @@ def build_panel(series: dict, observed_only: bool = True) -> dict:
             use[sym] = s
     if not use:
         return {"state": "unavailable", **unavailable("no observed coin to test", ["download a coin's history or use BTC/ETH from the platform"]), "refused": refused}
-    start = max(pd.Timestamp(s.spot.dropna().index[0]).normalize() for s in use.values())
-    end = min(pd.Timestamp(s.spot.dropna().index[-1]).normalize() for s in use.values())
+    start = max(as_timestamp(s.spot.dropna().index[0]).normalize() for s in use.values())
+    end = min(as_timestamp(s.spot.dropna().index[-1]).normalize() for s in use.values())
     idx = pd.date_range(start, end, freq="D")
     spot = pd.DataFrame({k: _calendar(s.spot, idx) for k, s in use.items()})
     perp = pd.DataFrame({k: _calendar(s.perp, idx) for k, s in use.items() if s.perp is not None})

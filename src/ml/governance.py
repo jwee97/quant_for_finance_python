@@ -27,6 +27,7 @@ import pandas as pd
 
 from . import prospective as pr
 from . import provenance as pv
+from src.utils.timeparse import as_timestamp
 
 VERSION = "governance-v1"
 LIMITS = {
@@ -316,7 +317,7 @@ def commit_forecast(registry, version_id: str, *, decision_ts, universe_version:
         bad = check_weights(limits, weights or {}, previous_weights) if weights is not None else []
         age = limits.set().get("max_staleness_days")
         if age is not None and ledger.get("data_cutoff") is not None:
-            lag_days = (pd.Timestamp(decision_ts) - pd.Timestamp(ledger["data_cutoff"])).days
+            lag_days = (as_timestamp(decision_ts) - as_timestamp(ledger["data_cutoff"])).days
             if lag_days > age:
                 bad.append({"limit": "max_staleness_days", "value": float(lag_days), "bound": float(age), "message": f"max_staleness_days: the data is {lag_days} days older than the decision (limit {age})"})
         if bad:
@@ -347,7 +348,7 @@ def monitor(registry, version_id: str, *, drift: dict | None = None, live_ic: di
             breaches += check_returns(limits, returns)
         age_limit = limits.set().get("max_staleness_days")
         if age_limit is not None and last_decision is not None:
-            age = (pd.Timestamp(time.time() if now is None else now, unit="s").normalize() - pd.Timestamp(last_decision).normalize()).days
+            age = (pd.Timestamp(time.time() if now is None else now, unit="s").normalize() - as_timestamp(last_decision).normalize()).days
             if age > age_limit:
                 breaches.append({"limit": "max_staleness_days", "value": float(age), "bound": float(age_limit), "message": f"max_staleness_days: the latest decision is {age} days old (limit {age_limit})"})
     status = "breach" if breaches else "alert" if alerts else "ok"

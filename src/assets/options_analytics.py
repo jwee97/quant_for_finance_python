@@ -29,6 +29,7 @@ from ..derivatives.pricing import binomial_price, bsm_price
 from ..derivatives.schema import normalise_chain
 from ..derivatives.synthetic import SyntheticMarketSpec, chain_for_date
 from .common import AssetSnapshot, add_flag, liquidity_score, nice_step, percentile_rank, range_rank, realized_vol
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 DEFAULT_RATE = 0.04
 # Trailing dividend yields of the platform's ETFs, rounded and ASSUMED (they only move forward prices and put-call parity by a few points of a percent).
@@ -87,7 +88,7 @@ def build_model_chain(spot: float, as_of, vol: float, long_run_vol: float | None
                       symbol: str = "UND", activity_scale: float = 600.0) -> pd.DataFrame:
     """A full chain (all listed expiries, both rights) for ``as_of``, quoted from the model surface at ``spot`` with current volatility ``vol``. Deterministic in its inputs, so a page reload shows the same chain."""
     spec = model_spec(spot, vol, long_run_vol or vol, rate, dividend, premium)
-    date = pd.Timestamp(as_of).normalize()
+    date = as_timestamp(as_of).normalize()
     rng = np.random.default_rng(_seed(symbol, date.date(), round(spot, 4), round(vol, 5)))
     raw = chain_for_date(spec, date, float(spot), float(vol) ** 2, rng)
     chain = normalise_chain(raw, symbol)
@@ -105,7 +106,7 @@ def prepare_chain(chain: pd.DataFrame) -> pd.DataFrame:
     if "mid" not in out:
         out["mid"] = 0.5 * (out["bid"] + out["ask"])
     if "T" not in out:
-        out["T"] = (pd.to_datetime(out["expiry"]) - pd.to_datetime(out["date"])).dt.days / 365.0
+        out["T"] = (as_datetime(out["expiry"]) - as_datetime(out["date"])).dt.days / 365.0
     if "F" not in out:
         out["F"] = out["underlying"] * np.exp((out["rate"] - out.get("dividend", 0.0)) * out["T"])
     if "k" not in out:
@@ -134,7 +135,7 @@ def expiry_list(chain: pd.DataFrame) -> list[dict]:
     """The expiries on the chain: date, days to expiry and number of strikes quoted."""
     out = []
     for expiry, g in chain.groupby("expiry"):
-        out.append({"expiry": str(pd.Timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365)), "strikes": int(g["strike"].nunique())})
+        out.append({"expiry": str(as_timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365)), "strikes": int(g["strike"].nunique())})
     return sorted(out, key=lambda r: r["dte"])
 
 
@@ -147,9 +148,9 @@ def nearest_expiry(chain: pd.DataFrame, min_dte: int = 1) -> pd.Timestamp:
 
 
 def _expiry_slice(chain: pd.DataFrame, expiry) -> pd.DataFrame:
-    g = chain[chain["expiry"] == pd.Timestamp(expiry)]
+    g = chain[chain["expiry"] == as_timestamp(expiry)]
     if g.empty:
-        raise ValueError(f"expiry {pd.Timestamp(expiry).date()} is not on the chain; choose one of {[e['expiry'] for e in expiry_list(chain)]}")
+        raise ValueError(f"expiry {as_timestamp(expiry).date()} is not on the chain; choose one of {[e['expiry'] for e in expiry_list(chain)]}")
     return g
 
 
@@ -201,7 +202,7 @@ def smile(chain: pd.DataFrame, expiry) -> dict:
     atm_n = float(np.interp(0.0, k[good], nv[good])) if good.sum() >= 2 else float("nan")
     forward = float(g["F"].iloc[0])
     atm_ln = atm_iv(g)
-    return {"expiry": str(pd.Timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365)), "forward": forward, "spot": spot, "atm_iv": atm_ln,
+    return {"expiry": str(as_timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365)), "forward": forward, "spot": spot, "atm_iv": atm_ln,
             "atm_normal_iv": atm_n, "atm_normal_check": float(atm_ln * forward) if np.isfinite(atm_ln) else float("nan"),
             "normal_vs_lognormal": {"lognormal_spread": _spread(s["iv"].to_numpy(float)), "normal_spread": _spread(nv)},
             "points": [{"strike": float(r.strike), "moneyness": float(r.strike / spot), "k": float(r.k), "iv": float(r.iv), "right": str(r.right), "normal_iv": None if not np.isfinite(n) else float(n)}
@@ -232,7 +233,7 @@ def skew_metrics(chain: pd.DataFrame, expiry) -> dict:
     ``d iv / d ln K`` per 1.00 of log-strike."""
     g = _expiry_slice(chain, expiry)
     atm = atm_iv(g)
-    out = {"expiry": str(pd.Timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365)), "atm_iv": atm}
+    out = {"expiry": str(as_timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365)), "atm_iv": atm}
     for d in (25, 10):
         c, p = iv_at_delta(g, d / 100.0, put=False), iv_at_delta(g, d / 100.0, put=True)
         out[f"call_{d}d_iv"], out[f"put_{d}d_iv"] = c, p
@@ -248,7 +249,7 @@ def term_structure(chain: pd.DataFrame) -> list[dict]:
     """ATM implied volatility by expiry (days, volatility, forward)."""
     rows = []
     for expiry, g in chain.groupby("expiry"):
-        rows.append({"expiry": str(pd.Timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365)), "atm_iv": atm_iv(g), "forward": float(g["F"].iloc[0])})
+        rows.append({"expiry": str(as_timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365)), "atm_iv": atm_iv(g), "forward": float(g["F"].iloc[0])})
     return [r for r in sorted(rows, key=lambda r: r["dte"]) if np.isfinite(r["atm_iv"])]
 
 
@@ -287,7 +288,7 @@ def surface_grid(chain: pd.DataFrame, moneyness: tuple[float, float] = (0.8, 1.2
         x, y = (s["strike"] / spot).to_numpy(), s["iv"].to_numpy()
         row = np.where((grid >= x.min()) & (grid <= x.max()), np.interp(grid, x, y), np.nan)
         rows.append([None if not np.isfinite(v) else round(float(v), 5) for v in row])
-        labels.append({"expiry": str(pd.Timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365))})
+        labels.append({"expiry": str(as_timestamp(expiry).date()), "dte": int(round(float(g["T"].iloc[0]) * 365))})
     return {"moneyness": [round(float(x), 4) for x in grid], "expiries": labels, "iv": rows}
 
 
@@ -363,7 +364,7 @@ def _side(g: pd.DataFrame, spot: float, stale_after_min: float) -> dict[float, d
 def chain_view(chain: pd.DataFrame, expiry=None, window: float = 0.15, stale_after_min: float = STALE_AFTER_MIN, max_rows: int = 81) -> dict:
     """The chain viewer for one expiry: calls and puts side by side per strike within ``window`` (a fraction of the forward) of the money, the strike nearest the forward marked, and the totals the header
     shows (volume and open interest by right, put/call ratios, quotes older than ``stale_after_min``, spreads wider than 10% of the mid)."""
-    expiry = nearest_expiry(chain) if expiry in (None, "") else pd.Timestamp(expiry)
+    expiry = nearest_expiry(chain) if expiry in (None, "") else as_timestamp(expiry)
     g = _expiry_slice(chain, expiry)
     spot, forward, T = float(g["underlying"].iloc[0]), float(g["F"].iloc[0]), float(g["T"].iloc[0])
     keep = g[np.abs(g["strike"] / forward - 1.0) <= window]
@@ -428,7 +429,7 @@ def reference_index_view(symbol: str, macro: pd.DataFrame | None, atm_at_tenor: 
         return None
     s = macro[spec[0]].dropna()
     if as_of is not None:
-        s = s[s.index <= pd.Timestamp(as_of)]                                       # the index as it stood on the chain's date, not later
+        s = s[s.index <= as_timestamp(as_of)]                                       # the index as it stood on the chain's date, not later
     if len(s) < 60:
         return None
     level = float(s.iloc[-1]) / 100.0
@@ -475,7 +476,7 @@ def overview(chain: pd.DataFrame, ctx: UnderlyingContext, premium: float = 0.15,
     ref = reference_index_view(ctx.symbol, macro, interpolate_iv(term, REFERENCE_INDEX.get(ctx.symbol.upper(), ("", 30))[1]), ctx.as_of)
     return {"symbol": ctx.symbol, "spot": ctx.spot, "as_of": str(ctx.as_of.date()), "realized_vol_21d": ctx.rv_21, "realized_vol_63d": ctx.rv_63, "long_run_vol": ctx.long_run_vol,
             "atm_iv_30d": iv30, "atm_iv_90d": tm["iv_90d"], "iv_premium": iv30 - ctx.rv_21 if np.isfinite(iv30) else None, "iv_rank": rank, "iv_percentile": pct, "iv_rank_basis": basis,
-            "put_call_volume": put_v / call_v if call_v > 0 else None, "put_call_oi": put_o / call_o if call_o > 0 else None, "nearest_expiry": str(pd.Timestamp(near).date()),
+            "put_call_volume": put_v / call_v if call_v > 0 else None, "put_call_oi": put_o / call_o if call_o > 0 else None, "nearest_expiry": str(as_timestamp(near).date()),
             "nearest_dte": int(round(float(g_near["T"].iloc[0]) * 365)), "term_slope": tm["term_slope"], "term_inverted": tm["inverted"], "skew": skew, "reference_index": ref,
             "atm_spread_pct": atm_spread_pct, "stale_share": stale_share, "quote_ages": "quote_age_min" in chain.columns, "snapshot": snap.to_dict(), "risk_flags": flags}
 
@@ -508,7 +509,7 @@ def implied_distribution(chain: pd.DataFrame, expiry, points: int = 801) -> dict
     g = _expiry_slice(chain, expiry)
     quotes = otm_smile(g)
     if len(quotes) < 6:
-        raise ValueError(f"the {pd.Timestamp(expiry).date()} expiry has {len(quotes)} usable out-of-the-money quotes; the implied distribution needs at least 6")
+        raise ValueError(f"the {as_timestamp(expiry).date()} expiry has {len(quotes)} usable out-of-the-money quotes; the implied distribution needs at least 6")
     T, F, spot = float(g["T"].iloc[0]), float(g["F"].iloc[0]), float(g["underlying"].iloc[0])
     k, iv = quotes["k"].to_numpy(), quotes["iv"].to_numpy()
     sigma = atm_iv(g)
@@ -547,7 +548,7 @@ def implied_distribution(chain: pd.DataFrame, expiry, points: int = 801) -> dict
     lo_k, hi_k = np.interp([0.16, 0.84], cdf, grid)
     shown = np.abs(grid) <= min(half, 4.5 * sd)
     strike = quotes["strike"].to_numpy()
-    return {"expiry": str(pd.Timestamp(expiry).date()), "dte": int(round(T * 365)), "forward": F, "spot": spot, "atm_iv": sigma, "one_sd_move": sd, "area": area,
+    return {"expiry": str(as_timestamp(expiry).date()), "dte": int(round(T * 365)), "forward": F, "spot": spot, "atm_iv": sigma, "one_sd_move": sd, "area": area,
             "smile": {"strike": [round(float(x), 4) for x in strike], "quote_iv": [round(float(x), 6) for x in iv], "fit_iv": [round(float(x), 6) for x in fit.iv(k)]},
             "price": [round(float(x), 4) for x in price[shown]], "density": [float(f"{x:.6g}") for x in (dens / price)[shown]], "lognormal": [float(f"{x:.6g}") for x in (lognormal / price)[shown]],
             "cdf": [round(float(x), 6) for x in cdf[shown]], "quantiles": quantiles, "moments": moments, "tails": tails,
@@ -573,7 +574,7 @@ def expected_moves(chain: pd.DataFrame, min_dte: int = 2) -> list[dict]:
         if not (len(call) and len(put)):
             continue
         straddle = float(call.iloc[0] + put.iloc[0])
-        rows.append({"expiry": str(pd.Timestamp(expiry).date()), "dte": int(round(T * 365)), "atm_iv": sigma, "strike": strike, "straddle": straddle, "straddle_pct": straddle / spot, "one_sd_pct": sigma * math.sqrt(T)})
+        rows.append({"expiry": str(as_timestamp(expiry).date()), "dte": int(round(T * 365)), "atm_iv": sigma, "strike": strike, "straddle": straddle, "straddle_pct": straddle / spot, "one_sd_pct": sigma * math.sqrt(T)})
     return sorted(rows, key=lambda r: r["dte"])
 
 
@@ -623,7 +624,7 @@ def model_free_variance(chain: pd.DataFrame, expiry) -> dict:
     mid = lambda right, strike: 0.5 * float(mids[right].at[strike, "bid"] + mids[right].at[strike, "ask"])             # noqa: E731
     prices = np.r_[[mid("P", x) for x in puts[::-1]], 0.5 * (mid("C", k0) + mid("P", k0)), [mid("C", x) for x in calls]]
     variance = variance_swap_strike(F, T, r, used, prices)
-    return {"expiry": str(pd.Timestamp(expiry).date()), "dte": int(round(T * 365)), "variance": float(variance), "vol": float(math.sqrt(variance)) if variance > 0 else float("nan"), "k0": k0, "forward": F,
+    return {"expiry": str(as_timestamp(expiry).date()), "dte": int(round(T * 365)), "variance": float(variance), "vol": float(math.sqrt(variance)) if variance > 0 else float("nan"), "k0": k0, "forward": F,
             "strikes": int(len(used)), "lowest": float(used[0]), "highest": float(used[-1])}
 
 
@@ -691,7 +692,7 @@ def positioning(chain: pd.DataFrame, expiry=None, grid_points: int = 41, span: f
     the reader sees whether the sign of the net exposure and the flip survive a change of assumption; when they do not, the net figure is a property of the assumption, not of the market."""
     if expiry is not None:
         g = _expiry_slice(chain, expiry)
-        label = str(pd.Timestamp(expiry).date())
+        label = str(as_timestamp(expiry).date())
     else:
         g, label = chain, "all expiries"
     spot = float(g["underlying"].iloc[0])
@@ -780,7 +781,7 @@ def max_pain(call_oi: pd.Series, put_oi: pd.Series) -> float:
 def _years(position: dict, as_of: pd.Timestamp) -> float:
     if position.get("dte") not in (None, ""):
         return max(float(position["dte"]), 0.0) / 365.0
-    return max((pd.Timestamp(position["expiry"]) - as_of).days, 0) / 365.0
+    return max((as_timestamp(position["expiry"]) - as_of).days, 0) / 365.0
 
 
 VOL_RULES = {"sticky_strike": "each strike keeps its implied volatility when the spot moves (the smile stays put in strike)",
@@ -792,7 +793,7 @@ def position_values(positions: list[dict], spot: float, rate: float, dividend: f
     (option) or shares (``type: "stock"``). Dollar values include the multiplier (default 100)."""
     if vol_rule not in VOL_RULES:
         raise ValueError(f"vol_rule must be one of {list(VOL_RULES)}")
-    as_of = pd.Timestamp(as_of)
+    as_of = as_timestamp(as_of)
     rows = []
     for i, pos in enumerate(positions):
         spot0 = float(pos.get("spot") or spot)                                      # a position in another underlying carries its own spot; the shock is applied to every underlying alike
@@ -837,7 +838,7 @@ def position_values(positions: list[dict], spot: float, rate: float, dividend: f
             g["vanna"] = float(-math.exp(-dividend * T) * norm.pdf(d1) * d2 / sigma)             # d delta / d sigma
             g["volga"] = float(g["vega"] * d1 * d2 / sigma)                                      # d vega / d sigma
         e = pos.get("expiry") or (as_of + pd.Timedelta(days=int(pos["dte"]))).date()
-        rows.append({"i": i, "kind": "option", "label": f"{right} {K:g}", "underlying": under, "strategy": tag, "spot0": spot0, "beta": beta, "style": style, "expiry": str(pd.Timestamp(e).date()), "dte": int(round(_years(pos, as_of) * 365)), "strike": K, "right": right, "quantity": qty,
+        rows.append({"i": i, "kind": "option", "label": f"{right} {K:g}", "underlying": under, "strategy": tag, "spot0": spot0, "beta": beta, "style": style, "expiry": str(as_timestamp(e).date()), "dte": int(round(_years(pos, as_of) * 365)), "strike": K, "right": right, "quantity": qty,
                      "iv": iv, "value": qty * mult * price, "delta": qty * mult * g["delta"], "gamma": qty * mult * g["gamma"], "vega": qty * mult * g["vega"] / 100.0, "theta": qty * mult * g["theta"] / 365.0,
                      "rho": qty * mult * g["rho"] / 100.0, "vanna": qty * mult * g["vanna"] / 100.0, "volga": qty * mult * g["volga"] / 1e4, "price": price, "iv_used": sigma})
     return pd.DataFrame(rows)
@@ -884,7 +885,7 @@ def portfolio_risk(positions: list[dict], spot: float, rate: float = DEFAULT_RAT
         raise ValueError("at most 60 positions")
     if vol_rule not in VOL_RULES:
         raise ValueError(f"vol_rule must be one of {list(VOL_RULES)}")
-    as_of = pd.Timestamp(as_of if as_of is not None else pd.Timestamp.today().normalize())
+    as_of = as_timestamp(as_of if as_of is not None else pd.Timestamp.today().normalize())
     base = position_values(positions, spot, rate, dividend, as_of, exercise=exercise)
     dd = float((base["delta"] * base["spot0"]).sum())
     tot = {"value": float(base["value"].sum()), "delta_shares": float(base["delta"].sum()), "delta_dollars": dd, "gamma": float(base["gamma"].sum()),
@@ -1535,7 +1536,7 @@ def option_actions(result, spot: pd.Series, multiplier: float = 100.0, charts_po
     opt = trades[trades["kind"] == "option"].copy()
 
     def label(row) -> str:
-        return f"{'Call' if row['right'] == 'C' else 'Put'} {float(row['strike']):g} exp {pd.Timestamp(row['expiry']).date()}"
+        return f"{'Call' if row['right'] == 'C' else 'Put'} {float(row['strike']):g} exp {as_timestamp(row['expiry']).date()}"
 
     def order(row) -> dict:
         qty, price = float(row["quantity"]), float(row["price"])
@@ -1544,12 +1545,12 @@ def option_actions(result, spot: pd.Series, multiplier: float = 100.0, charts_po
 
     latest = None
     if len(opt):
-        day = pd.Timestamp(opt["date"].max())
+        day = as_timestamp(opt["date"].max())
         rows = [order(r) for _, r in opt[opt["date"] == day].iterrows()]
         latest = {"date": str(day.date()), "days_ago": int((equity.index > day).sum()), "orders": sorted(rows, key=lambda r: -r["amount"])}
     holdings = []
     if len(opt):
-        live = opt[pd.to_datetime(opt["expiry"]) > last_day]
+        live = opt[as_datetime(opt["expiry"]) > last_day]
         for (expiry, strike, right), g in live.groupby(["expiry", "strike", "right"]):
             qty = float(g["quantity"].sum())
             if abs(qty) < 1e-9:
@@ -1558,15 +1559,15 @@ def option_actions(result, spot: pd.Series, multiplier: float = 100.0, charts_po
             amount = abs(qty) * price * multiplier
             holdings.append({"ticker": label({"right": right, "strike": strike, "expiry": expiry}), "side": "long" if qty > 0 else "short", "weight": (amount / value if value > 0 else 0.0) * (1 if qty > 0 else -1),
                              "amount": amount * (1 if qty > 0 else -1), "price": price, "shares": abs(qty)})
-    days = sorted(set(pd.to_datetime(opt["date"]))) if len(opt) else []
+    days = sorted(set(as_datetime(opt["date"]))) if len(opt) else []
     gaps = np.diff([equity.index.get_indexer([d])[0] for d in days]) if len(days) > 1 else np.array([])
     markers = []
     series = spot.reindex(equity.index).dropna()
     if len(opt) and len(series) > 1:
         net = opt.groupby("date")["quantity"].sum()
-        buys, sells = {pd.Timestamp(d) for d, q in net.items() if q > 0}, {pd.Timestamp(d) for d, q in net.items() if q < 0}
+        buys, sells = {as_timestamp(d) for d, q in net.items() if q > 0}, {as_timestamp(d) for d, q in net.items() if q < 0}
         step = max(1, len(series) // charts_points)
-        keep = series.index[::step].union(pd.DatetimeIndex(sorted(buys | sells)).intersection(series.index)).union(series.index[-1:])
+        keep = series.index[::step].union(as_datetime_index(sorted(buys | sells)).intersection(series.index)).union(series.index[-1:])
         open_contracts = result.positions["open_contracts"].reindex(keep).fillna(0.0) if "open_contracts" in result.positions else pd.Series(0.0, index=keep)
         markers.append({"ticker": "Underlying", "dates": [str(d.date()) for d in keep], "price": [float(series[d]) for d in keep], "buy": [float(series[d]) if d in buys else None for d in keep],
                         "sell": [float(series[d]) if d in sells else None for d in keep], "position": [float(v) for v in open_contracts.to_numpy()], "buys": len(buys), "sells": len(sells), "contracts": True})
@@ -1762,11 +1763,11 @@ def surface_research(chain: pd.DataFrame, max_expiries: int = 10, min_points: in
         ga = (s["underlying"].to_numpy(), s["strike"].to_numpy(), s["T"].to_numpy(), s["rate"].to_numpy(), s["dividend"].to_numpy(), iv)
         dl = np.where((s["right"] == "C").to_numpy(), bsm_greeks(*ga, True)["delta"], bsm_greeks(*ga, False)["delta"])
         for i in range(len(s)):
-            quotes_out.append({"expiry": str(pd.Timestamp(e).date()), "dte": int(round(T * 365)), "strike": float(s["strike"].iloc[i]), "right": str(s["right"].iloc[i]), "k": float(k[i]), "delta": float(dl[i]),
+            quotes_out.append({"expiry": str(as_timestamp(e).date()), "dte": int(round(T * 365)), "strike": float(s["strike"].iloc[i]), "right": str(s["right"].iloc[i]), "k": float(k[i]), "delta": float(dl[i]),
                                "iv": float(iv[i]), "bid_iv": None if not np.isfinite(bid_iv[i]) else float(bid_iv[i]), "ask_iv": None if not np.isfinite(ask_iv[i]) else float(ask_iv[i]), "w": float(w_mkt[i]),
                                "w_bid": None if not np.isfinite(band[1][i]) else float(band[1][i]), "w_ask": None if not np.isfinite(band[0][i]) else float(band[0][i]), "w_fit": float(w_fit[i]),
                                "iv_residual": float(np.sqrt(max(w_fit[i], 1e-12) / T) - iv[i]), "inside_band": bool(inside[i]) if has[i] else None})
-        slices.append({"expiry": str(pd.Timestamp(e).date()), "dte": int(round(T * 365)), "T": T, "params": {"a": fit.a, "b": fit.b, "rho": fit.rho, "m": fit.m, "s": fit.s}, "rmse_vol_points": float(fit.rmse * 100.0),
+        slices.append({"expiry": str(as_timestamp(e).date()), "dte": int(round(T * 365)), "T": T, "params": {"a": fit.a, "b": fit.b, "rho": fit.rho, "m": fit.m, "s": fit.s}, "rmse_vol_points": float(fit.rmse * 100.0),
                        "min_butterfly_g": float(gk.min()), "butterfly_free_on_grid": bool(gk.min() >= -1e-8 and np.all(fit.w(np.linspace(k_lo - 0.5, k_hi + 0.5, 241)) > 0)), "quotes": int(len(s)),
                        "share_inside_band": float(inside[has].mean()) if has.any() else None, "atm_total_variance": float(fit.w(0.0))})
         fits.append((T, fit))

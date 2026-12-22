@@ -41,6 +41,7 @@ from . import alloc_fx as fxm
 from . import alloc_horizon as hz
 from . import alloc_stability as stab
 from . import risk_models as rm
+from src.utils.timeparse import as_timestamp
 
 VERSION = "portfolio-allocation-v1"
 CORE_ALLOCATORS = ("equal_weight", "inverse_vol", "erc", "mean_variance", "black_litterman", "hrp", "cvar", "robust_mv", "kelly")
@@ -997,7 +998,7 @@ def run(score: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | N
             out[i] = last.to_numpy()
             continue
         counts["decisions"] += 1
-        rec: dict = {"date": str(pd.Timestamp(date).date()), "assets": names, "allocator": cfg.allocator}
+        rec: dict = {"date": str(as_timestamp(date).date()), "assets": names, "allocator": cfg.allocator}
         try:
             require_feasible(cfg.limits, names, groups, cfg.allocator)
         except InfeasibleConstraints as exc:

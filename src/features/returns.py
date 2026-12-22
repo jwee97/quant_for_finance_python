@@ -20,6 +20,7 @@ import pandas as pd
 from scipy import stats
 
 from ..utils.dates import TRADING_DAYS_PER_YEAR
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 FLAT = 1e-12          # a per-period spread below this is rounding noise, not volatility: the variance of a constant series is about 1e-37, not zero, and dividing by it gave a Sharpe ratio of 1e16
 
@@ -108,8 +109,8 @@ def drawdown_table(curve: pd.Series, top: int = 5, initial: float | None = None)
                 "trough": trough,
                 "end": end,
                 "depth": float(block.min()),
-                "length_days": int((pd.Timestamp(end) - pd.Timestamp(start)).days) if end is not pd.NaT else np.nan,
-                "recovery_days": int((pd.Timestamp(end) - pd.Timestamp(trough)).days) if end is not pd.NaT else np.nan,
+                "length_days": int((as_timestamp(end) - as_timestamp(start)).days) if end is not pd.NaT else np.nan,
+                "recovery_days": int((as_timestamp(end) - as_timestamp(trough)).days) if end is not pd.NaT else np.nan,
             }
         )
     out = pd.DataFrame(rows).sort_values("depth").head(top).reset_index(drop=True)
@@ -233,4 +234,4 @@ def average_pairwise_correlation(returns: pd.DataFrame, window: int = 126) -> pd
         off = matrix[~np.eye(n, dtype=bool)]
         values.append(float(np.nanmean(off)))
         index.append(stamp)
-    return pd.Series(values, index=pd.DatetimeIndex(index), name="avg_pairwise_corr")
+    return pd.Series(values, index=as_datetime_index(index), name="avg_pairwise_corr")

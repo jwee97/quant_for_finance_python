@@ -17,6 +17,7 @@ import re
 import numpy as np
 import pandas as pd
 from scipy import optimize
+from src.utils.timeparse import as_datetime
 
 
 def nelson_ns_loadings(tau, lam):
@@ -295,7 +296,7 @@ def parse_panel_text(text, percent: bool = True) -> pd.DataFrame:
     except Exception as error:                                                                      # noqa: BLE001 - the parser's own message says what is wrong
         raise ValueError(f"the history could not be read as a table: {error}") from None
     try:
-        frame.index = pd.to_datetime(frame.index)
+        frame.index = as_datetime(frame.index)
     except (ValueError, TypeError):
         raise ValueError("the first column must hold dates (2024-03-28)") from None
     mats = [parse_tenor(c) for c in frame.columns]

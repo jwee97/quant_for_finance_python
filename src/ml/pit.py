@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from .sessions import decision_instants, ns
+from src.utils.timeparse import as_datetime, as_datetime64, as_datetime_index, as_timestamp
 
 QUALITIES = ("observed", "estimated", "unavailable")
 # Market prints that exist at the close of their date and are not revised afterwards (the release lag of the platform's loader covers their publication). Everything else the platform serves from FRED is the
@@ -31,7 +32,7 @@ class PITError(ValueError):
 
 def _instants(available) -> np.ndarray:
     """UTC nanoseconds of each availability stamp. A stamp with a zone is taken as it is; a date with no time of day is public from the END of that UTC day (the conservative reading); any other naive time is UTC."""
-    stamps = pd.to_datetime(pd.Series(available).reset_index(drop=True))
+    stamps = as_datetime(pd.Series(available).reset_index(drop=True))
     out = np.empty(len(stamps), dtype=np.int64)
     for i, t in enumerate(stamps):
         if t.tzinfo is None:
@@ -52,25 +53,25 @@ def vintage_asof(records: pd.DataFrame, decision, decision_dates, latency_minute
         raise PITError(f"the records lack {sorted(missing)}: a series cannot be joined on availability without when each value became public")
     from ..fundamentals.pit import step_panel
 
-    dates = pd.DatetimeIndex(decision_dates)
+    dates = as_datetime_index(decision_dates)
     when = ns(decision_instants(decision, dates, latency_minutes))
     available = _instants(records["available_at"])
     vintage = records["vintage"].to_numpy(dtype=int) if "vintage" in records.columns else np.zeros(len(records), dtype=int)
     order = np.lexsort((vintage, available))                                                         # by when public, then by vintage: the later of two on the same decision wins
     first_seen = np.searchsorted(when, available[order], side="left")                                # the first decision at or after the release
     keep = first_seen < len(dates)
-    events = pd.DataFrame({"security_id": 0, "available_date": dates[first_seen[keep]], "period_end": pd.to_datetime(records["reference_date"]).to_numpy()[order][keep],
+    events = pd.DataFrame({"security_id": 0, "available_date": dates[first_seen[keep]], "period_end": as_datetime(records["reference_date"]).to_numpy()[order][keep],
                            "value": records["value"].to_numpy(dtype=float)[order][keep]})
     return step_panel(events, dates, [0], max_age_days=max_age_days)[0].rename("value")
 
 
 def known_value(records: pd.DataFrame, reference_date, at) -> float:
     """What one period's value was believed to be at the instant ``at`` (a timestamp): the latest vintage of it public by then, or NaN if none was."""
-    rec = records[pd.to_datetime(records["reference_date"]) == pd.Timestamp(reference_date)]
+    rec = records[as_datetime(records["reference_date"]) == as_timestamp(reference_date)]
     if rec.empty:
         return float("nan")
     available = _instants(rec["available_at"])
-    stamp = pd.Timestamp(at)
+    stamp = as_timestamp(at)
     now = (stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")).value
     vintage = rec["vintage"].to_numpy(dtype=int) if "vintage" in rec.columns else np.zeros(len(rec), dtype=int)
     ok = available <= now
@@ -82,11 +83,11 @@ def known_value(records: pd.DataFrame, reference_date, at) -> float:
 
 def join_on_reference(records: pd.DataFrame, dates) -> pd.Series:
     """The join that leaks: each date gets the latest value whose REFERENCE date is not after it, whenever it was published. Kept to measure how much look-ahead it would add (a diagnostic, never a feature)."""
-    ref = pd.to_datetime(records["reference_date"]).to_numpy()
+    ref = as_datetime(records["reference_date"]).to_numpy()
     order = np.argsort(ref, kind="stable")
-    k = np.searchsorted(ref[order], np.asarray(pd.DatetimeIndex(dates), dtype="datetime64[ns]"), side="right") - 1
+    k = np.searchsorted(ref[order], as_datetime64(dates), side="right") - 1
     values = records["value"].to_numpy(dtype=float)[order]
-    return pd.Series(np.where(k >= 0, values[np.maximum(k, 0)], np.nan), index=pd.DatetimeIndex(dates))
+    return pd.Series(np.where(k >= 0, values[np.maximum(k, 0)], np.nan), index=as_datetime_index(dates))
 
 
 # ------------------------------------------------------------------------------------------------------------------ how good is the evidence

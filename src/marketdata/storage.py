@@ -25,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bars(provider TEXT, asset_class TEXT, symbol TEXT, timespan TEXT, multiplier INTEGER, adjusted INTEGER, ts TEXT,
@@ -58,8 +59,8 @@ def file_sha256(path: Path) -> str:
 
 def _ts(index: pd.DatetimeIndex, daily: bool) -> list[str]:
     if daily:
-        return [str(pd.Timestamp(t).date()) for t in index]
-    return [pd.Timestamp(t).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z" if pd.Timestamp(t).tzinfo else pd.Timestamp(t).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z" for t in index]
+        return [str(as_timestamp(t).date()) for t in index]
+    return [as_timestamp(t).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z" if as_timestamp(t).tzinfo else as_timestamp(t).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z" for t in index]
 
 
 def is_daily(timespan: str) -> bool:
@@ -140,8 +141,8 @@ class MarketStore:
         df = pd.DataFrame(rows, columns=["ts"] + VALUE_COLUMNS)
         if not len(df):
             return pd.DataFrame(columns=VALUE_COLUMNS, index=pd.DatetimeIndex([], name="date"))
-        idx = pd.to_datetime(df.pop("ts"), utc=not is_daily(timespan))
-        df.index = pd.DatetimeIndex(idx, name="date" if is_daily(timespan) else "timestamp")
+        idx = as_datetime(df.pop("ts"), utc=not is_daily(timespan))
+        df.index = as_datetime_index(idx, name="date" if is_daily(timespan) else "timestamp")
         return df
 
     def series_info(self, key: tuple) -> dict | None:
@@ -251,14 +252,14 @@ class MarketStore:
         with self._lock, self._conn() as c:
             for _, r in frame.iterrows():
                 payload = json.dumps({k: (None if (isinstance(v, float) and not np.isfinite(v)) else (str(v.date()) if isinstance(v, pd.Timestamp) else v)) for k, v in r.items() if k not in ("kind", "date")}, sort_keys=True, default=str)
-                cur = c.execute("INSERT OR IGNORE INTO actions VALUES(?,?,?,?,?,?)", (provider, symbol, r["kind"], str(pd.Timestamp(r["date"]).date()), payload, stamp))
+                cur = c.execute("INSERT OR IGNORE INTO actions VALUES(?,?,?,?,?,?)", (provider, symbol, r["kind"], str(as_timestamp(r["date"]).date()), payload, stamp))
                 n += cur.rowcount
         return n
 
     def actions(self, provider: str, symbol: str) -> pd.DataFrame:
         with self._conn() as c:
             rows = c.execute("SELECT kind, date, payload, fetched_at FROM actions WHERE provider=? AND symbol=? ORDER BY date", (provider, symbol)).fetchall()
-        recs = [{"kind": k, "date": pd.Timestamp(d), **json.loads(p), "fetched_at": f} for k, d, p, f in rows]
+        recs = [{"kind": k, "date": as_timestamp(d), **json.loads(p), "fetched_at": f} for k, d, p, f in rows]
         return pd.DataFrame(recs)
 
     # ------------------------------------------------------------------------------------------------------------ jobs and migrations

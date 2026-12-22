@@ -10,6 +10,7 @@ import pandas as pd
 
 from ..data.crypto import build_crypto_frames, crypto_version, ensure_crypto_raw
 from .data import MarketBundle, bundle_from_prices
+from src.utils.timeparse import as_datetime_index
 
 
 def load_crypto_bundle(config) -> MarketBundle:
@@ -30,7 +31,7 @@ def load_crypto_bundle(config) -> MarketBundle:
     macro = pd.DataFrame(macro)
     weekdays = prices.index[prices.index.dayofweek < 5]                                    # sample weekday marks so 252-day annualisation applies
     prices, macro = prices.loc[weekdays], macro.loc[weekdays]
-    prices.index = pd.DatetimeIndex(prices.index.tz_localize(None))
+    prices.index = as_datetime_index(prices.index.tz_localize(None))
     macro.index = prices.index
     classes = {"BTC": "crypto", "ETH": "crypto", "BTC_CARRY": "crypto_carry", "ETH_CARRY": "crypto_carry"}
     bundle = bundle_from_prices(prices, asset_class=classes, macro=macro, name=f"crypto-{crypto_version(config)}", min_history=60)

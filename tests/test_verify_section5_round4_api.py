@@ -14,7 +14,7 @@ from tests.test_verify_section5_round3_api import CLEAN, SEEDS, _call, _get, _le
 GARBAGE = [True, False, None, "x", "1", "1.5", "0", "nan", "inf", "-inf", "1e400", "Infinity", float("nan"), float("inf"), -float("inf"), 10 ** 400, int("9" * 400), "9" * 400, -1, -1e-300, 0, 0.0, -0.0, 1e308,
            1e-320, 2 ** 63, 2 ** 64, -2 ** 63 - 1, 1e6 + 1, 1e300, [1], {"a": 1}, [[1]], "20300228", "2030-02-30", "2030-02-28T25:00", "2030-02-28 12:00+05:00", "now", "NaT", "0000-00-00", "\ud800", "x" * 5000, 3 + 4j]
 NOT_A_NUMBER = (bool, str, complex, list, dict)
-KNOWN_ACCEPTED = {("dl", "adjust", "a"): {("actions", 0, "value")}}                 # pinned as a strict xfail in the contracts file (adjust_prices split/dividend value)
+KNOWN_ACCEPTED: dict = {}                 # empty since round 5: the adjust action value (split ratio / dividend) is refused for every garbage value, so nothing is exempt from the fuzz any more
 
 
 def _is_numeric_garbage(g):

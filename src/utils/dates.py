@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from .timeparse import parse_time, time_index
+from src.utils.timeparse import as_datetime_index
 
 TRADING_DAYS_PER_YEAR = 252
 
@@ -68,7 +69,7 @@ def rebalance_dates(index: pd.DatetimeIndex, frequency: str = "monthly") -> pd.D
     if key is None:
         raise ValueError(f"unsupported rebalance frequency '{frequency}'")
     marks = pd.Series(index, index=key).groupby(level=0).max()
-    return pd.DatetimeIndex(marks.to_numpy())
+    return as_datetime_index(marks.to_numpy())
 
 
 def year_fraction(index: pd.DatetimeIndex) -> float:

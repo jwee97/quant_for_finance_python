@@ -28,6 +28,7 @@ from . import alpha as al
 from . import evaluation as ev
 from .backtest import annualised_turnover, label_days, run_backtest, trim_to_signal
 from .targets import forward_return
+from src.utils.timeparse import as_datetime_index
 
 VERSION = "delay-report-v1"
 DEFAULT_DELAYS = (0, 1, 2, 5)
@@ -51,7 +52,7 @@ def declare(delays=DEFAULT_DELAYS, capitals=DEFAULT_CAPITALS) -> dict:
 def timing(index: pd.DatetimeIndex, decisions: pd.DatetimeIndex, execution_lag: int) -> dict:
     """When positions decided on ``decisions`` are filled, on the real date index: the session ``execution_lag`` sessions later (the position is established at that session's close and earns from the
     next one), and the calendar days that took. A decision with no such session in the data (the last few) is counted and left out, not extrapolated."""
-    pos = index.get_indexer(pd.DatetimeIndex(decisions))
+    pos = index.get_indexer(as_datetime_index(decisions))
     ok = pos >= 0
     target = pos[ok] + int(execution_lag)
     inside = target < len(index)
@@ -102,7 +103,7 @@ def capacity_at_delay(positions: pd.DataFrame, prices: pd.DataFrame, volume: pd.
     if volume is None:
         return {"status": "not_established", "reason": "no volume record: capacity is not assumed", "levels": []}
     adv = rz.pit_adv(volume.reindex(index=prices.index, columns=prices.columns), prices, adv_window)
-    pos = prices.index.get_indexer(pd.DatetimeIndex(decisions))
+    pos = prices.index.get_indexer(as_datetime_index(decisions))
     held = [(p, d) for p, d in zip(pos, decisions) if p >= 0 and p + execution_lag < len(prices) and positions.loc[d].abs().sum() > 0]
     if not held:
         return {"status": "not_established", "reason": "no decision held a position with a later session", "levels": []}

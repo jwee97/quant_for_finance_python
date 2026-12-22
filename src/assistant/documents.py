@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Callable
 
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 BASE = "https://www.federalreserve.gov"
 HISTORICAL = BASE + "/monetarypolicy/fomchistorical{year}.htm"
@@ -99,7 +100,7 @@ def ensure_fomc_corpus(directory: str | Path, first_year: int = 2006, last_year:
 def load_corpus(directory: str | Path) -> pd.DataFrame:
     directory = Path(directory)
     manifest = json.loads((directory / "manifest.json").read_text())
-    rows = [{"date": pd.Timestamp(d), "available_at": pd.Timestamp(d) + pd.Timedelta(days=1), "url": m["url"],
+    rows = [{"date": as_timestamp(d), "available_at": as_timestamp(d) + pd.Timedelta(days=1), "url": m["url"],
              "text": (directory / f"{d}.txt").read_text(encoding="utf-8").strip()}
             for d, m in sorted(manifest.items()) if m.get("statement") and (directory / f"{d}.txt").exists()]
     return pd.DataFrame(rows)

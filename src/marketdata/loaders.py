@@ -25,6 +25,7 @@ import pandas as pd
 from .contracts import DataContract, apply_contract
 from .events import COLUMNS
 from .schema import normalise_events
+from src.utils.timeparse import as_timestamp
 
 PAYLOADS = ("curve_values", "reference_values")
 
@@ -178,7 +179,7 @@ def http_fetcher(url: str, params: dict | None = None, headers: dict | None = No
     def fetch(cursor):
         q = dict(params or {})
         if since_param and cursor is not None:
-            q[since_param] = pd.Timestamp(cursor).isoformat()
+            q[since_param] = as_timestamp(cursor).isoformat()
         r = requests.get(url, params=q, headers=headers, timeout=timeout)
         r.raise_for_status()
         data = r.json()
@@ -197,7 +198,7 @@ class RestPollingAdapter:
         self._seen: set = set()
 
     def poll(self, now) -> pd.DataFrame:
-        now = pd.Timestamp(now)
+        now = as_timestamp(now)
         records = list(self.fetch(self.cursor))
         if self.parse is not None:
             records = [self.parse(r) for r in records]
@@ -245,9 +246,9 @@ class ReplayStream(StreamAdapter):
     def __init__(self, events: pd.DataFrame, start=None, end=None):
         df = events
         if start is not None:
-            df = df[df["available_at"] > pd.Timestamp(start)]
+            df = df[df["available_at"] > as_timestamp(start)]
         if end is not None:
-            df = df[df["available_at"] <= pd.Timestamp(end)]
+            df = df[df["available_at"] <= as_timestamp(end)]
         self.events = df
 
     def __iter__(self):

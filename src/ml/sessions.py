@@ -19,12 +19,13 @@ from datetime import time
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime, as_datetime_index
 
 
 def ns(index) -> np.ndarray:
     """UTC nanoseconds since the epoch of each instant. ``DatetimeIndex.asi8`` counts in the index's own unit, which pandas 3 chooses by what it parsed (seconds, microseconds ...), so two indexes can disagree about
     what an integer means; everything here is compared in nanoseconds."""
-    return pd.DatetimeIndex(index).as_unit("ns").asi8
+    return as_datetime_index(index).as_unit("ns").asi8
 
 
 class SessionError(ValueError):
@@ -41,7 +42,7 @@ class Session:
 
     def close_utc(self, dates) -> pd.DatetimeIndex:
         """The UTC instant at which the bar labelled each date is final, from the zone's rules for that date."""
-        idx = pd.DatetimeIndex(pd.to_datetime(dates)).normalize()
+        idx = as_datetime_index(as_datetime(dates)).normalize()
         local = idx + pd.Timedelta(days=self.day_offset) + pd.Timedelta(hours=self.close.hour, minutes=self.close.minute)
         try:
             return local.tz_localize(self.tz).tz_convert("UTC")
@@ -99,7 +100,7 @@ def asof_panel(frame: pd.DataFrame, sessions: dict | str, decision: str | Sessio
     ``frame`` is date x asset, labelled by each bar's own date; ``sessions`` maps asset to session name (one name for all; an asset missing from the mapping trades in the decision session). A date on which an asset
     has no bar (a closure) is not a bar, so an older one is the latest; with ``max_age_hours`` a bar older than that is treated as no value at all (NaN), not carried.
     """
-    decision_dates = pd.DatetimeIndex(frame.index if dates is None else dates)
+    decision_dates = as_datetime_index(frame.index if dates is None else dates)
     instants = ns(decision_instants(decision, decision_dates, latency_minutes))
     values = pd.DataFrame(np.nan, index=decision_dates, columns=frame.columns, dtype=float)
     ages = pd.DataFrame(np.nan, index=decision_dates, columns=frame.columns, dtype=float)
@@ -129,7 +130,7 @@ def information_lag(session: str | Session, decision: str | Session, dates=None)
     """How many bars of ``session`` a decision at the close of ``decision`` has not yet seen that carry its own date label: 0 if the bar of a date is final at the decision instant on every date probed, 1 if it never is.
 
     Raises if it is sometimes one and sometimes the other (two markets whose order of closing changes with daylight saving would need a finer rule than a bar of lag)."""
-    probe = pd.bdate_range("2023-01-02", "2024-12-31") if dates is None else pd.DatetimeIndex(dates)
+    probe = pd.bdate_range("2023-01-02", "2024-12-31") if dates is None else as_datetime_index(dates)
     final = ns(get(session).close_utc(probe)) <= ns(decision_instants(decision, probe))
     if final.all():
         return 0
@@ -153,7 +154,7 @@ def information_lags(sessions: dict, decision: str | Session) -> dict:
 def entry_check(sessions: dict, decision: str | Session, lag: int, dates=None) -> None:
     """Refuse a label convention whose entry price is not in the future of the decision. A label measured from the close of day ``t + lag`` is executable only if that bar closes at or after the decision instant of
     ``t``: with ``lag = 0`` an asset whose market closed before the decision cannot be bought at the price the label assumes."""
-    probe = pd.bdate_range("2023-01-02", "2024-12-31") if dates is None else pd.DatetimeIndex(dates)
+    probe = pd.bdate_range("2023-01-02", "2024-12-31") if dates is None else as_datetime_index(dates)
     decided = ns(decision_instants(decision, probe))
     bad = []
     for asset, name in sessions.items():
@@ -167,7 +168,7 @@ def entry_check(sessions: dict, decision: str | Session, lag: int, dates=None) -
 # ------------------------------------------------------------------------------------------------------------------ scheduled releases
 def release_instant(dates, local_time: time, tz: str) -> pd.DatetimeIndex:
     """The UTC instant of a release at ``local_time`` in ``tz`` on each date (US CPI: 08:30 America/New_York)."""
-    idx = pd.DatetimeIndex(pd.to_datetime(dates)).normalize() + pd.Timedelta(hours=local_time.hour, minutes=local_time.minute)
+    idx = as_datetime_index(as_datetime(dates)).normalize() + pd.Timedelta(hours=local_time.hour, minutes=local_time.minute)
     return idx.tz_localize(tz).tz_convert("UTC")
 
 
@@ -182,10 +183,10 @@ def known_on(release_instants: pd.DatetimeIndex, values: pd.Series, decision: st
     released = ns(release_instants)
     order = np.argsort(released, kind="stable")
     rel, val = released[order], values.to_numpy(dtype=float)[order]
-    dec = ns(decision_instants(decision, pd.DatetimeIndex(decision_dates), latency_minutes))
+    dec = ns(decision_instants(decision, as_datetime_index(decision_dates), latency_minutes))
     k = np.searchsorted(rel, dec, side="right") - 1
     out = np.where(k >= 0, val[np.maximum(k, 0)], np.nan)
-    return pd.Series(out, index=pd.DatetimeIndex(decision_dates))
+    return pd.Series(out, index=as_datetime_index(decision_dates))
 
 
 # ------------------------------------------------------------------------------------------------------------------ the dataset setting

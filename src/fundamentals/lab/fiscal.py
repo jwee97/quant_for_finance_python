@@ -23,6 +23,7 @@ import pandas as pd
 from ..importer import periods as ip
 from ..quarters import decumulate
 from .book import StatementBook, ts
+from src.utils.timeparse import as_timestamp
 
 
 def month_index(year: int, month: int) -> int:
@@ -101,7 +102,7 @@ def calendarize_book(book: StatementBook, day, metric: str, kind: str = "flow", 
                 if kind == "flow":
                     r = calendarize_flow(rows, cy)
                 else:
-                    r = calendarize_stock(rows, pd.Timestamp(year=cy, month=12, day=31))
+                    r = calendarize_stock(rows, as_timestamp(year=cy, month=12, day=31))
                 out[(cy, tk)], known[(cy, tk)] = r["value"], r["known_from"]
             except ValueError:
                 continue
@@ -146,7 +147,7 @@ def ttm(book: StatementBook, day, ticker: str, metric: str) -> dict:
     if len(pts) < 4:
         return {"ticker": ticker, "metric": metric, "value": None, "reason": "fewer than four standalone quarters are public"}
     last = pts[-4:]
-    gaps = [(pd.Timestamp(last[i + 1][0]) - pd.Timestamp(last[i][0])).days for i in range(3)]
+    gaps = [(as_timestamp(last[i + 1][0]) - as_timestamp(last[i][0])).days for i in range(3)]
     if any(not 75 <= g <= 110 for g in gaps):
         return {"ticker": ticker, "metric": metric, "value": None, "reason": f"the last four quarters are not consecutive (gaps {gaps} days)"}
     return {"ticker": ticker, "metric": metric, "value": float(sum(p[2] for p in last)), "quarters": [p[0] for p in last], "known_from": max(p[3] for p in last)}

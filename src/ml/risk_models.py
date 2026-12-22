@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from ..portfolio import covariance as pc
+from src.utils.timeparse import as_timestamp
 
 VERSION = "risk-models-v1"
 METHODS = ("sample", "ewma", "lw_constant_correlation", "lw_identity", "pca_denoised", "factor")
@@ -126,7 +127,7 @@ def _is_eligible(eligible: pd.DataFrame | None, asof: pd.Timestamp, asset) -> bo
 
 def fit_asof(returns: pd.DataFrame, asof, spec: CovSpec, eligible: pd.DataFrame | None = None) -> CovFit:
     """The covariance as of the close of ``asof``: the last ``spec.window`` rows of ``returns`` up to and including that date, over the assets that were eligible then and have enough observations."""
-    asof = pd.Timestamp(asof)
+    asof = as_timestamp(asof)
     past = returns.loc[:asof].tail(spec.window)
     dropped: dict = {}
     keep = []
@@ -191,7 +192,7 @@ def compare(returns: pd.DataFrame, decision_dates, specs: list[CovSpec], *, weig
 
     Per estimator: the number of windows, the mean ratio of forecast to realised risk (1 is unbiased), the correlation of forecast with realised risk, QLIKE of the variance forecast (lower is better), the mean
     and worst condition number, how often a repair was needed, the realised risk of the GMV book and its mean one-way turnover. A window that cannot be estimated is counted, not hidden."""
-    dates = [pd.Timestamp(d) for d in decision_dates]
+    dates = [as_timestamp(d) for d in decision_dates]
     rows = {s.label(): {"spec": s, "forecast": [], "realised": [], "gmv_risk": [], "turnover": [], "cond": [], "repairs": 0, "windows": 0, "failed": 0, "prev": None} for s in specs}
     for d in dates:
         i = returns.index.searchsorted(d, side="right")

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 
 @dataclass(frozen=True)
@@ -63,8 +64,8 @@ class Liability:
 
     def payments(self, index: pd.DatetimeIndex, origin=None) -> pd.Series:
         """The payments as dollars on the first trading day on or after each due date (``origin`` defaults to the first date of ``index``); payments after the last date are left out."""
-        index = pd.DatetimeIndex(index).sort_values()
-        start = index[0] if origin is None else pd.Timestamp(origin)
+        index = as_datetime_index(index).sort_values()
+        start = index[0] if origin is None else as_timestamp(origin)
         out = pd.Series(0.0, index=index)
         for t, a in zip(self.times, self.amounts):
             day = start + pd.Timedelta(days=round(t * 365.25))
@@ -79,8 +80,8 @@ def liability_value(index: pd.DatetimeIndex, yields: pd.Series, liability: Liabi
 
     Time passes, so the value accretes toward each payment, and a payment leaves the liability once its date has been reached. With ``static`` it does not: the payments are always as far ahead as
     on the first date (an open plan that keeps accruing as it pays), so the value moves with the yield alone."""
-    index = pd.DatetimeIndex(index)
-    start = index[0] if origin is None else pd.Timestamp(origin)
+    index = as_datetime_index(index)
+    start = index[0] if origin is None else as_timestamp(origin)
     at = np.zeros(len(index)) if static else np.asarray((index - start).days, float) / 365.25
     rate = (pd.Series(yields).reindex(index).ffill().to_numpy(dtype=float) + spread) / 100.0
     t, a = liability._arrays()
@@ -124,7 +125,7 @@ def simulate_ldi(prices: pd.DataFrame, yields: pd.Series, liability: Liability, 
         dur_h = pd.Series(float(np.mean([durations[a] for a in hedge_assets])), index=index)
     else:
         dur_h = pd.concat([estimate_duration(ret[a], yields) for a in hedge_assets], axis=1).mean(axis=1).reindex(index).fillna(8.0)
-    marks = set(pd.DatetimeIndex(pd.Series(index, index=index.to_period({"monthly": "M", "quarterly": "Q", "annual": "Y"}[rebalance])).groupby(level=0).max().to_numpy()))
+    marks = set(as_datetime_index(pd.Series(index, index=index.to_period({"monthly": "M", "quarterly": "Q", "annual": "Y"}[rebalance])).groupby(level=0).max().to_numpy()))
     rate = pd.Series(yields).reindex(index).ffill() / 100.0
     at = np.zeros(len(index)) if not pay else (index - index[0]).days / 365.25
     h, s = len(hedge_assets), len(seeking_assets)

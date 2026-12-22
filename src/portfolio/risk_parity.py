@@ -21,6 +21,7 @@ from scipy.optimize import minimize
 
 from .constraints import Constraints
 from .covariance import nearest_positive_definite, portfolio_volatility
+from src.utils.timeparse import as_datetime_index
 
 
 def marginal_risk_contributions(weights, covariance) -> np.ndarray:
@@ -147,7 +148,7 @@ def risk_parity_book(returns: pd.DataFrame, investable: pd.DataFrame, lookback: 
     """Risk-parity weights through time, re-solved on each rebalance date."""
     from .covariance import estimate_covariance
 
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     dates = rebalance_index if rebalance_index is not None else index
     book = pd.DataFrame(np.nan, index=index, columns=returns.columns)
 

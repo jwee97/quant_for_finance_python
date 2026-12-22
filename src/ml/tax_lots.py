@@ -26,6 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime, as_timestamp
 
 VERSION = "tax-lots-v1"
 POLICY_SCHEMA = "tax-policy-v1"
@@ -185,7 +186,7 @@ def check_ledger(ledger, opening=None) -> tuple[pd.DataFrame | None, pd.DataFram
     df = ledger[[c for c in ("date", "asset", "quantity", "price", "fee") if c in ledger.columns]].copy().reset_index(drop=True)
     if "fee" not in df:
         df["fee"] = 0.0
-    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df["date"] = as_datetime(df["date"], errors="coerce")
     for c in ("quantity", "price", "fee"):
         df[c] = pd.to_numeric(df[c], errors="coerce")
     df["asset"] = df["asset"].astype(str)
@@ -208,7 +209,7 @@ def check_ledger(ledger, opening=None) -> tuple[pd.DataFrame | None, pd.DataFram
             problems.append("opening lots are a table with asset, quantity, unit_price and acquired")
         else:
             op = opening[["asset", "quantity", "unit_price", "acquired"]].copy().reset_index(drop=True)
-            op["acquired"] = pd.to_datetime(op["acquired"], errors="coerce")
+            op["acquired"] = as_datetime(op["acquired"], errors="coerce")
             op["asset"] = op["asset"].astype(str)
             for c in ("quantity", "unit_price"):
                 op[c] = pd.to_numeric(op[c], errors="coerce")
@@ -403,7 +404,7 @@ def run(policy_raw, ledger, pre_tax_returns: pd.Series, initial_capital: float, 
     for row in periods.itertuples(index=False):
         if row.tax <= 0:
             continue
-        due = pd.Timestamp(int(row.period), 12, 31) + pd.Timedelta(days=pol.payment_lag_days)
+        due = as_timestamp(int(row.period), 12, 31) + pd.Timedelta(days=pol.payment_lag_days)
         pos = int(r.index.searchsorted(due, side="left"))
         if pos < n:
             paid[pos] += float(row.tax)

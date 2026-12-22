@@ -38,6 +38,7 @@ from .typed import option as _choice
 from .typed import only as _only
 from .typed import boolean as _bool, num as _num
 from .payload import clean
+from src.utils.timeparse import as_timestamp
 
 SYNC_SECONDS, JOB_SECONDS = 6.0, 240.0
 PER_UNIT = 2.5e-4                                  # seconds per replication per unit of simulated time (measured about 4x lower: deliberately generous)
@@ -121,7 +122,7 @@ def _ts(value, key: str) -> pd.Timestamp:
     if not isinstance(value, str):
         raise ApiError(f"{key} must be a date or timestamp string")
     try:
-        t = pd.Timestamp(value)
+        t = as_timestamp(value)
     except Exception:
         raise ApiError(f"{key} is not a date: {value!r}") from None
     if pd.isna(t) or t.year < 1900 or t.year > 2200:

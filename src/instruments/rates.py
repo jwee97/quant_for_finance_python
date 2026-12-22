@@ -18,6 +18,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from .base import Instrument, register_kind
+from src.utils.timeparse import as_timestamp
 
 DAY_COUNTS = ("ACT/360", "ACT/365F", "30/360", "30E/360", "ACT/ACT")
 FREQUENCIES = ("1M", "3M", "6M", "12M", "ZERO")
@@ -56,7 +57,7 @@ class _SwapTerms(Instrument):
     def __post_init__(self):
         Instrument.__post_init__(self)
         if self.effective_date is not None and not isinstance(self.effective_date, pd.Timestamp):
-            object.__setattr__(self, "effective_date", pd.Timestamp(self.effective_date))
+            object.__setattr__(self, "effective_date", as_timestamp(self.effective_date))
         if self.expiry is None or self.effective_date is None or self.expiry <= self.effective_date:
             raise ValueError("a swap needs effective_date < maturity (expiry)")
         if self.principal <= 0:
@@ -183,7 +184,7 @@ class Bond(Instrument):
         if self.expiry is None or self.issue_date is None:
             raise ValueError("a bond needs issue_date and maturity (expiry)")
         if self.issue_date is not None and not isinstance(self.issue_date, pd.Timestamp):
-            object.__setattr__(self, "issue_date", pd.Timestamp(self.issue_date))
+            object.__setattr__(self, "issue_date", as_timestamp(self.issue_date))
         months_in(self.frequency)
         if self.daycount not in DAY_COUNTS:
             raise ValueError(f"daycount must be in {DAY_COUNTS}")
@@ -194,9 +195,9 @@ def make_irs(currency: str, effective, maturity, fixed_rate: float, notional: fl
     """A vanilla swap with market-standard USD-style terms (semi-annual 30/360 fixed against quarterly ACT/360 floating, modified following, two-day fixing lag)."""
     index = index or f"{currency}-3M"
     side = "PAY" if pay_fixed else "REC"
-    iid = f"IRS-{currency}-{pd.Timestamp(effective):%Y%m%d}-{pd.Timestamp(maturity):%Y%m%d}-{side}-{fixed_rate * 1e4:.1f}bp-N{notional:.0f}"
+    iid = f"IRS-{currency}-{as_timestamp(effective):%Y%m%d}-{as_timestamp(maturity):%Y%m%d}-{side}-{fixed_rate * 1e4:.1f}bp-N{notional:.0f}"
     defaults = dict(instrument_id=iid, asset_class="swap", instrument_type="irs", currency=currency, tick_size=1e-6, lot_size=1e-3, contract_multiplier=1.0, calendar=calendar,
-                    expiry=pd.Timestamp(maturity), settlement_type="cash", effective_date=pd.Timestamp(effective), principal=notional, fixed_rate=fixed_rate, pay_fixed=pay_fixed,
+                    expiry=as_timestamp(maturity), settlement_type="cash", effective_date=as_timestamp(effective), principal=notional, fixed_rate=fixed_rate, pay_fixed=pay_fixed,
                     float_index=index, payment_calendar=calendar, reset_calendar=calendar, price_precision=2,
                     discount_curve_id=discount_curve_id or f"{currency}-DISCOUNT", projection_curve_id=projection_curve_id or f"{currency}-PROJ-3M")
     defaults.update(kwargs)

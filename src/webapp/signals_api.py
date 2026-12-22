@@ -27,6 +27,7 @@ from .. import signalbook as sb
 from ..signalbook.store import Book, BookError
 from .api import ApiError
 from .universe import UniverseError, normalise
+from src.utils.timeparse import as_timestamp
 
 MAX_TICKERS = 30
 MAX_UNDERLYINGS = 8
@@ -223,7 +224,7 @@ class SignalsApi:
             r, s = sb.option_rows(oa.overview(chain, ctx, 0.15, macro, source == "simulated", source))
             rows += [x for x in r if x["rule"] in wanted]
             skipped += [{**x, "label": f"{x['label']} ({ctx.symbol})"} for x in s if x["rule"] in wanted]
-            days.append(pd.Timestamp(ctx.as_of))
+            days.append(as_timestamp(ctx.as_of))
             simulated = simulated or source == "simulated"
             sources.add(source)
         return rows, skipped, min(days), simulated, ", ".join(sorted(sources)), None, []

@@ -34,6 +34,7 @@ from .execution import Quote, simulate_fill
 from .marks import MarkProvider
 from .orders import Order, validate_order
 from .strategy import InstrumentEvent, Strategy, StrategyContext, Target
+from src.utils.timeparse import as_timestamp
 
 TRADEABLE = ("quote", "trade", "bar", "settlement")
 
@@ -95,9 +96,9 @@ class Engine:
         self.liquidity = liquidity or LiquidityModel()
         self.constraints = constraints if isinstance(constraints, dict) or constraints is None else {"*": constraints}
         self.risk_model = risk_model
-        lo, hi = self.store.span if len(self.store.events) else (pd.Timestamp(cfg.start), pd.Timestamp(cfg.end))
-        self.start = pd.Timestamp(cfg.start) if cfg.start is not None else lo
-        self.end = pd.Timestamp(cfg.end) if cfg.end is not None else hi
+        lo, hi = self.store.span if len(self.store.events) else (as_timestamp(cfg.start), as_timestamp(cfg.end))
+        self.start = as_timestamp(cfg.start) if cfg.start is not None else lo
+        self.end = as_timestamp(cfg.end) if cfg.end is not None else hi
         self.clock = SimulationClock()
         self.queue = EventQueue()
         self.log = EventLog(cfg.keep_event_records)
@@ -249,7 +250,7 @@ class Engine:
                 order.status, order.reason = "cancelled", "IOC remainder cancelled"
 
     def _book_fill(self, order: Order, inst, res, ts) -> None:
-        fill = Fill(pd.Timestamp(ts), inst.instrument_id, res.quantity, res.price, order.id, res.fee, res.fee_currency, res.spread_price, res.impact_price, tuple(order.tags), order.strategy)
+        fill = Fill(as_timestamp(ts), inst.instrument_id, res.quantity, res.price, order.id, res.fee, res.fee_currency, res.spread_price, res.impact_price, tuple(order.tags), order.strategy)
         self.ledger.apply_fill(ts, fill, res.mid)
         self.qty_book[inst.instrument_id] = self.qty_book.get(inst.instrument_id, 0.0) + res.quantity
         if order.strategy in self.strategy_qty:
@@ -410,7 +411,7 @@ class Engine:
 
         With a streaming feed the contract is: add every event available up to ``until`` to the store (``store.extend``) BEFORE advancing to ``until``; the engine then never decides on
         a clock that is ahead of its data."""
-        until_ns = self.end.value if until is None else min(pd.Timestamp(until).value, self.end.value)
+        until_ns = self.end.value if until is None else min(as_timestamp(until).value, self.end.value)
         avail = self.store._avail_all
         hi = int(np.searchsorted(avail, until_ns, side="right"))
         i = self._cursor
@@ -429,7 +430,7 @@ class Engine:
                 self.clock.advance(ev.ts)
                 self._dispatch(ev)
                 continue
-            ts = pd.Timestamp(nm)
+            ts = as_timestamp(nm, unit="ns")
             self.clock.advance(ts)
             while i < hi and int(avail[i]) == nm:
                 self._on_market(i, self._subs)

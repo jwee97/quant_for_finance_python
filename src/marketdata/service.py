@@ -21,6 +21,7 @@ from ..derivatives.iv import implied_vol
 from .massive import MassiveProvider
 from .models import Bars, BarsRequest, MarketDataError, Table
 from .storage import MarketStore, is_daily
+from src.utils.timeparse import as_timestamp
 
 OVERLAP_DAYS = 5
 FRESH_SECONDS = 6 * 3600
@@ -51,7 +52,7 @@ class MarketDataService:
             a["first"] = min(filter(None, [a["first"], s["first_ts"]]), default=None)
             a["last"] = max(filter(None, [a["last"], s["last_ts"]]), default=None)
             a["last_sync"] = max(filter(None, [a["last_sync"], s["last_sync"]]), default=None)
-            if s["last_ts"] and s["timespan"] == "day" and s["status"] != "expired" and (pd.Timestamp(_today()) - pd.Timestamp(s["last_ts"][:10])).days > 5:
+            if s["last_ts"] and s["timespan"] == "day" and s["status"] != "expired" and (as_timestamp(_today()) - as_timestamp(s["last_ts"][:10])).days > 5:
                 a["stale"] += 1
         warnings = []
         if not d["configured"]:
@@ -72,7 +73,7 @@ class MarketDataService:
     def _plan(self, key: tuple, ac: str, symbol: str, start: str | None, end: str, adjusted: bool, force: bool) -> list[tuple[str, str, str]]:
         info = self.store.series_info(key)
         if info is None:
-            return [(start or str(pd.Timestamp(end) - pd.Timedelta(days=365 * 5))[:10], end, "initial download")]
+            return [(start or str(as_timestamp(end) - pd.Timedelta(days=365 * 5))[:10], end, "initial download")]
         need: list[tuple[str, str, str]] = []
         first, last = info["first_ts"][:10], info["last_ts"][:10]
         cov_from, cov_to = (info.get("covered_from") or first)[:10], (info.get("covered_to") or last)[:10]
@@ -80,7 +81,7 @@ class MarketDataService:
             need.append((start, first, "earlier history"))
         fresh = (time.time() - time.mktime(time.strptime(info["last_sync"], "%Y-%m-%dT%H:%M:%SZ")) + time.timezone) < FRESH_SECONDS if info.get("last_sync") else False
         if info.get("status") != "expired" and end > max(last, cov_to) and (force or not fresh):
-            need.append((str((pd.Timestamp(last) - pd.Timedelta(days=OVERLAP_DAYS)).date()), end, "newer bars"))
+            need.append((str((as_timestamp(last) - pd.Timedelta(days=OVERLAP_DAYS)).date()), end, "newer bars"))
         if key[3] == "day":
             for a, b, _n in self.store.missing_ranges(key, start):
                 need.append((a, b, "gap fill"))
@@ -138,7 +139,7 @@ class MarketDataService:
         if is_daily(timespan):
             return [(a, b)]
         step = pd.Timedelta(days=CHUNK_DAYS.get(timespan, 30))
-        out, lo, hi = [], pd.Timestamp(a), pd.Timestamp(b)
+        out, lo, hi = [], as_timestamp(a), as_timestamp(b)
         while lo <= hi:
             out.append((str(lo.date()), str(min(lo + step - pd.Timedelta(days=1), hi).date())))
             lo += step
@@ -154,7 +155,7 @@ class MarketDataService:
         if len(t.frame):
             self.store.save_actions("massive", symbol, t.frame)
             s = t.frame[t.frame["kind"] == "split"]
-            last_sync = pd.Timestamp(info["last_sync"][:10])
+            last_sync = as_timestamp(info["last_sync"][:10])
             new = s[s["date"] > last_sync]
             if len(new):
                 return str(new["date"].max().date())
@@ -178,7 +179,7 @@ class MarketDataService:
         did not trade that day are missing (counted in the warnings), and implied volatility and Greeks are CALCULATED here (Black-Scholes at the stated rate and yield) and labelled so. At most
         ``max_contracts`` contracts nearest the money are read (one request each)."""
         say = progress or (lambda _t: None)
-        day = pd.Timestamp(as_of)
+        day = as_timestamp(as_of)
         spot_bars = self.provider.get_historical_bars(BarsRequest(underlying, "stocks", str((day - pd.Timedelta(days=7)).date()), str(day.date()), limit=10), cancel=cancel).frame
         spot_bars = spot_bars[spot_bars.index <= day]
         if not len(spot_bars):
@@ -239,13 +240,13 @@ class MarketDataService:
         if not len(c):
             return {"product": product_code, "contracts": 0, "warnings": [f"Massive lists no {product_code} contracts expiring on or after {start}"]}
         if "first_trade_date" in c:
-            c = c[c["first_trade_date"].isna() | (c["first_trade_date"] <= pd.Timestamp(end))]
+            c = c[c["first_trade_date"].isna() | (c["first_trade_date"] <= as_timestamp(end))]
         c = c.sort_values("last_trade_date").head(max_contracts)
         done, added, warns = 0, 0, []
         for _, k in c.iterrows():
             t, expiry = k["ticker"], k["last_trade_date"]
-            lo = max(pd.Timestamp(start), k["first_trade_date"]) if pd.notna(k.get("first_trade_date")) else pd.Timestamp(start)
-            hi = min(pd.Timestamp(end), expiry) if pd.notna(expiry) else pd.Timestamp(end)
+            lo = max(as_timestamp(start), k["first_trade_date"]) if pd.notna(k.get("first_trade_date")) else as_timestamp(start)
+            hi = min(as_timestamp(end), expiry) if pd.notna(expiry) else as_timestamp(end)
             try:
                 r = self.sync_bars(t, "futures", str(lo.date()), str(hi.date()), progress=lambda x, t=t: say(f"{t}: {x}"), cancel=cancel)
             except MarketDataError as exc:
@@ -255,7 +256,7 @@ class MarketDataService:
                 continue
             added += r["added"]
             done += 1
-            if pd.notna(expiry) and pd.Timestamp(expiry) < pd.Timestamp(_today()):
+            if pd.notna(expiry) and as_timestamp(expiry) < as_timestamp(_today()):
                 self.store.set_status(self.store.key("massive", "futures", t, "day", 1, False), "expired", f"archived: last trade {expiry.date()}")
         return {"product": product_code, "contracts": done, "rows_added": added, "warnings": warns}
 

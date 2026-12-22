@@ -28,6 +28,7 @@ import pandas as pd
 
 from ..store import CompanyProfile, PeriodStatement
 from .base import FinancialsResult, FundamentalDataProvider
+from src.utils.timeparse import as_datetime64, as_timestamp
 
 # market: (country, currency, annual filing lag days, quarterly lag days, weight, fiscal-year-end months, fx scale (units of local currency per USD at the start))
 MARKETS = {
@@ -213,20 +214,20 @@ class SimulatedWorld:
         lag_q = np.array([MARKETS[m][3] for m in self.market])
         for i in range(n):
             for j, year in enumerate(self.years):
-                fye = pd.Timestamp(year=int(year), month=int(self.fiscal_month[i]), day=1) + pd.offsets.MonthEnd(0)
+                fye = as_timestamp(year=int(year), month=int(self.fiscal_month[i]), day=1) + pd.offsets.MonthEnd(0)
                 for k in range(4):
                     end = fye - pd.offsets.MonthEnd(3 * (3 - k)) if k < 3 else fye
-                    self.period_end[i, j, k] = np.datetime64(end.date())
-                    self.filing_quarter[i, j, k] = np.datetime64((end + pd.Timedelta(days=int(lag_q[i] + rng.integers(-5, 11)))).date())
-                self.filing_annual[i, j] = np.datetime64((fye + pd.Timedelta(days=int(lag_a[i] + rng.integers(-8, 19)))).date())
+                    self.period_end[i, j, k] = as_datetime64(end.date(), "D")
+                    self.filing_quarter[i, j, k] = as_datetime64((end + pd.Timedelta(days=int(lag_q[i] + rng.integers(-5, 11)))).date(), "D")
+                self.filing_annual[i, j] = as_datetime64((fye + pd.Timedelta(days=int(lag_a[i] + rng.integers(-8, 19)))).date(), "D")
         self.missing_filing = rng.random((n, y)) < self.cfg.missing_filing_share
 
     # ------------------------------------------------------------------------------------------------------------ prices
     def _prices(self) -> None:
         c, rng = self.cfg, self.rng
         n = c.n_companies
-        first_month = pd.Timestamp(year=c.start_year + 1, month=1, day=1) + pd.offsets.MonthEnd(0)
-        self.months = pd.date_range(first_month, pd.Timestamp(year=c.end_year + 1, month=12, day=31), freq=pd.offsets.MonthEnd())
+        first_month = as_timestamp(year=c.start_year + 1, month=1, day=1) + pd.offsets.MonthEnd(0)
+        self.months = pd.date_range(first_month, as_timestamp(year=c.end_year + 1, month=12, day=31), freq=pd.offsets.MonthEnd())
         m = len(self.months)
         pl = c.planted
         fye_idx = np.arange(n)
@@ -252,7 +253,7 @@ class SimulatedWorld:
         gone = rng.random(n) < c.delist_share
         last_month[gone] = rng.integers(int(m * 0.35), m - 6, size=int(gone.sum()))
         self.last_month = last_month
-        month_end_np = self.months.values.astype("datetime64[D]")
+        month_end_np = as_datetime64(self.months.values, "D")
         filing = np.where(self.missing_filing, np.datetime64("NaT"), self.filing_annual)
         filing_eff = np.where(np.isnat(filing), self.period_end[:, :, 3] + np.timedelta64(120, "D"), filing)    # the date the market learned the figures, whatever the data say
         shares_t = lambda t: shares0 * np.exp(share_growth * (j0 + t / 12.0))                                      # noqa: E731
@@ -442,7 +443,7 @@ class SimulatedProvider(FundamentalDataProvider):
         # a delisted company stops reporting
         stop = w.months[min(w.last_month[i], len(w.months)) - 1] if w.last_month[i] < len(w.months) else None
         if stop is not None:
-            out = [p for p in out if pd.Timestamp(p.filing_date or p.period_end) <= stop]
+            out = [p for p in out if as_timestamp(p.filing_date or p.period_end) <= stop]
         out.sort(key=lambda p: (p.period_end, p.fiscal_period))
         if limit:
             out = out[-int(limit):]

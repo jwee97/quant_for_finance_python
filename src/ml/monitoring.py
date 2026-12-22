@@ -38,6 +38,7 @@ from .models import Model, task_for
 from .registry import Registry, RegistryError
 from .signals import OVERLAY_KEYS, STATEFUL_METHODS, build_weights
 from .targets import forward_return, is_classification
+from src.utils.timeparse import as_datetime, as_timestamp
 
 PSI_ALERT = 0.25
 PSI_WATCH = 0.10
@@ -89,10 +90,10 @@ def forward_record(signals: list[dict], name: str, experiment_id: str, horizon: 
     done = [s for s in signals if s["realised"] is not None]
     out = {"experiment_id": experiment_id, "name": name, "n_signals": len(signals), "n_settled": len(done), "first_signal": signals[0]["signal_date"] if signals else None,
            "last_signal": signals[-1]["signal_date"] if signals else None, "horizon": horizon, "alerts": [],
-           "n_backfilled": sum((pd.Timestamp(s["created"]).normalize() - pd.Timestamp(s["signal_date"])).days > 1 for s in signals),
-           "n_replay": sum(pd.Timestamp(s["signal_date"]) < pd.Timestamp(seen_through) for s in signals) if seen_through else None, "model_seen_through": seen_through}
+           "n_backfilled": sum((as_timestamp(s["created"]).normalize() - as_timestamp(s["signal_date"])).days > 1 for s in signals),
+           "n_replay": sum(as_timestamp(s["signal_date"]) < as_timestamp(seen_through) for s in signals) if seen_through else None, "model_seen_through": seen_through}
     if done:
-        r = pd.Series([s["realised"] for s in done], index=pd.to_datetime([s["signal_date"] for s in done]))
+        r = pd.Series([s["realised"] for s in done], index=as_datetime([s["signal_date"] for s in done]))
         # The realised value of one signal is the return of its book over ITS horizon, and horizons overlap: these numbers describe the forecasts, they are not a daily P&L. No equity curve is built from them
         # (dividing a multi-day return by the horizon and compounding it is wrong); the strategy's equity is built from the committed holdings and the daily prices by the ledger (``ForwardTracker.summary``).
         out.update({"mean_realised": float(r.mean()), "hit_rate": float((r > 0).mean()), "horizon_outcomes": {"n": int(len(r)), "mean": float(r.mean()), "hit_rate": float((r > 0).mean()),
@@ -150,7 +151,7 @@ class ForwardTracker:
         if as_of is not None:
             from .datasets import _slice_bundle
 
-            bundle = _slice_bundle(bundle, slice(None, pd.Timestamp(as_of)))
+            bundle = _slice_bundle(bundle, slice(None, as_timestamp(as_of)))
         return build_dataset(bundle, self.cfg["dataset"], self.cfg["name"], source=info), bundle
 
     def step(self, bundle=None, as_of=None, capital: float = 100_000.0, _now: float | None = None) -> dict:
@@ -167,7 +168,7 @@ class ForwardTracker:
         rows = ds.X[ds.X.index.get_level_values(0).isin(dates)]
         if self.bundle is not None:
             rows, _ = self.bundle.conform(rows)                                                             # a drifted schema is refused here, with the difference named, instead of being scored
-        replay = bool(self.seen_through and date < pd.Timestamp(self.seen_through))                     # a model fitted at the close of ``date`` may decide that close: same-close ordering
+        replay = bool(self.seen_through and date < as_timestamp(self.seen_through))                     # a model fitted at the close of ``date`` may decide that close: same-close ordering
         if self.model.needs_dataset:
             self.model.bind(ds)
         scores = pd.Series(self.model.predict(rows), index=rows.index).unstack("asset").reindex(index=dates, columns=ds.assets)
@@ -233,7 +234,7 @@ class ForwardTracker:
             return []
         out = []
         for r in pr._rows(self.registry, existing["version_id"]):                                  # noqa: SLF001
-            d = pd.Timestamp(r["decision_ts"])
+            d = as_timestamp(r["decision_ts"])
             if d not in fwd.index or fwd.loc[d].isna().all():
                 continue
             outcomes = {a: float(v) for a, v in fwd.loc[d].dropna().items()}
@@ -276,7 +277,7 @@ class ForwardTracker:
         for s in self.registry.forward_signals(self.id):
             if s["realised"] is not None:
                 continue
-            d = pd.Timestamp(s["signal_date"])
+            d = as_timestamp(s["signal_date"])
             if d not in fwd.index:
                 continue
             r = fwd.loc[d]
@@ -303,7 +304,7 @@ class ForwardTracker:
         fwd = forward_return(ds.prices, ds.horizon, ds.lag).reindex(index=ds.dates, columns=ds.assets)
         live = []
         for s in sigs:
-            d = pd.Timestamp(s["signal_date"])
+            d = as_timestamp(s["signal_date"])
             if d in fwd.index and fwd.loc[d].notna().sum() >= 3 and len(s["scores"]) >= 3:
                 sc = pd.Series(s["scores"], dtype=float).reindex(ds.assets)
                 live.append(float(rank_ic_wide(sc.to_frame().T, fwd.loc[d].to_frame().T, 3).iloc[0]))
@@ -331,7 +332,7 @@ class ForwardTracker:
                 out["alerts"].append(f"{out['ledger']['counts']['replay']['committed']} commitment(s) are replays: they are listed and never count as prospective evidence.")
             if monitor:
                 eq = (out["ledger"].get("equity") or {}).get("prospective") or {}
-                rets = pd.Series(eq["values"], index=pd.to_datetime(eq["dates"])).pct_change().dropna() if eq.get("values") else None
+                rets = pd.Series(eq["values"], index=as_datetime(eq["dates"])).pct_change().dropna() if eq.get("values") else None
                 last = out["ledger"]["commitments"][-1]["decision_ts"] if out["ledger"]["commitments"] else None
                 out["monitoring"] = gv.monitor(self.registry, out["ledger"]["strategy_version"], drift=out["drift"], live_ic=out["live_ic"], returns=rets, last_decision=last)
         return out

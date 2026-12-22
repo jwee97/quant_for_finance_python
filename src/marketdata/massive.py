@@ -32,6 +32,7 @@ import pandas as pd
 
 from .client import MassiveClient
 from .models import Bars, BarsRequest, Capability, MarketDataError, Provenance, Table
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 PROVIDER = "massive"
 NY = "America/New_York"
@@ -67,7 +68,7 @@ def _now() -> str:
 
 
 def _day(value) -> str:
-    return str(pd.Timestamp(value).date())
+    return str(as_timestamp(value).date())
 
 
 def _gate(name):
@@ -251,7 +252,7 @@ class MassiveProvider:
             rows, pages = self._call("options.contracts", lambda: self._collect("/v3/reference/options/contracts", params, max_pages, cancel))
             frame = pd.DataFrame(rows)
             if len(frame):
-                frame["expiration_date"] = pd.to_datetime(frame["expiration_date"])
+                frame["expiration_date"] = as_datetime(frame["expiration_date"])
             return Table(frame, self._prov("/v3/reference/options/contracts", "options", None, pages))
         if asset_class == "futures":
             params = {"product_code": underlying, "date": as_of, "active": None if active is None else str(bool(active)).lower(), "type": "single", "last_trade_date.gte": expiration_from,
@@ -260,7 +261,7 @@ class MassiveProvider:
             frame = pd.DataFrame(rows)
             for c in ("first_trade_date", "last_trade_date", "settlement_date", "date"):
                 if c in frame:
-                    frame[c] = pd.to_datetime(frame[c], errors="coerce")
+                    frame[c] = as_datetime(frame[c], errors="coerce")
             return Table(frame, self._prov("/futures/v1/contracts", "futures", None, pages, ["open interest is not in any Massive futures endpoint that was read"]))
         raise MarketDataError(f"'{asset_class}' has no contracts: use get_instruments", "unsupported")
 
@@ -270,7 +271,7 @@ class MassiveProvider:
         session by its ``session_end_date``."""
         ac, sym = req.asset_class, req.symbol
         end = req.end or _day(datetime.now(timezone.utc))
-        start = req.start or _day(pd.Timestamp(end) - pd.Timedelta(days=365))
+        start = req.start or _day(as_timestamp(end) - pd.Timedelta(days=365))
         if req.timespan not in FUTURES_RESOLUTION:
             raise MarketDataError(f"timespan must be one of {sorted(FUTURES_RESOLUTION)}", "bad_request")
         if ac == "futures":
@@ -297,9 +298,9 @@ class MassiveProvider:
         df = pd.DataFrame(rows).rename(columns={"o": "open", "h": "high", "l": "low", "c": "close", "v": "volume", "vw": "vwap", "n": "transactions"})
         ts = pd.to_datetime(df["t"], unit="ms", utc=True)
         if timespan in ("day", "week", "month", "quarter", "year"):
-            idx = pd.DatetimeIndex(ts.dt.tz_convert(tz).dt.tz_localize(None).dt.normalize(), name="date")
+            idx = as_datetime_index(ts.dt.tz_convert(tz).dt.tz_localize(None).dt.normalize(), name="date")
         else:
-            idx = pd.DatetimeIndex(ts, name="timestamp")
+            idx = as_datetime_index(ts, name="timestamp")
         for c in cols:
             if c not in df:
                 df[c] = np.nan
@@ -314,9 +315,9 @@ class MassiveProvider:
             return pd.DataFrame(columns=cols, index=pd.DatetimeIndex([], name="date"))
         df = pd.DataFrame(rows)
         if timespan == "day" and "session_end_date" in df:
-            idx = pd.DatetimeIndex(pd.to_datetime(df["session_end_date"]), name="date")
+            idx = as_datetime_index(as_datetime(df["session_end_date"]), name="date")
         else:
-            idx = pd.DatetimeIndex(pd.to_datetime(df["window_start"], unit="ns", utc=True), name="timestamp")
+            idx = as_datetime_index(pd.to_datetime(df["window_start"], unit="ns", utc=True), name="timestamp")
         for c in cols:
             if c not in df:
                 df[c] = np.nan
@@ -362,9 +363,9 @@ class MassiveProvider:
         s = pd.DataFrame(splits)
         d = pd.DataFrame(divs)
         if len(s):
-            s["kind"], s["date"] = "split", pd.to_datetime(s["execution_date"])
+            s["kind"], s["date"] = "split", as_datetime(s["execution_date"])
         if len(d):
-            d["kind"], d["date"] = "dividend", pd.to_datetime(d["ex_dividend_date"])
+            d["kind"], d["date"] = "dividend", as_datetime(d["ex_dividend_date"])
         frame = pd.concat([x for x in (s, d) if len(x)], ignore_index=True, sort=False).sort_values("date") if (len(s) or len(d)) else pd.DataFrame(columns=["kind", "date"])
         return Table(frame, self._prov("/stocks/v1/splits + /stocks/v1/dividends", "stocks", None, p1 + p2))
 
@@ -384,7 +385,7 @@ class MassiveProvider:
                          "quote_time": q.get("last_updated") or q.get("sip_timestamp")})
         frame = pd.DataFrame(recs)
         if len(frame):
-            frame["expiry"] = pd.to_datetime(frame["expiry"])
+            frame["expiry"] = as_datetime(frame["expiry"])
             for c in ("strike", "bid", "ask", "iv", "delta", "gamma", "theta", "vega", "underlying", "open_interest", "volume", "last", "day_close"):
                 frame[c] = pd.to_numeric(frame[c], errors="coerce")
             frame["iv_source"] = np.where(frame["iv"].notna(), "provider", "missing")
@@ -407,13 +408,13 @@ class MassiveProvider:
         rows, warns = [], []
         for _, k in c.iterrows():
             try:
-                bars = self.get_historical_bars(BarsRequest(k["ticker"], "futures", _day(pd.Timestamp(day) - pd.Timedelta(days=10)), day, timespan="day", limit=20), cancel=cancel).frame
+                bars = self.get_historical_bars(BarsRequest(k["ticker"], "futures", _day(as_timestamp(day) - pd.Timedelta(days=10)), day, timespan="day", limit=20), cancel=cancel).frame
             except MarketDataError as exc:
                 if exc.kind in ("entitlement", "cancelled", "auth"):
                     raise
                 warns.append(f"{k['ticker']}: {exc}")
                 continue
-            bars = bars[bars.index <= pd.Timestamp(day)]
+            bars = bars[bars.index <= as_timestamp(day)]
             if not len(bars):
                 warns.append(f"{k['ticker']}: no session bar up to {day}")
                 continue
@@ -423,7 +424,7 @@ class MassiveProvider:
                          "price_source": "settlement" if pd.notna(settle) else "close", "volume": float(last["volume"]), "open_interest": np.nan})
         frame = pd.DataFrame(rows)
         if len(frame):
-            frame["ttm"] = ((frame["expiry"] - pd.Timestamp(day)).dt.days / 365.0).clip(lower=0.0)
+            frame["ttm"] = ((frame["expiry"] - as_timestamp(day)).dt.days / 365.0).clip(lower=0.0)
         return Table(frame, self._prov("/futures/v1/contracts + /futures/v1/aggs/{ticker}", "futures", None, 1, ["open interest is not available from Massive"]), warns)
 
     # ------------------------------------------------------------------------------------------------------------ status

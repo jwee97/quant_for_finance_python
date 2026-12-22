@@ -21,6 +21,7 @@ import pandas as pd
 
 from .base import Instrument, register_kind
 from .calendars import get_calendar
+from src.utils.timeparse import as_timestamp
 
 ROLL_METHODS = ("calendar", "volume", "open_interest", "fixed_days")
 MONTH_CODES = "FGHJKMNQUVXZ"
@@ -63,7 +64,7 @@ class Future(Instrument):
         for name in ("delivery_month", "first_trade", "first_notice"):
             v = getattr(self, name)
             if v is not None and not isinstance(v, pd.Timestamp):
-                object.__setattr__(self, name, pd.Timestamp(v))
+                object.__setattr__(self, name, as_timestamp(v))
         if isinstance(self.roll, dict):
             object.__setattr__(self, "roll", RollSpec(**self.roll))
         if self.first_trade is not None and self.first_trade > self.expiry:
@@ -74,10 +75,10 @@ class Future(Instrument):
         return self.expiry
 
     def days_to_expiry(self, ts) -> int:
-        return int((self.expiry.normalize() - pd.Timestamp(ts).normalize()).days)
+        return int((self.expiry.normalize() - as_timestamp(ts).normalize()).days)
 
     def is_tradable(self, ts) -> bool:
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         return (self.first_trade is None or ts >= self.first_trade) and ts <= self.expiry + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1)
 
     def notional(self, price: float, quantity: float = 1.0) -> float:
@@ -113,7 +114,7 @@ class FutureChain:
 
     def active(self, ts) -> list[Future]:
         """Contracts that exist and have not expired at ``ts`` (nearest first)."""
-        ts = pd.Timestamp(ts)
+        ts = as_timestamp(ts)
         return [c for c in self.contracts if c.is_tradable(ts)]
 
     def front(self, ts, rank: int = 0) -> Future | None:
@@ -157,13 +158,13 @@ def build_chain(root: str, start, end, months=tuple(range(1, 13)), expiry_rule: 
     contracts = []
     for _, row in table.iterrows():
         expiry = cal.adjust(row["expiry"], "preceding")
-        delivery = pd.Timestamp(row["delivery_month"])
+        delivery = as_timestamp(row["delivery_month"])
         code = row["contract"]
         contracts.append(Future(instrument_id=f"{root}{code}", asset_class=asset_class, instrument_type="future", currency=currency, exchange=exchange, tick_size=tick_size,
                                 contract_multiplier=multiplier, calendar=calendar, underlying_id=underlying_id, expiry=expiry, settlement_type=settlement_type,
                                 margin_type="fixed" if initial_margin else "none", price_precision=price_precision, initial_margin=initial_margin,
                                 maintenance_margin=maintenance_margin, chain_id=root, root=root, delivery_month=delivery,
                                 first_trade=expiry - pd.DateOffset(months=first_trade_months), roll=roll, inverse=inverse))
-    lo, hi = pd.Timestamp(start), pd.Timestamp(end) + pd.DateOffset(months=18)
+    lo, hi = as_timestamp(start), as_timestamp(end) + pd.DateOffset(months=18)
     contracts = [c for c in contracts if lo - pd.DateOffset(months=first_trade_months) <= c.expiry <= hi]
     return FutureChain(root, root, tuple(contracts), roll)

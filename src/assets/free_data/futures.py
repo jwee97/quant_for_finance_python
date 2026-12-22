@@ -32,6 +32,7 @@ import pandas as pd
 
 from .http import FetchError, Http
 from .store import Download
+from src.utils.timeparse import as_datetime, as_timestamp
 
 MONTH_CODES = "FGHJKMNQUVXZ"
 YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
@@ -139,11 +140,11 @@ CRYPTO_ROOTS = {"BTC": "Bitcoin", "ETH": "Ether"}
 
 # ------------------------------------------------------------------------------------------------------------------ expiry rules
 def _last_bday(year: int, month: int) -> pd.Timestamp:
-    return pd.Timestamp(year, month, 1) + pd.offsets.BMonthEnd(0)
+    return as_timestamp(year, month, 1) + pd.offsets.BMonthEnd(0)
 
 
 def _third(weekday: int, year: int, month: int) -> pd.Timestamp:
-    first = pd.Timestamp(year, month, 1)
+    first = as_timestamp(year, month, 1)
     return first + pd.Timedelta(days=(weekday - first.weekday()) % 7 + 14)
 
 
@@ -153,7 +154,7 @@ def _prior_month(year: int, month: int, back: int = 1) -> tuple[int, int]:
 
 
 def _first_bday(year: int, month: int) -> pd.Timestamp:
-    return pd.bdate_range(pd.Timestamp(year, month, 1), periods=1)[0]
+    return pd.bdate_range(as_timestamp(year, month, 1), periods=1)[0]
 
 
 def last_trade_date(rule: str, year: int, month: int) -> pd.Timestamp:
@@ -180,13 +181,13 @@ def last_trade_date(rule: str, year: int, month: int) -> pd.Timestamp:
     These follow the exchanges' published specifications from memory of their wording and without a holiday calendar: a date can be a day or two off.
     """
     if rule == "cl":
-        prior = pd.Timestamp(year, month, 1) - pd.offsets.MonthBegin(1)
-        day = pd.Timestamp(prior.year, prior.month, 25)
+        prior = as_timestamp(year, month, 1) - pd.offsets.MonthBegin(1)
+        day = as_timestamp(prior.year, prior.month, 25)
         if day.weekday() >= 5:
             day = day - pd.offsets.BDay(1)
         return day - pd.offsets.BDay(3)
     if rule == "ng":
-        return pd.Timestamp(year, month, 1) - pd.offsets.BDay(3)
+        return as_timestamp(year, month, 1) - pd.offsets.BDay(3)
     if rule == "third_last_bday":
         return _last_bday(year, month) - pd.offsets.BDay(2)
     if rule == "third_friday":
@@ -196,7 +197,7 @@ def last_trade_date(rule: str, year: int, month: int) -> pd.Timestamp:
     if rule == "euro_fx":
         return _third(2, year, month) - pd.offsets.BDay(2)
     if rule == "grain":
-        return pd.Timestamp(year, month, 15) - pd.offsets.BDay(1)
+        return as_timestamp(year, month, 15) - pd.offsets.BDay(1)
     if rule == "last_bday":
         return _last_bday(year, month)
     if rule == "last_bday_prior":
@@ -204,9 +205,9 @@ def last_trade_date(rule: str, year: int, month: int) -> pd.Timestamp:
     if rule == "brent":
         return _last_bday(*_prior_month(year, month, 2))
     if rule == "tenth_bday":
-        return pd.bdate_range(pd.Timestamp(year, month, 1), periods=10)[-1]
+        return pd.bdate_range(as_timestamp(year, month, 1), periods=10)[-1]
     if rule == "last_thursday":
-        last = pd.Timestamp(year, month, 1) + pd.offsets.MonthEnd(0)
+        last = as_timestamp(year, month, 1) + pd.offsets.MonthEnd(0)
         return last - pd.Timedelta(days=(last.weekday() - 3) % 7)
     if rule == "cad":
         return _third(2, year, month) - pd.offsets.BDay(1)
@@ -223,7 +224,7 @@ def last_trade_date(rule: str, year: int, month: int) -> pd.Timestamp:
 
 def upcoming_contracts(root: FreeRoot, today, n: int = 12) -> list[dict]:
     """The next ``n`` contracts of a root that have not expired on ``today``: ``{contract, symbol, expiry}`` with ``contract`` like ``Z26`` and ``symbol`` the Yahoo symbol ``CLZ26.NYM``."""
-    today = pd.Timestamp(today).normalize()
+    today = as_timestamp(today).normalize()
     out = []
     span = max(5, -(-int(n) // max(len(root.months), 1)) + 2)                                  # as many years ahead as n contracts of this root's cycle need, and two to spare
     for year in range(today.year, today.year + span):
@@ -252,7 +253,7 @@ def yahoo_history(payload: dict) -> pd.DataFrame:
         raise FetchError("Yahoo Finance's answer has no prices")
     offset = int((result.get("meta") or {}).get("gmtoffset") or 0)
     dates = [datetime.fromtimestamp(t + offset, tz=timezone.utc).date() for t in stamps]
-    frame = pd.DataFrame({"date": pd.to_datetime(dates), "price": pd.to_numeric(pd.Series(close), errors="coerce"), "volume": pd.to_numeric(pd.Series(volume if len(volume) == len(stamps) else [np.nan] * len(stamps)), errors="coerce")})
+    frame = pd.DataFrame({"date": as_datetime(dates), "price": pd.to_numeric(pd.Series(close), errors="coerce"), "volume": pd.to_numeric(pd.Series(volume if len(volume) == len(stamps) else [np.nan] * len(stamps)), errors="coerce")})
     frame = frame.dropna(subset=["price"])
     frame = frame[frame["price"] > 0].drop_duplicates("date", keep="last")
     return frame.reset_index(drop=True)
@@ -266,9 +267,9 @@ def merge_history(old: pd.DataFrame | None, new: pd.DataFrame, keys=("date", "co
     old = old.copy()
     new = new.copy()
     for frame in (old, new):
-        frame["date"] = pd.to_datetime(frame["date"])
+        frame["date"] = as_datetime(frame["date"])
         if "expiry" in frame:
-            frame["expiry"] = pd.to_datetime(frame["expiry"])
+            frame["expiry"] = as_datetime(frame["expiry"])
     keys = list(keys)
     old_index, new_index = old.set_index(keys), new.set_index(keys)
     replaced = old_index.index.intersection(new_index.index)
@@ -293,7 +294,7 @@ def fetch_yahoo_curve(http: Http, root: str, n_contracts: int | None = 12, histo
     if not deep and not 1 <= int(n_contracts) <= MAX_CONTRACTS:
         raise ValueError(f"n_contracts must be 1 to {MAX_CONTRACTS}, or None for every contract Yahoo lists")
     spec = FREE_ROOTS[root]
-    today = pd.Timestamp(today if today is not None else datetime.now(timezone.utc).date())
+    today = as_timestamp(today if today is not None else datetime.now(timezone.utc).date())
     contracts = upcoming_contracts(spec, today, MAX_CONTRACTS if deep else int(n_contracts))
     if deep:
         contracts = [c for c in contracts if c["expiry"] <= today + pd.DateOffset(years=DEEP_YEARS)]
@@ -370,14 +371,14 @@ def deribit_curve(result: list, currency: str, min_days: int = 5) -> tuple[pd.Da
             perp = {"mark": float(mark), "open_interest": float(f.get("open_interest") or 0.0), "funding_8h": f.get("funding_8h"), "current_funding": f.get("current_funding")}
             continue
         try:
-            expiry = pd.Timestamp(datetime.strptime(parts[1], "%d%b%y"))
+            expiry = as_timestamp(datetime.strptime(parts[1], "%d%b%y"))
         except ValueError:
             continue
         rows.append({"contract": parts[1], "expiry": expiry, "price": float(mark), "open_interest": float(f.get("open_interest") or 0.0), "volume": float(f.get("volume_usd") or 0.0), "spot": float(idx)})
     if len(rows) < 2:
         raise FetchError(f"Deribit returned fewer than two dated {currency} futures")
     ts = [s for s in stamp if s]
-    day = pd.Timestamp(datetime.fromtimestamp(float(np.median(ts)) / 1000.0, tz=timezone.utc).date()) if ts else pd.Timestamp(datetime.now(timezone.utc).date())
+    day = as_timestamp(datetime.fromtimestamp(float(np.median(ts)) / 1000.0, tz=timezone.utc).date()) if ts else as_timestamp(datetime.now(timezone.utc).date())
     df = pd.DataFrame(rows)
     df.insert(0, "date", day)
     df = df[(df["expiry"] >= day + pd.Timedelta(days=min_days)) & (df["expiry"].dt.weekday == 4)].sort_values("expiry").reset_index(drop=True)
@@ -405,14 +406,14 @@ def fetch_deribit_curve(http: Http, currency: str) -> Download:
 
 # ------------------------------------------------------------------------------------------------------------------ Deribit: the past of the dated futures
 def _last_friday(year: int, month: int) -> pd.Timestamp:
-    last = pd.Timestamp(year, month, 1) + pd.offsets.MonthEnd(0)
+    last = as_timestamp(year, month, 1) + pd.offsets.MonthEnd(0)
     return last - pd.Timedelta(days=(last.weekday() - 4) % 7)
 
 
 def deribit_expiries(today, first_year: int = DERIBIT_FIRST_YEAR, months_ahead: int = 12) -> list[pd.Timestamp]:
     """The last Friday of every month from January of ``first_year`` to ``months_ahead`` months after ``today``: the days Deribit's monthly and quarterly futures expire (08:00 UTC). Not every one of them
     existed (the early years had only the quarters, ETH started later); the download asks for each and keeps the ones Deribit answers for."""
-    today = pd.Timestamp(today).normalize()
+    today = as_timestamp(today).normalize()
     stop = today + pd.DateOffset(months=months_ahead)
     out = []
     for year in range(first_year, stop.year + 1):
@@ -432,7 +433,7 @@ def deribit_chart(result: dict, expiry) -> pd.DataFrame:
     cost = result.get("cost") or [0.0] * len(ticks)
     df = pd.DataFrame({"date": pd.to_datetime(ticks, unit="ms").normalize(), "price": pd.to_numeric(pd.Series(result["close"]), errors="coerce"),
                        "volume": pd.to_numeric(pd.Series(cost if len(cost) == len(ticks) else [0.0] * len(ticks)), errors="coerce").fillna(0.0)})
-    df = df[(df["price"] > 0) & (df["date"] <= pd.Timestamp(expiry).normalize())]
+    df = df[(df["price"] > 0) & (df["date"] <= as_timestamp(expiry).normalize())]
     traded = df.index[df["volume"] > 0]
     if len(traded) == 0:
         raise FetchError("Deribit shows no trade in this future")
@@ -455,7 +456,7 @@ def fetch_deribit_history(http: Http, currency: str, today=None, first_year: int
     currency = str(currency).upper()
     if currency not in CRYPTO_ROOTS:
         raise ValueError(f"Deribit futures are available for {', '.join(CRYPTO_ROOTS)}")
-    now = pd.Timestamp(today if today is not None else datetime.now(timezone.utc).date()).normalize()
+    now = as_timestamp(today if today is not None else datetime.now(timezone.utc).date()).normalize()
     expiries = deribit_expiries(now, first_year)
     frames, missing, blocked = [], [], None
     for i, expiry in enumerate(expiries):

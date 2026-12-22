@@ -17,6 +17,7 @@ import re
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime
 
 BANK = ("bank", "banks", "banking", "thrift", "mortgage finance", "capital markets", "diversified financial", "consumer finance", "credit services")
 INSURER = ("insurance", "insurer", "reinsurance", "assurance", "underwriting")
@@ -115,9 +116,9 @@ def custom_panel(ctx, code: str) -> pd.DataFrame:
         by.setdefault(r["security_id"], []).append(r)
     for sid, rs in by.items():
         rs.sort(key=lambda r: (r["available_from"], r["period_end"], r["vintage"]))
-        avail = pd.to_datetime([r["available_from"] for r in rs]) + pd.Timedelta(days=ctx.settings.info_lag_days)
+        avail = as_datetime([r["available_from"] for r in rs]) + pd.Timedelta(days=ctx.settings.info_lag_days)
         vals = np.array([r["value"] for r in rs], float)
-        ends = pd.to_datetime([r["period_end"] for r in rs])
+        ends = as_datetime([r["period_end"] for r in rs])
         for k, d in enumerate(ctx.dates):
             seen = np.where(avail <= d)[0]
             if len(seen):

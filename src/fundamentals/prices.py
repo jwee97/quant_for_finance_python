@@ -25,6 +25,7 @@ import pandas as pd
 
 from .errors import FundamentalsError
 from .store import FundamentalsStore
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 MAX_BATCH = 40
 OVERLAP_DAYS = 10                    # an update starts this many days before the last stored price, so a revised bar replaces what was stored
@@ -139,7 +140,7 @@ def load_prices(store: FundamentalsStore, security_ids: list[int] | None = None,
         sid = int(row["security_id"])
         since = start
         if sid in last:
-            since = max(start, str((pd.Timestamp(last[sid]) - pd.Timedelta(days=OVERLAP_DAYS)).date()))
+            since = max(start, str((as_timestamp(last[sid]) - pd.Timedelta(days=OVERLAP_DAYS)).date()))
         jobs.append((sid, row["ticker"], symbol, divisor, how, since))
     for lo in range(0, len(jobs), MAX_BATCH):
         if stop is not None and stop():
@@ -154,8 +155,8 @@ def load_prices(store: FundamentalsStore, security_ids: list[int] | None = None,
                 report["failed"].append({"security_id": sid, "ticker": ticker, "symbol": symbol, "reason": answer if isinstance(answer, str) else "no answer"})
                 continue
             frame = answer.copy()
-            frame.index = pd.DatetimeIndex(frame.index).tz_localize(None).normalize()
-            frame = frame.loc[frame.index >= pd.Timestamp(since)]
+            frame.index = as_datetime_index(frame.index).tz_localize(None).normalize()
+            frame = frame.loc[frame.index >= as_timestamp(since)]
             close = frame["close"].astype(float) / divisor
             adj = (frame["adj_close"].astype(float) / divisor) if "adj_close" in frame else close
             rows = pd.DataFrame({"security_id": sid, "date": frame.index, "adj_close": adj.to_numpy(), "close": close.to_numpy(),
@@ -194,7 +195,7 @@ def load_fx(store: FundamentalsStore, start: str = DEFAULT_START, fetch=yahoo_do
             report["failed"][c] = answer if isinstance(answer, str) else "no answer"
             continue
         usd_per = answer["close"].astype(float)
-        idx = pd.DatetimeIndex(answer.index).tz_localize(None).normalize()
+        idx = as_datetime_index(answer.index).tz_localize(None).normalize()
         frame = pd.DataFrame({"date": idx, "base": "USD", "quote": c, "rate": 1.0 / usd_per.to_numpy()})
         report["rows"] += store.store_fx(frame, "yahoo")
         report["loaded"].append(c)

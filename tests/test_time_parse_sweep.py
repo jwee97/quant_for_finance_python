@@ -13,6 +13,7 @@ import inspect
 import pkgutil
 import re
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -41,10 +42,18 @@ PX = pd.Series(np.linspace(10.0, 11.0, 30), index=D)
 FRAME = pd.DataFrame({"close": PX})
 PROV = C.Provenance(source="simulated")
 BAD_SCALARS = [20300228, 20300228.0, True, np.int64(20300228), np.bool_(True), "now", "today", "tomorrow", "yesterday", " NOW "]
-TIME_PARAM = re.compile(r"(^|_)(as_of|date|dates|ts|time|times|start|end|first|last|known_at|known|available_at|available|ex_date|decision\w*|reference\w*|index|effective|valid_time|observed_at|period_end|delist_date|expiry|today|at|created|now)($|_)")
-COLLECTION = {"index", "dates", "expected_index", "decision_times", "reference", "period_end", "available"}               # parameters that hold a list of times
+TIME_PARAM = re.compile(r"(^|_)(as_of|date|dates|ts|time|times|start|end|first|last|known_at|known|available_at|available|ex_date|decision\w*|reference\w*|index|effective|valid_time|observed_at|period_end|delist_date|expiry|today|at|created|now|cut|cutoff|valid_from|valid_to|since|until|filing_date|listed|delisted|day|when|trade_date|as_known_at)($|_)")
+COLLECTION = {"decision_dates", "split_dates", "index", "dates", "expected_index", "decision_times", "reference", "period_end", "available"}               # parameters that hold a list of times
 MODULES = (["src.research." + m.name for m in pkgutil.iter_modules(importlib.import_module("src.research").__path__)]
            + ["src.data.health", "src.data.validation", "src.data.macro", "src.data.crypto", "src.ml.prospective", "src.webapp.datalayer_api", "src.webapp.datacontracts_api", "src.webapp.health_api", "src.utils.dates"])
+
+# Round-5 additions: modules OUTSIDE the first guarded set whose time parameters decide a point-in-time answer (calendars, settlement, provenance, membership, macro vintages, the fundamentals screen, the look-ahead audit
+# cuts, the ledger). value = qualified-name prefixes to discover (None: the whole module).
+EXTRA_MODULES = {
+    "src.instruments.calendars": None, "src.execution_sim.settlement": None, "src.assets.provenance": None, "src.universelab.membership": None, "src.ml.pit": None, "src.fundamentals.screen": None, "src.network.pit": None,
+    "src.validation.leakage": ("scramble_future", "check_no_lookahead", "check_signal_causality"), "src.framework.data": ("MarketBundle.perturbed_after",), "src.ml.realism": ("CorporateAction", "Membership"),
+    "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes",),
+}
 
 # parameters that match the name pattern but are not times (name -> reason)
 NOT_A_TIME = {
@@ -54,6 +63,7 @@ NOT_A_TIME = {
     "created": "ml.prospective.classify: already-parsed Timestamps handed over by commit(); commit() itself is probed through decision_ts / model_created / label_start",
     "reference": "src.research.observatory: a citation reference, not a time",
 }
+NOT_A_TIME_KEYS = {"src.instruments.calendars:observed": "holiday-rule arithmetic on a python datetime.date, never a caller-supplied time"}
 NOT_A_TIME_FUNCTIONS = {"src.research.observatory": "paper registry: 'reference' is a citation string, not a time", "src.research.observatory_data": "paper registry data"}
 
 
@@ -144,6 +154,51 @@ def cached(name, make):
     return _cache[name]
 
 
+VINT = pd.DataFrame({"reference_date": ["2029-12-31"], "value": [1.0], "available_at": ["2030-03-01"]})
+SCREEN_RULES = [{"factor": "earnings_yield", "op": ">", "value": -9.0}]
+
+
+def mem_ml():
+    from src.ml import realism as rz
+    return rz.Membership([rz.Listing("A", "A", "2020-01-01")])
+
+
+def _screen_ctx():
+    import tempfile
+    from src.fundamentals.research import ResearchContext, UniverseSpec
+    from src.fundamentals.service import FundamentalsService
+    svc = FundamentalsService(tempfile.mkdtemp())
+    svc.load_simulated(n_companies=12, start_year=2010, end_year=2014, seed=4)
+    return ResearchContext(svc.store, UniverseSpec())
+
+
+def _px_frame():
+    return pd.DataFrame(np.random.default_rng(0).standard_normal((10, 2)), index=pd.bdate_range("2030-01-01", periods=10), columns=["a", "b"])
+
+
+def _toy_market():
+    from src.data.loader import MarketData
+    rng = np.random.default_rng(4)
+    idx = pd.bdate_range("2030-01-01", periods=90)
+    cols = ["A", "B", "C"]
+    px = pd.DataFrame(100 * np.exp(np.cumsum(rng.normal(0.0004, 0.01, (90, 3)), axis=0)), index=idx, columns=cols)
+    return MarketData(prices=px, close=px * 0.9, adjustment_ratio=pd.DataFrame(1.0, index=idx, columns=cols), volume=pd.DataFrame(1e6, index=idx, columns=cols), high=px * 1.01, low=px * 0.99, open_=px * 0.95,
+                      filled_mask=pd.DataFrame(False, index=idx, columns=cols), investable=pd.DataFrame(True, index=idx, columns=cols), data_version="toy", asset_class={c: "equity" for c in cols}, group={c: "g" for c in cols})
+
+
+def _toy_bundle():
+    from src.framework.data import MarketBundle
+    m = _toy_market()
+    return MarketBundle(m.prices, m.prices.pct_change().fillna(0.0), m.investable)
+
+
+def _ledger_with_position():
+    from tests.test_ledger_operations import T0, Fill, make_ledger
+    _, led = make_ledger()
+    led.apply_fill(T0, Fill(T0, "STK", 100.0, 50.0), mid=50.0)
+    return led
+
+
 def P():
     """The probe table: ``"module:qualname" -> callable(param, value)``."""
     t = {}
@@ -172,6 +227,8 @@ def P():
     }.items():
         t[f"src.research.contracts:{cls}.__init__"] = _contract(getattr(C, cls), **base)
     t["src.research.contracts:evidence_from_sequential"] = K(C.evidence_from_sequential, dict(result={"method": "betting_e_process", "final_e": 3.0, "anytime_valid_p": 0.3, "n": 10}, claim="c", as_of="2030-03-01"))
+    # --- mllab.gate (ladder dataset fingerprints)
+    t["src.mllab.gate:price_hashes"] = lambda p, v: __import__("src.mllab.gate", fromlist=["x"]).price_hashes(pd.DataFrame({"A": [1.0, 2.0, 3.0]}, index=pd.DatetimeIndex(["2020-01-01", "2020-01-02", "2020-01-03"])), ["A"], **{p: v})
     # --- research.conventions / extract
     t["src.research.conventions:infer_meta"] = K(cv.infer_meta, dict(dates=list(D)))
     t["src.research.conventions:step_years"] = K(cv.step_years, dict(index=D))
@@ -243,6 +300,50 @@ def P():
     t["src.utils.dates:year_fraction"] = K(du.year_fraction, dict(index=D))
     t["src.utils.dates:DateWindow.contains"] = lambda p, v: du.DateWindow("w", pd.Timestamp("2030-01-01"), None).contains(v)
     t["src.utils.dates:DateWindow.__init__"] = lambda p, v: du.DateWindow(**{"name": "w", "start": None, "end": None, p: v})
+    # --- research.contracts (round 5: the model artifact's fit cutoff)
+    t["src.research.contracts:ModelArtifact.__init__"] = _contract(C.ModelArtifact, artifact_id="a", kind="k", version="1", fit_cutoff="2030-02-01", config_hash="h")
+    # --- round 5: instruments.calendars / execution_sim.settlement / assets.provenance
+    from src.instruments.calendars import get_calendar
+    from src.execution_sim import settlement as st
+    from src.assets import provenance as prov
+    cal = get_calendar("US")
+    t["src.instruments.calendars:Session.bounds"] = lambda p, v: cal.session.bounds(v)
+    for m in ("is_business_day", "next_business_day", "previous_business_day", "adjust", "add_business_days", "session_bounds"):
+        t[f"src.instruments.calendars:TradingCalendar.{m}"] = (lambda m: lambda p, v: getattr(cal, m)(v, 1) if m == "add_business_days" else getattr(cal, m)(v))(m)
+    t["src.instruments.calendars:TradingCalendar.business_days"] = lambda p, v: cal.business_days(**{"start": "2030-01-01", "end": "2030-01-10", p: v})
+    t["src.instruments.calendars:TradingCalendar.business_days_between"] = lambda p, v: cal.business_days_between(**{"start": "2030-01-01", "end": "2030-01-10", p: v})
+    t["src.execution_sim.settlement:settlement_lag"] = lambda p, v: st.settlement_lag("us_equity", v)
+    t["src.execution_sim.settlement:settlement_date"] = lambda p, v: st.settlement_date(v, 1)
+    t["src.execution_sim.settlement:SettlementBook.add"] = lambda p, v: st.SettlementBook().add(v, "USD", -1.0, 1)
+    t["src.assets.provenance:build"] = lambda p, v: prov.build({"x": "platform"}, **{"as_of": "2030-02-28", p: v})
+    t["src.assets.provenance:Provenance.__init__"] = lambda p, v: prov.Provenance(**{"kind": "k", "source": "s", p: v})
+    # --- round 5: universe membership, macro vintages, the fundamentals screen, the look-ahead audit cuts, corporate actions, the ledger
+    from src.universelab import membership as um
+    from src.ml import pit as mpit, realism as rz
+    from src.network import pit as npit
+    t["src.universelab.membership:eligibility"] = lambda p, v: um.eligibility(**{"dates": ["2030-01-15"], "tickers": ["A"], "membership": um.from_table(pd.DataFrame({"ticker": ["A"], "start": ["2020-01-01"]})), p: v})
+    mem = um.from_table(pd.DataFrame({"ticker": ["A"], "start": ["2020-01-01"]}))
+    t["src.universelab.membership:from_table"] = lambda p, v: um.from_table(pd.DataFrame({"ticker": ["A"], "start": ["2020-01-01"], "end": ["2031-01-01"], **{"start": ["2020-01-01"], p: [v]}}))
+    t["src.ml.realism:Listing.__init__"] = lambda p, v: rz.Listing(**{"security_id": "A", "ticker": "A", "start": "2020-01-01", p: v})
+    for m in ("security_of", "ticker_of", "listed", "member"):
+        t[f"src.ml.realism:Membership.{m}"] = (lambda m: lambda p, v: getattr(mem_ml(), m)("A", v))(m)
+    t["src.ml.realism:Membership.eligible"] = lambda p, v: mem_ml().eligible(**{"dates": ["2030-01-15"], "security_ids": ["A"], p: v})
+    t["src.ml.realism:Membership.eligible_tickers"] = lambda p, v: mem_ml().eligible_tickers(**{"dates": ["2030-01-15"], "tickers": ["A"], p: v})
+    t["src.ml.realism:CorporateAction.__init__"] = lambda p, v: rz.CorporateAction("A", "split", **{"ex_date": "2030-02-28", p: v}, payload={"ratio": 2.0})
+    t["src.ml.pit:vintage_asof"] = lambda p, v: mpit.vintage_asof(**{"records": VINT, "decision": "au_equity", "decision_dates": pd.bdate_range("2030-01-01", periods=5), p: v})
+    t["src.ml.pit:known_value"] = lambda p, v: mpit.known_value(**{"records": VINT, "reference_date": "2029-12-31", "at": "2030-03-02", p: v})
+    t["src.ml.pit:join_on_reference"] = lambda p, v: mpit.join_on_reference(**{"records": VINT, "dates": ["2030-01-02"], p: v})
+    t["src.fundamentals.screen:run"] = lambda p, v: __import__("src.fundamentals.screen", fromlist=["x"]).run(cached("screen_ctx", _screen_ctx), SCREEN_RULES, v)
+    t["src.fundamentals.screen:history"] = lambda p, v: __import__("src.fundamentals.screen", fromlist=["x"]).history(cached("screen_ctx", _screen_ctx), SCREEN_RULES, **{"start": "2011-01-01", "end": "2012-01-01", p: v})
+    t["src.network.pit:rewrite_future"] = lambda p, v: npit.rewrite_future(_px_frame(), v)
+    t["src.network.pit:rewrite_future_check"] = lambda p, v: npit.rewrite_future_check(lambda d: d * 2, _px_frame(), v)
+    t["src.validation.leakage:scramble_future"] = lambda p, v: __import__("src.validation.leakage", fromlist=["x"]).scramble_future(_toy_market(), v)
+    t["src.validation.leakage:check_no_lookahead"] = lambda p, v: __import__("src.validation.leakage", fromlist=["x"]).check_no_lookahead(_toy_market(), lambda m: m.prices.pct_change().shift(1), v)
+    t["src.validation.leakage:check_signal_causality"] = lambda p, v: __import__("src.validation.leakage", fromlist=["x"]).check_signal_causality(lambda m: m.prices.pct_change().shift(1), _toy_market(), v)
+    t["src.framework.data:MarketBundle.perturbed_after"] = lambda p, v: _toy_bundle().perturbed_after(v)
+    t["src.ledger.ledger:Ledger.__init__"] = lambda p, v: __import__("src.ledger.ledger", fromlist=["x"]).Ledger(registry=None, start=v)
+    t["src.ledger.ledger:Ledger.deposit"] = lambda p, v: __import__("src.ledger.ledger", fromlist=["x"]).Ledger(registry=None).deposit(v, "USD", 1.0)
+    t["src.ledger.ledger:Ledger.split"] = lambda p, v: _ledger_with_position().split(v, "STK", 2.0)
     return t
 
 
@@ -268,12 +369,20 @@ def _registry():
     return Registry(__import__("tempfile").mkdtemp())
 
 
-def _discover():
+def _discover(modules=None, only=None, everything=False):
+    """Time-taking public functions: of ``modules`` (default MODULES + EXTRA_MODULES), or of every module under src/ when ``everything`` (the repo-wide ratchet below)."""
     found = []
-    for mn in MODULES:
+    only = only or {}
+    if everything:
+        import src
+        modules = [m.name for m in pkgutil.walk_packages(src.__path__, "src.") if not m.name.endswith("__main__") and "streamlit" not in m.name]
+    for mn in (modules if modules is not None else MODULES + list(EXTRA_MODULES)):
         if mn in NOT_A_TIME_FUNCTIONS:
             continue
-        mod = importlib.import_module(mn)
+        try:
+            mod = importlib.import_module(mn)
+        except Exception:                                                                   # noqa: BLE001  (a module whose optional dependency is missing here)
+            continue
         for name, obj in vars(mod).items():
             if name.startswith("_"):
                 continue
@@ -285,9 +394,12 @@ def _discover():
                     f = m.__func__ if isinstance(m, (staticmethod, classmethod)) else m
                     if inspect.isfunction(f) and (not mname.startswith("_") or mname == "__init__"):
                         items.append((f"{name}.{mname}", f))
+            prefixes = EXTRA_MODULES.get(mn) if not everything and mn in EXTRA_MODULES else None
             for q, f in items:
+                if prefixes and not any(q == x or q.startswith(x + ".") for x in prefixes):
+                    continue
                 for p in inspect.signature(f).parameters:
-                    if TIME_PARAM.search(p) and p not in NOT_A_TIME:
+                    if TIME_PARAM.search(p) and p not in NOT_A_TIME and f"{mn}:{q}" not in NOT_A_TIME_KEYS:
                         found.append((f"{mn}:{q}", p))
     return found
 
@@ -300,6 +412,31 @@ def test_discovery_finds_the_time_taking_functions_and_every_one_is_probed():
     assert len(DISCOVERED) >= 80, "discovery should find the time-taking functions of the guarded modules"
     missing = sorted({k for k, _ in DISCOVERED if k not in PROBES})
     assert not missing, "time-taking functions with no probe in tests/test_time_parse_sweep.py (add one, or list the parameter in NOT_A_TIME with a reason):\n" + "\n".join(missing)
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ the repo-wide ratchet: new code cannot escape the sweep
+UNPROBED_BASELINE = Path(__file__).with_name("time_param_unprobed_baseline.txt")
+
+
+def _repo_unprobed() -> set[str]:
+    """Every public function / method under src/ with a time-like parameter and no probe above (``module:qualname|param``)."""
+    return {f"{k}|{p}" for k, p in _discover(everything=True) if k not in PROBES}
+
+
+def test_a_public_function_with_a_time_parameter_and_no_probe_fails_the_sweep_unless_it_predates_the_ratchet():
+    """The behavioural sweep above probes the modules listed in MODULES / EXTRA_MODULES. For the REST of src/ (found by introspection, not by a list) the functions that already existed are recorded in
+    tests/time_param_unprobed_baseline.txt (they are protected by the AST guard at their parse sites, not behaviourally probed). A NEW public function with a time-like parameter and no probe fails here: add a probe
+    to P() (and its module to EXTRA_MODULES), or, if the parameter is not a time, list it in NOT_A_TIME / NOT_A_TIME_KEYS with a reason."""
+    baseline = {ln.strip() for ln in UNPROBED_BASELINE.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")}
+    new = sorted(_repo_unprobed() - baseline)
+    assert not new, "time-taking public functions with no probe (add a probe in tests/test_time_parse_sweep.py, or explain in NOT_A_TIME):\n" + "\n".join(new)
+
+
+def test_the_unprobed_baseline_only_shrinks():
+    """A baseline entry whose function is now probed (or no longer exists) must be deleted: the ratchet only tightens."""
+    baseline = {ln.strip() for ln in UNPROBED_BASELINE.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")}
+    stale = sorted(baseline - _repo_unprobed())
+    assert not stale, "stale baseline entries (probed now, renamed or removed): delete them from tests/time_param_unprobed_baseline.txt\n" + "\n".join(stale)
 
 
 def _variants(param, bad):

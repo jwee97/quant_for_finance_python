@@ -24,6 +24,7 @@ from . import audit as audit_mod, pit as pit_mod, provenance as provenance_mod, 
 from .intervals import CONVENTION
 from .features import FEATURES, compute_features, inputs_from_bundle
 from .targets import describe as describe_target, make_targets, parse_target
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 UNIVERSES = ("etf", "crypto", "futures")
 
@@ -130,7 +131,7 @@ class Dataset:
     # -- structure
     @property
     def dates(self) -> pd.DatetimeIndex:
-        return pd.DatetimeIndex(self.prices.index)
+        return as_datetime_index(self.prices.index)
 
     @property
     def assets(self) -> list[str]:
@@ -226,7 +227,7 @@ def build_dataset(bundle, dataset_cfg: dict, name: str = "dataset", extra_target
         raise ValueError(f"the target {target} looks {horizon} days ahead but dataset.horizon is {c['horizon']}: they must agree")
     start, end = c.get("start"), c.get("end")
     if start or end:
-        sl = slice(pd.Timestamp(start) if start else None, pd.Timestamp(end) if end else None)
+        sl = slice(as_timestamp(start) if start else None, as_timestamp(end) if end else None)
         bundle = _slice_bundle(bundle, sl)
     x = inputs_from_bundle(bundle)
     fx, session_report = _session_inputs(bundle, x, c, lag)                          # what the features may see: bars final at the decision instant (the labels still use the real prices)

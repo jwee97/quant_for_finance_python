@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index
 
 CONVENTION = {"name": "close_to_close", "entry": "close of day t + lag", "exit": "close of day t + lag + horizon", "price": "adjusted close", "resolution": "date (session times arrive with the session calendars)"}
 
@@ -30,7 +31,7 @@ def label_frame(dates: pd.DatetimeIndex, positions: np.ndarray, lag: int, horizo
     n = len(dates)
 
     def at(p):
-        return pd.DatetimeIndex([dates[i] if 0 <= i < n else pd.NaT for i in p])
+        return as_datetime_index([dates[i] if 0 <= i < n else pd.NaT for i in p])
 
     return pd.DataFrame({"label_start_pos": start, "label_end_pos": end, "label_start_at": at(start), "label_end_at": at(end), "label_available_at": at(end)})
 

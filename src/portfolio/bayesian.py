@@ -41,6 +41,7 @@ from scipy.stats import invwishart
 from .constraints import Constraints
 from .covariance import constant_correlation_target
 from .mean_variance import mean_variance_weights
+from src.utils.timeparse import as_datetime_index
 
 ANN = 252.0
 
@@ -156,7 +157,7 @@ def bayesian_book(returns: pd.DataFrame, investable: pd.DataFrame, kind: str, co
                   rebalance_index: pd.DatetimeIndex, lookback: int = 252, min_assets: int = 5,
                   risk_aversion: float = 5.0, nu0: float = 126.0, n_draws: int = 100, seed: int = 11) -> pd.DataFrame:
     """Target weights on each rebalance date from trailing data only; forward-filled like the other books."""
-    index = pd.DatetimeIndex(returns.index)
+    index = as_datetime_index(returns.index)
     book = pd.DataFrame(np.nan, index=index, columns=returns.columns)
     for stamp in rebalance_index:
         position = index.get_loc(stamp)

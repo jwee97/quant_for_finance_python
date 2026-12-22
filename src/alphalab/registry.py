@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 import pandas as pd
+from src.utils.timeparse import as_datetime, as_timestamp
 
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}$")
 
@@ -39,7 +40,7 @@ def pit_violations(panel: pd.DataFrame, info_times: pd.DataFrame) -> dict:
     """Cells where the information became known AFTER the date of the row (``info_times`` holds when each value was first known, same shape as ``panel``). A clean signal has none."""
     known = info_times.reindex_like(panel)
     dates = pd.Series(panel.index, index=panel.index)
-    late = known.apply(lambda col: pd.to_datetime(col) > dates) & panel.notna()
+    late = known.apply(lambda col: as_datetime(col) > dates) & panel.notna()
     n = int(late.to_numpy().sum())
     return {"cells": int(panel.notna().to_numpy().sum()), "violations": n, "share": n / max(int(panel.notna().to_numpy().sum()), 1), "ok": n == 0}
 
@@ -121,7 +122,7 @@ class SignalRegistry:
     def as_of(self, name: str, date, version: int | None = None) -> pd.Series:
         """The cross-section known at ``date`` (the last row at or before it, lag applied)."""
         k = self.known(name, version)
-        k = k.loc[:pd.Timestamp(date)]
+        k = k.loc[:as_timestamp(date)]
         if k.empty:
             raise RegistryError(f"{name!r} has nothing known at {date}")
         return k.iloc[-1]

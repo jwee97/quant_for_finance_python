@@ -24,6 +24,7 @@ import pandas as pd
 from scipy import stats
 
 from .book import StatementBook, ts
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 
 class SurpriseError(ValueError):
@@ -56,7 +57,7 @@ def aligned_sue(x: pd.Series, window: int = 8, min_obs: int = 4, months: int = 1
     _int("window", window, 2, 40)
     _int("min_obs", min_obs, 2, window)
     x = x.sort_index()
-    idx = pd.DatetimeIndex(x.index)
+    idx = as_datetime_index(x.index)
     prior = np.full(len(x), np.nan)
     ends = idx.values
     for k, t in enumerate(idx):
@@ -110,16 +111,16 @@ def quarterly_long(book: StatementBook, day, tickers=None) -> pd.DataFrame:
                     for name, q in dq.items():
                         if name not in ("Q1", "Q2", "Q3", "Q4") or not q.get("available_from"):
                             continue
-                        pe = pd.Timestamp(q["period_end"])
+                        pe = as_timestamp(q["period_end"])
                         if (tk, metric, pe) in have:
                             continue
-                        extra.append({"ticker": tk, "metric_code": metric, "period_end": pe, "fiscal_period": name, "value": q["value"], "available_at": pd.Timestamp(q["available_from"]), "vintage": 0})
+                        extra.append({"ticker": tk, "metric_code": metric, "period_end": pe, "fiscal_period": name, "value": q["value"], "available_at": as_timestamp(q["available_from"]), "vintage": 0})
                 else:
                     for key, name in (("Q1", "Q1"), ("H1", "Q2"), ("Q3YTD", "Q3"), ("FY", "Q4")):
                         if key in c:
-                            pe = pd.Timestamp(c[key]["period_end"])
+                            pe = as_timestamp(c[key]["period_end"])
                             if (tk, metric, pe) not in have:
-                                extra.append({"ticker": tk, "metric_code": metric, "period_end": pe, "fiscal_period": name, "value": c[key]["value"], "available_at": pd.Timestamp(c[key]["filing_date"]), "vintage": 0})
+                                extra.append({"ticker": tk, "metric_code": metric, "period_end": pe, "fiscal_period": name, "value": c[key]["value"], "available_at": as_timestamp(c[key]["filing_date"]), "vintage": 0})
     out = stored[["ticker", "metric_code", "period_end", "fiscal_period", "value", "available_at", "vintage"]]
     if extra:
         out = pd.concat([out, pd.DataFrame(extra)], ignore_index=True)

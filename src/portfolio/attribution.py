@@ -35,6 +35,7 @@ import pandas as pd
 
 from ..backtest.attribution import brinson_fachler, link_effects
 from ..riskengine import factor_model as fm
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 TOLERANCE = 1e-9                     # the reconciliation of a replayed daily return with the authoritative one, and of cumulative sums with a cumulative return
 CASH = "CASH"
@@ -53,7 +54,7 @@ def replay(data: pd.DataFrame, targets: pd.DataFrame, step: int, cost_bps: float
     cost = cost_bps * 1e-4
     R = data.to_numpy(dtype=float)
     n = R.shape[1]
-    pos = data.index.get_indexer(pd.DatetimeIndex(targets.index))
+    pos = data.index.get_indexer(as_datetime_index(targets.index))
     if (pos < 0).any():
         raise AttributionError("a rebalance date is not in the return history")
     gross, net, costs = {}, {}, {}
@@ -74,7 +75,7 @@ def replay(data: pd.DataFrame, targets: pd.DataFrame, step: int, cost_bps: float
             net[day] = gr - costs[day]
             cur = cur * (1.0 + R[t]) / (1.0 + gr)
         held = cur
-    idx = pd.DatetimeIndex(list(gross))
+    idx = as_datetime_index(list(gross))
     return {"gross": pd.Series(gross), "net": pd.Series(net), "cost": pd.Series(costs), "earning": pd.DataFrame(earning, index=data.columns).T.loc[idx], "traded": pd.Series(traded_by)}
 
 
@@ -99,7 +100,7 @@ def factor_attribution(data: pd.DataFrame, targets: pd.DataFrame, authoritative_
     if kind not in ("market", "statistical"):
         raise AttributionError("kind must be market or statistical")
     rp = replay(data, targets, step, cost_bps)
-    pos = [int(p) for p in data.index.get_indexer(pd.DatetimeIndex(targets.index))]
+    pos = [int(p) for p in data.index.get_indexer(as_datetime_index(targets.index))]
     models, market = _models(data, pos, lookback, kind, n_factors)
     K = next(iter(models.values())).exposures.shape[1]
     factors = list(next(iter(models.values())).exposures.columns)
@@ -155,7 +156,7 @@ def factor_attribution(data: pd.DataFrame, targets: pd.DataFrame, authoritative_
 def _versions(sector_of) -> list[tuple[pd.Timestamp, dict]]:
     if isinstance(sector_of, dict):
         return [(pd.Timestamp.min, {str(k): str(v) for k, v in sector_of.items()})]
-    out = sorted(((pd.Timestamp(d), {str(k): str(v) for k, v in m.items()}) for d, m in sector_of), key=lambda x: x[0])
+    out = sorted(((as_timestamp(d), {str(k): str(v) for k, v in m.items()}) for d, m in sector_of), key=lambda x: x[0])
     if not out:
         raise AttributionError("an empty classification")
     return out

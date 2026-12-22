@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from .graphs import Graph, GraphError, GraphSeries
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 
 class DataRequired(GraphError):
@@ -42,7 +43,7 @@ def _graph(W: np.ndarray, S: np.ndarray, names: list, method: str, info: dict | 
 # ------------------------------------------------------------------------------------------------------------------------------------ sector / industry
 def labels_as_of(dated: pd.DataFrame, day, name: str = "label") -> pd.Series:
     """The label in force on ``day`` from rows ``(asset, effective_from, <name>)``: the latest ``effective_from <= day`` per asset (assets with none are absent)."""
-    d = dated[dated["effective_from"] <= pd.Timestamp(day)].sort_values("effective_from")
+    d = dated[dated["effective_from"] <= as_timestamp(day)].sort_values("effective_from")
     return d.groupby("asset")[name].last()
 
 
@@ -86,7 +87,7 @@ def snapshot_from_long(long: pd.DataFrame, day, metrics: list | None = None, id_
     need = {id_col, "metric_code", "value", "period_end", "available_at"}
     if not need <= set(long.columns):
         raise GraphError(f"the long table needs the columns {sorted(need)}")
-    d = long[long["available_at"] <= pd.Timestamp(day)]
+    d = long[long["available_at"] <= as_timestamp(day)]
     if metrics:
         d = d[d["metric_code"].isin(metrics)]
     d = d.sort_values(["period_end", "available_at"]).groupby([id_col, "metric_code"], as_index=False).tail(1)            # the newest ROW, whatever its value
@@ -153,7 +154,7 @@ def fundamental_similarity_graph(snapshot: pd.DataFrame, k: int = 5, kernel: str
 def fundamental_similarity_series(snapshot_fn, dates, names: list, **kw) -> GraphSeries:
     """One graph per date from ``snapshot_fn(date) -> assets x metrics`` (it MUST return what was public on that date, e.g. ``lambda d: snapshot_from_long(long, d)``)."""
     graphs, pos = [], []
-    for i, d in enumerate(pd.DatetimeIndex(dates)):
+    for i, d in enumerate(as_datetime_index(dates)):
         try:
             graphs.append(fundamental_similarity_graph(snapshot_fn(d), names=names, **kw))
             pos.append(i)
@@ -161,7 +162,7 @@ def fundamental_similarity_series(snapshot_fn, dates, names: list, **kw) -> Grap
             continue
     if not graphs:
         raise GraphError("no date produced a similarity graph")
-    return GraphSeries(pd.DatetimeIndex(dates)[pos], pos, graphs, list(names), graphs[0].method, {"convention": "snapshot_fn(date) must return only figures public on that date"})
+    return GraphSeries(as_datetime_index(dates)[pos], pos, graphs, list(names), graphs[0].method, {"convention": "snapshot_fn(date) must return only figures public on that date"})
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ supply chain
@@ -174,7 +175,7 @@ def supply_chain_series(relations: pd.DataFrame | None, names: list, dates) -> G
         raise DataRequired(f"the relations table needs the columns {sorted(need)}. " + SUPPLY_CHAIN_REQUIREMENT)
     rel = relations.copy()
     try:
-        rel["disclosed_at"] = pd.to_datetime(rel["disclosed_at"])
+        rel["disclosed_at"] = as_datetime(rel["disclosed_at"])
     except (ValueError, TypeError):
         raise GraphError("disclosed_at must be a date") from None
     try:
@@ -185,10 +186,10 @@ def supply_chain_series(relations: pd.DataFrame | None, names: list, dates) -> G
         raise GraphError("weights must be finite and non-negative")
     if rel["disclosed_at"].isna().any():
         raise GraphError("every relation needs a valid disclosed_at date")
-    ended = pd.to_datetime(rel["ended_at"]) if "ended_at" in rel else pd.Series(pd.NaT, index=rel.index)
+    ended = as_datetime(rel["ended_at"]) if "ended_at" in rel else pd.Series(pd.NaT, index=rel.index)
     pos = {n: i for i, n in enumerate(names)}
     graphs, kept = [], []
-    dates = pd.DatetimeIndex(dates)
+    dates = as_datetime_index(dates)
     for i, d in enumerate(dates):
         live = rel[(rel["disclosed_at"] <= d) & (ended.isna() | (ended > d))]
         W = np.zeros((len(names), len(names)))

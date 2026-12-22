@@ -21,6 +21,7 @@ from sklearn.linear_model import Ridge
 from .contracts import validate_probabilities
 from .causal import CausalView
 from .models import Model
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 STATE_COLUMNS = ("mkt_ret", "log_vol", "log_disp")
 MIN_DAYS = 250
@@ -185,7 +186,7 @@ class RegimeMixture(Model):
 
     def probabilities(self, upto) -> pd.DataFrame:
         """Filtered regime probabilities for every date from the first training day to ``upto`` (dates with no market state yet get the uniform belief)."""
-        key = pd.Timestamp(upto)
+        key = as_timestamp(upto)
         if key not in self._cache:
             Z = self._standardised(self.start_, key)
             P = pd.DataFrame(self.engine_.filter(Z.to_numpy(dtype=float)), index=Z.index, columns=[f"regime_{i}" for i in range(self.k)])
@@ -242,7 +243,7 @@ class RegimeMixture(Model):
         return (P * preds).sum(axis=1) * self.y_std_ + self.y_mean_
 
     def predict_extras(self, X: pd.DataFrame) -> dict:
-        dates = pd.DatetimeIndex(sorted(set(X.index.get_level_values(0))))
+        dates = as_datetime_index(sorted(set(X.index.get_level_values(0))))
         P = self.probabilities(dates.max()).reindex(dates)
         P = P.fillna(1.0 / self.k)
         validate_probabilities(P.to_numpy(), "regime probabilities")

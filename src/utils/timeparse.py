@@ -6,7 +6,11 @@ raises a raw ``TypeError``. Every look-ahead guard that compares against such an
 
 It sits in the foundation layer (it imports only numpy and pandas) so research, ml, data and webapp can all use it without an upward import. ``research.contracts`` re-exports it. A repository guard
 (``tests/test_time_parse_guard.py``) fails when a module in the guarded packages calls ``pd.Timestamp`` / ``pd.to_datetime`` / ``pd.DatetimeIndex`` / ``np.datetime64`` on a non-literal value outside this
-module unless the call is listed, with a reason, in ``tests/time_parse_allowlist.txt``."""
+module unless the call is listed, with a reason, in ``tests/time_parse_allowlist.txt``.
+
+Two families. ``parse_time`` / ``time_index`` / ``time_series`` / ``time_list`` are STRICT: they refuse missing values too and return naive UTC (a timezone-aware input is converted, scalar AND index alike, so a frame
+index and a scalar from this module always compare). ``as_timestamp`` / ``as_datetime`` / ``as_datetime_index`` are the DROP-IN replacements for ``pd.Timestamp`` / ``pd.to_datetime`` / ``pd.DatetimeIndex`` used where
+existing code relies on pandas semantics (NaT stays NaT, a timezone is kept): they refuse only what is never a timestamp (numbers, booleans, 'now'-like words) and otherwise delegate to pandas unchanged."""
 from __future__ import annotations
 
 import warnings
@@ -62,17 +66,21 @@ def date_label(x, name: str = "date", error: type[Exception] = TimeInputError) -
     return str(parse_time(x, name, error).date())
 
 
+def _is_missing_float(x) -> bool:
+    return x is None or (isinstance(x, (float, np.floating)) and x != x)
+
+
 def time_index(idx, name: str = "index", error: type[Exception] = TimeInputError) -> pd.DatetimeIndex:
     """An index / column / list of times as a DatetimeIndex. A NUMERIC one (yyyymmdd), a boolean one and one holding 'now'-like words are refused, np.str_ elements are read as strings."""
     if isinstance(idx, pd.DatetimeIndex):
-        return idx
+        return idx.tz_convert("UTC").tz_localize(None) if idx.tz is not None else idx
     if isinstance(idx, (str, bytes)) or not hasattr(idx, "__iter__"):
         raise error(f"{name} must be a sequence of times, got {idx!r}")
     values = pd.Index(idx)
     if pd.api.types.is_bool_dtype(values) or pd.api.types.is_numeric_dtype(values):
         raise error(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
     if not pd.api.types.is_datetime64_any_dtype(values):                   # object or string dtype (pandas 3 infers a str dtype for text)
-        if any(is_numeric_time(x) for x in values):
+        if any(is_numeric_time(x) and not _is_missing_float(x) for x in values):               # a float NaN / None in a text column is a MISSING entry (NaT), not a number
             raise error(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
         if any(is_relative_word(x) for x in values):
             raise error(_wall_clock_message(name, "now/today/tomorrow/yesterday"))
@@ -83,7 +91,7 @@ def time_index(idx, name: str = "index", error: type[Exception] = TimeInputError
             out = pd.DatetimeIndex(pd.to_datetime(values))
     except Exception as exc:                                         # noqa: BLE001
         raise error(f"{name} holds values that are not timestamps ({exc})") from exc
-    return out
+    return out.tz_convert("UTC").tz_localize(None) if out.tz is not None else out
 
 
 def time_series(col, name: str = "column", error: type[Exception] = TimeInputError, allow_missing: bool = False) -> pd.Series:
@@ -101,3 +109,100 @@ def time_list(values, name: str = "times", error: type[Exception] = TimeInputErr
         raise error(f"{name} must be a list of times, got {values!r}")
     out = pd.DatetimeIndex([parse_time(x, name, error) for x in values])
     return out.tz_localize("UTC") if utc else out
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ drop-in guards (pandas semantics kept: NaT stays NaT, a timezone is kept)
+_COMPONENTS = {"year", "month", "day", "hour", "minute", "second", "microsecond", "nanosecond", "tzinfo", "fold"}
+
+
+def _guard_scalar(x, name: str, error: type[Exception]):
+    if is_numeric_time(x):
+        raise error(f"{name}: {NUMERIC_TIME_MESSAGE}, got {x!r}")
+    if isinstance(x, str):
+        if is_relative_word(x):
+            raise error(_wall_clock_message(name, x))
+        return str(x)                                                # np.str_ is a str subclass pandas rejects
+    return x
+
+
+def _guard_values(x, name: str, error: type[Exception]):
+    """Refuse a numeric / boolean / 'now'-like collection (an Index, Series, array or list); a datetime-typed one, a DataFrame (column assembly) and a dict pass."""
+    if isinstance(x, pd.DataFrame) or isinstance(x, dict) or x is None:
+        return x
+    if isinstance(x, (str, bytes)) or not hasattr(x, "__iter__"):
+        return _guard_scalar(x, name, error)
+    if hasattr(x, "dtype") and not isinstance(x, (list, tuple)):
+        dt = x.dtype
+        if pd.api.types.is_bool_dtype(dt) or pd.api.types.is_numeric_dtype(dt):
+            if pd.api.types.is_float_dtype(dt) and len(x) and bool(pd.isna(x).all()):             # an all-missing float column (an empty CSV column) is missing data, not numbers: pandas reads it as NaT
+                return x
+            raise error(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
+        if pd.api.types.is_datetime64_any_dtype(dt):
+            return x
+        if isinstance(dt, pd.StringDtype) or str(dt) == "str":                                    # a real string dtype: only the relative words need a look (vectorised, no Python loop)
+            if len(x) and bool(pd.Series(x).str.strip().str.lower().isin(RELATIVE_TIME_WORDS).any()):
+                raise error(_wall_clock_message(name, "now/today/tomorrow/yesterday"))
+            return x
+        items = list(x) if not (hasattr(x, "__len__") and len(x) > 2_000_000) else []
+    else:
+        items = list(x)
+    out, changed = [], False
+    for e in items:
+        if is_numeric_time(e) and not _is_missing_float(e):
+            raise error(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
+        if isinstance(e, str):
+            if is_relative_word(e):
+                raise error(_wall_clock_message(name, "now/today/tomorrow/yesterday"))
+            if type(e) is not str:
+                changed = True
+                e = str(e)
+        out.append(e)
+    if changed:
+        return pd.Index(out, dtype=object) if isinstance(x, pd.Index) else (pd.Series(out, index=x.index) if isinstance(x, pd.Series) else out)
+    return x
+
+
+def as_timestamp(*args, name: str = "timestamp", error: type[Exception] = TimeInputError, **kw) -> pd.Timestamp:
+    """Drop-in for ``pd.Timestamp(x)``: a number, a boolean and 'now'/'today'/'tomorrow'/'yesterday' are refused with ``error`` (ValueError family), np.str_ is read as a string, everything else is pandas unchanged
+    (NaT stays NaT, a timezone is kept). The component form ``as_timestamp(year, month, day)`` / ``as_timestamp(year=..., month=..., day=...)`` is passed through."""
+    if len(args) == 1 and not (_COMPONENTS & set(kw)) and kw.get("unit") is None:
+        args = (_guard_scalar(args[0], name, error),)
+    try:
+        return pd.Timestamp(*args, **kw)
+    except TimeInputError:
+        raise
+    except Exception as exc:                                         # noqa: BLE001
+        if isinstance(exc, ValueError):
+            raise
+        raise error(f"{name} is not a timestamp: {args[:1]!r} ({exc})") from exc
+
+
+def as_datetime(arg, *args, name: str = "timestamp", error: type[Exception] = TimeInputError, **kw):
+    """Drop-in for ``pd.to_datetime(x, ...)``: refuses a numeric/boolean scalar or collection and 'now'-like words unless the caller states how a number is read (a non-None ``unit=`` or ``format=``);
+    ``unit=None`` / ``format=None`` are NOT such a statement. Otherwise pandas unchanged."""
+    if kw.get("unit") is None and kw.get("format") is None:
+        arg = _guard_values(arg, name, error)
+    return pd.to_datetime(arg, *args, **kw)
+
+
+def as_datetime_index(data=None, *args, what: str = "index", error: type[Exception] = TimeInputError, **kw) -> pd.DatetimeIndex:
+    """Drop-in for ``pd.DatetimeIndex(x, ...)`` with the same refusals as :func:`as_datetime` (``what`` names the argument in the message; pandas' own ``name=`` is passed through)."""
+    if data is not None and (isinstance(data, (str, bytes)) or not hasattr(data, "__iter__")):
+        _guard_scalar(data, what, error)                                  # a number / 'now' is refused as such; any other scalar is simply not a collection (pandas would raise a raw TypeError)
+        raise error(f"{what} must be a collection of times, got {data!r}")
+    if kw.get("unit") is None:
+        data = _guard_values(data, what, error)
+    return pd.DatetimeIndex(data, *args, **kw)
+
+
+def as_datetime64(x, unit: str = "ns", name: str = "timestamp", error: type[Exception] = TimeInputError):
+    """Drop-in for ``np.datetime64(x, unit)`` and ``np.asarray(x).astype('datetime64[unit]')``: a number, a boolean and 'now'-like words (scalar or inside a collection) are refused with ``error`` instead of being read as
+    an offset from the epoch; a scalar gives ``np.datetime64``, a collection a ``datetime64[unit]`` ndarray. Missing entries stay NaT."""
+    if isinstance(x, (str, bytes)) or not hasattr(x, "__iter__") or isinstance(x, np.ndarray) and x.ndim == 0:
+        t = as_timestamp(x, name=name, error=error)
+        return np.datetime64("NaT", unit) if pd.isna(t) else np.datetime64(t.to_datetime64(), unit)
+    x = _guard_values(x, name, error)
+    arr = x.to_numpy() if hasattr(x, "to_numpy") else np.asarray(x)
+    if arr.dtype.kind == "M":
+        return arr.astype(f"datetime64[{unit}]")
+    return as_datetime_index(arr, what=name, error=error).to_numpy().astype(f"datetime64[{unit}]")

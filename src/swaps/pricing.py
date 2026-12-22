@@ -20,6 +20,7 @@ import pandas as pd
 from ..instruments.rates import BasisSwap, CrossCurrencyBasisSwap, InterestRateSwap
 from .cashflows import cashflow_table, projected_fixings
 from .curves import CurveSet
+from src.utils.timeparse import as_timestamp
 
 
 @dataclass
@@ -31,7 +32,7 @@ class SwapValuation:
 
 
 def price(spec, curves: CurveSet, valuation, fixing_fn: Callable | None = None, spot: float | None = None) -> SwapValuation:
-    val = pd.Timestamp(valuation)
+    val = as_timestamp(valuation)
     table = cashflow_table(spec, curves, val, fixing_fn, spot)
     future = table[table["pay_date"] > val]
     rate_of = {spec.currency: 1.0}
@@ -83,7 +84,7 @@ def explain_pnl(spec, curves_start: CurveSet, curves_end: CurveSet, start, end, 
 
     ``total = pv_end + cashflows_paid - pv_start = (time effect) + (curve effect)`` where the time effect values the swap at the end date on the start curves (rolled forward in
     calendar time but with an unchanged curve shape) and the curve effect is the remainder."""
-    start, end = pd.Timestamp(start), pd.Timestamp(end)
+    start, end = as_timestamp(start), as_timestamp(end)
     v0 = price(spec, curves_start, start, fixing_fn, spot_start).pv
     t0 = cashflow_table(spec, curves_start, start, fixing_fn, spot_start)
     paid = t0[(t0["pay_date"] > start) & (t0["pay_date"] <= end)]

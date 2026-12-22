@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 KINDS = ("observed_live", "observed_delayed", "historical_observed", "calibrated_model", "synthetic", "mixed")
 OF_SOURCE = {"platform": "historical_observed", "user_file": "historical_observed", "downloaded": "observed_delayed", "simulated": "synthetic", "model": "synthetic", "mixed": "mixed"}
@@ -44,6 +45,11 @@ class Provenance:
     calibration: dict | None = None                       # {"status": "calibrated|not_calibrated|failed", "fit_date", "rmse", "model", ...}
     help: str = ""
 
+    def __post_init__(self):
+        for key in ("observed_at", "as_of"):                                   # a number (1970 nanoseconds) or 'now' (the wall clock) would be stamped on every payload as 'data as of'
+            if getattr(self, key) is not None:
+                as_timestamp(getattr(self, key), name=key)
+
     def to_dict(self) -> dict:
         return asdict(self)
 
@@ -56,7 +62,7 @@ def kind_of(source: str, calibrated: bool = False) -> str:
 def build(parts: dict[str, str], as_of=None, observed_at=None, instrument: str | None = None, provider: str | None = None, assumptions=None, warnings=None, calibration: dict | None = None, now=None) -> dict:
     """The provenance block of a payload. ``parts`` maps each part of the payload to its source word (``platform``, ``user_file``, ``downloaded``, ``simulated``, ``model``, ``mixed``)."""
     if parts and all(s == "unavailable" for s in parts.values()):
-        return Provenance(kind="unavailable", source="unavailable", parts={p: "unavailable" for p in parts}, as_of=None if as_of is None else str(pd.Timestamp(as_of).date()), freshness="not_applicable",
+        return Provenance(kind="unavailable", source="unavailable", parts={p: "unavailable" for p in parts}, as_of=None if as_of is None else str(as_timestamp(as_of).date()), freshness="not_applicable",
                           warnings=list(warnings or []) + ["Nothing could be computed from observed data."], help="No observed data: the page says what is needed.").to_dict()
     parts = {p: s for p, s in parts.items() if s != "unavailable"}
     kinds = {p: kind_of(s, calibration is not None and calibration.get("status") == "calibrated" and s in ("model", "simulated") and False) for p, s in parts.items() if s}
@@ -66,11 +72,11 @@ def build(parts: dict[str, str], as_of=None, observed_at=None, instrument: str |
     kind = values.pop() if len(values) == 1 else ("mixed" if values else "synthetic")
     src = {s for s in parts.values() if s}
     source = src.pop() if len(src) == 1 else ("mixed" if src else "simulated")
-    now = pd.Timestamp(now) if now is not None else pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None)
-    when = pd.Timestamp(observed_at) if observed_at is not None else None
+    now = as_timestamp(now) if now is not None else as_timestamp(datetime.now(timezone.utc)).tz_localize(None)
+    when = as_timestamp(observed_at) if observed_at is not None else None
     if when is not None and when.tzinfo is not None:
         when = when.tz_convert("UTC").tz_localize(None)
-    ref = when if when is not None else (pd.Timestamp(as_of) + pd.Timedelta(hours=21) if as_of is not None else None)       # a date alone: the close of that day
+    ref = when if when is not None else (as_timestamp(as_of) + pd.Timedelta(hours=21) if as_of is not None else None)       # a date alone: the close of that day
     age = None if ref is None else max(0.0, (now - ref).total_seconds() / 3600.0)
     warn = list(warnings or [])
     if kind in ("synthetic",):
@@ -88,6 +94,6 @@ def build(parts: dict[str, str], as_of=None, observed_at=None, instrument: str |
         fresh = "historical"
     if calibration is not None and calibration.get("status") != "calibrated":
         warn.append(f"The model is not calibrated ({calibration.get('status', 'unknown')}): its output is illustrative.")
-    p = Provenance(kind=kind, source=source, parts=kinds, observed_at=None if when is None else str(when), as_of=None if as_of is None else str(pd.Timestamp(as_of).date()),
+    p = Provenance(kind=kind, source=source, parts=kinds, observed_at=None if when is None else str(when), as_of=None if as_of is None else str(as_timestamp(as_of).date()),
                    age_hours=None if age is None else round(age, 2), freshness=fresh, instrument=instrument, provider=provider, assumptions=list(assumptions or []), warnings=warn, calibration=calibration, help=HELP[kind])
     return p.to_dict()

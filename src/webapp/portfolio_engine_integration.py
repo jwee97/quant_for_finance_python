@@ -21,6 +21,7 @@ from ..research import contracts as C
 from .alpha_ml_common import Fld, Result, df_table, kv, table, text
 from .api import ApiError
 from .integration_inputs import PATH_KINDS, align_regime_path, parse_asset_caps, parse_regime_path
+from src.utils.timeparse import as_timestamp
 
 SYSTEMIC_ORIGINS = ["mes", "covar", "srisk", "scenario", "typed"]
 QUANTILE_LEVELS = (0.05, 0.25, 0.5, 0.75, 0.95)
@@ -49,7 +50,7 @@ def apply_asof(ctx, p: dict):
     if not raw:
         return ctx
     try:
-        d = pd.Timestamp(datetime.date.fromisoformat(raw))
+        d = as_timestamp(datetime.date.fromisoformat(raw))
     except ValueError:
         raise ApiError("asof must be a date written YYYY-MM-DD") from None
     R = ctx.returns
@@ -146,7 +147,7 @@ def distribution_contracts(res: dict, inp, ctx, p: dict) -> dict | None:
     else:
         mean_note = "the scenario means were set to the expected-return inputs (center = inputs); the shape and spread of the scenarios were kept"
     dependence_note = {"historical": "no distribution is assumed: the scenarios are overlapping historical horizon-period sums of the window (they overlap, so they are not independent), and the dependence between assets is the empirical one, with no copula",
-                       "student_t_copula": "the margins are Student-t with the window's sample mean and sample standard deviation as location and scale and the degrees of freedom fitted by maximum likelihood on the standardised values (per asset), and the dependence between assets is a Gaussian copula with the sample correlation",
+                       "student_t_copula": "the margins are Student-t with the window's sample mean and sample standard deviation as location and scale and the degrees of freedom fitted by maximum likelihood on the standardised values (per asset) as a t with unit variance (scale = sqrt((nu - 2) / nu)), bounded to [2.1, 200] (a value at a bound means the data did not pin it down), and the dependence between assets is a Gaussian copula with the sample correlation, which is first repaired to the nearest positive-definite correlation matrix if the sample one is singular (eigenvalues raised to 1e-8) and the uniform draws are clipped to [1e-6, 1 - 1e-6] before the quantile transform",
                        "density_forecast": f"the margins are the predictive densities of the {p.get('density_model')} model fitted to each asset on the window only, and the dependence between assets is a Gaussian copula fitted on the window"}.get(
         scen, f"scenario generator {scen}: its dependence structure is not described here")
     value_note = {"historical": "values are overlapping horizon-day sums of the daily simple returns (not compounded), decimal",

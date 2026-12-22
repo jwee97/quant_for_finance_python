@@ -21,6 +21,7 @@ import pandas as pd
 
 from .common import TRADING_DAYS, AssetSnapshot, add_flag, last_zscore, liquidity_score, percentile_rank, realized_vol
 from .futures import SchwartzSmithParams, basis_momentum, carry, contract_returns, excess_return_series, front_month_dates, synthetic_term_structure, term_structure
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
 
 
 @dataclass(frozen=True)
@@ -77,7 +78,7 @@ class CurveData:
 
     @property
     def as_of(self) -> pd.Timestamp:
-        return pd.Timestamp(self.long["date"].max())
+        return as_timestamp(self.long["date"].max())
 
 
 def _seed(text: str) -> int:
@@ -88,7 +89,7 @@ def simulate_open_interest(long: pd.DataFrame, spacing_days: float, crossover_da
     """SIMULATED open interest and volume for each contract on each date. Open interest peaks ``crossover_days + spacing / 2`` days before a contract expires and falls to nothing as it expires, so two
     neighbouring contracts cross ``crossover_days`` before the nearer one expires; far contracts keep a small floor. Volume is a noisy fraction of open interest."""
     rng = np.random.default_rng(seed)
-    days = (pd.to_datetime(long["expiry"]) - pd.to_datetime(long["date"])).dt.days.to_numpy(dtype=float)
+    days = (as_datetime(long["expiry"]) - as_datetime(long["date"])).dt.days.to_numpy(dtype=float)
     peak, sigma = crossover_days + spacing_days / 2.0, 0.45 * spacing_days
     shape = np.exp(-0.5 * ((days - peak) / sigma) ** 2) + 0.03 * np.exp(-days / 365.0)
     oi = np.round(base * shape * np.exp(0.03 * rng.standard_normal(len(long))))
@@ -104,7 +105,7 @@ def simulated_curve(root: str, as_of=None, n_days: int = HISTORY_DAYS) -> CurveD
     if root not in ROOTS:
         raise ValueError(f"unknown futures root '{root}'; the simulated roots are {sorted(ROOTS)}")
     spec = ROOTS[root]
-    end = pd.Timestamp(as_of if as_of is not None else pd.Timestamp.today()).normalize()
+    end = as_timestamp(as_of if as_of is not None else pd.Timestamp.today()).normalize()
     end = end if end.weekday() < 5 else end - pd.offsets.BDay(1)
     key = (root, str(end.date()), int(n_days))
     with _LOCK:
@@ -114,7 +115,7 @@ def simulated_curve(root: str, as_of=None, n_days: int = HISTORY_DAYS) -> CurveD
     start = end - pd.offsets.BDay(n_days - 1)
     out = synthetic_term_structure(n_days=n_days, start=str(start.date()), params=spec.params, months=spec.months, rule=spec.rule, seed=_seed(root))
     long = out["long"][["date", "contract", "expiry", "price", "ttm"]].copy()
-    expiries = np.sort(pd.to_datetime(long["expiry"]).unique())
+    expiries = np.sort(as_datetime(long["expiry"]).unique())
     spacing = float(np.median(np.diff(expiries).astype("timedelta64[D]").astype(float))) if len(expiries) > 1 else 30.0
     long = simulate_open_interest(long, spacing, spec.roll_oi_days, seed=_seed(root + "oi"))
     spot = pd.Series(np.exp(out["chi"].to_numpy() + out["xi"].to_numpy()), index=out["chi"].index, name="spot")
@@ -149,7 +150,7 @@ def load_curve_file(path, root: str, spec: RootSpec | None = None, source: str =
     missing = [c for c in ("date", "contract", "expiry", "price") if c not in raw.columns]
     if missing:
         raise ValueError(f"the futures file needs the columns date, contract, expiry, price (missing {missing})")
-    raw["date"], raw["expiry"] = pd.to_datetime(raw["date"]), pd.to_datetime(raw["expiry"])
+    raw["date"], raw["expiry"] = as_datetime(raw["date"]), as_datetime(raw["expiry"])
     raw = raw.dropna(subset=["price"]).sort_values(["date", "expiry"])
     if raw.duplicated(["date", "contract"]).any():
         raise ValueError("duplicate (date, contract) rows in the futures file")
@@ -196,8 +197,8 @@ def curve_state(roll_yields: np.ndarray, log_slope: float, tol: float = 0.005) -
 def curve_snapshot(data: CurveData, depth: int | None = 12, date=None) -> dict:
     """The curve on one date (default the latest): each contract's expiry, days to expiry, price, open interest, annualised roll yield against the next contract, and the curve's state, slope and curvature.
     ``depth`` is how many of the nearest contracts to list (``None``: every contract the table has on that date); ``listed`` says how many there are."""
-    d = pd.Timestamp(date) if date is not None else data.as_of
-    everything = data.long[pd.to_datetime(data.long["date"]) == d].sort_values("expiry")
+    d = as_timestamp(date) if date is not None else data.as_of
+    everything = data.long[as_datetime(data.long["date"]) == d].sort_values("expiry")
     g = everything if depth is None else everything.head(depth)
     if len(g) < 2:
         raise ValueError(f"fewer than two contracts on {d.date()}")
@@ -210,7 +211,7 @@ def curve_snapshot(data: CurveData, depth: int | None = 12, date=None) -> dict:
     state = curve_state(ry[:-1][:k - 1], slope)
     rows = []
     for i, r in enumerate(g.itertuples()):
-        rows.append({"rank": i + 1, "contract": str(r.contract), "expiry": str(pd.Timestamp(r.expiry).date()), "dte": int(round(float(r.ttm) * 365)), "price": float(r.price),
+        rows.append({"rank": i + 1, "contract": str(r.contract), "expiry": str(as_timestamp(r.expiry).date()), "dte": int(round(float(r.ttm) * 365)), "price": float(r.price),
                      "change_vs_front": float(r.price / price[0] - 1.0), "roll_yield": None if not np.isfinite(ry[i]) else float(ry[i]),
                      "open_interest": None if not np.isfinite(r.open_interest) else float(r.open_interest), "volume": None if not np.isfinite(r.volume) else float(r.volume)})
     spec = data.spec
@@ -221,7 +222,7 @@ def curve_snapshot(data: CurveData, depth: int | None = 12, date=None) -> dict:
 
 def curve_history(data: CurveData, dates: int = 3, spacing: int = 21, depth: int | None = 12) -> list[dict]:
     """The curve now and ``spacing`` trading days ago, twice more, for the chart that shows how it moved; ``depth`` as in :func:`curve_snapshot`."""
-    idx = pd.DatetimeIndex(sorted(pd.to_datetime(data.long["date"]).unique()))
+    idx = as_datetime_index(sorted(as_datetime(data.long["date"]).unique()))
     out = []
     for i in range(dates):
         pos = len(idx) - 1 - i * spacing
@@ -251,7 +252,7 @@ def rank_changes(long: pd.DataFrame, depth: int = 8) -> pd.DataFrame:
     """Daily log price changes of the contracts that held ranks 1 to ``depth`` on the PREVIOUS date, one column ``F1 .. F{depth}`` per rank. A contract keeps its own price history through its life, so the
     change in ``F2`` is that of the contract that was second yesterday, not of whichever one is second today; a contract that has expired (or has no price) on the day has no change."""
     df = long[["date", "contract", "expiry", "price"]].copy()
-    df["date"], df["expiry"] = pd.to_datetime(df["date"]), pd.to_datetime(df["expiry"])
+    df["date"], df["expiry"] = as_datetime(df["date"]), as_datetime(df["expiry"])
     df = df[(df["expiry"] >= df["date"]) & (df["price"] > 0)].dropna(subset=["price"])
     df["rank"] = df.groupby("date")["expiry"].rank(method="first")
     df = df.sort_values(["contract", "date"])
@@ -308,7 +309,7 @@ def term_structure_pca(data: CurveData, depth: int = 8, components: int = 3) -> 
 
 # ------------------------------------------------------------------------------------------------------------------ roll
 def calendar_roll_date(expiry, roll_days: int) -> pd.Timestamp:
-    return pd.Timestamp(expiry) - pd.Timedelta(days=int(roll_days))
+    return as_timestamp(expiry) - pd.Timedelta(days=int(roll_days))
 
 
 def oi_crossover(data: CurveData, front: str, nxt: str) -> pd.Timestamp | None:
@@ -324,7 +325,7 @@ def oi_crossover(data: CurveData, front: str, nxt: str) -> pd.Timestamp | None:
     if not ahead[-1]:
         return None
     stays = np.logical_and.accumulate(ahead[::-1])[::-1]                      # True from the last date at which the front led, onwards
-    return pd.Timestamp(joint.index[int(np.argmax(stays))])
+    return as_timestamp(joint.index[int(np.argmax(stays))])
 
 
 def roll_analysis(data: CurveData, roll_days: int = 5, window: int = 120) -> dict:
@@ -353,10 +354,10 @@ def roll_analysis(data: CurveData, roll_days: int = 5, window: int = 120) -> dic
         later = long[long["expiry"] > e]["contract"].drop_duplicates()
         nxt_c = long.loc[long["expiry"] > e].sort_values("expiry")["contract"].iloc[0] if len(later) else None
         d = calendar_roll_date(e, roll_days)
-        px = long[(long["contract"] == c) & (pd.to_datetime(long["date"]) <= d)].sort_values("date")
-        px2 = long[(long["contract"] == nxt_c) & (pd.to_datetime(long["date"]) <= d)].sort_values("date") if nxt_c else px.iloc[0:0]
+        px = long[(long["contract"] == c) & (as_datetime(long["date"]) <= d)].sort_values("date")
+        px2 = long[(long["contract"] == nxt_c) & (as_datetime(long["date"]) <= d)].sort_values("date") if nxt_c else px.iloc[0:0]
         if len(px) and len(px2):
-            past.append({"contract": c, "next": nxt_c, "expiry": str(pd.Timestamp(e).date()), "roll_date": str(d.date()), "spread": float(px2["price"].iloc[-1] - px["price"].iloc[-1]),
+            past.append({"contract": c, "next": nxt_c, "expiry": str(as_timestamp(e).date()), "roll_date": str(d.date()), "spread": float(px2["price"].iloc[-1] - px["price"].iloc[-1]),
                          "oi_crossover": None if (x := oi_crossover(data, c, nxt_c)) is None else str(x.date())})
     decomposition = roll_decomposition(data, front, nxt, spread_points, exec_cost, window=252)
     flags: list[str] = []
@@ -366,7 +367,7 @@ def roll_analysis(data: CurveData, roll_days: int = 5, window: int = 120) -> dic
              "(the roll itself is done at one day's prices); a long position earns it back or not depending on how the curve moves: if it stays as it is, the position rolls down by that amount as time passes")
     return {"root": data.root, "as_of": str(as_of.date()), "current_contract": front["contract"], "next_contract": nxt["contract"], "front_expiry": front["expiry"], "days_to_expiry": front["dte"],
             "roll_days": int(roll_days), "calendar_roll_date": str(cal.date()), "oi_crossover": None if cross is None else str(cross.date()),
-            "suggested_roll_date": str(pd.Timestamp(suggested).date()), "days_to_roll": int((pd.Timestamp(suggested) - as_of).days),
+            "suggested_roll_date": str(as_timestamp(suggested).date()), "days_to_roll": int((as_timestamp(suggested) - as_of).days),
             "calendar_spread_points": float(spread_points), "calendar_spread_dollars": float(spread_points * spec.multiplier), "execution_cost_dollars": float(exec_cost),
             "roll_cost_dollars": float(exec_cost), "roll_cost_pct": float(exec_cost / (front["price"] * spec.multiplier)), "roll_cost_note": "execution cost only: the calendar spread is a price difference, not a cost of rolling",
             "decomposition": decomposition, "annualised_roll": front["roll_yield"],
@@ -560,7 +561,7 @@ def futures_bundle_for(roots: list[str], as_of=None, n_days: int = HISTORY_DAYS)
     """The MarketBundle of the simulated roots (excess-return indices with CARRY_, BASISMOM_ and SLOPE_ signals), cached: building it takes seconds."""
     from .bundles import futures_bundle
 
-    end = pd.Timestamp(as_of if as_of is not None else pd.Timestamp.today()).normalize()
+    end = as_timestamp(as_of if as_of is not None else pd.Timestamp.today()).normalize()
     key = (tuple(sorted(r.upper() for r in roots)), str(end.date()), int(n_days))
     with _LOCK:
         if key in _BUNDLES:
@@ -654,7 +655,7 @@ def futures_backtest_validation(out: dict, roll_cost: bool, cost_bps: float) -> 
     modelled = dict(FUTURES_BACKTEST_MODELLED)
     modelled["roll execution cost (calendar-spread half-spread)"] = bool(roll_cost)
     modelled["commissions"] = cost_bps > 0
-    eq = pd.Series(out.get("equity") or [], index=pd.to_datetime(out.get("dates") or []), dtype=float)
+    eq = pd.Series(out.get("equity") or [], index=as_datetime(out.get("dates") or []), dtype=float)
     returns = eq.pct_change().dropna() if len(eq) > 1 else pd.Series(dtype=float)
     notes = dict(FUTURES_BACKTEST_NOTES)
     return {"bootstrap": val.bootstrap(returns, n=600), "realism": val.realism("futures", modelled, notes)}
@@ -775,7 +776,7 @@ def series_view(frame: pd.DataFrame, max_points: int = 2600) -> dict:
     if "date" not in frame or "close" not in frame:
         raise ValueError("a price history needs the columns date and close")
     df = frame.dropna(subset=["close"]).copy()
-    df["date"] = pd.to_datetime(df["date"])
+    df["date"] = as_datetime(df["date"])
     df = df[df["close"] > 0].drop_duplicates("date", keep="last").sort_values("date").reset_index(drop=True)
     if len(df) < 30:
         raise ValueError(f"the price history has {len(df)} bars; at least 30 are needed")
@@ -787,7 +788,7 @@ def series_view(frame: pd.DataFrame, max_points: int = 2600) -> dict:
     def back(n: int) -> float | None:
         return float(close.iloc[-1] / close.iloc[-1 - n] - 1.0) if len(close) > n else None
 
-    year_start = close[close.index < pd.Timestamp(last_date.year, 1, 1)]
+    year_start = close[close.index < as_timestamp(last_date.year, 1, 1)]
     peak = close.cummax()
     drawdown = close / peak - 1.0
     vol = {w: (float(logret.tail(w).std(ddof=1) * np.sqrt(TRADING_DAYS)) if len(logret.dropna()) >= w else None) for w in (21, 63, 252)}

@@ -29,6 +29,7 @@ import pandas as pd
 
 from ..derivatives import surface as sv
 from ..derivatives.greeks import bsm_greeks
+from src.utils.timeparse import as_datetime, as_timestamp
 
 SELECTIONS = ("otm", "call", "put")
 COORDINATES = ("k", "delta")
@@ -40,7 +41,7 @@ MIN_MID = 0.05
 def _prepare(chain: pd.DataFrame) -> pd.DataFrame:
     g = chain.copy()
     if "T" not in g:
-        g["T"] = (pd.to_datetime(g["expiry"]) - pd.to_datetime(g["date"])).dt.days / 365.0
+        g["T"] = (as_datetime(g["expiry"]) - as_datetime(g["date"])).dt.days / 365.0
     if "F" not in g:
         g["F"] = g["underlying"] * np.exp((g["rate"] - g.get("dividend", 0.0)) * g["T"])
     if "mid" not in g:
@@ -127,7 +128,7 @@ def build(chain: pd.DataFrame, selection: str = "otm", coordinate: str = "k", mi
     for e, s in g.groupby("expiry"):
         s = s.sort_values(xcol).drop_duplicates(xcol, keep="first")
         T = float(s["T"].iloc[0])
-        info = {"expiry": str(pd.Timestamp(e).date()), "dte": float(round(T * 365.0, 2)), "T": T, "forward": float(s["F"].iloc[0]), "n": int(len(s)), "usable": False, "reason": "",
+        info = {"expiry": str(as_timestamp(e).date()), "dte": float(round(T * 365.0, 2)), "T": T, "forward": float(s["F"].iloc[0]), "n": int(len(s)), "usable": False, "reason": "",
                 "x_min": float(s[xcol].min()) if len(s) else None, "x_max": float(s[xcol].max()) if len(s) else None}
         for _, r in s.iterrows():
             observations.append({"expiry": info["expiry"], "dte": info["dte"], "strike": float(r["strike"]), "right": str(r["right"]), "k": float(r["k"]), "delta": float(r["delta_call"]), "x": float(r[xcol]),

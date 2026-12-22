@@ -19,6 +19,7 @@ import pandas as pd
 
 from ..instruments.rates import BasisSwap, CrossCurrencyBasisSwap, InterestRateSwap, make_irs
 from .schedules import generate_schedule, notional_profile
+from src.utils.timeparse import as_datetime
 
 
 def _legs(spec, frequency: str, daycount: str, in_arrears: bool = False, adjust_accrual: bool = True) -> pd.DataFrame:
@@ -51,7 +52,7 @@ def payment_dates(spec) -> list[pd.Timestamp]:
     """Every date on which this contract pays something (coupons and notional exchanges)."""
     dates = set()
     for table in leg_tables(spec).values():
-        dates |= set(pd.to_datetime(table["pay_date"]))
+        dates |= set(as_datetime(table["pay_date"]))
     if isinstance(spec, CrossCurrencyBasisSwap):
         if spec.initial_exchange:
             dates.add(spec.effective_date)

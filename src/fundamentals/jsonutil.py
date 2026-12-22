@@ -7,6 +7,7 @@ from datetime import date, datetime
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_timestamp
 
 
 def clean(obj, digits: int | None = 8):
@@ -23,7 +24,7 @@ def clean(obj, digits: int | None = 8):
             return None
         return round(v, digits) if digits is not None else v
     if isinstance(obj, (pd.Timestamp, datetime, date)):
-        return None if pd.isna(obj) else pd.Timestamp(obj).strftime("%Y-%m-%d")
+        return None if pd.isna(obj) else as_timestamp(obj).strftime("%Y-%m-%d")
     if isinstance(obj, pd.Series):
         return {str(k): clean(v, digits) for k, v in obj.items()}
     if isinstance(obj, pd.DataFrame):
@@ -42,4 +43,4 @@ def clean(obj, digits: int | None = 8):
 def series_points(series: pd.Series, digits: int = 6) -> list:
     """``[[date, value], ...]`` with missing values left out: the shape the charts read."""
     s = series.dropna()
-    return [[pd.Timestamp(i).strftime("%Y-%m-%d"), round(float(v), digits)] for i, v in s.items() if math.isfinite(float(v))]
+    return [[as_timestamp(i).strftime("%Y-%m-%d"), round(float(v), digits)] for i, v in s.items() if math.isfinite(float(v))]

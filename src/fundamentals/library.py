@@ -31,6 +31,7 @@ from .jsonutil import clean
 from .research import FREQ_DAYS, ResearchContext, UniverseSpec, horizon_days
 from .schema import now_iso
 from .store import FundamentalsStore
+from src.utils.timeparse import as_timestamp
 
 STATUSES = ("Candidate", "Validated", "Production", "Decaying", "Retired", "Rejected")
 TRANSITIONS = {
@@ -237,12 +238,12 @@ class AlphaLibrary:
     def _record_monitor(self, row: dict, state: str, detail: dict, as_of, recent_ic: float | None = None, historical: float | None = None, coverage: float | None = None) -> dict:
         with self.store.db.transaction() as conn:
             conn.execute("INSERT INTO alpha_monitor (alpha_id, checked_at, as_of, status, recent_ic, historical_ic, recent_sharpe, recent_spread, coverage, turnover, detail) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                         (row["alpha_id"], now_iso(), None if as_of is None else pd.Timestamp(as_of).strftime("%Y-%m-%d"), state, _num(recent_ic), _num(historical), None, None, _num(coverage), None,
+                         (row["alpha_id"], now_iso(), None if as_of is None else as_timestamp(as_of).strftime("%Y-%m-%d"), state, _num(recent_ic), _num(historical), None, None, _num(coverage), None,
                           json.dumps(clean(detail))))
         moved = None
         if state in ("Decaying", "Broken") and row["status"] in ("Validated", "Production"):
             moved = self.set_status(row["alpha_id"], "Decaying", f"the monitor judged it {state}: " + ", ".join(f"{k}={v}" for k, v in clean(detail).items() if k in ("recent_ic", "original_ic", "recent_t", "error")))["status"]
-        return {"alpha_id": row["alpha_id"], "monitor": state, "detail": clean(detail), "status": moved or row["status"], "as_of": None if as_of is None else pd.Timestamp(as_of).strftime("%Y-%m-%d")}
+        return {"alpha_id": row["alpha_id"], "monitor": state, "detail": clean(detail), "status": moved or row["status"], "as_of": None if as_of is None else as_timestamp(as_of).strftime("%Y-%m-%d")}
 
 
 # ------------------------------------------------------------------------------------------------------------------ helpers

@@ -37,6 +37,7 @@ from ..features.returns import forward_returns
 from ..features.volatility import ewma_volatility, rolling_volatility
 from ..utils.logging import get_logger
 from ..validation.walk_forward import purged_kfold_indices
+from src.utils.timeparse import as_datetime_index
 
 LOGGER = get_logger(__name__)
 
@@ -114,7 +115,7 @@ def build_dataset(market, horizon: int = 21, feature_spec: dict | None = None,
     if design.empty:
         raise ValueError("no complete rows in the ML design matrix")
 
-    dates = pd.DatetimeIndex(design.index.get_level_values(0))
+    dates = as_datetime_index(design.index.get_level_values(0))
     assets = design.index.get_level_values(1)
     y_continuous = design["__y__"]
     return MLDataset(
@@ -168,7 +169,7 @@ def cross_validate(dataset: MLDataset, models: dict | None = None, n_splits: int
     from sklearn.metrics import accuracy_score, roc_auc_score
 
     models = models or make_models(seed)
-    unique_dates = pd.DatetimeIndex(sorted(dataset.dates.unique()))
+    unique_dates = as_datetime_index(sorted(dataset.dates.unique()))
     folds = purged_kfold_indices(unique_dates, n_splits, embargo_days, horizon)
     if not folds:
         raise ValueError("no cross-validation folds could be generated")
@@ -224,7 +225,7 @@ def walk_forward_predictions(dataset: MLDataset, model, train_years: float = 5.0
     once per test block on data ending ``embargo_days`` before the block
     starts, and never sees a single observation from it.
     """
-    unique_dates = pd.DatetimeIndex(sorted(dataset.dates.unique()))
+    unique_dates = as_datetime_index(sorted(dataset.dates.unique()))
     start = unique_dates[0]
     test_start = start + pd.DateOffset(years=int(train_years))
     predictions = []

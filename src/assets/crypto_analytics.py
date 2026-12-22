@@ -26,6 +26,7 @@ import pandas as pd
 from ..instruments.crypto import VENUES
 from .common import AssetSnapshot, add_flag, last_zscore, liquidity_score, percentile_rank, realized_vol
 from .free_data.crypto import book_summary
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 ANN = 365.0
 VENUE_ORDER = ("DERIBIT", "BINANCE", "BYBIT", "OKX")
@@ -57,12 +58,12 @@ class CryptoSeries:
 
     @property
     def as_of(self) -> pd.Timestamp:
-        return pd.Timestamp(self.spot.dropna().index[-1])
+        return as_timestamp(self.spot.dropna().index[-1])
 
 
 def _naive(s: pd.Series) -> pd.Series:
     out = s.copy()
-    out.index = pd.DatetimeIndex(out.index).tz_localize(None) if pd.DatetimeIndex(out.index).tz is not None else pd.DatetimeIndex(out.index)
+    out.index = as_datetime_index(out.index).tz_localize(None) if as_datetime_index(out.index).tz is not None else as_datetime_index(out.index)
     return out
 
 
@@ -105,7 +106,7 @@ def user_series(path, symbol: str, source: str = "user_file", notes: list[str] |
     if "spot" not in raw.columns:
         raise ValueError("the crypto file needs the columns time and spot")
     raw = raw.dropna(subset=["spot"]).drop_duplicates("time").set_index("time").sort_index()
-    raw.index = pd.DatetimeIndex(raw.index).tz_localize(None) if pd.DatetimeIndex(raw.index).tz is not None else pd.DatetimeIndex(raw.index)
+    raw.index = as_datetime_index(raw.index).tz_localize(None) if as_datetime_index(raw.index).tz is not None else as_datetime_index(raw.index)
     funding = raw["funding_daily"] if "funding_daily" in raw.columns else (raw["funding_8h"] * 3.0 if "funding_8h" in raw.columns else None)
     return CryptoSeries(symbol, raw["spot"].astype(float), raw["perp"].astype(float) if "perp" in raw.columns else None, None if funding is None else funding.astype(float), source,
                         notes if notes is not None else ["Prices are from your file."], funding_venue.upper())

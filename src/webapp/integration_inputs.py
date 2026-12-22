@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from .api import ApiError
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 MAX_PATH_ROWS = 600
 MAX_PANEL_ROWS = 260
@@ -34,7 +35,7 @@ PANEL_ORIGINS = ["historical", "simulated", "typed"]
 
 def _date(text_: str, what: str) -> pd.Timestamp:
     try:
-        return pd.Timestamp(datetime.date.fromisoformat(text_.strip()))
+        return as_timestamp(datetime.date.fromisoformat(text_.strip()))
     except ValueError:
         raise ApiError(f"{what}: {text_.strip()!r} is not a date written YYYY-MM-DD") from None
 
@@ -73,7 +74,7 @@ def parse_regime_path(path_text: str, path_kind: str, n_states: int | None = Non
         raise ApiError(f"the regime path has {P.shape[1]} states but n_states is {n_states}: the path decides the number of states, set n_states to match")
     if (P < -1e-12).any() or (P > 1 + 1e-12).any() or (np.abs(P.sum(axis=1) - 1.0) > 1e-6).any():
         raise ApiError("regime_path_text: every row must be a probability vector (entries in [0, 1] summing to 1)")
-    idx = pd.DatetimeIndex(dates)
+    idx = as_datetime_index(dates)
     if not idx.is_monotonic_increasing or idx.has_duplicates:
         raise ApiError("regime_path_text: dates must strictly increase")
     return pd.DataFrame(np.clip(P, 0.0, 1.0), index=idx, columns=[f"regime_{i}" for i in range(P.shape[1])])
@@ -144,7 +145,7 @@ def parse_signal_panel(panel_text: str) -> pd.DataFrame:
 def panel_to_text(panel: pd.DataFrame) -> str:
     out = []
     for d, row in panel.iterrows():
-        out.append(f"{pd.Timestamp(d).date()}|" + ",".join(f"{c}:{float(v):.6f}" for c, v in row.items() if v == v and math.isfinite(float(v))))
+        out.append(f"{as_timestamp(d).date()}|" + ",".join(f"{c}:{float(v):.6f}" for c, v in row.items() if v == v and math.isfinite(float(v))))
     return ";".join(out)
 
 

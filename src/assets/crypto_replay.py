@@ -18,6 +18,7 @@ import pandas as pd
 from .crypto_book_policy import BookPolicy, annotate, decide
 
 from .crypto_research import PERIODS, walk_book
+from src.utils.timeparse import as_timestamp
 
 MODE = {"id": "historical_replay", "label": "Replay of recorded observations", "hypothetical": False}
 
@@ -268,7 +269,7 @@ def futures_basis(store, venue: str, coin: str, entry_annualised: float = 0.05, 
     if F.empty:
         return _unavailable("no dated-futures observation is recorded", ["run the recorder: it stores Deribit's dated futures at each pass"])
     F = F.sort_values("obs_ts_ms").reset_index(drop=True)
-    F["expiry_ms"] = F["expiry"].map(lambda s: int(pd.Timestamp(s, tz="UTC").timestamp() * 1000) + 8 * 3600 * 1000)            # 08:00 UTC expiry
+    F["expiry_ms"] = F["expiry"].map(lambda s: int(as_timestamp(s, tz="UTC").timestamp() * 1000) + 8 * 3600 * 1000)            # 08:00 UTC expiry
     traded, trades, openp = set(), [], []
     for t, grp in F.groupby("obs_ts_ms"):                                                                 # observations in time order: a decision sees only the curve observed at its own time
         for r in grp.itertuples():

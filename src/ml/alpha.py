@@ -26,6 +26,7 @@ import pandas as pd
 
 from . import inference as inf
 from .targets import forward_return
+from src.utils.timeparse import as_datetime_index
 
 VERSION = "alpha-v1"
 DEVELOPMENT = ("train", "validation")
@@ -38,7 +39,7 @@ def development_only(frame, labels: pd.Series, segments=DEVELOPMENT):
     if bad:
         raise ValueError(f"diagnostics that drive a choice of features are computed on development data only; {bad} are protected until a frozen plan evaluates them")
     dates = frame.index.get_level_values(0) if isinstance(frame.index, pd.MultiIndex) else frame.index
-    lab = labels.reindex(pd.DatetimeIndex(dates)).to_numpy()
+    lab = labels.reindex(as_datetime_index(dates)).to_numpy()
     return frame[np.isin(lab, list(segments))]
 
 
