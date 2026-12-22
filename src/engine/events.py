@@ -74,7 +74,7 @@ class EventQueue:
 
 class SimulationClock:
     def __init__(self, start=None):
-        self._now: pd.Timestamp | None = None if start is None else as_timestamp(start)
+        self._now: pd.Timestamp | None = None if start is None else as_timestamp(start, name="clock start", required=True, naive=True)       # NaT would disable the backward check
 
     @property
     def now(self) -> pd.Timestamp:
@@ -83,7 +83,7 @@ class SimulationClock:
         return self._now
 
     def advance(self, ts) -> pd.Timestamp:
-        ts = as_timestamp(ts)
+        ts = as_timestamp(ts, name="clock time", required=True, naive=True)
         if self._now is not None and ts < self._now:
             raise RuntimeError(f"the clock cannot move backward: {self._now} -> {ts}")
         self._now = ts
@@ -99,11 +99,12 @@ class EventLog:
         self.records: list[tuple] | None = [] if keep_records else None
 
     def add(self, ts, kind: str, text: str = "") -> None:
+        ts = as_timestamp(ts, name="event time", required=True, naive=True)
         self.counts[kind] = self.counts.get(kind, 0) + 1
-        line = f"{as_timestamp(ts).value}|{kind}|{text}"
+        line = f"{ts.value}|{kind}|{text}"
         self._h.update(line.encode())
         if self.records is not None:
-            self.records.append((as_timestamp(ts), kind, text))
+            self.records.append((ts, kind, text))
 
     @property
     def digest(self) -> str:

@@ -32,12 +32,13 @@ PRIMITIVE = "src/utils/timeparse.py"
 TARGETS = {"pandas.Timestamp", "pandas.to_datetime", "pandas.DatetimeIndex", "numpy.datetime64", "dateutil.parse"}
 MODULES = {"pandas", "numpy", "dateutil", "pyarrow"}
 OPTION_KEYWORDS = {"tz", "utc", "errors", "dayfirst", "yearfirst", "exact", "cache", "origin", "name", "freq", "dtype", "copy", "closed", "normalize", "infer_datetime_format"}
-DATETIME_DTYPE = re.compile(r"^\s*(datetime64|[<>=]?M8)", re.I)
-TARGETS_PARAM = {"pandas.date_range", "pandas.bdate_range", "pandas.Period", "pandas.PeriodIndex", "pandas.Timedelta", "pandas.to_timedelta", "numpy.timedelta64"}      # flagged when an argument is a bare parameter of the enclosing function
+DATETIME_DTYPE = re.compile(r"^\s*(datetime64|[<>=]?M8|timedelta64\[ns\]|[<>=]?m8\[ns\])", re.I)
+TARGETS_PARAM = {"pandas.date_range", "pandas.bdate_range", "pandas.Period", "pandas.PeriodIndex", "pandas.Timedelta", "pandas.to_timedelta", "numpy.timedelta64", "pandas.period_range", "pandas.interval_range", "pandas.timedelta_range"}      # flagged when an argument is a bare parameter of the enclosing function
 ALL_TARGETS = TARGETS | TARGETS_PARAM
 DYNAMIC_IMPORTS = {"importlib.import_module", "__import__", "import_module"}
 STDLIB_PARSE_METHODS = {"strptime", "fromtimestamp", "utcfromtimestamp", "fromordinal", "mktime", "fromisocalendar"}             # a stdlib time read from text / a number: flagged when any argument is not a literal
 PYARROW_TIME_TYPES = {"timestamp", "date32", "date64"}
+READERS_WITH_DATES = {"read_csv", "read_sql", "read_sql_query", "read_sql_table", "read_excel", "read_table", "read_fwf", "read_html", "read_clipboard"}      # a parse_dates= that is not False/None reads text through pandas' own parser
 DATEUTIL_NAMES = {"parse", "isoparse"}
 NOT_VALUE_CALLS = {"isinstance", "issubclass", "issubdtype", "isdtype", "hasattr", "getattr", "setattr", "type", "Optional", "Union", "cast"}
 
@@ -88,6 +89,15 @@ class _Visitor(ast.NodeVisitor):
         """The canonical name (any of ALL_TARGETS) a node refers to, or None."""
         if isinstance(node, ast.Name):
             return self.names.get(node.id)
+        if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):          # pd.__dict__['Timestamp'], vars(pd)['to_datetime']
+            base = node.value
+            mod = self._module_of(base.value) if isinstance(base, ast.Attribute) and base.attr == "__dict__" else (
+                self._module_of(base.args[0]) if isinstance(base, ast.Call) and isinstance(base.func, ast.Name) and base.func.id == "vars" and len(base.args) == 1 else None)
+            if mod and mod != "dateutil":
+                c = f"{mod}.{node.slice.value}"
+                return c if c in ALL_TARGETS else None
+        if isinstance(node, ast.Attribute) and node.attr in DATEUTIL_NAMES and isinstance(node.value, ast.Call) and self._module_of(node.value.func) == "dateutil":       # dateutil.parser.parser().parse
+            return "dateutil.parse"
         if isinstance(node, ast.Attribute):
             m = self._module_of(node.value)
             if m == "dateutil":
@@ -209,6 +219,13 @@ class _Visitor(ast.NodeVisitor):
         self.int_params.pop()
         self.kinds.pop()
 
+    @staticmethod
+    def _root(node):
+        """The Name at the base of ``x``, ``x.a``, ``x['a']``, ``x[0].a`` (or None)."""
+        while isinstance(node, (ast.Attribute, ast.Subscript)):
+            node = node.value
+        return node if isinstance(node, ast.Name) else None
+
     def _is_param(self, name_node) -> bool:
         return any(name_node.id in p for p in self.params)
 
@@ -255,7 +272,7 @@ class _Visitor(ast.NodeVisitor):
         f = node.func
         target = self._resolve(f)
         name = f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else "")
-        if name == "cast" and any(self._pyarrow_time_type(x) for a in node.args for x in ast.walk(a)):          # table.cast(pa.timestamp('ns')): typing.cast is not this
+        if name in ("cast", "array", "scalar", "chunked_array", "from_pandas", "from_arrays") and any(self._pyarrow_time_type(x) for a in list(node.args) + [k.value for k in node.keywords] for x in ast.walk(a)):          # table.cast(pa.timestamp('ns')): typing.cast is not this
             self._flag(node, None, "pyarrow time cast")
         elif self._extra_forms(node, f, name):
             return self.generic_visit(node)
@@ -265,8 +282,8 @@ class _Visitor(ast.NodeVisitor):
         if isinstance(f, ast.Attribute) and f.attr == "__call__" and self._resolve(f.value):
             self._flag(node, self._resolve(f.value), "__call__")
         elif target in TARGETS_PARAM:
-            names = [a for a in list(node.args) + [k.value for k in node.keywords if k.arg in (None, "start", "end", "data", "value", "arg", "ordinal")] if isinstance(a, ast.Name)]
-            if any(self._is_param(a) for a in names):
+            names = [a for a in list(node.args) + [k.value for k in node.keywords if k.arg in (None, "start", "end", "data", "value", "arg", "ordinal")] if isinstance(a, (ast.Name, ast.Attribute, ast.Subscript))]
+            if any(self._is_param(self._root(a)) for a in names if self._root(a) is not None):          # x, self.lag, cfg['lag'], x[0]
                 self._flag(node, target, "parameter passed straight to a time constructor")
         elif target:
             args = list(node.args) + [k.value for k in node.keywords if k.arg is None or k.arg not in OPTION_KEYWORDS | {"unit", "format"}]
@@ -275,8 +292,8 @@ class _Visitor(ast.NodeVisitor):
                 self._flag(node, target, "call")
         elif name == "fromisoformat" and node.args and isinstance(node.args[0], ast.Name) and self._is_param(node.args[0]):       # datetime / date / Timestamp .fromisoformat(x) of an untrusted parameter: no numeric guard, no 'now' guard, no NaT
             self._flag(node, None, "fromisoformat")
-        elif name == "read_csv" and any(k.arg == "parse_dates" and not (isinstance(k.value, ast.Constant) and not k.value.value) for k in node.keywords):
-            self._flag(node, None, "read_csv(parse_dates)")
+        elif name in READERS_WITH_DATES and any(k.arg == "parse_dates" and not (isinstance(k.value, ast.Constant) and not k.value.value) for k in node.keywords):
+            self._flag(node, None, f"{name}(parse_dates)")
         elif name == "getattr" and len(node.args) >= 2 and self._module_of(node.args[0]) and not isinstance(node.args[1], ast.Constant):
             self._flag(node, None, "getattr with a variable name")
         elif self._dtype_call(node, name):
@@ -302,12 +319,15 @@ class _Visitor(ast.NodeVisitor):
         nonliteral = bool(args) and not all(_literal(a) for a in args)
         if isinstance(f, ast.Name) and f.id in ("eval", "exec") and args and not (isinstance(args[0], ast.Call) and ast.unparse(args[0].func) == "compile"):       # eval('pd.Timestamp')(x): code built from text
             self._flag(node, None, "eval")
-        elif name == "read_json" and any(k.arg == "convert_dates" and not (isinstance(k.value, ast.Constant) and not k.value.value) for k in node.keywords):
+        elif name == "read_json" and ((isinstance(f, ast.Attribute) and self._module_of(f.value) == "pandas" and not any(k.arg == "convert_dates" for k in node.keywords))
+                                      or any(k.arg == "convert_dates" and not (isinstance(k.value, ast.Constant) and not k.value.value) for k in node.keywords)):                       # the default is convert_dates=True
             self._flag(node, None, "read_json(convert_dates)")
         elif isinstance(f, ast.Attribute) and name in STDLIB_PARSE_METHODS and nonliteral:        # datetime.strptime / fromtimestamp / utcfromtimestamp / fromordinal, time.mktime / strptime
             self._flag(node, None, name)
-        elif self._is_dt_class(f) and any(isinstance(a, ast.Name) and self._is_param(a) and not any(a.id in p for p in self.int_params) for a in args):      # datetime(year, ...) with an un-annotated parameter
+        elif self._is_dt_class(f) and (any(isinstance(a, ast.Starred) and any(isinstance(n, ast.Name) and self._is_param(n) for n in ast.walk(a)) for a in node.args) or any(isinstance(a, ast.Name) and self._is_param(a) and not any(a.id in p for p in self.int_params) for a in args)):      # datetime(year, ...) with an un-annotated parameter
             self._flag(node, None, "datetime(...) from a parameter")
+        elif nonliteral and isinstance(f, ast.Call) and isinstance(f.func, ast.Name) and f.func.id == "type" and len(f.args) == 1 and any(isinstance(n, ast.Name) and self._is_param(n) and n.id not in ("self", "cls") for n in ast.walk(f.args[0])):
+            self._flag(node, None, "type(<parameter>)(x)")                                           # the class of an element of an untrusted index, called on a value: a Timestamp constructor in disguise
         elif nonliteral and ((isinstance(f, ast.Call) and isinstance(f.func, ast.Name) and f.func.id == "type" and len(f.args) == 1 and isinstance(f.args[0], ast.Call) and self._resolve(f.args[0].func))
                              or (isinstance(f, ast.Attribute) and f.attr == "__class__" and isinstance(f.value, ast.Call) and self._resolve(f.value.func))):         # type(pd.Timestamp('2030'))(x), pd.Timestamp('2030').__class__(x)
             self._flag(node, None, "class of a time object called")
@@ -326,6 +346,8 @@ class _Visitor(ast.NodeVisitor):
             return isinstance(first, ast.Constant) and isinstance(first.value, str) and bool(DATETIME_DTYPE.match(first.value))
         if isinstance(a, ast.Dict):                           # astype({'d': 'datetime64[ns]'})
             return any(v is not None and self._is_dtype_expr(v) for v in a.values)
+        if isinstance(a, ast.Call) and ast.unparse(a.func).split(".")[-1] == "DatetimeTZDtype":
+            return True
         if isinstance(a, ast.Call) and ast.unparse(a.func).split(".")[-1] in ("dtype", "pandas_dtype") and a.args:
             return self._is_dtype_expr(a.args[0])
         return False
@@ -460,6 +482,14 @@ def test_the_guard_catches_this_evasion(name):
 
 
 CLEAN = {
+    "read_json with convert_dates=False": "import pandas as pd\ndef f(p):\n    return pd.read_json(p, convert_dates=False)\n",
+    "a method called read_json": "class A:\n    def f(self, k):\n        return self.read_json(k, 'x')\n",
+    "read_sql without parse_dates": "import pandas as pd\ndef f(q, c):\n    return pd.read_sql(q, c)\n",
+    "type(self)(...)": "class A:\n    def f(self, ch):\n        return type(self)(**ch)\n",
+    "datetime(*literal)": "import datetime as dt\nx = dt.datetime(*(2030, 1, 1))\n",
+    "datetime(*local)": "import datetime as dt\ndef f(s):\n    parts = [int(p) for p in s.split('-')]\n    return dt.date(*parts)\n",
+    "period_range of literals": "import pandas as pd\nx = pd.period_range('2030-01', periods=3, freq='M')\n",
+    "astype timedelta64[D]": "def f(s):\n    return s.astype('timedelta64[D]')\n",
     "datetime.date of an int-annotated year": "import datetime as dt\ndef f(year: int):\n    return dt.date(year, 1, 1)\n",
     "datetime.date of literals": "from datetime import date\nx = date(2030, 1, 1)\n",
     "datetime.fromtimestamp of a literal": "import datetime as dt\nx = dt.datetime.fromtimestamp(0)\n",
@@ -546,3 +576,29 @@ NEW_FORMS = {
 @pytest.mark.parametrize("name", list(NEW_FORMS))
 def test_the_guard_flags_the_round_7_forms(name):
     assert _hits(NEW_FORMS[name]), name
+
+
+# Round 8 hardening (each form also has a pin in tests/test_verify_section5_round8_time.py).
+NEW_FORMS_8 = {
+    "read_json default": "import pandas as pd\ndef f(p):\n    return pd.read_json(p)\n",
+    "read_excel(parse_dates)": "import pandas as pd\ndef f(p, c):\n    return pd.read_excel(p, parse_dates=c)\n",
+    "read_sql_query(parse_dates)": "import pandas as pd\ndef f(q, k, c):\n    return pd.read_sql_query(q, k, parse_dates=c)\n",
+    "Timedelta(self.x)": "import pandas as pd\nclass A:\n    def f(self):\n        return pd.Timedelta(self.lag)\n",
+    "to_timedelta(cfg['x'])": "import pandas as pd\ndef f(cfg):\n    return pd.to_timedelta(cfg['lag'])\n",
+    "Timedelta(x[0])": "import pandas as pd\ndef f(x):\n    return pd.Timedelta(x[0])\n",
+    "astype timedelta64[ns]": "def f(s):\n    return s.astype('timedelta64[ns]')\n",
+    "timedelta_range(start=x)": "import pandas as pd\ndef f(x):\n    return pd.timedelta_range(start=x, periods=3)\n",
+    "pa.array(type=pa.timestamp)": "import pyarrow as pa\ndef f(x):\n    return pa.array(x, type=pa.timestamp('s'))\n",
+    "astype(DatetimeTZDtype)": "import pandas as pd\ndef f(s):\n    return s.astype(pd.DatetimeTZDtype(tz='UTC'))\n",
+    "pd.__dict__": "import pandas as pd\ndef f(x):\n    return pd.__dict__['Timestamp'](x)\n",
+    "vars(pd)": "import pandas as pd\ndef f(x):\n    return vars(pd)['to_datetime'](x)\n",
+    "dateutil parser().parse": "import dateutil.parser as dp\ndef f(x):\n    return dp.parser().parse(x)\n",
+    "dateutil isoparse": "from dateutil import parser\ndef f(x):\n    return parser.isoparse(x)\n",
+    "datetime(*x)": "import datetime as dt\ndef f(x):\n    return dt.datetime(*x)\n",
+    "type(idx[0])(x)": "def f(idx, x):\n    return type(idx[0])(x)\n",
+}
+
+
+@pytest.mark.parametrize("name", list(NEW_FORMS_8))
+def test_the_guard_flags_the_round_8_forms(name):
+    assert _hits(NEW_FORMS_8[name]), name

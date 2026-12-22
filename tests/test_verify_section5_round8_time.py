@@ -224,7 +224,6 @@ def test_no_src_call_reads_a_duration_or_a_range_bound_from_a_value_the_guard_ca
 
 # ============================================================================================================================ B. pins: defects found in round 8
 @pytest.mark.parametrize("lag", ["-1D", "-1h", pd.Timedelta(days=-1), dt.timedelta(days=-1)], ids=repr)
-@XF("round-8 finding (medium, S05.1.03): a NEGATIVE publication_lag is accepted: DataContract(publication_lag={'bar': '-1D'}) stamps available_at ONE DAY BEFORE the event (apply_contract: timestamp 2030-01-02 16:00 -> available_at 2030-01-01 16:00): look-ahead by construction; parse_duration refuses numbers but not negatives (StalePolicy refuses a negative max_age, so the two disagree)")
 def test_a_negative_publication_lag_is_refused(lag):
     from src.marketdata.contracts import DataContract, apply_contract
 
@@ -238,7 +237,6 @@ def test_a_negative_publication_lag_is_refused(lag):
     assert not (out["available_at"] < out["timestamp"]).any(), "data became available before it happened"
 
 
-@XF("round-8 finding (medium, S05.1.03): normalise_events(lag='-1D') (and lag={'bar': '-1D'}) stamps available_at before the event timestamp")
 def test_a_negative_lag_in_normalise_events_is_refused():
     from src.marketdata.schema import normalise_events
 
@@ -247,7 +245,6 @@ def test_a_negative_lag_in_normalise_events_is_refused():
         normalise_events(df, lag="-1D")
 
 
-@XF("round-8 finding (low-medium): a negative EngineConfig.latency / otc_latency / max_mark_age ('-1D') is accepted by parse_duration (an order would arrive before the decision, a mark limit would be negative)")
 def test_a_negative_engine_latency_is_refused():
     from src.engine.engine import EngineConfig
     from src.execution_sim.assumptions import from_engine_config
@@ -257,7 +254,6 @@ def test_a_negative_engine_latency_is_refused():
 
 
 @pytest.mark.parametrize("text", ["1 00:00:00", "2 00:00:00", "1 12:00:00"])
-@XF("round-8 finding (low-medium): parse_duration('1 00:00:00') is 4 days 04:00:00 (pandas 3.0.5 reads the day count as 100 hours: '2 00:00:00' is 8 days 08:00) and is accepted: a silently WRONG duration for the usual 'D HH:MM:SS' form")
 def test_parse_duration_does_not_misread_the_day_hms_form(text):
     from src.utils.timeparse import parse_duration
 
@@ -271,7 +267,6 @@ def test_parse_duration_does_not_misread_the_day_hms_form(text):
 
 
 @pytest.mark.parametrize("missing", [pd.NaT, "", None], ids=repr)
-@XF("round-8 finding (medium, S05.1.03): sessions.release_instant([NaT/''/None]) returns NaT, and release_known / known_on read a NaT release as PUBLIC since the beginning of time (ns(NaT) is int64 min <= every decision instant): a value with a missing release date is used at every decision (fail-open look-ahead gate); the round-7 fix refused missing instants in FXBook / UniverseHistory but not here")
 def test_a_missing_release_date_is_not_public_at_every_decision(missing):
     from src.ml import sessions as se
 
@@ -284,7 +279,6 @@ def test_a_missing_release_date_is_not_public_at_every_decision(missing):
 
 
 @pytest.mark.parametrize("text", ["0930", "103000", "093000"])
-@XF("round-8 finding (low-medium): a time of day written HHMM / HHMMSS is read as a DATE by parse_time: '0930' is year 930, '103000' is 2000-10-30 (yymmdd): the same 'time of day read as a date' class the round-7 fix closed for '10:30' (every datacontracts / datalayer route accepts them: dl/bitemporal known_at='103000')")
 def test_a_digit_only_time_of_day_is_not_read_as_a_date(text):
     from src.utils import timeparse as tp
 
@@ -292,7 +286,6 @@ def test_a_digit_only_time_of_day_is_not_read_as_a_date(text):
         tp.parse_time(text)
 
 
-@XF("round-8 finding (low-medium): the same '103000' through an HTTP route: /api/datalayer bitemporal known_at='103000' is accepted as 2000-10-30 instead of answering 400")
 def test_a_route_refuses_a_digit_only_time_of_day():
     from src.webapp.datalayer_api import DataLayerApi
 
@@ -302,7 +295,6 @@ def test_a_route_refuses_a_digit_only_time_of_day():
         api.bitemporal(body)
 
 
-@XF("round-8 finding (low): an ISO interval '2030-01-01/2030-02-01' is accepted by parse_time as one instant (2030-01-01 21:30 after a spurious offset conversion): not a timestamp, but not refused")
 def test_an_iso_interval_is_not_an_instant():
     from src.utils import timeparse as tp
 
@@ -312,7 +304,6 @@ def test_an_iso_interval_is_not_an_instant():
 
 @pytest.mark.parametrize("call", [lambda tp: tp.as_timestamp("now", unit="s"), lambda tp: tp.as_timestamp("10:30", unit="s"), lambda tp: tp.as_datetime("today", unit="s"), lambda tp: tp.as_datetime(["now"], unit="s"),
                                   lambda tp: tp.as_datetime(["now"], format="mixed"), lambda tp: tp.as_datetime(["10:30", "5pm"], format="mixed")], ids=["ts now unit", "ts 10:30 unit", "dt today unit", "dt [now] unit", "dt [now] mixed", "dt year-less mixed"])
-@XF("round-8 finding (low-medium): the drop-ins skip their text checks whenever the caller passes ANY non-None unit= or format=, but pandas ignores unit for text and format='mixed' is no stated format: 'now' / '10:30' / 'today' still read the wall clock (as_timestamp('now', unit='s'), as_datetime(['now'], format='mixed')); not used with caller text in src today")
 def test_a_unit_or_a_mixed_format_does_not_switch_off_the_text_checks(call):
     from src.utils import timeparse as tp
 
@@ -320,7 +311,6 @@ def test_a_unit_or_a_mixed_format_does_not_switch_off_the_text_checks(call):
         call(tp)
 
 
-@XF("round-8 finding (low): as_timestamp(ts_input='10:30') / as_timestamp(ts_input='now') (the keyword spelling of the first argument) bypasses every check because the guard looks at positional arguments only")
 def test_the_keyword_spelling_of_the_first_argument_is_guarded():
     from src.utils import timeparse as tp
 
@@ -329,7 +319,6 @@ def test_the_keyword_spelling_of_the_first_argument_is_guarded():
             tp.as_timestamp(ts_input=v)
 
 
-@XF("round-8 finding (low): time_series() returns an AWARE series unchanged (dtype datetime64[us, America/New_York]) although the strict family's contract is naive UTC for scalar, index and (by the module doc) every container: it compares with naive frames only by raising TypeError")
 def test_time_series_converts_an_aware_series_to_naive_utc():
     from src.utils import timeparse as tp
 
@@ -338,7 +327,6 @@ def test_time_series_converts_an_aware_series_to_naive_utc():
 
 
 @pytest.mark.parametrize("missing", [pd.NaT, "", None], ids=repr)
-@XF("round-8 finding (low-medium): SimulationClock.advance(NaT / '' / None) sets the engine clock to NaT (and SimulationClock(NaT) / SimulationClock('') start at NaT, EventLog.add(NaT, ...) logs it): after that `ts < self._now` is False for every instant so the 'clock cannot move backward' check is off; the PIT store refuses NaT queries but the clock does not")
 def test_the_engine_clock_refuses_a_missing_instant(missing):
     from src.engine import events
 
@@ -350,7 +338,6 @@ def test_the_engine_clock_refuses_a_missing_instant(missing):
     assert not pd.isna(c.now), "the clock is now NaT"
 
 
-@XF("round-8 finding (low): align_asof(max_age=pd.NaT) is accepted and means 'no staleness limit' (age > NaT is False for every row): a missing max_age silently switches the stale check off; every other duration entry refuses NaT")
 def test_align_asof_refuses_a_missing_max_age():
     from src.research import datalayer as dl
 
@@ -361,7 +348,6 @@ def test_align_asof_refuses_a_missing_max_age():
 
 @pytest.mark.parametrize("field", ["observed_at", "now"])
 @pytest.mark.parametrize("missing", [pd.NaT, ""], ids=repr)
-@XF("round-8 finding (medium, S05.1.05): provenance.build(observed_at=NaT / '') and build(now=NaT / '') stamp the block 'NaT' with age_hours 0.0 and freshness 'fresh' (max(0.0, nan) is 0.0): a MISSING observation time is certified fresh; the round-7 fix refused NaT / '' for as_of only (its own comment names this exact failure)")
 def test_provenance_refuses_a_missing_observed_at_or_now(field, missing):
     from src.assets import provenance as prov
 
@@ -375,7 +361,6 @@ def test_provenance_refuses_a_missing_observed_at_or_now(field, missing):
 
 
 @pytest.mark.parametrize("missing", [None, "", pd.NaT], ids=repr)
-@XF("round-8 finding (low-medium, S05.1.07): UniverseHistory with a MISSING listing date (None / '' / NaT) is accepted and the instrument is then never a member at any date (listed <= ts is False for NaT): it silently vanishes from every historical universe; a missing delisting date means 'still listed' (documented), a missing listing date has no safe reading")
 def test_a_universe_history_row_with_no_listing_date_is_refused(missing):
     from src.marketdata import contracts as mc
 
@@ -462,7 +447,6 @@ GUARD_HOLES = {
 
 
 @pytest.mark.parametrize("name", list(GUARD_HOLES), ids=list(GUARD_HOLES))
-@XF("round-8 finding (low, theoretical in src today: tests above sweep src and find no call of these forms): the AST guard does not flag this form")
 def test_the_guard_flags_this_round_8_evasion_form(name):
     from tests.test_time_parse_guard import _Visitor
 
@@ -471,7 +455,6 @@ def test_the_guard_flags_this_round_8_evasion_form(name):
     assert v.hits
 
 
-@XF("round-8 finding (low): src/framework/experiments.py:270 `pd.read_json(StringIO(row[0]), orient='records')` (ExperimentStore.table_of) converts every date-like-named column with convert_dates=True by default, so a stored text 'now' or '10:30' in a column named like a date reads the wall clock; the guard flags only an explicit convert_dates=, so this call is not even allowlisted")
 def test_the_stored_table_reader_does_not_convert_dates_by_default():
     from src.framework import experiments as exp
 

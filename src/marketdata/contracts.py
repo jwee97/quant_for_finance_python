@@ -181,6 +181,9 @@ class UniverseHistory:
     def __post_init__(self):
         t = self.table.copy()
         t["listed"] = as_datetime(t["listed"], naive=True)
+        if bool(t["listed"].isna().any()):                       # a missing listing date has no safe reading (the instrument would never be a member); a missing DELISTING date means 'still listed'
+            who = t.loc[t["listed"].isna(), "instrument_id"].tolist()[:5] if "instrument_id" in t.columns else t.index[t["listed"].isna()].tolist()[:5]
+            raise ValueError(f"UniverseHistory: the listing date is missing for {who}: give the listing date explicitly (for an unknown one, an explicit early date such as '1900-01-01' that states the assumption)")
         t["delisted"] = as_datetime(t["delisted"], naive=True) if "delisted" in t.columns else pd.NaT
         if "instrument_id" in t.columns:
             t = t.set_index("instrument_id")

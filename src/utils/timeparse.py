@@ -46,9 +46,34 @@ def is_incomplete_time_text(x: object) -> bool:
     return a.year != b.year
 
 
+_DIGITS_ONLY = re.compile(r"\d+")
+_ISO_INTERVAL = re.compile(r"\s*\d{4}-\d{2}(-\d{2})?[^/\s]*\s*/")
+PLAUSIBLE_YEARS = (1700, 2250)                                              # a year outside this range written as text or computed from an epoch is almost certainly a misread number
+
+
+def bad_time_text_reason(x: object) -> str | None:
+    """Why a TEXT is not an explicit instant, or None: no year (a time of day, a date without a year), digit-only text that is not a compact date or a year (``'0930'`` and ``'103000'`` are times of day that pandas reads
+    as the year 930 and the date 2000-10-30), or an ISO interval ('a/b'). Digit-only text is accepted only as a 4-digit year, a compact ``YYYYMMDD`` / ``YYYYMMDDHHMM`` / ``YYYYMMDDHHMMSS`` whose year lies in
+    ``PLAUSIBLE_YEARS``."""
+    if not isinstance(x, str) or not x.strip():
+        return None
+    t = x.strip()
+    if _DIGITS_ONLY.fullmatch(t):
+        if len(t) in (4, 8, 12, 14) and PLAUSIBLE_YEARS[0] <= int(t[:4]) <= PLAUSIBLE_YEARS[1]:
+            return None
+        return (f"digit-only text {t!r} is not a date: only a 4-digit year ({PLAUSIBLE_YEARS[0]}-{PLAUSIBLE_YEARS[1]}) or a compact YYYYMMDD[HHMM[SS]] is read (pandas reads '0930' as the year 930 and '103000' as 2000-10-30, "
+                "a time of day taken for a date): write the date with separators, such as '2030-02-28 10:30'")
+    if _ISO_INTERVAL.match(t):
+        return f"{t!r} is an interval (a/b), not one instant: give the start or the end"
+    if is_incomplete_time_text(t):
+        return INCOMPLETE_TIME_MESSAGE
+    return None
+
+
 def refuse_incomplete_time_text(x: object, name: str, error: type[Exception]) -> None:
-    if is_incomplete_time_text(x):
-        raise error(f"{name}: {x!r} {INCOMPLETE_TIME_MESSAGE}")
+    reason = bad_time_text_reason(x)
+    if reason is not None:
+        raise error(f"{name}: {x!r} {reason}" if reason is INCOMPLETE_TIME_MESSAGE else f"{name}: {reason}")
 
 
 def _refuse_incomplete_in(values, name: str, error: type[Exception]) -> None:
@@ -143,7 +168,7 @@ def time_series(col, name: str = "column", error: type[Exception] = TimeInputErr
     """A datetime64 Series (same index) from a column of times, element by element with :func:`parse_time`; already-datetime dtypes pass unchanged."""
     s = col if isinstance(col, pd.Series) else pd.Series(list(col))
     if pd.api.types.is_datetime64_any_dtype(s):
-        return s
+        return _to_naive_utc(s)                                       # an aware series becomes naive UTC like every other strict entry
     out = [pd.NaT if (allow_missing and (x is None or (isinstance(x, float) and x != x))) else parse_time(x, name, error) for x in s]
     return pd.Series(pd.to_datetime(out), index=s.index)
 
@@ -160,10 +185,10 @@ def time_list(values, name: str = "times", error: type[Exception] = TimeInputErr
 _COMPONENTS = {"year", "month", "day", "hour", "minute", "second", "microsecond", "nanosecond", "tzinfo", "fold"}
 
 
-def _guard_scalar(x, name: str, error: type[Exception]):
+def _guard_scalar(x, name: str, error: type[Exception], numbers_ok: bool = False):
     if isinstance(x, (float, np.floating)) and x != x:                  # a float NaN is a MISSING value (pandas reads it as NaT), the same as in a collection; required=True refuses the resulting NaT
         return x
-    if is_numeric_time(x):
+    if is_numeric_time(x) and not numbers_ok:
         raise error(f"{name}: {NUMERIC_TIME_MESSAGE}, got {x!r}")
     if isinstance(x, str):
         if is_relative_word(x):
@@ -173,15 +198,17 @@ def _guard_scalar(x, name: str, error: type[Exception]):
     return x
 
 
-def _guard_values(x, name: str, error: type[Exception]):
+def _guard_values(x, name: str, error: type[Exception], numbers_ok: bool = False):
     """Refuse a numeric / boolean / 'now'-like collection (an Index, Series, array or list); a datetime-typed one, a DataFrame (column assembly) and a dict pass."""
     if isinstance(x, pd.DataFrame) or isinstance(x, dict) or x is None:
         return x
     if isinstance(x, (str, bytes)) or not hasattr(x, "__iter__"):
-        return _guard_scalar(x, name, error)
+        return _guard_scalar(x, name, error, numbers_ok)
     if hasattr(x, "dtype") and not isinstance(x, (list, tuple)):
         dt = x.dtype
         if pd.api.types.is_bool_dtype(dt) or pd.api.types.is_numeric_dtype(dt):
+            if numbers_ok:                                                # the caller states the unit
+                return x
             if hasattr(x, "__len__") and len(x) == 0:                                              # an EMPTY numeric array holds no number: pandas reads it as an empty datetime array
                 return x
             if pd.api.types.is_float_dtype(dt) and len(x) and bool(pd.isna(x).all()):             # an all-missing float column (an empty CSV column) is missing data, not numbers: pandas reads it as NaT
@@ -200,7 +227,7 @@ def _guard_values(x, name: str, error: type[Exception]):
     once = iter(x) is x                                                                           # a generator / map is consumed by list(): hand pandas the materialised list
     out, changed = [], False
     for e in items:
-        if is_numeric_time(e) and not _is_missing_float(e):
+        if is_numeric_time(e) and not _is_missing_float(e) and not numbers_ok:
             raise error(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
         if isinstance(e, str):
             if is_relative_word(e):
@@ -234,11 +261,13 @@ def as_timestamp(*args, name: str = "timestamp", error: type[Exception] = TimeIn
 
     ``naive=True`` converts a timezone-aware result to naive UTC (the contract of the strict family, for code that compares with naive frame indexes); ``required=True`` refuses a missing value (None, '', NaT) as well
     (a required instant must never silently become 'no date'). Both default to False so existing drop-in calls behave exactly as before."""
+    if not args and "ts_input" in kw:                                  # the keyword spelling of the first argument is the same argument
+        args = (kw.pop("ts_input"),)
     if required and (len(args) == 1 and not (_COMPONENTS & set(kw))):
         if args[0] is None or (isinstance(args[0], str) and not args[0].strip()):
             raise error(f"{name} is missing")
-    if len(args) == 1 and not (_COMPONENTS & set(kw)) and kw.get("unit") is None:
-        args = (_guard_scalar(args[0], name, error),)
+    if len(args) == 1 and not (_COMPONENTS & set(kw)):
+        args = (_guard_scalar(args[0], name, error, numbers_ok=kw.get("unit") is not None),)       # a stated unit reads a number; the text checks (wall-clock words, no year, digit-only) always apply
     try:
         out = pd.Timestamp(*args, **kw)
     except TimeInputError:
@@ -260,9 +289,13 @@ def require_timestamp(x, name: str = "timestamp", error: type[Exception] = TimeI
 _DURATION_MESSAGE = "a bare number is not a duration (pandas would read it as nanoseconds): give a pandas Timedelta, a datetime.timedelta or a string with a unit such as '1D', '6h', '30min'"
 
 
-def parse_duration(x, name: str = "duration", error: type[Exception] = TimeInputError) -> pd.Timedelta:
+_DAY_HMS = re.compile(r"([+-]?\d+)\s+(\d{1,2}):(\d{2}):(\d{2}(?:\.\d+)?)")
+
+
+def parse_duration(x, name: str = "duration", error: type[Exception] = TimeInputError, allow_negative: bool = False) -> pd.Timedelta:
     """A duration as a ``pd.Timedelta``. Accepts a Timedelta, a ``datetime.timedelta`` / ``np.timedelta64`` and a string WITH a unit ('1D', '6h', '0s', '1 day'); refuses numbers and booleans (``pd.Timedelta(1)`` is
-    one NANOSECOND, so a lag of 1 (a day?) would be no delay at all: look-ahead), 'now'-like words, NaT, None and the empty string."""
+    one NANOSECOND, so a lag of 1 (a day?) would be no delay at all: look-ahead), 'now'-like words, NaT, None and the empty string. A NEGATIVE duration is refused unless ``allow_negative=True``
+    (a publication lag, a maximum age or a latency below zero would make data available before it happened). The ``'D HH:MM:SS'`` form is read here (pandas 3 reads ``'1 00:00:00'`` as 4 days 04:00)."""
     if is_numeric_time(x) and not isinstance(x, np.timedelta64):          # np.timedelta64 is a numpy "number" but carries its unit
         raise error(f"{name}: {_DURATION_MESSAGE}, got {x!r}")
     if x is None or x is pd.NaT or (isinstance(x, str) and not x.strip()):
@@ -274,19 +307,28 @@ def parse_duration(x, name: str = "duration", error: type[Exception] = TimeInput
         if x.lstrip("+-").replace(".", "", 1).isdigit():
             raise error(f"{name}: {_DURATION_MESSAGE}, got {x!r}")
     try:
-        out = pd.Timedelta(x)
+        m = _DAY_HMS.fullmatch(x) if isinstance(x, str) else None
+        if m:
+            days = int(m.group(1))
+            sign = -1 if m.group(1).startswith("-") else 1
+            out = pd.Timedelta(days=days) + sign * pd.Timedelta(hours=int(m.group(2)), minutes=int(m.group(3)), seconds=float(m.group(4)))
+        else:
+            out = pd.Timedelta(x)
     except Exception as exc:                                         # noqa: BLE001
         raise error(f"{name} is not a duration: {x!r}") from exc
     if pd.isna(out):
         raise error(f"{name} is missing")
+    if out < pd.Timedelta(0) and not allow_negative:
+        raise error(f"{name}: a negative duration ({x!r}) is refused (a lag, an age or a latency below zero would make data available before it happened); pass allow_negative=True where a signed offset is meant")
     return out
 
 
 def as_datetime(arg, *args, name: str = "timestamp", error: type[Exception] = TimeInputError, naive: bool = False, **kw):
     """Drop-in for ``pd.to_datetime(x, ...)``: refuses a numeric/boolean scalar or collection and 'now'-like words unless the caller states how a number is read (a non-None ``unit=`` or ``format=``);
     ``unit=None`` / ``format=None`` are NOT such a statement. Otherwise pandas unchanged; ``naive=True`` converts a timezone-aware result to naive UTC."""
-    if kw.get("unit") is None and kw.get("format") is None:
-        arg = _guard_values(arg, name, error)
+    fmt = kw.get("format")
+    if fmt is None or (isinstance(fmt, str) and fmt.lower() in ("mixed", "iso8601")):          # 'mixed' / 'ISO8601' are no stated reading of the text: a REAL format is
+        arg = _guard_values(arg, name, error, numbers_ok=kw.get("unit") is not None)
     out = pd.to_datetime(arg, *args, **kw)
     return _to_naive_utc(out) if naive else out
 
@@ -296,8 +338,7 @@ def as_datetime_index(data=None, *args, what: str = "index", error: type[Excepti
     if data is not None and (isinstance(data, (str, bytes)) or not hasattr(data, "__iter__")):
         _guard_scalar(data, what, error)                                  # a number / 'now' is refused as such; any other scalar is simply not a collection (pandas would raise a raw TypeError)
         raise error(f"{what} must be a collection of times, got {data!r}")
-    if kw.get("unit") is None:
-        data = _guard_values(data, what, error)
+    data = _guard_values(data, what, error, numbers_ok=kw.get("unit") is not None)
     out = pd.DatetimeIndex(data, *args, **kw)
     if required and out.hasnans:
         raise error(f"{what} holds a missing time (NaT)")
@@ -341,7 +382,7 @@ def as_datetime64(x, unit: str = "ns", name: str = "timestamp", error: type[Exce
 _EPOCH_UNITS = ("s", "ms", "us", "ns")
 
 
-def from_epoch(x: object, unit: str, name: str = "epoch", error: type[Exception] = TimeInputError, utc: bool = False) -> pd.Timestamp:
+def from_epoch(x: object, unit: str, name: str = "epoch", error: type[Exception] = TimeInputError, utc: bool = False, years: tuple[int, int] = PLAUSIBLE_YEARS) -> pd.Timestamp:
     """A provider epoch (seconds, milliseconds ... since 1970-01-01 UTC) as a naive-UTC Timestamp (``utc=True``: timezone-aware UTC). The unit is a REQUIRED argument (the provider's documented one), a boolean, a
     missing or non-finite number and a non-number are refused. Replaces ``datetime.fromtimestamp`` (which reads the machine's zone when no tz is given) and ``pd.Timestamp(number)`` (nanoseconds)."""
     if unit not in _EPOCH_UNITS:
@@ -352,6 +393,8 @@ def from_epoch(x: object, unit: str, name: str = "epoch", error: type[Exception]
         out = pd.Timestamp(float(x) if unit != "ns" else int(x), unit=unit, tz="UTC")
     except Exception as exc:                                         # noqa: BLE001  (OutOfBoundsDatetime, OverflowError)
         raise error(f"{name}: {x!r} {unit} is not a representable time ({exc})") from exc
+    if not years[0] <= out.year <= years[1]:                          # a milliseconds value read as seconds (or the reverse) lands centuries away: refused unless the caller states a wider range
+        raise error(f"{name}: {x!r} {unit} is the year {out.year}, outside the plausible range {years[0]}-{years[1]} (the wrong unit?); pass years=(lo, hi) to state a wider range")
     return out if utc else out.tz_localize(None)
 
 

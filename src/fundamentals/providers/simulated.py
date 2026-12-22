@@ -317,7 +317,7 @@ class SimulatedWorld:
         the total-return series returns are computed from."""
         c = self.cfg
         rng = np.random.default_rng(c.seed + 1)
-        days = pd.bdate_range(self.months[0] + pd.Timedelta(days=1), self.months[-1])
+        days = pd.bdate_range(as_timestamp(self.months[0]) + pd.Timedelta(days=1), as_timestamp(self.months[-1]))
         month_pos = pd.Series(np.arange(len(self.months)), index=self.months.to_period("M"))
         mi = month_pos.reindex(days.to_period("M")).to_numpy().astype(int)
         starts = np.flatnonzero(np.r_[True, mi[1:] != mi[:-1]])

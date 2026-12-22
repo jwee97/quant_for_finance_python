@@ -415,6 +415,7 @@ def apply_delisting(returns: pd.Series, delist_date, policy: str, delist_return:
 def align_asof(series: dict[str, pd.DataFrame], decision_times, max_age: pd.Timedelta | None = None) -> pd.DataFrame:
     """Multi-market alignment on availability. Each frame has ``available_at`` and ``value``; for every decision time the latest value with ``available_at <= decision_time`` (never the value of the same calendar day if it was published later), with its age.
     Values older than ``max_age`` become NaN rather than silently stale. Returns columns ``<name>`` and ``<name>_age_hours``."""
+    max_age = None if max_age is None else _tp.parse_duration(max_age, "max_age", DataLayerError)          # NaT / '' would switch the stale check off
     t = _tp.time_list(decision_times, "decision_times", DataLayerError, utc=True).sort_values()
     left = pd.DataFrame({"decision": t})
     for name, f in series.items():

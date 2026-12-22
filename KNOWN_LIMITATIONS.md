@@ -110,3 +110,16 @@ Proposed amendment (for the owner to approve or reject; NOT applied): "Require m
 - `local_epoch` (used for freshness / interruption ages) reads text written in the machine's local time; across a daylight-saving change an age can be off by an hour. Not a research instant.
 - AST guard limits that remain: the stdlib readers are matched by method name (`strptime`, `fromtimestamp`, ...), so a method of an unrelated class with one of those names and a non-literal argument is flagged (reviewed and allowlisted if it ever occurs); a value passed through an intermediate variable, `eval` of a variable, and a dtype built at run time from non-constant parts are still not seen; `datetime(y, ...)` of an int-annotated parameter is exempt by design. The allowlist is unchanged (5 entries; the cap of 10 stands).
 - The round-7 verifier tried 60 guard-evasion forms (17 pinned); further forms may exist.
+
+## Section 5 round-8 fix (time contract; not independently re-verified)
+- S05.1.03, S05.1.05 and S05.1.07 are Implemented - unverified: the fixer's evidence is code and tests only; `docs/research_architecture.md` ("Time contract, round-8 fix") lists every change.
+- A negative duration is refused everywhere `parse_duration` is used, including the feed `step` and `offset`; an adapter that wanted a backward step must pass `allow_negative=True` (none does).
+- Digit-only text: a 4-digit string is a year only in 1700-2250 (`'1030'`, `'2359'` are refused as probable times of day), and 8/12/14-digit strings must start with such a year. 6-digit `YYYYMM` and other lengths are refused. A date written without separators must be a full compact date.
+- The interval check refuses text of the form `YYYY-MM[-DD]...` followed by `/`; other slash forms (`2030/02/28`, `02/28/2030`) are dates.
+- `UniverseHistory` has no 'unknown listing' label: the caller states an explicit early date. A table that relied on a missing listing date now fails at construction.
+- `provenance.build`: an observation time after `now` (also an `as_of` after today for non-synthetic data) is reported freshness 'unknown' with a warning instead of being refused, because a forward-dated simulated as_of is legitimate elsewhere.
+- `from_epoch` default range 1700-2250 cannot catch seconds read as milliseconds (that lands in 1970); the unit remains the caller's statement.
+- `ExperimentManager.table_of` converts a date-named column only when every value is ISO `YYYY-MM-DD` text (as the writer produced it); other text in such a column stays text (pandas' default would have tried to parse it, 'now' included).
+- `tests/test_verify_execsim_round2.py`: the parametrised case `latency='-1D'` (read as a same-close fill) was removed and replaced by a test that a negative latency is a ValueError: the verifier's table encoded the behaviour the round-8 D1 defect names.
+- AST guard: `type(<parameter-derived>)(x)` and the `self.x` / `cfg['x']` rules are syntactic; they cannot tell an already-validated attribute from an untrusted one (the three src sites found were wrapped in `as_timestamp`). Still not seen: values passed through intermediate variables, `eval` of a variable, `globals()[...]` lookups.
+

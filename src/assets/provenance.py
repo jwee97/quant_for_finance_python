@@ -74,13 +74,14 @@ def build(parts: dict[str, str], as_of=None, observed_at=None, instrument: str |
     kind = values.pop() if len(values) == 1 else ("mixed" if values else "synthetic")
     src = {s for s in parts.values() if s}
     source = src.pop() if len(src) == 1 else ("mixed" if src else "simulated")
-    now = as_timestamp(now) if now is not None else as_timestamp(datetime.now(timezone.utc)).tz_localize(None)
-    when = as_timestamp(observed_at) if observed_at is not None else None
-    if when is not None and when.tzinfo is not None:
-        when = when.tz_convert("UTC").tz_localize(None)
+    now = as_timestamp(now, name="now", required=True, naive=True) if now is not None else as_timestamp(datetime.now(timezone.utc)).tz_localize(None)         # a missing 'now' / observed_at would stamp age 0 and 'fresh'
+    when = as_timestamp(observed_at, name="observed_at", required=True, naive=True) if observed_at is not None else None
     ref = when if when is not None else (as_timestamp(as_of, name="as_of", required=True, naive=True) + pd.Timedelta(hours=21) if as_of is not None else None)       # a date alone: the close of that day
-    age = None if ref is None else max(0.0, (now - ref).total_seconds() / 3600.0)
+    future = ref is not None and ref > now
+    age = None if ref is None or future else max(0.0, (now - ref).total_seconds() / 3600.0)                                                 # an observation after 'now' has no age: it is flagged, not shown as fresh
     warn = list(warnings or [])
+    if future and kind not in ("synthetic",):
+        warn.append(f"The observation time {ref} is after the moment the block was built: its age is unknown and it is not reported as fresh.")
     if kind in ("synthetic",):
         fresh = "not_applicable"
         warn.append("Synthetic data: a demonstration of the mathematics, not evidence about a market.")

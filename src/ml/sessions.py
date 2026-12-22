@@ -168,18 +168,26 @@ def entry_check(sessions: dict, decision: str | Session, lag: int, dates=None) -
 # ------------------------------------------------------------------------------------------------------------------ scheduled releases
 def release_instant(dates, local_time: time, tz: str) -> pd.DatetimeIndex:
     """The UTC instant of a release at ``local_time`` in ``tz`` on each date (US CPI: 08:30 America/New_York)."""
-    idx = as_datetime_index(as_datetime(dates, naive=True), naive=True).normalize() + pd.Timedelta(hours=local_time.hour, minutes=local_time.minute)
+    idx = as_datetime_index(as_datetime(dates, naive=True), naive=True, required=True, what="release dates").normalize() + pd.Timedelta(hours=local_time.hour, minutes=local_time.minute)
     return idx.tz_localize(tz).tz_convert("UTC")
+
+
+def _refuse_missing_release(release) -> None:
+    """A MISSING release instant would read as int64-min nanoseconds, i.e. public before every decision (a fail-open look-ahead gate): refuse it."""
+    if bool(pd.isna(as_datetime_index(release)).any()):
+        raise ValueError("a release instant is missing (NaT): a value with no release date is not known to have been public, so it cannot be used at any decision")
 
 
 def release_known(release: pd.DatetimeIndex, decision: str | Session, decision_dates, latency_minutes: int = 0) -> np.ndarray:
     """For each decision date, whether a release at the (UTC) ``release`` instant, one per decision date, was public at the decision instant."""
+    _refuse_missing_release(release)
     return np.asarray(ns(release) <= ns(decision_instants(decision, decision_dates, latency_minutes)))
 
 
 def known_on(release_instants: pd.DatetimeIndex, values: pd.Series, decision: str | Session, decision_dates, latency_minutes: int = 0) -> pd.Series:
     """The latest ``values`` whose release (UTC instant, aligned with ``values``) was public at each decision instant: the as-of join of a published series on availability rather than on its reference date.
     A value released after the decision instant is not there yet; a value released late is first seen on the first decision after its release."""
+    _refuse_missing_release(release_instants)
     released = ns(release_instants)
     order = np.argsort(released, kind="stable")
     rel, val = released[order], values.to_numpy(dtype=float)[order]

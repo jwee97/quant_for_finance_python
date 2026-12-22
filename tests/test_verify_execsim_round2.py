@@ -115,7 +115,7 @@ def _costs(**kw):
 
 
 @pytest.mark.parametrize("policy,latency,bar,expected", [("next_event", "0s", "1D", "next_close"), ("latency", "0s", "1D", "same_close_assumed"), ("latency", "12h", "1D", "same_close_assumed"),
-                                                           ("latency", "-1D", "1D", "same_close_assumed"), ("latency", "1D", "1D", "next_close"), ("latency", "2D", "1D", "next_close"),
+                                                           ("latency", "1D", "1D", "next_close"), ("latency", "2D", "1D", "next_close"),
                                                            ("latency", "30s", "1min", "same_close_assumed"), ("latency", "1min", "1min", "next_close"), ("latency", "0s", "5min", "same_close_assumed")])
 def test_event_engine_fill_policy_and_latency_against_bar_interval(policy, latency, bar, expected):
     from src.engine import EngineConfig, LiquidityModel
@@ -123,6 +123,14 @@ def test_event_engine_fill_policy_and_latency_against_bar_interval(policy, laten
     r = asm.from_engine_config(EngineConfig(fill_policy=policy, latency=latency), _costs(), LiquidityModel(max_participation=0.1), False, bar_interval=bar)
     assert r.fill["effective"] == expected
     assert r.realistic_claim_allowed == (expected != "same_close_assumed")
+
+
+def test_event_engine_negative_latency_is_a_value_error():
+    """Round 8: a negative latency used to be read as 'same close' (-1D < 1D); an order cannot arrive before its decision, so parse_duration now refuses it (the case was removed from the table above)."""
+    from src.engine import EngineConfig
+
+    with pytest.raises(ValueError):
+        asm.from_engine_config(EngineConfig(fill_policy="latency", latency="-1D"), _costs(), None, False, bar_interval="1D")
 
 
 def test_event_engine_unreadable_policy_latency_or_bar_is_a_value_error():

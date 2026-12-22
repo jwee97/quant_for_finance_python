@@ -11,6 +11,7 @@ from __future__ import annotations
 from io import StringIO
 import hashlib
 import json
+import re
 import sqlite3
 import subprocess
 import time
@@ -19,9 +20,11 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from src.utils.timeparse import read_csv_times
+from src.utils.timeparse import as_datetime, read_csv_times
 
 from .pipeline import Pipeline, PipelineResult, PipelineSpec
+
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 DDL = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -267,4 +270,11 @@ class ExperimentManager:
     def table_of(self, run_id: str, name: str) -> pd.DataFrame:
         with self._connect() as con:
             row = con.execute("SELECT json FROM run_tables WHERE run_id = ? AND name = ?", (run_id, name)).fetchone()
-        return pd.read_json(StringIO(row[0]), orient="records") if row else pd.DataFrame()
+        if not row:
+            return pd.DataFrame()
+        frame = pd.read_json(StringIO(row[0]), orient="records", convert_dates=False)           # pandas' default would read any date-named text column through its own parser ('now', '10:30')
+        for c in frame.columns:                                                               # the columns pandas used to convert by name: read as ISO text through the shared parser
+            label = str(c).lower()
+            if (label in ("date", "modified", "index") or label.startswith("timestamp") or label.endswith(("_at", "_time", "_date"))) and frame[c].dropna().map(lambda v: isinstance(v, str) and bool(_ISO_DATE.match(v))).all() and frame[c].notna().any():       # ISO text only (as the writer made it); any other text stays text, never read through a guessing parser
+                frame[c] = as_datetime(frame[c], name=f"table {name!r} column {c!r}")
+        return frame

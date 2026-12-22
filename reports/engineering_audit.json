@@ -1,8 +1,8 @@
 {
  "files": 932,
  "annotation": {
-  "fully_annotated_public_functions": 5072,
-  "public_functions": 8786,
+  "fully_annotated_public_functions": 5073,
+  "public_functions": 8787,
   "fraction": 0.5773,
   "by_package": {
    "algo": {
@@ -266,9 +266,9 @@
     "fraction": 0.778
    },
    "utils": {
-    "annotated": 64,
-    "public": 98,
-    "fraction": 0.653
+    "annotated": 65,
+    "public": 99,
+    "fraction": 0.657
    },
    "validation": {
     "annotated": 76,

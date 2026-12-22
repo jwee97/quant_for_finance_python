@@ -13,6 +13,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from src.utils.timeparse import as_timestamp
+
 from ..backtest.attribution import brinson_fachler, cumulative, monthly_inputs
 from ..backtest.impact import ImpactSettings, capacity_curve, capacity_from_curve, impact_cost_frame, market_state, sharpe
 
@@ -33,7 +35,7 @@ def brinson_vs_benchmark(result, bundle) -> pd.DataFrame:
     bench_held = inv.div(inv.sum(axis=1).replace(0.0, np.nan), axis=0)
     a = monthly_inputs(held, bundle.returns, result.gross_returns)
     b = monthly_inputs(bench_held, bundle.returns)
-    start = pd.Period(result.start, "M") + 1                                       # the first full month after the evaluation start
+    start = pd.Period(as_timestamp(result.start, name="result.start", required=True, naive=True), "M") + 1                                       # the first full month after the evaluation start
     months = a["weights"].index[a["weights"].index >= start]
     months = [m for m in months if a["weights"].loc[m].notna().any() and b["weights"].loc[m].notna().any()]
     if len(months) < 12:
