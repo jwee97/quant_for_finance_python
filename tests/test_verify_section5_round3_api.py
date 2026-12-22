@@ -123,7 +123,6 @@ def _get(body, path):
 KNOWN_500 = {("dc", "integrity", "corp"): {(("splits", 0, "ratio"), 0)}}
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): POST /api/datacontracts/integrity {check: corporate_actions, splits: [{date, ratio: 0}]} raises ZeroDivisionError (not in ApiError/OverflowError/TypeError/ValueError/KeyError), so the server answers 500; a zero split ratio is not validated (found by the round-3 leaf fuzz)")
 def test_a_zero_split_ratio_is_a_400():
     body = copy.deepcopy(SEEDS[("dc", "integrity", "corp")])
     body["splits"][0]["ratio"] = 0

@@ -49,7 +49,17 @@ _NUMERIC_TIME_MESSAGE = "a number is not a timestamp (pandas would read it as na
 def _ts(x) -> pd.Timestamp:
     if isinstance(x, (bool, int, float, np.number, np.bool_)):
         raise LedgerError(f"{_NUMERIC_TIME_MESSAGE}, got {x!r}")
-    return pd.Timestamp(x)
+    if isinstance(x, str):
+        x = str(x)
+        if x.strip().lower() in ("now", "today", "tomorrow", "yesterday"):
+            raise LedgerError(f"{x!r} reads the wall clock: give an explicit date")
+    try:
+        out = pd.Timestamp(x)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise LedgerError(f"not a timestamp: {x!r}") from error
+    if pd.isna(out):
+        raise LedgerError("timestamp is missing")
+    return out.tz_convert("UTC").tz_localize(None) if out.tzinfo is not None else out        # a timezone-aware instant is converted to UTC (as research.pipeline does), so naive and aware times compare
 
 
 def record_deadline(decision_ts) -> pd.Timestamp:

@@ -47,13 +47,11 @@ def test_ts_refuses_missing_and_non_time_objects(bad):
 
 
 @pytest.mark.parametrize("bad", ["now", "today"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): ts('now') / ts('today') read the WALL CLOCK: a record whose as_of is 'now' is different every time it is read, so it is not point-in-time and not reproducible; the contract should refuse relative words")
 def test_ts_refuses_relative_words_that_read_the_wall_clock(bad):
     with pytest.raises(C.ContractError):
         C.ts(bad)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): np.str_ is a str subclass but ts(np.str_('2030-02-28')) says 'not a timestamp' (pandas rejects it and the guard does not convert); a pandas/numpy-produced date string is refused with a misleading message")
 def test_ts_accepts_numpy_strings():
     assert C.ts(np.str_("2030-02-28")).year == 2030
 
@@ -66,8 +64,6 @@ def _vintage(rec_avail=None, used_ref=None, used_dec=None):
 
 
 @pytest.mark.parametrize("which", ["rec_avail", "used_ref", "used_dec"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (medium, library only; the HTTP route types its dates as strings): integrity.vintage_use reads a NUMBER in reference_date / decision_date / available_at as nanoseconds since 1970: "
-                                       "records with available_at=20300228 count as public in 1970, so a used value passes the vintage check (passed=True) and used numbers are reported as '1970-01-01'. The fixer's table has no entry for integrity.vintage_use")
 def test_vintage_use_refuses_numeric_dates(which):
     used, recs = _vintage(**{which: 20300228})
     with pytest.raises(Exception, match="timestamp|number|nanosecond"):
@@ -84,15 +80,12 @@ def _num_index_series():
 
 
 @pytest.mark.parametrize("check", ["stale_prices", "closed_market", "corporate_actions"])
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, library only): integrity checks given a price series whose INDEX holds numbers (yyyymmdd) read it as 1970 nanoseconds and return a verdict (stale_prices passed, closed_market 'observations fall on closed days'); "
-                                       "no refusal. The HTTP routes type the dates as strings so they are not reachable")
 def test_integrity_checks_refuse_a_numeric_index(check):
     s = _num_index_series()
     with pytest.raises(Exception):
         {"stale_prices": lambda: it.stale_prices(s), "closed_market": lambda: it.closed_market(s.index, "US"), "corporate_actions": lambda: it.corporate_actions(s)}[check]()
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, library only): dl.quality_score on a frame with a numeric (yyyymmdd) index returns score 100 (completeness 1.0): the index is read as 1970; the HTTP route refuses numbers but the library function does not (the fixer tested quality_score(as_of=...) only)")
 def test_quality_score_refuses_a_numeric_index():
     frame = pd.DataFrame({"close": np.linspace(1, 2, 30)}, index=[20200101 + i for i in range(30)])
     with pytest.raises(Exception):
@@ -222,8 +215,6 @@ def test_deadline_with_a_dst_zone_is_taken_in_utc_by_the_pipeline_documented():
     assert _lagged(_run(str(pd.Timestamp("2020-03-09 21:00:00")), decision))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, library only; not reachable by an HTTP route, the ML Lab commits with a panel date): ml.prospective.commit with a timezone-aware decision_ts raises a raw TypeError "
-                                       "('Cannot compare tz-naive and tz-aware timestamps') out of classify instead of a LedgerError or a UTC conversion, while research.pipeline accepts the same instant (it converts to UTC)")
 def test_ledger_commit_accepts_or_cleanly_refuses_a_timezone_aware_decision(tmp_path):
     reg = rg.Registry(tmp_path / "ml")
     dts = pd.Timestamp("2022-01-03 16:00", tz="America/New_York")
@@ -295,7 +286,6 @@ def test_a_late_correction_does_not_rewrite_what_a_decision_maker_believed_earli
 
 
 @pytest.mark.parametrize("bad", [__import__("decimal").Decimal("20300228"), __import__("fractions").Fraction(20300228), np.array(20300228), dt.timedelta(days=3), [2020], "not a date"], ids=lambda v: type(v).__name__)
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): ml.prospective._ts refuses a non-time object (Decimal, Fraction, array, timedelta, list, 'not a date') with a raw pandas TypeError/ValueError instead of the module's LedgerError; contracts.ts and datalayer._utc give their own clean error for the same inputs")
 def test_ledger_time_helper_refuses_non_time_objects_with_its_own_error(bad):
     with pytest.raises(ledger.LedgerError):
         ledger.record_deadline(bad)

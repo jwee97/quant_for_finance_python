@@ -515,7 +515,10 @@ class DataContractsApi:
                 sp = None
                 if body.get("splits"):
                     sr = _rows(body, "splits", 200, {"date", "ratio"})
-                    sp = pd.DataFrame({"date": [_date(r["date"], "date") for r in sr], "ratio": _floats([r["ratio"] for r in sr], "ratio", 1, 200)})
+                    ratios = _floats([r["ratio"] for r in sr], "ratio", 1, 200)
+                    if any(x <= 0 or x > 1e6 for x in ratios):
+                        raise ApiError("every split ratio must be a finite number > 0 and at most 1e6 (a zero or negative ratio is not a split)")
+                    sp = pd.DataFrame({"date": [_date(r["date"], "date") for r in sr], "ratio": ratios})
                 res = it.corporate_actions(s, sp)
             elif check == "delisting":
                 only(body, {"check", "dates", "close", "delist_date", "terminal_return_recorded"}, "/api/datacontracts/integrity")

@@ -47,9 +47,26 @@ def is_numeric_time(x) -> bool:
 NUMERIC_TIME_MESSAGE = "a number is not a timestamp (pandas would read it as nanoseconds since 1970): give an ISO date string such as '2030-02-28', a datetime, a date or a pandas Timestamp"
 
 
+RELATIVE_TIME_WORDS = ("now", "today", "tomorrow", "yesterday")
+
+
+def time_index(idx, name: str = "index") -> pd.DatetimeIndex:
+    """An index/column of times as a DatetimeIndex. A NUMERIC one (yyyymmdd) is refused: pandas would read it as nanoseconds since 1970 and every date check would pass silently."""
+    if isinstance(idx, pd.DatetimeIndex):
+        return idx
+    values = pd.Index(idx)
+    if pd.api.types.is_bool_dtype(values) or pd.api.types.is_numeric_dtype(values) or any(is_numeric_time(x) for x in values):
+        raise ContractError(f"{name} holds numbers: {NUMERIC_TIME_MESSAGE}")
+    return pd.DatetimeIndex(pd.to_datetime(values))
+
+
 def ts(x, name: str = "timestamp") -> pd.Timestamp:
     if is_numeric_time(x):
         raise ContractError(f"{name}: {NUMERIC_TIME_MESSAGE}, got {x!r}")
+    if isinstance(x, str):
+        x = str(x)                                                   # np.str_ is a str subclass pandas rejects
+        if x.strip().lower() in RELATIVE_TIME_WORDS:
+            raise ContractError(f"{name}: {x!r} reads the wall clock, so the record would differ every time it is read (not point-in-time, not reproducible): give an explicit date")
     try:
         out = pd.Timestamp(x)
     except Exception as error:
@@ -73,6 +90,14 @@ def _finite(x: Any, name: str) -> float:
         raise ContractError(f"{name} must be a number, got {x!r}") from None
     _need(math.isfinite(v), f"{name} must be finite")
     return v
+
+
+def _scalar_map(m: Mapping, name: str) -> None:
+    """Every value of a statistic / constraint / metric map is a finite number (a flag is allowed): a string, list or nested map stored as a 'statistic' is a unit or type mistake echoed back as valid."""
+    for k, v in m.items():
+        if v is None or isinstance(v, (bool, np.bool_)):
+            continue
+        _finite(v, f"{name}[{k!r}]")
 
 
 def _ident(x: Any, name: str) -> str:
@@ -387,6 +412,7 @@ class ResearchEvidence:
     def __post_init__(self):
         _typecheck(self)
         _need(self.kind in EVIDENCE_KINDS, f"kind must be one of {EVIDENCE_KINDS}")
+        _scalar_map(self.statistic, "statistic")
         _need(len(_tup(self.assumptions)) > 0, "evidence states the assumptions under which it holds")
         _need(int(self.n_observations) >= 0, "n_observations must be non-negative")
         _need(not (self.kind == "prospective" and self.provenance.source == "simulated"), "simulated data cannot be prospective evidence")
@@ -426,6 +452,7 @@ class PortfolioDecision:
         _need(len(w) > 0, "a decision has weights")
         _need(self.solver_status in ("optimal", "feasible", "fallback", "infeasible", "not_applicable"), "solver_status must say what happened")
         c = self.constraints
+        _scalar_map(c, "constraints")
         if self.solver_status in ("optimal", "feasible"):
             if c.get("long_only"):
                 _need(all(v >= -1e-9 for v in w.values()), "weights break the long-only constraint")
@@ -486,7 +513,9 @@ class RealisedOutcome:
 
     def __post_init__(self):
         _typecheck(self)
-        _need(len(self.outcomes) > 0 and all(math.isfinite(float(v)) for v in self.outcomes.values()), "outcomes are finite numbers")
+        _need(len(self.outcomes) > 0, "outcomes are finite numbers")
+        for k, v in self.outcomes.items():
+            _finite(v, f"outcomes[{k!r}]")                                  # a string such as '0.1' is not a number
         _need(self.vintage in ("first", "revised"), "vintage is 'first' or 'revised'")
 
     def check_after(self, forecast: AlphaForecast) -> None:
@@ -508,6 +537,7 @@ class ModelArtifact:
 
     def __post_init__(self):
         _typecheck(self)
+        _scalar_map(self.metrics, "metrics")
 
     @property
     def cutoff_exclusive(self) -> pd.Timestamp:
@@ -593,11 +623,18 @@ def manifest_from_report(report: Mapping) -> ExperimentManifest:
         src = "mixed"
     hold = report.get("holdout") or {}
     lin = report.get("lineage") or {}
-    return ExperimentManifest(experiment_id=str(report["id"]), config_hash=str(report["config_hash"]), dataset_key=str(report.get("dataset_key") or ""), created=report.get("created") or "1970-01-01",
+    return ExperimentManifest(experiment_id=str(report["id"]), config_hash=str(report["config_hash"]), dataset_key=str(report.get("dataset_key") or ""), created=_report_created(report),
                               evidence_kind="simulated" if src == "simulated" else "historical", provenance=Provenance(source=src, dataset_key=str(report.get("dataset_key") or ""), label=str(prov.get("label") or ""),
                                                                                                                        lineage=tuple(str(lin[k]) for k in ("study", "operation") if lin.get(k))),
                               parent=str(lin.get("parent") or ""), code_hash=str((report.get("reproducibility") or {}).get("source_tree_hash") or ""), segments=(report.get("segments") or {}).get("plan") or {},
                               holdout_status=str(hold.get("status") or ""), warnings=tuple(str(w) for w in (report.get("warnings") or [])))
+
+
+def _report_created(report: Mapping):
+    created = report.get("created")
+    if not created:
+        raise ContractError("the report records no creation time ('created'): a manifest must not invent one (a placeholder such as 1970-01-01 would pass every time rule)")
+    return created
 
 
 def forecasts_from_commitment(row: Mapping, model_version: str | None = None) -> list[AlphaForecast]:
@@ -609,7 +646,7 @@ def forecasts_from_commitment(row: Mapping, model_version: str | None = None) ->
     prov = Provenance(source="platform", available_through=row.get("data_cutoff"), observed_through=row.get("data_cutoff"), label=str(row.get("universe_version") or ""))
     version = model_version or str(row.get("strategy_version"))
     return [AlphaForecast(asset=a, as_of=row["decision_ts"], horizon_days=float(row["horizon"]), value=float(v), unit="rank_score", model_version=version, provenance=prov,
-                          uncertainty_status="not_estimated", assumptions=("ledger forecasts carry no uncertainty estimate",)) for a, v in f.items()]
+                          uncertainty_status="not_estimated", assumptions=("ledger forecasts carry no uncertainty estimate", "each value is a rank score: ordinal and cross-sectional (only the ordering of assets on one decision date is meaningful, not the size, and not across dates)", "horizon is in business days, evaluated by rank information coefficient")) for a, v in f.items()]
 
 
 def decision_from_commitment(row: Mapping) -> PortfolioDecision | None:

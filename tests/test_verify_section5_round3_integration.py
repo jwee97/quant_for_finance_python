@@ -14,8 +14,6 @@ def _contracts(app, scenarios, **kw):
     return res["contracts"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low, truthfulness of the assumptions): portfolio_engine_integration.distribution_contracts hard-codes 'the dependence between assets is a Gaussian copula fitted on the window' for EVERY generator. "
-                                       "It is true for student_t_copula (t margins, Gaussian copula: engine docs) and density_forecast, but 'historical' uses overlapping historical h-period sums with no copula at all, so for that generator the contract states a false assumption")
 def test_the_historical_generator_does_not_claim_a_gaussian_copula(app):
     text = " ".join(_contracts(app, "historical")["distribution_forecasts"][0]["assumptions"]).lower()
     assert "gaussian copula" not in text

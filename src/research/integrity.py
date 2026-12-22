@@ -28,6 +28,14 @@ import pandas as pd
 
 from ..ml.provenance import frame_hash
 from .contracts import ts as _ts            # strict: a number is not a timestamp
+from .contracts import time_index as _time_index, ContractError as _ContractError
+
+
+def _with_time_index(series, name: str):
+    """``series`` with its index read as times, a numeric (yyyymmdd) index refused."""
+    out = series.copy()
+    out.index = _time_index(series.index, f"{name} index")
+    return out
 
 
 def _res(check: str, findings: list[dict], scope: str) -> dict:
@@ -84,6 +92,12 @@ def vintage_use(used: pd.DataFrame, records: pd.DataFrame, tol: float = 1e-12) -
     optional ``vintage``). Finding: the used value differs from the value public at the decision date."""
     from ..ml.pit import PITError, known_value
 
+    used, records = used.copy(), records.copy()                      # a number in a time column is refused (pandas reads 20300228 as nanoseconds since 1970: every value would look public)
+    for frame, cols, label in ((used, ("reference_date", "decision_date"), "used"), (records, ("reference_date", "available_at"), "records")):
+        for col in cols:
+            if col not in frame.columns:
+                raise _ContractError(f"{label} needs a {col!r} column")
+            frame[col] = _time_index(frame[col], f"{label}.{col}")
     findings = []
     for r in used.itertuples():
         try:
@@ -104,13 +118,21 @@ def corporate_actions(close: pd.Series, splits: pd.DataFrame | None = None, adju
     """A recorded split missing from the series or an unexplained discontinuity of a split-like size, via ``data.health.check_corporate_actions``."""
     from ..data.health import check_corporate_actions
 
+    close = _with_time_index(close, "close")
+    adjusted = None if adjusted is None else _with_time_index(adjusted, "adjusted")
+    if splits is not None and len(splits):
+        splits = splits.copy()
+        splits["date"] = _time_index(splits["date"], "splits.date")
+        ratios = pd.to_numeric(splits["ratio"], errors="coerce").to_numpy(dtype=float)
+        if not (np.isfinite(ratios).all() and (ratios > 0).all() and (ratios <= 1e6).all()):
+            raise _ContractError("every split ratio must be a finite number > 0 (and at most 1e6): a zero or negative ratio is not a split")
     f = [x.as_dict() for x in check_corporate_actions(close, adjusted, splits) if x.severity in ("warning", "error")]
     return _res("corporate_actions", f, "split-sized discontinuities (2:1..20:1) only; dividends, spin-offs and mergers are not detected")
 
 
 def delisting(close: pd.Series, delist_date=None, terminal_return_recorded: bool = False, last_valid_tolerance_days: int = 5) -> dict:
     """For a delisting date supplied by the caller: prices after it, and no terminal-return policy. A series that stops with no ``delist_date`` is NOT flagged (documented limitation)."""
-    s = close.dropna()
+    s = _with_time_index(close, "close").dropna()
     findings = []
     if delist_date is not None:
         d = _ts(delist_date, "delist_date")
@@ -125,6 +147,7 @@ def delisting(close: pd.Series, delist_date=None, terminal_return_recorded: bool
 def stale_prices(close: pd.Series, min_run: int = 5) -> dict:
     from ..data.health import check_series
 
+    close = _with_time_index(close, "close")
     f = [x.as_dict() for x in check_series(close.to_frame("close"), "close", stale_run=min_run) if x.check in ("stale_prices", "stale_series")]
     return _res("stale_prices", f, f"runs of at least {min_run} identical consecutive prices")
 
@@ -134,7 +157,7 @@ def closed_market(index, calendar: str = "US", observed_close: pd.Series | None 
     from ..instruments.calendars import get_calendar
 
     cal = get_calendar(calendar)
-    idx = pd.DatetimeIndex(index).normalize().unique().sort_values()
+    idx = _time_index(index, "index").normalize().unique().sort_values()
     findings = []
     closed = [d for d in idx if not cal.is_business_day(d)]
     if closed:

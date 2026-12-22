@@ -237,7 +237,10 @@ def check_corporate_actions(close: pd.Series, adjusted: pd.Series | None, splits
     recorded = {}
     if splits is not None and len(splits):
         for _, r in splits.iterrows():
-            recorded[pd.Timestamp(r["date"]).normalize()] = float(r["ratio"])
+            _ratio = float(r["ratio"])
+            if not (np.isfinite(_ratio) and 0 < _ratio <= 1e6):
+                raise ValueError(f"split ratio must be a finite number > 0, got {r['ratio']!r}")
+            recorded[pd.Timestamp(r["date"]).normalize()] = _ratio
     for d, ratio_split in recorded.items():
         if d in ratio.index and np.isfinite(ratio.loc[d]):
             expect = 1.0 / ratio_split

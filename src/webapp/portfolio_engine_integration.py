@@ -140,7 +140,11 @@ def distribution_contracts(res: dict, inp, ctx, p: dict) -> dict | None:
     prov = C.Provenance(source=ctx.source, dataset_key=f"{ctx.source}:{','.join(assets)}:{len(R)}", content_hash=window_hash(R), observed_through=as_of, available_through=as_of,
                         lineage=(f"returns window {R.index[0].date()} to {as_of.date()}", f"scenario generator {scen}"), label=ctx.description[:120])
     mean_note = "the predictive means of the density were kept (center = sample)" if ss["mean_retained"] else "the scenario means were set to the expected-return inputs (center = inputs); the density's SHAPE and spread were kept"
-    assumptions = (f"horizon {inp.horizon} trading days", "values are simple returns over the horizon, decimal", mean_note, "the dependence between assets is a Gaussian copula fitted on the window")
+    dependence_note = {"historical": "no distribution is assumed: the scenarios are overlapping historical horizon-period sums of the window (they overlap, so they are not independent), and the dependence between assets is the empirical one, with no copula",
+                       "student_t_copula": "the margins are Student-t fitted by maximum likelihood to each asset on the window, and the dependence between assets is a Gaussian copula with the sample correlation",
+                       "density_forecast": f"the margins are the predictive densities of the {p.get('density_model')} model fitted to each asset on the window only, and the dependence between assets is a Gaussian copula fitted on the window"}.get(
+        scen, f"scenario generator {scen}: its dependence structure is not described here")
+    assumptions = (f"horizon {inp.horizon} trading days", "values are simple returns over the horizon, decimal", mean_note, dependence_note)
     forecasts = []
     for a, q in zip(ss["assets"], ss["asset_quantiles"]):
         forecasts.append(C.DistributionForecast(asset=a, as_of=as_of, horizon_days=float(inp.horizon), model_version=mv, provenance=prov, levels=tuple(ss["levels"]), values=tuple(float(v) for v in q),

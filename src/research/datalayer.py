@@ -444,9 +444,14 @@ QUALITY_DEFINITION = ("score = 100 * completeness * (1 - 0.25 * n_error_checks -
 def quality_score(frame: pd.DataFrame, name: str, asset_class: str = "equity", as_of=None, max_age_days: float | None = None) -> QualityScore:
     from ..data.health import check_series
 
+    from .contracts import ContractError, time_index
+
     as_of = None if as_of is None else _stamp(as_of, "as_of")
     if frame is not None and len(frame):
-        _span = pd.DatetimeIndex(pd.to_datetime(frame.index))
+        try:
+            _span = time_index(frame.index, "frame index")
+        except ContractError as error:
+            raise DataLayerError(str(error)) from None
         span_years = (_span.max() - _span.min()).days / 365.25
         if span_years > MAX_QUALITY_SPAN_YEARS:
             raise DataLayerError(f"the series spans {span_years:.0f} years; the checks and the completeness calendar are built day by day (about {QUALITY_SECONDS_PER_YEAR * 1e3:.1f} ms per year of span, measured), so a span above {MAX_QUALITY_SPAN_YEARS} years is refused: "

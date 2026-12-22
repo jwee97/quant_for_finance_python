@@ -131,13 +131,11 @@ def test_map_and_sequence_contents_are_checked_where_a_value_rule_reads_them():
         C.DataSnapshot(**{**VALID["DataSnapshot"], "universe": ("A", 5)})
 
 
-@pytest.mark.xfail(strict=True, reason="OBSERVATION pinned (low): RealisedOutcome.outcomes values are converted with float(), so the string '0.1' is accepted as an outcome (every other numeric field in the contracts refuses a string); a unit/type mistake in a realised outcome is echoed back as valid")
 def test_realised_outcome_refuses_a_string_outcome_value():
     with pytest.raises(C.ContractError):
         C.RealisedOutcome(**{**VALID["RealisedOutcome"], "outcomes": {"r": "0.1"}})
 
 
-@pytest.mark.xfail(strict=True, reason="OBSERVATION pinned (low): ResearchEvidence.statistic, PortfolioDecision.constraints and ModelArtifact.metrics values are not typed (a nested list or string is stored as a 'statistic'); only the keys that a rule reads are checked")
 def test_statistic_values_must_be_numbers():
     with pytest.raises(C.ContractError):
         C.ResearchEvidence(**{**VALID["ResearchEvidence"], "statistic": {"final_e": "three"}})
@@ -230,7 +228,6 @@ def test_forecasts_from_commitment_states_assumptions_that_are_true_of_the_ledge
     assert all(f.assumptions and all(a.strip() for a in f.assumptions) and f.unit == "rank_score" and f.uncertainty_status == "not_estimated" for f in fc)
 
 
-@pytest.mark.xfail(strict=True, reason="OBSERVATION pinned (low): the single assumption on a ledger forecast says only that no uncertainty is estimated; it does not state what the score assumes (a rank score: ordinal, cross-sectional, horizon in business days): the rule is met by the letter, the statement is thin")
 def test_ledger_forecast_assumptions_say_what_the_score_is():
     row = {"commitment_id": "cm-1", "decision_ts": "2030-03-01", "horizon": 5, "forecasts": {"A": 0.3, "B": -0.1}, "data_cutoff": "2030-03-01", "universe_version": "u", "strategy_version": "sv"}
     text = " ".join(C.forecasts_from_commitment(row)[0].assumptions).lower()
@@ -296,7 +293,6 @@ def test_in_repo_callers_that_build_contracts_still_pass_their_own_tests_with_a_
     assert C.ResearchEvidence(**{**VALID["ResearchEvidence"], "n_observations": np.int64(252)}).n_observations == 252
 
 
-@pytest.mark.xfail(strict=True, reason="OBSERVATION pinned (low): manifest_from_report fills a missing report 'created' with the placeholder '1970-01-01', so a manifest of a report that never recorded its creation time claims a 1970 creation (a fabricated timestamp that passes every time rule); it should be refused or left unknown")
 def test_manifest_from_report_does_not_invent_a_creation_time():
     rep = {"id": "e1", "config_hash": "c", "dataset_key": "ds", "provenance": {"source": "platform"}}
     try:
