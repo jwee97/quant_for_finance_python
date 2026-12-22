@@ -19,6 +19,7 @@ from datetime import date
 from decimal import Decimal
 
 from .. import canonical
+from src.utils.timeparse import parse_time
 from . import checks, observations as observations_module, periods as period_module, statements, taxonomy
 from . import pdf as pdf_module
 from .ir import Document
@@ -146,7 +147,7 @@ def build(doc: Document, hint: dict | None = None) -> dict:
         """A period end that another table names a few days differently (a 52/53-week year: September 26 against September 28) is the same period: it takes the end date of the primary statement."""
         if not end or end in known_ends:
             return end
-        d0 = date.fromisoformat(end)
+        d0 = parse_time(end, "end").date()
         for k in known_ends:
             dk = date.fromisoformat(k)
             if abs((dk - d0).days) <= 7 and period_module.nominal_month(dk) == period_module.nominal_month(d0):

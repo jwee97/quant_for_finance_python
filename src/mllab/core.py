@@ -30,7 +30,7 @@ from sklearn.tree import DecisionTreeRegressor
 
 from ..alphalab.signal_eval import hac_mean
 from ..ml.splitters import walk_forward_splits
-from src.utils.timeparse import as_datetime_index
+from src.utils.timeparse import as_datetime_index, as_timestamp
 
 MODEL_NAMES = ("naive", "ridge", "lasso", "enet", "tree", "forest", "gbm", "mlp", "rff")
 MAX_ROWS = 150_000
@@ -115,7 +115,7 @@ def simulate_panel(n_assets: int = 40, n_days: int = 800, n_features: int = 6, n
         Y[t] = cs[t + horizon] - cs[t]
     Yd = Y.copy()
     Yd[: int(n_days)] = Y[: int(n_days)] - Y[: int(n_days)].mean(axis=1, keepdims=True)
-    idx = pd.bdate_range(start, periods=T)
+    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=T)
     n_days = int(n_days)
     cols = [f"f{j}" for j in range(F)]
     assets = [f"A{i:03d}" for i in range(N)]

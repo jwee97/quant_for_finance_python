@@ -51,8 +51,11 @@ def _utc(t) -> pd.Timestamp:
     return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
 
 
-def _iso(t) -> str:
-    return _utc(t).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+def _iso(t, ceil: bool = False) -> str:
+    """ISO text to the MILLISECOND (the stored form, kept so existing databases still sort). Default: truncate (a QUERY instant never moves later). ``ceil=True`` rounds UP: a ``known_time`` is stored at the next
+    millisecond, so a fact known 0.9 ms after a query instant is never returned for it (the sub-millisecond order is conservative: knowledge is dated at most 1 ms late, never early)."""
+    u = _utc(t)
+    return (u.ceil("ms") if ceil else u).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
 # ------------------------------------------------------------------------------------------------------------------ bitemporal store
@@ -82,7 +85,7 @@ class BitemporalStore:
         if value is not None and not np.isfinite(float(value)):
             raise DataLayerError("a non-finite value is stored as None (missing), never as inf or NaN")
         cur = self._db.execute("INSERT INTO obs(series,entity,valid_time,known_time,value,source,note) VALUES (?,?,?,?,?,?,?)",
-                               (str(series), str(entity), _iso(v), _iso(k), None if value is None else float(value), str(source), str(note)))
+                               (str(series), str(entity), _iso(v), _iso(k, ceil=True), None if value is None else float(value), str(source), str(note)))
         self._db.commit()
         return int(cur.lastrowid)
 
@@ -259,8 +262,11 @@ class DatasetVersions:
         else:
             if hashlib.sha256(data.read_bytes()).hexdigest() != m["file_sha256"]:
                 problems.append("file bytes differ from the manifest")
-            if frame_hash(pd.read_parquet(data))["sha256"] != m["content"]["sha256"]:
-                problems.append("content hash differs from the manifest")
+            try:
+                if frame_hash(pd.read_parquet(data))["sha256"] != m["content"]["sha256"]:
+                    problems.append("content hash differs from the manifest")
+            except Exception as exc:                                  # noqa: BLE001  (a destroyed footer: pyarrow raises ArrowInvalid, an OSError family or a ValueError)
+                problems.append(f"data file cannot be read as parquet ({type(exc).__name__})")
         if m["version"] != self._version_id(name, m["content"]["sha256"], m["parent"]):
             problems.append("version id does not match its content and parent")
         return {"ok": not problems, "problems": problems}

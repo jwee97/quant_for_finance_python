@@ -59,7 +59,7 @@ class Future(Instrument):
 
     def __post_init__(self):
         Instrument.__post_init__(self)
-        if self.expiry is None:
+        if self.expiry is None or pd.isna(self.expiry) or (isinstance(self.expiry, str) and not self.expiry.strip()):
             raise ValueError("a future needs an expiry (last trading day)")
         for name in ("delivery_month", "first_trade", "first_notice"):
             v = getattr(self, name)

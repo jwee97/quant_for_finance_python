@@ -26,7 +26,7 @@ import pandas as pd
 from ..instruments.crypto import VENUES
 from .common import AssetSnapshot, add_flag, last_zscore, liquidity_score, percentile_rank, realized_vol
 from .free_data.crypto import book_summary
-from src.utils.timeparse import as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime_index, as_timestamp, read_csv_times
 
 ANN = 365.0
 VENUE_ORDER = ("DERIBIT", "BINANCE", "BYBIT", "OKX")
@@ -102,7 +102,7 @@ def simulated_series(symbol: str, btc: CryptoSeries) -> CryptoSeries:
 def user_series(path, symbol: str, source: str = "user_file", notes: list[str] | None = None, funding_venue: str = "DERIBIT") -> CryptoSeries:
     """A coin from ``data/user/crypto/<SYMBOL>.csv`` (or a free-data download of the same layout, ``source="downloaded"``): columns ``time, spot`` and optionally ``perp``, ``funding_daily`` (decimal per day)
     or ``funding_8h`` (decimal per 8 hours). ``funding_venue`` names the venue the funding is from."""
-    raw = pd.read_csv(path, parse_dates=["time"])
+    raw = read_csv_times(path, time_columns=["time"])
     if "spot" not in raw.columns:
         raise ValueError("the crypto file needs the columns time and spot")
     raw = raw.dropna(subset=["spot"]).drop_duplicates("time").set_index("time").sort_index()

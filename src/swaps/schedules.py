@@ -72,7 +72,7 @@ def _add_months(d: pd.Timestamp, k: int, eom: bool) -> pd.Timestamp:
 
 def unadjusted_dates(effective, maturity, frequency: str, stub: str = "short_front", end_of_month: bool = False) -> list[pd.Timestamp]:
     """The period boundary dates (including effective and maturity), before business-day adjustment."""
-    eff, mat = as_timestamp(effective), as_timestamp(maturity)
+    eff, mat = as_timestamp(effective, name="effective", required=True, naive=True), as_timestamp(maturity, name="maturity", required=True, naive=True)       # NaT would loop forever below
     m = months_in(frequency)
     if m == 0:
         return [eff, mat]

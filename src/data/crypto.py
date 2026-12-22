@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..utils.timeparse import parse_time
+from ..utils.timeparse import parse_time, read_csv_times
 
 DERIBIT = "https://www.deribit.com/api/v2/public"
 LLAMA = "https://stablecoins.llama.fi/stablecoincharts/all"
@@ -97,17 +97,17 @@ def build_crypto_frames(directory: Path) -> dict[str, pd.DataFrame]:
     """Daily (08:00 UTC to 08:00 UTC) frames: spot, perpetual, daily funding earned by a short, and the stablecoin supply."""
     spot, perp, funding = {}, {}, {}
     for asset in INSTRUMENTS:
-        f = pd.read_csv(directory / f"{asset}_funding.csv.gz", parse_dates=["time"])
+        f = read_csv_times(directory / f"{asset}_funding.csv.gz", time_columns=["time"])
         f = f.set_index("time")
         settle = f[f.index.hour == 8]["index_price"]                       # Deribit's daily candle runs 08:00 to 08:00 UTC
         spot[asset] = settle.groupby(settle.index.normalize()).last()
         funding[asset] = f["interest_1h"].groupby((f.index - pd.Timedelta(hours=8)).floor("D")).sum()
-        p = pd.read_csv(directory / f"{asset}_perp_daily.csv", parse_dates=["time"]).set_index("time")["close"]
+        p = read_csv_times(directory / f"{asset}_perp_daily.csv", time_columns=["time"]).set_index("time")["close"]
         perp[asset] = p.groupby(p.index.normalize()).last()
     spot_close = pd.DataFrame(spot)
     spot_close.index = spot_close.index - pd.Timedelta(days=1)          # the 08:00 index of D+1 is the close of the candle that opened on D
     perp_close = pd.DataFrame(perp)
     funding_daily = pd.DataFrame(funding)
-    stable = pd.read_csv(directory / "stablecoin_supply.csv", parse_dates=["time"]).set_index("time")["supply_usd"]
+    stable = read_csv_times(directory / "stablecoin_supply.csv", time_columns=["time"]).set_index("time")["supply_usd"]
     stable.index = stable.index.normalize()
     return {"spot": spot_close.dropna(), "perp": perp_close, "funding": funding_daily, "stable": stable}

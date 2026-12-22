@@ -238,7 +238,7 @@ def synthetic_term_structure(n_days: int = 1000, start: str = "2018-01-02", para
         z = L @ rng.standard_normal(2)
         chi[t] = a * chi[t - 1] + z[0]
         xi[t] = xi[t - 1] + (p.mu_xi - 0.5 * p.sigma_xi ** 2) * dt + z[1]
-    idx = pd.bdate_range(start, periods=n_days)
+    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_days)
     cal = contract_calendar(idx[0], idx[-1], months, rule)
     rows = []
     for t, d in enumerate(idx):

@@ -31,7 +31,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from ..utils.timeparse import parse_time
+from ..utils.timeparse import parse_duration, parse_time
 
 CCY = re.compile(r"^[A-Z][A-Z0-9]{1,9}$")
 SCALES = {"decimal": 1.0, "percent": 1e-2, "bps": 1e-4}
@@ -157,6 +157,8 @@ class StalePolicy:
     def __post_init__(self):
         if self.mode not in STALE_MODES:
             raise UnitError(f"stale mode must be one of {list(STALE_MODES)}: there is no default")
+        for f in ("fresh_within", "max_age"):                         # a bare number would be read by pandas as nanoseconds: a Timedelta or a string with a unit is required
+            object.__setattr__(self, f, parse_duration(getattr(self, f), f, UnitError))
         if self.fresh_within < pd.Timedelta(0) or self.max_age < self.fresh_within:
             raise UnitError("need 0 <= fresh_within <= max_age")
 

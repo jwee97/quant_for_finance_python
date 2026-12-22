@@ -58,7 +58,7 @@ def run(ctx, rules: list[dict], as_of: str | None = None, rank_by: str | None = 
     if as_of is None or (isinstance(as_of, str) and not as_of.strip()):
         date = ctx.dates[-1]
     else:
-        at = as_timestamp(as_of, name="as_of")                                                  # a number / 'now' is refused
+        at = as_timestamp(as_of, name="as_of", required=True, naive=True)                       # a number, 'now' and NaT are refused; aware input is naive UTC
         pos = int(ctx.dates.get_indexer([at], method="pad")[0])
         if pos < 0:
             raise ValueError(f"as_of {at.date()} is before the first date of the panel ({ctx.dates[0].date()}): there is nothing to screen then (the latest date is never used as a fallback)")
@@ -106,9 +106,14 @@ def run(ctx, rules: list[dict], as_of: str | None = None, rank_by: str | None = 
             "point_in_time": "values are those public on the date plus the information lag; the same rules on a past date give that date's screen"}
 
 
+def _open(x) -> bool:
+    """No bound given: None or a blank string (the HTTP default); NaT is NOT 'no bound' and is refused by the parser."""
+    return x is None or (isinstance(x, str) and not x.strip())
+
+
 def history(ctx, rules: list[dict], start: str | None = None, end: str | None = None, step: int = 1) -> dict:
     """The names passing the rules on each date (every ``step``-th grid date): who was in the screen then, with turnover between dates."""
-    dates = [d for d in ctx.dates if (not start or d >= as_timestamp(start)) and (not end or d <= as_timestamp(end))][:: max(1, int(step))]
+    dates = [d for d in ctx.dates if (_open(start) or d >= as_timestamp(start, name="start", required=True, naive=True)) and (_open(end) or d <= as_timestamp(end, name="end", required=True, naive=True))][:: max(1, int(step))]
     series, prev = [], None
     for d in dates:
         names = {r["security_id"] for r in run(ctx, rules, str(d)[:10])["rows"]}

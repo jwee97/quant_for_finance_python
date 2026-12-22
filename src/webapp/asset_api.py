@@ -35,7 +35,7 @@ from ..framework import MODELS, load_library
 from ..references import references
 from .api import ApiError, _choice, _number, parameters
 from .payload import clean
-from src.utils.timeparse import as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime_index, as_timestamp, read_csv_times
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 SYMBOL = re.compile(r"^[A-Za-z0-9._-]{1,12}$")
@@ -247,7 +247,7 @@ class AssetApi:
         if rec is None:
             return None, ""
         try:
-            frame = pd.read_csv(self.downloads.folder("options") / rec["file"], parse_dates=["date"]).set_index("date").sort_index()
+            frame = read_csv_times(self.downloads.folder("options") / rec["file"], time_columns=["date"]).set_index("date").sort_index()
             frame = frame[frame.index <= quote_date + pd.Timedelta(days=1)]                            # prices after the chain's date would be a look ahead
             volume = frame["volume"] if "volume" in frame and frame["volume"].notna().any() else None
             ctx = replace(oa.underlying_context(symbol, frame["close"], volume), spot=spot, as_of=quote_date)
@@ -1099,7 +1099,7 @@ class AssetApi:
             if rec.get("coin") != s.symbol or not rec.get("venue") or str(rec["venue"]).upper() == s.funding_venue:
                 continue
             try:
-                raw = pd.read_csv(self.downloads.folder("crypto") / rec["file"], parse_dates=["time"]).dropna().drop_duplicates("time").set_index("time").sort_index()["funding_daily"].astype(float)
+                raw = read_csv_times(self.downloads.folder("crypto") / rec["file"], time_columns=["time"]).dropna().drop_duplicates("time").set_index("time").sort_index()["funding_daily"].astype(float)
             except (ValueError, OSError, KeyError):
                 continue
             s.venue_funding[str(rec["venue"]).upper()] = raw

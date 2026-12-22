@@ -106,12 +106,14 @@ def test_a_split_scales_the_quantity_up_and_the_prices_down_and_leaves_the_value
     assert led.positions["STK"].quantity == 100.0 and led.journal[-1].note == "reverse"
 
 
-def test_a_split_that_means_nothing_is_ignored():
+def test_a_split_that_means_nothing_is_ignored_and_a_non_positive_ratio_is_refused():
+    """Round-6 contract change: a ratio <= 0 is REFUSED (ValueError, as in ml.realism.CorporateAction, datalayer.adjust_prices and the HTTP route); before it returned silently. A split of an instrument that is not held is still a no-op."""
     reg, led = make_ledger()
     led.apply_fill(T0, Fill(T0, "STK", 100.0, 50.0), mid=50.0)
     entries = len(led.journal)
     for ratio in (0.0, -2.0):
-        led.split(T0, "STK", ratio)
+        with pytest.raises(ValueError):
+            led.split(T0, "STK", ratio)
     led.split(T0, "NOT-HELD", 2.0)
     assert led.positions["STK"].quantity == 100.0 and len(led.journal) == entries
 

@@ -35,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 from ..research.contracts import FILL_CONVENTIONS, ContractError, ExecutionPlan
+from src.utils.timeparse import parse_duration
 
 STATUSES = ("calibrated", "data", "assumed", "not_modelled")
 REALISM = ("optimistic", "simplified", "modelled")
@@ -333,7 +334,7 @@ def from_engine_config(config, costs=None, liquidity=None, has_shorts: bool = Fa
     warnings_: list[str] = []
     if config.fill_policy == "latency":
         try:
-            lat, bar = pd.Timedelta(config.latency), pd.Timedelta(bar_interval)
+            lat, bar = pd.Timedelta(config.latency), parse_duration(bar_interval, "bar_interval")
         except Exception as error:
             raise ValueError(f"cannot read latency {config.latency!r} / bar interval {bar_interval!r}: {error}") from None
         if lat < bar:

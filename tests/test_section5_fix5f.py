@@ -199,14 +199,14 @@ def test_screen_history_dates_and_as_of_before_the_panel_are_refused():
 
 
 def test_pitstore_as_of_parses_the_day_before_it_looks_at_the_store_code_reading():
-    """DuckDB is not installed in this environment, so PitStore.as_of cannot run here (``_need()`` raises FundamentalsError). Pinned by reading the code instead: the first statement parses ``day`` with as_timestamp (which refuses a number
-    and 'now'), BEFORE the empty-store shortcut, so an empty store cannot hide a bad day. When DuckDB is available the behavioural half runs below."""
+    """DuckDB is not installed in this environment, so PitStore.as_of cannot run here (``_need()`` raises FundamentalsError). Pinned by reading the code instead: the first statement parses ``day`` with parse_time (which refuses a number,
+    'now' and a missing day, and returns naive UTC so the DuckDB session TimeZone cannot matter; round-6 fix), BEFORE the empty-store shortcut, so an empty store cannot hide a bad day. When DuckDB is available the behavioural half runs below."""
     from src.fundamentals import pitstore
     fn = ast.parse(Path(pitstore.__file__).read_text(encoding="utf-8"))
     method = next(m for c in fn.body if isinstance(c, ast.ClassDef) and c.name == "PitStore" for m in c.body if isinstance(m, ast.FunctionDef) and m.name == "as_of")
     body = [s for s in method.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]
     first = ast.unparse(body[0])
-    assert "as_timestamp(day" in first, first
+    assert "parse_time(day" in first, first
     assert ast.unparse(body[1]).startswith("if not self.manifest")
 
 

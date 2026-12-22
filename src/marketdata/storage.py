@@ -16,6 +16,7 @@ left alone. Tables:
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import sqlite3
@@ -25,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, parse_time
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bars(provider TEXT, asset_class TEXT, symbol TEXT, timespan TEXT, multiplier INTEGER, adjusted INTEGER, ts TEXT,
@@ -61,6 +62,19 @@ def _ts(index: pd.DatetimeIndex, daily: bool) -> list[str]:
     if daily:
         return [str(as_timestamp(t).date()) for t in index]
     return [as_timestamp(t).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z" if as_timestamp(t).tzinfo else as_timestamp(t).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z" for t in index]
+
+
+def _bound(x, name: str, daily: bool, end_of_day: bool) -> str:
+    """A read bound in the stored text form so that SQLite's text comparison is a time comparison. Parsed with the shared parser (numbers, flags, 'now' and NaT refused; aware input to naive UTC). Daily bars are
+    stored as 'YYYY-MM-DD', so a bound is its calendar date, inclusive at both ends whatever the Python type (a Timestamp start includes that day, like the same date string). Intraday bars are stored as
+    'YYYY-MM-DDTHH:MM:SS.mmmZ': a bound is that instant in the same form; an END given as a bare date (a 'YYYY-MM-DD' string or a ``datetime.date``) includes that whole day."""
+    t = parse_time(x, name)
+    if daily:
+        return str(t.date())
+    whole_day = end_of_day and t == t.normalize() and ((isinstance(x, str) and len(x.strip()) == 10) or (isinstance(x, dt.date) and not isinstance(x, dt.datetime) and not isinstance(x, pd.Timestamp)))
+    if whole_day:
+        t = t + pd.Timedelta(days=1) - pd.Timedelta(milliseconds=1)
+    return t.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
 def is_daily(timespan: str) -> bool:
@@ -130,12 +144,13 @@ class MarketStore:
     def read_bars(self, key: tuple, start: str | None = None, end: str | None = None) -> pd.DataFrame:
         provider, asset_class, symbol, timespan, mult, adjusted = key
         q, args = "SELECT ts, open, high, low, close, volume, vwap, transactions, settlement_price FROM bars WHERE provider=? AND asset_class=? AND symbol=? AND timespan=? AND multiplier=? AND adjusted=?", list(key)
-        if start:
-            q += " AND ts>=?"
-            args.append(str(start))
-        if end:
+        daily = is_daily(timespan)
+        if start is not None and not (isinstance(start, str) and not start.strip()):
+            q += " AND ts>=?"                                         # '' means unbounded (the HTTP default); a number, a flag, 'now' and NaT are refused
+            args.append(_bound(start, "start", daily, end_of_day=False))
+        if end is not None and not (isinstance(end, str) and not end.strip()):
             q += " AND ts<=?"
-            args.append(str(end) + ("T99" if is_daily(timespan) and len(str(end)) == 10 else ""))
+            args.append(_bound(end, "end", daily, end_of_day=True))
         with self._conn() as c:
             rows = c.execute(q + " ORDER BY ts", args).fetchall()
         df = pd.DataFrame(rows, columns=["ts"] + VALUE_COLUMNS)

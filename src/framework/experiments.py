@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import read_csv_times
 
 from .pipeline import Pipeline, PipelineResult, PipelineSpec
 
@@ -261,7 +262,7 @@ class ExperimentManager:
         return PipelineSpec.from_dict(payload)
 
     def returns_of(self, run_id: str) -> pd.DataFrame:
-        return pd.read_csv(self.runs_dir / run_id / "returns.csv.gz", index_col="date", parse_dates=["date"])
+        return read_csv_times(self.runs_dir / run_id / "returns.csv.gz", index_col="date", time_columns=["date"])
 
     def table_of(self, run_id: str, name: str) -> pd.DataFrame:
         with self._connect() as con:

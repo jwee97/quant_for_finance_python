@@ -16,7 +16,7 @@ from typing import Callable
 import pandas as pd
 
 from ..marketdata.store import PointInTimeStore
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, parse_duration
 
 MARK_ORDER = {"future": ("settlement", "quote", "trade", "bar", "mark"), "crypto_perp": ("mark", "quote", "trade", "bar"), "crypto_future": ("mark", "quote", "trade", "bar", "settlement"),
               "option": ("quote", "trade", "bar", "settlement"), "default": ("quote", "trade", "bar", "mark", "settlement")}
@@ -43,7 +43,7 @@ class MarkResult:
 class MarkProvider:
     def __init__(self, store: PointInTimeStore, registry, max_age=None, curve_ids: dict | None = None):
         self.store, self.registry = store, registry
-        self.max_age = None if max_age is None else pd.Timedelta(max_age)
+        self.max_age = None if max_age is None else parse_duration(max_age, "max_age")
         self.curve_ids = curve_ids or {}
 
     def underlying_price(self, inst, ts) -> float:

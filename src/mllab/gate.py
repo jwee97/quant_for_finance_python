@@ -90,8 +90,8 @@ def price_hashes(prices, assets, start=None, end=None) -> dict:
 
     from ..utils.timeparse import as_timestamp
 
-    start = None if start is None else as_timestamp(start, name="start")
-    end = None if end is None else as_timestamp(end, name="end")
+    start = None if start is None else as_timestamp(start, name="start", required=True, naive=True)
+    end = None if end is None else as_timestamp(end, name="end", required=True, naive=True)
     out = {}
     window = prices.loc[start:end] if start is not None or end is not None else prices
     for a in assets:

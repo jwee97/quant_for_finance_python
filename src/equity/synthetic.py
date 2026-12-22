@@ -46,7 +46,7 @@ def simulate_factor_panel(n_assets: int = 200, n_periods: int = 120, premia=(0.0
         raise ValueError("persistence must be in [0, 1)")
     L_x, L_p = _chol(corr, k, "corr"), _chol(premium_corr, k, "premium_corr")
     rng = np.random.default_rng(seed)
-    index = pd.date_range(start, periods=n_periods, freq="MS")
+    index = pd.date_range(as_timestamp(start, name="start", required=True), periods=n_periods, freq="MS")
     assets = [f"S{i:03d}" for i in range(n_assets)]
     exposure = np.empty((n_periods, n_assets, k))
     prev = rng.normal(size=(n_assets, k)) @ L_x.T
@@ -104,7 +104,7 @@ def simulate_fundamental_world(n_assets: int = 80, n_years: int = 14, seed: int 
     rng = np.random.default_rng(seed)
     n = n_assets
     n_days = n_years * 252
-    days = pd.bdate_range(start, periods=n_days)
+    days = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_days)
     n_q = (n_years + 4) * 4 + 1
     period_end = pd.period_range(pd.Period(as_timestamp(start) - pd.DateOffset(years=4), "Q"), periods=n_q, freq="Q").to_timestamp(how="end").normalize()
     available = period_end + pd.Timedelta(days=int(filing_lag))
@@ -221,7 +221,7 @@ def simulate_timing_world(seed: int = 0, years: int = 16, n: int = 50, premium=N
 
     Returns the trading dates, the prices (days by assets) and the state at each month-end after the first year."""
     rng = np.random.default_rng(seed)
-    idx = pd.bdate_range(start, periods=years * 252)
+    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=years * 252)
     ends = _month_ends(idx)
     ret = rng.normal(0.0002, sigma, (len(idx), n))
     if market_regimes:
@@ -250,7 +250,7 @@ def simulate_earnings_world(seed: int = 0, years: int = 12, n: int = 60, premium
     """Companies that report every quarter in the same month of the quarter and on the same business day, earning ``premium`` more in the months in which they report, with a spike in trading volume on the
     day. Returns the prices, the volume and the planted announcement days (each a days by companies table)."""
     rng = np.random.default_rng(seed)
-    idx = pd.bdate_range(start, periods=years * 252)
+    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=years * 252)
     month = idx.month.to_numpy()
     bday = idx.to_series().groupby(idx.to_period("M")).cumcount().to_numpy()
     offset = rng.integers(0, 3, n)                                                                  # which month of the quarter the company reports in
@@ -268,7 +268,7 @@ def simulate_nonlinear_world(seed: int = 0, years: int = 16, n: int = 60, effect
     standardised 12-1 month return and ``z_rev`` the standardised minus the last month's return, both computed from the prices simulated so far, exactly as the price-based factors compute them. A linear
     learner can find the part of ``effect`` that is a straight line in them; a square or a product needs a nonlinear one."""
     rng = np.random.default_rng(seed)
-    idx = pd.bdate_range(start, periods=years * 252)
+    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=years * 252)
     ends = _month_ends(idx)
     ret = rng.normal(0.0002, sigma, (len(idx), n))
     prices = np.zeros_like(ret)

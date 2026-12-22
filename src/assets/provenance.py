@@ -61,8 +61,10 @@ def kind_of(source: str, calibrated: bool = False) -> str:
 
 def build(parts: dict[str, str], as_of=None, observed_at=None, instrument: str | None = None, provider: str | None = None, assumptions=None, warnings=None, calibration: dict | None = None, now=None) -> dict:
     """The provenance block of a payload. ``parts`` maps each part of the payload to its source word (``platform``, ``user_file``, ``downloaded``, ``simulated``, ``model``, ``mixed``)."""
+    if as_of is not None:
+        as_of = as_timestamp(as_of, name="as_of", required=True, naive=True)          # a stated as-of date must be a real one: NaT / '' would stamp the block 'NaT' with age 0 and freshness 'historical'
     if parts and all(s == "unavailable" for s in parts.values()):
-        return Provenance(kind="unavailable", source="unavailable", parts={p: "unavailable" for p in parts}, as_of=None if as_of is None else str(as_timestamp(as_of).date()), freshness="not_applicable",
+        return Provenance(kind="unavailable", source="unavailable", parts={p: "unavailable" for p in parts}, as_of=None if as_of is None else str(as_timestamp(as_of, name="as_of", required=True, naive=True).date()), freshness="not_applicable",
                           warnings=list(warnings or []) + ["Nothing could be computed from observed data."], help="No observed data: the page says what is needed.").to_dict()
     parts = {p: s for p, s in parts.items() if s != "unavailable"}
     kinds = {p: kind_of(s, calibration is not None and calibration.get("status") == "calibrated" and s in ("model", "simulated") and False) for p, s in parts.items() if s}
@@ -76,7 +78,7 @@ def build(parts: dict[str, str], as_of=None, observed_at=None, instrument: str |
     when = as_timestamp(observed_at) if observed_at is not None else None
     if when is not None and when.tzinfo is not None:
         when = when.tz_convert("UTC").tz_localize(None)
-    ref = when if when is not None else (as_timestamp(as_of) + pd.Timedelta(hours=21) if as_of is not None else None)       # a date alone: the close of that day
+    ref = when if when is not None else (as_timestamp(as_of, name="as_of", required=True, naive=True) + pd.Timedelta(hours=21) if as_of is not None else None)       # a date alone: the close of that day
     age = None if ref is None else max(0.0, (now - ref).total_seconds() / 3600.0)
     warn = list(warnings or [])
     if kind in ("synthetic",):
@@ -94,6 +96,6 @@ def build(parts: dict[str, str], as_of=None, observed_at=None, instrument: str |
         fresh = "historical"
     if calibration is not None and calibration.get("status") != "calibrated":
         warn.append(f"The model is not calibrated ({calibration.get('status', 'unknown')}): its output is illustrative.")
-    p = Provenance(kind=kind, source=source, parts=kinds, observed_at=None if when is None else str(when), as_of=None if as_of is None else str(as_timestamp(as_of).date()),
+    p = Provenance(kind=kind, source=source, parts=kinds, observed_at=None if when is None else str(when), as_of=None if as_of is None else str(as_timestamp(as_of, name="as_of", required=True, naive=True).date()),
                    age_hours=None if age is None else round(age, 2), freshness=fresh, instrument=instrument, provider=provider, assumptions=list(assumptions or []), warnings=warn, calibration=calibration, help=HELP[kind])
     return p.to_dict()

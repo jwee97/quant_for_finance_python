@@ -24,7 +24,7 @@ import pandas as pd
 
 from .errors import FundamentalsError
 from .pit import PitSettings, availability
-from src.utils.timeparse import as_datetime, as_timestamp
+from src.utils.timeparse import as_datetime, parse_time
 
 SCHEMA = 1
 COLUMNS = ["security_id", "ticker", "exchange", "country", "sector", "fiscal_year", "fiscal_period", "period_start", "period_end", "provider", "vintage", "metric_code", "value", "currency", "quality_flag",
@@ -112,7 +112,7 @@ class PitStore:
 
     def as_of(self, day: str | date, security_ids: list[int] | None = None, metrics: list[str] | None = None, countries: list[str] | None = None, include_estimated: bool = True) -> pd.DataFrame:
         """For each company, period and line, the figure that was public on ``day``: the highest-ranked provider's latest vintage available by then."""
-        when = as_timestamp(day, name="day").to_pydatetime()                  # parsed first: a number (1970 nanoseconds) or 'now' (the wall clock) is refused even by an empty store
+        when = parse_time(day, "day").to_pydatetime()                          # parsed first (a number, a flag, 'now' and a missing day are refused even by an empty store); naive UTC, so the answer never depends on the DuckDB session TimeZone
         if not self.manifest["rows"]:
             return pd.DataFrame(columns=COLUMNS)
         where, args = ["available_at <= ?"], [when]

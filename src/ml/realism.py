@@ -17,7 +17,7 @@ from typing import Mapping
 import numpy as np
 import pandas as pd
 from src.utils.numeric import MAX_CASH_AMOUNT, MAX_DIVIDEND_PER_SHARE, MAX_SPLIT_RATIO, finite_number
-from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, parse_time
 
 # ------------------------------------------------------------------------------------------------------------------ P1-01: dated membership by persistent security id
 STATUSES = ("active", "delisted", "failed", "merged", "suspended")
@@ -38,9 +38,9 @@ class Listing:
     def __post_init__(self):
         if self.status not in STATUSES:
             raise ValueError(f"status must be one of {STATUSES}")
-        object.__setattr__(self, "start", as_timestamp(self.start))
+        object.__setattr__(self, "start", as_timestamp(self.start, naive=True))
         if self.end is not None:
-            object.__setattr__(self, "end", as_timestamp(self.end))
+            object.__setattr__(self, "end", as_timestamp(self.end, naive=True))
             if self.end <= self.start:
                 raise ValueError(f"{self.security_id}: a listing must end after it starts")
 
@@ -59,14 +59,14 @@ class Membership:
 
     def security_of(self, ticker: str, date) -> str | None:
         """The security a ticker meant on ``date`` (a reused or changed ticker does not point at the wrong company)."""
-        d = as_timestamp(date)
+        d = as_timestamp(date, naive=True)
         for lst in self.listings:
             if lst.ticker == ticker and lst.start <= d and (lst.end is None or d < lst.end):
                 return lst.security_id
         return None
 
     def ticker_of(self, security_id: str, date) -> str | None:
-        d = as_timestamp(date)
+        d = as_timestamp(date, naive=True)
         for lst in self._by_id.get(security_id, []):
             if lst.start <= d and (lst.end is None or d < lst.end):
                 return lst.ticker
@@ -82,12 +82,12 @@ class Membership:
         periods = self.members.get(security_id)
         if periods is None:
             return True
-        d = as_timestamp(date)
-        return any(as_timestamp(a) <= d and (b is None or d < as_timestamp(b)) for a, b in periods)
+        d = as_timestamp(date, naive=True)
+        return any(as_timestamp(a, naive=True) <= d and (b is None or d < as_timestamp(b, naive=True)) for a, b in periods)
 
     def eligible(self, dates, security_ids) -> pd.DataFrame:
         """A date x security boolean frame of who could be held on each date."""
-        return pd.DataFrame({s: [self.member(s, d) for d in dates] for s in security_ids}, index=as_datetime_index(dates))
+        return pd.DataFrame({s: [self.member(s, d) for d in dates] for s in security_ids}, index=as_datetime_index(dates, naive=True))
 
     def eligible_tickers(self, dates, tickers) -> pd.DataFrame:
         """A date x ticker boolean frame: the ticker meant a security that was listed and in the universe on that date. A ticker that never meant anything on a date is not eligible then."""
@@ -98,7 +98,7 @@ class Membership:
                 sid = self.security_of(t, d)
                 row[t] = bool(sid is not None and self.member(sid, d))
             rows.append(row)
-        return pd.DataFrame(rows, index=as_datetime_index(dates), columns=list(tickers))
+        return pd.DataFrame(rows, index=as_datetime_index(dates, naive=True), columns=list(tickers))
 
     def ending(self, security_id: str) -> Listing | None:
         """The listing that ended the security's life (delisted, failed, merged), or None."""
@@ -278,6 +278,15 @@ class Timeline:
     price_source: str
     cutoff: str
 
+    def __post_init__(self):
+        for f in ("decision_at", "submitted_at", "filled_at"):
+            object.__setattr__(self, f, parse_time(getattr(self, f), f))         # a number (1970 nanoseconds), a flag, 'now' and NaT are refused; aware input becomes naive UTC
+        for f in ("price_source", "cutoff"):
+            if not isinstance(getattr(self, f), str) or not getattr(self, f).strip():
+                raise ValueError(f"{f} must be a non-empty description, got {getattr(self, f)!r}")
+        if not (self.decision_at <= self.submitted_at <= self.filled_at):
+            raise ValueError("a timeline needs decision_at <= submitted_at <= filled_at")
+
 
 def schedule(decision_dates, sessions, convention: str = "next_close", auction_model: str | None = None) -> list[Timeline]:
     """The timeline of each decision on a real list of sessions. The default is the first realistically supported later opportunity (``next_close``: submitted after the decision close, filled at the next
@@ -287,9 +296,9 @@ def schedule(decision_dates, sessions, convention: str = "next_close", auction_m
         raise ValueError(f"convention must be one of {CONVENTIONS}")
     if convention == "same_close_auction" and not auction_model:
         raise ValueError("a same-bar fill needs an explicit intrabar information or auction model (auction_model=...): a decision made from the close cannot trade at that close without one")
-    s = as_datetime_index(sessions)
+    s = as_datetime_index(sessions, naive=True)
     out = []
-    for d in as_datetime_index(decision_dates):
+    for d in as_datetime_index(decision_dates, naive=True):
         i = s.searchsorted(d, side="right") if convention != "same_close_auction" else s.searchsorted(d)
         if i >= len(s):
             continue
@@ -424,7 +433,7 @@ class OrderBook:
         if quantity == 0 or not np.isfinite(quantity):
             raise OrderError("an order needs a non-zero finite quantity")
         o = TrackedOrder(self._next, security_id, float(quantity))
-        o.history.append((as_timestamp(ts), "pending", ""))
+        o.history.append((as_timestamp(ts, naive=True), "pending", ""))
         self.orders[o.order_id] = o
         self._next += 1
         return o
@@ -433,7 +442,7 @@ class OrderBook:
         if state not in LEGAL[o.state]:
             raise OrderError(f"order {o.order_id}: {o.state} -> {state} is not a legal transition")
         o.state, o.reason = state, reason or o.reason
-        o.history.append((as_timestamp(ts), state, reason))
+        o.history.append((as_timestamp(ts, naive=True), state, reason))
 
     def fill(self, order_id: int, fill_id: str, quantity: float, ts) -> TrackedOrder:
         o = self.orders[order_id]
@@ -462,7 +471,7 @@ class OrderBook:
             raise OrderError(f"order {order_id}: only an unfilled pending order can be amended (it is {o.state}, filled {o.filled:g})")
         if quantity == 0 or not np.isfinite(quantity) or np.sign(quantity) != np.sign(o.quantity):
             raise OrderError(f"order {order_id}: an amendment must keep the side and be non-zero")
-        o.history.append((as_timestamp(ts), "pending", f"amended {o.quantity:g} -> {quantity:g}: {reason}"))
+        o.history.append((as_timestamp(ts, naive=True), "pending", f"amended {o.quantity:g} -> {quantity:g}: {reason}"))
         o.quantity = float(quantity)
         return o
 
@@ -507,12 +516,12 @@ class BorrowBook:
         a = self.availability.get(security_id)
         if a is None:
             return float("nan")
-        v = a.asof(as_timestamp(date))
+        v = a.asof(as_timestamp(date, naive=True))
         return float(v) if v == v else float("nan")
 
     def rate(self, security_id: str, date) -> float:
         if self.fee is not None and security_id in self.fee:
-            v = self.fee[security_id].asof(as_timestamp(date))
+            v = self.fee[security_id].asof(as_timestamp(date, naive=True))
             if v == v:
                 return float(v)
         if self.scenario_fee is not None and not self.strict:
@@ -532,7 +541,7 @@ class BorrowBook:
 
     def recalled(self, security_id: str, date) -> float:
         """Shares that must be returned by ``date`` (cumulative recalls on or before it)."""
-        return float(sum(q for d, q in self.recalls.get(security_id, []) if d <= as_timestamp(date)))
+        return float(sum(q for d, q in self.recalls.get(security_id, []) if d <= as_timestamp(date, naive=True)))
 
 
 # ------------------------------------------------------------------------------------------------------------------ P1-09: capacity
@@ -592,7 +601,7 @@ def classify_marks(price: pd.Series, closed: pd.Series | None = None, halted: pd
     last, age, rows = np.nan, 0, []
     for d in idx:
         p = price.loc[d]
-        is_delisted = delisted_on is not None and d >= as_timestamp(delisted_on)
+        is_delisted = delisted_on is not None and d >= as_timestamp(delisted_on, naive=True)
         if is_delisted:
             state = "delisted"
         elif halted.loc[d]:
@@ -639,7 +648,7 @@ class FXBook:
         s = self._series.get(ccy)
         if s is None:
             raise KeyError(f"no FX series for {ccy}: a rate is not guessed")
-        t = as_timestamp(ts)
+        t = as_timestamp(ts, naive=True)
         past = s.loc[:t]
         if past.empty:
             raise KeyError(f"no {ccy} rate on or before {t}: a later rate is not used")
@@ -654,8 +663,8 @@ class FXBook:
 
     def settle_date(self, ccy: str, trade_date, sessions) -> pd.Timestamp:
         n = self.settlement_days.get(ccy, 0)
-        s = as_datetime_index(sessions)
-        i = s.searchsorted(as_timestamp(trade_date))
+        s = as_datetime_index(sessions, naive=True)
+        i = s.searchsorted(as_timestamp(trade_date, naive=True))
         return s[min(i + n, len(s) - 1)]
 
     def exposures(self, balances: Mapping[str, float], ts) -> dict:
@@ -664,10 +673,10 @@ class FXBook:
     def unsettled(self, trades: list, sessions, on) -> dict:
         """Native cash that has been booked but has not settled on ``on``: ``trades`` are ``{"ccy", "amount", "trade_date"}`` (signed, native units); each settles ``settlement_days[ccy]`` sessions after its trade
         date. The ledger books cash on the trade date; this is the report of what was still in transit, per currency."""
-        on = as_timestamp(on)
+        on = as_timestamp(on, naive=True)
         out: dict[str, float] = {}
         for tr in trades:
-            if as_timestamp(tr["trade_date"]) <= on < self.settle_date(tr["ccy"], tr["trade_date"], sessions):
+            if as_timestamp(tr["trade_date"], naive=True) <= on < self.settle_date(tr["ccy"], tr["trade_date"], sessions):
                 out[tr["ccy"]] = out.get(tr["ccy"], 0.0) + float(tr["amount"])
         return out
 
@@ -687,8 +696,8 @@ class FuturesSpec:
     def __post_init__(self):
         if self.multiplier <= 0 or self.maintenance_margin > self.initial_margin:
             raise ValueError("multiplier must be positive and maintenance margin at most the initial margin")
-        object.__setattr__(self, "expiry", as_timestamp(self.expiry))
-        object.__setattr__(self, "effective", as_timestamp(self.effective))
+        object.__setattr__(self, "expiry", as_timestamp(self.expiry, naive=True))
+        object.__setattr__(self, "effective", as_timestamp(self.effective, naive=True))
 
 
 @dataclass(frozen=True)
@@ -717,7 +726,7 @@ class FeeSchedule:
 
 
 def spec_at(specs: list[FuturesSpec], contract: str, date) -> FuturesSpec:
-    d = as_timestamp(date)
+    d = as_timestamp(date, naive=True)
     valid = sorted([s for s in specs if s.contract == contract and s.effective <= d], key=lambda s: s.effective)
     if not valid:
         raise KeyError(f"no specification of {contract} in force on {d.date()}")
@@ -726,7 +735,7 @@ def spec_at(specs: list[FuturesSpec], contract: str, date) -> FuturesSpec:
 
 def executable_contract(chain: list[FuturesSpec], date, roll_days: int = 5) -> str:
     """The contract that can actually be traded on ``date``: the nearest one that is not within ``roll_days`` of expiry. A continuous series is a research construct; it is never the thing that is traded."""
-    d = as_timestamp(date)
+    d = as_timestamp(date, naive=True)
     live = sorted({s.contract: s for s in chain if s.expiry > d + pd.Timedelta(days=roll_days)}.values(), key=lambda s: s.expiry)
     if not live:
         raise KeyError(f"no tradable contract on {d.date()}")
@@ -736,7 +745,7 @@ def executable_contract(chain: list[FuturesSpec], date, roll_days: int = 5) -> s
 def roll_events(chain: list[FuturesSpec], dates, roll_days: int = 5) -> list[dict]:
     """The dates on which the executable contract changes, with the contracts closed and opened. The roll is a trade at two prices; the gap between them is not P&L."""
     out, prev = [], None
-    for d in as_datetime_index(dates):
+    for d in as_datetime_index(dates, naive=True):
         c = executable_contract(chain, d, roll_days)
         if prev is not None and c != prev:
             out.append({"date": d, "close": prev, "open": c})

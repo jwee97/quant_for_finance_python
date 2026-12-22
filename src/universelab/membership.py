@@ -42,8 +42,8 @@ def from_table(rows: pd.DataFrame, coverage: str = "partial") -> Membership:
     for _, r in df.iterrows():
         end = r.get("end")
         try:                                                                                        # a number (pandas reads it as 1970 nanoseconds) or 'now' (the wall clock) is refused as a listing date
-            end = None if end is None or (isinstance(end, float) and pd.isna(end)) or (isinstance(end, str) and not end.strip()) else as_timestamp(end, name="end")
-            start = as_timestamp(r["start"], name="start")
+            end = None if end is None or (isinstance(end, float) and pd.isna(end)) or (isinstance(end, str) and not end.strip()) else as_timestamp(end, name="end", naive=True)
+            start = as_timestamp(r["start"], name="start", naive=True)
         except ValueError as exc:
             raise MembershipError(f"{r['ticker']}: {exc}") from None
         if pd.isna(start):
@@ -75,7 +75,7 @@ def eligibility(dates, tickers, membership, *, strict: bool = False, known_at=No
     ``membership`` is ``None`` (today's names, hindsight), an ``ml.realism.Membership`` (valid-time table) or a ``research.universe_pit.PitUniverse`` (bitemporal, with per-period completeness).
     ``strict=True`` refuses (``MembershipError``) any study that would depend on a history that is not declared complete: no table at all, a table whose coverage is not ``complete``, or (for a bitemporal
     universe) any date outside a ``complete`` declaration. The default keeps the earlier behaviour: the limitation is stated beside the result."""
-    idx = as_datetime_index(dates)
+    idx = as_datetime_index(dates, naive=True)
     if membership is None:
         if strict:
             raise MembershipError("strict membership: no point-in-time membership history was given, so the universe would be today's list of names (survivorship bias); supply a complete history or turn strict off")

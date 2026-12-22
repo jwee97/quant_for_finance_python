@@ -41,7 +41,7 @@ def _rows(out, cut: pd.Timestamp):
 
 def rewrite_future(data, cut, seed: int = 0, include_cut: bool = False):
     """A copy of ``data`` (a DataFrame or a dict of DataFrames) whose rows after ``cut`` (or from ``cut`` on) are replaced by draws from a normal distribution with the column's mean and 3x its standard deviation."""
-    cut = as_timestamp(cut)
+    cut = as_timestamp(cut, naive=True)
     rng = np.random.default_rng(seed)
 
     def one(df: pd.DataFrame) -> pd.DataFrame:
@@ -58,7 +58,7 @@ def rewrite_future(data, cut, seed: int = 0, include_cut: bool = False):
 def rewrite_future_check(fn, data, cut, seed: int = 0, atol: float = 1e-10) -> dict:
     """Audit ``fn(data)`` for look-ahead at ``cut`` (see the module docstring). Returns ``passed``, the largest difference found, how many values were compared and whether the rewrite changed the output at ``cut``
     (``rewrite_effective``: if it did not, the check proves nothing and ``passed`` is False)."""
-    cut = as_timestamp(cut)
+    cut = as_timestamp(cut, naive=True)
     base = _rows(fn(data), cut)
     alt = _rows(fn(rewrite_future(data, cut, seed)), cut)
     if set(base) != set(alt):

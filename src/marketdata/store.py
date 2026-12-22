@@ -20,7 +20,7 @@ import pandas as pd
 
 from .contracts import REVISION_POLICIES
 from .events import COLUMNS
-from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp, parse_duration, parse_time
 
 PRICE_ORDER = ("quote", "trade", "bar", "mark", "settlement")
 
@@ -90,7 +90,7 @@ class PointInTimeStore:
         if revision_policy not in REVISION_POLICIES:
             raise ValueError(f"revision_policy must be one of {REVISION_POLICIES}")
         self.revision_policy = revision_policy
-        self.max_age = None if max_age is None else pd.Timedelta(max_age)
+        self.max_age = None if max_age is None else parse_duration(max_age, "max_age")
         self.max_available_returned = pd.Timestamp.min
         self.violations = 0
         self.queries = 0
@@ -156,15 +156,15 @@ class PointInTimeStore:
     # ----------------------------------------------------------------------------------------------------------------------------- lookups
     def latest(self, instrument_id: str, event_type: str, ts, max_age=None) -> Obs | None:
         """The latest observation of ``(instrument, type)`` known at ``ts``, or None if there is none or it is older than ``max_age``."""
+        ts = parse_time(ts, "ts")                                    # parse BEFORE the lookup: an unknown instrument must not hide a bad time
+        age_limit = self.max_age if max_age is None else parse_duration(max_age, "max_age")
         g = self._groups.get((instrument_id, event_type))
         if g is None:
             return None
-        ts = as_timestamp(ts)
         k = int(np.searchsorted(g.avail, ts.value, side="right"))
         if k == 0:
             return None
         j = int(g.best[k - 1])
-        age_limit = self.max_age if max_age is None else pd.Timedelta(max_age)
         if age_limit is not None and ts.value - g.obs[j] > age_limit.value:
             return None
         self._note(ts, g.avail[j])
@@ -172,11 +172,11 @@ class PointInTimeStore:
 
     def history(self, instrument_id: str, event_type: str, field: str, ts, n: int | None = None, since=None) -> pd.Series:
         """The series of ``field`` over observation times known at ``ts`` (revisions resolved by the policy), last ``n`` points, from ``since`` if given."""
+        ts = parse_time(ts, "ts")                                    # parse BEFORE the lookup
         g = self._groups.get((instrument_id, event_type))
         empty = pd.Series(dtype="float64", index=pd.DatetimeIndex([], dtype="datetime64[ns]"), name=field)
         if g is None:
             return empty
-        ts = as_timestamp(ts)
         k = int(np.searchsorted(g.avail, ts.value, side="right"))
         if k == 0:
             return empty
@@ -194,7 +194,7 @@ class PointInTimeStore:
                 frame = frame.tail(n)
             obs, rows, av = frame["obs"].to_numpy(), frame["row"].to_numpy(), frame["avail"].to_numpy()
         if since is not None:
-            keep = obs >= as_timestamp(since).value
+            keep = obs >= parse_time(since, "since").value
             obs, rows, av = obs[keep], rows[keep], av[keep]
         if len(av):
             self._note(ts, int(av.max()))
@@ -210,7 +210,7 @@ class PointInTimeStore:
 
     def price(self, instrument_id: str, ts, order=PRICE_ORDER, max_age=None) -> PriceSnapshot | None:
         """The most recent price information for an instrument across event types: the observation with the latest timestamp, ties broken by ``order``."""
-        ts = as_timestamp(ts)
+        ts = parse_time(ts, "ts")
         best: tuple | None = None
         for rank, et in enumerate(order):
             o = self.latest(instrument_id, et, ts, max_age)
@@ -247,10 +247,10 @@ class PointInTimeStore:
 
     def fixing(self, index_id: str, date, ts) -> float | None:
         """The fixing of ``index_id`` observed on ``date`` as known at ``ts`` (None if not yet published)."""
+        d = parse_time(date, "date").normalize()
         h = self.history(index_id, "fixing", "value", ts)
         if h.empty:
             return None
-        d = as_timestamp(date).normalize()
         match = h[h.index.normalize() == d]
         return None if match.empty else float(match.iloc[-1])
 
@@ -258,8 +258,8 @@ class PointInTimeStore:
     def slice(self, start=None, end=None, instrument_ids=None, event_types=None) -> pd.DataFrame:
         """Events with ``start < available_at <= end`` in delivery order."""
         a = self._avail_all
-        lo = 0 if start is None else int(np.searchsorted(a, as_timestamp(start).value, side="right"))
-        hi = len(a) if end is None else int(np.searchsorted(a, as_timestamp(end).value, side="right"))
+        lo = 0 if start is None else int(np.searchsorted(a, parse_time(start, "start").value, side="right"))
+        hi = len(a) if end is None else int(np.searchsorted(a, parse_time(end, "end").value, side="right"))
         out = self.events.iloc[lo:hi]
         if instrument_ids is not None:
             out = out[out["instrument_id"].isin(list(instrument_ids))]
