@@ -159,7 +159,7 @@ ALPHA_FIELDS = [
     Fld("alpha_asof", "Date the signal was known (YYYY-MM-DD, required)", "text", "", hi=10, show=("mu_method", ["external"]),
         help="point-in-time: the moments are estimated on data up to this date only; a date after the last day of the window is refused"),
     Fld("alpha_ic", "Information coefficient assumed", "number", 0.02, 0.0, 0.5, show=("mu_method", ["external"]), help="the scale of the signal: a stated assumption, not a measurement of this book"),
-    Fld("alpha_origin", "What the signal is", "select", "typed", options=ALPHA_ORIGINS, show=("mu_method", ["external"]), help="historical: computed from platform prices; simulated: from a seeded world; typed: numbers you wrote. Labelled in the result; none of them is evidence of alpha."),
+    Fld("alpha_origin", "What the signal is", "select", "typed", options=ALPHA_ORIGINS, show=("mu_method", ["external"]), help="historical: computed from platform prices; simulated: from a seeded world; typed: numbers you wrote. A LABEL ONLY, NOT VERIFIED: this lab checks no panel token, so 'historical' is whatever you choose to write (only the Alpha Lab verifies a Fundamentals Lab panel token). Labelled in the result; none of them is evidence of alpha."),
     Fld("alpha_ref", "Reference of the request that produced the signal (optional label)", "text", "", hi=40, show=("mu_method", ["external"])),
 ]
 

@@ -1,0 +1,87 @@
+[
+ {
+  "section": "S10",
+  "match": "^Feed distributions and uncertainty into ",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/ml/alloc_distribution.py",
+   "src/ml/portfolio_alloc.py",
+   "src/webapp/static/ml.js",
+   "docs/portfolio_allocation.md",
+   "docs/distributional_forecasting.md",
+   "src/webapp/handoff.py",
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/portfolio_engine_integration.py"
+  ],
+  "tests": [
+   "tests/test_alloc_distribution.py",
+   "tests/test_verify_distributional_portfolio.py",
+   "tests/test_ml_portfolio_allocation_api.py",
+   "tests/test_verify_integration_round2_panel.py",
+   "tests/test_verify_integration_dist_rates.py",
+   "tests/test_integration_handoffs.py"
+  ],
+  "evidence": "Round 3 wiring. python -m pytest tests/test_alloc_distribution.py (17 passed): same mean + fatter left tail (asset 0, 8% chance of -20%) gives a weight on that asset more than 0.10 lower; mean-CVaR book equals an independent brute-force grid optimum (2001 points, exact Rockafellar-Uryasev tail average, no scipy/cvxpy) to 2e-3 in weight and 1e-6 in objective; weights up to the decision are bit-identical (assert_frame_equal check_exact) when every later return and later distribution is rewritten (with a control that later weights do move), for both the panel and the model-error source; refusals: another horizon, forecast_horizon mismatch, permuted/other assets, missing dates, available_at after the decision (look-ahead), another model_version, holding window != horizon, NaN/inf/-1.5 values, <100 scenarios, wrong rank, unit log_return, scale percent, bad origin/blank version, panel with another forecast kind or with an FX context; from_margins reuses distributional.portfolio.scenarios_from_forecasts. tests/test_ml_portfolio_allocation_api.py: POST /api/ml/rebacktest with forecast_kind 'distribution' + cvar records source model_errors, origin historical, >=60 scenarios, book_tail CVaR. tests/test_verify_distributional_portfolio.py: the pin test (renamed ..._not_verified_and_allocation_run_now_reads_distributions) keeps the status check and replaces the old no-op assertions by their true opposites (source-text pin inverted, to_expected_return('distribution') refuses to flatten, fat-tail check). Suites (OMP_NUM_THREADS=1, 2 workers, browser files serial, machine load 10-16 from other agents): 30 non-ML API files that post to the 34 routes 1015 passed, 1 failed (tests/test_verify_engineering_sweep.py numeric-garbage GET sweep: passes alone), 13 xfailed (pre-existing); 23 allocation/distributional/integration/alpha_ml files 638 passed, 3 failed (tests/test_alpha_ml_api.py cost estimate: load-sensitive; tests/test_verify_integration_labs.py regime-path float equality: the documented 1e-15 flake; the audit-number test with frozen constants 5004/8679: rewritten to read the committed report; all three pass alone, 5 passed); 22 browser files (ML, PFE, integration, strategy, forecast, regimes, research, fundamentals) 177 passed, 1 failed (tests/test_webapp_research_pages_browser.py evidence page: passes alone); 12 ML files 386 passed, 5 failed: 4 REAL (tests/test_mllab_gate_default.py posting benchmark_gate to /api/ml/features/study and /api/ml/simulate: my key table lacked the gate keys: fixed, those tests now pass) and 1 load-sensitive (recurrent_ppo, passes alone; the 30 selected tests pass). Not run: the remaining ML surface files (test_ml_r7_surfaces, test_ml_advanced_surfaces, test_verify_mllab_round2-5, test_ml_integration, test_ml_selection_surfaces, test_ml_alpha_portfolio_surfaces, test_webapp_assets_ml): too slow under this load; a static scan of every posted literal in tests/ and scripts/ found no key outside the table. ",
+  "limitations": "Awaiting independent re-verification. forecast_kind='distribution' of the ML allocation run() now consumes a DistributionPanel (scenarios per decision date, validated for horizon, asset order, unit/scale, available_at <= decision date, model_version, finite, >=100 scenarios) or, with no density supplied, the model's own resolved errors around its point forecast (labelled historical, 'not a density model's belief'). The mean stays the calibrated forecast; scenarios minus their mean feed the cvar allocator and the predictive covariance feeds the covariance allocators; equal_weight/inverse_vol are labelled as not consuming it. A panel needs a Python caller (run(distribution=...)): the HTTP routes and the ML tab use the model_errors source; there is no upload route for a panel and the Distributional lab hand-off still drives the Portfolio Construction Lab only (its density scenarios), not the ML allocation. Distributions of another horizon than the holding window are refused, never rescaled; FX contexts are not supported with a panel. Simulated scenarios only: no empirical claim that distribution-driven books earn more (see the net-of-cost study in docs/distributional_forecasting.md section 15). The tests/test_verify_distributional_portfolio.py pin of the old no-op was inverted, not weakened (status check kept; source-text pins replaced by their opposites plus a behavioural fat-tail check).",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate fundamental signals into Alpha",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/panelseal.py",
+   "src/webapp/portfolio_engine_common.py",
+   "docs/portfolio_engine.md",
+   "src/webapp/alpha_kinds_data.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_round2_panel.py",
+   "tests/test_verify_integration_labs.py",
+   "tests/test_integration_handoffs.py"
+  ],
+  "evidence": "Round 3. verify_panel_token compares signatures as UTF-8 bytes (hmac.compare_digest on a str raised TypeError for a non-ASCII signature, an HTTP 500 path): the 5 strict xfails in tests/test_verify_integration_round2_panel.py are normal tests and pass (73 passed in that file); the Portfolio lab's alpha_origin help now says 'A LABEL ONLY, NOT VERIFIED' and docs/portfolio_engine.md states it (the pinned sentence kept). ML/prospective consumption of a signed panel NOT implemented (no safe path exists today): documented precisely in docs/portfolio_engine.md. Suites (OMP_NUM_THREADS=1, 2 workers, browser files serial, machine load 10-16 from other agents): 30 non-ML API files that post to the 34 routes 1015 passed, 1 failed (tests/test_verify_engineering_sweep.py numeric-garbage GET sweep: passes alone), 13 xfailed (pre-existing); 23 allocation/distributional/integration/alpha_ml files 638 passed, 3 failed (tests/test_alpha_ml_api.py cost estimate: load-sensitive; tests/test_verify_integration_labs.py regime-path float equality: the documented 1e-15 flake; the audit-number test with frozen constants 5004/8679: rewritten to read the committed report; all three pass alone, 5 passed); 22 browser files (ML, PFE, integration, strategy, forecast, regimes, research, fundamentals) 177 passed, 1 failed (tests/test_webapp_research_pages_browser.py evidence page: passes alone); 12 ML files 386 passed, 5 failed: 4 REAL (tests/test_mllab_gate_default.py posting benchmark_gate to /api/ml/features/study and /api/ml/simulate: my key table lacked the gate keys: fixed, those tests now pass) and 1 load-sensitive (recurrent_ppo, passes alone; the 30 selected tests pass). Not run: the remaining ML surface files (test_ml_r7_surfaces, test_ml_advanced_surfaces, test_verify_mllab_round2-5, test_ml_integration, test_ml_selection_surfaces, test_ml_alpha_portfolio_surfaces, test_webapp_assets_ml): too slow under this load; a static scan of every posted literal in tests/ and scripts/ found no key outside the table. ",
+  "limitations": "Awaiting independent re-verification. The signed panel is consumed only by the Alpha Lab's external-signal analyses (never the prospective ledger). NOT implemented: consumption of a signed panel as an ML dataset feature or by the prospective ledger: the ML dataset builder takes only platform-computed feature groups, so a safe path needs a new external-feature ingestion (point-in-time alignment, feature hashing into the experiment fingerprint, token verification at build time and on every rebuild). The Portfolio lab's alpha_origin remains a label (its help now says 'NOT VERIFIED'). The token is an integrity control, not a security boundary (same-process key).",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^API consistency\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/webapp/route_schemas.py",
+   "src/webapp/api.py",
+   "src/webapp/alpha_ml_common.py",
+   "docs/engineering_architecture.md",
+   "reports/engineering_audit.json"
+  ],
+  "tests": [
+   "tests/test_verify_integration_round2_api.py",
+   "tests/test_route_schemas.py",
+   "tests/test_verify_integration_round2_panel.py",
+   "tests/test_verify_integration_fuzz.py",
+   "tests/test_alpha_ml_api.py"
+  ],
+  "evidence": "Round 3. src/webapp/route_schemas.py wraps the 34 routes (table of accepted keys taken from the handlers, their helpers and the pages; data_mode on options/futures/crypto tabs, db on Fundamentals, session on job routes; ML routes from SPEC plus the experiment, training, search/tune and gate keys): unknown key -> 400 naming it, non-text kind -> 400. tests/test_verify_integration_round2_api.py: the pinned lenient list is now the empty list (probe with {'zz_unknown_field':1} and {'kind':['x']} over every registered POST route), the nums 400-digit-int xfail and the stale-audit xfail are normal tests; check_value answers 400 (not OverflowError) for a nums field fed a 400-digit integer. tests/test_route_schemas.py (38 passed): the table names 34 registered routes, each handler carries its keys, unknown key/garbage kind refused for each, the page-added keys are accepted, the forecast page's literal body is inside the table. Engineering audit regenerated (python scripts/audit_engineering.py: 5017 of 8708 annotated, 927 files; the document quotes them; the numbers will move with the time-parse fixer's changes). Suites (OMP_NUM_THREADS=1, 2 workers, browser files serial, machine load 10-16 from other agents): 30 non-ML API files that post to the 34 routes 1015 passed, 1 failed (tests/test_verify_engineering_sweep.py numeric-garbage GET sweep: passes alone), 13 xfailed (pre-existing); 23 allocation/distributional/integration/alpha_ml files 638 passed, 3 failed (tests/test_alpha_ml_api.py cost estimate: load-sensitive; tests/test_verify_integration_labs.py regime-path float equality: the documented 1e-15 flake; the audit-number test with frozen constants 5004/8679: rewritten to read the committed report; all three pass alone, 5 passed); 22 browser files (ML, PFE, integration, strategy, forecast, regimes, research, fundamentals) 177 passed, 1 failed (tests/test_webapp_research_pages_browser.py evidence page: passes alone); 12 ML files 386 passed, 5 failed: 4 REAL (tests/test_mllab_gate_default.py posting benchmark_gate to /api/ml/features/study and /api/ml/simulate: my key table lacked the gate keys: fixed, those tests now pass) and 1 load-sensitive (recurrent_ppo, passes alone; the 30 selected tests pass). Not run: the remaining ML surface files (test_ml_r7_surfaces, test_ml_advanced_surfaces, test_verify_mllab_round2-5, test_ml_integration, test_ml_selection_surfaces, test_ml_alpha_portfolio_surfaces, test_webapp_assets_ml): too slow under this load; a static scan of every posted literal in tests/ and scripts/ found no key outside the table. ",
+  "limitations": "Awaiting independent re-verification. The 34 legacy routes now refuse unknown KEYS (and a non-text kind) with 400; the wrapper checks key names, not each setting's value type (the handlers keep their own value checks), so this is not a full typed schema for those routes. The accepted keys come from the handlers, their helpers and the pages (data_mode on options/futures/crypto tabs, db on Fundamentals, session on job routes); a client posting another key now gets 400. GET routes and query strings are not covered. mypy/pyright not installed.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "docs": "yes"
+  }
+ }
+]

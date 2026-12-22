@@ -97,8 +97,7 @@ Uncertainty: `decompose_uncertainty` is the law of total variance over an ensemb
 `cvar_book` (**`ml.portfolio_alloc._cvar_lp` itself**, tested against a brute-force search and a direct call), `utility_book` (CRRA / exponential expected utility, SLSQP; matches a brute-force grid) and
 `mean_variance_book` (the point rule, `portfolio_alloc._solve`; refuses a weight floor, which that solver silently ignores). `compare_point_and_distribution` is the simulated-truth study evaluating books on
 100000 draws of the TRUE law. Epistemic uncertainty enters the decision through the pooled margin (a pool of members that disagree about the mean gets a smaller weight than one that hides the disagreement).
-**S10.0.18 is In progress, not done:** the connection to `ml.portfolio_alloc` is at the level of its LP and its limits object (a function and an API route); the experiment pipeline's `forecast_kind = "distribution"`
-still reads only the mean and the allocation `run()` is not changed (existing behaviour is untouched by design).
+**S10.0.18 (round 3):** the experiment pipeline's `forecast_kind = "distribution"` now consumes the distribution (`ml.alloc_distribution`, `ml.portfolio_alloc.run(distribution=...)`, documented in `docs/portfolio_allocation.md`): a `DistributionPanel` of joint scenarios per decision date (validated for horizon, asset order, units, availability timestamp and model version) or, without a density, the model's own resolved forecast errors around its point forecast (labelled as such). The `cvar` allocator optimises mean-CVaR over them, the covariance allocators use the predictive covariance. Not independently verified; simulated scenarios only, no empirical claim.
 
 ## 11. Pipeline, point-in-time audit and sequential evidence
 

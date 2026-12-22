@@ -70,7 +70,6 @@ def test_unicode_lookalikes_and_odd_characters_are_a_panel_token_error_never_ano
             pytest.fail(f"accepted: {name}")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S15.2.28/S21.0.15, low): a token whose SIGNATURE half contains a non-ASCII character makes hmac.compare_digest raise TypeError (not PanelTokenError); resolve_panel_origin catches only PanelTokenError, so the Alpha Lab answers a 500 instead of a 400 refusal")
 @pytest.mark.parametrize("sigpart", ["\u0430" * 64, "\u0661" * 64, "\U0001f600", "abc\u00e9", "\uff41" * 64])
 def test_non_ascii_signature_is_a_panel_token_error(sigpart):
     body = own_token(TEXT).split(".")[0]

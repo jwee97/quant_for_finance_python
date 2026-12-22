@@ -123,7 +123,13 @@ def check_value(f: Fld, raw):
             raise ApiError(f"{k} must be a list of {f.n_min} to {f.n_max} numbers")
         out = []
         for x in raw:
-            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)):
+            if isinstance(x, bool) or not isinstance(x, (int, float)):
+                raise ApiError(f"{k} must hold finite numbers")
+            try:
+                finite = math.isfinite(float(x))                                  # an integer of 400 digits raises OverflowError here, not an ApiError (an HTTP 500 on a route without a wrapper)
+            except OverflowError:
+                finite = False
+            if not finite:
                 raise ApiError(f"{k} must hold finite numbers")
             if (f.lo is not None and x < f.lo) or (f.hi is not None and x > f.hi):
                 raise ApiError(f"{k} entries must be between {f.lo:g} and {f.hi:g}")

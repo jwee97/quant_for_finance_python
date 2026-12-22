@@ -335,6 +335,9 @@ class App:
         for part in extra_parts:
             self.extra_get.update(part.get_routes())
             self.extra_post.update(part.post_routes())
+        from .route_schemas import enforce_post_schemas
+
+        enforce_post_schemas(self)                                  # S21.0.15: the legacy routes refuse a body key they do not read (a misspelt setting is not silently ignored)
 
     # ------------------------------------------------------------------------------------------------------ catalogue
     def catalog(self) -> dict:

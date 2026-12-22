@@ -52,7 +52,7 @@ MODULES = (["src.research." + m.name for m in pkgutil.iter_modules(importlib.imp
 EXTRA_MODULES = {
     "src.instruments.calendars": None, "src.execution_sim.settlement": None, "src.assets.provenance": None, "src.universelab.membership": None, "src.ml.pit": None, "src.fundamentals.screen": None, "src.network.pit": None,
     "src.validation.leakage": ("scramble_future", "check_no_lookahead", "check_signal_causality"), "src.framework.data": ("MarketBundle.perturbed_after",), "src.ml.realism": ("CorporateAction", "Membership"),
-    "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes",),
+    "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes",), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
 }
 
 # parameters that match the name pattern but are not times (name -> reason)
@@ -229,6 +229,9 @@ def P():
     t["src.research.contracts:evidence_from_sequential"] = K(C.evidence_from_sequential, dict(result={"method": "betting_e_process", "final_e": 3.0, "anytime_valid_p": 0.3, "n": 10}, claim="c", as_of="2030-03-01"))
     # --- mllab.gate (ladder dataset fingerprints)
     t["src.mllab.gate:price_hashes"] = lambda p, v: __import__("src.mllab.gate", fromlist=["x"]).price_hashes(pd.DataFrame({"A": [1.0, 2.0, 3.0]}, index=pd.DatetimeIndex(["2020-01-01", "2020-01-02", "2020-01-03"])), ["A"], **{p: v})
+    # --- ml.alloc_distribution
+    t["src.ml.alloc_distribution:DistributionPanel.__init__"] = lambda p, v: __import__("src.ml.alloc_distribution", fromlist=["x"]).DistributionPanel(**{"index": ["2020-01-02"], "assets": ("A",), "horizon": 5, "samples": np.zeros((1, 100, 1)), "model_version": "m", "available_at": ["2020-01-01"], **{p: v}})
+    t["src.ml.alloc_distribution:DistributionPanel.from_margins"] = lambda p, v: __import__("src.ml.alloc_distribution", fromlist=["x"]).DistributionPanel.from_margins(**{"index": ["2020-01-02"], "assets": ("A",), "margins_by_row": [], "corr": None, "horizon": 5, "model_version": "m", "available_at": None, **{p: v}})
     # --- research.conventions / extract
     t["src.research.conventions:infer_meta"] = K(cv.infer_meta, dict(dates=list(D)))
     t["src.research.conventions:step_years"] = K(cv.step_years, dict(index=D))
