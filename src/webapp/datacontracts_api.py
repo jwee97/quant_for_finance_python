@@ -48,6 +48,9 @@ def _env(name: str, data: dict, notes: list[str], source: str = "user_file") -> 
     return clean(common.envelope(name, data, {"datacontracts": source}, [], None, notes + [NOTE]))
 
 
+MIN_YEAR, MAX_YEAR = 1700, 2250          # pandas nanosecond timestamps cover 1677-09-22 to 2262-04-11; date arithmetic outside them raises NotImplementedError (a 500), so the API refuses earlier
+
+
 def _date(v, key: str) -> pd.Timestamp:
     if isinstance(v, bool) or not isinstance(v, str) or not v or len(v) > 40:
         raise ApiError(f"{key} must be a date string")
@@ -57,6 +60,8 @@ def _date(v, key: str) -> pd.Timestamp:
         raise ApiError(f"{key} is not a date: {v[:40]!r}") from None
     if pd.isna(t):
         raise ApiError(f"{key} is not a date")
+    if not MIN_YEAR <= t.year <= MAX_YEAR:
+        raise ApiError(f"{key} must be a date between {MIN_YEAR} and {MAX_YEAR} (the range every calendar and timestamp operation here supports), got {v[:40]!r}")
     return t.tz_convert(None) if t.tzinfo is not None else t
 
 
@@ -225,8 +230,6 @@ class DataContractsApi:
             raise ApiError(f"contract must be one of {sorted(C.CONTRACTS)}")
         obj = build_contract(name, body.get("record"))
         notes = [f"{name} satisfies its rules: " + "; ".join(C.RULES.get(name, ["field types"]))]
-        if name in ("AlphaForecast", "DistributionForecast", "RiskForecast") and not obj.assumptions:
-            notes.append("WARNING: this forecast states no assumptions (MASTER_SPEC 5.2: every forecast carries its assumptions); the contract accepts an empty list for compatibility, a forecast without them is incompletely documented")
         return _env("datacontracts_validate", {"valid": True, "contract": name, "record": C.to_dict(obj), "rules": C.RULES.get(name, []), "assumptions_stated": bool(obj.assumptions) if hasattr(obj, "assumptions") else None}, notes)
 
     def adapt(self, body: dict) -> dict:
@@ -252,7 +255,7 @@ class DataContractsApi:
             except (C.ContractError, KeyError) as error:
                 raise ApiError(str(error)) from None
             return _env("datacontracts_adapt", {"manifest": C.to_dict(man), "artifact": None if art is None else C.to_dict(art), "artifact_note": note}, ["Contracts are views of the registered experiment; nothing was changed."], source="platform")
-        only(body, {"source", "rows", "as_of", "name", "horizon_days", "unit", "scale", "model_version"} if src == "signal" else {"source", "rows", "as_of", "name"}, "/api/datacontracts/adapt")
+        only(body, {"source", "rows", "as_of", "name", "horizon_days", "unit", "scale", "model_version", "assumptions"} if src == "signal" else {"source", "rows", "as_of", "name"}, "/api/datacontracts/adapt")
         a = _date(body.get("as_of"), "as_of")
         name = text(body, "name", "series", 80)
         try:
@@ -277,8 +280,11 @@ class DataContractsApi:
             unit = choice(body, "unit", ("simple_return", "log_return", "excess_return", "rank_score", "probability_up"), "rank_score")
             scale = choice(body, "scale", C.SCALES, "decimal")
             mv = text(body, "model_version", "user-signal-v0", 80)
+            notes = items(body, "assumptions", 20, minimum=1)
+            if not all(isinstance(x, str) and x.strip() and len(x) <= 300 for x in notes):
+                raise ApiError("assumptions must be a list of 1 to 20 non-blank strings of at most 300 characters stating what the signal assumes (what the score means, the model class, the data treatment)")
             fc = ad.forecasts_from_panel(panel, a, h, mv, C.Provenance(source="user_file", content_hash=frame_hash(panel)["sha256"], observed_through=panel.index[panel.index <= a][-1] if (panel.index <= a).any() else None,
-                                                                         available_through=panel.index[panel.index <= a][-1] if (panel.index <= a).any() else None), unit=unit, scale=scale)
+                                                                         available_through=panel.index[panel.index <= a][-1] if (panel.index <= a).any() else None), unit=unit, scale=scale, assumptions=tuple(notes))
             return _env("datacontracts_adapt", {"forecasts": [C.to_dict(f) for f in fc[:200]], "n": len(fc), "target_time": str(fc[0].target_time)}, ["Each forecast carries horizon, as_of, uncertainty status, model version, provenance and assumptions."])
         except (ad.AdapterError, C.ContractError, un.UnitError) as error:
             raise ApiError(str(error)) from None

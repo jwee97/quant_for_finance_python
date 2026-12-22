@@ -34,8 +34,12 @@ numeric validation now refuses booleans and strings (a defect found while testin
 `RiskForecast.var`/`es` arrive over JSON with string keys: the API parses a plain-decimal key strictly (`"0.95"`; no sign, exponent, space or duplicate) into a numeric level. `ModelArtifact.fit_cutoff` is "the last day
 of data the fit used": a date-only (midnight) cutoff covers the WHOLE day including its close, so the first allowed forecast time is the start of the next day (`cutoff_exclusive`); a cutoff with a time of day is that instant and a forecast
 must be strictly after it. A forecast built on real data (`platform|user_file|downloaded|mixed`) must identify it: at least one of `content_hash`, `dataset_key`, `lineage`, `observed_through`, `available_through`.
-**Not enforced**: non-empty `assumptions` on a forecast (MASTER_SPEC 5.2 says every forecast carries them): the contracts accept an empty list for compatibility with existing callers and the validate endpoint adds a WARNING note;
-this part of S5.2.13 is open. A prospective pipeline run (`research.pipeline`) must also record its pre-decision records within one business day of the decision (the prospective ledger's fill-lag cap), not merely before the first outcome.
+**Assumptions are a rule** (S5.2.13, round 2): AlphaForecast, DistributionForecast and RiskForecast refuse an empty or blank `assumptions` for every source, simulated included; nothing supplies a default, so a producer states what its forecast takes
+for granted (the ledger adapter, the portfolio-engine integration and the UI samples do; `forecasts_from_panel` and the `signal` adapter route require the caller to). The rule checks presence, not truth. **Times are never numbers**: a bool/int/float
+(also numpy) is refused wherever a timestamp is read (`contracts.ts`, `datalayer._utc/_stamp`, `universe_pit._t`, `units._t`, the adapters' time columns, integrity checks, the pipeline, `ml.prospective` and every field of the two APIs) because
+`pd.Timestamp(20300228)` is 1970-01-01; ISO strings (including `"20300228"`), `datetime`, `date`, `numpy.datetime64` and `pandas.Timestamp` are accepted. Every contract field has a declared type kind (`contracts.FIELD_KINDS`, introspection-tested).
+A prospective pipeline run (`research.pipeline`) must record its pre-decision records strictly before `ml.prospective.record_deadline(decision)` = decision + 1 business day (Monday-Friday, time of day kept, **no holiday calendar**), the one function the
+ledger's `classify` also uses, not merely before the first outcome. API ranges: dates 1700-2250 for `/api/datacontracts/*`; `/api/data/layer/quality` spans at most 100 years (cost estimate about 4.5 ms per year, measured).
 
 ## Integrity checks (`integrity.py`)
 Truncation invariance (look-ahead), survivorship, vintage use, corporate-action discontinuities, delisting treatment, stale prices, closed-market observations (calendar), cross-market alignment, missing data,

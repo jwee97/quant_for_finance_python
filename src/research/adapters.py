@@ -26,6 +26,15 @@ def _ts(x, name="as_of") -> pd.Timestamp:
     return C.ts(x, name)
 
 
+def _time_column(col: pd.Series, name: str) -> pd.Series:
+    """A time column as datetimes. A NUMERIC column is refused (``pd.to_datetime`` would read 20200131 as nanoseconds since 1970, a silent look-ahead hole); strings, datetimes and Timestamps are read normally."""
+    if pd.api.types.is_datetime64_any_dtype(col):
+        return col
+    if pd.api.types.is_bool_dtype(col) or pd.api.types.is_numeric_dtype(col) or any(C.is_numeric_time(x) for x in col):
+        raise AdapterError(f"column {name!r} holds numbers: {C.NUMERIC_TIME_MESSAGE}")
+    return pd.to_datetime(col)
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ ML dataset -> snapshot + feature set
 def dataset_contracts(ds, as_of=None, leakage_checked: bool = False, source: str = "platform") -> tuple[C.DataSnapshot, C.FeatureSet]:
     """``(DataSnapshot, FeatureSet)`` for an ``ml.datasets.Dataset`` as known at ``as_of`` (default: its last date). Nothing after ``as_of`` enters the hash; labels not yet available at ``as_of`` are excluded."""
@@ -68,7 +77,7 @@ def pit_frame_snapshot(frame: pd.DataFrame, as_of, name: str, available_col: str
     a = _ts(as_of)
     if available_col not in frame.columns:
         raise AdapterError(f"the frame has no {available_col!r} column: without when each row became public it cannot be a point-in-time snapshot")
-    av = pd.to_datetime(frame[available_col], utc=False)
+    av = _time_column(frame[available_col], available_col)
     if getattr(av.dt, "tz", None) is not None:
         av = av.dt.tz_convert(None)
     if av.isna().any():
@@ -79,7 +88,7 @@ def pit_frame_snapshot(frame: pd.DataFrame, as_of, name: str, available_col: str
     keep = keep.assign(**{available_col: av[av <= a]})
     lead = [c for c in ([entity_col] if entity_col else []) + [available_col]]
     keep = keep.sort_values(lead + [c for c in keep.columns if c not in lead], kind="stable", na_position="last").reset_index(drop=True)      # a total order over every column: rows tied on entity and time hash the same in any input order
-    obs = pd.to_datetime(keep[observed_col]).max() if observed_col and observed_col in keep.columns else keep[available_col].max()
+    obs = _time_column(keep[observed_col], observed_col).max() if observed_col and observed_col in keep.columns else keep[available_col].max()
     fields = tuple(value_cols) if value_cols else tuple(c for c in keep.columns if c not in (available_col, entity_col))
     ents = tuple(sorted(set(keep[entity_col].astype(str)))) if entity_col else (name,)
     h = frame_hash(keep)
@@ -98,7 +107,7 @@ def vintage_snapshot(records: pd.DataFrame, as_of, name: str, source: str = "pla
         raise AdapterError(f"the records lack {sorted(need)}")
     a = _ts(as_of)
     r = records.copy()
-    r["available_at"] = pd.to_datetime(r["available_at"])
+    r["available_at"] = _time_column(r["available_at"], "available_at")
     r = r[r["available_at"] <= a]
     if r.empty:
         raise AdapterError(f"no value of {name!r} was public by {a}")
@@ -113,8 +122,10 @@ def vintage_snapshot(records: pd.DataFrame, as_of, name: str, source: str = "pla
 def forecasts_from_panel(panel: pd.DataFrame, as_of, horizon_days: float, model_version: str, provenance: C.Provenance, unit: str = "rank_score", scale: str = "decimal",
                          std: pd.DataFrame | None = None, assumptions: tuple = ()) -> list[C.AlphaForecast]:
     """:class:`AlphaForecast` objects from a date x asset prediction/signal panel (an ML experiment's predictions, an Alpha Lab signal): the row at the last date ``<= as_of``. A panel with no row by
-    ``as_of`` is refused; a row older than the horizon is flagged in the assumptions (stale signal)."""
+    ``as_of`` is refused; a row older than the horizon is flagged in the assumptions (stale signal). ``assumptions`` is REQUIRED (MASTER_SPEC 5.2: every forecast carries them): the caller says what the score assumes."""
     a = _ts(as_of)
+    if isinstance(assumptions, str) or not len(tuple(assumptions)) or not all(isinstance(x, str) and x.strip() for x in assumptions):
+        raise AdapterError("state the forecast's assumptions: a non-empty list of non-blank strings (model class, what the score means, data treatment); the adapter does not invent them")
     idx = pd.DatetimeIndex(panel.index)
     ok = idx[idx <= a]
     if len(ok) == 0:

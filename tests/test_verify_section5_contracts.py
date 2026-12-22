@@ -11,7 +11,7 @@ SIM = C.Provenance(source="simulated")
 
 
 def alpha(**kw):
-    base = dict(asset="A", as_of="2030-03-01", horizon_days=5, value=0.01, unit="simple_return", model_version="m1", provenance=P, uncertainty_sd=0.02)
+    base = dict(asset="A", as_of="2030-03-01", horizon_days=5, value=0.01, unit="simple_return", model_version="m1", provenance=P, uncertainty_sd=0.02, assumptions=("test fixture: Gaussian forecast error",))
     base.update(kw)
     return C.AlphaForecast(**base)
 
@@ -33,7 +33,7 @@ def test_alpha_forecast_boundaries():
 
 
 def test_distribution_and_risk_forecast_rules():
-    ok = dict(asset="A", as_of="2030-03-01", horizon_days=5, model_version="m", provenance=SIM)
+    ok = dict(asset="A", as_of="2030-03-01", horizon_days=5, model_version="m", provenance=SIM, assumptions=("test fixture: quantiles of a fixed density",))
     C.DistributionForecast(**ok, levels=(0.1, 0.5, 0.9), values=(-0.02, 0.0, 0.03))
     C.DistributionForecast(**ok, levels=(0.1, 0.5), values=(0.0, 0.0))                           # ties allowed, crossing not
     for lv, vs in (((0.1, 0.5, 0.9), (0.0, -0.01, 0.03)), ((0.5, 0.1), (0.0, 1.0)), ((0.0, 0.5), (0.0, 1.0)), ((0.1, 1.0), (0.0, 1.0)), ((0.1,), (0.0,)), ((0.1, 0.5), (0.0, float("nan")))):
@@ -41,7 +41,7 @@ def test_distribution_and_risk_forecast_rules():
             C.DistributionForecast(**ok, levels=lv, values=vs)
     with pytest.raises(C.ContractError):
         C.DistributionForecast(**ok, levels=(0.1, 0.5), values=(0.0, 1.0), samples=tuple(range(20)))
-    r = dict(as_of="2030-03-01", horizon_days=1, volatility=0.01, model_version="m", provenance=SIM)
+    r = dict(as_of="2030-03-01", horizon_days=1, volatility=0.01, model_version="m", provenance=SIM, assumptions=("test fixture: normal innovations",))
     C.RiskForecast(**r, var={0.95: 0.02}, es={0.95: 0.02})                                    # ES == VaR allowed
     for var, es in (({0.95: 0.02}, {0.95: 0.0199}), ({0.95: 0.02}, {0.99: 0.05}), ({0.4: 0.02}, {}), ({0.95: -0.02}, {})):
         with pytest.raises(C.ContractError):
@@ -135,5 +135,5 @@ def test_a_forecast_from_real_data_must_identify_its_data():
 
 def test_riskforecast_with_var_and_es_validates_through_the_json_api():
     from src.webapp.datacontracts_api import DataContractsApi
-    rec = {"as_of": "2030-03-01", "horizon_days": 1, "volatility": 0.012, "model_version": "r1", "provenance": {"source": "simulated"}, "var": {"0.95": 0.02}, "es": {"0.95": 0.027}}
+    rec = {"as_of": "2030-03-01", "horizon_days": 1, "volatility": 0.012, "model_version": "r1", "provenance": {"source": "simulated"}, "assumptions": ["normal innovations"], "var": {"0.95": 0.02}, "es": {"0.95": 0.027}}
     assert DataContractsApi().validate({"contract": "RiskForecast", "record": rec})["valid"] is True

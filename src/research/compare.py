@@ -23,6 +23,7 @@ import pandas as pd
 
 from ..risk import performance
 from . import conventions, metrics as metric_registry
+from .contracts import ts as _strict_ts
 from .extract import returns_from_equity
 
 MIN_DAYS = 30                                                                           # fewest returns on the common dates for which a comparison is made
@@ -332,9 +333,9 @@ def compare(arts: list[dict], *, benchmark: str = "", start: str = "", end: str 
     lo = max(v.index[0] for v in have.values())
     hi = min(v.index[-1] for v in have.values())
     if start:
-        lo = max(lo, pd.Timestamp(start))
+        lo = max(lo, _strict_ts(start, "start"))
     if end:
-        hi = min(hi, pd.Timestamp(end))
+        hi = min(hi, _strict_ts(end, "end"))
     grid = None
     for v in have.values():
         ix = v.loc[lo:hi].index

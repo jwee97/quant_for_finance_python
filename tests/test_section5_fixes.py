@@ -70,7 +70,7 @@ def test_level_keys_are_parsed_strictly(bad):
 
 
 def test_level_keys_duplicates_and_good_keys():
-    base = {"as_of": "2030-03-01", "horizon_days": 1, "volatility": 0.01, "model_version": "r", "provenance": {"source": "simulated"}}
+    base = {"as_of": "2030-03-01", "horizon_days": 1, "volatility": 0.01, "model_version": "r", "provenance": {"source": "simulated"}, "assumptions": ["normal innovations"]}
     with pytest.raises(ApiError):
         build_contract("RiskForecast", {**base, "var": {"0.95": 0.02, "0.950": 0.03}})
     with pytest.raises(ApiError):
@@ -80,7 +80,7 @@ def test_level_keys_duplicates_and_good_keys():
     o = build_contract("RiskForecast", {**base, "var": {"0.95": 0.02, "0.99": 0.03}, "es": {"0.95": 0.03}})
     assert o.var == {0.95: 0.02, 0.99: 0.03}
     out = DataContractsApi().validate({"contract": "RiskForecast", "record": {**base, "var": {"0.95": 0.02}}})
-    assert out["record"]["var"] == {"0.95": 0.02} and any("no assumptions" in n for n in out["notes"])
+    assert out["record"]["var"] == {"0.95": 0.02} and out["assumptions_stated"] is True
 
 
 @pytest.mark.parametrize("kw", [{"asset": 5}, {"asset": ["A"]}, {"asset": ""}, {"model_version": 7}, {"model_version": None}])
@@ -92,7 +92,7 @@ def test_identifiers_must_be_strings_in_the_library(kw):
 
 
 def _alpha(as_of):
-    return C.AlphaForecast(asset="A", as_of=as_of, horizon_days=1, value=0.0, unit="simple_return", model_version="v1", provenance=SIM, uncertainty_status="not_estimated")
+    return C.AlphaForecast(asset="A", as_of=as_of, horizon_days=1, value=0.0, unit="simple_return", model_version="v1", provenance=SIM, uncertainty_status="not_estimated", assumptions=("test fixture",))
 
 
 def test_cutoff_date_only_covers_the_whole_day_and_a_timed_cutoff_is_an_instant():
@@ -109,16 +109,16 @@ def test_cutoff_date_only_covers_the_whole_day_and_a_timed_cutoff_is_an_instant(
 
 @pytest.mark.parametrize("src", ["platform", "user_file", "downloaded", "mixed"])
 def test_real_data_forecast_must_identify_its_data(src):
-    kw = dict(asset="A", as_of="2030-03-01", horizon_days=1, value=0.0, unit="simple_return", model_version="v", uncertainty_status="not_estimated")
+    kw = dict(asset="A", as_of="2030-03-01", horizon_days=1, value=0.0, unit="simple_return", model_version="v", uncertainty_status="not_estimated", assumptions=("test fixture",))
     with pytest.raises(C.ContractError):
         C.AlphaForecast(provenance=C.Provenance(source=src), **kw)
     for ok in (dict(content_hash="h"), dict(dataset_key="k"), dict(lineage=("a",)), dict(available_through="2030-02-28")):
         C.AlphaForecast(provenance=C.Provenance(source=src, **ok), **kw)
     for cls_kw in (dict(levels=(0.1, 0.9), values=(-1.0, 1.0)),):
         with pytest.raises(C.ContractError):
-            C.DistributionForecast(asset="A", as_of="2030-03-01", horizon_days=1, model_version="v", provenance=C.Provenance(source=src), **cls_kw)
+            C.DistributionForecast(asset="A", as_of="2030-03-01", horizon_days=1, model_version="v", provenance=C.Provenance(source=src), assumptions=("test fixture",), **cls_kw)
     with pytest.raises(C.ContractError):
-        C.RiskForecast(as_of="2030-03-01", horizon_days=1, volatility=0.1, model_version="v", provenance=C.Provenance(source=src))
+        C.RiskForecast(as_of="2030-03-01", horizon_days=1, volatility=0.1, model_version="v", provenance=C.Provenance(source=src), assumptions=("test fixture",))
     C.AlphaForecast(provenance=SIM, **kw)                                                  # simulated needs none
 
 
@@ -152,10 +152,10 @@ def test_prospective_run_lag_boundary_is_one_business_day():
             prev = f"{st}-1"
         return r
     assert not run("2020-06-01 10:00").problems()
-    assert not run("2020-06-02 23:59").problems()                                          # end of the next business day
-    assert any("business day" in p for p in run("2020-06-03 00:00").problems())
-    assert not run("2020-06-06 12:00", decision="2020-06-05").problems()                    # Friday decision, Saturday record: before Monday end
-    assert any("business day" in p for p in run("2020-06-09", decision="2020-06-05").problems())
+    assert not run("2020-06-01 23:59").problems()                                          # before decision + 1 business day (the ledger's cap, same function)
+    assert any("business day" in p for p in run("2020-06-02 00:00").problems())            # at the cap: the ledger calls it a replay, so does the pipeline (round 2: was one day looser)
+    assert not run("2020-06-06 12:00", decision="2020-06-05").problems()                    # Friday decision, Saturday record: before Monday 00:00
+    assert any("business day" in p for p in run("2020-06-08", decision="2020-06-05").problems())
 
 
 def test_pit_snapshot_hash_independent_of_tied_row_order_with_nans():

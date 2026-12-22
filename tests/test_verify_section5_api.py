@@ -19,8 +19,8 @@ warnings.filterwarnings("ignore")
 A = DataContractsApi()
 PROV = {"source": "platform", "content_hash": "abc", "observed_through": "2030-02-27", "available_through": "2030-02-28"}
 GOOD = {
-    "validate": {"contract": "AlphaForecast", "record": {"asset": "A", "as_of": "2030-03-01", "horizon_days": 5, "value": 0.01, "unit": "simple_return", "model_version": "m1", "provenance": PROV, "uncertainty_sd": 0.02}},
-    "adapt": {"source": "signal", "rows": [{"date": "2020-01-01", "asset": "A", "value": 1.0}, {"date": "2020-01-02", "asset": "A", "value": 2.0}], "as_of": "2020-01-03", "name": "s", "horizon_days": 5, "unit": "rank_score", "scale": "decimal", "model_version": "v"},
+    "validate": {"contract": "AlphaForecast", "record": {"asset": "A", "as_of": "2030-03-01", "horizon_days": 5, "value": 0.01, "unit": "simple_return", "model_version": "m1", "provenance": PROV, "uncertainty_sd": 0.02, "assumptions": ["test fixture: Gaussian forecast error"]}},
+    "adapt": {"source": "signal", "rows": [{"date": "2020-01-01", "asset": "A", "value": 1.0}, {"date": "2020-01-02", "asset": "A", "value": 2.0}], "as_of": "2020-01-03", "name": "s", "horizon_days": 5, "unit": "rank_score", "scale": "decimal", "model_version": "v", "assumptions": ["rank score of a fixed test signal"]},
     "universe": {"name": "u", "events": [{"security": "A", "kind": "add", "effective": "2010-01-01"}], "coverage": [{"effective": "2000-01-01", "status": "complete"}], "query": {"dates": ["2020-01-01"], "securities": ["A"], "as_known": "final", "strict": True}},
     "fx": {"base": "USD", "rates": [{"currency": "EUR", "valid_time": "2024-03-01", "base_per_unit": 1.1}], "policy": {"mode": "refuse", "fresh_within_hours": 24, "max_age_hours": 120}, "at": "2024-03-01", "positions": [{"symbol": "S", "quantity": 1, "price": 10.0, "currency": "EUR"}], "cash": [{"amount": 5, "currency": "USD"}], "convert": {"amount": 1, "from": "EUR", "to": "USD"}},
     "units": {"value": 1.5, "from": "percent", "to": "bps"},

@@ -29,12 +29,31 @@ import pandas as pd
 from ..ml.provenance import canon, frame_hash
 
 
+MAX_QUALITY_SPAN_YEARS = 100
+QUALITY_SECONDS_PER_YEAR = 0.0045          # measured: quality_score with a first date in 1900 (120 years of span) took 0.56 s, one in year 1 took 9.2 s (2020 years), on the development machine
+
+
 class DataLayerError(ValueError):
     """A request that would break point-in-time or immutability rules."""
 
 
+def _stamp(t, name: str = "timestamp") -> pd.Timestamp:
+    """``pd.Timestamp`` that refuses numbers (a yyyymmdd integer would become an instant in 1970) and unparseable values with :class:`DataLayerError`."""
+    from .contracts import NUMERIC_TIME_MESSAGE, is_numeric_time
+
+    if is_numeric_time(t):
+        raise DataLayerError(f"{name}: {NUMERIC_TIME_MESSAGE}, got {t!r}")
+    try:
+        out = pd.Timestamp(t)
+    except (ValueError, TypeError, OverflowError) as error:
+        raise DataLayerError(f"{name} is not a timestamp: {t!r}") from error
+    if pd.isna(out):
+        raise DataLayerError(f"{name} is missing")
+    return out
+
+
 def _utc(t) -> pd.Timestamp:
-    t = pd.Timestamp(t)
+    t = _stamp(t)
     return t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
 
 
@@ -296,6 +315,14 @@ def snapshot_contract(name: str, version: str, versions: DatasetVersions, as_of,
 ACTION_COLUMNS = ("ex_date", "kind", "value")
 
 
+def _datetimes(col: pd.Series, name: str, allow_missing: bool = False) -> pd.Series:
+    """A datetime column from user values: already-datetime dtypes pass, anything else is read element by element with :func:`_stamp` (numbers are refused, not read as epoch nanoseconds)."""
+    if pd.api.types.is_datetime64_any_dtype(col):
+        return col
+    out = [pd.NaT if (allow_missing and (x is None or (isinstance(x, float) and x != x))) else _stamp(x, name) for x in col]
+    return pd.Series(pd.to_datetime(out), index=col.index)
+
+
 def _actions(actions: pd.DataFrame | None) -> pd.DataFrame:
     if actions is None or not len(actions):
         return pd.DataFrame({"ex_date": pd.to_datetime([]), "kind": [], "value": []})
@@ -303,7 +330,9 @@ def _actions(actions: pd.DataFrame | None) -> pd.DataFrame:
     if miss:
         raise DataLayerError(f"actions lack {sorted(miss)}")
     a = actions.copy()
-    a["ex_date"] = pd.to_datetime(a["ex_date"])
+    a["ex_date"] = _datetimes(a["ex_date"], "ex_date")
+    if "recorded_at" in a.columns:
+        a["recorded_at"] = _datetimes(a["recorded_at"], "recorded_at", allow_missing=True)
     bad = ~a["kind"].isin(("split", "dividend"))
     if bad.any():
         raise DataLayerError(f"unknown action kinds {sorted(a.loc[bad, 'kind'].unique())}: use 'split' (value = new shares per old) or 'dividend' (cash per post-split share)")
@@ -321,11 +350,12 @@ def adjust_prices(close: pd.Series, actions: pd.DataFrame | None, known_at=None)
         raise DataLayerError("close must be positive and complete (clean it first); a missing price cannot be adjusted")
     act = _actions(actions)
     if known_at is not None:
-        t = pd.Timestamp(known_at).tz_localize(None) if pd.Timestamp(known_at).tzinfo else pd.Timestamp(known_at)
+        t = _stamp(known_at, "known_at")
+        t = t.tz_localize(None) if t.tzinfo else t
         c = c[c.index <= t]
         act = act[act["ex_date"] <= t]
         if "recorded_at" in act.columns:
-            act = act[pd.to_datetime(act["recorded_at"]).fillna(pd.Timestamp.min) <= t]
+            act = act[act["recorded_at"].fillna(pd.Timestamp.min) <= t]
     idx = c.index
     factor = pd.Series(1.0, index=idx)
     for r in act.itertuples(index=False):
@@ -353,7 +383,7 @@ def apply_delisting(returns: pd.Series, delist_date, policy: str, delist_return:
     re-read here. An ASSUMPTION for use only when the delisting reason is a failure and the return is missing). There is no silent default:
     leaving a delisted name out, or ending it at its last price, flatters every backtest that held it."""
     r = returns.astype(float).sort_index()
-    d = pd.Timestamp(delist_date)
+    d = _stamp(delist_date, "delist_date")
     if policy == "supplied":
         if delist_return is None or not np.isfinite(delist_return) or delist_return <= -1.0:
             raise DataLayerError("policy 'supplied' needs a finite delist_return > -1")
@@ -413,6 +443,14 @@ QUALITY_DEFINITION = ("score = 100 * completeness * (1 - 0.25 * n_error_checks -
 
 def quality_score(frame: pd.DataFrame, name: str, asset_class: str = "equity", as_of=None, max_age_days: float | None = None) -> QualityScore:
     from ..data.health import check_series
+
+    as_of = None if as_of is None else _stamp(as_of, "as_of")
+    if frame is not None and len(frame):
+        _span = pd.DatetimeIndex(pd.to_datetime(frame.index))
+        span_years = (_span.max() - _span.min()).days / 365.25
+        if span_years > MAX_QUALITY_SPAN_YEARS:
+            raise DataLayerError(f"the series spans {span_years:.0f} years; the checks and the completeness calendar are built day by day (about {QUALITY_SECONDS_PER_YEAR * 1e3:.1f} ms per year of span, measured), so a span above {MAX_QUALITY_SPAN_YEARS} years is refused: "
+                                 "check the dates (a 0001-01-01 placeholder is the usual cause)")
 
     findings = check_series(frame, name, asset_class=asset_class, as_of=as_of, max_age_days=max_age_days)
     errs = {f.check for f in findings if f.severity == "error"}

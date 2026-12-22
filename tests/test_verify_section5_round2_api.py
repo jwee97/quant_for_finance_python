@@ -108,13 +108,11 @@ def test_new_level_keys_cannot_be_used_to_smuggle_through_other_contracts():
 PINNED = {"calendar": {"calendar": "US", "start": "2024-01-01", "end": "2024-02-01", "check_dates": ["0001-01-01"], "convention": "following"}}
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): /api/datacontracts/calendar with a check date before year 1678 raises NotImplementedError ('date not yet supported on Timestamps outside the range of Python's standard library'), which the server does not map to a 400 (it is outside ApiError/OverflowError/TypeError/ValueError/KeyError), so the client gets a 500. Found by the round-2 fuzz (seeded). The same body with year 0 gives a clean ValueError")
 def test_calendar_extreme_check_date_is_a_clean_400():
     with pytest.raises((ApiError, OverflowError, TypeError, ValueError, KeyError)):
         DC.calendar(copy.deepcopy(PINNED["calendar"]))
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (low): /api/data/layer/quality is not cost-capped by the date SPAN: a 3-row request whose first date is 0001-01-01 spends ~8-11 s CPU (a business-day calendar over two millennia) while the sizes caps assume 'answers in seconds'; the brief requires a request to answer in seconds. A span cap (or a date range refusal) is the fix")
 def test_quality_with_a_two_thousand_year_span_answers_fast():
     body = {"dates": ["0001-01-01", "2020-01-03", "2020-01-06"], "close": [1.0, 1.1, 1.2], "asset_class": "equity"}
     t0 = time.time()

@@ -144,24 +144,30 @@ def test_macro_vintages_show_the_value_public_at_the_time_and_hide_later_revisio
         ad.vintage_snapshot(rec.drop(columns="available_at"), "2020-05-15", "gdp")
 
 
+NOTES = ("test fixture: score of a random panel",)
+
+
 def test_signals_become_forecasts_with_horizon_provenance_and_uncertainty_status(dataset):
     d, _ = dataset
     panel = pd.DataFrame(np.random.default_rng(0).standard_normal((50, 4)), index=pd.bdate_range("2021-01-04", periods=50), columns=list("ABCD"))
     panel.iloc[-1, 2] = np.nan
     prov = C.Provenance(source="simulated", label="signal")
-    fc = ad.forecasts_from_panel(panel, panel.index[-1], 5, "sig-v1", prov, unit="rank_score")
+    fc = ad.forecasts_from_panel(panel, panel.index[-1], 5, "sig-v1", prov, unit="rank_score", assumptions=NOTES)
     assert {f.asset for f in fc} == {"A", "B", "D"} and all(f.uncertainty_status == "not_estimated" and f.horizon_days == 5 for f in fc)      # no score: no forecast, not a zero
     for f in fc:
         round_trip(f)
     sd = panel.abs() * 0 + 0.02
-    fc2 = ad.forecasts_from_panel(panel, panel.index[-1], 5, "sig-v1", prov, unit="simple_return", std=sd)
+    fc2 = ad.forecasts_from_panel(panel, panel.index[-1], 5, "sig-v1", prov, unit="simple_return", std=sd, assumptions=NOTES)
     assert all(f.uncertainty_status == "estimated" and f.uncertainty_sd == 0.02 for f in fc2)
-    early = ad.forecasts_from_panel(panel, panel.index[10] + pd.Timedelta(hours=5), 5, "sig-v1", prov)               # a row after as_of is never used
+    early = ad.forecasts_from_panel(panel, panel.index[10] + pd.Timedelta(hours=5), 5, "sig-v1", prov, assumptions=NOTES)               # a row after as_of is never used
     assert all(f.value == panel.iloc[10][f.asset] for f in early)
-    stale = ad.forecasts_from_panel(panel, panel.index[-1] + pd.Timedelta(days=30), 5, "sig-v1", prov)
+    stale = ad.forecasts_from_panel(panel, panel.index[-1] + pd.Timedelta(days=30), 5, "sig-v1", prov, assumptions=NOTES)
     assert any("STALE" in a for a in stale[0].assumptions)
     with pytest.raises(ad.AdapterError):
-        ad.forecasts_from_panel(panel, "2020-01-01", 5, "sig-v1", prov)
+        ad.forecasts_from_panel(panel, "2020-01-01", 5, "sig-v1", prov, assumptions=NOTES)
+    for bad in ((), ("",), ("  ",), "text"):                                                                       # the adapter does not invent assumptions
+        with pytest.raises(ad.AdapterError, match="assumptions"):
+            ad.forecasts_from_panel(panel, panel.index[-1], 5, "sig-v1", prov, assumptions=bad)
 
 
 def test_a_portfolio_solution_becomes_a_decision_and_an_infeasible_one_is_refused():
@@ -212,9 +218,9 @@ def test_a_registered_experiment_becomes_a_manifest_and_a_model_artifact(tmp_pat
     assert art.artifact_id == exp["id"] and art.fit_cutoff is not None and art.config_hash == exp["report"]["config_hash"] and man.config_hash == art.config_hash
     round_trip(art)
     round_trip(man)
-    fc = C.AlphaForecast(asset="A0", as_of=pd.Timestamp(art.fit_cutoff) + pd.Timedelta(days=1), horizon_days=5, value=0.0, unit="simple_return", model_version=art.version, provenance=C.Provenance(source="simulated"), uncertainty_status="not_estimated")
+    fc = C.AlphaForecast(asset="A0", as_of=pd.Timestamp(art.fit_cutoff) + pd.Timedelta(days=1), horizon_days=5, value=0.0, unit="simple_return", model_version=art.version, provenance=C.Provenance(source="simulated"), uncertainty_status="not_estimated", assumptions=("test fixture",))
     art.check_can_forecast(fc)
-    early = C.AlphaForecast(asset="A0", as_of=pd.Timestamp(art.fit_cutoff), horizon_days=5, value=0.0, unit="simple_return", model_version=art.version, provenance=C.Provenance(source="simulated"), uncertainty_status="not_estimated")
+    early = C.AlphaForecast(asset="A0", as_of=pd.Timestamp(art.fit_cutoff), horizon_days=5, value=0.0, unit="simple_return", model_version=art.version, provenance=C.Provenance(source="simulated"), uncertainty_status="not_estimated", assumptions=("test fixture",))
     with pytest.raises(C.ContractError, match="fit used data"):
         art.check_can_forecast(early)                                                                                        # a model cannot forecast a date its own fit already used
     r = app.extra_post["/api/datacontracts/adapt"]({"source": "experiment", "id": exp["id"]})              # the route registered on the real app, reading the real registry
