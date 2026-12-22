@@ -44,7 +44,7 @@
       if (mode === "decay") { sel("Experiment", "exp", expOptions()); inp("Days that fix the reference level", "refDays", { type: "number" }); inp("Smallest fall in the mean per day worth detecting (delta)", "delta", { type: "number", step: "any" }); inp("Error rate (1 / average run length)", "decayAlpha", { type: "number", step: "any" }); }
       if (mode === "ledger") { inp("Strategy version (the ledger to read)", "strategy", {}); inp("Decision horizon in days (decisions are thinned to non-overlapping windows)", "horizon", { type: "number" }); inp("Reference rank IC for the decay monitor (optional)", "refIc", { type: "number", step: "any" }); }
       if (mode === "fdr") {
-        sel("Procedure", "procedure", [["lord_pp", "LORD++ (p-values, independent)"], ["saffron", "SAFFRON (p-values, independent)"], ["e_lond", "e-LOND (e-values, any dependence)"], ["e_bh", "e-BH (e-values, any dependence, batch)"], ["e_bonferroni", "e-Bonferroni (e-values)"]]);
+        sel("Procedure", "procedure", [["lord_pp", "LORD++ (p-values, independent)"], ["saffron", "SAFFRON (p-values, independent)"], ["e_lond", "e-LOND (e-values, any dependence, fully online)"], ["online_e_bh", "Online e-BH (e-values, any dependence; may reject a hypothesis after it arrived)"], ["e_bh", "e-BH (e-values, any dependence, batch)"], ["e_bonferroni", "e-Bonferroni (e-values)"]]);
         const l = h("label", "f", row, "Values in the order they arrived (p-values for LORD++ and SAFFRON, e-values for the others)"), t = h("textarea", "", l); t.dataset.key = "stream"; t.rows = 3; t.value = f.stream; t.addEventListener("input", () => { f.stream = t.value; });
         inp("SAFFRON candidate threshold lambda", "lam", { type: "number", step: "any" });
       }
@@ -207,9 +207,14 @@
   }
 
   function showFdr(out, r) {
+    for (const w of r.warnings || []) h("div", "banner warn", out, w);
     h("p", "note", out, `${r.procedure.replace(/_/g, " ")} rejected ${r.n_rejected} of ${r.n} hypotheses at alpha ${r.alpha}. ${r.guarantee}.`);
-    const rows = r.rejected.map((x, i) => [i + 1, x ? "rejected" : "—", r.levels ? r.levels[i] : null]);
-    Q.simpleTable(out, [{ label: "Hypothesis (arrival order)", num: true, get: (x) => String(x[0]) }, { label: "Decision", get: (x) => x[1] }, { label: "Level it was tested at", num: true, get: (x) => (x[2] === null ? "n/a (batch)" : num(x[2], 5)) }], rows.slice(0, 200));
+    const online = r.procedure === "online_e_bh";
+    if (online) h("p", "hint", out, `${r.n_late_rejections} rejection(s) came AFTER the hypothesis arrived (accept-to-reject). Rejections are never retracted.`);
+    const rows = r.rejected.map((x, i) => [i + 1, x ? "rejected" : "—", r.levels ? r.levels[i] : null, online ? r.rejection_time[i] : null]);
+    const cols = [{ label: "Hypothesis (arrival order)", num: true, get: (x) => String(x[0]) }, { label: "Decision", get: (x) => x[1] }, { label: online ? "Level at the end (alpha gamma k*)" : "Level it was tested at", num: true, get: (x) => (x[2] === null ? "n/a (batch)" : num(x[2], 5)) }];
+    if (online) cols.push({ label: "Rejected at step", num: true, get: (x) => (x[3] === null ? "—" : String(x[3])) });
+    Q.simpleTable(out, cols, rows.slice(0, 200));
     if (rows.length > 200) h("p", "hint", out, `Showing the first 200 of ${rows.length}.`);
     assumptions(out, r.assumptions);
   }

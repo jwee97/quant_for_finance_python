@@ -50,9 +50,7 @@ X = (np.random.default_rng(1).uniform(-1, 1, 60) + 0.2).tolist()
 # ------------------------------------------------------------------------------------------------------------------------------------------------------------------ types, sizes, keys
 @pytest.mark.parametrize("values", ["abc", 5, None, {"a": 1}, [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10]], ["a", "b", "c", "d", "e"], [True, False, True, False, True, 1.0], [None] * 6, "1,2,3,4,5,6"])
 def test_values_of_the_wrong_type_are_refused_not_crashed(app, values):
-    if values == [True, False, True, False, True, 1.0]:                       # booleans are numbers in JSON-land after float(): accepted is fine
-        post(app, "series", {"values": values, "bound": 2.0})
-        return
+    # booleans are NOT numbers (strict typing, S06.0.19 fix): [True, False, ...] is refused like any other non-number
     for route in ("series", "sprt"):
         refused(app, route, {"values": values, "bound": 2.0})
     refused(app, "fdr", {"procedure": "lord_pp", "values": values})

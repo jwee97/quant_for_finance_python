@@ -13,7 +13,8 @@ from scipy import stats
 from ..utils.cancellation import checkpoint
 from . import sequential as sq
 
-__all__ = ["wilson", "peeking_type1", "power_and_delay", "assumption_violations", "online_fdr", "var_es_backtests", "run_all"]
+__all__ = ["wilson", "peeking_type1", "power_and_delay", "assumption_violations", "online_fdr", "online_fdr_dependence", "online_e_bh_stopping", "confidence_sequence_coverage", "sharpe_coverage",
+           "forecast_comparison", "var_es_backtests", "run_all", "render_docs_section"]
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float, float]:
@@ -136,7 +137,7 @@ def online_fdr(n_sims: int = 200, n_tests: int = 400, pi1: float = 0.2, effect: 
     Compared: no correction, Bonferroni (alpha / n), LORD++, SAFFRON (both for independent p-values) and e-LOND on e-values calibrated from the p-values (arbitrary dependence).
     """
     rng = np.random.default_rng(seed)
-    acc = {k: {"fdp": [], "power": []} for k in ("uncorrected", "bonferroni", "lord_pp", "saffron", "e_lond")}
+    acc = {k: {"fdp": [], "power": []} for k in ("uncorrected", "bonferroni", "lord_pp", "saffron", "e_lond", "online_e_bh")}
     for _i in range(n_sims):
         if _i % max(n_sims // 50, 1) == 0:
             checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
@@ -146,14 +147,180 @@ def online_fdr(n_sims: int = 200, n_tests: int = 400, pi1: float = 0.2, effect: 
         p = stats.norm.sf(z)
         e = sq.p_to_e(p, kappa=0.1)
         res = {"uncorrected": p <= alpha, "bonferroni": p <= alpha / n_tests, "lord_pp": sq.lord_plus_plus(p, alpha)["rejected"], "saffron": sq.saffron(p, alpha)["rejected"],
-               "e_lond": sq.e_lond(e, alpha)["rejected"]}
+               "e_lond": sq.e_lond(e, alpha)["rejected"], "online_e_bh": sq.online_e_bh(e, alpha)["rejected"]}
         for k, r in res.items():
             nr = int(r.sum())
             acc[k]["fdp"].append((r & ~non).sum() / max(nr, 1))
             acc[k]["power"].append((r & non).sum() / max(non.sum(), 1))
     return {"alpha": alpha, "n_sims": n_sims, "n_tests": n_tests, "pi1": pi1, "effect": effect, "rho": rho,
-            "procedures": {k: {"fdr": float(np.mean(v["fdp"])), "fdr_se": float(np.std(v["fdp"], ddof=1) / np.sqrt(n_sims)), "power": float(np.mean(v["power"]))} for k, v in acc.items()},
-            "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled."}
+            "procedures": {k: {"fdr": float(np.mean(v["fdp"])), "fdr_se": float(np.std(v["fdp"], ddof=1) / np.sqrt(n_sims)), "fdr_ci95": _mean_ci(v["fdp"]), "power": float(np.mean(v["power"]))}
+                           for k, v in acc.items()},
+            "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled. fdr_ci95 is a Wilson interval treating the mean FDP as a proportion "
+                       "(conservative: a [0, 1] variable has variance <= p(1 - p))."}
+
+
+def _mean_ci(values) -> list:
+    """Wilson interval for the mean of a [0, 1]-valued variable (the false discovery proportion), n = number of runs."""
+    v = np.asarray(values, float)
+    m, lo, hi = wilson(int(round(v.mean() * len(v))), len(v))
+    return [lo, hi]
+
+
+def online_fdr_dependence(n_sims: int = 200, alpha: float = 0.1, seed: int = 16) -> dict:
+    """FDR under STRONG dependence, the cases where LORD++ and SAFFRON (independence) are not covered: (a) equicorrelated z-scores with rho = 0.9 (one common factor per stream, 250 tests, 20% non-null,
+    effect 3); (b) 'copied nulls': 100 strong signals followed by 300 null p-values that are all the SAME uniform draw. e-LOND and online e-BH (arbitrary dependence) are run on p-values calibrated with kappa = 0.1.
+    Reports the FDR with a Wilson interval and how often the dependence screen (``dependence_diagnostic``) flagged the stream."""
+    rng = np.random.default_rng(seed)
+    names = ("lord_pp", "saffron", "e_lond", "online_e_bh")
+    out = {"alpha": alpha, "n_sims": n_sims}
+    for scen in ("rho_0.9", "copied_nulls"):
+        fdp = {k: [] for k in names}
+        flagged = 0
+        for _i in range(n_sims):
+            if _i % max(n_sims // 50, 1) == 0:
+                checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
+            if scen == "rho_0.9":
+                n = 250
+                non = rng.uniform(size=n) < 0.2
+                p = stats.norm.sf(np.sqrt(0.9) * rng.standard_normal() + np.sqrt(0.1) * rng.standard_normal(n) + 3.0 * non)
+            else:
+                non = np.concatenate([np.ones(100, bool), np.zeros(300, bool)])
+                p = np.concatenate([rng.uniform(0.0, 1e-6, 100), np.full(300, rng.uniform())])
+            e = sq.p_to_e(p, kappa=0.1)
+            res = {"lord_pp": sq.lord_plus_plus(p, alpha)["rejected"], "saffron": sq.saffron(p, alpha)["rejected"], "e_lond": sq.e_lond(e, alpha)["rejected"], "online_e_bh": sq.online_e_bh(e, alpha)["rejected"]}
+            for k, r in res.items():
+                fdp[k].append((r & ~non).sum() / max(int(r.sum()), 1))
+            flagged += bool(sq.dependence_diagnostic(p)["flags"])
+        out[scen] = {"procedures": {k: {"fdr": float(np.mean(v)), "fdr_se": float(np.std(v, ddof=1) / np.sqrt(n_sims)), "fdr_ci95": _mean_ci(v)} for k, v in fdp.items()}, "dependence_screen_flagged": _rate(flagged, n_sims)}
+    out["reading"] = ("SAFFRON exceeds its level under strong dependence (reported as measured); e-LOND and online e-BH hold under arbitrary dependence but are conservative on calibrated p-values. "
+                      "The dependence screen flags the copied-null stream always and the rho = 0.9 stream only in a share of draws: a missing warning is not a certificate of independence.")
+    return out
+
+
+def online_e_bh_stopping(n_sims: int = 400, alpha: float = 0.1, seed: int = 17) -> dict:
+    """Online e-BH at a fixed time, at a data-adaptive stopping time (the time of the 10th discovery) and as sup_t FDP (SupFDR), with e-values exp(1.5 z - 1.125) for N(0,1) nulls: independent z,
+    equicorrelated z (rho = 0.5), and ONE common z for every null (comonotone), at 150 hypotheses with 20% non-null (effect 2). Uniform weights gamma = 1/150 (the e-BH weights) are used so that the
+    procedure is not trivially conservative, plus the tightness construction (K = 40 comonotone nulls with e = 1/alpha on an event of probability alpha: FDR = alpha exactly)."""
+    rng = np.random.default_rng(seed)
+    n, g = 150, np.concatenate([[0.0], np.full(150, 1.0 / 150)])
+    out = {"alpha": alpha, "n_sims": n_sims, "n_hypotheses": n}
+    for kind in ("independent", "equicorrelated_0.5", "comonotone"):
+        fixed, stop10, sup = [], [], []
+        for _i in range(n_sims):
+            non = rng.uniform(size=n) < 0.2
+            z = {"independent": lambda: rng.standard_normal(n), "equicorrelated_0.5": lambda: np.sqrt(0.5) * rng.standard_normal() + np.sqrt(0.5) * rng.standard_normal(n),
+                 "comonotone": lambda: np.full(n, rng.standard_normal())}[kind]()
+            e = np.exp(1.5 * (z + 2.0 * non) - 1.125)
+            o = sq.online_e_bh(e, alpha, g)
+            rt = o["rejection_time"]
+            fdp = np.array([((rt > 0) & (rt <= t) & ~non).sum() / max(((rt > 0) & (rt <= t)).sum(), 1) for t in range(1, n + 1)])
+            tt = np.sort(rt[rt > 0])
+            fixed.append(fdp[-1])
+            stop10.append(fdp[tt[9] - 1] if len(tt) >= 10 else fdp[-1])
+            sup.append(fdp.max())
+        out[kind] = {k: {"fdr": float(np.mean(v)), "fdr_ci95": _mean_ci(v)} for k, v in (("fixed_time", fixed), ("stop_at_10th_discovery", stop10), ("sup_over_time", sup))}
+    hits, K, runs = 0, 40, 2000
+    for _ in range(runs):
+        hits += sq.online_e_bh(np.full(K, 1.0 / alpha if rng.uniform() <= alpha else 0.0), alpha, np.concatenate([[0.0], np.full(K, 1.0 / K)]))["n_rejected"] > 0
+    out["tightness_worst_case"] = _rate(hits, runs)
+    out["reading"] = "Theorem 2.2 (Fischer, Xu and Ramdas) bounds E[sup_t FDP] by alpha * pi0; the worst-case construction attains alpha, the other settings are well below it."
+    return out
+
+
+def confidence_sequence_coverage(n_sims: int = 300, n: int = 200, alpha: float = 0.1, seed: int = 18) -> dict:
+    """Uniform-in-time coverage: the share of runs in which the true mean ever left the interval over the n looks (must be <= alpha). Betting CS on Bernoulli(0.2), Beta(2, 5) and Bernoulli(0.03) scaled to
+    [0, 1]; normal-mixture CS on N(0, 1) (sigma = 1 known) and on uniform[-1, 1] (sub-Gaussian proxy 1). Mean at the stated truth; Wilson intervals on the miss rate."""
+    rng = np.random.default_rng(seed)
+    cases = {"betting_bernoulli_0.2": (lambda: (rng.uniform(size=n) < 0.2).astype(float), 0.2, "b"), "betting_beta_2_5": (lambda: rng.beta(2, 5, n), 2 / 7, "b"),
+             "betting_bernoulli_0.03": (lambda: (rng.uniform(size=n) < 0.03).astype(float), 0.03, "b"), "normal_mixture_normal": (lambda: rng.standard_normal(n), 0.0, "g"),
+             "normal_mixture_uniform": (lambda: rng.uniform(-1, 1, n), 0.0, "g")}
+    out = {"alpha": alpha, "n": n, "n_sims": n_sims}
+    for name, (gen, truth, kind) in cases.items():
+        miss, width = 0, []
+        for _i in range(n_sims):
+            if _i % max(n_sims // 50, 1) == 0:
+                checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
+            x = gen()
+            cs = sq.confidence_sequence_betting(x, 0.0, 1.0, alpha=alpha, grid=101) if kind == "b" else sq.confidence_sequence_subgaussian(x, 1.0, alpha=alpha)
+            miss += bool((~cs.covers(truth)).any())
+            width.append(float(cs.upper[-1] - cs.lower[-1]))
+        out[name] = {"ever_missed": _rate(miss, n_sims), "median_final_width": float(np.median(width))}
+    out["reading"] = "The share of runs in which the truth was missed at ANY look must be at most alpha; the Wilson interval says whether a violation is distinguishable from noise."
+    return out
+
+
+def sharpe_coverage(n_sims: int = 120, n: int = 300, alpha: float = 0.1, seed: int = 19) -> dict:
+    """Coverage of the true per-period Sharpe ratio S = mu / sigma by ``sequential_sharpe_bounds`` at every look, for i.i.d. normal returns clipped to [-0.1, 0.1] (S computed for the CLIPPED law by a large
+    sample) with mean 0.002 and sd 0.02. Reports misses at any look, and median final interval width (the bound is wide at daily scales)."""
+    rng = np.random.default_rng(seed)
+    big = np.clip(rng.normal(0.002, 0.02, 2_000_000), -0.1, 0.1)
+    truth = float(big.mean() / big.std())
+    miss, width = 0, []
+    for _i in range(n_sims):
+        if _i % max(n_sims // 50, 1) == 0:
+            checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
+        r = np.clip(rng.normal(0.002, 0.02, n), -0.1, 0.1)
+        b = sq.sequential_sharpe_bounds(r, -0.1, 0.1, alpha=alpha, grid=101, every=5)
+        miss += bool(((b["lower"] > truth) | (b["upper"] < truth)).any())
+        w = b["upper"][-1] - b["lower"][-1]
+        width.append(float(w) if np.isfinite(w) else float("inf"))
+    fin = [w for w in width if np.isfinite(w)]
+    return {"alpha": alpha, "n": n, "n_sims": n_sims, "true_sharpe": truth, "ever_missed": _rate(miss, n_sims), "median_final_width": float(np.median(fin)) if fin else None,
+            "share_with_unbounded_upper_edge": float(1 - len(fin) / len(width)),
+            "reading": "S itself must be inside the interval at every look in at least 1 - alpha of runs. The interval is wide at this scale: it excludes impossible Sharpe ratios rather than estimating one."}
+
+
+def forecast_comparison(n_sims: int = 300, n: int = 400, alpha: float = 0.05, seed: int = 20) -> dict:
+    """Size and power of ``compare_forecasters`` (two one-sided e-processes at alpha/2 each; declared bound 1) for bounded losses in [0, 1]: equal forecasters (size: any rejection in either direction at any look)
+    and forecaster A better by a mean loss difference of 0.05 and 0.1 (power: A declared better). Benchmarks: a paired t-test read once at n and the same t-test peeked at after every observation from 10."""
+    rng = np.random.default_rng(seed)
+    out = {"alpha": alpha, "n": n, "n_sims": n_sims}
+    for name, delta in (("equal_forecasters", 0.0), ("a_better_by_0.05", 0.05), ("a_better_by_0.10", 0.10)):
+        k_e = k_wrong = k_t = k_peek = 0
+        for _i in range(n_sims):
+            if _i % max(n_sims // 50, 1) == 0:
+                checkpoint(_i / n_sims, f"simulation {_i} of {n_sims}")
+            base = rng.beta(2, 2, n)
+            la = np.clip(base - delta / 2 + 0.1 * rng.standard_normal(n), 0.0, 1.0)
+            lb = np.clip(base + delta / 2 + 0.1 * rng.standard_normal(n), 0.0, 1.0)
+            d = la - lb
+            r = sq.compare_forecasters(la, lb, bound=1.0, alpha=alpha, grid=51, every=n)
+            k_e += r["a_better_first_index"] is not None
+            k_wrong += r["b_better_first_index"] is not None
+            k_t += stats.ttest_rel(la, lb).pvalue < alpha and d.mean() < 0
+            m = np.cumsum(d) / np.arange(1, n + 1)
+            sd = np.sqrt(np.maximum((np.cumsum(d**2) - np.arange(1, n + 1) * m**2) / np.maximum(np.arange(n), 1), 1e-300))
+            tt = m[9:] / (sd[9:] / np.sqrt(np.arange(10, n + 1)))
+            k_peek += bool((2 * stats.t.sf(np.abs(tt), np.arange(9, n)) < alpha).any())
+        out[name] = {"e_process_a_better": _rate(k_e, n_sims), "e_process_b_better": _rate(k_wrong, n_sims), "t_test_once_a_better": _rate(int(k_t), n_sims), "t_test_peeking_any_rejection": _rate(k_peek, n_sims)}
+    out["reading"] = "Under equal forecasters the e-process rejects in either direction at most alpha of the time however often it is read; the peeked t-test does not."
+    return out
+
+
+def render_docs_section(rep: dict) -> str:
+    """The generated block of ``docs/sequential_evidence.md`` (between the SIM markers): every number is read from the report, so the docs cannot drift from ``reports/sequential_simulations.json``."""
+    f = lambda r: f"{100 * r['rate']:.1f}% ({100 * r['ci95'][0]:.1f} to {100 * r['ci95'][1]:.1f}%)"
+    ci = lambda d: f"{d['fdr']:.3f} [{d['fdr_ci95'][0]:.3f}, {d['fdr_ci95'][1]:.3f}]"
+    L = ["Generated by `python scripts/run_sequential_simulations.py --write-docs` from `reports/sequential_simulations.json` (seed %d; synthetic data; Wilson 95%% intervals; pinned by `tests/test_sequential_simulation_docs.py`)." % rep["seed"], ""]
+    c = rep["confidence_sequence_coverage"]
+    L.append(f"**Confidence-sequence coverage** (alpha {c['alpha']}, n {c['n']}, {c['n_sims']} runs each; share of runs that EVER missed the truth, must be at most alpha): " +
+             "; ".join(f"{k.replace('_', ' ')} {f(v['ever_missed'])}" for k, v in c.items() if isinstance(v, dict)) + ".")
+    s_ = rep["sharpe_coverage"]
+    L.append(f"**Sharpe interval coverage** (true per-period Sharpe {s_['true_sharpe']:.3f}, n {s_['n']}, {s_['n_sims']} runs): ever missed {f(s_['ever_missed'])}; median final width {s_['median_final_width']:.2f}.")
+    fc = rep["forecast_comparison"]
+    L.append(f"**Forecast comparison** (alpha {fc['alpha']}, n {fc['n']}, {fc['n_sims']} runs): " + "; ".join(
+        f"{k.replace('_', ' ')}: e-process A better {f(v['e_process_a_better'])}, B better {f(v['e_process_b_better'])}, t-test once {f(v['t_test_once_a_better'])}, t-test peeking {f(v['t_test_peeking_any_rejection'])}" for k, v in fc.items() if isinstance(v, dict)) + ".")
+    d = rep["online_fdr_dependence"]
+    for scen, label in (("rho_0.9", "common-factor correlation 0.9"), ("copied_nulls", "100 signals then 300 copies of one null p-value")):
+        r = d[scen]
+        L.append(f"**Online FDR, {label}** (alpha {d['alpha']}, {d['n_sims']} runs; FDR [Wilson 95%]): " + "; ".join(f"{k} {ci(v)}" for k, v in r["procedures"].items()) + f"; dependence screen flagged {f(r['dependence_screen_flagged'])}.")
+    o = rep["online_e_bh_stopping"]
+    L.append(f"**Online e-BH FDR** (uniform weights, {o['n_hypotheses']} hypotheses, alpha {o['alpha']}, {o['n_sims']} runs): " + "; ".join(
+        f"{k.replace('_', ' ')}: fixed time {ci(v['fixed_time'])}, stop at 10th discovery {ci(v['stop_at_10th_discovery'])}, sup over time {ci(v['sup_over_time'])}" for k, v in o.items() if isinstance(v, dict) and "fixed_time" in v) +
+             f"; worst-case construction {f(o['tightness_worst_case'])}.")
+    ind = rep["online_fdr_independent"]["procedures"]
+    L.append("**Online FDR, independent z-scores** (alpha %g, %d runs): " % (rep["online_fdr_independent"]["alpha"], rep["online_fdr_independent"]["n_sims"]) + "; ".join(f"{k} FDR {ci(v)}, power {v['power']:.2f}" for k, v in ind.items() if k in ("lord_pp", "saffron", "e_lond", "online_e_bh")) + ".")
+    return "\n\n".join(L)
 
 
 def var_es_backtests(n_sims: int = 300, n: int = 750, level: float = 0.975, alpha: float = 0.05, seed: int = 15) -> dict:
@@ -201,5 +368,7 @@ def var_e_hit(loss, var_f, level, alpha) -> bool:
 def run_all(seed: int = 2026, scale: float = 1.0) -> dict:
     s = lambda n: max(20, int(n * scale))
     return {"seed": seed, "peeking_type1": peeking_type1(s(1000), seed=seed), "power_and_delay": power_and_delay(n_sims=s(300), seed=seed + 1), "assumption_violations": assumption_violations(s(1000), seed=seed + 2),
-            "online_fdr_independent": online_fdr(s(200), rho=0.0, seed=seed + 3), "online_fdr_correlated": online_fdr(s(200), rho=0.5, seed=seed + 4), "var_es_backtests": var_es_backtests(s(300), seed=seed + 5),
+            "online_fdr_independent": online_fdr(s(200), rho=0.0, seed=seed + 3), "online_fdr_correlated": online_fdr(s(200), rho=0.5, seed=seed + 4), "var_es_backtests": var_es_backtests(s(300), seed=seed + 5), "confidence_sequence_coverage": confidence_sequence_coverage(s(300), seed=seed + 6),
+            "sharpe_coverage": sharpe_coverage(s(120), seed=seed + 7), "forecast_comparison": forecast_comparison(s(300), seed=seed + 8), "online_fdr_dependence": online_fdr_dependence(s(200), seed=seed + 9),
+            "online_e_bh_stopping": online_e_bh_stopping(s(400), seed=seed + 10),
             "note": "Synthetic simulations: they show how the methods behave under stated assumptions, not how any market behaves."}

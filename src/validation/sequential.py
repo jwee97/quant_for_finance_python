@@ -463,7 +463,8 @@ def p_to_e(p, kappa: float = 0.5):
     """The calibrator ``kappa p^(kappa - 1)`` (kappa in (0, 1)) turns a p-value into an e-value: its integral over [0, 1] is 1, so ``E[e] <= 1`` for any super-uniform ``p``."""
     if not 0.0 < kappa < 1.0:
         raise ValueError("kappa must lie in (0, 1)")
-    p = np.clip(_array(p, "p-values", 0.0, 1.0), 1e-300, 1.0)
+    _array(p, "p-values", 0.0, 1.0)                                                      # validation only: the shape of the input (a scalar stays a scalar) is kept
+    p = np.clip(np.asarray(p, float), 1e-300, 1.0)
     return kappa * p ** (kappa - 1.0)
 
 

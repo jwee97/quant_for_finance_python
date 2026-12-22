@@ -146,9 +146,14 @@ def test_online_fdr_sprt_decay_sharpe_and_the_prospective_ledger_run_from_their_
     pg.fill(sel + "textarea[data-key=stream]", ", ".join(["0.00001"] * 30 + ["0.6", "0.7", "0.8", "0.9", "0.5", "0.4"] * 5))
     text = _run(pg, "rejected")
     assert "lord pp rejected" in text and "Level it was tested at" in text and "What this relies on" in text
+    assert "looks dependent" in text and "e-LOND" in text                                              # 30 identical p-values trigger the dependence screen (a warning banner, not a refusal)
     pg.select_option(sel + "select[data-key=procedure]", "e_bh")
     pg.fill(sel + "textarea[data-key=stream]", ", ".join(["500"] * 10 + ["1"] * 30))
     assert "e bh rejected 10 of 40" in _run(pg, "e bh rejected")
+    pg.select_option(sel + "select[data-key=procedure]", "online_e_bh")
+    pg.fill(sel + "textarea[data-key=stream]", ", ".join(["1000000000"] * 10 + ["1"] * 30))
+    text = _run(pg, "online e bh rejected")
+    assert "online e bh rejected 10 of 40" in text and "Rejected at step" in text and "accept-to-reject" in text and "Rejections are never retracted" in text
     pg.select_option(sel + "select[data-key=mode]", "sprt")
     pg.select_option(sel + "select[data-key=source]", "values")
     pg.fill(sel + "textarea[data-key=values]", ", ".join(["0.9"] * 12))

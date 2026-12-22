@@ -151,30 +151,59 @@
    "uncorrected": {
     "fdr": 0.29473103422896096,
     "fdr_se": 0.0031269190982406193,
+    "fdr_ci95": [
+     0.23613844271901735,
+     0.3615884197074943
+    ],
     "power": 0.9584639382013919
    },
    "bonferroni": {
     "fdr": 0.002404798804255326,
     "fdr_se": 0.0006993706994341982,
+    "fdr_ci95": [
+     0.0,
+     0.018846005918320894
+    ],
     "power": 0.3145281051397616
    },
    "lord_pp": {
     "fdr": 0.03776120023046948,
     "fdr_se": 0.0018403568773405893,
+    "fdr_ci95": [
+     0.02040538715065641,
+     0.07693293829419882
+    ],
     "power": 0.6648214667183894
    },
    "saffron": {
     "fdr": 0.03808015954538488,
     "fdr_se": 0.0018479038022875362,
+    "fdr_ci95": [
+     0.02040538715065641,
+     0.07693293829419882
+    ],
     "power": 0.6669403302222829
    },
    "e_lond": {
     "fdr": 0.0,
     "fdr_se": 0.0,
+    "fdr_ci95": [
+     0.0,
+     0.018846005918320894
+    ],
     "power": 0.09520681839216551
+   },
+   "online_e_bh": {
+    "fdr": 0.0012732589048378524,
+    "fdr_se": 0.0006513061436333223,
+    "fdr_ci95": [
+     0.0,
+     0.018846005918320894
+    ],
+    "power": 0.16253742170141938
    }
   },
-  "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled."
+  "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled. fdr_ci95 is a Wilson interval treating the mean FDP as a proportion (conservative: a [0, 1] variable has variance <= p(1 - p))."
  },
  "online_fdr_correlated": {
   "alpha": 0.1,
@@ -187,30 +216,59 @@
    "uncorrected": {
     "fdr": 0.2033045597613922,
     "fdr_se": 0.01477625608301243,
+    "fdr_ci95": [
+     0.15486094831106376,
+     0.26625819518074556
+    ],
     "power": 0.9570839312161868
    },
    "bonferroni": {
     "fdr": 0.0011333066548469925,
     "fdr_se": 0.00050790782852853,
+    "fdr_ci95": [
+     0.0,
+     0.018846005918320894
+    ],
     "power": 0.3108841598578159
    },
    "lord_pp": {
     "fdr": 0.031126522816631832,
     "fdr_se": 0.006964331708699286,
+    "fdr_ci95": [
+     0.013820125830748327,
+     0.06389511973247333
+    ],
     "power": 0.5824754361191138
    },
    "saffron": {
     "fdr": 0.08165576407809086,
     "fdr_se": 0.013150851958838833,
+    "fdr_ci95": [
+     0.04984015517626642,
+     0.12599048979512317
+    ],
     "power": 0.5776287194208932
    },
    "e_lond": {
     "fdr": 0.00017485955056179773,
     "fdr_se": 0.00012829786044713442,
+    "fdr_ci95": [
+     0.0,
+     0.018846005918320894
+    ],
     "power": 0.1261128315287023
+   },
+   "online_e_bh": {
+    "fdr": 0.002487446897401046,
+    "fdr_se": 0.000955854115834947,
+    "fdr_ci95": [
+     0.0,
+     0.018846005918320894
+    ],
+    "power": 0.18605962298065612
    }
   },
-  "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled."
+  "reading": "the FDR of a valid procedure stays at or below alpha (up to Monte Carlo error); 'uncorrected' shows what is being controlled. fdr_ci95 is a Wilson interval treating the mean FDP as a proportion (conservative: a [0, 1] variable has variance <= p(1 - p))."
  },
  "var_es_backtests": {
   "level": 0.975,
@@ -328,6 +386,389 @@
   },
   "reading": "type I under a correct forecast stays <= alpha; power grows with the understatement. With a correct long-run breach rate but clustered breaches the previous-breach bettor has more power than the default one, and neither has much when breaches are rare (at 97.5% and 750 days there are about 19 of them to learn from)."
  },
+ "confidence_sequence_coverage": {
+  "alpha": 0.1,
+  "n": 200,
+  "n_sims": 300,
+  "betting_bernoulli_0.2": {
+   "ever_missed": {
+    "rate": 0.04,
+    "ci95": [
+     0.02302709213793877,
+     0.06860486345997804
+    ],
+    "k": 12,
+    "n": 300
+   },
+   "median_final_width": 0.16666666666666669
+  },
+  "betting_beta_2_5": {
+   "ever_missed": {
+    "rate": 0.013333333333333334,
+    "ci95": [
+     0.005196877684679467,
+     0.03377606084644991
+    ],
+    "k": 4,
+    "n": 300
+   },
+   "median_final_width": 0.06862745098039216
+  },
+  "betting_bernoulli_0.03": {
+   "ever_missed": {
+    "rate": 0.02,
+    "ci95": [
+     0.009197506067771085,
+     0.042940186730055147
+    ],
+    "k": 6,
+    "n": 300
+   },
+   "median_final_width": 0.06862745098039216
+  },
+  "normal_mixture_normal": {
+   "ever_missed": {
+    "rate": 0.03,
+    "ci95": [
+     0.015861673205964575,
+     0.05602315099190695
+    ],
+    "k": 9,
+    "n": 300
+   },
+   "median_final_width": 0.4297839315693931
+  },
+  "normal_mixture_uniform": {
+   "ever_missed": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.012643429997735661
+    ],
+    "k": 0,
+    "n": 300
+   },
+   "median_final_width": 0.4297839315693931
+  },
+  "reading": "The share of runs in which the truth was missed at ANY look must be at most alpha; the Wilson interval says whether a violation is distinguishable from noise."
+ },
+ "sharpe_coverage": {
+  "alpha": 0.1,
+  "n": 300,
+  "n_sims": 120,
+  "true_sharpe": 0.09970803705579356,
+  "ever_missed": {
+   "rate": 0.0,
+   "ci95": [
+    0.0,
+    0.031020271055929513
+   ],
+   "k": 0,
+   "n": 120
+  },
+  "median_final_width": 0.5206953987797649,
+  "share_with_unbounded_upper_edge": 0.0,
+  "reading": "S itself must be inside the interval at every look in at least 1 - alpha of runs. The interval is wide at this scale: it excludes impossible Sharpe ratios rather than estimating one."
+ },
+ "forecast_comparison": {
+  "alpha": 0.05,
+  "n": 400,
+  "n_sims": 300,
+  "equal_forecasters": {
+   "e_process_a_better": {
+    "rate": 0.0033333333333333335,
+    "ci95": [
+     0.0005886425761407379,
+     0.018637164554943353
+    ],
+    "k": 1,
+    "n": 300
+   },
+   "e_process_b_better": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.012643429997735661
+    ],
+    "k": 0,
+    "n": 300
+   },
+   "t_test_once_a_better": {
+    "rate": 0.02666666666666667,
+    "ci95": [
+     0.013572906766976815,
+     0.051729540297546284
+    ],
+    "k": 8,
+    "n": 300
+   },
+   "t_test_peeking_any_rejection": {
+    "rate": 0.36666666666666664,
+    "ci95": [
+     0.3141405831655016,
+     0.4225643315005612
+    ],
+    "k": 110,
+    "n": 300
+   }
+  },
+  "a_better_by_0.05": {
+   "e_process_a_better": {
+    "rate": 1.0,
+    "ci95": [
+     0.9873565700022643,
+     0.9999999999999999
+    ],
+    "k": 300,
+    "n": 300
+   },
+   "e_process_b_better": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.012643429997735661
+    ],
+    "k": 0,
+    "n": 300
+   },
+   "t_test_once_a_better": {
+    "rate": 1.0,
+    "ci95": [
+     0.9873565700022643,
+     0.9999999999999999
+    ],
+    "k": 300,
+    "n": 300
+   },
+   "t_test_peeking_any_rejection": {
+    "rate": 1.0,
+    "ci95": [
+     0.9873565700022643,
+     0.9999999999999999
+    ],
+    "k": 300,
+    "n": 300
+   }
+  },
+  "a_better_by_0.10": {
+   "e_process_a_better": {
+    "rate": 1.0,
+    "ci95": [
+     0.9873565700022643,
+     0.9999999999999999
+    ],
+    "k": 300,
+    "n": 300
+   },
+   "e_process_b_better": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.012643429997735661
+    ],
+    "k": 0,
+    "n": 300
+   },
+   "t_test_once_a_better": {
+    "rate": 1.0,
+    "ci95": [
+     0.9873565700022643,
+     0.9999999999999999
+    ],
+    "k": 300,
+    "n": 300
+   },
+   "t_test_peeking_any_rejection": {
+    "rate": 1.0,
+    "ci95": [
+     0.9873565700022643,
+     0.9999999999999999
+    ],
+    "k": 300,
+    "n": 300
+   }
+  },
+  "reading": "Under equal forecasters the e-process rejects in either direction at most alpha of the time however often it is read; the peeked t-test does not."
+ },
+ "online_fdr_dependence": {
+  "alpha": 0.1,
+  "n_sims": 200,
+  "rho_0.9": {
+   "procedures": {
+    "lord_pp": {
+     "fdr": 0.028635334234646148,
+     "fdr_se": 0.009691282275166389,
+     "fdr_ci95": [
+      0.013820125830748327,
+      0.06389511973247333
+     ]
+    },
+    "saffron": {
+     "fdr": 0.1722201797628015,
+     "fdr_se": 0.021301808082575886,
+     "fdr_ci95": [
+      0.12427835351105657,
+      0.22816001039503528
+     ]
+    },
+    "e_lond": {
+     "fdr": 0.00010638297872340425,
+     "fdr_se": 0.00010638297872340425,
+     "fdr_ci95": [
+      0.0,
+      0.018846005918320894
+     ]
+    },
+    "online_e_bh": {
+     "fdr": 0.0015535932162701032,
+     "fdr_se": 0.0008610823415565876,
+     "fdr_ci95": [
+      0.0,
+      0.018846005918320894
+     ]
+    }
+   },
+   "dependence_screen_flagged": {
+    "rate": 0.625,
+    "ci95": [
+     0.5561417515728713,
+     0.6891467469475485
+    ],
+    "k": 125,
+    "n": 200
+   }
+  },
+  "copied_nulls": {
+   "procedures": {
+    "lord_pp": {
+     "fdr": 0.02625,
+     "fdr_se": 0.00977085130251604,
+     "fdr_ci95": [
+      0.010724561470787711,
+      0.05717914415161715
+     ]
+    },
+    "saffron": {
+     "fdr": 0.3525,
+     "fdr_se": 0.026535152564250316,
+     "fdr_ci95": [
+      0.28728715939415395,
+      0.41836664238134236
+     ]
+    },
+    "e_lond": {
+     "fdr": 0.0,
+     "fdr_se": 0.0,
+     "fdr_ci95": [
+      0.0,
+      0.018846005918320894
+     ]
+    },
+    "online_e_bh": {
+     "fdr": 0.0,
+     "fdr_se": 0.0,
+     "fdr_ci95": [
+      0.0,
+      0.018846005918320894
+     ]
+    }
+   },
+   "dependence_screen_flagged": {
+    "rate": 1.0,
+    "ci95": [
+     0.9811539940816791,
+     1.0
+    ],
+    "k": 200,
+    "n": 200
+   }
+  },
+  "reading": "SAFFRON exceeds its level under strong dependence (reported as measured); e-LOND and online e-BH hold under arbitrary dependence but are conservative on calibrated p-values. The dependence screen flags the copied-null stream always and the rho = 0.9 stream only in a share of draws: a missing warning is not a certificate of independence."
+ },
+ "online_e_bh_stopping": {
+  "alpha": 0.1,
+  "n_sims": 400,
+  "n_hypotheses": 150,
+  "independent": {
+   "fixed_time": {
+    "fdr": 0.0,
+    "fdr_ci95": [
+     0.0,
+     0.009512640599680667
+    ]
+   },
+   "stop_at_10th_discovery": {
+    "fdr": 0.0,
+    "fdr_ci95": [
+     0.0,
+     0.009512640599680667
+    ]
+   },
+   "sup_over_time": {
+    "fdr": 0.0,
+    "fdr_ci95": [
+     0.0,
+     0.009512640599680667
+    ]
+   }
+  },
+  "equicorrelated_0.5": {
+   "fixed_time": {
+    "fdr": 0.0010541979949874685,
+    "fdr_ci95": [
+     0.0,
+     0.009512640599680667
+    ]
+   },
+   "stop_at_10th_discovery": {
+    "fdr": 0.0,
+    "fdr_ci95": [
+     0.0,
+     0.009512640599680667
+    ]
+   },
+   "sup_over_time": {
+    "fdr": 0.0010747354497354497,
+    "fdr_ci95": [
+     0.0,
+     0.009512640599680667
+    ]
+   }
+  },
+  "comonotone": {
+   "fixed_time": {
+    "fdr": 0.010216666666666666,
+    "fdr_ci95": [
+     0.0038954207932788126,
+     0.02542696699440824
+    ]
+   },
+   "stop_at_10th_discovery": {
+    "fdr": 0.001973684210526316,
+    "fdr_ci95": [
+     0.00044143642943440895,
+     0.014023640967247855
+    ]
+   },
+   "sup_over_time": {
+    "fdr": 0.010429964231540325,
+    "fdr_ci95": [
+     0.0038954207932788126,
+     0.02542696699440824
+    ]
+   }
+  },
+  "tightness_worst_case": {
+   "rate": 0.096,
+   "ci95": [
+    0.08385263452837072,
+    0.10969639649284374
+   ],
+   "k": 192,
+   "n": 2000
+  },
+  "reading": "Theorem 2.2 (Fischer, Xu and Ramdas) bounds E[sup_t FDP] by alpha * pi0; the worst-case construction attains alpha, the other settings are well below it."
+ },
  "note": "Synthetic simulations: they show how the methods behave under stated assumptions, not how any market behaves.",
- "elapsed_seconds": 12.5
+ "elapsed_seconds": 21.4
 }

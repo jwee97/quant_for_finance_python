@@ -108,7 +108,7 @@ def test_confidence_sequence_with_grid_two_is_accepted():
                                              ("series", {"values": GOOD, "bound": 1, "sharpe": "yes"}, "sharpe"), ("series", {"values": GOOD, "bound": 1, "sharpe": 1}, "sharpe"),
                                              ("series", {"values": GOOD, "bound": 1, "lower": -1, "upper": 1}, "either bound"), ("compare", {"loss_a": [True] * 6, "loss_b": [0.1] * 6}, "loss_a"),
                                              ("fdr", {"procedure": ["lord_pp"], "values": [0.5] * 6}, "procedure"), ("fdr", {"procedure": "e_lond", "values": [0.5] * 6, "input": ["p"]}, "input"),
-                                             ("fdr", {"procedure": "lord_pp", "values": [0.5] * 6, "other_streams": "x"}, "other_streams"), ("fdr", {"procedure": "lord_pp", "values": [0.5] * 6, "other_streams": [[0.1]]}, "other_streams entry"),
+                                             ("fdr", {"procedure": "lord_pp", "values": [0.5] * 6, "other_streams": "x"}, "other_streams"), ("fdr", {"procedure": "lord_pp", "values": [0.5] * 6, "other_streams": [[0.1]]}, "other_streams"),
                                              ("fdr", {"procedure": "e_lond", "values": [1.0] * 6, "other_streams": [[0.1] * 6]}, "other_streams")])
 def test_bad_requests_get_a_400_that_names_the_setting(route, body, word):
     with pytest.raises(ApiError, match=word):

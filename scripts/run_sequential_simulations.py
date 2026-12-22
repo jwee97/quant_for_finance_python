@@ -30,11 +30,26 @@ def _plain(o):
     return o
 
 
+DOC = ROOT / "docs" / "sequential_evidence.md"
+START, END = "<!-- SIM-GENERATED-START -->", "<!-- SIM-GENERATED-END -->"
+
+
+def write_docs(rep: dict) -> None:
+    text = DOC.read_text()
+    a, b = text.index(START) + len(START), text.index(END)
+    DOC.write_text(text[:a] + "\n" + sim.render_docs_section(rep) + "\n" + text[b:])
+    print(f"rewrote the generated block of {DOC.relative_to(ROOT)}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--scale", type=float, default=1.0)
+    ap.add_argument("--write-docs", action="store_true", help="rewrite the generated block of docs/sequential_evidence.md from the report (no simulation is run)")
     a = ap.parse_args()
+    if a.write_docs:
+        write_docs(json.loads((ROOT / "reports" / "sequential_simulations.json").read_text()))
+        raise SystemExit(0)
     t0 = time.time()
     out = sim.run_all(seed=a.seed, scale=a.scale)
     out["elapsed_seconds"] = round(time.time() - t0, 1)
@@ -42,3 +57,4 @@ if __name__ == "__main__":
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(_plain(out), indent=1, allow_nan=False))
     print(f"wrote {path.relative_to(ROOT)} in {out['elapsed_seconds']} s")
+    write_docs(json.loads(path.read_text()))

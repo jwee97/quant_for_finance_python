@@ -28,7 +28,6 @@ from .api import ApiError
 from .typed import only as _only
 from .typed import num as _num
 from .typed import boolean_text as _bool
-from .typed import numbers as _numbers
 from .payload import clean
 
 SEGMENTS = ("train", "validation")
@@ -40,10 +39,21 @@ P_PROCEDURES = ("lord_pp", "saffron")
 
 
 def _values(body: dict, key: str = "values") -> np.ndarray:
-    """A list of 5 to MAX_VALUES finite JSON numbers: strictly typed (no numeric strings, booleans or nulls) and range-checked BEFORE conversion, so a 400-digit integer is a 400 naming the setting."""
-    if not isinstance(body.get(key), list):
+    """A list of 5 to MAX_VALUES finite JSON numbers: strictly typed (no numeric strings, booleans or nulls) and checked BEFORE conversion, so a 400-digit integer is a 400 naming the setting."""
+    raw = body.get(key)
+    if not isinstance(raw, list) or not 5 <= len(raw) <= MAX_VALUES:
         raise ApiError(f"{key} must be a list of between 5 and {MAX_VALUES} numbers")
-    return np.array(_numbers(body, key, 5, MAX_VALUES), float)
+    out = np.empty(len(raw))
+    for i, v in enumerate(raw):
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise ApiError(f"{key} must contain only numbers (entry {i} is not a JSON number; numeric strings such as 'NaN' or 'inf', booleans and nulls are refused: missing or infinite values must be removed before the analysis)")
+        try:
+            out[i] = float(v)
+        except OverflowError:
+            raise ApiError(f"{key} entry {i} is too large to be a finite number (missing or infinite values are refused)") from None
+        if not np.isfinite(out[i]):
+            raise ApiError(f"{key} contains a missing or infinite value; remove or fill it before the analysis (dropping an observation is a choice the test cannot make for you)")
+    return out
 
 
 def _bad_stream():
@@ -306,7 +316,7 @@ class SequentialApi:
             if others is not None:
                 if not isinstance(others, list) or not 1 <= len(others) <= 20:
                     raise ApiError("other_streams must be a list of 1 to 20 p-value series")
-                others = [np.array(_numbers({"other_streams entry": o}, "other_streams entry", len(v), len(v)), float) if isinstance(o, list) else _bad_stream() for o in others]
+                others = [_values({"other_streams entry": o}, "other_streams entry") if isinstance(o, list) and len(o) == len(v) else _bad_stream() for o in others]
             try:
                 diag = sq.dependence_diagnostic(vals, others)
             except ValueError as error:
