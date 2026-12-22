@@ -24,7 +24,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..utils.logging import get_logger
-from ..utils.timeparse import read_csv_times, time_index
+from ..utils.timeparse import from_epoch, read_csv_times, time_index
 
 LOGGER = get_logger(__name__)
 
@@ -169,7 +169,7 @@ class YahooDownloader:
                 requested_end=requested_end,
                 actual_start=str(existing["date"].min().date()) if len(existing) else None,
                 actual_end=str(existing["date"].max().date()) if len(existing) else None,
-                download_time=datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds"),
+                download_time=from_epoch(path.stat().st_mtime, "s", "file mtime", utc=True).isoformat(timespec="seconds"),
                 observation_count=int(len(existing)),
                 columns=list(existing.columns),
                 file=str(path.relative_to(self.raw_dir.parent.parent)),

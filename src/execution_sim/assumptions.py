@@ -334,7 +334,7 @@ def from_engine_config(config, costs=None, liquidity=None, has_shorts: bool = Fa
     warnings_: list[str] = []
     if config.fill_policy == "latency":
         try:
-            lat, bar = pd.Timedelta(config.latency), parse_duration(bar_interval, "bar_interval")
+            lat, bar = parse_duration(config.latency, "latency"), parse_duration(bar_interval, "bar_interval")
         except Exception as error:
             raise ValueError(f"cannot read latency {config.latency!r} / bar interval {bar_interval!r}: {error}") from None
         if lat < bar:

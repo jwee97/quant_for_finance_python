@@ -49,9 +49,16 @@ class DataContract:
         if self.missing_policy not in MISSING_POLICIES or self.revision_policy not in REVISION_POLICIES or self.outside_session not in ("flag", "drop"):
             raise ValueError("invalid contract policy")
         get_calendar(self.calendar)
+        for event_type in self.publication_lag:                          # a bare number would be read by pandas as nanoseconds (86400 = 86 microseconds: look-ahead): a unit is required
+            self.lag_for(event_type)
+        for label in ("max_gap", "max_age"):
+            if getattr(self, label) is not None:
+                parse_duration(getattr(self, label), label)
 
     def lag_for(self, event_type: str) -> pd.Timedelta:
-        return pd.Timedelta(self.publication_lag.get(event_type, 0))
+        if event_type not in self.publication_lag:
+            return pd.Timedelta(0)
+        return parse_duration(self.publication_lag[event_type], f"publication_lag[{event_type!r}]")
 
 
 @dataclass
@@ -102,7 +109,7 @@ def apply_contract(frame: pd.DataFrame, contract: DataContract) -> tuple[pd.Data
     else:
         df["available_at"] = pd.NaT
     lag = df["event_type"].map(lambda e: contract.lag_for(e))
-    required = df["timestamp"] + pd.to_timedelta(lag)
+    required = df["timestamp"] + pd.to_timedelta(lag)                            # lag holds Timedeltas from DataContract.lag_for (parse_duration)
     raised = df["available_at"].isna() | (df["available_at"] < required)
     report.availability_raised = int(raised.sum())
     df["available_at"] = df["available_at"].where(~raised, required)
@@ -173,14 +180,14 @@ class UniverseHistory:
 
     def __post_init__(self):
         t = self.table.copy()
-        t["listed"] = as_datetime(t["listed"])
-        t["delisted"] = as_datetime(t["delisted"]) if "delisted" in t.columns else pd.NaT
+        t["listed"] = as_datetime(t["listed"], naive=True)
+        t["delisted"] = as_datetime(t["delisted"], naive=True) if "delisted" in t.columns else pd.NaT
         if "instrument_id" in t.columns:
             t = t.set_index("instrument_id")
         self.table = t
 
     def members(self, ts) -> list[str]:
-        ts = as_timestamp(ts)
+        ts = as_timestamp(ts, name="ts", naive=True, required=True)           # a missing date must not read as 'nobody was a member'; an aware instant is converted to naive UTC
         t = self.table
         return sorted(t.index[(t["listed"] <= ts) & (t["delisted"].isna() | (t["delisted"] > ts))])
 

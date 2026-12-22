@@ -19,6 +19,8 @@ import hmac
 import json
 from datetime import datetime, timedelta, timezone
 
+from src.utils.timeparse import parse_formatted
+
 from .book import _KEY
 
 ORIGINS = ("historical", "simulated", "typed")
@@ -85,7 +87,7 @@ def verify_panel_token(token, text: str, now: datetime | None = None) -> dict:
     if not _same(str(payload.get("panel_sha256", "")), panel_sha256(text)):
         raise PanelTokenError("the panel token was issued for another panel: the panel text does not match the one that was signed")
     try:
-        issued = datetime.strptime(str(payload["issued_at"]), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        issued = parse_formatted(str(payload["issued_at"]), "%Y-%m-%dT%H:%M:%SZ", "issued_at").to_pydatetime().replace(tzinfo=timezone.utc)
     except (KeyError, ValueError):
         raise PanelTokenError("the panel token is malformed") from None
     t = now or datetime.now(timezone.utc)

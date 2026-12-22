@@ -52,7 +52,7 @@ def declare(delays=DEFAULT_DELAYS, capitals=DEFAULT_CAPITALS) -> dict:
 def timing(index: pd.DatetimeIndex, decisions: pd.DatetimeIndex, execution_lag: int) -> dict:
     """When positions decided on ``decisions`` are filled, on the real date index: the session ``execution_lag`` sessions later (the position is established at that session's close and earns from the
     next one), and the calendar days that took. A decision with no such session in the data (the last few) is counted and left out, not extrapolated."""
-    pos = index.get_indexer(as_datetime_index(decisions))
+    pos = index.get_indexer(as_datetime_index(decisions, what="decisions", required=True))
     ok = pos >= 0
     target = pos[ok] + int(execution_lag)
     inside = target < len(index)

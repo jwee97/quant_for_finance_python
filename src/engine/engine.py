@@ -34,7 +34,7 @@ from .execution import Quote, simulate_fill
 from .marks import MarkProvider
 from .orders import Order, validate_order
 from .strategy import InstrumentEvent, Strategy, StrategyContext, Target
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, parse_duration
 
 TRADEABLE = ("quote", "trade", "bar", "settlement")
 
@@ -185,7 +185,8 @@ class Engine:
         if self.config.fill_policy == "next_event" and self._has_events(order.instrument_id):
             self.pending_next.setdefault(order.instrument_id, []).append(order)
         else:
-            delay = pd.Timedelta(self.config.otc_latency if not self._has_events(order.instrument_id) else self.config.latency)
+            which = "latency" if self._has_events(order.instrument_id) else "otc_latency"
+            delay = parse_duration(getattr(self.config, which), f"EngineConfig.{which}")
             order.arrival_at = ts + delay
             self.queue.push(order.arrival_at, "arrival", {"order": order.id})
         return order
@@ -508,7 +509,7 @@ class Engine:
         held = [i for i, p in self.ledger.positions.items() if not p.is_flat and (only is None or i in only)]
         fx_ids = [i.instrument_id for i in self.registry if i.cash_style == "currency_exchange" and self._has_events(i.instrument_id)]
         marks, ages = self.marks.mark_all(ts, sorted(set(held) | set(fx_ids)))
-        limit = pd.Timedelta(self.config.max_mark_age) if self.config.max_mark_age else None
+        limit = parse_duration(self.config.max_mark_age, "EngineConfig.max_mark_age") if self.config.max_mark_age else None
         for iid, age in list(ages.items()):
             if limit is not None and age > limit and iid in held:
                 self.diagnostics["stale_marks"] += 1

@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
@@ -22,7 +21,7 @@ import pandas as pd
 from ..options_analytics import DEFAULT_RATE
 from .http import FetchError, Http
 from .store import Download, utc_now
-from src.utils.timeparse import as_datetime, as_timestamp
+from src.utils.timeparse import as_datetime, as_timestamp, from_epoch, parse_formatted
 
 CBOE_URL = "https://cdn.cboe.com/api/global/delayed_quotes/options/{symbol}.json"
 CBOE_INDEXES = {"SPX", "NDX", "RUT", "VIX", "XSP", "DJX", "OEX", "XND", "MRUT"}               # Cboe serves an index chain under an underscore
@@ -172,7 +171,7 @@ def cboe_rows(payload: dict) -> tuple[pd.DataFrame, float, pd.Timestamp]:
         if len(name) < 16 or name[-9] not in "CP":
             continue
         try:
-            recs.append((datetime.strptime(name[-15:-9], "%y%m%d"), int(name[-8:]) / 1000.0, name[-9], o.get("bid"), o.get("ask"), o.get("volume"), o.get("open_interest"), o.get("iv")))
+            recs.append((parse_formatted(name[-15:-9], "%y%m%d", "cboe expiry").to_pydatetime(), int(name[-8:]) / 1000.0, name[-9], o.get("bid"), o.get("ask"), o.get("volume"), o.get("open_interest"), o.get("iv")))
         except ValueError:
             continue
     if not recs:
@@ -271,7 +270,7 @@ def deribit_rows(result: list, currency: str, max_dte: int = 365) -> tuple[pd.Da
         if len(parts) != 4 or parts[3] not in ("C", "P"):
             continue
         try:
-            expiry = as_timestamp(datetime.strptime(parts[1], "%d%b%y"))
+            expiry = parse_formatted(parts[1], "%d%b%y", "deribit expiry")
             strike = float(parts[2].replace("d", "."))
         except ValueError:
             continue
@@ -293,7 +292,7 @@ def deribit_rows(result: list, currency: str, max_dte: int = 365) -> tuple[pd.Da
     rows["iv_vendor"] = pd.to_numeric(rows["iv_vendor"], errors="coerce") / 100.0
     spot = float(np.median(index))
     ts = [s for s in stamp if s]
-    quote_date = as_timestamp(datetime.fromtimestamp(float(np.median(ts)) / 1000.0, tz=timezone.utc)).tz_localize(None).normalize() if ts else as_timestamp(utc_now()).tz_localize(None).normalize()
+    quote_date = from_epoch(float(np.median(ts)), "ms", "deribit ms epoch").normalize() if ts else as_timestamp(utc_now()).tz_localize(None).normalize()
     return rows, spot, quote_date, forwards
 
 

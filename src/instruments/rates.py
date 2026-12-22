@@ -195,9 +195,9 @@ def make_irs(currency: str, effective, maturity, fixed_rate: float, notional: fl
     """A vanilla swap with market-standard USD-style terms (semi-annual 30/360 fixed against quarterly ACT/360 floating, modified following, two-day fixing lag)."""
     index = index or f"{currency}-3M"
     side = "PAY" if pay_fixed else "REC"
-    iid = f"IRS-{currency}-{as_timestamp(effective):%Y%m%d}-{as_timestamp(maturity):%Y%m%d}-{side}-{fixed_rate * 1e4:.1f}bp-N{notional:.0f}"
+    iid = f"IRS-{currency}-{as_timestamp(effective, naive=True):%Y%m%d}-{as_timestamp(maturity, naive=True):%Y%m%d}-{side}-{fixed_rate * 1e4:.1f}bp-N{notional:.0f}"
     defaults = dict(instrument_id=iid, asset_class="swap", instrument_type="irs", currency=currency, tick_size=1e-6, lot_size=1e-3, contract_multiplier=1.0, calendar=calendar,
-                    expiry=as_timestamp(maturity), settlement_type="cash", effective_date=as_timestamp(effective), principal=notional, fixed_rate=fixed_rate, pay_fixed=pay_fixed,
+                    expiry=as_timestamp(maturity, naive=True), settlement_type="cash", effective_date=as_timestamp(effective, naive=True), principal=notional, fixed_rate=fixed_rate, pay_fixed=pay_fixed,
                     float_index=index, payment_calendar=calendar, reset_calendar=calendar, price_precision=2,
                     discount_curve_id=discount_curve_id or f"{currency}-DISCOUNT", projection_curve_id=projection_curve_id or f"{currency}-PROJ-3M")
     defaults.update(kwargs)

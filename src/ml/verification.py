@@ -24,6 +24,8 @@ import xml.etree.ElementTree as ET
 from importlib import metadata
 from pathlib import Path
 
+from src.utils.timeparse import local_epoch
+
 from .registry import Registry
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -355,7 +357,7 @@ def _summary(row: dict | None) -> dict:
     files = (row["observed"] or {}).get("files") or []
     counts = {k: sum(int(f.get(k, 0)) for f in files) for k in ("passed", "failed", "skipped", "errors")}
     try:
-        age = max(0.0, time.time() - time.mktime(time.strptime(str(row["created"])[:19], "%Y-%m-%d %H:%M:%S")))
+        age = max(0.0, time.time() - local_epoch(str(row["created"])[:19], "%Y-%m-%d %H:%M:%S", "created"))
     except (ValueError, TypeError):
         age = None
     return {"counts": counts, "seconds": round(sum(float(f.get("seconds", 0)) for f in files), 1), "source_fingerprint": (row.get("subject_hash") or "")[:12], "age_seconds": age,

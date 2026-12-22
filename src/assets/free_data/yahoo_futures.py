@@ -25,7 +25,7 @@ import pandas as pd
 
 from .http import FetchError, Http
 from .store import Download
-from src.utils.timeparse import as_datetime
+from src.utils.timeparse import as_datetime, from_epoch
 
 CSV = Path(__file__).with_name("yahoo_futures.csv")
 LOOKUP = "https://query1.finance.yahoo.com/v1/finance/lookup"
@@ -238,7 +238,7 @@ def yahoo_series(payload: dict) -> pd.DataFrame:
     if not stamps or len(close) != len(stamps):
         raise FetchError("Yahoo Finance's answer has no prices")
     offset = int((result.get("meta") or {}).get("gmtoffset") or 0)
-    dates = [datetime.fromtimestamp(t + offset, tz=timezone.utc).date() for t in stamps]
+    dates = [from_epoch(t + offset, "s", "yahoo epoch").date() for t in stamps]
 
     def column(name: str) -> pd.Series:
         values = quote.get(name)

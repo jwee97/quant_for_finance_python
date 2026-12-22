@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from .provenance import canon, digest
-from src.utils.timeparse import as_datetime_index, as_timestamp
+from src.utils.timeparse import as_datetime_index, as_timestamp, local_epoch
 
 KINDS = ("experiment", "feature_search", "feature_choice", "hpo_trial", "model_choice", "signal_variation", "portfolio_variation", "ensemble", "meta_label", "rebacktest", "finalize", "evaluation", "null_replication")
 NON_COUNTING = ("finalize", "evaluation", "feature_choice", "null_replication")             # they re-run, materialise or conclude a try that is counted elsewhere
@@ -219,7 +219,7 @@ def reconcile_interrupted(registry, older_than: float = STALE_OPERATION_SECONDS,
             if r["op_key"] in _LIVE:
                 continue
             try:
-                at = time.mktime(time.strptime(r["at"], "%Y-%m-%d %H:%M:%S"))                  # ``_now`` writes local time
+                at = local_epoch(r["at"], "%Y-%m-%d %H:%M:%S", "at")                  # ``_now`` writes local time
             except (TypeError, ValueError):
                 continue
             if now - at < older_than:
