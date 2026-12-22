@@ -46,7 +46,7 @@ setting is nullable; a boolean is `true`/`false` only; a choice is a string from
 fuzzes them with 21 garbage values and compares them with the copies they replaced. The remaining local readers that differ in behaviour (for example integer options such as `side = 1 / -1`, a different argument order
 in `regimes_api`, ten readers in all, each with a documented reason in `DIVERGENCE_REASONS` of the audit script, which exits 1 for an undocumented one) are kept; `typed.num` checks type and range before any float conversion, so a 400-digit integer is refused with HTTP 400 and `integer=True` keeps an int exact. Unifying the others would change what an existing client may send: unifying them would change what an existing client may send. Route table: 174 GET and 304 POST routes (`--routes`).
 
-Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5074 of 8788** public functions and methods are fully annotated (57.7%; per package in
+Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5115 of 8855** public functions and methods are fully annotated (57.8%; per package in
 `reports/engineering_audit.json`); the ratchet in `tests/test_engineering_docs.py` forbids a lower fraction.
 
 ## 4. Numerical precision, error handling, logging (`scripts/audit_engineering.py`)

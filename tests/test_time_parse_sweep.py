@@ -33,6 +33,7 @@ from src.research import integrity as it
 from src.research import pipeline as pl
 from src.research import units as un
 from src.research import universe_pit as up
+from src.research import prereg as prg
 from src.utils import dates as du
 from tests.test_verify_section5_round3_api import CLEAN, SEEDS, _call, _leaves, _set
 
@@ -52,7 +53,7 @@ MODULES = (["src.research." + m.name for m in pkgutil.iter_modules(importlib.imp
 EXTRA_MODULES = {
     "src.instruments.calendars": None, "src.execution_sim.settlement": None, "src.assets.provenance": None, "src.universelab.membership": None, "src.ml.pit": None, "src.fundamentals.screen": None, "src.network.pit": None,
     "src.validation.leakage": ("scramble_future", "check_no_lookahead", "check_signal_causality"), "src.framework.data": ("MarketBundle.perturbed_after",), "src.ml.realism": ("CorporateAction", "Membership"),
-    "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes",), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
+    "src.webapp.authz": ("AuditLog.append",), "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes",), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
 }
 
 # parameters that match the name pattern but are not times (name -> reason)
@@ -277,6 +278,11 @@ def P():
     t["src.research.universe_pit:PitUniverse.delisted_on"] = lambda p, v: _universe().delisted_on(**{"security": "A", p: v})
     t["src.research.universe_pit:PitUniverse.history"] = lambda p, v: _universe().history(**{"security": "A", p: v})
     t["src.research.universe_pit:PitUniverse.to_membership"] = lambda p, v: _universe().to_membership(**{p: v})
+    # --- research.prereg (pre-registration: the freeze time, the holdout start and the consumed-holdout check are decided by these times)
+    t["src.research.prereg:holdout_start_from_freeze"] = lambda p, v: prg.holdout_start_from_freeze(**{"frozen_at": "2030-02-28", "embargo_sessions": 5, p: v})
+    t["src.research.prereg:classify_use"] = lambda p, v: prg.classify_use(**{"assets": ["NVDA"], "use_start": "2010-01-01", "use_end": "2011-01-01", "purpose": "exploratory", p: v})
+    t["src.research.prereg:verify_plan"] = lambda p, v: prg.verify_plan(**{"plan_path": prg.PREREG_DIR / "semis_prospective_holdout_v1.plan.json", p: v})
+    t["src.research.prereg:freeze_plan"] = lambda p, v: prg.freeze_plan(**{"plan_path": prg.PREREG_DIR / "semis_prospective_holdout_v1.plan.json", "frozen_at": "2030-02-28", "approval": {}, p: v})
     # --- data.health / validation / macro
     t["src.data.health:Finding.__init__"] = lambda p, v: h.Finding("c", "s", "info", "d", **{p: v})
     t["src.data.health:missing_runs"] = K(h.missing_runs, dict(index=D))
@@ -293,6 +299,8 @@ def P():
     t["src.data.macro:availability_index"] = K(macro.availability_index, dict(reference=D, spec=macro.MacroSeriesSpec(id="X", source="fred", frequency="daily", release_lag_days=1)))
     t["src.data.crypto:fetch_funding"] = lambda p, v: _offline(lambda c: c.fetch_funding("BTC-PERPETUAL", **{"start": "2030-01-01", "end": "2030-01-05", p: v}))
     t["src.data.crypto:fetch_perp_daily"] = lambda p, v: _offline(lambda c: c.fetch_perp_daily("BTC-PERPETUAL", **{"start": "2030-01-01", "end": "2030-01-05", p: v}))
+    # --- webapp.authz (signed-authorisation audit log, S15.2.28)
+    t["src.webapp.authz:AuditLog.append"] = lambda p, v: __import__("src.webapp.authz", fromlist=["x"]).AuditLog(__import__("tempfile").mkdtemp()).append(None, "dry_run", **{"at": "2030-03-01", p: v})
     # --- ml.prospective
     t["src.ml.prospective:record_deadline"] = lambda p, v: pr.record_deadline(v)
     t["src.ml.prospective:commit_key"] = lambda p, v: pr.commit_key("s", v, "u", 5)

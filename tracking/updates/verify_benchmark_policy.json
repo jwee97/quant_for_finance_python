@@ -1,0 +1,200 @@
+[
+ {
+  "section": "S14.0.27",
+  "match": "^.*$",
+  "status": "In progress",
+  "files": [
+   "src/benchmarks/policy.py",
+   "src/benchmarks/runners.py",
+   "src/mllab/gate.py",
+   "src/mllab/targets_eval.py"
+  ],
+  "tests": [
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_benchmark_policy.py",
+   "tests/test_benchmark_policy_routes.py",
+   "tests/test_benchmark_policy_browser.py",
+   "tests/test_benchmark_targets_gate.py",
+   "tests/test_targets_eval.py",
+   "tests/test_mllab_gate.py",
+   "tests/test_mllab_gate_default.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_benchmark_policy_targets.py tests/test_verify_benchmark_policy_policy.py -q -o addopts=\"\": 50 passed, 8 xfailed (strict pins of defects A1, A2, B1, B2, B3, C1, D1, D2; --runxfail confirms each fails for the stated reason). Policy/gate/target/route suites (2 workers): 190 passed, 1 failed (test_mllab_gate_default::test_the_cli_proceeds_with_a_real_ladder_at_its_horizon, load-sensitive: passes alone, but its failure message was a price-fingerprint mismatch, not yet explained); browser tests/test_benchmark_policy_browser.py 2 passed. Regression neighbours (23 files, -n 2): 545 passed, 4 failed, all 4 in tests/test_verify_mllab_gate_round9_api.py (stale earlier-verifier pins of the former ungated state, e.g. factor_models.py now calls guard_data; they assert the old gap and need rewriting by their owner). Real calls with a tmp app root and no ladder: ML train, model_ensemble members grammar, tune, search, compare-strategies, simulate, backtest strategies and CLI benchmark/backtest all refused with a way forward; four target families unlock only themselves (fwd_ret/excess_ret/rank/riskadj/resid_ret/sector_ret table); the operator floor refuses flag and exploratory. Verifier verdict: the neural forward-return, factor-MLP, Chronos/TimesFM, MDN/PNN, scenario, GNN and hedging paths are gated (default mandatory) and the four targets are independently recomputed and correct, but the row cannot be Verified: (1) the exploratory tier conflicts with the literal text and is awaiting owner approval (documented as such); (2) defects A1, B1, B2, B3, C1, D1, D2 below remain; (3) sde.neural, pinn, graph.forecast and rl.deep have no runner and are exploratory-only (pinn, graph_forecast and rl.deep have no caller at all).",
+  "limitations": "A1: framework.validate.check_causality (default in every backtest) runs the model on a noise-perturbed bundle whose fingerprint matches no ladder, so tests/test_strategies.py[deep_window|deep_representation] fail under enforce (and the test records no ladder at all). Policy-conforming fix: the test records a real ladder for the real prices via tests/gate_helpers.record_real_ladder at horizon 21; the product runs the counterfactual copy under an explicit, logged diagnostic scope that reuses the real data's ladder (never a blanket disable). A2: ml.factor_mlp policy text promises a research_mode on backtest routes that do not exist. B1: ensemble with a neural member evades benchmark_promotion_block (model_kind model_ensemble). B2: forward/step, strategy/controls, allocation/compare, rebacktest accepted a flag-trained experiment; only authorize_stage reads the benchmark status. B3: guard_data under flag returns None, strategy results carry no unvalidated label. C1: mathlib neural SDE ignores the operator floor for exploratory runs. D1: DM/HAC test without small-sample correction, size 8 to 10% at nominal 5% for overlapping horizons (MA(q), lag q). D2: GNN pools (date, node) losses as independent. Also: record identity hash covers only the spec so source and numbers are not tamper-evident (stated integrity control, not a security boundary); find_record/promotion_check have no production caller; the scenario benchmark validates a recipe refit on 70% of history, not the displayed model; every GNN/hedging evidence source is simulated; no empirical alpha is claimed.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit": "yes",
+   "integration": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10.0.04",
+  "match": "^.*$",
+  "status": "Implemented \u2014 unverified",
+  "tests": [
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_distributional_neural.py",
+   "tests/test_distributional_api.py",
+   "tests/test_benchmark_policy.py"
+  ],
+  "evidence": "Real calls: MDN walk-forward runs formal under the default and records a per-model benchmark_failed (negative result preserved); audit, worlds and ensemble-uncertainty with a neural model are refused (no formal runner); exploratory runs are labelled unvalidated and refused under QUANT_BENCHMARK_GATE=enforce. CRPS primary metric, no universal threshold. Kept Implemented \u2014 unverified: the parent policy row S14.0.27 is not Verified (defect D1 affects the paired test used for acceptance; spec discrepancy awaiting owner).",
+  "limitations": "Paired test size inflation for overlapping horizons (D1); library class use (ProbabilisticNN directly) is the low-level no-certificate tier by design; the scripts/run_distributional_studies.py studies train the networks directly on simulated data (library tier, not research-facing claims).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit": "yes",
+   "integration": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S10.0.05",
+  "match": "^.*$",
+  "status": "Implemented \u2014 unverified",
+  "tests": [
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_distributional_neural.py",
+   "tests/test_distributional_api.py",
+   "tests/test_benchmark_policy.py"
+  ],
+  "evidence": "Real calls: probabilistic NN walk-forward runs formal under the default and records a per-model benchmark_failed (negative result preserved); audit, worlds and ensemble-uncertainty with a neural model are refused (no formal runner); exploratory runs are labelled unvalidated and refused under QUANT_BENCHMARK_GATE=enforce. CRPS primary metric, no universal threshold. Kept Implemented \u2014 unverified: the parent policy row S14.0.27 is not Verified (defect D1 affects the paired test used for acceptance; spec discrepancy awaiting owner).",
+  "limitations": "Paired test size inflation for overlapping horizons (D1); library class use (ProbabilisticNN directly) is the low-level no-certificate tier by design; the scripts/run_distributional_studies.py studies train the networks directly on simulated data (library tier, not research-facing claims).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit": "yes",
+   "integration": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16.0.21",
+  "match": "^.*$",
+  "status": "Implemented \u2014 unverified",
+  "tests": [
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_deep_hedging.py",
+   "tests/test_options_hedging.py",
+   "tests/test_benchmark_policy.py"
+  ],
+  "evidence": "Real calls: the hedging route runs formal (certainty-equivalent primary metric with the CVaR economic rule, baselines delta, bs-delta and no-hedge on simulated paths, independent paths so lag 0 is appropriate) and exploratory is refused under the operator floor. A forward-return benchmark is not forced. Source of the evidence is simulated; no historical claim.",
+  "limitations": "Evidence source simulated only; parent policy row not Verified; paired-test small-sample size issue (D1).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit": "yes",
+   "integration": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.1.05",
+  "match": "^.*$",
+  "status": "Implemented \u2014 unverified",
+  "tests": [
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_mathlib_neuralsde.py"
+  ],
+  "evidence": "Real call: neural SDE on the user's own series under QUANT_BENCHMARK_GATE=enforce still ran the exploratory fit (defect C1); formal on own series is refused. sde.neural has no runner (exploratory-only by policy). Strict xfail pin test_neural_sde_exploratory_is_refused_under_the_operator_floor.",
+  "limitations": "Defect C1 (operator floor ignored); no benchmark runner for sde.neural.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit": "yes",
+   "integration": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S17.3.08",
+  "match": "^.*$",
+  "status": "Implemented \u2014 unverified",
+  "tests": [
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_scenarios.py",
+   "tests/test_scenarios_report.py",
+   "tests/test_benchmark_policy_routes.py"
+  ],
+  "evidence": "Real calls: quant scenarios --generators wgan_gp runs formal, benchmarks inline and prints benchmark_failed (negative result preserved); exploratory gives unvalidated and is refused under the floor; energy score primary metric on non-overlapping windows (lag 0 appropriate).",
+  "limitations": "The benchmark refits the recipe on 70% of the history, so the status attaches to the recipe, not the displayed model fitted on the full sample; /api/scenarios/run stamps source platform regardless of data source; parent row not Verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit": "yes",
+   "integration": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S07.0.23",
+  "match": "^.*$",
+  "status": "Implemented \u2014 unverified",
+  "tests": [
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_network_gnn_similarity.py",
+   "tests/test_verify_network_gnn_similarity.py"
+  ],
+  "evidence": "Real calls: GNN route runs formal with baselines including ridge_own and ridge_neighbour_mean; the GCN lost to the best baseline on all six seeds tried (negative result). Defect D2: the paired test pools (date, node) losses as independent (intra-date ICC -0.03 to 0.14, design effect up to 2.3), so p-values are overstated; strict xfail pin.",
+  "limitations": "D2; evidence source is simulated, no historical result.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit": "yes",
+   "integration": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S14.0.04",
+  "match": "^.*$",
+  "status": "Implemented \u2014 unverified",
+  "tests": [
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_mllab_ablate.py",
+   "tests/test_benchmark_targets_gate.py"
+  ],
+  "evidence": "The ladder is gated by the identity (horizon, target family, universe, dates, price fingerprints) and each target family unlocks only itself (real-call table). Targets rank, riskadj, resid_ret, sector_ret and their metrics were recomputed independently from raw formulas (23 tests pass). Downgrade kept because the ladder HAC uses Bartlett lag h-1 (same size issue as D1) and A1 breaks the default causality validation of benchmarked neural strategies.",
+  "limitations": "D1, A1.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit": "yes",
+   "integration": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

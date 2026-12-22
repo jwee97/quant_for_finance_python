@@ -1,0 +1,469 @@
+{
+ "plan_id": "semis_prospective_holdout_v1",
+ "schema": "prereg-v1",
+ "version": "1.0.0-draft",
+ "status": "awaiting_owner_approval",
+ "status_note": "Prepared 2026-12-22 for explicit owner approval. NOT frozen: no freeze record exists, no holdout window has been opened, read or computed on, and the freeze tool has not been run.",
+ "approval": {
+  "approved_by": null,
+  "approved_at": null,
+  "approved_plan_text_sha256": null
+ },
+ "evidence_kind": "prospective",
+ "hypothesis": {
+  "statement": "A pre-specified, frozen ridge model on price, momentum and volatility features ranks the next-5-session simple returns of a pre-specified point-in-time semiconductor equity universe better than chance (H1) and better than the best pre-specified simple baseline (H2); rank skill is tested gross of costs and the economic gate is then checked net of costs.",
+  "h1": "Mean per-decision cross-sectional Spearman rank IC of the frozen model is > 0 (H0: <= 0).",
+  "h2": "Mean per-decision IC of the frozen model minus mean IC of the validation-selected best baseline is > 0 (H0: <= 0).",
+  "claim_rule": "A confirmatory claim of rank skill requires BOTH H1 and H2 to reject at one-sided alpha 0.05 at the single final analysis (intersection-union test: no alpha splitting is needed because both must reject; the size is at most 0.05).",
+  "causal_status": "predictive association only; no causal claim",
+  "smallest_effects_of_interest": {
+   "h1_mean_ic": 0.05,
+   "h2_mean_ic_difference": 0.03,
+   "origin": "conventional magnitudes chosen from first principles and for power arithmetic only; NOT derived from any sample, NVDA/MU outcome or candidate-holdout window. Owner may change them before approval (the power table gives other values)."
+  }
+ },
+ "endpoints": {
+  "primary": [
+   {
+    "id": "P1",
+    "name": "mean cross-sectional Spearman IC of model scores vs realised 5-session simple forward returns, one value per decision, decisions on every 5th session",
+    "test": "one-sided studentised mean, Bartlett HAC long-run variance, lag floor(T^(1/3)), critical value 1.6449",
+    "hypothesis": "H1"
+   },
+   {
+    "id": "P2",
+    "name": "paired difference of per-decision IC, model minus validation-selected best baseline",
+    "test": "same test on the difference series",
+    "hypothesis": "H2"
+   }
+  ],
+  "secondary": [
+   {
+    "id": "S1",
+    "name": "net-of-cost equal-weight top-tercile minus bottom-tercile weekly long-short return (economic gate, see acceptance_criteria)"
+   },
+   {
+    "id": "S2",
+    "name": "net-of-cost long-only top-tercile excess return over the equal-weight universe"
+   },
+   {
+    "id": "S3",
+    "name": "model IC minus IC of each individual baseline (one paired difference per baseline)"
+   },
+   {
+    "id": "S4",
+    "name": "NVDA and MU subgroup: mean IC restricted to the two names is not defined for a cross-section of two; reported as the mean signed score-rank agreement with realised-return rank (descriptive) and their contribution to the long-short return"
+   },
+   {
+    "id": "S5",
+    "name": "IC by half of the holdout (first/second 78 decisions) and by volatility tercile of the equal-weight universe (stability, descriptive)"
+   }
+  ],
+  "descriptive_only": [
+   "turnover",
+   "hit rate",
+   "decile spread",
+   "calibration of score to return",
+   "value at risk of the long-short book"
+  ]
+ },
+ "universe": {
+  "rule": "Common stocks listed on NYSE or Nasdaq classified, as of each reconstitution date and from a point-in-time classification history, in the semiconductors or semiconductor materials-and-equipment industries (GICS sub-industries; exact codes and the vendor's classification file to be fixed at data ingestion: NOT verified here).",
+  "liquidity_rules": {
+   "min_median_dollar_volume_60_sessions_usd": 10000000,
+   "min_price_usd": 5.0,
+   "min_sessions_listed": 252,
+   "origin": "tradability at a small institutional book; chosen from first principles, not from any return"
+  },
+  "minimum_names_to_freeze": 30,
+  "hard_floor_names": 20,
+  "if_fewer_than_minimum": "Between 20 and 29 names the plan may be frozen only after the owner re-approves the power row for that size (docs/preregistration/semis_prospective_holdout_v1.power.json); below 20 the plan cannot be frozen.",
+  "reconstitution": "quarterly, at the first session of January, April, July and October, from information known by the previous close; a name that fails a rule between reconstitutions stays in the sample until the next one, except a delisting, which follows the delisting policy",
+  "point_in_time_requirements": [
+   "historical constituent and classification history stored bitemporally (src/research/universe_pit.py), coverage declared complete for the whole training window and read with strict=True",
+   "delisted and acquired names included with a declared delisting-return policy",
+   "split- and dividend-adjusted prices with the adjustment factors dated by their ex-date",
+   "no use of today's list to build history"
+  ],
+  "bundled_data_supports_this": false,
+  "bundled_data_finding": "The platform bundles 15 ETFs only (data/raw/*.csv: AGG, DBC, EEM, EFA, GLD, HYG, IEF, IWM, LQD, QQQ, SHY, SLV, SPY, TLT, VNQ). Semiconductor single names (NVDA, MU, ...) are fetched from Yahoo Finance on demand: survivorship-biased, no point-in-time membership, no delisted names, no verified classification history, vendor-adjusted prices. The platform therefore CANNOT support the pre-specified universe today.",
+  "data_ingestion_requirement": "Before the plan can be frozen the owner must supply or approve a source for: (1) point-in-time industry classification and listing/delisting history of US-listed semiconductor names for at least the last 10 years; (2) unadjusted prices, volumes and corporate-action history with delisting returns; (3) a forward daily feed with the same fields for the holdout. Until then the plan stays awaiting approval and the empirical requirement stays Blocked.",
+  "asset_selection_independence": "No asset, date or threshold was chosen by looking at any return. Only the bundled data's file names and the fetch layer's documentation were inspected (metadata); no price or return of any semiconductor name was read in preparing this plan."
+ },
+ "subgroup": {
+  "name": "nvda_mu",
+  "assets": [
+   "NVDA",
+   "MU"
+  ],
+  "role": "separately reported subgroup; NOT the confirmatory universe; included in the universe only if they pass the universe rule at freeze; their pre-freeze history is permanently classified consumed for confirmatory purposes (docs/preregistration/consumed_holdouts.json) and the model may be trained on it only because training data are not a holdout",
+  "reported": [
+   "subgroup long-short contribution",
+   "subgroup signed rank agreement",
+   "an e-value for 'subgroup contribution > 0' entered in the secondary e-BH family"
+  ],
+  "decision_weight": "none"
+ },
+ "periods": {
+  "training": {
+   "start_rule": "the earliest session from which point-in-time membership coverage is declared complete for the eligible universe (strict=True)",
+   "end_rule": "the validation start minus the purge",
+   "scheme": "expanding window, refit every 63 sessions, minimum 756 sessions"
+  },
+  "validation": {
+   "rule": "the last 20% of pre-freeze sessions by count, ending 5 sessions (the purge) before the freeze date",
+   "use": "hyperparameter selection, baseline selection (best baseline by validation IC) and the deflated-Sharpe/trial accounting; never the holdout"
+  },
+  "final_fit": "one fit on all sessions up to the freeze date minus the label horizon (5 sessions); coefficients frozen and hashed at the freeze; no refit during the holdout (primary analysis)",
+  "refit_variant": "a secondary labelled variant refits every 63 sessions with the frozen procedure and hyperparameters; reported, not a claim route"
+ },
+ "holdout": {
+  "evidence_kind": "prospective",
+  "start_rule": {
+   "type": "first_session_after_freeze_plus_embargo",
+   "embargo_sessions": 5,
+   "calendar": "US",
+   "note": "start = add_business_days(first session strictly after the freeze date, 5); a function of the freeze time only"
+  },
+  "decision_schedule": "every 5th session from the start; each decision's label is the simple return from the decision close to the close 5 sessions later; labels never overlap",
+  "length_decisions": 156,
+  "approx_sessions": 780,
+  "approx_years": 3.1,
+  "length_justification": "smallest grid length with simulated power >= 0.80 for BOTH P1 and P2 in the declared central scenario (30 names, IC SD = 1/sqrt(n-1), AR(1) rho 0.3 for P1 / 0 for P2, ic correlation model-baseline 0.7), see power; chosen from the simulation grid (52,78,104,130,156,208,260) before any holdout exists",
+  "analysis_time": "once, after the 156th decision's label has settled (5 sessions after the 156th decision); no interim analysis may change the claim",
+  "reuses_consumed": false,
+  "window_note": "The dates exist only after the freeze. A date written into this plan would have been chosen before the freeze time was known and is refused by the verifier."
+ },
+ "model_spec": {
+  "family": "ridge regression (platform kind 'ridge'), single linear model, no neural component",
+  "why_not_neural": "complex neural architectures need task-specific benchmark policy evidence (owner decision 1) that does not yet exist for this task; the primary model is the simplest model that the platform's ML benchmark ladder would require anyway",
+  "inputs": "cross-sectionally ranked features (below); target is the cross-sectionally ranked 5-session forward return",
+  "regularisation": "alpha chosen on validation from the grid {1, 10, 100, 1000, 10000}",
+  "implementation": "src/ml/models.py ridge; walk-forward purged with embargo (src/ml/datasets.py, src/ml/nested.py)",
+  "artifact": "fitted coefficient vector, feature order and standardisation constants hashed at freeze (model_artifact_sha256)"
+ },
+ "features": {
+  "groups": [
+   "price",
+   "momentum",
+   "volatility"
+  ],
+  "definitions": {
+   "ret_k": "simple return over the last k sessions, k in {1,5,21,63,126,252}",
+   "mom_12_1": "return from t-252 to t-21 sessions",
+   "vol_k": "std of daily simple returns over the last k sessions, k in {21, 63}",
+   "dollar_volume_log": "log of median 21-session dollar volume"
+  },
+  "transform": "each feature ranked cross-sectionally at each decision date, then mapped to [-0.5, 0.5]",
+  "availability": "feature at decision date t uses closes up to and including t; the decision is executed at the next session's open or close per costs",
+  "excluded": "no fundamentals, no sentiment, no macro and no sector feature in v1 (point-in-time availability not established on the platform)"
+ },
+ "targets": {
+  "label": "ret_fwd_5: simple (not log) return from the close of decision day t to the close of t+5 sessions, in decimal units",
+  "rank_transform": "cross-sectional rank, used for training; the IC endpoint uses raw realised returns ranked at the decision date",
+  "delisting_in_window": "the declared delisting return enters the label",
+  "units": "decimal; no percent or bps in any file of the study"
+ },
+ "benchmarks": {
+  "policy_registry": "A task-specific benchmark policy registry is not present on this branch tip; the benchmarks follow MASTER_SPEC S14.0.27 (a meaningful ladder before complexity: naive, simple linear, simple ML) and section 14 'Linear versus nonlinear benchmark comparisons'. When the registry lands the owner must confirm the mapping; this is listed as an owner decision.",
+  "ladder": [
+   {
+    "id": "B0",
+    "name": "no-skill reference",
+    "definition": "IC = 0 (random ranking); used for H1"
+   },
+   {
+    "id": "B1",
+    "name": "equal-weight universe",
+    "definition": "economic comparator for S1/S2"
+   },
+   {
+    "id": "B2",
+    "name": "12-1 momentum rank",
+    "definition": "score = mom_12_1"
+   },
+   {
+    "id": "B3",
+    "name": "short-term reversal",
+    "definition": "score = -ret_5"
+   },
+   {
+    "id": "B4",
+    "name": "low volatility",
+    "definition": "score = -vol_63"
+   },
+   {
+    "id": "B5",
+    "name": "ridge on momentum features only",
+    "definition": "same procedure and tuning as the model with the feature set {ret_21, ret_63, ret_126, mom_12_1}"
+   }
+  ],
+  "best_baseline_selection": "B2..B5 ranked by mean validation IC at freeze; the maximiser is B* (ties: the simpler by the order above); recorded in the freeze record before the holdout opens"
+ },
+ "hyperparameter_selection": {
+  "procedure": "nested temporal validation: inner purged walk-forward on training, selection on validation only",
+  "budget": {
+   "max_configurations": 30,
+   "ridge_alpha_grid": [
+    1,
+    10,
+    100,
+    1000,
+    10000
+   ],
+   "feature_sets": [
+    "full",
+    "no_dollar_volume",
+    "momentum_volatility_only"
+   ],
+   "refit_every_sessions": [
+    63
+   ]
+  },
+  "multiple_trial_accounting": "all configurations are registered as operations of one study before they run (src/ml/research_controls.py); the deflated Sharpe ratio and the count are reported at freeze",
+  "stop": "the grid is exhausted; no additional configuration after the freeze is announced",
+  "holdout_access": "none"
+ },
+ "freeze_policy": {
+  "what_is_frozen": [
+   "plan text",
+   "plan content",
+   "dataset specification",
+   "configuration",
+   "model specification",
+   "code files and git commit",
+   "fitted model artifact",
+   "universe at freeze",
+   "baseline B*",
+   "universe reconstitution rule"
+  ],
+  "immutable_identifiers": "SHA-256 recorded in docs/preregistration/<plan_id>.freeze.json by scripts/preregistration_freeze.py; the freeze record is committed and its commit hash reported to the owner outside the working tree",
+  "require_model_artifact_hash": true,
+  "after_freeze": "no change to any frozen item; a change creates a NEW plan (new id), and the holdout consumed so far counts as consumed for the old plan",
+  "approval_before_freeze": "explicit owner approval of the exact plan text digest"
+ },
+ "data_availability": {
+  "decision_time": "after the close of day t",
+  "data_cutoff": "all inputs known by 16:00 America/New_York of day t; vendor files stamped with their publication time; any later revision is a new vintage",
+  "adjustments": "corporate actions applied from their ex-dates only",
+  "delisting": "delisting-return policy fixed at freeze (owner decision: default proposal is the realised post-delisting return where available, else a stated conservative return; the value is a convention that is NOT verified here)",
+  "missing_data": "a name with a missing close on a decision date is dropped from that cross-section and counted; more than 5% dropped decisions in a quarter is an integrity event"
+ },
+ "purging_embargo": {
+  "label_horizon_sessions": 5,
+  "purge_sessions": 5,
+  "embargo_sessions": 5,
+  "rule": "no training label whose window overlaps the validation window or the freeze date; the holdout starts 5 sessions after the first session following the freeze"
+ },
+ "costs": {
+  "commission_bps_per_side": 0.5,
+  "half_spread_bps": 2.0,
+  "slippage_and_impact": "square-root impact with the platform's realism module, participation cap 5% of 20-session ADV",
+  "borrow_bps_annual_short_leg": 50,
+  "stress": "all costs doubled (the economic gate must hold at 2x)",
+  "execution": "decision at close t, trade at the next session's close (delay 1), the platform's cash-equity execution (src/ml/execution.py)",
+  "origin": "round conventional magnitudes fixed before any holdout exists; the owner should confirm them against the intended broker; they are not tuned"
+ },
+ "statistical_tests": {
+  "primary": "one-sided studentised mean of the IC series (P1) and of the paired IC difference (P2); Bartlett (Newey-West) HAC variance, lag floor(T^(1/3))",
+  "sensitivity_not_claim_routes": [
+   "stationary bootstrap percentile test, mean block length ceil(T^(1/3)), 9999 resamples",
+   "t-test on non-overlapping decisions",
+   "permutation of model scores within date (null: no rank information)"
+  ],
+  "monitoring": "betting e-process (src/validation/sequential.py betting_e_process, agrapa) on IC mapped from [-1,1], null mean 0, and the model-vs-baseline sequential comparison, reported at every decision as anytime-valid EVIDENCE; crossing 1/alpha does NOT end the study or create a claim route (its simulated power is lower than the fixed test and combining two claim routes would inflate size)",
+  "alpha": 0.05,
+  "sidedness": "one-sided (the hypothesis is directional and pre-registered)",
+  "simulated_size_note": "see power: the HAC test's simulated size is 0.055 (rho 0) and 0.059 (rho 0.3) at T=156, MC SE ~0.005; the stated alpha is nominal"
+ },
+ "dependence": {
+  "weekly_ic_dependence": "decisions are 5 sessions apart so labels do not overlap; residual serial dependence (volatility clustering) is handled by the HAC variance; cross-sectional dependence among semiconductors is inside each IC, whose null SD is exactly 1/sqrt(n-1) for n untied names",
+  "why_not_iid": "an i.i.d. standard error would understate the variance under AR(1) dependence (simulated size 0.078 vs 0.055 at T=104, rho 0.3 for HAC itself); the bootstrap is reported as sensitivity because the simulated percentile-bootstrap size at rho 0.3 is 0.09 (T=156)",
+  "assumption_checks": "Ljung-Box-type autocorrelation of the IC series and ARCH check reported at the final analysis; failure is reported, it does not change the rule"
+ },
+ "multiplicity": {
+  "primary": "intersection-union over {H1, H2}: both must reject at 0.05; no adjustment needed for the claim",
+  "secondary_family": "e-BH (src/validation/sequential.py e_bh) at FDR 0.10 over the e-values of S1-S4 (final betting e-process value of each secondary endpoint on its bounded series); valid under arbitrary dependence; online e-BH is not used because the secondary family is fixed in advance",
+  "design_multiplicity": "at most 30 tuned configurations and 4 baselines: deflated Sharpe/trial count reported at freeze and the validation-selected configuration is the only model carried to the holdout",
+  "no_other_endpoints": "any analysis not listed here is exploratory and labelled so"
+ },
+ "power": {
+  "script": "scripts/preregistration_power.py",
+  "result": "docs/preregistration/semis_prospective_holdout_v1.power.json",
+  "seed": 20261222,
+  "reps": 2000,
+  "arithmetic": "T = ((z_0.95 + z_0.80) * SD / delta)^2 with SD = k/sqrt(n-1) (k=1 exact null for untied ranks; 1.25 stress); n=30 names, delta 0.05: 85 decisions at rho 0, 158 at rho 0.3 (k=1); 247 at rho 0.3, k=1.25",
+  "central_scenario": {
+   "n_assets": 30,
+   "h1_delta": 0.05,
+   "rho": 0.3,
+   "k": 1.0,
+   "h2_delta": 0.03,
+   "ic_correlation_model_vs_baseline": 0.7
+  },
+  "required_power": 0.8,
+  "result_at_T156": "see the power file; honest summary: central-scenario power is 0.83 for P1 and 0.83 for P2 (MC SE about 0.008), but only 0.68 for P1 under the stress scenario (rho 0.3, k 1.25), 0.68 for P1 with 20 names in the central scenario, and 0.38 to 0.66 for P1 if the true mean IC is only 0.03 (depending on dependence): the study is NOT powered to detect smaller effects",
+  "implication": "a null result at T=156 does not show absence of skill; it shows no skill detected at the stated effect sizes. The claim of no skill is never made."
+ },
+ "acceptance_criteria": {
+  "statistical": [
+   "H1 rejects at one-sided 0.05 (P1)",
+   "H2 rejects at one-sided 0.05 (P2)"
+  ],
+  "economic": [
+   "S1 net-of-cost long-short mean weekly return point estimate > 0",
+   "S1 net mean > 0 at doubled costs (point estimate)",
+   "S1 one-sided HAC p <= 0.10 (descriptive support, not a second alpha spend)",
+   "turnover and capacity reported; no claim of tradability without the owner's capacity review"
+  ],
+  "integrity": [
+   "no integrity event (see stopping_rules) occurred",
+   "universe, model and code hashes at the end equal the freeze record",
+   "the holdout was opened exactly once"
+  ],
+  "thresholds_origin": "alpha 0.05 and 0.10 are conventional; the economic gate is a sign condition, not a Sharpe target, so that no threshold is tuned; the owner may add a minimum net Sharpe before approval",
+  "outcome_labels": {
+   "all met": "prospective rank skill demonstrated at the stated effect size; promotion to paper trading may be considered by the owner (a statistical result is not capital approval)",
+   "H1 or H2 not rejected": "no skill demonstrated; negative result is published unchanged",
+   "economic gate fails": "statistical skill without net economic value"
+  },
+  "weakening": "no criterion may be relaxed after the freeze to obtain a pass"
+ },
+ "stopping_rules": {
+  "efficacy": "none: an early e-process crossing is reported but does not stop or conclude the study (the fixed test at T=156 is the only claim route)",
+  "futility": "none: no early stop on poor performance (it would bias the claim and the power calculation)",
+  "integrity_stops": [
+   "a frozen hash no longer matches",
+   "universe rule breached or fewer than 20 names for 4 consecutive weeks",
+   "more than 5% dropped decisions in a quarter",
+   "data vendor revision of any past close in the holdout without a vintage",
+   "any access to holdout data outside the registered pipeline"
+  ],
+  "on_integrity_stop": "the holdout is declared aborted (and consumed); the report states what was observed; a new plan is required; results are never discarded",
+  "maximum_length": 156,
+  "extension": "forbidden"
+ },
+ "access_controls": {
+  "during_development": "the holdout does not exist before the freeze; development reads only data dated before the freeze",
+  "after_freeze": "the holdout feed is appended by an automated forward job; the analysis reads outcomes only through the platform's prospective ledger (src/ml/prospective.py: immutable commitments, server timestamps, settlements appended) and the frozen evaluation path (src/ml/frozen_eval.py: one evaluation event per plan, append-only access ledger)",
+  "who": "the owner and the operator named in the approval record; no model or feature change by anyone after the freeze",
+  "forbidden": [
+   "viewing holdout returns or IC before the final analysis other than through the pre-registered monitoring output",
+   "re-running the model with another seed or configuration on holdout data",
+   "using holdout outcomes to choose the next plan"
+  ],
+  "monitoring_output": "the sequential evidence ledger (e-process) and integrity counters only; it is stated that this output reveals the direction of performance, which is why it is a fixed, logged output and not a decision input"
+ },
+ "consumption_policy": {
+  "one_shot": true,
+  "consumed_when": [
+   "the final analysis is run on the holdout",
+   "any outcome of the holdout is used for a decision about the model, features, universe or thresholds",
+   "the ledger records a second evaluation event for the plan",
+   "an integrity stop aborts the study"
+  ],
+  "on_breach": "the plan status becomes 'consumed' with the breach recorded; the holdout is permanently unavailable for confirmatory testing; later analyses are labelled retrospective/exploratory; a new plan and a new future window are required",
+  "reuse": "forbidden, including by relabelling; the verifier refuses a plan whose window overlaps a consumed window or that sets reuses_consumed",
+  "old_holdout": "nvda_mu_allocation_study_v1 stays consumed"
+ },
+ "reproducibility": {
+  "seeds": "every stochastic component takes a seed recorded in the configuration (random state of ridge is not used; bootstrap seed 20261222)",
+  "environment": "python and package versions recorded by the platform's provenance module at freeze (src/ml/provenance.py)",
+  "data": "content hashes of every input table at freeze and at each quarterly reconstitution; the holdout feed hashed daily and appended to a hash chain",
+  "reruns": "the final analysis is reproducible from the frozen code, the frozen artifact and the hashed holdout feed; tolerance 1e-9 on IC",
+  "freeze_tooling": "scripts/preregistration_freeze.py (not yet run) and scripts/preregistration_verify.py",
+  "required_files": [
+   "semis_prospective_holdout_v1.md",
+   "semis_prospective_holdout_v1.plan.json",
+   "semis_prospective_holdout_v1.power.json",
+   "consumed_holdouts.json",
+   "semis_prospective_holdout_v1.freeze.json (after approval)"
+  ]
+ },
+ "dataset_spec": {
+  "universe_rule": "see universe",
+  "price_fields": [
+   "unadjusted open",
+   "unadjusted close",
+   "volume",
+   "split and dividend adjustment factors with ex-dates",
+   "delisting return"
+  ],
+  "classification": "point-in-time industry classification history",
+  "calendar": "US",
+  "frequency": "daily",
+  "label": "ret_fwd_5 simple",
+  "decision_every_sessions": 5,
+  "vendor": "not selected (data-ingestion requirement)",
+  "adjustment_policy": "decimal simple returns from adjusted closes computed with factors known at the decision date",
+  "holdout_feed": "forward daily appends only"
+ },
+ "configuration": {
+  "model": {
+   "kind": "ridge",
+   "alpha_grid": [
+    1,
+    10,
+    100,
+    1000,
+    10000
+   ]
+  },
+  "features": [
+   "price",
+   "momentum",
+   "volatility"
+  ],
+  "horizon_sessions": 5,
+  "decision_every_sessions": 5,
+  "purge_sessions": 5,
+  "embargo_sessions": 5,
+  "min_train_sessions": 756,
+  "refit_every_sessions": 63,
+  "validation_fraction": 0.2,
+  "holdout_decisions": 156,
+  "alpha": 0.05,
+  "hac_lag_rule": "floor(T^(1/3))",
+  "costs": {
+   "commission_bps_per_side": 0.5,
+   "half_spread_bps": 2.0,
+   "borrow_bps_annual_short_leg": 50,
+   "stress_multiplier": 2.0
+  },
+  "seeds": {
+   "bootstrap": 20261222,
+   "power_study": 20261222
+  }
+ },
+ "code_paths": [
+  "src/research/prereg.py",
+  "scripts/preregistration_freeze.py",
+  "scripts/preregistration_verify.py",
+  "scripts/preregistration_power.py",
+  "src/validation/sequential.py",
+  "src/ml/prospective.py",
+  "src/ml/frozen_eval.py",
+  "src/ml/models.py",
+  "src/ml/datasets.py",
+  "src/ml/execution.py",
+  "src/research/universe_pit.py",
+  "docs/preregistration/consumed_holdouts.json"
+ ],
+ "consumed_holdout_ref": {
+  "holdout_id": "nvda_mu_allocation_study_v1",
+  "reuses_consumed": false,
+  "classification_file": "docs/preregistration/consumed_holdouts.json"
+ },
+ "references": {
+  "in_registry": [
+   "R1 Waudby-Smith and Ramdas (betting confidence sequences / e-processes)",
+   "R2 Ramdas, Grunwald, Vovk, Shafer (game-theoretic statistics)",
+   "R4 Wang and Ramdas (e-BH)",
+   "R8 Choe and Ramdas (comparing sequential forecasters)",
+   "R12 White (2000), Hansen (2005), Bailey and Lopez de Prado (2014) (fixed-sample comparators already in the platform)",
+   "OV13 Newey and West (1987) (cited as 'not re-verified' in the registry)"
+  ],
+  "not_verified": "Politis and Romano (1994) stationary bootstrap is used by name; it is NOT in RESEARCH_REGISTRY.md and its bibliographic record was not verified in this task.",
+  "no_unread_paper_claims": true
+ }
+}
