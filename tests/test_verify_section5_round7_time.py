@@ -99,7 +99,6 @@ def test_np_str_and_date_and_datetime64_equal_the_string(name):
 
 # ----------------------------------------------------------------------------------------------------------------------------- NaT / '' / None as a QUERY instant: a missing date must not become 'nothing' or 'the latest'
 @pytest.mark.parametrize("nat", [pd.NaT, "", None], ids=repr)
-@XF("round-7 finding (medium): FXBook.rate_at(ccy, NaT/''/None) answers the LATEST rate (s.loc[:NaT] is the whole series): a missing date becomes a look-ahead fallback, the exact class the round-6 fix removed from screen.run / PitStore.as_of")
 def test_fxbook_refuses_a_missing_instant(nat):
     from src.ml import realism as R
 
@@ -112,7 +111,6 @@ def test_fxbook_refuses_a_missing_instant(nat):
 
 
 @pytest.mark.parametrize("nat", [pd.NaT, ""], ids=repr)
-@XF("round-7 finding (low-medium): UniverseHistory.members(NaT/'') answers [] and survivors_only_bias(NaT) answers 1.0: a missing date is indistinguishable from 'no member / no bias'")
 def test_universe_history_refuses_a_missing_instant(nat):
     from src.marketdata import contracts as mc
 
@@ -125,7 +123,6 @@ def test_universe_history_refuses_a_missing_instant(nat):
 
 # ----------------------------------------------------------------------------------------------------------------------------- the central parser reads strings pandas completes from the wall clock or year 1
 @pytest.mark.parametrize("text", ["10:30", "10:30:15"])
-@XF("round-7 finding (medium-low): parse_time('10:30') is TODAY at 10:30 (pandas fills the date from the wall clock): not reproducible, the same class as 'now'; the datacontracts routes accept it as a date (calendar start '10:30' becomes today)")
 def test_a_time_of_day_without_a_date_is_refused(text):
     from src.utils import timeparse as tp
 
@@ -138,7 +135,6 @@ def test_a_time_of_day_without_a_date_is_refused(text):
 
 
 @pytest.mark.parametrize("text", ["jan 5", "03-04", "12/25", "Dec 25", "5pm"])
-@XF("round-7 finding (low): a date without a year is read as year 0001 ('jan 5' -> 0001-01-05, '5pm' -> 0001-01-01): silently a nonsense instant instead of a refusal (the HTTP routes catch it with a MIN_YEAR check; library callers do not)")
 def test_a_date_without_a_year_is_refused(text):
     from src.utils import timeparse as tp
 
@@ -148,7 +144,6 @@ def test_a_date_without_a_year_is_refused(text):
 
 # ----------------------------------------------------------------------------------------------------------------------------- aware input: documented as converted, still a raw TypeError in untouched drop-in sites
 @pytest.mark.parametrize("name", ["make_irs", "release_instant", "UniverseHistory.members"])
-@XF("round-7 finding (low, documented limitation): a timezone-aware instant raises a raw TypeError in drop-in sites the round-6 fix did not touch (the module doc says aware input is converted to naive UTC)")
 def test_aware_input_in_untouched_dropin_sites_is_converted_or_refused_cleanly(name):
     from src.instruments import rates
     from src.marketdata import contracts as mc
@@ -168,7 +163,6 @@ def test_aware_input_in_untouched_dropin_sites_is_converted_or_refused_cleanly(n
 
 # ============================================================================================================================ B. residual DURATION entries
 @pytest.mark.parametrize("lag", [1, 86400, 1.5, np.int64(5)])
-@XF("round-7 finding (medium, S05.1.03): DataContract.publication_lag={'bar': 86400} is pd.Timedelta(86400) = 86 MICROSECONDS: apply_contract stamps available_at = timestamp + 86 us instead of +1 day (look-ahead); only normalise_events(lag=) was routed through parse_duration")
 def test_data_contract_publication_lag_refuses_a_bare_number(lag):
     from src.marketdata.contracts import DataContract, apply_contract
 
@@ -185,7 +179,6 @@ def test_data_contract_publication_lag_with_a_unit_is_applied():
     assert df["available_at"].iloc[0] == pd.Timestamp("2030-01-03 16:00")
 
 
-@XF("round-7 finding (low, other section): EngineConfig(latency=86400) is read as 86 microseconds by execution_sim.assumptions.from_engine_config (pd.Timedelta(number)); EngineConfig.otc_latency has the same raw pd.Timedelta in engine.py:188; no parse_duration at construction or at use")
 def test_engine_config_latency_refuses_a_bare_number():
     from src.engine.engine import EngineConfig
     from src.execution_sim.assumptions import from_engine_config
@@ -238,7 +231,6 @@ def test_read_bars_daily_bounds_are_inclusive_calendar_dates_whatever_the_type(t
     assert len(st.read_bars(key, start="")) == len(st.read_bars(key, end="")) == len(st.read_bars(key)) == len(idx)
 
 
-@XF("round-7 finding (low): an intraday START with sub-millisecond precision is truncated DOWN to the millisecond (strftime ...[:-3]), so a bar 0.5 ms BEFORE the start is returned; a start bound should round up (bars are stored to the millisecond)")
 def test_read_bars_start_does_not_include_a_bar_before_it(tmp_path):
     st, key, idx = _intraday_store(tmp_path)
     got = _naive(st.read_bars(key, start=pd.Timestamp("2030-03-10 12:00:00.000500")).index)
@@ -264,7 +256,6 @@ def test_pit_store_as_of_does_not_depend_on_the_duckdb_session_zone(tmp_path, zo
             st.as_of(bad)
 
 
-@XF("round-7 finding (low-medium): assets.provenance.build(as_of='10:30') stamps today's date and as_of='jan 5' stamps year 0001 (the shared parser reads a time of day as today and a year-less date as year 1)")
 @pytest.mark.parametrize("text", ["10:30", "jan 5"])
 def test_provenance_block_refuses_a_time_of_day_and_a_yearless_date(text):
     from src.assets import provenance as prov
@@ -307,7 +298,6 @@ def _guard_hits(src: str) -> list[str]:
 
 
 @pytest.mark.parametrize("name", list(GUARD_HOLES), ids=list(GUARD_HOLES))
-@XF("round-7 finding (low, theoretical in src today: the only src uses are strptime with a fixed format, fromtimestamp(float(ms)) on provider epochs and mktime on stored text): the AST guard does not flag this form")
 def test_the_guard_flags_this_new_evasion_form(name):
     assert _guard_hits(GUARD_HOLES[name])
 

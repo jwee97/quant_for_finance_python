@@ -160,7 +160,7 @@ class ReplayFeed:
 
     def __init__(self, events: pd.DataFrame, start, end, step: str = "1D", offset: str = "23:59:59"):
         self.events = events.sort_values("available_at", kind="stable")
-        self.start, self.end, self.step, self.offset = as_timestamp(start), as_timestamp(end), parse_duration(step, "step"), parse_duration(offset, "offset")
+        self.start, self.end, self.step, self.offset = as_timestamp(start, name="start", naive=True, required=True), as_timestamp(end, name="end", naive=True, required=True), parse_duration(step, "step"), parse_duration(offset, "offset")
 
     def __iter__(self) -> Iterator[tuple[pd.Timestamp, pd.DataFrame]]:
         prev = self.start
@@ -178,11 +178,11 @@ class PollingFeed:
     """Poll a :class:`~src.marketdata.loaders.RestPollingAdapter` at the given times (a simulated or a wall clock): each poll's new events arrive at the poll time."""
 
     def __init__(self, adapter, times: Iterable):
-        self.adapter, self.times = adapter, list(times)
+        self.adapter, self.times = adapter, [as_timestamp(t, name="poll time", naive=True, required=True) for t in times]
 
     def __iter__(self):
         for t in self.times:
-            yield as_timestamp(t), self.adapter.poll(t)
+            yield t, self.adapter.poll(t)
 
 
 class StreamFeed:

@@ -16,13 +16,48 @@ index and a scalar from this module always compare). ``as_timestamp`` / ``as_dat
 existing code relies on pandas semantics (NaT stays NaT, a timezone is kept): they refuse only what is never a timestamp (numbers, booleans, 'now'-like words) and otherwise delegate to pandas unchanged."""
 from __future__ import annotations
 
+import re
 import warnings
+from datetime import datetime as _datetime
 
 import numpy as np
 import pandas as pd
+from dateutil import parser as _dateutil_parser
 
 NUMERIC_TIME_MESSAGE = "a number is not a timestamp (pandas would read it as nanoseconds since 1970): give an ISO date string such as '2030-02-28', a datetime, a date or a pandas Timestamp"
 RELATIVE_TIME_WORDS = ("now", "today", "tomorrow", "yesterday")
+
+
+_ISO_LEADING = re.compile(r"\s*(\d{4}[-/.]?\d|\d{8})")                    # a text that STARTS with a four-digit year (2030-02-28, 2030/02/28, 20300228, 2030Q1, 2030): the year is stated
+_DEFAULT_A, _DEFAULT_B = _datetime(1904, 3, 3), _datetime(2012, 7, 7)       # two different defaults: a component the text does not state follows the default
+INCOMPLETE_TIME_MESSAGE = ("has no year (a time of day such as '10:30' or a date such as 'jan 5'): pandas would fill the missing part from the wall clock (today) or from year 1, so the instant would differ every time "
+                           "it is read (not point-in-time, not reproducible): give a full date such as '2030-02-28' or '2030-02-28 10:30'")
+
+
+def is_incomplete_time_text(x: object) -> bool:
+    """True for a text that does not state a year: a time of day without a date ('10:30', '5pm', '12:00:00'; pandas fills TODAY) or a date without a year ('jan 5', '03-04', '12/25'; pandas fills YEAR 1). Detected by
+    parsing with two different default dates: a year that follows the default was not in the text. A text that starts with a four-digit year, and one the parser cannot read at all (left to pandas to refuse or read), is not flagged."""
+    if not isinstance(x, str) or not x.strip() or _ISO_LEADING.match(x):
+        return False
+    try:
+        a, b = _dateutil_parser.parse(x, default=_DEFAULT_A), _dateutil_parser.parse(x, default=_DEFAULT_B)
+    except (ValueError, OverflowError, TypeError):                         # not readable by dateutil (pandas may still read it: '2030Q1' style forms): judged by the result below
+        return False
+    return a.year != b.year
+
+
+def refuse_incomplete_time_text(x: object, name: str, error: type[Exception]) -> None:
+    if is_incomplete_time_text(x):
+        raise error(f"{name}: {x!r} {INCOMPLETE_TIME_MESSAGE}")
+
+
+def _refuse_incomplete_in(values, name: str, error: type[Exception]) -> None:
+    """The same refusal for the text elements of a collection (each distinct text once)."""
+    seen = set()
+    for e in values:
+        if isinstance(e, str) and e not in seen:
+            seen.add(e)
+            refuse_incomplete_time_text(e, name, error)
 
 
 class TimeInputError(ValueError):
@@ -50,6 +85,7 @@ def parse_time(x, name: str = "timestamp", error: type[Exception] = TimeInputErr
         x = str(x)                                                   # np.str_ is a str subclass pandas rejects
         if is_relative_word(x):
             raise error(_wall_clock_message(name, x))
+        refuse_incomplete_time_text(x, name, error)
     try:
         out = pd.Timestamp(x)
     except Exception as exc:                                         # noqa: BLE001  (pandas raises ValueError, TypeError, OverflowError, OutOfBoundsDatetime...)
@@ -73,10 +109,13 @@ def _is_missing_float(x) -> bool:
     return x is None or (isinstance(x, (float, np.floating)) and x != x)
 
 
-def time_index(idx, name: str = "index", error: type[Exception] = TimeInputError) -> pd.DatetimeIndex:
-    """An index / column / list of times as a DatetimeIndex. A NUMERIC one (yyyymmdd), a boolean one and one holding 'now'-like words are refused, np.str_ elements are read as strings."""
+def time_index(idx, name: str = "index", error: type[Exception] = TimeInputError, required: bool = False) -> pd.DatetimeIndex:
+    """An index / column / list of times as a DatetimeIndex (``required=True`` refuses a missing entry: NaT / None / ''). A NUMERIC one (yyyymmdd), a boolean one and one holding 'now'-like words are refused, np.str_ elements are read as strings."""
     if isinstance(idx, pd.DatetimeIndex):
-        return idx.tz_convert("UTC").tz_localize(None) if idx.tz is not None else idx
+        out = idx.tz_convert("UTC").tz_localize(None) if idx.tz is not None else idx
+        if required and out.hasnans:
+            raise error(f"{name} holds a missing time (NaT)")
+        return out
     if isinstance(idx, (str, bytes)) or not hasattr(idx, "__iter__"):
         raise error(f"{name} must be a sequence of times, got {idx!r}")
     values = pd.Index(idx)
@@ -88,12 +127,15 @@ def time_index(idx, name: str = "index", error: type[Exception] = TimeInputError
         if any(is_relative_word(x) for x in values):
             raise error(_wall_clock_message(name, "now/today/tomorrow/yesterday"))
         values = pd.Index([str(x) if isinstance(x, str) else x for x in values], dtype=object)
+        _refuse_incomplete_in(values, name, error)
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)                 # "could not infer format": the elements are parsed one by one, which is intended
             out = pd.DatetimeIndex(pd.to_datetime(values))
     except Exception as exc:                                         # noqa: BLE001
         raise error(f"{name} holds values that are not timestamps ({exc})") from exc
+    if required and out.hasnans:
+        raise error(f"{name} holds a missing time (NaT)")
     return out.tz_convert("UTC").tz_localize(None) if out.tz is not None else out
 
 
@@ -124,6 +166,7 @@ def _guard_scalar(x, name: str, error: type[Exception]):
     if isinstance(x, str):
         if is_relative_word(x):
             raise error(_wall_clock_message(name, x))
+        refuse_incomplete_time_text(x, name, error)
         return str(x)                                                # np.str_ is a str subclass pandas rejects
     return x
 
@@ -145,6 +188,7 @@ def _guard_values(x, name: str, error: type[Exception]):
         if isinstance(dt, pd.StringDtype) or str(dt) == "str":                                    # a real string dtype: only the relative words need a look (vectorised, no Python loop)
             if len(x) and bool(pd.Series(x).str.strip().str.lower().isin(RELATIVE_TIME_WORDS).any()):
                 raise error(_wall_clock_message(name, "now/today/tomorrow/yesterday"))
+            _refuse_incomplete_in(pd.unique(pd.Series(x).dropna().astype(str)), name, error)
             return x
         items = list(x) if not (hasattr(x, "__len__") and len(x) > 2_000_000) else []
     else:
@@ -160,6 +204,7 @@ def _guard_values(x, name: str, error: type[Exception]):
                 changed = True
                 e = str(e)
         out.append(e)
+    _refuse_incomplete_in(set(e for e in out if isinstance(e, str)), name, error)
     if changed:
         return pd.Index(out, dtype=object) if isinstance(x, pd.Index) else (pd.Series(out, index=x.index) if isinstance(x, pd.Series) else out)
     return x
@@ -239,7 +284,7 @@ def as_datetime(arg, *args, name: str = "timestamp", error: type[Exception] = Ti
     return _to_naive_utc(out) if naive else out
 
 
-def as_datetime_index(data=None, *args, what: str = "index", error: type[Exception] = TimeInputError, naive: bool = False, **kw) -> pd.DatetimeIndex:
+def as_datetime_index(data=None, *args, what: str = "index", error: type[Exception] = TimeInputError, naive: bool = False, required: bool = False, **kw) -> pd.DatetimeIndex:
     """Drop-in for ``pd.DatetimeIndex(x, ...)`` with the same refusals as :func:`as_datetime` (``what`` names the argument in the message; pandas' own ``name=`` is passed through)."""
     if data is not None and (isinstance(data, (str, bytes)) or not hasattr(data, "__iter__")):
         _guard_scalar(data, what, error)                                  # a number / 'now' is refused as such; any other scalar is simply not a collection (pandas would raise a raw TypeError)
@@ -247,6 +292,8 @@ def as_datetime_index(data=None, *args, what: str = "index", error: type[Excepti
     if kw.get("unit") is None:
         data = _guard_values(data, what, error)
     out = pd.DatetimeIndex(data, *args, **kw)
+    if required and out.hasnans:
+        raise error(f"{what} holds a missing time (NaT)")
     return _to_naive_utc(out) if naive else out
 
 
@@ -281,3 +328,44 @@ def as_datetime64(x, unit: str = "ns", name: str = "timestamp", error: type[Exce
     if arr.dtype.kind == "M":
         return arr.astype(f"datetime64[{unit}]")
     return as_datetime_index(arr, what=name, error=error).to_numpy().astype(f"datetime64[{unit}]")
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ epochs and fixed-format text (the stdlib readers, with the same refusals)
+_EPOCH_UNITS = ("s", "ms", "us", "ns")
+
+
+def from_epoch(x: object, unit: str, name: str = "epoch", error: type[Exception] = TimeInputError, utc: bool = False) -> pd.Timestamp:
+    """A provider epoch (seconds, milliseconds ... since 1970-01-01 UTC) as a naive-UTC Timestamp (``utc=True``: timezone-aware UTC). The unit is a REQUIRED argument (the provider's documented one), a boolean, a
+    missing or non-finite number and a non-number are refused. Replaces ``datetime.fromtimestamp`` (which reads the machine's zone when no tz is given) and ``pd.Timestamp(number)`` (nanoseconds)."""
+    if unit not in _EPOCH_UNITS:
+        raise error(f"{name}: the unit must be one of {_EPOCH_UNITS}, got {unit!r}")
+    if isinstance(x, (bool, np.bool_)) or not isinstance(x, (int, float, np.integer, np.floating)) or not np.isfinite(float(x)):
+        raise error(f"{name}: an epoch must be a finite number of {unit}, got {x!r}")
+    try:
+        out = pd.Timestamp(float(x) if unit != "ns" else int(x), unit=unit, tz="UTC")
+    except Exception as exc:                                         # noqa: BLE001  (OutOfBoundsDatetime, OverflowError)
+        raise error(f"{name}: {x!r} {unit} is not a representable time ({exc})") from exc
+    return out if utc else out.tz_localize(None)
+
+
+def parse_formatted(text: object, fmt: str, name: str = "timestamp", error: type[Exception] = TimeInputError) -> pd.Timestamp:
+    """TEXT in a fixed ``strptime`` format as a naive Timestamp (a number, a flag or text that does not match the format is refused with ``error``). Replaces ``datetime.strptime`` on stored or provider text."""
+    if not isinstance(text, str):
+        raise error(f"{name}: expected text in the format {fmt!r}, got {text!r}")
+    try:
+        return pd.Timestamp(_datetime.strptime(str(text), fmt))
+    except ValueError as exc:
+        raise error(f"{name}: {text!r} does not match the format {fmt!r}") from exc
+
+
+def local_epoch(text: object, fmt: str, name: str = "timestamp", error: type[Exception] = TimeInputError) -> float:
+    """Seconds since the epoch of fixed-format TEXT that was written in the machine's LOCAL time (``time.strftime`` without a zone): the inverse of the platform's own local-time stamps, for ages and freshness
+    checks only. Not for research instants (use :func:`parse_time`)."""
+    import time as _time
+
+    if not isinstance(text, str):
+        raise error(f"{name}: expected text in the format {fmt!r}, got {text!r}")
+    try:
+        return _time.mktime(_time.strptime(text, fmt))
+    except (ValueError, OverflowError) as exc:
+        raise error(f"{name}: {text!r} does not match the format {fmt!r}") from exc

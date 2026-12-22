@@ -30,7 +30,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..utils.logging import get_logger
-from ..utils.timeparse import read_csv_times, time_index
+from ..utils.timeparse import from_epoch, read_csv_times, time_index
 
 LOGGER = get_logger(__name__)
 
@@ -126,7 +126,7 @@ class MacroDownloader:
         if path.exists() and not force:
             frame = read_csv_times(path, time_columns=["date"])
             status = "cached"
-            download_time = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+            download_time = from_epoch(path.stat().st_mtime, "s", "file mtime", utc=True).isoformat(timespec="seconds")
         else:
             frame, download_time = None, started
             for attempts in range(1, self.max_retries + 1):

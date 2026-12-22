@@ -56,11 +56,13 @@ def rebalance_dates(index: pd.DatetimeIndex, frequency: str = "monthly") -> pd.D
     rebalance date is always a date on which a price exists.
     """
     aware = isinstance(index, pd.DatetimeIndex) and index.tz is not None
+    if aware and index.hasnans:
+        raise ValueError("index holds a missing time (NaT)")
     if aware:                                                          # an aware index gets AWARE marks back (same zone), so ``frame.loc[marks]`` keeps working; periods are those of its local wall time
         index = index.sort_values()
         wall = index.tz_localize(None)
     else:
-        index = time_index(index, "index").sort_values()
+        index = time_index(index, "index", required=True).sort_values()
         wall = index
     freq = frequency.lower()
     if freq in {"daily", "d"}:

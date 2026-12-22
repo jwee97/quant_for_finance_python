@@ -643,12 +643,12 @@ class FXBook:
         self._series[ccy] = rates.sort_index().dropna()
 
     def rate_at(self, ccy: str, ts) -> float:
+        t = as_timestamp(ts, name="ts", naive=True, required=True)                   # NaT / '' / None would make s.loc[:NaT] the WHOLE series (the latest rate: look-ahead)
         if ccy == self.base:
             return 1.0
         s = self._series.get(ccy)
         if s is None:
             raise KeyError(f"no FX series for {ccy}: a rate is not guessed")
-        t = as_timestamp(ts, naive=True)
         past = s.loc[:t]
         if past.empty:
             raise KeyError(f"no {ccy} rate on or before {t}: a later rate is not used")

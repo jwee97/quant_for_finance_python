@@ -23,12 +23,12 @@ import re
 import tempfile
 import threading
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 from urllib import parse
 
 from ..assets.free_data.finzdata import BASE_URL, KEY_VARIABLE
 from ..assets.free_data.http import FetchError
+from ..utils.timeparse import from_epoch
 from ..utils.providers import read_secret, redact, tidy_key, urllib_transport
 
 URL_VARIABLE = "FINZDATA_URL"                             # the vendor's own Python client reads the same variable
@@ -59,7 +59,7 @@ class CallLedger:
         self._memory: dict[str, int] = {}
 
     def today(self) -> str:
-        return datetime.fromtimestamp(self._clock(), tz=timezone.utc).date().isoformat()
+        return from_epoch(self._clock(), "s", "clock").date().isoformat()
 
     def _load(self) -> dict[str, int]:
         if self.path is None:

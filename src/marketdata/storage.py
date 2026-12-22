@@ -71,9 +71,12 @@ def _bound(x, name: str, daily: bool, end_of_day: bool) -> str:
     t = parse_time(x, name)
     if daily:
         return str(t.date())
-    whole_day = end_of_day and t == t.normalize() and ((isinstance(x, str) and len(x.strip()) == 10) or (isinstance(x, dt.date) and not isinstance(x, dt.datetime) and not isinstance(x, pd.Timestamp)))
-    if whole_day:
+    bare_date = (isinstance(x, str) and len(x.strip()) == 10) or (isinstance(x, dt.date) and not isinstance(x, dt.datetime) and not isinstance(x, pd.Timestamp)) \
+        or (isinstance(x, np.datetime64) and np.datetime_data(x.dtype)[0] == "D")                      # a date, however it is typed, names the whole day
+    if end_of_day and t == t.normalize() and bare_date:
         t = t + pd.Timedelta(days=1) - pd.Timedelta(milliseconds=1)
+    elif not end_of_day:
+        t = t.ceil("ms")                                          # bars are stored to the millisecond: a start of 12:00:00.0005 must not include the bar stamped 12:00:00.000 (the end bound truncates, which is the same rule seen from above)
     return t.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 

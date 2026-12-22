@@ -21,7 +21,7 @@ from ..derivatives.iv import implied_vol
 from .massive import MassiveProvider
 from .models import Bars, BarsRequest, MarketDataError, Table
 from .storage import MarketStore, is_daily
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, local_epoch
 
 OVERLAP_DAYS = 5
 FRESH_SECONDS = 6 * 3600
@@ -79,7 +79,7 @@ class MarketDataService:
         cov_from, cov_to = (info.get("covered_from") or first)[:10], (info.get("covered_to") or last)[:10]
         if start and start < min(first, cov_from):
             need.append((start, first, "earlier history"))
-        fresh = (time.time() - time.mktime(time.strptime(info["last_sync"], "%Y-%m-%dT%H:%M:%SZ")) + time.timezone) < FRESH_SECONDS if info.get("last_sync") else False
+        fresh = (time.time() - local_epoch(info["last_sync"], "%Y-%m-%dT%H:%M:%SZ", "last_sync") + time.timezone) < FRESH_SECONDS if info.get("last_sync") else False
         if info.get("status") != "expired" and end > max(last, cov_to) and (force or not fresh):
             need.append((str((as_timestamp(last) - pd.Timedelta(days=OVERLAP_DAYS)).date()), end, "newer bars"))
         if key[3] == "day":

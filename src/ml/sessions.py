@@ -42,7 +42,7 @@ class Session:
 
     def close_utc(self, dates) -> pd.DatetimeIndex:
         """The UTC instant at which the bar labelled each date is final, from the zone's rules for that date."""
-        idx = as_datetime_index(as_datetime(dates)).normalize()
+        idx = as_datetime_index(as_datetime(dates, naive=True), naive=True).normalize()
         local = idx + pd.Timedelta(days=self.day_offset) + pd.Timedelta(hours=self.close.hour, minutes=self.close.minute)
         try:
             return local.tz_localize(self.tz).tz_convert("UTC")
@@ -168,7 +168,7 @@ def entry_check(sessions: dict, decision: str | Session, lag: int, dates=None) -
 # ------------------------------------------------------------------------------------------------------------------ scheduled releases
 def release_instant(dates, local_time: time, tz: str) -> pd.DatetimeIndex:
     """The UTC instant of a release at ``local_time`` in ``tz`` on each date (US CPI: 08:30 America/New_York)."""
-    idx = as_datetime_index(as_datetime(dates)).normalize() + pd.Timedelta(hours=local_time.hour, minutes=local_time.minute)
+    idx = as_datetime_index(as_datetime(dates, naive=True), naive=True).normalize() + pd.Timedelta(hours=local_time.hour, minutes=local_time.minute)
     return idx.tz_localize(tz).tz_convert("UTC")
 
 

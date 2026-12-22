@@ -142,4 +142,4 @@ def json_series(index, values, digits: int = 6) -> list:
 
 
 def date_strings(index) -> list[str]:
-    return [str(as_timestamp(d).date()) for d in index]
+    return [str(as_timestamp(d, name="date", required=True).date()) for d in index]

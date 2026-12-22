@@ -23,7 +23,7 @@ import pandas as pd
 
 from .http import FetchError, Http
 from .store import Download, utc_now
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, from_epoch, parse_formatted
 
 COINBASE = "https://api.exchange.coinbase.com"
 KRAKEN = "https://api.kraken.com/0/public"
@@ -217,7 +217,7 @@ def fetch_venues(http: Http, coin: str, progress=None) -> Download:
 
 # ------------------------------------------------------------------------------------------------------------------ histories
 def _day(ms) -> pd.Timestamp:
-    return as_timestamp(datetime.fromtimestamp(float(ms) / 1000.0, tz=timezone.utc).date())
+    return from_epoch(float(ms), "ms", "deribit ms epoch").normalize()
 
 
 def okx_daily(http: Http, inst: str, days: int) -> pd.Series:
@@ -476,7 +476,7 @@ def fetch_deribit_futures(http: Http, coin: str, progress=None) -> Download:
         if not m:
             continue                                                                          # the perpetual and any other contract
         try:
-            expiry = datetime.strptime(m.group(1), "%d%b%y").date().isoformat()
+            expiry = parse_formatted(m.group(1), "%d%b%y", "deribit expiry").date().isoformat()
         except ValueError:
             continue
         mark, under = _num(r.get("mark_price")), _num(r.get("estimated_delivery_price"))                 # the index the future converges to (the live summary has no ``underlying_price`` for futures)

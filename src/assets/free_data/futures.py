@@ -32,7 +32,7 @@ import pandas as pd
 
 from .http import FetchError, Http
 from .store import Download
-from src.utils.timeparse import as_datetime, as_timestamp
+from src.utils.timeparse import as_datetime, as_timestamp, from_epoch, parse_formatted
 
 MONTH_CODES = "FGHJKMNQUVXZ"
 YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
@@ -252,7 +252,7 @@ def yahoo_history(payload: dict) -> pd.DataFrame:
     if not stamps or len(close) != len(stamps):
         raise FetchError("Yahoo Finance's answer has no prices")
     offset = int((result.get("meta") or {}).get("gmtoffset") or 0)
-    dates = [datetime.fromtimestamp(t + offset, tz=timezone.utc).date() for t in stamps]
+    dates = [from_epoch(t + offset, "s", "yahoo epoch").date() for t in stamps]
     frame = pd.DataFrame({"date": as_datetime(dates), "price": pd.to_numeric(pd.Series(close), errors="coerce"), "volume": pd.to_numeric(pd.Series(volume if len(volume) == len(stamps) else [np.nan] * len(stamps)), errors="coerce")})
     frame = frame.dropna(subset=["price"])
     frame = frame[frame["price"] > 0].drop_duplicates("date", keep="last")
@@ -371,14 +371,14 @@ def deribit_curve(result: list, currency: str, min_days: int = 5) -> tuple[pd.Da
             perp = {"mark": float(mark), "open_interest": float(f.get("open_interest") or 0.0), "funding_8h": f.get("funding_8h"), "current_funding": f.get("current_funding")}
             continue
         try:
-            expiry = as_timestamp(datetime.strptime(parts[1], "%d%b%y"))
+            expiry = parse_formatted(parts[1], "%d%b%y", "deribit expiry")
         except ValueError:
             continue
         rows.append({"contract": parts[1], "expiry": expiry, "price": float(mark), "open_interest": float(f.get("open_interest") or 0.0), "volume": float(f.get("volume_usd") or 0.0), "spot": float(idx)})
     if len(rows) < 2:
         raise FetchError(f"Deribit returned fewer than two dated {currency} futures")
     ts = [s for s in stamp if s]
-    day = as_timestamp(datetime.fromtimestamp(float(np.median(ts)) / 1000.0, tz=timezone.utc).date()) if ts else as_timestamp(datetime.now(timezone.utc).date())
+    day = from_epoch(float(np.median(ts)), "ms", "deribit ms epoch").normalize() if ts else as_timestamp(datetime.now(timezone.utc).date())
     df = pd.DataFrame(rows)
     df.insert(0, "date", day)
     df = df[(df["expiry"] >= day + pd.Timedelta(days=min_days)) & (df["expiry"].dt.weekday == 4)].sort_values("expiry").reset_index(drop=True)

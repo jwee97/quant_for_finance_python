@@ -29,13 +29,16 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWLIST = Path(__file__).with_name("time_parse_allowlist.txt")
 SRC_ROOT = "src"
 PRIMITIVE = "src/utils/timeparse.py"
-TARGETS = {"pandas.Timestamp", "pandas.to_datetime", "pandas.DatetimeIndex", "numpy.datetime64"}
-MODULES = {"pandas", "numpy"}
+TARGETS = {"pandas.Timestamp", "pandas.to_datetime", "pandas.DatetimeIndex", "numpy.datetime64", "dateutil.parse"}
+MODULES = {"pandas", "numpy", "dateutil", "pyarrow"}
 OPTION_KEYWORDS = {"tz", "utc", "errors", "dayfirst", "yearfirst", "exact", "cache", "origin", "name", "freq", "dtype", "copy", "closed", "normalize", "infer_datetime_format"}
 DATETIME_DTYPE = re.compile(r"^\s*(datetime64|[<>=]?M8)", re.I)
-TARGETS_PARAM = {"pandas.date_range", "pandas.bdate_range", "pandas.Period", "pandas.PeriodIndex", "pandas.Timedelta", "pandas.to_timedelta"}      # flagged when an argument is a bare parameter of the enclosing function
+TARGETS_PARAM = {"pandas.date_range", "pandas.bdate_range", "pandas.Period", "pandas.PeriodIndex", "pandas.Timedelta", "pandas.to_timedelta", "numpy.timedelta64"}      # flagged when an argument is a bare parameter of the enclosing function
 ALL_TARGETS = TARGETS | TARGETS_PARAM
 DYNAMIC_IMPORTS = {"importlib.import_module", "__import__", "import_module"}
+STDLIB_PARSE_METHODS = {"strptime", "fromtimestamp", "utcfromtimestamp", "fromordinal", "mktime", "fromisocalendar"}             # a stdlib time read from text / a number: flagged when any argument is not a literal
+PYARROW_TIME_TYPES = {"timestamp", "date32", "date64"}
+DATEUTIL_NAMES = {"parse", "isoparse"}
 NOT_VALUE_CALLS = {"isinstance", "issubclass", "issubdtype", "isdtype", "hasattr", "getattr", "setattr", "type", "Optional", "Union", "cast"}
 
 
@@ -54,6 +57,11 @@ class _Visitor(ast.NodeVisitor):
         self.path, self.stack, self.hits, self.sites = path, [], [], []
         self.mods: dict[str, str] = {}                       # local name -> 'pandas' | 'numpy'
         self.names: dict[str, str] = {}                      # local name -> canonical target ('pandas.Timestamp' ...)
+        self.attr_names: dict[str, str] = {}                 # attribute name (self.parse) -> canonical target it was assigned
+        self.dt_mods: set[str] = set()                       # local names of the stdlib datetime module
+        self.dt_classes: set[str] = set()                    # local names of datetime.datetime / datetime.date
+        self.int_params: list[set[str]] = []                 # parameters annotated int (datetime(year, ...) of an int either builds the date or raises: it cannot be misread as nanoseconds)
+        self.dtype_params: list[set[str]] = []               # parameters whose default is a datetime dtype string ('datetime64[ns]')
         self.dtype_consts: set[str] = set()                  # module-level names bound to a datetime dtype string
         self.params: list[set[str]] = []                     # parameter names of the enclosing functions
         self.kinds: list[str] = []                           # 'function' | 'class'
@@ -64,6 +72,8 @@ class _Visitor(ast.NodeVisitor):
     def _module_of(self, node) -> str | None:
         if isinstance(node, ast.Name):
             return self.mods.get(node.id)
+        if isinstance(node, ast.Attribute):                   # pd.core.tools.datetimes / pd._libs.tslibs.timestamps / dateutil.parser: a sub-module is the same package
+            return self._module_of(node.value)
         if isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
             fn = ast.unparse(node.func)
             if fn in DYNAMIC_IMPORTS or fn.endswith(".import_module"):
@@ -80,9 +90,13 @@ class _Visitor(ast.NodeVisitor):
             return self.names.get(node.id)
         if isinstance(node, ast.Attribute):
             m = self._module_of(node.value)
+            if m == "dateutil":
+                return "dateutil.parse" if node.attr in DATEUTIL_NAMES else None
             if m:
                 c = f"{m}.{node.attr}"
                 return c if c in ALL_TARGETS else None
+            if node.attr in self.attr_names:                  # self.parse = pd.Timestamp in one method, self.parse(x) in another
+                return self.attr_names[node.attr]
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "getattr" and len(node.args) >= 2:
             m, a = self._module_of(node.args[0]), node.args[1]
             if m and isinstance(a, ast.Constant) and isinstance(a.value, str):
@@ -100,17 +114,34 @@ class _Visitor(ast.NodeVisitor):
                                 self.mods[a.asname or a.name] = a.name
                             elif a.asname:                   # import pandas.core.tools.datetimes as t: t.to_datetime is pandas.to_datetime
                                 self.mods[a.asname] = a.name.split(".")[0]
+                            else:                            # import dateutil.parser binds the name dateutil
+                                self.mods[a.name.split(".")[0]] = a.name.split(".")[0]
+                        elif a.name == "datetime":
+                            self.dt_mods.add(a.asname or a.name)
                 elif isinstance(n, ast.ImportFrom) and n.module and n.module.split(".")[0] in MODULES and n.level == 0:
                     root = n.module.split(".")[0]
                     for a in n.names:
-                        if f"{root}.{a.name}" in ALL_TARGETS:
+                        if root == "dateutil":
+                            if n.module == "dateutil" and a.name == "parser":
+                                self.mods[a.asname or a.name] = "dateutil"          # from dateutil import parser
+                            elif a.name in DATEUTIL_NAMES:
+                                self.names[a.asname or a.name] = "dateutil.parse"    # from dateutil.parser import parse
+                        elif f"{root}.{a.name}" in ALL_TARGETS:
                             self.names[a.asname or a.name] = f"{root}.{a.name}"
+                        elif root == "pyarrow" and a.name in PYARROW_TIME_TYPES:
+                            self.mods[a.asname or a.name] = "pyarrow"
+                elif isinstance(n, ast.ImportFrom) and n.module == "datetime" and n.level == 0:
+                    for a in n.names:
+                        if a.name in ("datetime", "date"):
+                            self.dt_classes.add(a.asname or a.name)
                 elif isinstance(n, (ast.Assign, ast.AnnAssign)):
                     value = n.value
                     targets = n.targets if isinstance(n, ast.Assign) else [n.target]
                     c = self._resolve(value) if value is not None else None
                     m = self._module_of(value) if value is not None else None
                     for t in targets:
+                        if isinstance(t, ast.Attribute) and c:
+                            self.attr_names[t.attr] = c
                         if isinstance(t, ast.Name):
                             if c:
                                 self.names[t.id] = c
@@ -130,16 +161,24 @@ class _Visitor(ast.NodeVisitor):
         self.stack.append(node.name)
         self.kinds.append("class" if isinstance(node, ast.ClassDef) else "function")
         self.params.append(set())
+        self.dtype_params.append(set())
+        self.int_params.append(set())
         if not isinstance(node, ast.ClassDef):
             self._skip_tree(node.returns)
             a = node.args
             self.params[-1] = {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs} | ({a.vararg.arg} if a.vararg else set())
+            self.int_params[-1] = {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs if isinstance(x.annotation, ast.Name) and x.annotation.id == "int"}
+            pos = a.posonlyargs + a.args
+            pairs = list(zip(pos[len(pos) - len(a.defaults):], a.defaults)) + [(k, d) for k, d in zip(a.kwonlyargs, a.kw_defaults) if d is not None]
+            self.dtype_params[-1] = ({k.arg for k, d in pairs if isinstance(d, ast.Constant) and isinstance(d.value, str) and DATETIME_DTYPE.match(d.value)})
             for d in list(a.defaults) + [d for d in a.kw_defaults if d is not None]:        # function as a default argument
                 self._reference(d, "default argument")
         self.generic_visit(node)
         self.stack.pop()
         self.kinds.pop()
         self.params.pop()
+        self.dtype_params.pop()
+        self.int_params.pop()
 
     visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _scope
 
@@ -161,9 +200,13 @@ class _Visitor(ast.NodeVisitor):
 
     def visit_Lambda(self, node):
         self.params.append({x.arg for x in node.args.args})
+        self.dtype_params.append(set())
+        self.int_params.append(set())
         self.kinds.append("function")
         self.generic_visit(node)
         self.params.pop()
+        self.dtype_params.pop()
+        self.int_params.pop()
         self.kinds.pop()
 
     def _is_param(self, name_node) -> bool:
@@ -212,6 +255,10 @@ class _Visitor(ast.NodeVisitor):
         f = node.func
         target = self._resolve(f)
         name = f.id if isinstance(f, ast.Name) else (f.attr if isinstance(f, ast.Attribute) else "")
+        if name == "cast" and any(self._pyarrow_time_type(x) for a in node.args for x in ast.walk(a)):          # table.cast(pa.timestamp('ns')): typing.cast is not this
+            self._flag(node, None, "pyarrow time cast")
+        elif self._extra_forms(node, f, name):
+            return self.generic_visit(node)
         if name in NOT_VALUE_CALLS:
             for a in node.args:
                 self.skip.update(id(x) for x in ast.walk(a))
@@ -240,12 +287,40 @@ class _Visitor(ast.NodeVisitor):
                 self._flag(node, self._resolve(refs[0]), "reference")
         self.generic_visit(node)
 
+    def _pyarrow_time_type(self, x) -> bool:
+        return isinstance(x, ast.Call) and ((isinstance(x.func, ast.Attribute) and x.func.attr in PYARROW_TIME_TYPES and self._module_of(x.func.value) == "pyarrow")
+                                            or (isinstance(x.func, ast.Name) and self.mods.get(x.func.id) == "pyarrow" and x.func.id in PYARROW_TIME_TYPES))
+
+    def _is_dt_class(self, f) -> bool:
+        if isinstance(f, ast.Name):
+            return f.id in self.dt_classes
+        return isinstance(f, ast.Attribute) and f.attr in ("datetime", "date") and isinstance(f.value, ast.Name) and f.value.id in self.dt_mods
+
+    def _extra_forms(self, node: ast.Call, f, name: str) -> bool:
+        """Further ways to build an instant from untrusted input; True when the call was flagged here."""
+        args = list(node.args) + [k.value for k in node.keywords]
+        nonliteral = bool(args) and not all(_literal(a) for a in args)
+        if isinstance(f, ast.Name) and f.id in ("eval", "exec") and args and not (isinstance(args[0], ast.Call) and ast.unparse(args[0].func) == "compile"):       # eval('pd.Timestamp')(x): code built from text
+            self._flag(node, None, "eval")
+        elif name == "read_json" and any(k.arg == "convert_dates" and not (isinstance(k.value, ast.Constant) and not k.value.value) for k in node.keywords):
+            self._flag(node, None, "read_json(convert_dates)")
+        elif isinstance(f, ast.Attribute) and name in STDLIB_PARSE_METHODS and nonliteral:        # datetime.strptime / fromtimestamp / utcfromtimestamp / fromordinal, time.mktime / strptime
+            self._flag(node, None, name)
+        elif self._is_dt_class(f) and any(isinstance(a, ast.Name) and self._is_param(a) and not any(a.id in p for p in self.int_params) for a in args):      # datetime(year, ...) with an un-annotated parameter
+            self._flag(node, None, "datetime(...) from a parameter")
+        elif nonliteral and ((isinstance(f, ast.Call) and isinstance(f.func, ast.Name) and f.func.id == "type" and len(f.args) == 1 and isinstance(f.args[0], ast.Call) and self._resolve(f.args[0].func))
+                             or (isinstance(f, ast.Attribute) and f.attr == "__class__" and isinstance(f.value, ast.Call) and self._resolve(f.value.func))):         # type(pd.Timestamp('2030'))(x), pd.Timestamp('2030').__class__(x)
+            self._flag(node, None, "class of a time object called")
+        else:
+            return False
+        return True
+
     # ---------------------------------------------------------------- datetime dtypes
     def _is_dtype_expr(self, a) -> bool:
         if isinstance(a, ast.Constant):
             return isinstance(a.value, str) and bool(DATETIME_DTYPE.match(a.value))
         if isinstance(a, ast.Name):
-            return a.id in self.dtype_consts
+            return a.id in self.dtype_consts or any(a.id in p for p in self.dtype_params)
         if isinstance(a, ast.JoinedStr):                       # f'datetime64[{u}]'
             first = a.values[0] if a.values else None
             return isinstance(first, ast.Constant) and isinstance(first.value, str) and bool(DATETIME_DTYPE.match(first.value))
@@ -385,6 +460,14 @@ def test_the_guard_catches_this_evasion(name):
 
 
 CLEAN = {
+    "datetime.date of an int-annotated year": "import datetime as dt\ndef f(year: int):\n    return dt.date(year, 1, 1)\n",
+    "datetime.date of literals": "from datetime import date\nx = date(2030, 1, 1)\n",
+    "datetime.fromtimestamp of a literal": "import datetime as dt\nx = dt.datetime.fromtimestamp(0)\n",
+    "exec of a compiled file (a plugin loader)": "def f(p, ns):\n    exec(compile(p.read_text(), str(p), 'exec'), ns)\n",
+    "net.eval() of a model": "def f(net):\n    return net.eval()\n",
+    "typing.cast": "from typing import cast\ndef f(x):\n    return cast(int, x)\n",
+    "dtype parameter that is not a datetime dtype": "def f(s, d='float64'):\n    return s.astype(d)\n",
+    "np.timedelta64 of literals": "import numpy as np\nx = np.timedelta64(120, 'D')\n",
     "string literal": PD + "x = pd.Timestamp('2030-01-01')\n",
     "numeric literal with a literal unit": PD + "x = pd.to_datetime(1.7e9, unit='s')\n",
     "to_datetime of a variable with a literal unit": PD + "def f(x):\n    return pd.to_datetime(x, unit='ns')\n",
@@ -436,3 +519,30 @@ def test_the_allowlist_is_reviewed_entry_by_entry_no_wildcards_no_per_file_entri
         per_file.setdefault(key.split("::")[0], []).append(key)
     assert all(len(v) <= 10 for v in per_file.values()), "more than 10 allowlisted calls in one file: route them through src/utils/timeparse instead"
     assert len(allowed) <= 10, "the allowlist grew: route the call through src/utils/timeparse (as_timestamp / as_datetime / as_datetime_index / as_datetime64 / parse_time ...) instead of listing it"
+
+
+# Round 7 hardening: forms that read a time from untrusted text or a number without going through pandas' datetime constructors (each also has a pin in tests/test_verify_section5_round7_time.py).
+NEW_FORMS = {
+    "self.parse alias": "import pandas as pd\nclass A:\n    def __init__(self):\n        self.parse = pd.Timestamp\n    def f(self, x):\n        return self.parse(x)\n",
+    "eval": "import pandas as pd\ndef f(x):\n    return eval('pd.Timestamp')(x)\n",
+    "astype dtype parameter": "def f(s, d='datetime64[ns]'):\n    return s.astype(d)\n",
+    "read_json convert_dates": "import pandas as pd\ndef f(x):\n    return pd.read_json(x, convert_dates=['d'])\n",
+    "pyarrow cast": "import pyarrow as pa\ndef f(t):\n    return t.cast(pa.timestamp('ns'))\n",
+    "pyarrow from-import cast": "from pyarrow import timestamp\ndef f(t):\n    return t.cast(timestamp('ns'))\n",
+    "fromordinal": "import datetime as dt\ndef f(x):\n    return dt.date.fromordinal(x)\n",
+    "strptime": "import datetime as dt\ndef f(x):\n    return dt.datetime.strptime(x, '%Y')\n",
+    "fromtimestamp": "from datetime import datetime\ndef f(x):\n    return datetime.fromtimestamp(x)\n",
+    "mktime": "import time\ndef f(t):\n    return time.mktime(t)\n",
+    "datetime(year) from a parameter": "from datetime import datetime\ndef f(y):\n    return datetime(y, 1, 1)\n",
+    "np.timedelta64 of a parameter": "import numpy as np\ndef f(x):\n    return np.timedelta64(x, 's')\n",
+    "dateutil parser": "from dateutil import parser\ndef f(x):\n    return parser.parse(x)\n",
+    "dateutil parse from-import": "from dateutil.parser import parse as p\ndef f(x):\n    return p(x)\n",
+    "deep pandas path": "import pandas as pd\ndef f(x):\n    return pd.core.tools.datetimes.to_datetime(x)\n",
+    "type(...)(x)": "import pandas as pd\ndef f(x):\n    return type(pd.Timestamp('2030-01-01'))(x)\n",
+    "__class__(x)": "import pandas as pd\ndef f(x):\n    return pd.Timestamp('2030-01-01').__class__(x)\n",
+}
+
+
+@pytest.mark.parametrize("name", list(NEW_FORMS))
+def test_the_guard_flags_the_round_7_forms(name):
+    assert _hits(NEW_FORMS[name]), name
