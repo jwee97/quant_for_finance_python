@@ -452,6 +452,25 @@
   },
   "reading": "The share of runs in which the truth was missed at ANY look must be at most alpha; the Wilson interval says whether a violation is distinguishable from noise."
  },
+ "confidence_sequence_time_varying_mean": {
+  "design": "Bernoulli(0.3) for 150 observations then Bernoulli(0.7) for 150; target = running average of the conditional means",
+  "alpha": 0.1,
+  "n": 300,
+  "n_each": 150,
+  "low": 0.3,
+  "high": 0.7,
+  "n_sims": 300,
+  "ever_missed": {
+   "rate": 0.96,
+   "ci95": [
+    0.9313951365400219,
+    0.9769729078620613
+   ],
+   "k": 288,
+   "n": 300
+  },
+  "reading": "With a conditional mean that changes over time the guarantee does not apply: the share of runs that ever missed the running average is far above alpha."
+ },
  "sharpe_coverage": {
   "alpha": 0.1,
   "n": 300,
@@ -770,5 +789,5 @@
   "reading": "Theorem 2.2 (Fischer, Xu and Ramdas) bounds E[sup_t FDP] by alpha * pi0; the worst-case construction attains alpha, the other settings are well below it."
  },
  "note": "Synthetic simulations: they show how the methods behave under stated assumptions, not how any market behaves.",
- "elapsed_seconds": 21.4
+ "elapsed_seconds": 20.9
 }

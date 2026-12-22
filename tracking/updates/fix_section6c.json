@@ -1,0 +1,211 @@
+[
+ {
+  "section": "S06",
+  "match": "^E\\-values",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. p_to_e kappa validated through _alpha",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^E\\-processes",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. betting_e_process cap validated through _alpha (ValueError for non-numbers / 10**400)",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^Confidence\\ sequences",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. confidence_sequence_betting cap validated",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^Mixture\\ betting\\ strategies",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. mixture_e_process now validates cap (cap >= 1 previously returned an all-NaN e-process silently)",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential\\ mean\\ and\\ risk\\-adjusted\\ return\\ inference",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. sequential_mean_test level validation unchanged in behaviour; cap path via mixture_e_process",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential\\ Sharpe\\ ratio\\ inference\\ where\\ theoretically\\ justified",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. _alpha raises ValueError for integers beyond the float range (was OverflowError)",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^LORD\\ and\\ SAFFRON\\ where\\ applicable",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. saffron lam validated through _alpha",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential\\ forecast\\ comparison",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. compare_forecasters normalises alpha (Decimal('0.2') valid; echoed as float) and validates bound (ValueError for 10**400/NaN/inf)",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^Sequential\\ VaR\\ and\\ Expected\\ Shortfall\\ backtesting",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. es_e_process lam_max and var_e_process cap validated (ValueError for None/str/list/complex/Decimal NaN/10**400)",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^Document\\ dependence,\\ boundedness,\\ moment",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. the hand-typed 97% in METHOD_ASSUMPTIONS removed; the sentence is generated at import from the committed report (confidence_sequence_time_varying_mean, 96.0% = 288/300); docs permutation-level figures labelled HISTORICAL; table-driven pin of every percentage in the sequential docs and strings",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ },
+ {
+  "section": "S06",
+  "match": "^Simulations\\ of\\ Type\\ I\\ error\\ control",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/sequential.py",
+   "src/validation/sequential_sim.py",
+   "src/webapp/sequential_api.py",
+   "docs/sequential_evidence.md",
+   "scripts/run_sequential_simulations.py",
+   "reports/sequential_simulations.json"
+  ],
+  "tests": [
+   "tests/test_section6_fix_round3.py",
+   "tests/test_verify_section6_round3_core.py"
+  ],
+  "evidence": "Round-3 fixes (not independently verified): python -m pytest tests/test_section6_fix_round3.py tests/test_verify_section6_round3_core.py + 17 sequential test files + 3 browser files: see session report. new study confidence_sequence_time_varying_mean (seed 2026+11, 300 runs) added to run_all, the committed JSON and the generated doc block; all other studies byte-identical",
+  "limitations": "Awaiting independent re-verification (round 4); the CS time-varying-mean figure is one synthetic design (Bernoulli 0.3 then 0.7, 150+150), another design gives a different rate; the permutation-level figures in the doc are HISTORICAL and not reproducible from the repository."
+ }
+]

@@ -203,7 +203,7 @@ class SequentialApi:
         notes = []
         if body.get("experiment"):
             seg = str(body.get("segment", "validation"))
-            window = int(_num(body, "window", 250, 30, 2000))
+            window = _num(body, "window", 250, 30, 2000, integer=True)
             r = self._experiment_returns(str(body["experiment"]), seg)
             notes.extend(self._dropped(r))
             loss = (-r).to_numpy()
@@ -258,8 +258,8 @@ class SequentialApi:
         bound = _num(body, "bound", 0.2, 1e-9, 1e9)
         trials = body.get("n_effective_trials")
         try:
-            out = ee.candidate_evidence(frame.to_numpy(), list(frame.columns), -bound, bound, _num(body, "alpha", 0.05, 0.0001, 0.5), int(_num(body, "n_boot", 500, 100, 3000)),
-                                        clip=_bool(body, "clip"), n_effective_trials=None if trials in (None, "") else int(_num(body, "n_effective_trials", trials, 1, 100000)))
+            out = ee.candidate_evidence(frame.to_numpy(), list(frame.columns), -bound, bound, _num(body, "alpha", 0.05, 0.0001, 0.5), _num(body, "n_boot", 500, 100, 3000, integer=True),
+                                        clip=_bool(body, "clip"), n_effective_trials=None if trials in (None, "") else _num(body, "n_effective_trials", trials, 1, 100000, integer=True))
         except ValueError as error:
             raise ApiError(str(error)) from None
         step = max(1, len(frame) // 300)
@@ -276,7 +276,7 @@ class SequentialApi:
             raise ApiError("strategy_version names the prospective ledger to read")
         ref = body.get("reference_ic")
         try:
-            out = ee.ledger_evidence(self.ml.registry, sv, int(_num(body, "horizon", 1, 1, 260)), _num(body, "alpha", 0.05, 0.0001, 0.5), None if ref in (None, "") else _num(body, "reference_ic", ref, -0.9, 0.9),
+            out = ee.ledger_evidence(self.ml.registry, sv, _num(body, "horizon", 1, 1, 260, integer=True), _num(body, "alpha", 0.05, 0.0001, 0.5), None if ref in (None, "") else _num(body, "reference_ic", ref, -0.9, 0.9),
                                      _num(body, "delta", 0.02, 0.0005, 0.5))
         except ValueError as error:
             raise ApiError(str(error)) from None
@@ -393,7 +393,7 @@ class SequentialApi:
             raise ApiError("column must be net or gross")
         sr = self._experiment_returns(str(body.get("experiment") or ""), str(body.get("segment", "validation")), col)
         r, dn = sr.to_numpy(), self._dropped(sr)
-        ref_n = int(_num(body, "reference_days", 250, 30, 5000))
+        ref_n = _num(body, "reference_days", 250, 30, 5000, integer=True)
         if len(r) < ref_n + 30:
             raise ApiError(f"{len(r)} days is too few for a {ref_n}-day reference and at least 30 days of monitoring")
         bound, alpha = _num(body, "bound", 0.2, 1e-9, 1e9), _num(body, "alpha", 0.001, 1e-8, 0.5)
@@ -419,8 +419,8 @@ class SequentialApi:
         if study not in SIM_LIMITS:
             raise ApiError(f"study must be one of {list(SIM_LIMITS)}")
         lo, hi = SIM_LIMITS[study]
-        n = int(_num(body, "n_sims", lo, lo, hi, "n_sims"))
-        seed = int(_num(body, "seed", 2026, 0, 2**31 - 1))
+        n = _num(body, "n_sims", lo, lo, hi, integer=True, label="n_sims")
+        seed = _num(body, "seed", 2026, 0, 2**31 - 1, integer=True)
         if study == "peeking":
             out = ss.peeking_type1(n, n_max=300, seed=seed)
         elif study == "power":
