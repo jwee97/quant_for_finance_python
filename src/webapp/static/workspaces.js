@@ -26,9 +26,31 @@
     return (4294967296 * (2097151 & b) + (a >>> 0)).toString(16).padStart(14, "0");
   }
 
+  /* SHA-256 of a text (UTF-8), synchronous: a long carried value travels as '#sha256:<hex>:<characters>' so the receiver compares CONTENT, not length */
+  function sha256(text) {
+    const K = new Uint32Array(64), H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    for (let i = 0, n = 2; i < 64; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; } if (p) { K[i++] = Math.floor((Math.cbrt(n) % 1) * 4294967296); } }
+    const bytes = new TextEncoder().encode(text), len = bytes.length, padded = new Uint8Array(((len + 9 + 63) >> 6) << 6); padded.set(bytes); padded[len] = 0x80;
+    const dv = new DataView(padded.buffer); dv.setUint32(padded.length - 8, Math.floor((len * 8) / 4294967296)); dv.setUint32(padded.length - 4, (len * 8) >>> 0);
+    const W = new Uint32Array(64), rr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < padded.length; o += 64) {
+      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + 4 * i);
+      for (let i = 16; i < 64; i++) { const a = W[i - 15], b = W[i - 2]; W[i] = (W[i - 16] + (rr(a, 7) ^ rr(a, 18) ^ (a >>> 3)) + W[i - 7] + (rr(b, 17) ^ rr(b, 19) ^ (b >>> 10))) >>> 0; }
+      let [a, b, c, d, e, f, g, hh] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (hh + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0, t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += hh;
+    }
+    return [...H].map((x) => x.toString(16).padStart(8, "0")).join("");
+  }
+  /* the length the server counts: Python str length is in code points, JS .length in UTF-16 units */
+  const codePoints = (t) => { let n = 0; for (const _ of t) n++; return n; };
+
   let PENDING = null;
   const handoff = {
-    fingerprint,
+    fingerprint, sha256,
     /* send({ id, to, fields, provenance, request, label }): checks the table, stores the payload, opens the receiver's page. Returns { ok, reason }. */
     async send(msg) {
       let rule;
@@ -60,9 +82,9 @@
     }
   };
   /* handoffPayload(ho, applied): the `handoff` object the receiving API checks against the table (server-side enforcement; the checks above are a convenience). `applied` is the list of [key, value] the receiver really
-     applied: only those are claimed as carried. A long text value is represented by its length (the server compares lengths), so a path or a panel is not sent twice. */
+     applied: only those are claimed as carried. A long text value is represented by its SHA-256 and length (the server compares content), so a path or a panel is not sent twice. */
   Q.handoffPayload = (ho, applied) => {
-    const fields = {}; for (const [k, v] of applied || []) { const full = ho.fields[k]; fields[k] = typeof full === "string" && full.length > 200 ? "#len:" + full.length : full; }
+    const fields = {}; for (const [k, v] of applied || []) { const full = ho.fields[k]; fields[k] = typeof full === "string" && full.length > 200 ? `#sha256:${sha256(full)}:${codePoints(full)}` : full; }
     const b = { id: ho.id, provenance: ho.provenance, fields, label: String(ho.label || "").slice(0, 160).replace(/[^\x20-\x7e]/g, " ") };
     if (ho.fingerprint) b.sender_fingerprint = ho.fingerprint;
     if (ho.expect && Object.keys(ho.expect).length) b.expect = ho.expect;

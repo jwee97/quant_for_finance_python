@@ -167,7 +167,7 @@ Each analysis of each view was run with its default settings.
 |---|---|---|---|---|
 | Alpha Lab | 24 | 24 | 17 | 0 |
 | Machine Learning Lab | 25 | 25 | 15 | 0 |
-| Portfolio Construction Lab | 30 | 30 | 25 | 0 |
+| Portfolio Construction Lab | 31 | 31 | 25 | 0 |
 
 ## Run facts
 
@@ -176,7 +176,7 @@ Each analysis of each view was run with its default settings.
 | Alpha Lab | alphalab | 0.8 | 4 | 2 | 52.6 |
 | Machine Learning Lab | ml | 0.4 | 2 | 2 | 58.7 |
 | Options and Volatility Lab | options | 1.4 | 4 | 1 | 65.3 |
-| Portfolio Construction Lab | alphalab | 0.2 | 2 | 6 | 52.8 |
+| Portfolio Construction Lab | alphalab | 1.1 | 2 | 6 | 60.6 |
 | Covariance Research Lab | universe | 0.4 | 6 | 3 | 32.8 |
 | Regime Research Lab | regime | 2.4 | 6 | 1 | 30.0 |
 | Market Microstructure Lab | exec | 0.9 | 6 | 3 | 24.2 |

@@ -28,6 +28,7 @@ ID_RE = re.compile(r"[a-z_]{1,40}\Z")
 FP_RE = re.compile(r"[0-9a-f]{8,64}\Z")
 HANDOFF_KEYS = {"id", "provenance", "sender_fingerprint", "fields", "label", "expect"}
 EXPECT_KEYS = {"horizon_days", "assets", "currency", "model_version", "dataset_key"}
+LONG_RE = re.compile(r"#sha256:([0-9a-f]{64}):([0-9]{1,9})\Z")
 PROVENANCE = ("simulated", "platform", "user_file", "mixed")
 
 
@@ -117,11 +118,20 @@ def enforce(handoff: dict, lab: str, tab: str, kind: str, params: dict, posted: 
     absent = [k for k in carried if k not in posted]
     if absent:
         raise ApiError(f"the hand-off says it carries {absent} but the posted request does not set them: the receiver would not be running what was handed over")
-    modified = []
+    modified, length_only = [], []
     if isinstance(handoff["fields"], dict):
-        def same(k, v):                                                                  # a long text travels as '#len:N' (its length), so it is compared by length
+        def same(k, v):                                                                  # a long text travels as '#sha256:<hex>:<characters>' (its content hash), compared by content
             got = posted[k]
-            return (isinstance(v, str) and v.startswith("#len:") and isinstance(got, str) and v == f"#len:{len(got)}") or got == v
+            if isinstance(v, str) and isinstance(got, str):
+                m = LONG_RE.match(v)
+                if m:
+                    return hashlib.sha256(got.encode("utf-8")).hexdigest() == m.group(1) and len(got) == int(m.group(2))
+                if v.startswith("#len:"):                                                  # legacy marker: a length proves nothing about content, so a same-length text is listed as UNVERIFIABLE, not as unmodified
+                    if v != f"#len:{len(got)}":
+                        return False
+                    length_only.append(k)
+                    return True
+            return got == v
         modified = sorted(k for k, v in handoff["fields"].items() if k in posted and not same(k, v))
     checks.append(f"{len(carried)} carried field(s) are allowed by the rule and set in the request")
     ex = handoff["expect"]
@@ -147,12 +157,13 @@ def enforce(handoff: dict, lab: str, tab: str, kind: str, params: dict, posted: 
     for key, have in (("model_version", model_version), ("dataset_key", dataset_key)):
         if key in ex:
             if not have:
-                raise ApiError(f"the hand-off fixes {key} but this request has none to compare with")
+                extra = " (no density model ran in this request: scenarios is not density_forecast)" if key == "model_version" else ""
+                raise ApiError(f"the hand-off fixes {key} but this request has none to compare with{extra}")
             if ex[key] != have:
                 raise ApiError(f"{key} mismatch: the sender's is '{ex[key]}', the receiver will use '{have}'")
             checks.append(f"{key} equals the sender's")
     prov = C.Provenance(source=actual, dataset_key=dataset_key, content_hash=content_hash, observed_through=observed_through, available_through=observed_through,
                         lineage=(f"hand-off {rule['id']}: {rule['from']} -> {rule['to']}",), label=handoff["label"])
     return {"id": rule["id"], "from": rule["from"], "to": rule["to"], "accepted": True, "provenance": actual, "sender_fingerprint": handoff["sender_fingerprint"] or None,
-            "request_fingerprint": request_fingerprint(posted), "fields_carried": carried, "fields_modified_after_hand_off": modified, "checks": checks, "contract_provenance": C.to_dict(prov),
+            "request_fingerprint": request_fingerprint(posted), "fields_carried": carried, "fields_modified_after_hand_off": modified, "fields_unverifiable_length_only": sorted(length_only), "checks": checks, "contract_provenance": C.to_dict(prov),
             "note": "the fingerprints label the request; they are not signatures. The receiver ran the posted request, not the sender's result."}

@@ -160,6 +160,7 @@ def distribution_contracts(res: dict, inp, ctx, p: dict) -> dict | None:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------ rates and swaps
+RATES_SOURCE_TEXT = "SIMULATED (ASSUMED): a zero curve and a yield-change covariance that you set (the platform holds no yield-curve or swap history); neither market data nor a seeded world whose true parameters are known"
 RATES_FIELDS = [
     Fld("tenors_text", "Swap tenors in years, pay-fixed (e.g. '2, 5, 10, 30'; a negative weight receives fixed)", "text", "2, 5, 10", hi=60),
     Fld("curve_level", "Zero-curve level (decimal, 0.045 = 4.5%): ASSUMED, the platform holds no yield curves", "number", 0.045, 0.0, 0.15),
@@ -251,6 +252,7 @@ def run_rates(app, p) -> Result:
         blocks.append(text(f"No book: {sol.status}. {sol.reason}", "warn"))
         return Result(blocks, "simulated", "SIMULATED (assumed) zero curve and yield-change covariance: the platform holds no yield-curve or swap history, so these are numbers you set, not market data.", f"Rates book: {sol.status}.", [f"{sol.status}: {sol.reason}"])
     w = sol.weights
+    empty = float(w.abs().max()) < 1e-9
     pos_dv01 = w * dv01_cap
     sigma = float(np.sqrt(w.to_numpy() @ b["cov"].to_numpy() @ w.to_numpy()))
     blocks.append(table("Book", ["swap", "weight (notional / capital)", "notional", "DV01 (currency per bp)", "share of gross DV01"],
@@ -259,11 +261,15 @@ def run_rates(app, p) -> Result:
                                                           "net DV01 band": f"{p['net_dv01_lo']:g} to {p['net_dv01_hi']:g}" if p["use_net_dv01"] else "none", "volatility (fraction of capital)": sigma, "expected return (carry)": float(mu @ w),
                                                           "yield-change volatility over the horizon (bp)": float(np.sqrt(b["cov_y_bp2"][0, 0]))},
                      "volatility is the book's P&L volatility from yield changes: sqrt(w' D C_y D w) with D the PV01 per unit notional and C_y the assumed yield-change covariance"))
+    if empty:
+        why = ("the expected return is zero (carry and roll-down are switched off), so the cheapest book in risk and cost is to hold nothing" if not p["use_carry"]
+               else "the carry and roll-down do not pay for the risk and trading cost at this risk aversion")
+        blocks.append(text(f"The optimal book is EMPTY (every weight is zero): {why}. This is the answer to the problem as posed, not a failure; switch on 'use_carry' or lower the risk aversion to see a position.", "warn"))
     if sol.binding:
         blocks.append(table("Binding constraints and shadow prices", ["family", "constraint", "side", "shadow price"], [[x["family"], x["constraint"], x["side"], x["multiplier"]] for x in sol.binding]))
     exposure = {a: float(pos_dv01[a]) for a in names}
     return Result(blocks, "simulated", "SIMULATED (assumed) zero curve and yield-change covariance: the platform holds no yield-curve or swap history, so these are numbers you set, not market data.",
-                  f"Rates book: net DV01 {pos_dv01.sum():.0f}, gross DV01 {pos_dv01.abs().sum():.0f} per bp against a limit of {float(p['dv01_limit']):.0f}; volatility {sigma:.4%} of capital per horizon; certified {'optimal' if (sol.kkt or {}).get('ok') else sol.status}.",
+                  ("EMPTY BOOK (all weights zero): " + why + ". " if empty else "") + f"Rates book: net DV01 {pos_dv01.sum():.0f}, gross DV01 {pos_dv01.abs().sum():.0f} per bp against a limit of {float(p['dv01_limit']):.0f}; volatility {sigma:.4%} of capital per horizon; certified {'optimal' if (sol.kkt or {}).get('ok') else sol.status}.",
                   [], ["Exposure is the swap's PV01 (first order): convexity, basis and collateral-discounting changes are not in the risk.",
                        "The yield-change covariance is an assumption (volatility and a decaying correlation), not an estimate from data; the optimum moves with it.",
-                       "A pay-fixed weight is notional / capital; the cap on notional is a policy limit, not a market constraint."], data={"dv01": exposure, "pv01_per_unit_notional": {a: float(pv[a]) for a in names}})
+                       "A pay-fixed weight is notional / capital; the cap on notional is a policy limit, not a market constraint."], data={"dv01": exposure, "pv01_per_unit_notional": {a: float(pv[a]) for a in names}, "empty_book": empty, "source_text": RATES_SOURCE_TEXT})

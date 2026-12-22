@@ -229,7 +229,8 @@ def test_selects_checks_text_and_lists_are_strict(app, catalog):
                         with pytest.raises(ApiError):
                             app.extra_post[P + tab]({"kind": k["id"], f["key"]: bad})
                 elif f["type"] == "text":
-                    for bad in (5, None, True, "x" * 500, "a'DROP", "<script>", "a\nb"):
+                    cap = int(f.get("hi") or 200)
+                    for bad in (5, None, True, "x" * (cap + 1), *(["x" * 500] if cap < 500 else []), "a'DROP", "<script>", "a\nb"):      # one over the field's own cap (200 when it has none); 500 characters wherever the cap is below that
                         with pytest.raises(ApiError):
                             app.extra_post[P + tab]({"kind": k["id"], f["key"]: bad})
                 elif f["type"] == "nums":

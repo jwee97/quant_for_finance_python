@@ -84,20 +84,17 @@ def test_systemic_caps_values_mode_garbage(app):
     assert set(ok["caps"].values()) == {0.3}
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S21.0.15): /api/integration/systemic_caps does not catch OverflowError, so an integer of 400 digits for any number field escapes validate() as an uncaught exception (HTTP 500) while the pfengine and alphaexp routes answer 400")
 @pytest.mark.parametrize("key", ["base_cap", "strength", "floor_cap", "q"])
 def test_systemic_caps_route_400_digit_integer_is_a_400_not_a_500(app, key):
     with pytest.raises(ApiError):
         app.extra_post["/api/integration/systemic_caps"]({"source": "simulated", "n_assets": 5, "n_obs": 300, key: 10 ** 400})
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S21.0.15, low): a JSON null body is turned into an empty request by /api/integration/systemic_caps and answered with a computed default result; every other integration route refuses it")
 def test_systemic_caps_route_null_body_is_refused(app):
     with pytest.raises(ApiError):
         app.extra_post["/api/integration/systemic_caps"](None)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT (S21.0.15, low): /api/integration/systemic_caps drops any 'kind' key whatever its value (True, None, a list, 'x'): the strict-schema rule 'unknown or mistyped keys are refused' is not applied to it")
 @pytest.mark.parametrize("bad", [True, None, ["x"], "nonsense", 5])
 def test_systemic_caps_route_refuses_a_mistyped_kind(app, bad):
     with pytest.raises(ApiError):

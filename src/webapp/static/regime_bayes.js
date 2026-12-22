@@ -81,31 +81,32 @@
       out.replaceChildren(); status.textContent = "Computing…"; go.disabled = true;
       try {
         const m = S.mode, P = "/api/regimes/bayes/"; let res;
+        const call = (path, body) => { S.posted = { path, body }; return api(path, body); };                  // the exact request that produced the result: it is what a hand-off fingerprints
         if (m === "bocpd") {
           const body = { ...(f.model === "multivariate" ? { tickers: ["SPY", "TLT", "GLD"], start: f.source === "ticker" ? f.start || undefined : undefined, end: f.end || undefined } : srcBody()), model: f.model, hazard: f.hazard, burn_in: N("burn", "Burn-in"), short_run: N("shortRun", "Short run window"), threshold: N("threshold", "Threshold") };
           if (f.hazard === "constant" || f.hazard === "weibull") body.mean_run = N("meanRun", "Mean run length");
           if (f.hazard === "weibull") Object.assign(body, { shape: N("shape", "Shape"), scale: N("scale", "Scale") });
-          res = await api(P + "bocpd", body); showBocpd(out, res);
+          res = await call(P + "bocpd", body); showBocpd(out, res);
         } else if (m === "hmm") {
-          res = await api(P + "hmm", { ...srcBody(), model: f.hmmModel, n_states: +f.states, kappa: N("kappa", "Kappa"), max_duration: N("maxDur", "Longest duration"), fit_fraction: +f.fitFraction }); showHmm(out, res);
+          res = await call(P + "hmm", { ...srcBody(), model: f.hmmModel, n_states: +f.states, kappa: N("kappa", "Kappa"), max_duration: N("maxDur", "Longest duration"), fit_fraction: +f.fitFraction }); showHmm(out, res);
         } else if (m === "hierarchical") {
-          res = await api(P + "hierarchical", { ...srcBody(), L: N("L", "L"), alpha: N("alpha", "Alpha"), kappa: N("kappa", "Kappa"), gamma: N("gammaH", "Gamma"), n_iter: N("iters", "Iterations") }); showHier(out, res);
+          res = await call(P + "hierarchical", { ...srcBody(), L: N("L", "L"), alpha: N("alpha", "Alpha"), kappa: N("kappa", "Kappa"), gamma: N("gammaH", "Gamma"), n_iter: N("iters", "Iterations") }); showHier(out, res);
         } else if (m === "switching") {
-          res = await api(P + "switching", { ...srcBody(), method: f.method, q_low: N("qLow", "Calm variance"), q_high: N("qHigh", "Stressed variance"), r: N("rObs", "Observation variance") }); showSwitching(out, res);
+          res = await call(P + "switching", { ...srcBody(), method: f.method, q_low: N("qLow", "Calm variance"), q_high: N("qHigh", "Stressed variance"), r: N("rObs", "Observation variance") }); showSwitching(out, res);
         } else if (m === "smc") {
-          res = await api(P + "smc", { ...srcBody(), model: f.smcModel, method: f.smcMethod, n_particles: N("particles", "Particles"), repeats: N("repeats", "Repeats") }); showSmc(out, res);
+          res = await call(P + "smc", { ...srcBody(), model: f.smcModel, method: f.smcMethod, n_particles: N("particles", "Particles"), repeats: N("repeats", "Repeats") }); showSmc(out, res);
         } else if (m === "breaks") {
           if (!f.tests.size) throw new Error("Choose at least one test");
-          res = await api(P + "breaks", { ...srcBody(), tests: [...f.tests], max_breaks: N("maxBreaks", "Most breaks"), h: 8.0 }); showBreaks(out, res);
+          res = await call(P + "breaks", { ...srcBody(), tests: [...f.tests], max_breaks: N("maxBreaks", "Most breaks"), h: 8.0 }); showBreaks(out, res);
         } else if (m === "policy") {
           const b = f.budgets.split(/[\s,;]+/).filter(Boolean).map(Number); if (b.length !== 2 || b.some((x) => !isFinite(x))) throw new Error("Give two risk multipliers: calm, stressed");
-          res = await api(P + "policy", { ...srcBody(), budgets: b, side: f.side, threshold: N("threshold", "Threshold") }); showPolicy(out, res);
+          res = await call(P + "policy", { ...srcBody(), budgets: b, side: f.side, threshold: N("threshold", "Threshold") }); showPolicy(out, res);
         } else if (m === "simulate") {
-          res = await api(P + "simulate", { study: f.study, n_sims: N("nSims", "Simulations") }); showStudy(out, res);
+          res = await call(P + "simulate", { study: f.study, n_sims: N("nSims", "Simulations") }); showStudy(out, res);
         } else {
-          res = await api(P + "illustration", { ticker: f.illTicker, start: f.illStart || undefined, end: f.illEnd || undefined }); showIllustration(out, res);
+          res = await call(P + "illustration", { ticker: f.illTicker, start: f.illStart || undefined, end: f.illEnd || undefined }); showIllustration(out, res);
         }
-        S.last = { mode: m, res };                                                              // kept when the page is left and opened again (the form already is)
+        S.last = { mode: m, res, posted: S.posted };                                                              // kept when the page is left and opened again (the form already is)
         present(out, m, res);
       } catch (e) { const b = h("div", "banner err", out, e.message); b.dataset.role = "rb-error"; b.setAttribute("role", "alert"); b.scrollIntoView && b.scrollIntoView({ block: "nearest" }); }
       status.textContent = ""; go.disabled = false;
@@ -124,15 +125,16 @@
     const prov = f.source === "values" ? "user_file" : "platform", box = h("div", "card", out); box.dataset.role = "rb-handoffs";
     h("h4", "", box, "Use regimes in other workspaces");
     let allocation, means;
+    const posted = () => (S.last && S.last.posted) || S.posted || null;                                    // the sender fingerprint covers {path, body} of the request that was posted, not a summary
     const path = mode === "hmm" && res && res.handoff_path && res.handoff_path.available ? res.handoff_path : null;                      // only REAL-TIME filtered rows (after the fitting window) are ever offered
     const pathFields = () => (path ? { regime_path_text: path.text, regime_path_kind: path.kind, regime_path_ref: `${f.hmmModel} ${f.ticker || f.source} fit ${f.fitFraction}`.slice(0, 60) } : {});
     Q.handoffRow(box, { id: "regime_to_pfe", label: "Regime-conditioned allocation in Portfolio construction",
       controls: (row) => { const l = h("label", "f", row, "Allocation"); allocation = h("select", "", l); allocation.dataset.handoffKey = "mode"; for (const [v, t] of [["mixture", "Mixture of regime books"], ["blend", "Blend"], ["current", "Current regime"]]) h("option", "", allocation, t).value = v;
         const c = h("label", "inline", row, " Regime-conditional means"); means = h("input", "", c); means.type = "checkbox"; means.dataset.handoffKey = "use_means"; },
       build: () => ({ fields: { mode: allocation.value, n_states: path ? path.n_states : Math.min(3, Math.max(2, Math.round(+f.states || 2))), use_means: !!means.checked, source: "platform", ...pathFields() }, provenance: prov,
-        request: { mode, source: f.source, ticker: f.ticker, model: f.hmmModel, states: f.states, fit: f.fitFraction, path: path ? path.last : null }, label: `${f.source} series, ${mode}${path ? ", filtered path to " + path.last : ""}` }) });
-    Q.handoffRow(box, { id: "regime_to_alpha", label: "Regime-conditioned alpha weighting in the Alpha Lab", build: () => ({ fields: { source: "platform", ...pathFields() }, provenance: prov, request: { mode, source: f.source, ticker: f.ticker, path: path ? path.last : null }, label: "regime-conditioned alpha weighting" }) });
-    Q.handoffRow(box, { id: "regime_to_alpha_adaptive", label: "Adaptive (Bayesian) alpha combination in the Alpha Lab", build: () => ({ fields: { source: "platform" }, provenance: prov, request: { mode, source: f.source, ticker: f.ticker }, label: "adaptive alpha combination" }) });
+        request: posted(), label: `${f.source} series, ${mode}${path ? ", filtered path to " + path.last : ""}` }) });
+    Q.handoffRow(box, { id: "regime_to_alpha", label: "Regime-conditioned alpha weighting in the Alpha Lab", build: () => ({ fields: { source: "platform", ...pathFields() }, provenance: prov, request: posted(), label: "regime-conditioned alpha weighting" }) });
+    Q.handoffRow(box, { id: "regime_to_alpha_adaptive", label: "Adaptive (Bayesian) alpha combination in the Alpha Lab", build: () => ({ fields: { source: "platform" }, provenance: prov, request: posted(), label: "adaptive alpha combination" }) });
     h("p", "hint", box, path ? `These carry the settings, the data source (${prov}) and the ${path.rows} real-time FILTERED probability rows ${path.first} to ${path.last} (rows after the fitting window only): the receiver checks them against its own window and refuses a path dated after it.`
       : "These carry settings and the data source (" + prov + ") only. " + (mode === "hmm" && res && res.handoff_path ? "The probability path is not offered: " + res.handoff_path.reason : "Only a hidden-Markov study fitted on part of a platform series offers its real-time filtered path; every receiver otherwise fits its own model on its own window."));
   }

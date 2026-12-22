@@ -47,10 +47,11 @@
   integration.fundamentals = (root, r) => {
     const sp = r.signal_panel, box = h("div", "card", root); box.dataset.role = "fund-handoff"; h("h4", "", box, "Use this factor as an external signal in the Alpha Lab");
     if (!sp || !sp.available) { h("p", "hint", box, "Not offered: " + ((sp && sp.reason) || "no panel")); return; }
-    h("p", "hint", box, `${sp.factor}: ${sp.dates} date(s) ${sp.first} to ${sp.last} on ${sp.assets} assets, built from ${sp.origin} data. The Alpha Lab scores it only on the platform's sealed book: a signal dated after the book's last day, one naming an asset the book does not hold, and a simulated or typed one are refused there, `
-      + "and nothing is committed to the prospective ledger. A rank IC is an association, not evidence of alpha.");
+    h("p", "hint", box, `${sp.factor}: ${sp.dates} date(s) ${sp.first} to ${sp.last} on ${sp.assets} assets, built from ${sp.origin} data (book source ${sp.book_source}). The panel is signed by the Fundamentals Lab and the Alpha Lab verifies the signature server-side: only a signed 'historical' origin is passed on to the portfolio; a typed or simulated panel is scored, labelled as such, and never passed on as historical. `
+      + "The Alpha Lab scores only the assets of its sealed platform book; a signal dated after the book's last day or naming an asset the book does not hold is refused. Nothing is committed to the prospective ledger. A rank IC is an association, not evidence of alpha.");
+    if (!sp.scorable_in_alpha_lab) { const b = h("div", "banner", box, "The Alpha Lab will refuse this panel: " + sp.universe_reason); b.dataset.role = "fund-universe-mismatch"; }
     Q.handoffRow(box, { id: "fund_to_alpha", label: "Score this factor in the Alpha Lab",
-      build: () => ({ fields: { source: "platform", signal: "external", horizon: 21, ext_signal_text: sp.text, ext_signal_origin: sp.origin, ext_signal_ref: `fundamentals ${sp.factor}`.slice(0, 60) }, provenance: r.source === "user_file" ? "user_file" : r.source,
-        request: { factor: sp.factor, first: sp.first, last: sp.last, assets: sp.assets }, label: `fundamentals factor ${sp.factor}` }) });
+      build: () => ({ fields: { source: "platform", signal: "external", horizon: 21, ext_signal_text: sp.text, ext_signal_origin: sp.origin, ext_signal_token: sp.token || "", ext_signal_ref: `fundamentals ${sp.factor}`.slice(0, 60) }, provenance: r.source === "user_file" ? "user_file" : r.source,
+        request: { path: "/api/fundlab/factors", factor: sp.factor, panel_sha256: Q.handoff.sha256(sp.text), token: sp.token || "" }, label: `fundamentals factor ${sp.factor}` }) });
   };
 })();

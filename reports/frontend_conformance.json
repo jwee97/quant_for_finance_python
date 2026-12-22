@@ -3086,7 +3086,7 @@
     "provenance": true,
     "assumptions": true,
     "references": true,
-    "text_length": 7898
+    "text_length": 8042
    },
    "empty_state": {
     "results_region": true,
@@ -3096,7 +3096,7 @@
    "first_run": {
     "settled": true,
     "request_sent": true,
-    "seconds": 0.2,
+    "seconds": 1.1,
     "requests": [
      {
       "url": "/api/pfengine/construct",
@@ -3216,7 +3216,7 @@
     "assumptions_after": true,
     "references_after": true,
     "quality_words": true,
-    "text_length": 10406
+    "text_length": 10550
    },
    "keyboard": {
     "run_reached_by_tab": true,
@@ -3234,7 +3234,7 @@
     },
     "svg": {
      "ok": true,
-     "bytes": 18780,
+     "bytes": 18784,
      "name": "weights.svg"
     },
     "png": {
@@ -3424,7 +3424,7 @@
      },
      "construct/max_sharpe": {
       "settled": true,
-      "seconds": 0.4,
+      "seconds": 0.5,
       "charts": [
        "line",
        "hbars"
@@ -3476,7 +3476,7 @@
      },
      "construct/herc": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3488,7 +3488,7 @@
      },
      "construct/nco": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3500,7 +3500,7 @@
      },
      "construct/risk_parity": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3512,7 +3512,7 @@
      },
      "construct/robust": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3525,7 +3525,7 @@
      },
      "construct/uncertainty_aware": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3538,7 +3538,7 @@
      },
      "construct/cvar": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "hbars"
       ],
@@ -3574,7 +3574,7 @@
      },
      "construct/dro_cvar": {
       "settled": true,
-      "seconds": 2.1,
+      "seconds": 2.2,
       "charts": [
        "hbars"
       ],
@@ -3590,7 +3590,7 @@
       "charts": [
        "hbars"
       ],
-      "tables": 7,
+      "tables": 8,
       "families": [
        "data quality diagnostics",
        "exposure"
@@ -3599,7 +3599,7 @@
      },
      "construct/regime": {
       "settled": true,
-      "seconds": 5.2,
+      "seconds": 5.3,
       "charts": [
        "hbars"
       ],
@@ -3638,7 +3638,7 @@
      },
      "constraints/capacity": {
       "settled": true,
-      "seconds": 0.2,
+      "seconds": 0.6,
       "charts": [
        "line",
        "line"
@@ -3678,7 +3678,7 @@
      },
      "dynamic/drawdown_control": {
       "settled": true,
-      "seconds": 0.1,
+      "seconds": 0.2,
       "charts": [
        "line"
       ],
@@ -3700,7 +3700,7 @@
      },
      "analytics/sensitivity": {
       "settled": true,
-      "seconds": 0.6,
+      "seconds": 0.9,
       "charts": [],
       "tables": 5,
       "families": [
@@ -3718,7 +3718,7 @@
      },
      "alpha/combine": {
       "settled": true,
-      "seconds": 0.8,
+      "seconds": 1.1,
       "charts": [],
       "tables": 3,
       "families": [],
@@ -3726,7 +3726,7 @@
      },
      "validate/walk_forward": {
       "settled": true,
-      "seconds": 3.1,
+      "seconds": 3.2,
       "charts": [
        "line"
       ],
@@ -3756,6 +3756,14 @@
       "families": [
        "model comparison table"
       ],
+      "problem": []
+     },
+     "validate/rates": {
+      "settled": true,
+      "seconds": 0.4,
+      "charts": [],
+      "tables": 3,
+      "families": [],
       "problem": []
      }
     },
@@ -3814,7 +3822,8 @@
       "alpha/combine",
       "validate/walk_forward",
       "validate/audit",
-      "validate/assets"
+      "validate/assets",
+      "validate/rates"
      ],
      "data quality diagnostics": [
       "construct/mean_variance",
@@ -3843,12 +3852,12 @@
       "validate/assets"
      ]
     },
-    "n_analyses": 30,
+    "n_analyses": 31,
     "n_with_a_chart": 25,
     "n_failed": 0
    },
    "page_errors_all_analyses": [],
-   "probe_seconds": 52.8
+   "probe_seconds": 60.6
   },
   "Market Microstructure Lab": {
    "workspace": "Market Microstructure Lab",

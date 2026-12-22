@@ -131,10 +131,12 @@ def test_s10018_carried_field_absent_from_the_posted_request_is_refused(app):
     refused(app, "construct", {**body, "handoff": handoff(fields=["scenarios", "density_model", "center"])}, "does not set them")
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT: expect.model_version is compared with the density_model SETTING even when scenarios is not density_forecast, so a hand-off that fixes a model version is accepted ('model_version equals the sender's') for a request that ran no density model")
 def test_s10018_handoff_claims_a_model_version_for_a_run_that_used_no_density_model(app):
+    """Fixed: the version compared is that of the density model that RAN; with no density model the claim is refused with the reason (and a run that did fit one still accepts its own version)."""
     body = {**dist_body(), "scenarios": "student_t_copula"}
-    refused(app, "construct", {**body, "handoff": handoff()}, "")
+    refused(app, "construct", {**body, "handoff": handoff()}, "no density model ran")
+    ok, _ = post(app, "construct", {**dist_body(), "handoff": handoff()})
+    assert "model_version equals the sender's" in ok["handoff_check"]["checks"]
 
 
 def test_contracts_payload_matches_independent_recomputation_of_per_asset_predictive_moments(app):
@@ -389,3 +391,19 @@ def test_max_notional_bound_and_risk_aversion_move_the_rates_book_the_right_way(
     lo = kv(rates(app, risk_aversion=2.0, dv01_limit=1e6, net_dv01_lo=-1e6, net_dv01_hi=1e6), "Book summary")["volatility (fraction of capital)"]
     hi = kv(rates(app, risk_aversion=50.0, dv01_limit=1e6, net_dv01_lo=-1e6, net_dv01_hi=1e6), "Book summary")["volatility (fraction of capital)"]
     assert hi < lo                                                                                          # more risk aversion, less risk taken
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------------------- fixes of the integration verification round
+def test_the_default_rates_request_says_explicitly_that_the_book_is_empty_and_the_curve_is_assumed(app):
+    res, _ = post(app, "validate", {"kind": "rates"})
+    assert res["empty_book"] is True and res["reading"].startswith("EMPTY BOOK") and "carry and roll-down are switched off" in res["reading"]
+    assert any("EMPTY" in str(b.get("text", "")) for b in res["blocks"])
+    assert "ASSUMED" in res["source_text"] and "known truth" not in res["source_text"]
+    on = rates(app)                                                                                      # carry on: a position
+    assert on["empty_book"] is False and not on["reading"].startswith("EMPTY")
+
+
+def test_the_catalogue_limitation_on_rates_no_longer_says_a_pv01_must_be_supplied_for_the_rates_tab(app):
+    cat = app.extra_get[P + "catalog"]({})
+    txt = " ".join(cat["limitations"])
+    assert "need a supplied PV01" not in txt and "ASSUMED zero curve" in txt and "Instruments tab takes a supplied PV01" in txt

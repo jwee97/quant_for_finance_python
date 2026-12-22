@@ -29,6 +29,14 @@ def _book(ctx, name, sig, lag=1, scheme="zscore"):
 
 
 # ===================================================================================================================== ic
+def may_hand_on(ctx, name: str) -> bool:
+    """A library signal may be offered to the Portfolio lab; an EXTERNAL one only when its origin is 'historical' AND that origin was verified by the Fundamentals Lab's panel token (a declared label never counts)."""
+    if name != "external":
+        return True
+    rec = (ctx.info or {}).get("external_signal") or {}
+    return rec.get("origin") == "historical" and bool(rec.get("origin_verified_by_token"))
+
+
 def latest_cross_section(ctx, name: str, sig, rank_ic: float) -> dict | None:
     """The signal's most recent cross-section as z-scores with its date (what the Portfolio Construction Lab can take as an external alpha): only dates on which the signal is observed for at least five assets,
     standardised across assets on that date alone (no later information), with the provenance of the data it came from."""
@@ -63,7 +71,7 @@ def run_cross_section(app, p) -> Result:
         rho = b / np.sqrt(sum(x * x for x in ctx.truth["betas"][:3]) + 1.0)
         truth = f" Truth in this world: population Pearson IC {rho:.4f}, Spearman {se.spearman_from_pearson(rho):.4f}."
     return Result(blocks, ctx.source, ctx.description, f"{name}: rank IC {rep['rank_ic']['mean']:.4f} (t {rep['rank_ic']['t']:.2f}), Pearson {rep['pearson_ic']['mean']:.4f}, IC IR {ir['ir']:.3f} per period." + truth,
-                  notes=["An IC is a prediction statistic: association between a signal and a later return, not causation."], data={"handoff": None if name == "external" and p.get("ext_signal_origin") != "historical" else latest_cross_section(ctx, name, sig, rep["rank_ic"]["mean"])})
+                  notes=["An IC is a prediction statistic: association between a signal and a later return, not causation."], data={"handoff": latest_cross_section(ctx, name, sig, rep["rank_ic"]["mean"]) if may_hand_on(ctx, name) else None})
 
 
 def run_time_series(app, p) -> Result:

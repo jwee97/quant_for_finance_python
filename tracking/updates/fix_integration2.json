@@ -1,0 +1,146 @@
+[
+ {
+  "section": "S10",
+  "match": "^Feed distributions and uncertainty into ",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/webapp/portfolio_engine_api.py",
+   "src/webapp/handoff.py",
+   "tests/test_verify_integration_dist_rates.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_dist_rates.py",
+   "tests/test_integration_handoffs.py"
+  ],
+  "evidence": "FIX of the verifier's defect: expect.model_version is compared with the density model that RAN (empty unless scenarios=density_forecast); the strict xfail became a normal test (refused with 'no density model ran'; a density run still accepts its own version). Command: python -m pytest tests/test_verify_integration_dist_rates.py tests/test_integration_handoffs.py -q -o addopts='' (see the session report for counts). Not re-verified independently.",
+  "limitations": "Awaiting independent re-verification. Dist UI sends no expect.assets; fingerprints are labels, not signatures; no empirical claim.",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S18",
+  "match": "^Support equities, FX, futures, options, ",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/webapp/portfolio_engine_integration.py",
+   "src/webapp/portfolio_engine_api.py",
+   "docs/portfolio_engine.md"
+  ],
+  "tests": [
+   "tests/test_verify_integration_dist_rates.py",
+   "tests/test_webapp_pfe_browser.py",
+   "tests/test_verify_integration_browser.py"
+  ],
+  "evidence": "Rates: the default request (carry off) now says EMPTY BOOK in the reading, a warning block and empty_book=true; the source banner says SIMULATED (ASSUMED) curve instead of 'known truth'; the catalogue limitation no longer says a PV01 must be supplied for the Rates tab. Commands: python -m pytest tests/test_verify_integration_dist_rates.py -q -o addopts='' (+2 tests); browser: tests/test_verify_integration_browser.py -k rates, tests/test_webapp_pfe_browser.py (3 passed after the banner wording kept 'SIMULATED').",
+  "limitations": "Downgraded from Verified because its code changed; awaiting re-verification. Curve and yield covariance ASSUMED (no rates data): empirical n/a; options first order; no FX/futures/swap series.",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a"
+  }
+ },
+ {
+  "section": "S15",
+  "match": "^Integrate fundamental signals into Alpha",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/fundamentals/lab/panelseal.py",
+   "src/webapp/alpha_kinds_data.py",
+   "src/webapp/alpha_kinds_a.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/workspaces_api.py",
+   "src/webapp/static/integration_handoffs.js",
+   "docs/portfolio_engine.md",
+   "tests/fundlab_panel_util.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_labs.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "Receiver-verifiable provenance: the Fundamentals Lab signs each offered panel (HMAC over origin proven by the book seal, book digest, factor, dates, SHA-256 of the exact text, issue time); the Alpha Lab verifies ext_signal_token server-side. Tests: forged, edited, missing, other-key, expired, future-dated and replayed-on-another-panel tokens refused; origin 'historical' without token refused; a declared origin never overrides the signed one; typed/simulated panels scored and labelled, never passed on; compatible-ticker route narrows a panel to the Alpha Lab's book. Command: python -m pytest tests/test_verify_integration_labs.py tests/test_integration_handoffs.py -q -o addopts=''. Browser: tests/test_webapp_integration_handoffs_browser.py passed.",
+  "limitations": "The token is an integrity control, not a security boundary (same-process code can seal and sign; a restart without FUNDLAB_SIGNING_KEY invalidates tokens). UNIVERSE MISMATCH remains: the Alpha Lab scores only its 15 ETFs, the Fundamentals Lab builds company panels and the platform holds no company price history, so a company factor is refused there with the stated reason; only panels sharing >=5 tickers are scorable. The Portfolio lab's alpha_origin is still a label for numbers typed into it. ML and prospective-evaluation integration (ledger) unchanged. Awaiting re-verification; no empirical alpha.",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S09",
+  "match": "^Regime-conditioned alpha\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/webapp/static/regime_bayes.js"
+  ],
+  "tests": [
+   "tests/test_verify_integration_labs.py",
+   "tests/test_verify_integration_browser.py",
+   "tests/test_webapp_regimes_browser.py",
+   "tests/test_verify_regimes_browser.py"
+  ],
+  "evidence": "UI change only: the regime hand-offs fingerprint the exact posted request {path, body} instead of a summary object. Browser tests passed (tests/test_webapp_regimes_browser.py, tests/test_verify_regimes_browser.py, tests/test_verify_integration_browser.py, tests/test_webapp_integration_handoffs_browser.py).",
+  "limitations": "Downgraded from Verified because its code changed; awaiting re-verification. The regime lab's default series runs to 2026 while allocation books end 2020-11-12, so the default hand-off is refused by the receiver with the reason. Association, not causation; no empirical alpha.",
+  "layers": {
+   "api": "yes",
+   "ui": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S21",
+  "match": "^API consistency\\.",
+  "status": "In progress",
+  "files": [
+   "src/webapp/integration_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/handoff.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_fuzz.py",
+   "tests/test_alpha_ml_api.py"
+  ],
+  "evidence": "systemic_caps: 400-digit integers answer 400 (typed reader in the shared check_value: OverflowError is a refusal for every lab that uses it), null body refused, a foreign or mistyped 'kind' refused; the three strict xfails are normal tests. test_alpha_ml_api strictness test now uses each text field's own cap. Command: python -m pytest tests/test_verify_integration_fuzz.py tests/test_alpha_ml_api.py -q -o addopts=''.",
+  "limitations": "Rest of S21.0.15 (silent-ignore routes elsewhere) unchanged, so the row stays In progress; engineering report regenerated (5004 of 8679 annotated); two engineering-doc tests still fail only because installed package versions differ from the committed dependency report (environmental).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "integration_test": "yes"
+  }
+ },
+ {
+  "section": "S22",
+  "match": "^Portfolio Construction Lab\\.",
+  "status": "Implemented — unverified",
+  "files": [
+   "reports/frontend_conformance.json",
+   "docs/frontend_conformance.md",
+   "src/webapp/static/workspaces.js",
+   "src/webapp/static/execution_realism.js",
+   "src/webapp/static/regime_bayes.js",
+   "src/webapp/static/integration_handoffs.js",
+   "tests/test_webapp_integration_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_integration_browser.py",
+   "tests/test_webapp_integration_browser.py",
+   "tests/test_integration_handoffs.py",
+   "tests/test_webapp_integration_handoffs_browser.py"
+  ],
+  "evidence": "python scripts/frontend_conformance_report.py --only 'Portfolio Construction Lab' --all-analyses: 31 analyses (incl. rates) run, 0 failed; matrix refreshed. Long carried texts compared by SHA-256 ('#sha256:<hex>:<chars>', browser SHA-256 checked against Python on 6 inputs). Regime and execution hand-offs fingerprint the exact posted {path, body}; the fundamentals hand-off fingerprints the panel hash and token. tests/test_webapp_integration_browser.py page-map orphan fixed (datacontracts-card declared as an own card of the Data health page).",
+  "limitations": "Only the Portfolio Construction Lab row of the conformance matrix was re-probed; other workspaces keep their earlier probe. Sender fingerprints are 53-bit non-cryptographic labels. Awaiting independent re-verification.",
+  "layers": {
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "docs": "yes"
+  }
+ }
+]
