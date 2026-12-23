@@ -12,7 +12,7 @@ This module answers the next question: WHICH operation does each place where dat
   :func:`check_bundle` is the same for a bundle: ONE quarantined dataset (redistribution not confirmed) blocks the whole bundle.
 * Modes. ``shadow`` (the default) records what the gate WOULD refuse and changes nothing: :func:`guard` never raises in shadow mode and returns the decision. ``enforce`` raises :class:`LicenceError`.
   Enforce is selectable only by explicit configuration (:data:`MODE_ENV` or the ``mode`` argument); the date from which enforcement becomes the default is an OWNER decision that has not been taken.
-  No existing route calls :func:`guard`, so this module changes no response.
+  The web server calls :func:`shadow_route` for every inventoried export, bundle and backup route (shadow only, never enforced, no response changes); no route calls :func:`guard` in enforce mode.
 * :func:`scan` finds, by static search of the repository, every writer or export path (routes whose name says export / download / backup / bundle / publish / zip / report, client scripts that create a download,
   files that write files or databases, tracked data directories, package-data entries). :func:`unrouted` lists the ones that are not in :data:`PATHS`; the test fails on any. The scan is textual: it
   finds the places that CAN write; it does not prove what any of them writes (``classification`` says so).
@@ -267,8 +267,10 @@ class ShadowLog:
     def __init__(self, size: int = LOG_SIZE):
         self._d: deque = deque(maxlen=size)
 
-    def record(self, decision: GateDecision) -> dict:
+    def record(self, decision: GateDecision, export_class: str | None = None) -> dict:
         entry = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "provenance": "observed_call", **decision.as_dict()}
+        if export_class:
+            entry["export_class"] = export_class
         self._d.append(entry)
         return entry
 
@@ -292,9 +294,38 @@ def guard(path_id: str, datasets=None, mode: str | None = None, log: ShadowLog |
     return d
 
 
+# The owner's operation classes for a place where data leaves the working tree, per inventoried route (a PROPOSED mapping: the operation checked is still the registry operation of the inventory entry).
+# Staged rollout required by the owner directive: inventory + shadow -> mapping verification -> remediation -> independent gate verification -> activation. Only the first stage exists; NOTHING here is enforced.
+EXPORT_CLASSES = ("raw_data_export", "derived_result_export", "repository_bundling", "publication")
+ROUTE_CLASS = {
+    "route.health_export": "derived_result_export", "route.health_report": "derived_result_export", "route.health_snapshots": "derived_result_export", "route.research_export": "derived_result_export",
+    "route.fund_pit_export": "raw_data_export", "route.options_snapshot": "raw_data_export", "route.storage_backup": "repository_bundling", "route.training_archive": "repository_bundling",
+    "route.ml_report": "derived_result_export", "route.ml_report_html": "publication", "route.ml_delay_report": "derived_result_export",
+}
+
+
+@lru_cache(maxsize=1)
+def _route_index() -> dict:
+    return {loc[len("route:"):]: p.id for p in PATHS if p.id in ROUTE_CLASS for loc in p.locators if loc.startswith("route:") and not loc.startswith("route:dynamic:")}
+
+
+def shadow_route(route: str, log: ShadowLog | None = None) -> GateDecision | None:
+    """Called by the web server for every authorised request to an inventoried export, bundle or backup route: evaluates the route's inventory entry in SHADOW mode (whatever :data:`MODE_ENV` says: enforcement is not
+    active anywhere), records it in the shadow log with its export class, and returns the decision. Returns None for a route that is not an export route. NEVER raises and never changes the response."""
+    try:
+        path_id = _route_index().get(route)
+        if path_id is None:
+            return None
+        d = check_path(path_id, None, "shadow")
+        (log if log is not None else LOG).record(d, ROUTE_CLASS[path_id])
+        return d
+    except Exception:                                                                                     # a logging aid must never break a request
+        return None
+
+
 # ------------------------------------------------------------------------------------------------------------------------ scan
 _ARG = r"(?:[^()\n]|\([^()\n]*\))*"       # call arguments on one line, one level of nested parentheses
-_WRITER_RE = re.compile(r"\.to_csv\(|\.to_parquet\(|\.write_text\(|\.write_bytes\(|zipfile|\.to_html\(|\.to_json\(|\.savefig\(|\.write_html\(|to_excel\(|shutil\.(copy|make_archive)|json\.dump\(|pickle\.dump|np\.save"
+_WRITER_RE = re.compile(r"\.to_csv\(|\.to_parquet\(|\.write_text\(|\.write_bytes\(|zipfile|\.to_html\(|\.to_json\(|\.savefig\(|\.write_html\(|to_excel\(|ExcelWriter\(|shutil\.(copy|make_archive)|json\.dump\(|pickle\.dump|np\.save"
                      r"|sqlite3\.connect"
                      r"|\.to_pickle\(|\.to_feather\(|\.to_hdf\(|\.to_markdown\(|\.to_latex\(|\.to_sql\(|\.to_stata\(|\.to_xml\(|write_table\(|write_feather\(|joblib\.dump\(|torch\.save\("
                      r"|open\(" + _ARG + r"(?:,\s*|\bmode\s*=\s*)[\"'][wax][bt+]*[\"']"       # open(p, 'w'), open(p, mode='wb')
@@ -476,7 +507,7 @@ def report(root: str | Path | None = None, log: ShadowLog | None = None) -> dict
         "provenance": {"paths": "inventory by static search; operation mapping is a proposal awaiting an owner decision",
                        "decisions": "evaluated: the registry rule applied to the inventory, NOT observed traffic",
                        "rows": "the registry as committed; verified means the terms were read on the date shown, by the reviewer shown",
-                       "log": "observed_call: calls to guard() in this process; no existing route calls it, so the log is empty unless a caller does"},
+                       "log": "observed_call: shadow evaluations recorded in this process by the web server (shadow_route) and by guard() callers; nothing is enforced"},
         "notes": ["Shadow mode records what would be refused and changes no response; enforce is selectable only by explicit configuration, and the date it becomes the default is an owner decision.",
                   "Unknown is denied. Public accessibility never implies a right. A quarantined dataset (redistribution not confirmed) blocks any bundle that includes it.",
                   "The P24.14.01 'override logged' clause is NOT implemented: it conflicts with OD-09 and needs an owner-approved amendment of the row.",

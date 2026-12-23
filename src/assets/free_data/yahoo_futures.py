@@ -32,7 +32,7 @@ LOOKUP = "https://query1.finance.yahoo.com/v1/finance/lookup"
 CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 PAGE = 100
 PAGES = 3                                                                       # Yahoo answers about 300 matches for a query, in pages of 100
-SYMBOL = re.compile(r"^(?:[A-Z0-9]{1,9}=F|[A-Z0-9]{1,6}[FGHJKMNQUVXZ]\d{2}\.[A-Z]{2,4})$")   # ES=F (continuous) or CLZ26.NYM (one contract)
+SYMBOL = re.compile(r"^(?:[A-Z0-9]{1,9}=F|[A-Z0-9]{1,6}[FGHJKMNQUVXZ]\d{2}\.[A-Z]{2,4})\Z")   # ES=F (continuous) or CLZ26.NYM (one contract)
 YEARS = {1: "1y", 2: "2y", 3: "5y", 5: "5y", 10: "10y", 20: "max"}
 GROUPS = ("Equity indexes", "Rates", "Currencies", "Energy", "Metals", "Grains and oilseeds", "Livestock and dairy", "Softs", "Crypto", "Single stocks", "Other")
 

@@ -19,8 +19,8 @@ from pathlib import Path
 from .engine import MARKETS
 
 MAX_FOLLOWS = 30
-NAME = re.compile(r"^[^\x00-\x1f<>]{1,60}$")
-TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+NAME = re.compile(r"^[^\x00-\x1f<>]{1,60}\Z")
+TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d\Z")
 DEFAULT_SETTINGS = {"schedule": {"enabled": False, "time": "18:30", "weekdays_only": True, "refresh": True}, "webhook": "", "last_scheduled": "", "paper": {"cost_bps": 5.0, "long_only": False, "capital": 100000.0, "borrow_pct": 1.0}}
 
 

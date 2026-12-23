@@ -201,4 +201,5 @@ def test_the_whole_of_src_has_a_known_count_of_dollar_patterns_used_with_match(t
     for p in root.rglob("*.py"):
         text = p.read_text(encoding="utf-8", errors="ignore")
         n += len(re.findall(r"re\.compile\(r\"\^[^\"\n]*\$\"", text))
-    assert 40 <= n <= 90, n
+    # wave 1d fixer: 28 reachable sites were converted to \Z (docs/regex_dollar_review.md), which removed 15 re.compile(r"^...$") constants from this count (40+ -> 25): the lower bound moves to 20, recorded here
+    assert 20 <= n <= 90, n

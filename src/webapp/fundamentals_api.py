@@ -375,7 +375,7 @@ class FundamentalsApi(ImportRoutes):
         wb = self.bench(db)
         symbols = _symbols(body.get("symbols"))
         market = body.get("market")
-        if market is not None and not re.match(r"^[A-Za-z]{2,4}$", str(market)):
+        if market is not None and not re.match(r"^[A-Za-z]{2,4}\Z", str(market)):
             raise ApiError("market is a short code such as us, jp or uk")
         ids = self._guard(wb.service.add_companies, _provider(body), symbols, None, market)
         rows = [wb.store.get_security(i) or {} for i in ids]
@@ -405,7 +405,7 @@ class FundamentalsApi(ImportRoutes):
         if kind not in kinds:
             raise ApiError(f"kind must be one of {', '.join(kinds)}")
         market = body.get("market") or None
-        if market is not None and not re.match(r"^[A-Za-z]{2,4}$", str(market)):
+        if market is not None and not re.match(r"^[A-Za-z]{2,4}\Z", str(market)):
             raise ApiError("market is a short code such as us, jp or uk")
         return self._guard(wb.service.search_companies, provider, q, kind, str(market) if market else None, 10, bool(body.get("refresh")))
 

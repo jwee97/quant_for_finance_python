@@ -25,7 +25,7 @@ ASSET_CLASS = {"Equity index": "equity_index", "Interest rate": "rates", "Energy
 # Shown first when nobody has typed anything, and ahead of the rest in a search: the markets people look for.
 FEATURED = ("ES", "NQ", "YM", "RTY", "MES", "MNQ", "CL", "NG", "BZ", "HO", "RB", "GC", "SI", "HG", "PL", "PA", "ZC", "ZS", "ZW", "ZM", "ZL", "KC", "SB", "CC", "CT", "LE", "HE", "ZT", "ZF", "ZN", "US", "UB",
             "E6", "J1", "B6", "A6", "AD", "DX", "VX", "BTC", "FDAX", "FESX", "FGBL")
-ROOT = re.compile(r"^[A-Z0-9]{1,6}$")
+ROOT = re.compile(r"^[A-Z0-9]{1,6}\Z")
 
 
 @dataclass(frozen=True)

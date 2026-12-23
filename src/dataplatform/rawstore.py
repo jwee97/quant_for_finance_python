@@ -25,6 +25,7 @@ import hashlib
 import json
 import os
 import re
+import unicodedata
 import stat
 import uuid
 from dataclasses import asdict, dataclass
@@ -42,7 +43,15 @@ SECRET_PARAMS = re.compile(r"(?i)(^|[_-])(api[_-]?key|key|token|secret|password|
 # the ONE rule for "is this name a credential": camelCase and PascalCase are split into words first (clientSecret -> client_Secret, APIKey -> API_Key), then SECRET_PARAMS needs a word boundary on both sides
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 # 'name=value' pairs in a query string, a form body or free text; ';' separates pairs as well as '&' (urllib's parse_qsl no longer splits on ';')
-_PAIR = re.compile(r"(?P<k>[^&;=\s?#\"']+)=(?P<v>[^&;#\s\"']*)")
+# the value may be quoted (a repr / exception text: client_secret='X'): a quoted value is taken WHOLE, quotes included
+_PAIR = re.compile(r"(?P<k>[^&;=\s?#\"']+)=(?P<v>\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|[^&;#\s\"']*)")
+# a header-style line "Name: value" (a request dump pasted into a value); the whole value is masked when the name is a credential or a cookie header
+_HEADER_LINE = re.compile(r"(?im)^(?P<pre>[ \t]*(?P<k>[A-Za-z0-9_.\- ]{1,60}?)[ \t]*:[ \t]*)(?P<v>[^\r\n]+)$")
+_COOKIE_HEADERS = frozenset({"cookie", "set-cookie", "set cookie", "proxy-authorization"})
+# multipart form field: name="api_key" on one line, the value after the blank line
+_MULTIPART = re.compile(r'(?is)(?P<head>name\s*=\s*"(?P<k>[^"\r\n]+)"[^\r\n]*\r?\n(?:[A-Za-z\-]+:[^\r\n]*\r?\n)*\r?\n)(?P<v>[^\r\n]+)')
+# user:password@host with no scheme
+_USERINFO_NOSCHEME = re.compile(r"(?<![\w/@.:\-])[\w.\-]+:[^\s@/:\"'<>]+@(?=[\w\-]+\.|localhost)")
 # "name": "value" pairs of JSON-looking text (also text that is not valid JSON, or too deep to parse)
 _JSONPAIR = re.compile(r"(?P<q>[\"'])(?P<k>(?:(?!(?P=q)).)+)(?P=q)\s*:\s*(?P<v>\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|[^,}\]\s]+)")
 _AUTH_VALUE = re.compile(r"(?i)(?<![A-Za-z0-9])(?P<scheme>bearer|basic)\s+(?=\S{8,})[^\s\"',;]+")
@@ -53,12 +62,26 @@ PATH_MARKERS = frozenset({"token", "access_token", "access-token", "apikey", "ap
 MASK = "***"
 
 
+# Cyrillic/Greek letters that look like Latin ones (checked after NFKC, which already folds fullwidth forms)
+_CONFUSABLES = str.maketrans({"\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0445": "x", "\u0455": "s", "\u0456": "i", "\u0443": "y", "\u03bf": "o", "\u03b1": "a", "\u03c1": "p"})
+_NON_WORD = re.compile(r"[\W_]+")
+
+
+def normalise_name(name: object) -> str:
+    """The ONE normal form of a parameter / header / JSON-key name before the credential rule: NFKC (fullwidth forms), look-alike letters folded, camelCase split, any run of non-alphanumeric characters (``.``, space, ``:``, ``/``,
+    ``-``, ``_``, tabs, padding) becomes one ``_``, case-folded. ``' client.Secret '`` and ``clientSecret`` both become ``client_secret``."""
+    text = unicodedata.normalize("NFKC", str(name)).translate(_CONFUSABLES)
+    return _NON_WORD.sub("_", _CAMEL.sub("_", text)).strip("_").casefold()
+
+
 def is_credential_name(name: object) -> bool:
-    """True when ``name`` (a parameter, header or JSON key) names a credential: ``api_key``, ``X-Api-Key``, ``Authorization``, ``clientSecret``, ``authToken``, ``secretKey`` ... (not ``monkey``, ``tokens``, ``author``)."""
+    """True when ``name`` (a parameter, header or JSON key) names a credential: ``api_key``, ``X-Api-Key``, ``Authorization``, ``clientSecret``, ``client.secret``, ``authToken``, ``secretKey`` ... (not ``monkey``, ``tokens``, ``author``)."""
     text = str(name)
-    return bool(SECRET_PARAMS.search(text) or SECRET_PARAMS.search(_CAMEL.sub("_", text)))
+    return bool(SECRET_PARAMS.search(text) or SECRET_PARAMS.search(normalise_name(text)))
 TEMPORAL_FIELDS = ("event_time", "valid_time", "publication_time", "known_time", "available_at", "revision", "ingestion_time")
 SHA = re.compile(r"[0-9a-f]{64}")
+MAX_AUDIT_DEPTH = 2048                                            # iterative walk: the bound exists for the report, not for the interpreter (PATH_MAX stops a real tree earlier)
+MAX_AUDIT_ENTRIES = 2_000_000
 MAX_RECORD_BYTES = 4_000_000                                      # a fetch record is a few hundred bytes plus the params; anything larger is not one (audit reads at most this much)
 
 
@@ -205,7 +228,7 @@ class RawStore:
     @staticmethod
     def _mask_pairs(text: str) -> str:
         """Every ``name=value`` whose name is a credential (percent-decoded first) keeps its name and loses its value: query strings, form bodies, ``;``-separated pairs."""
-        return _PAIR.sub(lambda m: f"{m['k']}={MASK}" if is_credential_name(parse.unquote_plus(m["k"])) else m.group(0), text)
+        return _PAIR.sub(lambda m: f"{m['k']}={MASK}" if is_credential_name(parse.unquote_plus(parse.unquote_plus(m["k"]))) else m.group(0), text)
 
     @staticmethod
     def _mask_path(path: str) -> str:
@@ -220,6 +243,26 @@ class RawStore:
                 out.append(seg)
             previous = parse.unquote(seg).lower()
         return "/".join(out)
+
+    @staticmethod
+    def _url_has_secret(url: str) -> bool:
+        """True when the URL carries a credential (userinfo, a credential query/fragment pair, a credential path segment). A URL without one is left byte-identical inside text values."""
+        try:
+            split = parse.urlsplit(url)
+        except ValueError:
+            return True
+        return ("@" in split.netloc or RawStore._mask_pairs(split.query) != split.query or RawStore._mask_pairs(split.fragment) != split.fragment
+                or RawStore._mask_path(split.path) != split.path)
+
+    @staticmethod
+    def _mask_header_line(m) -> str:
+        """``Authorization: X``, ``x-api-key: X``, ``Cookie: session=X``: the whole value goes when the name is a credential or a cookie header. A value that already starts with a Bearer/Basic scheme is left to the scheme rule."""
+        name = normalise_name(m["k"]).replace("_", " ")
+        if not (is_credential_name(m["k"]) or name in _COOKIE_HEADERS or name.replace(" ", "-") in _COOKIE_HEADERS):
+            return m.group(0)
+        if m["v"].strip() == MASK or _AUTH_VALUE.match(m["v"].strip()):
+            return m.group(0)
+        return m["pre"] + MASK
 
     @staticmethod
     def _clean_url(url: str, *, normalise: bool) -> str:
@@ -242,7 +285,7 @@ class RawStore:
         Text without any of these is returned unchanged (hash stability)."""
         out = text
         if len(out) < 2_000_000:
-            out = _URL_IN_TEXT.sub(lambda m: RawStore._clean_url(m.group(0), normalise=False), out)
+            out = _URL_IN_TEXT.sub(lambda m: RawStore._clean_url(m.group(0), normalise=False) if RawStore._url_has_secret(m.group(0)) else m.group(0), out)
             stripped = out.strip()
             if depth < 15 and stripped[:1] in "{[\"" and stripped[-1:] in "}]\"":
                 try:
@@ -255,6 +298,9 @@ class RawStore:
                         out = json.dumps(clean)
             out = _JSONPAIR.sub(lambda m: f"{m['q']}{m['k']}{m['q']}: {json.dumps(MASK)}" if is_credential_name(m["k"]) and m["v"].strip("\"'") != MASK else m.group(0), out)
             out = RawStore._mask_pairs(out)
+            out = _MULTIPART.sub(lambda m: m["head"] + (MASK if is_credential_name(m["k"]) else m["v"]), out)
+            out = _HEADER_LINE.sub(RawStore._mask_header_line, out)
+            out = _USERINFO_NOSCHEME.sub(MASK + "@", out)
             out = _AUTH_VALUE.sub(lambda m: f"{m['scheme']} {MASK}", out)
         return out
 
@@ -393,17 +439,32 @@ class RawStore:
                 return []
             return found
 
-        def walk(directory: Path):
-            for entry in entries(directory):
-                path = Path(entry.path)
-                try:
-                    is_dir = entry.is_dir(follow_symlinks=False)
-                except OSError:
-                    is_dir = False
-                if is_dir:
-                    yield from walk(path)
-                else:
-                    yield path
+        def walk(top: Path):
+            """Every non-directory under ``top``, in sorted depth-first order, with an explicit stack (never recursion): a tree deeper than MAX_AUDIT_DEPTH or larger than MAX_AUDIT_ENTRIES is a finding, not an error."""
+            stack = [(top, 0)]
+            seen = 0
+            while stack:
+                directory, depth = stack.pop()
+                if depth > MAX_AUDIT_DEPTH:
+                    bad("too_deep", directory, f"nested more than {MAX_AUDIT_DEPTH} directories deep: a store is three levels deep (not descended further)")
+                    continue
+                subdirs = []
+                for entry in entries(directory):
+                    seen += 1
+                    if seen > MAX_AUDIT_ENTRIES:
+                        bad("too_many_entries", directory, f"more than {MAX_AUDIT_ENTRIES} entries: the audit stops here")
+                        return
+                    path = Path(entry.path)
+                    try:
+                        is_dir = entry.is_dir(follow_symlinks=False)
+                    except OSError:
+                        is_dir = False
+                    if is_dir:
+                        subdirs.append(path)
+                    else:
+                        yield path
+                for sub in reversed(subdirs):
+                    stack.append((sub, depth + 1))
 
         def check_object(path: Path) -> None:
             fd = regular(path, "object")

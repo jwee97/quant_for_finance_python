@@ -64,18 +64,15 @@ def test_credential_in_the_endpoint_never_reaches_the_record(tmp_path, endpoint)
 
 
 @pytest.mark.parametrize("name", ["client.secret", "client secret", "client:secret", "oauth.client.secret", "spring.api.key", "auth.token", "db.password", " api_key ", "token\t"])
-@strict("W1D-R1: the credential-name rule treats only '_' and '-' (and camelCase) as word separators. Names written with '.', ' ', ':' or '/' (Java-properties / dotted configuration keys: client.secret, oauth.client.secret, db.password, auth.token) are not recognised and the value is stored in clear, in parameter names and in endpoint query strings")
 def test_pin_dot_space_and_colon_separated_credential_names_are_masked(tmp_path, name):
     assert SECRET not in stored(tmp_path, {name: SECRET})
 
 
-@strict("W1D-R1 (endpoint): https://h/p?client.secret=<x> is stored with the secret")
 def test_pin_dotted_credential_name_in_the_endpoint_query_is_masked(tmp_path):
     assert SECRET not in stored(tmp_path, {}, "https://h/p?client.secret=SECRETVAL123")
 
 
 @pytest.mark.parametrize("value", ["Cfg(client_secret='SECRETVAL123')", "failed: client_secret='SECRETVAL123' retry", "Obj(api_key='SECRETVAL123')", "{'a': 1, 'ok': Cfg(password=\"SECRETVAL123\")}"])
-@strict("W1D-R2: a Python repr / exception text with a QUOTED value (name='value', the form dataclasses, objects and most exception messages use) is half-masked: the pair regex stops at the quote, so the stored text reads client_secret=***'SECRETVAL123' and the secret survives right after the mask")
 def test_pin_quoted_value_after_equals_is_masked(tmp_path, value):
     assert SECRET not in stored(tmp_path, {"v": value})
 
@@ -86,7 +83,6 @@ def test_object_values_are_stored_through_their_text_and_scrubbed_like_text(tmp_
 
 
 @pytest.mark.parametrize("line", ["Authorization: SECRETVAL123", "x-api-key: SECRETVAL123", "password: SECRETVAL123", "Cookie: session=SECRETVAL123; Path=/", "X-Auth-Token: SECRETVAL123"])
-@strict("W1D-R3: a raw header line 'Name: value' (a request dump pasted into a parameter) is stored in clear unless the value starts with Bearer/Basic: the scrub knows 'name=value' pairs and JSON pairs but not the 'Name: value' form")
 def test_pin_header_lines_with_credential_names_are_masked(tmp_path, line):
     assert SECRET not in stored(tmp_path, {"dump": line})
 
@@ -184,7 +180,6 @@ def test_realistic_non_secret_text_values_are_not_rewritten_except_by_the_docume
 
 
 @pytest.mark.parametrize("value", ["https://h/page#section", "HTTPS://H/Path", "http://h/p?"])
-@strict("W1D-R4: a NON-secret URL held in a parameter value is rewritten by the scrub (fragment dropped, scheme lower-cased, a bare '?' dropped); the first version stored it verbatim. The change alters provenance of a non-secret value (the endpoint is normalised on purpose; parameter values were not)")
 def test_pin_non_secret_url_values_are_stored_verbatim(value):
     assert RawStore._redact_request("sim://x", {"v": value}, ())[1]["v"] == value
 

@@ -153,6 +153,8 @@ def _numpy_backed(df: pd.DataFrame) -> pd.DataFrame:
         dt = df.dtypes.iloc[i]
         if pd.api.types.is_bool_dtype(dt):
             raise QualityError(f"column {str(df.columns[i])[:40]!r} holds booleans: a series to assess is numeric (booleans are not read as 0/1)")
+        if ((isinstance(dt, pd.StringDtype) and dt.na_value is pd.NA) or isinstance(dt, pd.ArrowDtype)) and not pd.api.types.is_numeric_dtype(dt):   # 'string' (NA-valued) / arrow timestamp, date, string columns are not series of prices (W1D-Q1); the default NaN-valued 'str' dtype keeps its old path
+            raise QualityError(f"column {str(df.columns[i])[:40]!r} has the non-numeric dtype {str(dt)[:40]}: a series to assess is numeric")
         if pd.api.types.is_extension_array_dtype(dt) and pd.api.types.is_numeric_dtype(dt) and not pd.api.types.is_complex_dtype(dt):
             try:
                 df.isetitem(i, df.iloc[:, i].astype("float64"))

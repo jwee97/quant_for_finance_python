@@ -42,7 +42,10 @@ from .registry import REGISTRY, Registry
 SPEC_VERSION = 1
 VALIDATOR_VERSION = 1
 HASH_PREFIX = "dag-v1:"
-MAX_SPEC_CHARS = 1_000_000
+# ONE size rule (W1D-S1), same in the library, the CLI and HTTP: a spec whose text is over MAX_SPEC_BYTES UTF-8 bytes is refused with the structured 'spec too large' issue (code 'size'); the HTTP body cap
+# (src/webapp/server.py MAX_BODY, same number) answers 413 for the same size, so both are one verdict class: a size refusal. A spec of 200 000 bytes or less is judged on its merits everywhere.
+MAX_SPEC_BYTES = 200_000
+MAX_SPEC_CHARS = MAX_SPEC_BYTES                                  # historical name, kept for importers
 MAX_NODES = 500
 MAX_EDGES = 5000
 MAX_PORTS = 16
@@ -120,8 +123,8 @@ def validate_spec(raw: Any, registry: Registry | None = None) -> Verdict:
         return Verdict(not bad.items, bad.items, spec, spec_hash, sched, tiers, floor, bad.truncated)
 
     if isinstance(raw, (str, bytes)):
-        if len(raw) > MAX_SPEC_CHARS:
-            bad.add("size", f"the spec text is longer than {MAX_SPEC_CHARS} characters")
+        if len(raw if isinstance(raw, bytes) else raw.encode("utf-8", "surrogatepass")) > MAX_SPEC_BYTES:
+            bad.add("size", f"spec too large: the spec text is longer than {MAX_SPEC_BYTES} bytes")
             return done()
         try:
             raw = loads_strict(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
@@ -140,8 +143,8 @@ def validate_spec(raw: Any, registry: Registry | None = None) -> Verdict:
     except (TypeError, ValueError, RecursionError) as exc:
         bad.add("type", f"the spec is not plain JSON data: {exc}")
         return done()
-    if len(text) > MAX_SPEC_CHARS:
-        bad.add("size", f"the spec is larger than {MAX_SPEC_CHARS} characters")
+    if len(text.encode("utf-8", "surrogatepass")) > MAX_SPEC_BYTES:
+        bad.add("size", f"spec too large: the spec is larger than {MAX_SPEC_BYTES} bytes")
         return done()
 
     for k in sorted(set(raw) - set(TOP_KEYS)):

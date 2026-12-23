@@ -95,7 +95,6 @@ def test_announcements_use_the_same_keys_as_the_events():
         assert an <= {security_key(m, i) for i in ids}
 
 
-@strict("W1D-M1: security_key writes '<UPPER>~<seq>' for a colliding id without checking that spelling against the instrument ids that exist: with explicit instruments 'ABC', 'abc'(seq 1) and an explicit id 'ABC~1' the lower-case one is written 'ABC~1' and merges with the explicit instrument 'ABC~1' in PitUniverse (a delisting of one ends the other). The docstring says the key is 'unique and stable'")
 def test_pin_security_key_never_collides_with_an_explicit_id_that_looks_like_a_key():
     m = InstrumentMaster()
     for i in ("ABC", "abc", "ABC~1"):
@@ -104,13 +103,11 @@ def test_pin_security_key_never_collides_with_an_explicit_id_that_looks_like_a_k
     assert len(set(keys)) == 3, keys
 
 
-@strict("W1D-M1 (consequence): the colliding key merges two securities in the universe adapter: master and PitUniverse disagree")
 def test_pin_tilde_ids_do_not_make_the_master_and_the_adapter_disagree():
     bad = [seed for seed in range(100) if mismatches(random_master(seed, tilde_ids=True)[0])]
     assert not bad, bad[:5]
 
 
-@strict("W1D-M2: a delisting is accepted BETWEEN two listings (listing 2020, listing 2024, delisting 2022: the rule only compares with the EARLIEST listing). universe_on() then excludes the instrument for good (terminal wins) while the PitUniverse built from universe_events() re-admits it at the 2024 listing (latest event wins): the same disagreement W1C-M5 was fixed for, reachable by recording the delisting second")
 def test_pin_delisting_before_a_later_listing_is_refused_or_both_consumers_agree():
     m = InstrumentMaster()
     a = m.add_instrument("equity", "I1", "2020-01-01", "A1")
@@ -124,7 +121,6 @@ def test_pin_delisting_before_a_later_listing_is_refused_or_both_consumers_agree
     assert not mismatches(m)
 
 
-@strict("W1D-M2 (random): with up to two listings per instrument, 100 random masters leave master and adapter disagreeing")
 def test_pin_random_masters_with_two_listings_agree():
     bad = [seed for seed in range(100) if mismatches(random_master(seed, relist=True)[0])]
     assert not bad, len(bad)
@@ -157,7 +153,6 @@ def test_control_format_and_space_characters_in_an_explicit_id_are_refused(ch):
 
 
 @pytest.mark.parametrize("ch", ["\u034f", "\u3164", "\u2800", "\ufe0f", "\u115f", "\u180b"])
-@strict("W1D-M3: invisible characters that are NOT control/format/space categories (combining grapheme joiner U+034F, Hangul filler U+3164, Braille blank U+2800, variation selector U+FE0F, Hangul choseong filler U+115F, Mongolian free variation selector U+180B) are accepted in an explicit instrument id: 'AB' and 'AB<invisible>' are two instruments that look identical (the same two-spellings class as W1C-M10b, which the fix closed for categories C and Z only)")
 def test_pin_other_invisible_characters_in_an_explicit_id_are_refused(ch):
     m = InstrumentMaster()
     m.add_instrument("equity", "i", "2020-01-01", "AB")
@@ -207,7 +202,6 @@ def test_delisting_policy_copies_keep_info_and_the_missing_return_flag():
     assert list(p) == ["delist_date", "policy", "delist_return"] and p["policy"] is None
 
 
-@strict("W1D-M4: a DelistingPolicy built without .info (DelistingPolicy(p), DelistingPolicy(delist_date=1), p | {}) raises AttributeError (not KeyError) on a missing key because __missing__ reads self.info, which is only an annotation: dict semantics (KeyError) are broken for the class")
 def test_pin_missing_key_on_a_fresh_delisting_policy_is_a_key_error():
     q = DelistingPolicy(delist_date=1)
     with pytest.raises(KeyError):
