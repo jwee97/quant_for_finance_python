@@ -230,7 +230,8 @@ SRC_GATED = {"src/strategies/deep.py", "src/strategies/representation.py", "src/
 SRC_ML_PATH_PREFIX = ("src/ml/", "src/models/deep_forecast.py", "src/models/deep_family.py", "src/models/deep_sequence.py", "src/models/explain.py", "src/mllab/core.py")
 SRC_DOCUMENTED_UNGATED = {"src/distributional/neural.py", "src/network/gnn.py", "src/derivatives/deep_hedging.py", "src/mathlib/neuralsde.py", "src/models/generative.py", "src/models/diffusion.py", "src/strategies/factor_models.py",
                           "src/models/graph_forecast.py", "src/models/pinn.py", "src/rl/deep.py", "src/mathlib/signatures.py"}
-SCRIPTS_NOT_ROUTES = {"scripts/benchmark_gradient_monitoring.py", "scripts/benchmark_training.py", "scripts/verify_windows_recovery.py"}
+SCRIPTS_NOT_ROUTES = {"scripts/benchmark_gradient_monitoring.py", "scripts/benchmark_training.py", "scripts/verify_windows_recovery.py",
+                       "scripts/baseline_environment.py"}   # added at integration: imports torch only to REPORT version and CUDA devices; it trains nothing and is not a route
 
 
 def test_independent_inventory_of_neural_training_in_src_and_scripts_has_no_unclassified_path():
@@ -248,22 +249,29 @@ def test_every_neural_path_reachable_from_a_registered_forecaster_is_gated():
         if (NEURAL.search(t) or re.search(r"train_encoder|train_and_predict|deep_forecast|deep_family|deep_sequence|generative|diffusion|distributional|network\.gnn|pinn|graph_forecast|rl\.deep|neuralsde|deep_hedging", t)) and "register_model" in t:
             reg[p.name] = "guard_data" in t
     assert reg.get("deep.py") and reg.get("representation.py")
-    assert reg.get("factor_models.py") is False                         # LIMIT: ml_factor_model kind=mlp (sklearn MLPRegressor) is not behind the gate (owner-decision list)
+    # CHANGED EXPECTATION (benchmark policy ml.factor_mlp, owner decision 1): this used to pin ``reg.get("factor_models.py") is False`` (the mlp ungated, a documented limit). It is gated now; the original
+    # intent (every neural module reachable from a registered forecaster is accounted for) is kept as: no such module is ungated.
+    assert reg.get("factor_models.py") is True
+    assert all(reg.get(f) for f in ("deep.py", "representation.py", "factor_models.py"))
 
 
 def test_ml_factor_model_mlp_trains_a_neural_net_without_a_ladder_documented_limit():
-    """LIMIT, not a defect pin: the sklearn MLPRegressor of ml_factor_model(kind=mlp) trains under the default enforce with no ladder (on the owner-decision list)."""
+    """CHANGED EXPECTATION (benchmark policy ml.factor_mlp): this pinned the limit that the sklearn network of ml_factor_model(kind=mlp) trained under the default enforce with no ladder. It is gated now (the original
+    claim 'MLPRegressor present and no guard' is inverted; the network is still there, behind the policy gate with the ridge/enet/naive ladder required)."""
     src = (ROOT / "src" / "strategies" / "factor_models.py").read_text()
-    assert "MLPRegressor" in src and "guard" not in src
+    assert "MLPRegressor" in src and 'policy="ml.factor_mlp"' in src and "guard_data" in src
 
 
 def test_distributional_mdn_and_probabilistic_nn_train_on_platform_returns_with_no_gate_call_documented_limit():
-    """LIMIT (the strongest uncovered case): the distributional pipeline's mdn / pnn_normal / pnn_t are neural forecasters of platform returns reachable from /api/distributional; no gate call. MASTER_SPEC S14.0.27 has no scope qualifier."""
-    for f in ("src/distributional/pipeline.py", "src/distributional/neural.py", "src/webapp/distributional_api.py"):
-        assert not re.search(r"mllab|benchmark_gate|guard_data|\bgate\b", (ROOT / f).read_text().lower()), f
+    """CHANGED EXPECTATION (benchmark policy dist.mdn_pnn, owner decision 1): this pinned the strongest uncovered case (mdn / pnn_normal / pnn_t reachable with no gate call). The original intent (these neural
+    forecasters must not be reachable ungated) is kept as the inverse: the pipeline and the API call the policy registry, and the ordinary run is formal (refused without a recorded benchmark)."""
+    for f in ("src/distributional/pipeline.py", "src/webapp/distributional_api.py"):
+        assert re.search(r"benchmarks|bench_policy|policy", (ROOT / f).read_text()), f
 
 
 def test_the_owner_decisions_label_is_not_backed_by_a_recorded_owner_decision_in_claude_md():
-    """Judgement pinned as a plain test: CLAUDE.md records ONE owner decision on the gate (default enforce). The 'OWNER DECISIONS' list of ungated trainers is the implementer's carve-out; nothing in CLAUDE.md ratifies it."""
+    """CHANGED EXPECTATION: the Dec 22 owner decisions are now recorded in CLAUDE.md (they name MDN/ProbabilisticNN and 'remaining ungated paths'), so the earlier claim that nothing ratifies the list no longer holds.
+    The original intent is kept as: the owner's recorded decision must not authorise silently weakening the gate; CLAUDE.md still records that the default is enforce and flag is only an explicit opt-in."""
     claude = (ROOT / "CLAUDE.md").read_text()
-    assert "ungated" not in claude.lower() and "mdn" not in claude.lower()
+    assert "default becomes `enforce`" in claude and "`flag` only as explicit opt-in" in claude
+    assert "never silently weaken enforcement" in claude

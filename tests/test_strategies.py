@@ -44,6 +44,20 @@ def bundle():
     return bundle_from_prices(prices, volume=volume, high=high, low=low, asset_class=CLASSES, macro=macro, name="synthetic-etfs")
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _ladder_for_the_synthetic_bundle(bundle, tmp_path_factory):
+    """deep_window and deep_representation are neural forecasters behind the benchmark gate (S14.0.27, default enforce): record a REAL ladder (naive, ridge, lasso, walk-forward fitted on THIS bundle's prices) at their
+    horizon in a private root, as every other test that trains a network does; the gate stays on. The causality check below then runs under the logged diagnostic scope that reuses this ladder for the counterfactual copy."""
+    from tests.gate_helpers import record_real_ladder
+
+    from src.mllab import gate
+
+    root = tmp_path_factory.mktemp("strategies_ladder_root")
+    record_real_ladder(root, (21,), prices=bundle.prices)
+    gate.configure(root)                                                   # restored at the end of the module by tests/conftest.py (_gate_root_restored_after_module)
+    yield root
+
+
 def test_the_library_is_populated_and_every_model_documents_its_hypothesis():
     assert len(LIBRARY) >= 30
     for entry in MODELS.entries():

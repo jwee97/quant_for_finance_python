@@ -2,8 +2,8 @@
  "files": 937,
  "annotation": {
   "fully_annotated_public_functions": 5133,
-  "public_functions": 8862,
-  "fraction": 0.5792,
+  "public_functions": 8865,
+  "fraction": 0.579,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -62,8 +62,8 @@
    },
    "data": {
     "annotated": 86,
-    "public": 104,
-    "fraction": 0.827
+    "public": 105,
+    "fraction": 0.819
    },
    "derivatives": {
     "annotated": 121,
@@ -152,13 +152,13 @@
    },
    "ml": {
     "annotated": 829,
-    "public": 1326,
+    "public": 1327,
     "fraction": 0.625
    },
    "mllab": {
     "annotated": 72,
-    "public": 122,
-    "fraction": 0.59
+    "public": 123,
+    "fraction": 0.585
    },
    "models": {
     "annotated": 132,

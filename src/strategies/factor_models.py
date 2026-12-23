@@ -317,7 +317,7 @@ class MLFactorModel(ForecastModel):
         if self.kind == "mlp":                                                                 # benchmark policy ml.factor_mlp (owner decision 1): the network needs a 21-day ladder on these prices with naive, ridge and enet
             from ..mllab import gate as benchmark_gate
 
-            benchmark_gate.guard_data("mlp", 21, data.prices, list(data.assets), route="strategies.factor_models mlp", policy="ml.factor_mlp", models_required=("naive", "ridge", "enet"))
+            self.validation = benchmark_gate.guard_data("mlp", 21, data.prices, list(data.assets), route="strategies.factor_models mlp", policy="ml.factor_mlp", models_required=("naive", "ridge", "enet"))
         chars = price_characteristics(data)
         names = _characteristic_list(self.characteristics)
         grid, forward = _grid(data)

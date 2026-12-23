@@ -1,11 +1,59 @@
 {
  "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.",
  "rows": {
+  "S07.0.23": {
+   "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
+  "S10.0.04": {
+   "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
+  "S10.0.05": {
+   "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
+  "S14.0.04": {
+   "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
+  "S14.0.27": {
+   "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
   "S15.2.28": {
    "evidence_commit": "f0c473e46f2031240d63dcdd0ee4908c5545d349",
    "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": false
+  },
+  "S16.0.21": {
+   "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
+  "S17.1.05": {
+   "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
+  "S17.3.08": {
+   "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
   }
  },
  "schema": 1

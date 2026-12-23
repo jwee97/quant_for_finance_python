@@ -24,15 +24,19 @@ FLOOR = "QUANT_BENCHMARK_GATE"
 
 # ------------------------------------------------------------------------------------------------------------ (D) the paired test
 def _indep_dm_one_sided(a, b, lag):
-    """Candidate ``a`` better than ``b``: H1 mean(a - b) < 0. Bartlett (Newey-West) long-run variance, normal reference, written from the formula."""
+    """Candidate ``a`` better than ``b``: H1 mean(a - b) < 0. CHANGED by the D1 fix (the reference follows the documented estimator, written again from the formulas, not copied): lag 0 = sample variance, lag q > 0 =
+    rectangular long-run variance gamma_0 + 2 sum_{k<=q} gamma_k (Bartlett if not positive), Harvey-Leybourne-Newbold factor with h = q + 1, Student t reference with n - 1 degrees of freedom."""
     d = np.asarray(a, float) - np.asarray(b, float)
     n, m = len(d), d.mean()
     e = d - m
-    v = e @ e / n + 2 * sum((1 - k / (lag + 1.0)) * (e[k:] @ e[:n - k]) / n for k in range(1, lag + 1))
-    t = m / math.sqrt(v / n)
+    v = e @ e / n + 2 * sum((e[k:] @ e[:n - k]) / n for k in range(1, lag + 1))
+    if v <= 0:
+        v = e @ e / n + 2 * sum((1 - k / (lag + 1.0)) * (e[k:] @ e[:n - k]) / n for k in range(1, lag + 1))
+    h = lag + 1
+    t = m / math.sqrt(v / n) * math.sqrt((n + 1 - 2 * h + h * (h - 1) / n) / n)
     from scipy import stats
 
-    return m, t, float(stats.norm.cdf(t))
+    return m, t, float(stats.t.cdf(t, n - 1))
 
 
 @pytest.mark.parametrize("lag", [0, 1, 4])
@@ -72,8 +76,6 @@ def test_size_power_and_direction_for_independent_loss_differentials():
     assert _reject_rate(60, 0, 0.0, 0, shift=-0.5) > 0.7
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT D1: Newey-West/Bartlett weights with lag = q under-estimate the long-run variance of an MA(q) loss differential (overlapping horizons); the policy uses lag = ceil(horizon/stride) - 1 = q, so the "
-                   "size is about 8 to 10% at nominal 5% even at n = 500 (MA(1) with lag 1: 7 to 8%). A lag above q, a rectangular (Hansen-Hodrick) estimator, or the Harvey-Leybourne-Newbold correction is needed")
 def test_overlapping_horizon_loss_differentials_keep_the_nominal_size():
     assert _reject_rate(500, 4, 0.0, 4, reps=1500) <= 0.065                                       # measured 0.083 to 0.097 (3 seeds, 1500 reps); the iid control at n = 500 gives 0.044 to 0.053
 
@@ -84,8 +86,6 @@ def _gnn_task():
     return gnn.simulate_gnn_task(160, 8, 0.25, 0.5, 0)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT D2: the GNN comparison pools the (date, node) squared errors as independent observations (n = test dates x nodes). Nodes of one date share the graph and the noise: on the simulated task "
-                   "the intra-date correlation of the loss differential is 0.0 to 0.14 (design effect up to 2.3), so the one-sided p-value is too small. The paired test should use one loss per date")
 def test_gnn_paired_test_does_not_treat_nodes_of_one_date_as_independent():
     pytest.importorskip("torch")
     task = _gnn_task()
@@ -316,8 +316,6 @@ def test_a_ladder_unlocks_only_its_own_data(tmp_path, monkeypatch):
 
 
 # ------------------------------------------------------------------------------------------------------------ defects found by the verifier
-@pytest.mark.xfail(strict=True, reason="DEFECT C1 (inconsistent enforcement): the mathlib neural SDE on the user's own series ignores the operator floor. demo_nsde compares research_mode with a string and never calls "
-                   "policy.research_mode, so with QUANT_BENCHMARK_GATE=enforce the exploratory (unvalidated) fit still runs while every other route refuses it")
 def test_neural_sde_exploratory_is_refused_under_the_operator_floor(monkeypatch):
     pytest.importorskip("torch")
     import importlib
@@ -334,9 +332,6 @@ def test_neural_sde_exploratory_is_refused_under_the_operator_floor(monkeypatch)
         fn(base)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT B1 (the exploratory/flag tier leaks into promotion through an ensemble): benchmark_promotion_block reads only experiments.model_kind; a model_ensemble whose members include a "
-                   "network is stored with model_kind 'model_ensemble', so the benchmark clause returns None and an UNVALIDATED (flag/off) experiment is not refused by it (other gates still apply). Verified with a real "
-                   "run: ridge,lstm trained under benchmark_gate=flag gives model_kind model_ensemble and benchmark_promotion_block None")
 def test_an_ensemble_with_a_neural_member_is_blocked_at_promotion_like_a_single_network(tmp_path):
     from src.ml import gates
     from src.ml.registry import Registry
@@ -350,9 +345,6 @@ def test_an_ensemble_with_a_neural_member_is_blocked_at_promotion_like_a_single_
     assert gates.benchmark_promotion_block(reg, "e1") is not None
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT B2 (downstream eligibility overclaimed): KNOWN_LIMITATIONS / the policy docs say promotion AND downstream strategy eligibility are refused for unvalidated models, but only "
-                   "ml.gates.authorize_stage reads the benchmark status. /api/ml/forward/step, /api/ml/strategy/controls, /api/ml/allocation/compare and /api/ml/rebacktest accepted an experiment trained under "
-                   "benchmark_gate=flag (real calls, probe in the report) and their replies carry no unvalidated label")
 def test_downstream_strategy_routes_read_the_benchmark_status_of_the_experiment():
     sources = {}
     for name in ("ml_api.py", "ml_strategy_api.py"):
@@ -362,9 +354,6 @@ def test_downstream_strategy_routes_read_the_benchmark_status_of_the_experiment(
     assert re.search(r"promotion_check|benchmark_promotion_block|unvalidated|benchmark_gate", forward) and re.search(r"promotion_check|benchmark_promotion_block|unvalidated|benchmark_gate", controls)
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A1: framework.validate.check_causality (run by default in every backtest, validate=True) evaluates the model on a bundle whose later prices are replaced by noise. deep_window / "
-                   "deep_representation / chronos / timesfm / ml_factor_model(mlp) call guard_data with THESE prices, whose fingerprint matches no ladder, so under the default enforce the default validation of a "
-                   "legitimately benchmarked neural strategy raises ValueError. tests/test_strategies.py[deep_window|deep_representation] fail for the same reason (and because no ladder is recorded for the fixture bundle)")
 def test_causality_check_of_a_benchmarked_neural_strategy_runs_under_enforce(tmp_path, monkeypatch):
     from src.framework.data import bundle_from_prices
     from src.framework.validate import check_causality
@@ -407,16 +396,11 @@ def test_diagnosis_of_the_causality_failure_the_perturbed_prices_have_no_ladder(
     assert (noisy.prices.iloc[:501].to_numpy() == bundle.prices.iloc[:501].to_numpy()).all()       # up to the cutoff the two bundles are identical: the counterfactual differs only in the future
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT A2 (doc inconsistency): the ml.factor_mlp / tsfm policies state that the explicit exploratory mode is available 'through the backtest's research_mode', but no backtest or tune "
-                   "route has a research_mode (route_schemas); the only opt-downs for strategies.deep / factor_models / representation are the environment (QUANT_BENCHMARK_GATE=flag). The registry text must say so")
 def test_policy_text_does_not_promise_a_research_mode_the_backtest_routes_lack():
     text = " ".join(str(v) for k, v in pol.get("ml.factor_mlp").as_dict().items() if k in ("failure", "promotion", "notes"))
     assert "research_mode" not in text
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT B3 (exploratory tier is not labelled on the strategy path): under QUANT_BENCHMARK_GATE=flag the backtest forecasters (deep_window, deep_representation, chronos, timesfm, ml_factor_model mlp) train "
-                   "without a ladder and the only trace is a RuntimeWarning and a gate_events row; guard_data returns None, no strategy result carries validation_status 'unvalidated' (grep: no such stamp in strategies/, "
-                   "framework/, backtest/), so a flagged strategy run can be saved, compared and ranked like a benchmarked one. The ML API path returns a labelled status; the strategy path must too")
 def test_flagged_strategy_training_returns_an_unvalidated_status_to_stamp_on_its_output(tmp_path, monkeypatch):
     from tests.gate_helpers import default_prices
 

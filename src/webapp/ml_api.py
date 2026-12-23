@@ -709,7 +709,8 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
     def rebacktest(self, body: dict) -> dict:
         """``POST /api/ml/rebacktest`` (a job): a saved experiment's predictions under different position rules, rebalancing, costs or with the stress tests, with no refit. Recorded as a child run."""
         exp_id = _id(body)
-        extra = set(body) - {"id", "signal", "backtest", "name", "notes", "robustness", "execution"}
+        extra = set(body) - {"id", "signal", "backtest", "name", "notes", "robustness", "execution", "acknowledge_unvalidated"}
+        label = self._downstream_label(exp_id, body)
         if extra:
             raise ApiError(f"a re-backtest can change only the signal, backtest, execution and robustness settings, not {sorted(extra)}: they would change the predictions (train a new model instead)")
         over = self._overrides({k: body.get(k) for k in ("signal", "backtest", "name", "notes", "robustness", "execution")}, need_model=False, recommended=False)
@@ -720,7 +721,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         def work(progress):
             with _user_errors():
                 exp = rebacktest(self.registry, exp_id, over, progress, config=self.app.config, builder=self.app.builder)
-            return {"id": exp.id, "parent": exp_id, "report": exp.report}
+            return {"id": exp.id, "parent": exp_id, "report": exp.report, "benchmark": label}
 
         return self._submit(f"ml: re-backtest {exp_id[-6:]}", work)
 
@@ -750,6 +751,15 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             raise ApiError(f"forecast_kind must be one of {list(palloc.FORECAST_KINDS)}")
         return jsonable(self._allocation_refusal(_id(q), {"forecast_kind": fk}))
 
+    def _downstream_label(self, exp_id: str, body: dict) -> dict:
+        """Benchmark policy tier 4 (S14.0.27): the benchmark status label of a saved experiment, refused (ApiError) for formal downstream use when it trained unvalidated, unless ``acknowledge_unvalidated`` is true."""
+        from ..ml import gates
+
+        try:
+            return gates.downstream_benchmark_status(self.registry, exp_id, allow_unvalidated=body.get("acknowledge_unvalidated") is True)
+        except ValueError as error:
+            raise ApiError(str(error)) from None
+
     def _require_allocation_ready(self, exp_id: str, allocation: dict | None) -> None:
         verdict = self._allocation_refusal(exp_id, allocation)
         if not verdict["ok"]:
@@ -770,8 +780,9 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
     def allocation_compare(self, body: dict) -> dict:
         """``POST /api/ml/allocation/compare`` (a job): every allocator on a saved experiment's forecasts, with the same dates, limits, costs and execution. Allocators are ranked, and one selected, on the
         selection segment only (validation by default); ``evaluate`` lists protected segments (test, forward) to report for every allocator, flagged as not used for selection. Nothing is refitted or saved as an experiment."""
-        _only(body, {"id", "allocators", "select_on", "evaluate", "select_by", "allocation", "include_existing_rule", "policies"}, "/api/ml/allocation/compare")
+        _only(body, {"id", "allocators", "select_on", "evaluate", "select_by", "allocation", "include_existing_rule", "policies", "acknowledge_unvalidated"}, "/api/ml/allocation/compare")
         exp_id = _id(body)
+        label = self._downstream_label(exp_id, body)
         allocs = body.get("allocators")
         if allocs is not None and (not isinstance(allocs, list) or not allocs or any(a not in palloc.ALLOCATORS for a in allocs)):
             raise ApiError(f"allocators must be a non-empty list drawn from {list(palloc.ALLOCATORS)}")
@@ -804,7 +815,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             with _user_errors():
                 out = compare_saved(self.registry, exp_id, allocs, select_on=select_on, evaluate=tuple(evaluate), select_by=select_by, allocation=allocation,
                                     include_existing_rule=bool(body.get("include_existing_rule", True)), policies=policies or None)
-            return jsonable(alc.public(out))
+            return {**jsonable(alc.public(out)), "benchmark": label}
 
         return self._submit(f"ml: allocator comparison {exp_id[-6:]}", work)
 
@@ -1829,8 +1840,9 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
     def forward_step(self, body: dict) -> dict:
         """``POST /api/ml/forward/step`` (a job): record the saved model's signal for the newest date (or ``as_of``), commit it to the immutable ledger (the ledger classifies it prospective or replay from the
         cutoffs it computes; a request cannot say), settle the commitments whose window has completed, run a monitoring check and report the live record, drift and the equity of the committed holdings."""
-        _only(body, {"id", "capital", "as_of", "record"}, "/api/ml/forward/step")                    # a commitment's class, creation time and cutoffs are computed here; a request cannot state them
+        _only(body, {"id", "capital", "as_of", "record", "acknowledge_unvalidated"}, "/api/ml/forward/step")                    # a commitment's class, creation time and cutoffs are computed here; a request cannot state them
         exp_id = _id(body)
+        label = self._downstream_label(exp_id, body)                                                  # benchmark policy tier 4: an unvalidated neural experiment is refused here unless acknowledged
         capital = _float(body, "capital", 100_000.0, 1e3, 1e10)
         as_of = _date("as_of", body["as_of"]) if body.get("as_of") else None
         record_today = body.get("record", True) is not False
@@ -1846,6 +1858,6 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
                 settled = tracker.settle(None, as_of)
                 progress("measuring drift")
                 summary = tracker.summary(None, as_of, monitor=True)
-            return {"signal": signal, "settled": settled, "summary": summary}
+            return {"signal": signal, "settled": settled, "summary": summary, "benchmark": label}
 
         return self._submit(f"ml: forward {exp_id[-6:]}", work)

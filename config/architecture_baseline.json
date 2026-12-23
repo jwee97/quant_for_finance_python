@@ -33,6 +33,7 @@
   "src/instruments/options.py -> src.derivatives.pricing [deferred]",
   "src/marketdata/service.py -> src.derivatives.greeks [module-level]",
   "src/marketdata/service.py -> src.derivatives.iv [module-level]",
+  "src/mathlib/demo_nsde.py -> src.benchmarks [deferred]",
   "src/mathlib/demo_optdiff.py -> src.portfolio [module-level]",
   "src/mathlib/optdiff.py -> src.portfolio [module-level]",
   "src/microstructure/execution.py -> src.execution_sim.impact [module-level]",

@@ -28,6 +28,8 @@ ETF panel the honest answer to "why is this price missing?" is almost always
 
 from __future__ import annotations
 
+import os
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -82,17 +84,31 @@ class CleaningResult:
             "investable": self.investable,
         }
         written: dict[str, Path] = {}
+
+        def put(frame: pd.DataFrame, path: Path, **kw) -> None:
+            """Write through a private temporary file and an atomic rename: a concurrent reader (another process loading the default bundle) sees the old complete file or the new complete file, never a truncated one.
+            ``prices_adjusted.csv`` is the marker ``load_default_bundle`` uses for 'the processed set exists', so it is written LAST. This was the root cause of a load-sensitive price-fingerprint mismatch (a ladder
+            recorded on one read of the bundle, a CLI run on a half-written read) in tests/test_mllab_gate_default.py."""
+            tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+            frame.to_csv(tmp, **kw)
+            os.replace(tmp, path)
+
         for name, frame in payload.items():
+            if name == "prices_adjusted":
+                continue
             path = directory / f"{name}.csv"
-            frame.to_csv(path, index_label="date")
+            put(frame, path, index_label="date")
             written[name] = path
         if not self.actions.empty:
             path = directory / "corporate_actions.csv"
-            self.actions.to_csv(path, index=False)
+            put(self.actions, path, index=False)
             written["corporate_actions"] = path
         path = directory / "cleaning_log.csv"
-        self.log_frame().to_csv(path, index_label="ticker")
+        put(self.log_frame(), path, index_label="ticker")
         written["cleaning_log"] = path
+        path = directory / "prices_adjusted.csv"
+        put(payload["prices_adjusted"], path, index_label="date")
+        written["prices_adjusted"] = path
         return written
 
 

@@ -414,18 +414,67 @@ NEEDS = {"staging": ("A", "B"), "production": ("A", "B", "C")}
 def benchmark_promotion_block(registry, experiment_id: str) -> str | None:
     """Benchmark policy ``ml.forward_return.neural`` (owner decision 1, tier 4): a complex neural architecture is promotion-ineligible until the benchmark acceptance criteria can be evaluated for it. A recorded ladder proves the DATA has a
     benchmark; it does not say the network beat it, and no runner places a torch model in the ladder with the ladder's protocol, so the check fails closed for every neural model kind the registry names (the model kind is the
-    experiment's own; the members of an ensemble are not stored in the registry row, a stated limit). Returns the reason, or ``None`` when the model is not a neural architecture."""
+    experiment's own; the kinds of every ensemble member are read from the experiment's recorded benchmark_status.json, and an ensemble with no such record is refused). Returns the reason, or ``None`` when the model is not a neural architecture."""
+    from pathlib import Path
+
     from ..mllab import gate as bench_gate
 
     try:
-        kind = registry.get_experiment(experiment_id).get("model_kind")
+        exp = registry.get_experiment(experiment_id)
     except Exception:                                                                                 # noqa: BLE001 - an unreadable experiment is not made promotable by this clause; the gates below refuse it
         return None
-    kinds = bench_gate.neural_in(bench_gate.model_kinds({"kind": kind}))
-    if not kinds:
+    kinds = set(bench_gate.model_kinds({"kind": exp.get("model_kind")}))
+    members_known = True
+    status = Path(str(exp.get("artifact_dir") or "")) / "benchmark_status.json"
+    if status.is_file():                                                                              # the kinds of every member of an ensemble, recorded when the experiment was logged
+        try:
+            kinds |= set(json.loads(status.read_text()).get("model_kinds") or [])
+        except (ValueError, OSError):
+            members_known = False
+    elif exp.get("model_kind") == "model_ensemble":
+        members_known = False                                                                         # an ensemble with no record of its members: fail closed
+    neural = bench_gate.neural_in(kinds)
+    if not neural and members_known:
         return None
-    return (f"benchmark policy ml.forward_return.neural: the {'+'.join(kinds)} model is a complex neural architecture and no candidate-versus-benchmark acceptance evidence exists for it (the ladder records the baselines of the data, "
+    what = f"the {'+'.join(neural)} model is a complex neural architecture" if neural else "the members of this ensemble are not recorded, so a neural member cannot be excluded"
+    return (f"benchmark policy ml.forward_return.neural: {what} and no candidate-versus-benchmark acceptance evidence exists for it (the ladder records the baselines of the data, "
             "not that the network beat them; no runner evaluates a torch model with the ladder's protocol): promotion and downstream strategy eligibility are refused (fail closed)")
+
+
+def downstream_benchmark_status(registry, experiment_id: str, allow_unvalidated: bool = False) -> dict:
+    """Benchmark policy tier 4 for DOWNSTREAM use of a saved experiment (forward tracking, strategy controls, allocation comparison, re-backtest). Returns the label the reply carries
+    (``validation_status``, ``promotion_eligible`` always False here, ``reason``); raises ``ValueError`` when the experiment trained a complex neural architecture without the benchmark gate
+    (QUANT_BENCHMARK_GATE flag/off, recorded in its benchmark_status.json), or is an ensemble whose members are not recorded, unless the caller explicitly acknowledges unvalidated use
+    (``allow_unvalidated``; the reply is then labelled 'unvalidated'). An experiment trained under enforce is labelled ``benchmark_recorded`` (the ladder exists; no acceptance evidence for the network
+    is implied); a neural experiment saved before the status record existed is labelled ``benchmark_status_unrecorded``."""
+    from pathlib import Path
+
+    from ..mllab import gate as bench_gate
+
+    exp = registry.get_experiment(experiment_id)
+    path = Path(str(exp.get("artifact_dir") or "")) / "benchmark_status.json"
+    rec = None
+    if path.is_file():
+        try:
+            rec = json.loads(path.read_text())
+        except (ValueError, OSError):
+            rec = {"validation_status": "unvalidated", "neural_kinds": ["unreadable"]}
+    if rec is None:
+        neural = bench_gate.neural_in(bench_gate.model_kinds({"kind": exp.get("model_kind")}))
+        if exp.get("model_kind") == "model_ensemble":
+            rec = {"validation_status": "unvalidated", "neural_kinds": ["unrecorded ensemble members"]}
+        elif neural:
+            return {"validation_status": "benchmark_status_unrecorded", "promotion_eligible": False, "reason": "a neural experiment saved before the benchmark status was recorded"}
+        else:
+            return {"validation_status": "not_applicable", "promotion_eligible": False, "reason": "no complex neural architecture"}
+    if rec.get("validation_status") == "unvalidated":
+        why = (f"experiment {experiment_id} trained {'+'.join(rec.get('neural_kinds') or [])} without the benchmark gate (unvalidated, QUANT_BENCHMARK_GATE flag/off or unrecorded members): "
+               "formal downstream use is refused; repeat the run under the default enforce gate, or acknowledge exploratory use (acknowledge_unvalidated: true), which labels every reply 'unvalidated'")
+        if not allow_unvalidated:
+            raise ValueError(why)
+        return {"validation_status": "unvalidated", "promotion_eligible": False, "reason": why}
+    return {"validation_status": "benchmark_recorded" if rec.get("neural_kinds") else "not_applicable", "promotion_eligible": False,
+            "reason": "trained under the enforce gate; the ladder exists, acceptance evidence for the network is not implied" if rec.get("neural_kinds") else "no complex neural architecture"}
 
 
 def authorize_stage(registry: Registry, model_id: str, experiment_id: str, stage: str, approval: dict | None = None, policy: GatePolicy | None = None) -> dict:

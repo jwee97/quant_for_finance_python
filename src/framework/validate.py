@@ -26,7 +26,10 @@ def check_causality(model, bundle, cutoff=None, seed: int = 0, tolerance: float 
     cutoff = as_timestamp(cutoff) if cutoff is not None else index[int(0.7 * len(index))]
     noisy = bundle.perturbed_after(cutoff, seed=seed)
     real = _output(model, bundle).loc[:cutoff]
-    fake = _output(model, noisy).loc[:cutoff]
+    from ..mllab import gate as benchmark_gate                                                       # lazy: the diagnostic scope of the benchmark gate (a logged counterfactual, see mllab.gate.diagnostic_scope)
+
+    with benchmark_gate.diagnostic_scope(bundle.prices, cutoff, "framework.validate.check_causality"):
+        fake = _output(model, noisy).loc[:cutoff]
     both = real.notna() & fake.notna()
     differ = (real.where(both) - fake.where(both)).abs().max().max() if both.to_numpy().any() else 0.0
     missing_mismatch = int((real.notna() != fake.notna()).to_numpy().sum())
