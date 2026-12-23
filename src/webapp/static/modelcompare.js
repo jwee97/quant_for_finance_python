@@ -16,6 +16,7 @@
     h("p", "sub", l, "Several models and simple baselines, trained and traded on identical data, splits, costs and days, so that a difference between rows is a difference between strategies and not between set-ups.");
     form(); const out = h("div", "stack", root); out.id = "compare-results"; out.setAttribute("aria-live", "polite"); if (S.result) results(out, S.result);
     else { const e = h("div", "card empty", out); h("h3", "", e, "No comparison yet"); h("p", "", e, "Choose the models and the position rule, then run. Training several models walk-forward takes a minute or more each on the default universe."); }
+    if (Q.vizCard) Q.vizCard(root, { builders: ["ou_paths", "normal_density", "normal_cdf"], role: "viz-math", title: "Mathematical figures with a proof of genuine calculation" });   // P31.1.01-06 (src/webapp/static/viz.js)
     if (Q.mathlibCard) Q.mathlibCard(root);                                                                // the mathematical research library card (src/webapp/static/mathlib.js)
   }
 

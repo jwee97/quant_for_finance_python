@@ -13,14 +13,14 @@
    "version": "2.5.3",
    "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
    "installed_mb": 67.7,
-   "import_seconds": 0.12,
+   "import_seconds": 0.15,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
    ],
    "used_by": {
     "src": {
-     "module_level": 652,
+     "module_level": 654,
      "deferred_or_guarded": 5,
      "examples": [
       "src/algo/algos.py",
@@ -40,7 +40,7 @@
      ]
     },
     "tests": {
-     "module_level": 682,
+     "module_level": 684,
      "deferred_or_guarded": 12,
      "examples": [
       "tests/conftest.py",
@@ -65,14 +65,14 @@
    "version": "1.18.1",
    "licence": "BSD License",
    "installed_mb": 111.9,
-   "import_seconds": 0.14,
+   "import_seconds": 0.13,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
    ],
    "used_by": {
     "src": {
-     "module_level": 170,
+     "module_level": 171,
      "deferred_or_guarded": 18,
      "examples": [
       "src/algo/basket.py",
@@ -154,7 +154,7 @@
    "version": "27.0.0",
    "licence": "Apache-2.0",
    "installed_mb": 192.6,
-   "import_seconds": 0.15,
+   "import_seconds": 0.16,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -238,7 +238,7 @@
    "version": "27.0.0",
    "licence": "Apache-2.0",
    "installed_mb": 192.6,
-   "import_seconds": 0.13,
+   "import_seconds": 0.18,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -283,7 +283,7 @@
    "version": "0.68.1",
    "licence": "BSD",
    "installed_mb": 15.6,
-   "import_seconds": 0.28,
+   "import_seconds": 0.24,
    "declared_in": [
     "pyproject extra 'hpc'",
     "requirements-hpc.txt"
@@ -320,7 +320,7 @@
    "version": "0.12.2",
    "licence": "Apache-2.0",
    "installed_mb": 14.7,
-   "import_seconds": 0.56,
+   "import_seconds": 0.57,
    "declared_in": [
     "pyproject extra 'hpc'",
     "requirements-hpc.txt"
@@ -357,7 +357,7 @@
    "version": "2.16.0",
    "licence": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
    "installed_mb": 1180.1,
-   "import_seconds": 1.47,
+   "import_seconds": 1.36,
    "declared_in": [
     "pyproject extra 'deep'",
     "pyproject extra 'deep-learning'",
@@ -413,7 +413,7 @@
    "version": "1.10.0",
    "licence": "Apache-2.0",
    "installed_mb": 17.3,
-   "import_seconds": 0.39,
+   "import_seconds": 0.36,
    "declared_in": [
     "pyproject extra 'optimisation'",
     "pyproject extra 'reference-verification'",
@@ -491,7 +491,7 @@
    "version": "1.1.3",
    "licence": "Apache-2.0",
    "installed_mb": 1.0,
-   "import_seconds": 0.23,
+   "import_seconds": 0.25,
    "declared_in": [
     "pyproject extra 'optimisation'",
     "pyproject extra 'reference-verification'",
@@ -564,7 +564,7 @@
    "version": "6.5.1",
    "licence": "Apache-2.0",
    "installed_mb": 2.2,
-   "import_seconds": 0.78,
+   "import_seconds": 0.69,
    "declared_in": [
     "pyproject extra 'bayesian'",
     "requirements-bayesian.txt"
@@ -601,7 +601,7 @@
    "version": "0.23.0",
    "licence": "Apache Software License",
    "installed_mb": 2.0,
-   "import_seconds": 0.99,
+   "import_seconds": 0.84,
    "declared_in": [
     "pyproject extra 'bayesian'",
     "requirements-bayesian.txt"
@@ -706,7 +706,7 @@
    "version": "2.13.5",
    "licence": "MIT",
    "installed_mb": 1.9,
-   "import_seconds": 0.06,
+   "import_seconds": 0.05,
    "declared_in": [
     "pyproject extra 'research-infra'",
     "requirements-research-infra.txt"
@@ -743,7 +743,7 @@
    "version": "6.177.1",
    "licence": "MPL-2.0",
    "installed_mb": 5.0,
-   "import_seconds": 0.19,
+   "import_seconds": 0.13,
    "declared_in": [
     "pyproject extra 'dev'",
     "pyproject extra 'testing'",
@@ -786,7 +786,7 @@
    "version": "2.61.0",
    "licence": "Apache 2.0",
    "installed_mb": 205.7,
-   "import_seconds": 0.3,
+   "import_seconds": 0.28,
    "declared_in": [
     "pyproject extra 'distributed'",
     "pyproject extra 'hpc'",
@@ -969,7 +969,7 @@
    "version": "3.0.5",
    "licence": "BSD License",
    "installed_mb": 39.8,
-   "import_seconds": 0.41,
+   "import_seconds": 0.37,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -996,7 +996,7 @@
      ]
     },
     "tests": {
-     "module_level": 520,
+     "module_level": 521,
      "deferred_or_guarded": 24,
      "examples": [
       "tests/conftest.py",
@@ -1017,7 +1017,7 @@
    "version": "1.6.0",
    "licence": "BSD-3-Clause",
    "installed_mb": 0.9,
-   "import_seconds": 0.2,
+   "import_seconds": 0.16,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -1056,7 +1056,7 @@
    "version": "1.10.0",
    "licence": "BSD-3-Clause",
    "installed_mb": 34.4,
-   "import_seconds": 0.41,
+   "import_seconds": 0.42,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -1142,7 +1142,7 @@
    "version": "5.1.0",
    "licence": "MIT License",
    "installed_mb": 1.6,
-   "import_seconds": 0.22,
+   "import_seconds": 0.21,
    "declared_in": [
     "pyproject extra 'econometrics'",
     "pyproject extra 'ml-extras'",
@@ -1180,7 +1180,7 @@
    "version": "3.9.0",
    "licence": "MIT",
    "installed_mb": 0.2,
-   "import_seconds": 0.11,
+   "import_seconds": 0.1,
    "declared_in": [
     "pyproject extra 'dev'",
     "pyproject extra 'testing'",
@@ -1280,7 +1280,7 @@
    "version": "2.3.1",
    "licence": "MIT",
    "installed_mb": 50.5,
-   "import_seconds": 0.03,
+   "import_seconds": 0.02,
    "declared_in": [],
    "used_by": {
     "src": {
