@@ -15,6 +15,8 @@ links known at that date.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import math
 
 import networkx as nx
@@ -167,6 +169,7 @@ def customer_momentum(graph: KnowledgeGraph, returns: pd.DataFrame, lookback: in
     return out
 
 
+@checked_counts(non_negative=('disclose_lag_days',), whole=('disclose_lag_days',))
 def simulate_supply_chain(n_suppliers: int = 40, n_customers: int = 15, n_periods: int = 160, kappa: float = 0.3, sigma: float = 0.05, seed: int = 0, links_per_supplier: int = 2, disclose_lag_days: int = 60) -> dict:
     """SIMULATED weekly returns: customers have iid returns; a supplier's return is ``kappa * (weighted customer return of the previous period) + noise``. Returns the returns panel, the link list (each link is
     disclosed ``disclose_lag_days`` after a start date) and the truth ``kappa``."""

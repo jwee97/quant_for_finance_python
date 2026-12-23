@@ -7,6 +7,8 @@ labels (21 days ahead, plus a 21-day embargo) were realised before the refit, an
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import numpy as np
 import pandas as pd
 
@@ -28,6 +30,7 @@ class MLRidge(ForecastModel):
     def __init__(self, features: str = "price", min_train: int = 1260, refit_every: int = 252, embargo: int = 21, alpha: float = 100.0):
         if features not in ("price", "price_macro"):
             raise ValueError("features must be 'price' or 'price_macro'")
+        embargo = positive_int(embargo, "embargo", 0)                                  # a negative embargo lets labels that end after the refit into the fit
         self.features, self.min_train, self.refit_every, self.embargo, self.alpha = features, min_train, refit_every, embargo, alpha
 
     def _rows(self, data, origins: pd.DatetimeIndex) -> tuple[pd.DataFrame, pd.Series, pd.Series]:

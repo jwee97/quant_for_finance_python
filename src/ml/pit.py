@@ -12,6 +12,8 @@ value is joined on its own date. ``pit_report`` names the quality of every macro
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -43,6 +45,7 @@ def _instants(available) -> np.ndarray:
     return out
 
 
+@checked_counts(non_negative=('latency_minutes', 'max_age_days'))
 def vintage_asof(records: pd.DataFrame, decision, decision_dates, latency_minutes: int = 0, max_age_days: int | None = None) -> pd.Series:
     """The series as it was known at each decision: ``records`` has ``reference_date``, ``value``, ``available_at`` and optionally ``vintage`` (0 for the first release, 1 for the first restatement ...).
 
@@ -67,11 +70,11 @@ def vintage_asof(records: pd.DataFrame, decision, decision_dates, latency_minute
 
 def known_value(records: pd.DataFrame, reference_date, at) -> float:
     """What one period's value was believed to be at the instant ``at`` (a timestamp): the latest vintage of it public by then, or NaN if none was."""
-    rec = records[as_datetime(records["reference_date"]) == as_timestamp(reference_date)]
+    rec = records[as_datetime(records["reference_date"]) == as_timestamp(reference_date, name="reference_date", naive=True, required=True)]
     if rec.empty:
         return float("nan")
     available = _instants(rec["available_at"])
-    stamp = as_timestamp(at)
+    stamp = as_timestamp(at, name="at", required=True)
     now = (stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")).value
     vintage = rec["vintage"].to_numpy(dtype=int) if "vintage" in rec.columns else np.zeros(len(rec), dtype=int)
     ok = available <= now

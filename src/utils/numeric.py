@@ -5,6 +5,7 @@ quantity has an upper bound so ``1e300`` cannot zero a price history or turn an 
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 MAX_SPLIT_RATIO = 1e6                 # new shares per old share (the bound data.health, research.datalayer and research.integrity already used)
 MAX_DIVIDEND_PER_SHARE = 1e6          # cash per share
@@ -46,3 +47,43 @@ def positive_int(x: object, name: str = "count", low: int = 1, error: type[Excep
     if v != int(v):
         raise error(f"{name} must be a whole number, got {x!r}")
     return int(v)
+
+
+def checked_counts(*, non_negative: tuple = (), positive: tuple = (), finite: tuple = (), whole: tuple = ()):
+    """A decorator that checks count-like arguments of a function (a lag, an embargo, a skip, a delay, a horizon in bars or days) when they are GIVEN, before the body runs.
+
+    ``non_negative``: finite, not a flag, zero or more (a negative lag, embargo or skip reads the future); ``positive``: the same, above zero; ``finite``: finite and not a flag, sign unrestricted (a fixing lag
+    before the payment is negative by convention); ``whole``: the named arguments must also be whole numbers. A violation is a ValueError that names the function and the argument. The stored or returned
+    values are not changed. Put it directly above ``def`` (above ``__init__`` for a class)."""
+    import functools
+    import inspect
+
+    names = tuple(non_negative) + tuple(positive) + tuple(finite)
+
+    def decorate(func):
+        sig = inspect.signature(func)
+        label = getattr(func, "__qualname__", getattr(func, "__name__", "function")).replace(".__init__", "")
+
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            bound = sig.bind_partial(*args, **kwargs).arguments
+            for n in names:
+                if n not in bound or bound[n] is None:
+                    continue
+                where = f"{label}({n})"
+                low = 0.0 if n in non_negative else (0.0 if n in positive else None)
+                value = bound[n]
+                if isinstance(value, (np.ndarray, list, tuple, pd.Series)):                       # one count per row (a horizon per label): every element is judged
+                    for item in np.asarray(value).ravel().tolist():
+                        v = finite_number(item, where, low=low, low_open=n in positive)
+                        if n in whole and v != int(v):
+                            raise ValueError(f"{where} must hold whole numbers, got {item!r}")
+                    continue
+                v = finite_number(value, where, low=low, low_open=n in positive)
+                if n in whole and v != int(v):
+                    raise ValueError(f"{where} must be a whole number, got {value!r}")
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    return decorate

@@ -14,6 +14,8 @@ Data layout: a ``MultiIndex`` Series/DataFrame whose levels are (entity, time), 
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -25,6 +27,7 @@ from src.utils.timeparse import as_datetime_index
 
 
 # --------------------------------------------------------------------------------------------------------------- Fama-MacBeth
+@time_fields(limits=('lags',), optional_limits=())
 @dataclass
 class FamaMacBethResult:
     gammas: pd.DataFrame          # one row per date: the cross-sectional slopes

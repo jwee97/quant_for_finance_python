@@ -12,12 +12,15 @@ The three add to the profit exactly. Timing is not market timing in the usual se
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
 ANN = 252.0
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def selection_sizing_timing(weights: pd.DataFrame, returns: pd.DataFrame, lag: int = 1) -> dict:
     """The decomposition above. ``weights`` at date ``t`` earn the return of ``t + lag`` (``lag = 1``: positions set at the close of ``t`` earn the next day's return). Returns the per-date components and
     a summary (total, share of the total, annualised information ratio of each, the hit rate of the sides picked)."""

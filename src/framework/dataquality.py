@@ -6,9 +6,12 @@ platform's rule since Generation 1 is that an anomaly is flagged and adjudicated
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import pandas as pd
 
 
+@checked_counts(non_negative=('stale_run', 'max_gap_days'))
 def check_prices(prices: pd.DataFrame, min_history: int = 500, min_assets: int = 5, extreme_return: float = 0.40, stale_run: int = 5,
                  max_gap_days: int = 7) -> dict:
     errors, warnings, per_asset = [], [], {}

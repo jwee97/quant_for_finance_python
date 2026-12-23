@@ -14,11 +14,14 @@ from __future__ import annotations
 
 import functools
 
+import pandas as pd
+
 from .numeric import finite_limit
 from .timeparse import as_datetime_index, parse_duration, parse_time
 
 
-def time_fields(*, instants: tuple = (), optional: tuple = (), collections: tuple = (), durations: tuple = (), optional_durations: tuple = (), limits: tuple = (), optional_limits: tuple = ()):
+def time_fields(*, instants: tuple = (), optional: tuple = (), collections: tuple = (), durations: tuple = (), optional_durations: tuple = (), limits: tuple = (), optional_limits: tuple = (),
+                order: tuple = (), history_not_after: tuple = ()):
     def decorate(cls):
         original = cls.__init__
 
@@ -46,6 +49,18 @@ def time_fields(*, instants: tuple = (), optional: tuple = (), collections: tupl
                 finite_limit(getattr(self, f), f"{who}.{f}", allow_zero=True)
             for f in optional_limits:
                 finite_limit(getattr(self, f), f"{who}.{f}", allow_zero=True, allow_none=True)
+            if order:                                                                            # the fields, in this order, may not go backwards in time (None is skipped)
+                seen = [(f, parse_time(getattr(self, f), f"{who}.{f}")) for f in order if getattr(self, f) is not None]
+                for (fa, a), (fb, b) in zip(seen, seen[1:]):
+                    if b < a:
+                        raise ValueError(f"{who}: {fb} ({b}) is before {fa} ({a}); the fields must be in time order {' <= '.join(order)}")
+            for series_field, date_field in history_not_after:                                   # a series known 'up to and including' a date may not reach past it
+                h, d = getattr(self, series_field), getattr(self, date_field)
+                idx = getattr(h, "index", None)
+                if idx is not None and len(idx) and isinstance(idx, pd.DatetimeIndex):                # a history on a plain integer axis has no dates to compare
+                    last = idx.max()
+                    if last > parse_time(d, f"{who}.{date_field}").tz_localize(last.tzinfo):
+                        raise ValueError(f"{who}: {series_field} reaches {last}, after {date_field} ({d}): that is the future of the record's own date")
 
         cls.__init__ = __init__
         return cls

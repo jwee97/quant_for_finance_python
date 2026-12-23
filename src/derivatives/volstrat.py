@@ -18,6 +18,8 @@ Contents
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import math
 
 import numpy as np
@@ -432,6 +434,7 @@ def vol_panel(returns: pd.DataFrame, window: int = 21, log: bool = True) -> pd.D
     return np.log(v) if log else v
 
 
+@checked_counts(non_negative=('max_lag',), whole=('max_lag',))
 def lead_lag(x: pd.Series, y: pd.Series, max_lag: int = 10, n_boot: int = 0, block: int = 20, seed: int = 0, differences: bool = True) -> dict:
     """Cross-correlation ``corr(x_t, y_{t+lag})`` of two volatility series for ``lag`` in ``-max_lag..max_lag`` (positive lag: ``x`` leads), on first differences by default (levels of volatility are
     persistent and give spurious cross-correlation). With ``n_boot`` a circular block bootstrap of one series gives a 95% band under 'no lead-lag relation' (the dependence of each series

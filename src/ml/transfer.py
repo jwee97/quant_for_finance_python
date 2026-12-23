@@ -15,6 +15,8 @@ The question is whether what was learned on one set of assets helps on another. 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
@@ -40,9 +42,11 @@ def check_split(source_assets, target_assets) -> None:
         raise TransferError("both domains need at least one asset")
 
 
+@checked_counts(non_negative=('lag', 'horizon'), whole=('lag', 'horizon'))
 def label_end(dates: pd.Index, trading_dates: pd.DatetimeIndex, lag: int, horizon: int) -> pd.Series:
     """The date each decision's label ends: ``lag + horizon`` sessions after it, on the real date index (the last decisions have no label end yet and get NaT)."""
-    pos = trading_dates.get_indexer(as_datetime_index(dates))
+    trading_dates = as_datetime_index(trading_dates, what="trading_dates", required=True)
+    pos = trading_dates.get_indexer(as_datetime_index(dates, what="dates", required=True))
     end = pos + int(lag) + int(horizon)
     vals = [trading_dates[e] if 0 <= p and e < len(trading_dates) else pd.NaT for p, e in zip(pos, end)]
     return pd.Series(vals, index=dates)

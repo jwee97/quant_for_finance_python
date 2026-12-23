@@ -374,6 +374,8 @@ def as_datetime(arg, *args, name: str = "timestamp", error: type[Exception] = Ti
         arg = _guard_values(arg, name, error, numbers_ok=kw.get("unit") is not None)
     elif not hasattr(arg, "__next__"):
         _refuse_wall_clock_words(arg, name, error)                                                   # a real format still reads 'now' as the wall clock
+    if isinstance(arg, np.datetime64) and np.isnat(arg):                                              # a unit-less NaT: pandas raises a raw TypeError ('must have a unit specified')
+        arg = pd.NaT
     out = pd.to_datetime(arg, *args, **kw)
     return _to_naive_utc(out) if naive else out
 

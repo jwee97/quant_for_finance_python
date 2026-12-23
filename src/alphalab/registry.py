@@ -38,6 +38,8 @@ def fingerprint(panel: pd.DataFrame) -> str:
 
 def pit_violations(panel: pd.DataFrame, info_times: pd.DataFrame) -> dict:
     """Cells where the information became known AFTER the date of the row (``info_times`` holds when each value was first known, same shape as ``panel``). A clean signal has none."""
+    if not isinstance(info_times, pd.DataFrame):
+        raise ValueError("info_times must be a frame of the instants each value was first known, shaped like the panel")
     known = info_times.reindex_like(panel)
     dates = pd.Series(panel.index, index=panel.index)
     late = known.apply(lambda col: as_datetime(col) > dates) & panel.notna()

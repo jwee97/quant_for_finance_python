@@ -14,6 +14,8 @@ Everything here works on integer positions into a sorted array of unique dates; 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from src.utils.timefields import time_fields
 
 from dataclasses import dataclass
@@ -40,6 +42,7 @@ class Split:
         return out
 
 
+@checked_counts(non_negative=('purge', 'embargo'), whole=('purge', 'embargo'))
 def walk_forward_splits(n: int, first_test: int, step: int, purge: int, embargo: int = 0, window: str = "expanding", rolling_days: int = 1260, last_test: int | None = None) -> list[Split]:
     """Test blocks of ``step`` positions from ``first_test`` to ``last_test`` (default the end). Each trains on the positions complete by its first test position: up to ``first_test_of_block - purge - embargo``
     inclusive, from 0 (expanding) or the last ``rolling_days`` of them (rolling)."""
@@ -60,6 +63,7 @@ def walk_forward_splits(n: int, first_test: int, step: int, purge: int, embargo:
     return out
 
 
+@checked_counts(non_negative=('purge', 'embargo'), whole=('purge', 'embargo'))
 def purged_kfold_splits(n: int, n_splits: int, purge: int, embargo: int = 0) -> list[Split]:
     """``n_splits`` contiguous test folds; the training rows are everything outside the fold except rows whose label window reaches into it and the ``embargo`` rows after it."""
     if n_splits < 2 or n_splits > n // 10:
@@ -67,6 +71,7 @@ def purged_kfold_splits(n: int, n_splits: int, purge: int, embargo: int = 0) -> 
     return [Split(tr, te, "purged_kfold", k) for k, (tr, te) in enumerate(_purged_kfold(n, n_splits, horizon=purge, embargo=embargo))]
 
 
+@checked_counts(non_negative=('purge', 'embargo'), whole=('purge', 'embargo'))
 def embargoed_split(n: int, test_fraction: float, purge: int, embargo: int) -> Split:
     """The first ``1 - test_fraction`` of the positions to train (less the purge and the embargo), the rest to test."""
     if not 0.05 <= test_fraction <= 0.5:
@@ -75,6 +80,7 @@ def embargoed_split(n: int, test_fraction: float, purge: int, embargo: int) -> S
     return Split(np.arange(0, max(cut - purge - embargo + 1, 0)), np.arange(cut, n), "embargoed", 0)
 
 
+@checked_counts(non_negative=('purge', 'embargo'), whole=('purge', 'embargo'))
 def cpcv_splits(n: int, n_groups: int, n_test_groups: int, purge: int, embargo: int = 0) -> list[Split]:
     """All ``C(N, k)`` combinatorial purged splits (Lopez de Prado 2018, chapter 12)."""
     if not 2 <= n_test_groups < n_groups <= 12:

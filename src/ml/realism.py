@@ -11,6 +11,8 @@ A missing input never becomes a free one: no liquidity is not infinite capacity,
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from src.utils.timefields import time_fields
 
 from dataclasses import dataclass, field
@@ -62,14 +64,14 @@ class Membership:
 
     def security_of(self, ticker: str, date) -> str | None:
         """The security a ticker meant on ``date`` (a reused or changed ticker does not point at the wrong company)."""
-        d = as_timestamp(date, naive=True)
+        d = as_timestamp(date, name="date", naive=True, required=True)
         for lst in self.listings:
             if lst.ticker == ticker and lst.start <= d and (lst.end is None or d < lst.end):
                 return lst.security_id
         return None
 
     def ticker_of(self, security_id: str, date) -> str | None:
-        d = as_timestamp(date, naive=True)
+        d = as_timestamp(date, name="date", naive=True, required=True)
         for lst in self._by_id.get(security_id, []):
             if lst.start <= d and (lst.end is None or d < lst.end):
                 return lst.ticker
@@ -85,7 +87,7 @@ class Membership:
         periods = self.members.get(security_id)
         if periods is None:
             return True
-        d = as_timestamp(date, naive=True)
+        d = as_timestamp(date, name="date", naive=True, required=True)
         return any(as_timestamp(a, naive=True) <= d and (b is None or d < as_timestamp(b, naive=True)) for a, b in periods)
 
     def eligible(self, dates, security_ids) -> pd.DataFrame:
@@ -240,6 +242,7 @@ def pit_adv(volume: pd.DataFrame, price: pd.DataFrame, window: int = 20) -> pd.D
     return dollars.rolling(window, min_periods=window).mean().shift(1)
 
 
+@checked_counts(non_negative=('min_age',), whole=('min_age',))
 def pit_screens(price: pd.DataFrame, volume: pd.DataFrame | None, membership_ok: pd.DataFrame | None = None, window: int = 20, min_adv: float | None = 1e6, min_age: int = 60,
                 halted: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """``(eligible, reason)``: a date x asset boolean frame of what could be bought on each date, and the first reason an asset was not. Every input is known before the order: the listing age counts prior
@@ -311,6 +314,7 @@ def schedule(decision_dates, sessions, convention: str = "next_close", auction_m
     return out
 
 
+@checked_counts(non_negative=('dataset_lag', 'engine_lag', 'extra_lag'), whole=('extra_lag',))
 def lag_audit(dataset_lag: int, engine_lag: int, extra_lag: int = 0, convention: str = "next_close") -> dict:
     """How many sessions separate a decision from the return it earns, layer by layer, so that a lag is applied once: the target's entry lag is a property of the LABEL, the engine's lag (plus any extra delay)
     is the execution; the position a decision creates earns from the session after it was filled. ``double_lagged`` flags a configuration that applies a delay in both the target and the engine to the same fill."""
@@ -442,15 +446,17 @@ class OrderBook:
         return o
 
     def _move(self, o: TrackedOrder, state: str, ts, reason: str = "") -> None:
+        when = as_timestamp(ts, name="ts", naive=True, required=True)                          # before any state changes: a missing time must leave the order untouched
         if state not in LEGAL[o.state]:
             raise OrderError(f"order {o.order_id}: {o.state} -> {state} is not a legal transition")
         o.state, o.reason = state, reason or o.reason
-        o.history.append((as_timestamp(ts, naive=True), state, reason))
+        o.history.append((when, state, reason))
 
     def fill(self, order_id: int, fill_id: str, quantity: float, ts) -> TrackedOrder:
         o = self.orders[order_id]
         if fill_id in o.fill_ids:
             return o                                                                              # a retry of a fill already applied
+        as_timestamp(ts, name="ts", naive=True, required=True)
         tol = self.tolerance(o.quantity)
         if np.sign(quantity) != np.sign(o.quantity) or abs(quantity) > abs(o.remaining) + tol:
             raise OrderError(f"order {order_id}: a fill of {quantity:g} does not fit the remaining {o.remaining:g}")
@@ -474,7 +480,7 @@ class OrderBook:
             raise OrderError(f"order {order_id}: only an unfilled pending order can be amended (it is {o.state}, filled {o.filled:g})")
         if quantity == 0 or not np.isfinite(quantity) or np.sign(quantity) != np.sign(o.quantity):
             raise OrderError(f"order {order_id}: an amendment must keep the side and be non-zero")
-        o.history.append((as_timestamp(ts, naive=True), "pending", f"amended {o.quantity:g} -> {quantity:g}: {reason}"))
+        o.history.append((as_timestamp(ts, name="ts", naive=True, required=True), "pending", f"amended {o.quantity:g} -> {quantity:g}: {reason}"))
         o.quantity = float(quantity)
         return o
 
@@ -731,7 +737,7 @@ class FeeSchedule:
 
 
 def spec_at(specs: list[FuturesSpec], contract: str, date) -> FuturesSpec:
-    d = as_timestamp(date, naive=True)
+    d = as_timestamp(date, name="date", naive=True, required=True)
     valid = sorted([s for s in specs if s.contract == contract and s.effective <= d], key=lambda s: s.effective)
     if not valid:
         raise KeyError(f"no specification of {contract} in force on {d.date()}")
@@ -740,7 +746,7 @@ def spec_at(specs: list[FuturesSpec], contract: str, date) -> FuturesSpec:
 
 def executable_contract(chain: list[FuturesSpec], date, roll_days: int = 5) -> str:
     """The contract that can actually be traded on ``date``: the nearest one that is not within ``roll_days`` of expiry. A continuous series is a research construct; it is never the thing that is traded."""
-    d = as_timestamp(date, naive=True)
+    d = as_timestamp(date, name="date", naive=True, required=True)
     live = sorted({s.contract: s for s in chain if s.expiry > d + pd.Timedelta(days=roll_days)}.values(), key=lambda s: s.expiry)
     if not live:
         raise KeyError(f"no tradable contract on {d.date()}")

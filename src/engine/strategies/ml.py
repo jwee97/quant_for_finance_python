@@ -15,6 +15,8 @@ volatility-scaled return over the next ``horizon`` days) is used only after that
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import warnings
 
 import numpy as np
@@ -49,6 +51,7 @@ def feature_frame(p: pd.Series) -> pd.DataFrame:
 
 def labels(p: pd.Series, horizon: int) -> pd.Series:
     """The volatility-scaled return over the next ``horizon`` observations (NaN for the last ``horizon``: not yet realised)."""
+    horizon = positive_int(horizon, "horizon")
     lp = np.log(p)
     vol = lp.diff().rolling(60, min_periods=30).std()
     return ((lp.shift(-horizon) - lp) / (vol * np.sqrt(horizon))).clip(-6, 6)

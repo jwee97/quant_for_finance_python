@@ -7,6 +7,8 @@ them should recover them, and one that claims an edge on a factor with premium z
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -91,6 +93,7 @@ def _ar1(rng, phi: float, sd: float, shape) -> np.ndarray:
     return out
 
 
+@checked_counts(non_negative=('filing_lag',), whole=('filing_lag',))
 def simulate_fundamental_world(n_assets: int = 80, n_years: int = 14, seed: int = 0, premia: dict | None = None, idio_vol: float = 0.06, start: str = "2006-01-02",
                                filing_lag: int = 45) -> FundamentalWorld:
     """Companies with consistent quarterly statements, monthly analyst fields and daily prices whose expected returns depend on known drivers.

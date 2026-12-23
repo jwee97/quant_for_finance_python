@@ -20,6 +20,8 @@ how often it traded, how often a trade was forced or a target was infeasible, th
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -86,6 +88,7 @@ def decide(current: pd.Series, target: pd.Series, mu: pd.Series, cov: pd.DataFra
     return {**out, "weights": w0, "traded": False, "reason": (f"the gain {gain:.3g} does not exceed the cost with its margin {threshold:.3g}" + (" (hysteresis: the lower hold margin applied)" if active else "")), "active": False}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def decision_dates(index: pd.DatetimeIndex, frequency: str, lag: int) -> pd.DatetimeIndex:
     """The decision dates whose book the engine trades: the rebalance dates, ``lag`` sessions earlier (the engine lags the targets before it restricts them to the schedule)."""
     marks = rebalance_dates(index, frequency)

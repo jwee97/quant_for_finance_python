@@ -19,6 +19,8 @@ What this module is, and is not.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import hashlib
 import json
 import math
@@ -47,6 +49,7 @@ _EPS = 1e-9
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- policy
+@time_fields(limits=('payment_lag_days',), optional_limits=())
 @dataclass(frozen=True)
 class TaxPolicy:
     jurisdiction: str

@@ -15,6 +15,8 @@ regime is a description of the past, and an IC difference between regimes is an 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
@@ -129,6 +131,7 @@ def utility_comparison(panel: cm.Panel, gamma: float = 5.0, cost_bps: float = 20
             "ic_mse": cm.score(pm, panel.y, panel.horizon)["ic"], "ic_utility": cm.score(pu, panel.y, panel.horizon)["ic"]}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def regime_ic(pred: pd.Series, y: pd.Series, state: pd.Series, n_bins: int = 3, horizon: int = 1, lag: int = 1, min_history: int = 60) -> dict:
     """Daily rank IC of ``pred`` against ``y`` split by a causal state (expanding-quantile bins of ``state`` lagged ``lag`` dates): per bin the count, mean IC and HAC t; top minus bottom; the IC-on-state regression."""
     ic = cm.daily_ic(pred, y)

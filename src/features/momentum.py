@@ -24,6 +24,10 @@ prices up to and including ``t``.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
+from src.utils.numeric import positive_int
+
 import numpy as np
 import pandas as pd
 
@@ -51,6 +55,7 @@ def volatility_scaled_momentum(prices: pd.DataFrame, returns: pd.DataFrame, look
     The volatility is annualised and measured over its own window, so the
     ratio is roughly a t-statistic on the trend rather than a return.
     """
+    skip = positive_int(skip, "skip", 0)                                   # a negative skip would read prices after the date
     raw = total_return_momentum(prices, lookback, skip)
     if vol_method == "ewma":
         vol = ewma_volatility(returns, halflife=halflife, annualise=True)
@@ -88,6 +93,7 @@ def time_series_momentum_sign(prices: pd.DataFrame, lookback: int = 252, skip: i
     return np.sign(total_return_momentum(prices, lookback, skip))
 
 
+@checked_counts(non_negative=('skip',), whole=('skip',))
 def momentum_family(prices: pd.DataFrame, returns: pd.DataFrame, lookbacks=(21, 63, 126, 252),
                     skip: int = 1, vol_lookback: int = 63) -> dict[str, pd.DataFrame]:
     """Every (variant, lookback) combination, keyed ``variant_lookback``.

@@ -21,6 +21,10 @@ is where an IC of 0.03 stops sounding negligible.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
+from src.utils.numeric import checked_counts
+
 import warnings
 from dataclasses import dataclass
 
@@ -187,6 +191,7 @@ def ic_decay(signal: pd.DataFrame, returns: pd.DataFrame, horizons=(1, 5, 10, 21
 # ---------------------------------------------------------------------------
 # Regression with HAC standard errors
 # ---------------------------------------------------------------------------
+@time_fields(limits=('hac_lags',), optional_limits=())
 @dataclass
 class RegressionResult:
     params: pd.Series
@@ -235,6 +240,7 @@ def newey_west_lags(horizon: int, n_obs: int | None = None) -> int:
     return mechanical
 
 
+@checked_counts(non_negative=('hac_lags',))
 def ols_hac(y: pd.Series, X: pd.DataFrame, hac_lags: int | None = None,
             horizon: int = 1, add_constant: bool = True) -> RegressionResult:
     """OLS with Newey-West heteroskedasticity- and autocorrelation-consistent

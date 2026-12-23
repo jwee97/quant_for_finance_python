@@ -15,6 +15,8 @@ Mixing the two is one of the quieter ways to produce a wrong backtest.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -170,6 +172,7 @@ def describe_returns(returns: pd.DataFrame, periods_per_year: int = TRADING_DAYS
     return pd.DataFrame(rows).T
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def autocorrelation(returns: pd.DataFrame, lags: int = 21) -> pd.DataFrame:
     """Autocorrelation by lag, per asset (Ch. 8 §8.2.3).
 

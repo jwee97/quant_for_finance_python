@@ -139,6 +139,9 @@ def feature_ic(ds: Dataset, target: str | None = None, features: list[str] | Non
     t = target or ds.target
     wide_y = ds.Y[t].unstack("asset").reindex(columns=ds.assets)
     if cut is not None:
+        if evaluation is None and len(wide_y.index) and cut >= wide_y.index.max():
+            raise rc.HoldoutAccessError(f"`until` {cut.date()} is not before the last labelled date of the dataset ({wide_y.index.max().date()}): a cut at or beyond the end reads every outcome, the reserved test and forward ones among them; "
+                                        "give the end of the development period or the context of an authorised evaluation")
         wide_y = wide_y.loc[:cut]
     rows = {}
     for f in features or ds.features:

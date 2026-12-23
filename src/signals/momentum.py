@@ -8,6 +8,8 @@ about portfolio construction.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -19,6 +21,7 @@ from .transform import signal_to_positions
 VARIANTS = ("raw", "vol_scaled", "ranked")
 
 
+@time_fields(limits=('skip',), optional_limits=())
 @dataclass
 class MomentumSignal:
     """Cross-sectional / time-series momentum.

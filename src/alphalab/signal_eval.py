@@ -16,6 +16,8 @@ Everything is a statement about prediction (association between a signal and a l
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -168,6 +170,7 @@ def expanding_bins(state: pd.Series, n_bins: int = 3, min_history: int = 60) -> 
     return pd.Series(out, index=state.index, name="bin")
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def conditional_ic(ic: pd.Series, state: pd.Series, n_bins: int = 3, horizon: int = 1, lag: int = 1, min_history: int = 60) -> dict:
     """The IC conditional on a state variable known at the time. ``state`` is lagged by ``lag`` dates (default 1: the IC of date ``t`` is attributed to the state observed at ``t - 1``, which is certainly known
     when the signal was acted on) and then binned point-in-time with :func:`expanding_bins`. Returns, per bin, the count, mean IC and HAC t; the top-minus-bottom difference with a HAC t; and the

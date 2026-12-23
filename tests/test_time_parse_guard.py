@@ -183,6 +183,7 @@ class _Visitor(ast.NodeVisitor):
             self.dtype_params[-1] = ({k.arg for k, d in pairs if isinstance(d, ast.Constant) and isinstance(d.value, str) and DATETIME_DTYPE.match(d.value)})
             for d in list(a.defaults) + [d for d in a.kw_defaults if d is not None]:        # function as a default argument
                 self._reference(d, "default argument")
+            self._unchecked_pad_lookups(node)
         self.generic_visit(node)
         self.stack.pop()
         self.kinds.pop()
@@ -191,6 +192,29 @@ class _Visitor(ast.NodeVisitor):
         self.int_params.pop()
 
     visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _scope
+
+    def _unchecked_pad_lookups(self, func) -> None:
+        """``idx.get_indexer([t], method='pad')[0]`` is -1 when ``t`` is before the first label, and ``dates[-1]`` is then the LATEST date: a look-ahead that no time-parse rule sees (round 11, ``lineage.valuation_inputs``). Flag
+        an index taken from a ``get_indexer(..., method=...)`` call (directly, or through a variable) in a function that never compares anything with 0 or -1."""
+        looks, names = [], {}
+        for n in ast.walk(func):
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+                names[n.targets[0].id] = n.value
+        def padded(x) -> bool:
+            if isinstance(x, ast.Subscript):
+                x = x.value
+            return isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and x.func.attr == "get_indexer" and any(k.arg == "method" for k in x.keywords)
+        for n in ast.walk(func):
+            if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Subscript) is False:
+                inner = n.slice
+                if isinstance(inner, ast.Subscript) and padded(inner) or (isinstance(inner, ast.Name) and inner.id in names and padded(names[inner.id])) or padded(n.slice):
+                    looks.append(n)
+        if not looks:
+            return
+        checked = any(isinstance(c, ast.Compare) and any(isinstance(k, ast.Constant) and k.value in (0, -1) for k in [c.left, *c.comparators]) for c in ast.walk(func))
+        if not checked:
+            for n in looks:
+                self._flag(n, None, "get_indexer(method=...) index used without a -1 check")
 
     def _skip_tree(self, node):
         if node is not None:
@@ -602,3 +626,25 @@ NEW_FORMS_8 = {
 @pytest.mark.parametrize("name", list(NEW_FORMS_8))
 def test_the_guard_flags_the_round_8_forms(name):
     assert _hits(NEW_FORMS_8[name]), name
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ round 11: a padded index lookup used without a -1 check
+ROUND11_EVASIONS = {
+    "get_indexer(method='pad')[0] as an index": "def f(dates, d):\n    return dates[dates.get_indexer([d], method='pad')[0]]\n",
+    "get_indexer(method='ffill') through a variable": "def f(dates, d):\n    i = dates.get_indexer([d], method='ffill')[0]\n    return dates[i]\n",
+    "get_indexer(method='pad') whole array as an index": "def f(dates, d):\n    return dates[dates.get_indexer([d], method='pad')]\n",
+}
+ROUND11_CLEAN = {
+    "pad lookup with a -1 check": "def f(dates, d):\n    i = dates.get_indexer([d], method='pad')[0]\n    if i < 0:\n        raise ValueError('before')\n    return dates[i]\n",
+    "exact get_indexer": "def f(dates, d):\n    return dates[dates.get_indexer([d])[0]]\n",
+}
+
+
+@pytest.mark.parametrize("name", sorted(ROUND11_EVASIONS))
+def test_the_guard_flags_an_unchecked_padded_index_lookup(name):
+    assert _hits(ROUND11_EVASIONS[name]), name
+
+
+@pytest.mark.parametrize("name", sorted(ROUND11_CLEAN))
+def test_the_guard_accepts_a_checked_or_exact_index_lookup(name):
+    assert not _hits(ROUND11_CLEAN[name]), name

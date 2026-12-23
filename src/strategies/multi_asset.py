@@ -12,6 +12,10 @@ error rather than inventing a signal. All are causal: the signal on date ``t`` i
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
+from src.utils.numeric import positive_int
+
 import numpy as np
 import pandas as pd
 
@@ -111,6 +115,7 @@ class MomentumCarry(ForecastModel):
     rebalance = "weekly"
     book = "sleeves"
 
+    @checked_counts(non_negative=('skip',), whole=('skip',))
     def __init__(self, lookback: int = 252, skip: int = 21, trend_weight: float = 0.5, vol_halflife: float = 60.0, trend_scale: float = 1.0, carry_scale: float = 0.5, smooth: int = 21):
         if lookback <= skip + 20 or skip < 0:
             raise ValueError("lookback must exceed skip + 20 and skip must not be negative")
@@ -142,7 +147,7 @@ class LongTermReversal(ForecastModel):
     def __init__(self, lookback: int = 1260, skip: int = 252):
         if lookback <= skip + 21 or skip < 0:
             raise ValueError("lookback must exceed skip + 21")
-        self.lookback, self.skip = lookback, skip
+        self.lookback, self.skip = lookback, positive_int(skip, "skip", 0)
 
     def score(self, data):
         past = np.log(data.prices.shift(self.skip) / data.prices.shift(self.lookback))

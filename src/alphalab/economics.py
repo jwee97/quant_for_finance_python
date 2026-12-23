@@ -24,6 +24,8 @@ All are exact for this model, which is an ASSUMPTION about costs (the impact coe
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -32,6 +34,7 @@ from . import ic as icm
 from .signal_eval import block_bootstrap_indices
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def signal_book(signal: pd.DataFrame, returns: pd.DataFrame, lag: int = 1, scheme: str = "zscore") -> dict:
     """Dollar-neutral gross-1 weights from the signal and the book's gross return, traded notional (``turnover``: ``sum|dw|``) and one-way turnover (``turnover_one_way``: half of it). ``returns[t]`` is the return earned over date ``t``; the weights held over date ``t`` are those formed from
     the signal known at ``t - lag`` (``lag >= 1``: nothing known at ``t`` is traded on ``t``'s return). ``scheme``: ``zscore`` (weights proportional to the demeaned signal) or ``rank`` (to its
@@ -52,6 +55,7 @@ def signal_book(signal: pd.DataFrame, returns: pd.DataFrame, lag: int = 1, schem
     return {"weights": w, "gross": gross[valid].dropna(), "turnover": traded, "turnover_one_way": 0.5 * traded}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def turnover_report(signal: pd.DataFrame, returns: pd.DataFrame, lag: int = 1, scheme: str = "zscore", periods_per_year: float = 252.0) -> dict:
     """Turnover of the signal's book and of the signal itself: mean one-way turnover per period and per year, its by-year path, the rank autocorrelation at lags 1, 5, 21 and the half-life of a position
     ``ln(1/2)/ln(phi)`` and the AR(1)-implied turnover ``sqrt((1-phi)/2)`` to compare with the measured one. ``phi`` is the AR(1) coefficient implied by the lag-1 RANK autocorrelation ``rho_S`` under a

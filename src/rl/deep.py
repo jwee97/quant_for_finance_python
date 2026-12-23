@@ -15,6 +15,8 @@ The environment's time limit is not a terminal state, so every bootstrap continu
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import copy
 
 import numpy as np
@@ -191,6 +193,7 @@ class DQN(Agent):
 class DDPG(Agent):
     twin = False
 
+    @checked_counts(positive=("policy_delay",), whole=("policy_delay",))
     def __init__(self, gamma: float = 0.5, actor_lr: float = 1e-3, critic_lr: float = 2e-3, tau: float = 0.01, noise: float = 0.4, batch: int = 64, hidden: int = 64, warmup: int = 200,
                  policy_delay: int = 1, target_noise: float = 0.0, noise_clip: float = 0.5):
         self.gamma, self.alr, self.clr, self.tau, self.noise, self.batch, self.hidden, self.warmup = gamma, actor_lr, critic_lr, tau, noise, batch, hidden, warmup
@@ -285,6 +288,7 @@ class TD3(DDPG):
     """Twin critics, delayed policy updates and target-policy smoothing."""
     twin = True
 
+    @checked_counts(positive=("policy_delay",), whole=("policy_delay",))
     def __init__(self, policy_delay: int = 2, target_noise: float = 0.2, **kw):
         super().__init__(policy_delay=policy_delay, target_noise=target_noise, **kw)
 

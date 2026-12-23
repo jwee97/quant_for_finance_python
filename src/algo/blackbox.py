@@ -16,6 +16,8 @@ the order lands, so the profit per trade falls with the delay; :func:`latency_ta
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 
 
@@ -104,6 +106,7 @@ def simulate_pair_trading(days: int = 60, bars: int = 390, half_life: float = 60
     return {"daily_bps": daily, "position": position, "spread": s[:, window:], **_summary(daily, extra)}
 
 
+@checked_counts(non_negative=('latency',), whole=('latency',))
 def simulate_etf_arbitrage(days: int = 60, bars: int = 390, half_life: float = 4.0, premium_sd_bps: float = 6.0, entry_bps: float = 4.0, exit_bps: float = 0.5, cost_bps: float = 2.0,
                            latency: int = 0, seed: int = 0) -> dict:
     """Trade the premium of an ETF to its net asset value. The premium is an OU process (stationary standard deviation ``premium_sd_bps``, half-life ``half_life`` bars): sell the ETF and buy the basket above

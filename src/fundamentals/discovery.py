@@ -27,6 +27,8 @@ where it was. Rejected formulas go to the graveyard (never deleted); only the me
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import json
 import math
 import uuid
@@ -91,6 +93,7 @@ PRESETS: dict[str, dict] = {
 }
 
 
+@time_fields(limits=('entry_lag',), optional_limits=())
 @dataclass
 class DiscoverySpec:
     universe: dict = field(default_factory=dict)

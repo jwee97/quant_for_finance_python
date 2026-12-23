@@ -20,6 +20,8 @@ module that shifts weights in time is a bug waiting to be found by
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -27,6 +29,7 @@ from ..utils.dates import rebalance_dates
 from src.utils.timeparse import as_datetime_index
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def apply_execution_lag(weights: pd.DataFrame, lag: int = 1) -> pd.DataFrame:
     """Shift target weights forward by ``lag`` trading days.
 
@@ -126,6 +129,7 @@ def drift_weights(targets: pd.DataFrame, returns: pd.DataFrame, return_pre_trade
     return held_frame
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def build_held_weights(targets: pd.DataFrame, returns: pd.DataFrame, frequency: str = "monthly",
                        lag: int = 1, drift: bool = True, drift_basis: str = "gross") -> tuple[pd.DataFrame, pd.DataFrame]:
     """Full execution pipeline: lag, restrict to rebalances, drift.

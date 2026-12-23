@@ -69,7 +69,7 @@ def validate_order(order: Order, inst, current_position: float, ts) -> str:
         return "a limit order needs a positive limit_price"
     if order.type in ("stop", "stop_limit") and (order.stop_price is None or not order.stop_price > 0):
         return "a stop order needs a positive stop_price"
-    ts = as_timestamp(ts)
+    ts = as_timestamp(ts, name="ts", naive=True, required=True)
     if inst.expiry is not None and ts > inst.expiry + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1):
         return f"{inst.instrument_id} expired on {inst.expiry}"
     first = getattr(inst, "first_trade", None)

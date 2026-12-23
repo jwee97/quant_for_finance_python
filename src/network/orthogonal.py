@@ -12,6 +12,8 @@ it is a prediction/association statement, never causation.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -70,6 +72,7 @@ def newey_west_se(X: np.ndarray, resid: np.ndarray, lag: int) -> np.ndarray:
     return np.sqrt(np.diag(XtXi @ S @ XtXi / n))
 
 
+@checked_counts(non_negative=('lag',))
 def incremental_alpha(stream: pd.Series, benchmarks: pd.DataFrame | None = None, lag: int | None = None) -> dict:
     """Intercept (per period and annualised) of ``stream`` on ``benchmarks`` with HAC standard errors; with no benchmarks it is the mean return test. ``p_value`` is two-sided normal."""
     from scipy import stats as sps

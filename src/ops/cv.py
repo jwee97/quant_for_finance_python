@@ -8,6 +8,10 @@ groups, tests on every combination of ``k`` groups and trains on the rest, so ev
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
+from src.utils.numeric import positive_int
+
 from itertools import combinations
 from math import comb
 from typing import Callable
@@ -22,8 +26,10 @@ def _purge(train: np.ndarray, test_lo: int, test_hi: int, horizon: int, embargo:
     return train[keep]
 
 
+@checked_counts(non_negative=('embargo',), whole=('embargo',))
 def purged_kfold(n: int, n_splits: int = 5, horizon: int = 21, embargo: int = 0):
     """Yield ``(train_idx, test_idx)`` for ``n_splits`` contiguous folds with purging and embargo."""
+    horizon, embargo = positive_int(horizon, "horizon", 0), positive_int(embargo, "embargo", 0)
     edges = np.linspace(0, n, n_splits + 1).astype(int)
     all_idx = np.arange(n)
     for lo, hi in zip(edges[:-1], edges[1:]):
@@ -31,6 +37,7 @@ def purged_kfold(n: int, n_splits: int = 5, horizon: int = 21, embargo: int = 0)
         yield _purge(np.concatenate([all_idx[:lo], all_idx[hi:]]), lo, hi, horizon, embargo), test
 
 
+@checked_counts(non_negative=('horizon', 'embargo'), whole=('horizon', 'embargo'))
 def cpcv_splits(n: int, n_groups: int = 6, n_test_groups: int = 2, horizon: int = 21, embargo: int = 0) -> list[dict]:
     """All ``C(N, k)`` splits: each has ``test_groups``, the ``test`` indices (the union of those groups) and the purged ``train`` indices (purging is applied around EVERY test block)."""
     edges = np.linspace(0, n, n_groups + 1).astype(int)

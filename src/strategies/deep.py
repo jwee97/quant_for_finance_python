@@ -10,6 +10,8 @@ refit date; the last fifth of those origins (after a 42-day gap) is the early-st
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import sys
 
 import numpy as np
@@ -60,6 +62,7 @@ class DeepWindow(ForecastModel):
 
     name, family = "deep_window", "machine learning"
 
+    @checked_counts(non_negative=('embargo',), whole=('embargo',))
     def __init__(self, kind: str = "nbeats", min_train: int = 1260, refit_every: int = 252, embargo: int = 21, max_epochs: int = 15, patience: int = 3,
                  seeds: tuple = (0,), d_model: int = 16):
         if kind not in KINDS:

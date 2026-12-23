@@ -10,6 +10,8 @@ Every score on day ``t`` uses data through ``t`` only.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -148,6 +150,7 @@ class BVARLeadLag(ForecastModel):
     name, family, position_mode = "bvar_lead_lag", "cross-sectional", "cross_sectional"
     min_assets = 3                                              # the VAR is fitted only when at least three assets have enough history
 
+    @checked_counts(non_negative=('lags',), whole=('lags',))
     def __init__(self, lags: int = 1, tightness: float = 0.1, min_months: int = 60, refit_every: int = 3):
         if lags < 1 or tightness <= 0 or min_months < 36 or refit_every < 1:
             raise ValueError("lags >= 1, tightness > 0, min_months >= 36, refit_every >= 1")

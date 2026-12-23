@@ -20,6 +20,8 @@ exposure is stated in the report instead of being ignored.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import hashlib
 import json
 import time
@@ -37,6 +39,7 @@ LOGGER = get_logger(__name__)
 FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={id}"
 
 
+@time_fields(limits=('release_lag_days',), optional_limits=())
 @dataclass(frozen=True)
 class MacroSeriesSpec:
     """One macro series and, crucially, when it becomes known."""

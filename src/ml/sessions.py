@@ -14,6 +14,8 @@ Holidays need no calendar here: a market that was shut has no bar, so the latest
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass
 from datetime import time
 
@@ -43,7 +45,7 @@ class Session:
 
     def close_utc(self, dates) -> pd.DatetimeIndex:
         """The UTC instant at which the bar labelled each date is final, from the zone's rules for that date."""
-        idx = as_datetime_index(as_datetime(dates, naive=True), naive=True).normalize()
+        idx = as_datetime_index(as_datetime(dates, naive=True), naive=True, what="dates", required=True).normalize()
         local = idx + pd.Timedelta(days=self.day_offset) + pd.Timedelta(hours=self.close.hour, minutes=self.close.minute)
         try:
             return local.tz_localize(self.tz).tz_convert("UTC")
@@ -90,11 +92,13 @@ def session_for(ticker: str, asset_class: str | None = None) -> tuple[str, str]:
 
 
 # ------------------------------------------------------------------------------------------------------------------ what was final when
+@checked_counts(non_negative=('latency_minutes',))
 def decision_instants(decision: str | Session, dates, latency_minutes: int = 0) -> pd.DatetimeIndex:
     """The instants (UTC) at which the decisions of ``dates`` are taken: the close of the decision session, plus ``latency_minutes`` for the time the model takes."""
     return get(decision).close_utc(dates) + pd.Timedelta(minutes=int(latency_minutes))
 
 
+@checked_counts(non_negative=('latency_minutes',))
 def asof_panel(frame: pd.DataFrame, sessions: dict | str, decision: str | Session, dates=None, latency_minutes: int = 0, max_age_hours: float | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """``(values, age_hours)`` on the decision dates: for each asset, the latest bar that was final at the decision instant and how many hours before it that was.
 
@@ -183,12 +187,14 @@ def _refuse_missing_release(release) -> None:
         raise ValueError("a release instant is missing (NaT): a value with no release date is not known to have been public, so it cannot be used at any decision")
 
 
+@checked_counts(non_negative=('latency_minutes',))
 def release_known(release: pd.DatetimeIndex, decision: str | Session, decision_dates, latency_minutes: int = 0) -> np.ndarray:
     """For each decision date, whether a release at the (UTC) ``release`` instant, one per decision date, was public at the decision instant."""
     _refuse_missing_release(release)
     return np.asarray(ns(release) <= ns(decision_instants(decision, decision_dates, latency_minutes)))
 
 
+@checked_counts(non_negative=('latency_minutes',))
 def known_on(release_instants: pd.DatetimeIndex, values: pd.Series, decision: str | Session, decision_dates, latency_minutes: int = 0) -> pd.Series:
     """The latest ``values`` whose release (UTC instant, aligned with ``values``) was public at each decision instant: the as-of join of a published series on availability rather than on its reference date.
     A value released after the decision instant is not there yet; a value released late is first seen on the first decision after its release."""

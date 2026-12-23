@@ -19,6 +19,8 @@ assuming it.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -110,6 +112,7 @@ def half_life_of_reversion(series: pd.Series) -> float:
     return float(-np.log(2.0) / lam)
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def variance_ratio(series: pd.Series, lag: int = 5) -> float:
     """Lo-MacKinlay variance ratio.
 

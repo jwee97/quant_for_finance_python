@@ -17,6 +17,8 @@ said the securities are the historical constituents.
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import hashlib
 import json
 from dataclasses import asdict, dataclass
@@ -78,7 +80,7 @@ class ResearchContext:
                  settings: PitSettings | None = None, security_ids: list[int] | None = None):
         if freq not in FREQ_DAYS:
             raise FundamentalsError("freq must be W (weekly), M (monthly) or Q (quarterly)")
-        self.store, self.spec, self.freq, self.entry_lag = store, spec or UniverseSpec(), freq, int(entry_lag)
+        self.store, self.spec, self.freq, self.entry_lag = store, spec or UniverseSpec(), freq, positive_int(entry_lag, "entry_lag", 0)
         self.settings = settings or PitSettings()
         self._cache: dict = {}
         info = self._select(security_ids)

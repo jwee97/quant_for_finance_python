@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from src.utils.numeric import finite_number
+
 import pandas as pd
 
 from .base import Instrument, register_kind
@@ -89,6 +91,7 @@ class FXForward(Instrument):
 
     def __post_init__(self):
         Instrument.__post_init__(self)
+        finite_number(self.fixing_lag_days, "fixing_lag_days")                    # negative by convention (fixing before the value date); NaN, infinity and a flag are not a lag
         if self.expiry is None:
             raise ValueError("a forward needs a value date (expiry)")
         if self.strike <= 0:

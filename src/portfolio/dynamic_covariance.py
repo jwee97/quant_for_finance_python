@@ -34,6 +34,8 @@ a considerably heavier estimation problem.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -252,6 +254,7 @@ class DynamicForecasts:
     diagnostics: pd.DataFrame
 
 
+@checked_counts(positive=('horizon',), non_negative=('min_train', 'refit_every'))
 def walk_forward_dynamic_covariance(returns: pd.DataFrame, origins: pd.DatetimeIndex,
                                     min_train: int = 750, refit_every: int = 252, horizon: int = 21,
                                     n_factors: int = 3, models: tuple[str, ...] = ("dcc", "ogarch")

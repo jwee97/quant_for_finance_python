@@ -6,6 +6,8 @@ in single stocks; on a handful of ETFs they are weaker and noisier, so treat res
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -121,8 +123,9 @@ class ValueMomentum(ForecastModel):
 
     name, family = "value_momentum", "multi-factor"
 
+    @checked_counts(non_negative=('skip',), whole=('skip',))
     def __init__(self, value_lookback: int = 1260, momentum_lookback: int = 252, skip: int = 21, value_weight: float = 0.5):
-        if value_lookback <= momentum_lookback or momentum_lookback <= skip + 20 or not 0 <= value_weight <= 1:
+        if skip < 0 or value_lookback <= momentum_lookback or momentum_lookback <= skip + 20 or not 0 <= value_weight <= 1:
             raise ValueError("value_lookback > momentum_lookback > skip + 20 and 0 <= value_weight <= 1")
         self.value_lookback, self.momentum_lookback, self.skip, self.value_weight = value_lookback, momentum_lookback, skip, value_weight
 

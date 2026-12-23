@@ -20,6 +20,8 @@ heteroskedasticity- or autocorrelation-robust ones: with serially correlated or 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -185,6 +187,7 @@ def page_cusum(x, mu0: float, sigma0: float, k: float = 0.5, h: float = 5.0) -> 
     return {"up": up, "down": dn, "alarm": alarm, "estimated_change_index": start, "direction": direction, "kind": "online"}
 
 
+@checked_counts(finite=("shift",))                                              # a shift may be negative; NaN used to hang the simulation
 def page_cusum_arl(k: float, h: float, shift: float = 0.0, reps: int = 400, max_len: int = 20000, seed: int = 0) -> dict:
     """Monte Carlo average run length (steps to the first alarm) of the two-sided Page CUSUM for N(shift, 1) data; ``shift = 0`` is the in-control ARL, ``shift != 0`` the detection delay."""
     rng = np.random.default_rng(seed)

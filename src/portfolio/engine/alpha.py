@@ -21,6 +21,8 @@ realised returns on the combined forecast (through the origin) over the known hi
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import numpy as np
 import pandas as pd
 
@@ -29,6 +31,7 @@ METHODS = ("equal", "inverse_variance", "blue")
 
 def forward_returns(returns: pd.DataFrame, horizon: int) -> pd.DataFrame:
     """Sum of the next ``horizon`` period returns after each date (NaN at the end): the realised outcome of a forecast made at the date."""
+    horizon = positive_int(horizon, "horizon")
     c = returns.cumsum()
     return c.shift(-horizon) - c
 

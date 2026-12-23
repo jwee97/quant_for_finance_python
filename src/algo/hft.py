@@ -17,6 +17,8 @@ prices); the lesson is its *size* against rebate and spread, and how latency ero
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -29,6 +31,7 @@ def auto_market_making(n_paths: int = 1000, steps: int = 600, informed_fraction:
     return compare_strategies(n_paths=n_paths, steps=steps, informed_fraction=informed_fraction, gamma=gamma, sigma=sigma, k=k, A=A, max_inventory=max_inventory, seed=seed)
 
 
+@checked_counts(non_negative=('latency',), whole=('latency',))
 def simulate_rebate_trading(strategy: str = "aware", paths: int = 400, steps: int = 4000, persistence: float = 0.85, impact: float = 0.30, noise: float = 0.5, half_spread: float = 1.0, rebate: float = 0.2,
                             base_fill: float = 0.15, tilt: float = 0.30, threshold: float = 0.25, latency: int = 0, max_inventory: float = 25.0, seed: int = 0) -> dict:
     """One maker on ``paths`` independent sessions of ``steps`` steps, in ticks. ``strategy``: ``naive`` (quote both sides always) or ``aware`` (withdraw the side the estimated flow would hit: no ask when the

@@ -34,6 +34,8 @@ def decumulate(cum: dict[str, dict]) -> dict:
         inputs = [{"period": k, "label": LABEL[k], "period_end": cum[k]["period_end"], "value": cum[k]["value"], "filing_date": cum[k].get("filing_date"), "vintage": cum[k].get("vintage", 0)}
                   for k in ([cur_key] + ([prev_key] if prev_key else []))]
         filed = [i["filing_date"] for i in inputs if i["filing_date"]]
+        for f in filed:
+            parse_time(f, "filing_date")                                                   # refuse garbage; the order below is by instant, not by text
         vint = {i["vintage"] for i in inputs}
         flags = []
         if len(vint) > 1:
@@ -43,7 +45,7 @@ def decumulate(cum: dict[str, dict]) -> dict:
         if len(filed) < len(inputs):
             flags.append("an input has no filing date: availability is estimated")
         value = cur["value"] - (prev["value"] if prev else 0.0)
-        out[name] = {"value": value, "period_end": end, "period_start_exclusive": start, "days": days, "inputs": inputs, "available_from": max(filed) if len(filed) == len(inputs) else None,
+        out[name] = {"value": value, "period_end": end, "period_start_exclusive": start, "days": days, "inputs": inputs, "available_from": max(filed, key=lambda f: parse_time(f, "filing_date")) if len(filed) == len(inputs) else None,
                      "derivation": f"{LABEL[cur_key]} {cur['value']:,.6g}" + (f" − {LABEL[prev_key]} {prev['value']:,.6g}" if prev else "") + f" = {value:,.6g}", "flags": flags}
 
     if "Q1" in cum:
@@ -76,6 +78,9 @@ def save_cumulative(store, security_id: int, metric: str, fiscal_year: int, cum_
         raise ValueError(f"cum_period is one of {', '.join(ORDER)}")
     if metric not in canonical.METRICS or canonical.METRICS[metric].statement not in ("income", "cashflow") or canonical.METRICS[metric].kind not in ("flow", "per_share"):
         raise ValueError(f"{metric} is not a cumulative flow line")
+    if filing_date is not None:
+        stamp = parse_time(filing_date, "filing_date")                                       # stored as ISO text, so text order is time order
+        filing_date = stamp.date().isoformat() if stamp == stamp.normalize() else stamp.isoformat()
     with store.db.transaction() as c:
         c.execute("INSERT OR REPLACE INTO ytd_observations (security_id, metric_code, fiscal_year, cum_period, period_end, value, currency, filing_date, source, vintage, note, created_at) "
                   "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (int(security_id), metric, int(fiscal_year), cum_period, period_end, float(value), currency, filing_date, source, int(vintage), note[:200], now_iso()))

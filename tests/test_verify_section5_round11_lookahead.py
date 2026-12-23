@@ -158,9 +158,6 @@ def _world(tmp_path_factory):
 # ============================================================================================================================ B. strict pins (one per defect)
 # ---- B1 purge / embargo / label arithmetic accepts a negative count (a LOOK-AHEAD in the function whose job is to prevent it)
 @pytest.mark.parametrize("kw", [{"embargo": -5}, {"horizon": -3}, {"lag": -3}], ids=lambda k: next(iter(k)))
-@XF("round-11 finding (HIGH, S05.1.03 / purge): ml.intervals.eligible_for_fit(positions, lag, horizon, decision_pos, embargo) takes plain ints: embargo=-5 makes rows eligible for a fit whose labels END AFTER the decision "
-    "(17 eligible with embargo 0, 22 with embargo -5; horizon=-3 gives 23, lag=-3 gives 21). Rows 18..22 have label_end 20..24 > decision_pos 20: a fit at position 20 trains on outcomes that are not yet realised. "
-    "The round-10 probe never reaches it: 'lag', 'embargo' and an int 'horizon' are skipped as bar counts")
 def test_eligible_for_fit_refuses_a_negative_count(kw):
     from src.ml.intervals import eligible_for_fit
     args = {"lag": 1, "horizon": 3, "embargo": 0, **kw}
@@ -168,8 +165,6 @@ def test_eligible_for_fit_refuses_a_negative_count(kw):
         eligible_for_fit(np.arange(30), args["lag"], args["horizon"], 20, embargo=args["embargo"])
 
 
-@XF("round-11 finding (HIGH, S05.1.03): alphalab.ic.known_at(ic, horizon) = ic.shift(int(horizon)); a NEGATIVE horizon shifts the IC series BACKWARDS, so row t holds the IC of t+3: known_at(ic, -3).iloc[0] == 3.0 "
-    "(the value of the future). The docstring says 'row t holds only what was known at t'; the probe skips it as a bar count")
 def test_known_at_refuses_a_negative_horizon():
     from src.alphalab.ic import known_at
     with pytest.raises(ValueError):
@@ -177,8 +172,6 @@ def test_known_at_refuses_a_negative_horizon():
 
 
 @pytest.mark.parametrize("lag,h", [(-1, 5), (1, -5)], ids=["lag=-1", "h=-5"])
-@XF("round-11 finding (HIGH, S05.1.03 / label construction): ml.targets.forward_return(prices, h, lag) accepts lag=-1 (the label starts at the close BEFORE the decision: it contains the return of the decision day, "
-    "already known) and h=-5 (a backward return mislabelled 'forward'); both return a normal frame")
 def test_forward_return_refuses_a_negative_lag_or_horizon(lag, h):
     from src.ml.targets import forward_return
     px = pd.DataFrame({"A": np.arange(100, 140.0)}, index=pd.bdate_range("2030-01-02", periods=40))
@@ -187,8 +180,6 @@ def test_forward_return_refuses_a_negative_lag_or_horizon(lag, h):
 
 
 @pytest.mark.parametrize("where", ["alphalab.calibrate:forward_residual", "engine.strategies.ml:labels", "portfolio.engine.alpha:forward_returns", "signals.alpha_engine:forward_returns"])
-@XF("round-11 finding (medium, S05.1.03 / label construction): four more 'forward' label builders accept horizon=-2 and return a BACKWARD window (portfolio.engine.alpha.forward_returns(R, -2) is NaN at the "
-    "start and holds past returns at the end) with no refusal")
 def test_forward_label_builders_refuse_a_negative_horizon(where):
     import importlib
     mod, fn = where.split(":")
@@ -200,24 +191,18 @@ def test_forward_label_builders_refuse_a_negative_horizon(where):
         f(arg, -2)
 
 
-@XF("round-11 finding (medium, S05.1.03 / purge): ops.cv.purged_kfold(n, n_splits, horizon, embargo) accepts horizon=-5 (and 0): the purge is switched off and 20 training rows whose 5-bar label overlaps the "
-    "test fold are kept; a negative horizon is not a different horizon, it is an error")
 def test_purged_kfold_refuses_a_negative_horizon():
     from src.ops.cv import purged_kfold
     with pytest.raises(ValueError):
         list(purged_kfold(100, 5, -5, 0))
 
 
-@XF("round-11 finding (medium, S05.1.03): strategies.ml.MLRidge / MLTrees(embargo=-1) are built (and strategies.time_series.Momentum(skip=-1), CrossSectionalMomentum(skip=-1) ...): a negative embargo lets "
-    "training rows whose labels end after the refit start into the fit (origin_pos + h + embargo <= start); constructors check nothing")
 def test_strategy_constructors_refuse_a_negative_embargo():
     from src.strategies.ml import MLRidge
     with pytest.raises(ValueError):
         MLRidge(embargo=-1)
 
 
-@XF("round-11 finding (medium, S05.1.03): fundamentals ResearchContext(store, entry_lag=-1) is not refused at all: the forward return of a signal then starts the day BEFORE the signal date "
-    "(`entry = ctx.pos + ctx.entry_lag`), overlapping the returns the signal was computed from (documented rule: a signal is entered a day AFTER its date)")
 def test_research_context_refuses_a_negative_entry_lag(_world):
     from src.fundamentals.research import ResearchContext, UniverseSpec
     try:
@@ -230,8 +215,6 @@ def test_research_context_refuses_a_negative_entry_lag(_world):
 
 # ---- B2 a missing instant is accepted (fail-open / silently empty) where the project's own round-7 rule says refuse
 @pytest.mark.parametrize("bad", [pd.NaT, None, "", float("nan")], ids=repr)
-@XF("round-11 finding (medium, S05.1.03 / fail-open): engine.orders.validate_order(order, inst, pos, ts) with ts NaT / None / '' / NaN returns '' (ACCEPTED) for an instrument that expired on 2030-01-10; with a "
-    "real ts it returns 'X expired on 2030-01-10'. as_timestamp(ts) is not required=True, NaT > expiry is False, so every date check is skipped and the order passes")
 def test_validate_order_refuses_a_missing_ts_instead_of_accepting_an_order_for_an_expired_instrument(bad):
     from src.engine.orders import Order, validate_order
     from src.instruments.base import Instrument
@@ -245,8 +228,6 @@ def test_validate_order_refuses_a_missing_ts_instead_of_accepting_an_order_for_a
 
 
 @pytest.mark.parametrize("bad", [pd.NaT, "", "garbage"], ids=repr)
-@XF("round-11 finding (medium, S05.1.03): ml.monitoring.is_rebalance_day(date, 'monthly') with date=NaT returns True ('trade today': (NaT + BDay).month != NaT.month is True) and with '' / 'garbage' raises a raw "
-    "TypeError (can only concatenate str, not BusinessDay); a missing date must not be a rebalance day")
 def test_is_rebalance_day_refuses_a_missing_or_unreadable_date(bad):
     from src.ml.monitoring import is_rebalance_day
     with pytest.raises(ValueError):
@@ -254,8 +235,6 @@ def test_is_rebalance_day_refuses_a_missing_or_unreadable_date(bad):
 
 
 @pytest.mark.parametrize("bad", [pd.NaT, "", "garbage", "now"], ids=repr)
-@XF("round-11 finding (medium, S05.1.05 lineage / journal): ml.realism.OrderBook.fill / amend / cancel -> _move() uses as_timestamp(ts, naive=True) without required=True: fill(.., ts=NaT / '') appends "
-    "(NaT, 'partial', '') to the order history and changes the state; submit() requires the time, the transitions do not (same class as the round-10 Ledger._post fix)")
 def test_order_book_fill_refuses_a_missing_time_and_leaves_the_order_unchanged(bad):
     from src.ml.realism import OrderBook
     b = OrderBook()
@@ -268,8 +247,6 @@ def test_order_book_fill_refuses_a_missing_time_and_leaves_the_order_unchanged(b
 
 @pytest.mark.parametrize("bad", [pd.NaT, None, "", float("nan")], ids=repr)
 @pytest.mark.parametrize("method", ["member", "ticker_of", "security_of", "listed"])
-@XF("round-11 finding (medium, S05.1.07): ml.realism.Membership.member / ticker_of / security_of / listed(.., date=NaT / None / '' / NaN) answer False / None ('nobody was a member') for a missing date, "
-    "the very case the round-7 rule and UniverseHistory.members (which refuses it: 'a missing date must not read as nobody was a member') settled; the historical-universe query in the same package does not follow it")
 def test_membership_refuses_a_missing_date(method, bad):
     from src.ml import realism as R
     m = R.Membership([R.Listing("S1", "AAA", pd.Timestamp("2030-01-01"), None)], "partial", {"S1": [(pd.Timestamp("2030-01-01"), pd.Timestamp("2030-06-01"))]})
@@ -278,8 +255,6 @@ def test_membership_refuses_a_missing_date(method, bad):
         getattr(m, method)(arg, bad)
 
 
-@XF("round-11 finding (low, S05.1.03): PaperBroker.fills(since=NaT / '' / NaN) returns an EMPTY frame (as_timestamp without required, `ts > NaT` is False) while since=None returns all fills: a missing bound is "
-    "neither refused nor 'no bound'")
 def test_paper_broker_fills_refuses_a_missing_since():
     from src.engine.broker import PaperBroker
 
@@ -294,7 +269,6 @@ def test_paper_broker_fills_refuses_a_missing_since():
         PaperBroker(E()).fills(since=pd.NaT)
 
 
-@XF("round-11 finding (low, S05.1.07): network.similarity.labels_as_of(dated, day=NaT / None / '') returns an EMPTY label set (no label 'in force') instead of refusing the missing day")
 def test_labels_as_of_refuses_a_missing_day():
     from src.network.similarity import labels_as_of
     df = pd.DataFrame({"asset": ["x", "x"], "effective_from": pd.to_datetime(["2030-01-01", "2030-06-01"]), "label": ["a", "b"]})
@@ -302,15 +276,12 @@ def test_labels_as_of_refuses_a_missing_day():
         labels_as_of(df, pd.NaT)
 
 
-@XF("round-11 finding (low, S05.1.03): derivatives.synthetic.expiry_calendar(date=None / '' / NaN / np.datetime64('NaT')) raises a raw AttributeError ('NoneType' object has no attribute 'year') instead of the shared refusal")
 def test_expiry_calendar_refuses_a_missing_date_with_a_value_error():
     from src.derivatives.synthetic import SyntheticMarketSpec, expiry_calendar
     with pytest.raises(ValueError):
         expiry_calendar(None, SyntheticMarketSpec())
 
 
-@XF("round-11 finding (low, S05.1.03): store.appdb.AppDb.cache_put(.., ttl=nan) is accepted and the entry NEVER expires (expiry = now + nan, `expires < now` is False): cache_get returns it after any delay, "
-    "while ttl=0.01 expires and ttl=-5 is dead on arrival")
 def test_cache_put_refuses_a_nan_ttl(tmp_path):
     from src.store.appdb import AppDb
     d = AppDb(tmp_path / "a.db")
@@ -324,9 +295,6 @@ def _cum(h1_filing):
             "Q3YTD": {"value": 390, "period_end": "2023-09-30", "filing_date": "2023-11-03"}, "FY": {"value": 600, "period_end": "2023-12-31", "filing_date": "2024-02-20"}}
 
 
-@XF("round-11 finding (HIGH, S05.1.03/.05 point-in-time): fundamentals.quarters.decumulate takes max() of the filing dates AS TEXT: with the H1 filing written '2023-8-4' (unpadded) the derived Q3 "
-    "(Q3YTD filed 2023-11-03 less H1) gets available_from '2023-8-4' (text max picks '8' > '1'): the quarter is stamped public three months BEFORE its own input was filed, and derive(write=True) stores it so "
-    "(ttm / panel then use it). '20230804' and 'garbage' are carried the same way (no parse, no refusal)")
 def test_decumulate_orders_filing_dates_as_instants_not_as_text():
     from src.fundamentals import quarters
     try:
@@ -337,9 +305,6 @@ def test_decumulate_orders_filing_dates_as_instants_not_as_text():
 
 
 @pytest.mark.parametrize("bad", ["garbage", "now", "2023-5-5", "20230505"], ids=repr)
-@XF("round-11 finding (medium, S05.1.05): fundamentals.quarters.save_cumulative(.., period_end, filing_date) INSERTs the raw text into ytd_observations (garbage, 'now', '2023-5-5', '20230505' are stored "
-    "as the availability date); derive(write=True) then copies it into financial_periods.filing_date and PeriodTables later fails far from the cause (ValueError: time data 'garbage' does not match format). "
-    "A fix may refuse the value or store it as ISO text; it may not store it as written")
 def test_save_cumulative_refuses_or_normalises_an_unreadable_filing_date(bad, tmp_path):
     from src.fundamentals import quarters
     from src.fundamentals.providers.base import CompanyProfile
@@ -357,9 +322,6 @@ def test_save_cumulative_refuses_or_normalises_an_unreadable_filing_date(bad, tm
 
 
 @pytest.mark.parametrize("day", ["1990-01-01", "0500-01-01", pd.NaT], ids=repr)
-@XF("round-11 finding (HIGH, S05.1.03/.05 look-ahead, an evasion of the parse guard): fundamentals.lineage.valuation_inputs(ctx, sid, date) does `ctx.dates[ctx.dates.get_indexer([as_timestamp(date)], method='pad')[0]]`; "
-    "a date BEFORE the first panel date (or NaT) gives index -1 = the LAST date: valuation_inputs(ctx, sid, '1990-01-01') answers with the 2017-12-29 price and market capitalisation. screen.run refuses the same case "
-    "('the latest date is never used as a fallback')")
 def test_valuation_inputs_never_falls_back_to_the_latest_date(day, _world):
     from src.fundamentals import lineage
     from src.fundamentals.research import ResearchContext, UniverseSpec
@@ -376,9 +338,6 @@ def test_valuation_inputs_never_falls_back_to_the_latest_date(day, _world):
 
 
 # ---- B4 holdout guard: present but not bounded
-@XF("round-11 finding (medium, S05.1.05 / holdout): ml.explainability.feature_ic(ds, until=...) refuses a MISSING cut but accepts ANY date: until='2300-01-01' (or the last dataset date) reads the reserved "
-    "test and forward outcomes of a development-only dataset without an evaluation context; the feature ranking changes (validation end 2018-10-09 vs far future: different top features, synthetic bundle). "
-    "The guard checks that a cut exists, not that it lies inside the development period")
 def test_feature_ic_until_beyond_the_validation_end_is_refused_or_clamped(_dev):
     from src.ml import explainability as xp, research_controls as rc
     seg = _dev.report["segments"]["plan"]
@@ -392,8 +351,6 @@ def test_feature_ic_until_beyond_the_validation_end_is_refused_or_clamped(_dev):
 
 
 # ---- B5 records validated field by field, never jointly
-@XF("round-11 finding (medium, S05.1.03 / temporal validation): validation.walk_forward.Fold(0, train_start, train_end, test_start, test_end) is built with train_end 2022-12-31 AFTER test_start 2022-01-01 "
-    "(overlapping train and test); @time_fields checks that each field is an instant, never their order, while ml.realism.Timeline does refuse the unordered case")
 def test_fold_refuses_a_train_window_that_reaches_into_the_test_window():
     from src.validation.walk_forward import Fold
     T = pd.Timestamp
@@ -401,8 +358,6 @@ def test_fold_refuses_a_train_window_that_reaches_into_the_test_window():
         Fold(0, T("2020-01-01"), T("2022-12-31"), T("2022-01-01"), T("2023-12-31"))
 
 
-@XF("round-11 finding (low-medium, S05.1.03): derivatives.backtest.StrategyContext(date=2030-01-03, history=<series through 2030-01-10>) is accepted although the field is documented 'underlying close up to and "
-    "including date'; the record validates `date` alone, so a context can hand a strategy 7 days of the future")
 def test_strategy_context_refuses_a_history_that_extends_beyond_its_date():
     from src.derivatives.backtest import StrategyContext
     h = pd.Series(np.arange(10.0), index=pd.date_range("2030-01-01", periods=10))
@@ -411,9 +366,6 @@ def test_strategy_context_refuses_a_history_that_extends_beyond_its_date():
 
 
 # ---- B6 time zone of the clock that signs tokens
-@XF("round-11 finding (low-medium, S05.1.03; security-relevant): webapp.authz._utc_text(now) does `t.astimezone(timezone.utc)`: for a NAIVE datetime Python assumes the PROCESS local zone, so the same naive `now` "
-    "gives 2030-01-01T12:00:00Z under TZ=UTC and 2030-01-01T03:00:00Z under TZ=Asia/Tokyo; issue_token / verify_token (token expiry) built from a naive now are zone dependent. Every other time entry refuses or fixes "
-    "naive/aware; this clock does not (the server passes an aware now: an internal misuse, not a remote one)")
 def test_the_token_clock_refuses_a_naive_datetime_or_is_zone_independent():
     code = "import datetime as d; from src.webapp.authz import _utc_text; print(_utc_text(d.datetime(2030,1,1,12,0)))"
     outs = set()

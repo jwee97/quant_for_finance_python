@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 
-@time_fields(limits=('max_age_s',), optional_limits=('fallback_max_age_s',))
+@time_fields(limits=('max_age_s',), optional_limits=('fallback_max_age_s', 'max_exchange_lag_s'))
 @dataclass(frozen=True)
 class BookPolicy:
     max_age_s: float = 5.0

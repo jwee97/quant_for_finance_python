@@ -15,6 +15,8 @@ series shifted by ``h``. Trailing net Sharpe uses returns through the date.
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import numpy as np
 import pandas as pd
 
@@ -35,6 +37,7 @@ def standardise_alpha(signal: pd.DataFrame, investable: pd.DataFrame | None = No
 
 def forward_returns(returns: pd.DataFrame, horizon: int) -> pd.DataFrame:
     """Compounded return over the ``horizon`` days AFTER each date (NaN where the window is incomplete)."""
+    horizon = positive_int(horizon, "horizon")
     growth = (1.0 + returns.fillna(0.0)).cumprod()
     return growth.shift(-horizon) / growth - 1.0
 

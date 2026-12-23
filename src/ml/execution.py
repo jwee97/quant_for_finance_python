@@ -14,6 +14,10 @@ It is one driver loop over the existing components, not a third engine: order li
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
+from src.utils.numeric import checked_counts
+
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
@@ -33,6 +37,7 @@ from src.utils.timeparse import as_datetime_index, as_timestamp
 MODES = ("vectorized_legacy", "realistic_cash_equity")
 
 
+@time_fields(limits=('delay',), optional_limits=())
 @dataclass
 class ExecutionSpec:
     """The assumptions of one realistic evaluation. Every number here is an assumption of the run and is reported with it."""
@@ -362,6 +367,7 @@ def validate_settings(settings: dict) -> None:
         raise ValueError("execution.capital_levels must be a non-empty list of positive amounts, declared before the run")
 
 
+@checked_counts(non_negative=('delay',))
 def spec_from_settings(settings: dict, bt_cfg: dict, delay: int) -> ExecutionSpec:
     """The adapter's spec for a configuration: the costs default to the backtest section's own (``cost_bps`` is the commission, ``slippage_bps`` the price concession), so that one specification feeds both
     engines; everything else has the adapter's defaults and is reported with the result."""

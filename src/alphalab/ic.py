@@ -10,6 +10,10 @@ still captures is ``exp(-d/tau)``. :func:`fit_decay` fits it by weighted least s
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
+from src.utils.numeric import positive_int
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import curve_fit
@@ -24,7 +28,7 @@ def ic_series(signal: pd.DataFrame, forward: pd.DataFrame, method: str = "spearm
 
 def known_at(ic: pd.Series, horizon: int) -> pd.Series:
     """The IC series as it was KNOWN: the IC of date ``t`` needs the return of ``t+1 .. t+horizon``, so it is available at ``t + horizon``. Shifted so that row ``t`` holds only what was known at ``t``."""
-    return ic.shift(int(horizon))
+    return ic.shift(positive_int(horizon, "horizon", 0))                    # a negative shift would hand row t the IC of t + |h|
 
 
 def _newey_west_se(x: np.ndarray, lags: int) -> float:
@@ -83,6 +87,9 @@ def lagged_ic(signal: pd.DataFrame, returns: pd.DataFrame, lags=(1, 2, 3, 5, 10,
     """``IC(k)``: the signal of date ``t`` against the return of the single period ``t+k``, for each lag. Columns: mean IC, its standard error (ICs of different dates are weakly dependent here, the lag
     windows being single periods), t-statistic, and the number of dates."""
     rows = {}
+    if not hasattr(lags, "__iter__"):
+        raise ValueError(f"lags must be a sequence of whole numbers (zero or more), got {lags!r}")
+    lags = [positive_int(k, "lag", 0) for k in lags]                        # a negative lag pairs a signal with a PAST return
     for k in lags:
         series = cross_sectional_ic(signal, returns.shift(-int(k)), method=method, min_assets=min_assets).dropna()
         n = len(series)
@@ -125,6 +132,7 @@ def fit_decay(curve: pd.DataFrame) -> dict:
     return out
 
 
+@checked_counts(non_negative=('delay',))
 def delay_cost(tau: float, delay: float) -> float:
     """The share of a signal's information lost by acting ``delay`` periods late under exponential decay with time constant ``tau``: ``1 - exp(-delay/tau)``."""
     return float(1.0 - np.exp(-float(delay) / float(tau))) if tau and np.isfinite(tau) and tau > 0 else 0.0

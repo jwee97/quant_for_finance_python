@@ -11,6 +11,8 @@ allocator (``framework/allocators_overlay``), and every ``ml`` / ``deep`` / ``ex
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -121,6 +123,7 @@ class RebalancingFlow(ForecastModel):
     book, rebalance, horizon = "sleeves", "daily", 3
     min_assets = 2                                                                                             # a risky and a safe asset
 
+    @checked_counts(non_negative=('lead',), whole=('lead',))
     def __init__(self, days: int = 3, lead: int = 2, scale: float = 1.0, min_months: int = 36, safe_leg: bool = True):
         if not 1 <= days <= 10 or not 0 <= lead <= 5 or scale <= 0 or min_months < 12:
             raise ValueError("1 <= days <= 10, 0 <= lead <= 5, scale > 0, min_months >= 12")

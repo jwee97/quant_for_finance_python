@@ -23,6 +23,8 @@ neutralisation reuse :mod:`src.alphalab.orthogonal` (date by date; no look-ahead
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -214,6 +216,7 @@ def decay_report(signal: pd.DataFrame, returns: pd.DataFrame, lags=(1, 2, 3, 4, 
             "note": "The lagged-IC half-life of a step-function panel is not identified (the panel barely changes between filings): use announcement_decay. The Alpha Lab lagged-IC estimator was about 9% short on planted decays."}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def capacity_report(signal: pd.DataFrame, returns: pd.DataFrame, sigma_daily: float, adv: float, periods_per_year: float, impact_coefficient: float = 1.0, linear_cost: float = 0.0,
                     floor_share: float = 0.5, lag: int = 1) -> dict:
     """The square-root-impact capacity of the long-short book the signal implies (``alphalab.economics``): gross alpha and traded notional per year from the book itself, ``kappa`` from the HYPOTHESISED market

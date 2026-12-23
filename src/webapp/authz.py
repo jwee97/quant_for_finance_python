@@ -89,6 +89,8 @@ def _unb64(text: str) -> bytes:
 
 
 def _utc_text(t: datetime) -> str:
+    if not isinstance(t, datetime) or t.tzinfo is None or t.utcoffset() is None:
+        raise ValueError("the token clock needs a timezone-aware datetime: a naive one would be read in the process time zone")
     return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 

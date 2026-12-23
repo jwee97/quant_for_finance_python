@@ -26,6 +26,8 @@ Insolvent portfolios terminate the episode and cannot resume. ``STATE_SCHEMA_VER
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
@@ -45,6 +47,7 @@ STATE_SCHEMA_VERSION = 2                                      # 1: weights and d
 TRADING_DAYS = 252.0
 
 
+@checked_counts(non_negative=('lag',))
 def forward_returns(returns: np.ndarray, lag: int) -> np.ndarray:
     """``out[t]`` = the return earned by a book decided on day ``t`` (day ``t + lag + 1``); NaN where that day is not in the data. A label-alignment helper: the environment itself never reads it."""
     out = np.full_like(returns, np.nan, dtype=np.float64)

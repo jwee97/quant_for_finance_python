@@ -20,10 +20,13 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from tests.time_autoprobe_fixtures import FIXTURES
+
 # ---------------------------------------------------------------------------------------------------------------------------------- what is time-like
 INSTANT = re.compile(r"(^|_)(as_of|asof|until|since|date|dates|time|times|timestamp|ts|now|expiry|maturity|effective|effective_date|known_at|available_at|decision_time|decision_times|valid_time|valid_from|valid_to|"
                      r"observed_at|period_end|cutoff|cut|day|when|start|end|first|last|trade_date|ex_date|issue_date|settle_date|settlement_date|value_date|fixing_date|reference_date)($|_)")
 DURATION = re.compile(r"(^|_)(lag|latency|max_age|ttl|tolerance|delay|timeout|max_gap|max_stale|stale|age|offset)($|_)")
+LAG_NAME = re.compile(r"(^|_)(lag|lags|latency|delay|embargo|skip|offset|purge|gap|lookback_lag|release_lag|entry_lag|signal_lag|shift|lead|horizon_days|days_back|lag_days|lag_bars|delay_days|delay_bars)($|_)")
 COUNT_LIMIT = re.compile(r"^(step|every|interval|freq|period|periods|window|horizon|n_steps)$")
 LOOP_COUNT = re.compile(r"^(step|every|interval|freq)$")               # a zero step can loop forever; the others are counts of bars
 NOT_TIME = re.compile(r"(_col|_cols|_column|_columns|_name|_id|_ids|_type|_kind|_mode|_count|_label|n_dates|_tolerance_days|_path|_dir|_file|_key|_fmt|_format|_units?)$|^(date_col|date_column|time_col|index_col)$")
@@ -34,6 +37,8 @@ INSTANT_BAD = {"nat": pd.NaT, "empty": "", "now": "now", "garbage": "garbage", "
 DURATION_BAD = {"nat": pd.NaT, "empty": "", "now": "now", "garbage": "garbage", "nan": float("nan"), "inf": float("inf"), "true": True, "number": 5, "negative": "-1D", "td_generic": np.timedelta64(86400),
                 "comma": "1,5D", "two_numbers": "1 30min", "clock": "00:75:00"}
 COUNT_BAD = {"nan": float("nan"), "inf": float("inf"), "negative": -1}
+LAG_BAD = {"nan": float("nan"), "inf": float("inf"), "true": True, "neg1": -1, "neg50": -50}   # a lag / embargo / skip counts bars back: a negative one reads the future unless the function says otherwise
+NEGATIVE_NAMES = ("neg1", "neg50", "negative")
 LOOP_BAD = {**COUNT_BAD, "zero": 0}
 OPTIONAL_NONE_OK = True                                    # None is the documented 'not given' of every optional parameter; it is probed only for a REQUIRED parameter (no default)
 
@@ -81,10 +86,17 @@ def time_params(func) -> list[tuple[str, str]]:
             continue
         if ann in ("tuple", "dict", "list") and (DURATION.search(name) or COUNT_LIMIT.match(name)):
             continue                                                # a table of limits, not one limit
-        if DURATION.search(name):
+        numeric_default = isinstance(p.default, (int, float)) and not isinstance(p.default, bool)
+        numeric_ann = bool(ann) and re.fullmatch(r"(int|float|int \| none|float \| none)", ann) is not None
+        unit_suffix = re.search(r"_(days|hours|minutes|seconds|s|ms|bars|sessions)$", name) is not None
+        if (DURATION.search(name) or LAG_NAME.search(name)) and (numeric_ann or numeric_default) and (unit_suffix or not re.search(r"max_age|tolerance|ttl|max_gap|max_stale|timeout", name)):
+            out.append((name, "lag"))                              # a count of bars / days back: never negative, never NaN or infinite (round 11)
+        elif DURATION.search(name):
             if ann and re.fullmatch(r"(int|float|bool|int \| none|float \| none)", ann) and not re.search(r"max_age|tolerance|ttl|max_gap|max_stale", name):
                 continue                                            # a plain count of bars, a lag in bars: its own numeric rules
             out.append((name, "duration"))
+        elif LAG_NAME.search(name) and (not ann or "int" in ann):
+            out.append((name, "lag"))
         elif INSTANT.search(name):
             if ann and re.fullmatch(r"(int|float|int \| none|float \| none)", ann):
                 continue                                            # an integer position / sample index named 'start' or 'end'
@@ -104,6 +116,8 @@ def valid_value(name: str, kind: str, ann: str):
         return "1D"
     if kind == "count":
         return 5
+    if kind == "lag":
+        return 1
     if re.search(r"(^|_)(dates|times|decision_times|index)($|_)", name) or "list" in ann or "sequence" in ann or "index" in ann or "iterable" in ann:
         return ["2030-01-02", "2030-01-03"]
     if re.search(r"(^|_)(start|since|from|first|effective|effective_date)($|_)", name):
@@ -184,11 +198,14 @@ def _build_args(t: Target, bad: dict | None):
     sig = inspect.signature(t.func)
     kinds = dict(t.params)
     kw = {}
+    fixed = FIXTURES.get(t.key.replace("src.", "", 1), lambda: {})()
     for name, p in sig.parameters.items():
         if name in ("self", "cls") or p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
             continue
         if bad and name in bad:
             kw[name] = bad[name]
+        elif name in fixed:
+            kw[name] = fixed[name]
         elif name in kinds:
             kw[name] = valid_value(name, kinds[name], _annotation_text(p))
         elif p.default is not inspect.Parameter.empty:
@@ -207,7 +224,18 @@ def _receiver(t: Target):
         raise LookupError(f"cannot construct {t.cls.__name__}() without arguments: {type(exc).__name__}") from None
 
 
-def _call(t: Target, kw: dict, seconds: int = 3):
+def _call(t: Target, kw: dict, seconds: int = 3, retry: bool = True):
+    """One call under an alarm. A probed call that overruns is repeated once with four times the allowance, so a loaded machine does not turn a slow refusal into a reported hang; the BASELINE call is not
+    repeated (a baseline slower than the allowance is recorded as slow, not probed)."""
+    try:
+        return _call_once(t, kw, seconds)
+    except _Timeout:
+        if not retry:
+            raise
+        return _call_once(t, kw, seconds * 4)
+
+
+def _call_once(t: Target, kw: dict, seconds: int):
     old = signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(seconds)
     try:
@@ -222,7 +250,7 @@ def _call(t: Target, kw: dict, seconds: int = 3):
         signal.signal(signal.SIGALRM, old)
 
 
-ALT_VALID = {"instant": "2031-04-05", "duration": "2D", "count": 7}
+ALT_VALID = {"instant": "2031-04-05", "duration": "2D", "count": 7, "lag": 2}
 
 
 def _same(a, b) -> bool:
@@ -255,6 +283,8 @@ def classify(exc: BaseException | None, pname: str) -> str:
         return "hang"
     if isinstance(exc, ValueError):
         return "refused"
+    if type(exc).__module__.startswith("src") and not isinstance(exc, (TypeError, OverflowError, AttributeError, KeyError)):
+        return "refused"                                               # a domain error of the platform (FundamentalsError, ApiError, ...) is an explicit refusal
     if isinstance(exc, TypeError):
         return "refused" if pname in str(exc) or "must be" in str(exc) else "raw-TypeError"
     if isinstance(exc, RAW_FAILURES):
@@ -281,7 +311,7 @@ def probe_all(targets: list[Target], only: set[str] | None = None) -> Result:
             continue
         try:
             base = _build_args(t, None)
-            _call(t, base)
+            _call(t, base, retry=False)
         except LookupError as exc:
             res.skipped[t.key] = str(exc)[:120]
             continue
@@ -296,7 +326,7 @@ def probe_all(targets: list[Target], only: set[str] | None = None) -> Result:
             if not _is_reached(t, pname, kind):
                 res.unreached.append(f"{t.key}|{pname}")
                 continue
-            battery = {"instant": INSTANT_BAD, "duration": DURATION_BAD, "count": LOOP_BAD if LOOP_COUNT.match(pname) else COUNT_BAD}[kind]
+            battery = {"instant": INSTANT_BAD, "duration": DURATION_BAD, "lag": LAG_BAD, "count": LOOP_BAD if LOOP_COUNT.match(pname) else COUNT_BAD}[kind]
             for bname, bval in battery.items():
                 try:
                     kw = _build_args(t, {pname: bval})

@@ -20,6 +20,8 @@ annualised covariance the optimisers use (that covariance is the daily one times
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, finite_number
+
 from src.utils.numeric import finite_limit
 
 import hashlib
@@ -93,6 +95,9 @@ class ExpectedReturn:
     uncertainty: float | None               # the standard deviation of the simple return, when known
     assumptions: tuple = ()
 
+    def __post_init__(self) -> None:
+        finite_number(self.horizon_days, "horizon_days", low=0.0, low_open=True)
+
 
 # ------------------------------------------------------------------------------------------------------------------------ conversions
 def expected_simple_return(rec: ForecastRecord, base_currency: str | None = None, fx_forecast: float | None = None) -> ExpectedReturn:
@@ -161,11 +166,13 @@ def align_horizon(er: ExpectedReturn, target_days: int, allow_scaling: bool = Fa
     return ExpectedReturn(value, int(target_days), er.statistic, sd, er.assumptions + (f"scaled from {er.horizon_days} to {int(target_days)} days assuming a constant drift of the log return",))
 
 
+@checked_counts(positive=('horizon_days',))
 def annualise(simple_return: float, horizon_days: int) -> float:
     """The compounded equivalent over a year: ``(1 + r)^(252 / h) - 1``. Not ``r x 252 / h``."""
     return (1.0 + simple_return) ** (ANN / horizon_days) - 1.0
 
 
+@checked_counts(positive=('horizon_days',))
 def to_optimiser_units(simple_return: float, horizon_days: int) -> float:
     """A horizon-``h`` expected return in the units of the annualised covariance the optimisers use (daily covariance x 252): ``r x 252 / h``. The same scaling is applied to every source of expected returns, so the
     comparison between them is unaffected; the number is not an annual return forecast."""

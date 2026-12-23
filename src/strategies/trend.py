@@ -8,6 +8,8 @@ and Keller's 13612W momentum. Every score on day ``t`` uses data through ``t`` o
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -355,6 +357,7 @@ class SmoothMomentum(ForecastModel):
 
     name, family = "smooth_momentum", "momentum"
 
+    @checked_counts(non_negative=('skip',), whole=('skip',))
     def __init__(self, lookback: int = 252, skip: int = 21):
         if lookback <= skip + 20:
             raise ValueError("lookback must exceed skip by at least 20 days")
@@ -417,6 +420,7 @@ class ResidualMomentum(ForecastModel):
 
     name, family = "residual_momentum", "momentum"
 
+    @checked_counts(non_negative=('skip',), whole=('skip',))
     def __init__(self, beta_window: int = 252, lookback: int = 252, skip: int = 21):
         if beta_window < 60 or lookback <= skip + 20:
             raise ValueError("beta_window >= 60 and lookback must exceed skip by at least 20 days")

@@ -15,6 +15,8 @@
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy import stats as sps
@@ -185,6 +187,7 @@ def rolling_split_conformal(pred: pd.Series, y: pd.Series, *, alpha: float = 0.1
             "scores": interval_scores(lo.to_numpy(), hi.to_numpy(), y.to_numpy(), alpha)}
 
 
+@checked_counts(non_negative=('delay',), whole=('delay',))
 def adaptive_conformal(pred: pd.Series, y: pd.Series, *, alpha: float = 0.1, gamma: float = 0.01, window: int = 250, min_calibration: int = 50, delay: int = 1) -> dict:
     """Adaptive Conformal Inference. The level used on row ``t`` is ``alpha_t``; the interval is ``pred +- q_t`` with ``q_t`` the ``1 - alpha_t`` conformal quantile of the recent residuals, the WHOLE LINE when
     ``alpha_t <= 0`` and the EMPTY SET when ``alpha_t >= 1`` (the convention of Gibbs and Candes 2021: ``alpha_t < 0`` gives an infinite quantile and no error, ``alpha_t > 1`` a ``-infinity`` quantile and an error).

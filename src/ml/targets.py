@@ -25,6 +25,10 @@ Names (``h`` is the horizon in days; the default horizons are 1, 5 and 20):
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
+from src.utils.numeric import positive_int
+
 import re
 
 import numpy as np
@@ -62,6 +66,7 @@ def is_classification(name: str) -> bool:
     return parse_target(name)[0] in CLASSIFICATION
 
 
+@checked_counts(non_negative=('lag', 'h'), whole=('lag', 'h'))
 def label_end(h: int, lag: int) -> int:
     """Rows between the feature date and the last day the label uses: ``lag + h``. Training rows closer than this to a test date have labels that overlap it."""
     return int(lag) + int(h)
@@ -69,9 +74,11 @@ def label_end(h: int, lag: int) -> int:
 
 def forward_return(prices: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
     """``P[t + lag + h] / P[t + lag] - 1`` for each asset (missing if either price is missing)."""
+    lag, h = positive_int(lag, "lag", 0), positive_int(h, "h", 1)           # lag < 0 starts the label before the decision; h < 1 is not a forward window
     return prices.shift(-(lag + h)) / prices.shift(-lag) - 1.0
 
 
+@checked_counts(non_negative=('lag', 'h'), whole=('lag', 'h'))
 def forward_vol(returns: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
     """Annualised standard deviation of the daily returns of days ``t + lag + 1 .. t + lag + h`` (needs at least two of them)."""
     if h < 5:
@@ -79,6 +86,7 @@ def forward_vol(returns: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
     return (returns.rolling(h, min_periods=h).std(ddof=1) * np.sqrt(ANN)).shift(-(lag + h))
 
 
+@checked_counts(non_negative=('lag', 'h'), whole=('lag', 'h'))
 def forward_drawdown(prices: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
     """The lowest price in ``t + lag .. t + lag + h`` over the price at ``t + lag``, minus 1."""
     low = prices.rolling(h + 1, min_periods=h + 1).min().shift(-(lag + h))

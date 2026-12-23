@@ -14,6 +14,8 @@ The curves are read from the point-in-time curve events (``{ccy}-DISCOUNT`` and 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -151,6 +153,7 @@ class CurveTradeStrategy(_SwapBook):
 class CarryRolldownStrategy(_SwapBook):
     name = "swap_carry"
 
+    @checked_counts(positive=('horizon_days',), whole=('horizon_days',))
     def __init__(self, tenors=(2.0, 5.0, 10.0), horizon_days: int = 91, min_edge_bp: float = 0.0, **kwargs):
         super().__init__(**kwargs)
         self.tenors, self.horizon_days, self.min_edge_bp = tuple(tenors), horizon_days, min_edge_bp

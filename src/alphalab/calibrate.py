@@ -15,6 +15,8 @@ above one, too timid.
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -46,6 +48,7 @@ def residual_vol(returns: pd.DataFrame, horizon: int = 1, window: int = 60, mark
 
 def forward_residual(returns: pd.DataFrame, horizon: int = 1, market: pd.Series | None = None) -> pd.DataFrame:
     """The residual return over the ``horizon`` periods AFTER each date, the quantity an alpha forecasts (NaN where the window is incomplete)."""
+    horizon = positive_int(horizon, "horizon")
     resid = residual_returns(returns, market)
     growth = (1.0 + resid.fillna(0.0)).cumprod()
     return growth.shift(-int(horizon)) / growth - 1.0

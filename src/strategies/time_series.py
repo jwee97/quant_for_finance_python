@@ -6,6 +6,8 @@ calibrated forecast, with no cross-sectional demeaning. (Gen 1 momentum and mean
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import numpy as np
 import pandas as pd
 
@@ -23,7 +25,7 @@ class Momentum(ForecastModel):
     name, family = "momentum", "momentum"
 
     def __init__(self, lookback: int = 126, skip: int = 1, vol_lookback: int = 63):
-        self.lookback, self.skip, self.vol_lookback = lookback, skip, vol_lookback
+        self.lookback, self.skip, self.vol_lookback = lookback, positive_int(skip, "skip", 0), vol_lookback
 
     def score(self, data):
         return volatility_scaled_momentum(data.prices, data.returns, self.lookback, self.skip, self.vol_lookback).where(data.investable)
@@ -49,7 +51,7 @@ class DualMomentum(ForecastModel):
     name, family, position_mode = "dual_momentum", "momentum", "time_series"
 
     def __init__(self, lookback: int = 252, skip: int = 21, top_k: int = 4, cash: str = "SHY"):
-        self.lookback, self.skip, self.top_k, self.cash = lookback, skip, top_k, cash
+        self.lookback, self.skip, self.top_k, self.cash = lookback, positive_int(skip, "skip", 0), top_k, cash
 
     def score(self, data):
         ret = data.prices.shift(self.skip) / data.prices.shift(self.lookback) - 1.0

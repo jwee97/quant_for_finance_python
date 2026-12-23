@@ -16,6 +16,8 @@ block. Dropping ``h`` days between train and test removes that overlap.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from src.utils.timefields import time_fields
 
 from dataclasses import dataclass, field
@@ -31,7 +33,7 @@ from src.utils.timeparse import as_datetime_index
 LOGGER = get_logger(__name__)
 
 
-@time_fields(instants=('train_start','train_end','test_start','test_end'))
+@time_fields(instants=('train_start','train_end','test_start','test_end'), order=('train_start','train_end','test_start','test_end'))
 @dataclass(frozen=True)
 class Fold:
     """One train/test split."""
@@ -58,6 +60,7 @@ class Fold:
         }
 
 
+@time_fields(limits=('embargo_days',), optional_limits=())
 @dataclass
 class WalkForwardSplitter:
     """Generate expanding or rolling folds over a date index."""
@@ -232,6 +235,7 @@ def in_sample_vs_out_of_sample(in_sample: pd.Series, out_of_sample: pd.Series,
     }
 
 
+@checked_counts(non_negative=('embargo_days', 'horizon'), whole=('embargo_days', 'horizon'))
 def purged_kfold_indices(index: pd.DatetimeIndex, n_splits: int = 5, embargo_days: int = 21,
                          horizon: int = 1) -> list[tuple[np.ndarray, np.ndarray]]:
     """Purged, embargoed k-fold indices for the ML stage.

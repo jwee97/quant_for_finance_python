@@ -17,6 +17,8 @@ zero net investment and zero exposure to every factor, which is how a mispricing
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -128,6 +130,7 @@ def cml_allocation(tangency: Portfolio, risk_free: float, risk_aversion: float) 
 
 
 # ------------------------------------------------------------------------------------------------------------------ CAPM
+@checked_counts(non_negative=('lags',))
 def capm_regression(excess_returns: pd.DataFrame, market_excess: pd.Series, lags: int | None = None, periods_per_year: int = 1) -> pd.DataFrame:
     """Time-series regression of each asset's excess return on the market's: ``alpha``, ``beta``, their t-statistics (Newey-West with ``lags`` lags, the rule of thumb if None; ``lags=0`` for plain OLS),
     R-squared and the residual volatility. ``periods_per_year`` annualises alpha and volatility."""

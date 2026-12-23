@@ -17,6 +17,8 @@ A directed edge ``i -> j`` says: the past of ``i`` helps to predict ``j`` (assoc
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -49,6 +51,7 @@ class DirectedGraph:
         return np.maximum(self.weights, self.weights.T)
 
 
+@checked_counts(non_negative=('max_lag',), whole=('max_lag',))
 def lagged_cross_correlation(x, max_lag: int = 5) -> np.ndarray:
     """``(K, N, N)`` array, element ``[k-1, i, j] = corr(x_i[t], x_j[t + k])`` over the ``T - k`` overlapping rows."""
     a = np.asarray(x, float)

@@ -11,6 +11,10 @@ Overlapping labels are dependent samples: rows one day apart share ``h - 1`` of 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
+from src.utils.numeric import positive_int
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -20,14 +24,17 @@ from src.utils.timeparse import as_datetime_index
 CONVENTION = {"name": "close_to_close", "entry": "close of day t + lag", "exit": "close of day t + lag + horizon", "price": "adjusted close", "resolution": "date (session times arrive with the session calendars)"}
 
 
+@checked_counts(non_negative=('lag', 'horizon'), whole=('lag', 'horizon'))
 def label_ends(positions: np.ndarray, lag: int, horizon: int) -> np.ndarray:
     """Position on the date axis of the last day each label depends on. ``horizon`` is one number or one per row (labels of different lengths; for several heads, the longest of them)."""
     return np.asarray(positions, dtype=np.int64) + int(lag) + np.asarray(horizon, dtype=np.int64)
 
 
+@checked_counts(non_negative=("lag", "horizon"), whole=("lag", "horizon"))
 def label_frame(dates: pd.DatetimeIndex, positions: np.ndarray, lag: int, horizon: int) -> pd.DataFrame:
     """Per-row ``label_start_at``, ``label_end_at`` and ``label_available_at`` (the close of the end day; ``NaT`` when that day is not in the data yet), and the positions they come from."""
-    start, end = np.asarray(positions, dtype=np.int64) + int(lag), label_ends(positions, lag, horizon)
+    dates = as_datetime_index(dates, what="dates", required=True)
+    start, end = np.asarray(positions, dtype=np.int64) + lag, label_ends(positions, lag, horizon)
     n = len(dates)
 
     def at(p):
@@ -36,6 +43,7 @@ def label_frame(dates: pd.DatetimeIndex, positions: np.ndarray, lag: int, horizo
     return pd.DataFrame({"label_start_pos": start, "label_end_pos": end, "label_start_at": at(start), "label_end_at": at(end), "label_available_at": at(end)})
 
 
+@checked_counts(non_negative=("lag", "horizon", "embargo"), whole=("lag", "horizon", "embargo"))               # a negative count makes unrealised labels eligible
 def eligible_for_fit(positions: np.ndarray, lag: int, horizon: int, decision_pos: int, embargo: int = 0) -> np.ndarray:
     """Rows whose label ended by the first decision the fitted model will make (``decision_pos``, a position on the date axis), less an embargo of whole days.
 
@@ -123,6 +131,7 @@ def _excluded(starts: np.ndarray, ends: np.ndarray, test: np.ndarray, groups: li
     return drop
 
 
+@checked_counts(non_negative=('horizon', 'embargo', 'lag'), whole=('horizon', 'embargo', 'lag'))
 def purged_kfold_rows(positions: np.ndarray, horizon, n_splits: int = 5, embargo: int = 0, lag: int = 0) -> list[IntervalSplit]:
     """``n_splits`` contiguous test blocks of the rows' decision dates. Training rows are every row outside the block except those whose label overlaps one of the block's and those in the embargo after it. ``positions``
     are the rows' decision positions on the real calendar (one per row; dates with no row are simply absent), ``horizon`` the label length in days (one number, or one per row). A research diagnostic: see

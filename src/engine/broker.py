@@ -71,7 +71,8 @@ class PaperBroker:
 
     def fills(self, since=None) -> pd.DataFrame:
         f = self.engine.ledger.fills_frame()
-        return f if since is None or f.empty else f[f["ts"] > as_timestamp(since)].reset_index(drop=True)
+        cut = None if since is None else as_timestamp(since, name="since", naive=True, required=True)         # a missing cut was an empty frame (ts > NaT is False)
+        return f if cut is None or f.empty else f[f["ts"] > cut].reset_index(drop=True)
 
     def equity(self) -> float:
         return self.engine.ledger.equity()

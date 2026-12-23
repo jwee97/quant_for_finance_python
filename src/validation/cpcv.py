@@ -9,6 +9,8 @@ a statistic over those paths shows how much of a backtest's result is the partic
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass
 from itertools import combinations
 from math import comb
@@ -27,6 +29,7 @@ def group_bounds(n: int, n_groups: int) -> np.ndarray:
     return np.linspace(0, n, n_groups + 1).astype(int)
 
 
+@checked_counts(non_negative=('horizon', 'embargo'), whole=('horizon', 'embargo'))
 def cpcv_splits(n: int, n_groups: int = 6, n_test_groups: int = 2, horizon: int = 1, embargo: int = 0) -> list[CPCVSplit]:
     """All ``C(n_groups, n_test_groups)`` splits of ``range(n)``. ``horizon`` is the number of observations a label looks ahead: training observations within ``horizon - 1`` before a test group are purged."""
     if not 1 <= n_test_groups < n_groups or n_groups > n or horizon < 1 or embargo < 0:

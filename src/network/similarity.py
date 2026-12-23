@@ -43,7 +43,7 @@ def _graph(W: np.ndarray, S: np.ndarray, names: list, method: str, info: dict | 
 # ------------------------------------------------------------------------------------------------------------------------------------ sector / industry
 def labels_as_of(dated: pd.DataFrame, day, name: str = "label") -> pd.Series:
     """The label in force on ``day`` from rows ``(asset, effective_from, <name>)``: the latest ``effective_from <= day`` per asset (assets with none are absent)."""
-    d = dated[dated["effective_from"] <= as_timestamp(day)].sort_values("effective_from")
+    d = dated[dated["effective_from"] <= as_timestamp(day, name="day", naive=True, required=True)].sort_values("effective_from")
     return d.groupby("asset")[name].last()
 
 

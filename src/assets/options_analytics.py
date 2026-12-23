@@ -150,9 +150,10 @@ def nearest_expiry(chain: pd.DataFrame, min_dte: int = 1) -> pd.Timestamp:
 
 
 def _expiry_slice(chain: pd.DataFrame, expiry) -> pd.DataFrame:
-    g = chain[chain["expiry"] == as_timestamp(expiry)]
+    day = as_timestamp(expiry, name="expiry", naive=True, required=True)
+    g = chain[chain["expiry"] == day]
     if g.empty:
-        raise ValueError(f"expiry {as_timestamp(expiry).date()} is not on the chain; choose one of {[e['expiry'] for e in expiry_list(chain)]}")
+        raise ValueError(f"expiry {day.date()} is not on the chain; choose one of {[e['expiry'] for e in expiry_list(chain)]}")
     return g
 
 

@@ -116,6 +116,7 @@ def _surface_total_variance(spec: SyntheticMarketSpec, v: float, k, T):
 
 def expiry_calendar(date: pd.Timestamp, spec: SyntheticMarketSpec) -> list[pd.Timestamp]:
     """Third-Friday monthly expiries within ``[min_dte, max_dte]`` days plus weekly Fridays within ``weekly_dte`` days."""
+    date = as_timestamp(date, name="date", naive=True, required=True)
     out = set()
     horizon = date + pd.Timedelta(days=spec.max_dte)
     month = as_timestamp(date.year, date.month, 1)
@@ -163,7 +164,7 @@ def chain_for_date(spec: SyntheticMarketSpec, date: pd.Timestamp, spot: float, v
 def generate_market(spec: SyntheticMarketSpec | None = None, n_days: int = 504, start: str = "2020-01-02", seed: int = 0, every: int = 1, warm: int = 0) -> SyntheticMarket:
     """Simulate the underlying and quote a full chain on every ``every``-th date (default: daily). ``warm`` extra leading days are simulated and discarded so the variance
     starts at its stationary distribution."""
-    if int(every) < 1:                                                                  # i % 0 raises ZeroDivisionError, a negative step is not a schedule
+    if not isinstance(every, (int, np.integer)) and not (isinstance(every, float) and np.isfinite(every)) or int(every) < 1:                                                                  # i % 0 raises ZeroDivisionError, a negative step is not a schedule
         raise ValueError(f"every must be a positive whole number, got {every!r}")
     spec = spec or SyntheticMarketSpec()
     und = simulate_underlying(spec, n_days + warm, start, seed).iloc[warm:]

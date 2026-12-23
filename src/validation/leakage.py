@@ -20,6 +20,8 @@ and the result is reported as inconclusive rather than as a pass).
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from src.utils.timefields import time_fields
 
 from dataclasses import dataclass
@@ -208,6 +210,7 @@ def check_signal_causality(signal_fn: Callable[[MarketData], pd.DataFrame], mark
     return check_no_lookahead(market, signal_fn, split_date, tolerance, seed)
 
 
+@checked_counts(non_negative=('max_lead',), whole=('max_lead',))
 def detect_suspicious_alignment(signal: pd.DataFrame, returns: pd.DataFrame,
                                 max_lead: int = 3, implausible: float = 0.30) -> pd.DataFrame:
     """Profile a signal's correlation against returns at leads and lags.

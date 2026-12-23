@@ -20,6 +20,10 @@ broke after the close, use the next day.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
+from src.utils.numeric import positive_int
+
 import re
 from pathlib import Path
 
@@ -69,7 +73,7 @@ class JensenAlpha(ForecastModel):
     def __init__(self, window: int = 756, skip: int = 21):
         if window < 120 or skip < 0:
             raise ValueError("window >= 120 and skip >= 0")
-        self.window, self.skip = window, skip
+        self.window, self.skip = window, positive_int(skip, "skip", 0)
 
     def score(self, data):
         r = data.returns.where(data.investable)
@@ -315,6 +319,7 @@ class NewsSentiment(ForecastModel):
     name, family, position_mode = "news_sentiment", "event-driven", "time_series"
     book, rebalance, horizon = "sleeves", "daily", 5
 
+    @checked_counts(non_negative=('lag',), whole=('lag',))
     def __init__(self, path: str = "headlines.csv", half_life: float = 3.0, lag: int = 1, scale: float = 1.5):
         if half_life <= 0 or lag < 0 or scale <= 0:
             raise ValueError("half_life > 0, lag >= 0, scale > 0")
@@ -336,6 +341,7 @@ class PanelSignal(ForecastModel):
 
     name, family, position_mode = "panel_signal", "event-driven", "cross_sectional"
 
+    @checked_counts(non_negative=('lag',), whole=('lag',))
     def __init__(self, path: str = "signals.csv", lag: int = 1, expiry: int = 63, change: int = 0, standardise: bool = True, direction: float = 1.0):
         if lag < 0 or expiry < 1 or change < 0 or direction == 0:
             raise ValueError("lag >= 0, expiry >= 1, change >= 0, direction non-zero")

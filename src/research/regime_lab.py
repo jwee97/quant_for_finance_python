@@ -14,6 +14,8 @@ and no number, never a zero.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import math
 
 import numpy as np
@@ -98,6 +100,7 @@ def durations(labels: pd.Series, names: list[str]) -> list[dict]:
     return out
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def performance_by_regime(returns: pd.Series, labels: pd.Series, *, lag: int = 1, min_days: int = MIN_DAYS, frequency: str = "daily", n_boot: int = 300) -> dict:
     """The behaviour of ``returns`` in each regime. ``lag=1``: the label at the close of day *t* is paired with the return of day *t + 1*, so the number is what a position taken on the label could earn.
     Each regime with at least ``min_days`` days gets its days, share, annualised mean, volatility, Sharpe (naive, with a dependence-aware interval), hit rate and worst day; the rest say *insufficient*."""

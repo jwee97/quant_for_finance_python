@@ -19,6 +19,8 @@ Costs and attribution. Converting currency costs ``fx_cost_bps`` of the foreign 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -49,6 +51,7 @@ class FxAssumption:
 class FxTable:
     """Rates and when they became available, per currency, quoted as base units per unit of the currency."""
 
+    @checked_counts(non_negative=('max_stale_days',), whole=('max_stale_days',))
     def __init__(self, base: str = "USD", max_stale_days: int = 5):
         self.base = base.upper()
         self.max_stale_days = int(max_stale_days)

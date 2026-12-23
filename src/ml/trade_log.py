@@ -13,6 +13,8 @@ return and its contribution to the portfolio; ``analytics`` summarises both. Cos
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from src.utils.timeparse import as_datetime, as_timestamp
@@ -38,6 +40,7 @@ def _side(prev: float, new: float) -> str:
     return "ADD_SHORT" if new < prev else "TRIM_SHORT"
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def executions(held: pd.DataFrame, trades: pd.DataFrame, returns: pd.DataFrame, cost_bps: float, decisions: pd.DataFrame | None = None, lag: int = 1, min_trade: float = 1e-9) -> pd.DataFrame:
     """One row per executed trade: the day, asset, kind of trade, the weight traded, the book before and after, the price index at the fill, the cost, and the decision behind it (when there is one).
 

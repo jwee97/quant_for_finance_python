@@ -77,6 +77,7 @@ def feature_drift(X: pd.DataFrame, recent_days: int = 63, reference_days: int = 
 
 def is_rebalance_day(date: pd.Timestamp, frequency: str) -> bool:
     """Whether trades happen at the close of ``date`` under the experiment's rebalance frequency, judged from the calendar (a live loop cannot see tomorrow): every day; Fridays; the last business day of the month."""
+    date = as_timestamp(date, name="date", naive=True, required=True)                    # NaT + BDay is NaT: 'trade today' for a missing date
     if frequency == "daily":
         return True
     if frequency == "weekly":

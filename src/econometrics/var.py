@@ -13,6 +13,8 @@ estimates ``dy_t = alpha beta' y_{t-1} + sum Gamma_i dy_{t-i} + c + u_t`` with J
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -143,6 +145,7 @@ def fit_var(data: pd.DataFrame, p: int = 1) -> VARResult:
                      -2 * ll + np.log(n) * npar, -2 * ll + 2 * np.log(np.log(n)) * npar, pd.DataFrame(se, index=cols, columns=d.columns), Y, d.index)
 
 
+@checked_counts(non_negative=('max_lag',), whole=('max_lag',))
 def select_var_order(data: pd.DataFrame, max_lag: int = 8) -> pd.DataFrame:
     """AIC / BIC / HQ for lag orders 1..max_lag, all computed on the SAME sample (the last ``n - max_lag`` rows) so they are comparable."""
     d = data.dropna()

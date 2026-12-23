@@ -6,6 +6,8 @@ Several classic equity factors (value, quality) need company fundamentals, which
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import numpy as np
 import pandas as pd
 
@@ -22,7 +24,7 @@ class CrossSectionalMomentum(ForecastModel):
     name, family = "xs_momentum", "momentum"
 
     def __init__(self, lookback: int = 252, skip: int = 21):
-        self.lookback, self.skip = lookback, skip
+        self.lookback, self.skip = lookback, positive_int(skip, "skip", 0)
 
     def score(self, data):
         return (data.prices.shift(self.skip) / data.prices.shift(self.lookback) - 1.0).where(data.investable)

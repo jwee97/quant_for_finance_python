@@ -21,10 +21,10 @@ import pytest
 from tests import time_autoprobe as ap
 
 HERE = Path(__file__).parent
-CATEGORIES = {"bar-count", "optional-none", "passive-label"}
+CATEGORIES = {"bar-count", "optional-none", "passive-label", "negative-ok", "not-a-lag"}
 SKIP_CATEGORIES = {"side-effect-name", "baseline-call-fails", "no-dummy-argument", "slow-baseline", "other"}
 KNOWN_CAP = 200
-SKIPPED_CAP = 1000
+SKIPPED_CAP = 1050
 
 
 def _rows(name: str) -> list[list[str]]:
@@ -60,6 +60,7 @@ def probe():
             targets, unimportable = ap.discover()
             result = ap.probe_all(targets)
             result.n_targets = len(targets)
+            result.lag_keys = {t.key for t in targets if any(k == "lag" for _, k in t.params)}
             result.unimportable = unimportable
     finally:
         os.chdir(old_cwd)
@@ -81,10 +82,30 @@ def test_the_known_list_is_small_reviewed_and_explains_every_entry():
     for r in rows:
         assert len(r) >= 4 and r[2] in CATEGORIES and len(r[3].strip()) > 20, r
     by = collections.Counter(r[2] for r in rows)
-    assert by["optional-none"] <= 12 and by["passive-label"] <= 20, by                     # instants and durations may not be waved through
+    assert by["optional-none"] <= 12 and by["passive-label"] <= 20 and by["negative-ok"] <= 6 and by["not-a-lag"] <= 6, by       # instants, durations and lags may not be waved through
     for r in rows:
         if r[2] == "bar-count":
             assert r[1] in {"horizon", "window", "periods", "period", "step", "freq", "n_steps", "interval", "every"}, r
+
+
+def test_a_negative_ok_entry_accepts_only_a_negative_value_never_nan_infinity_or_a_flag(probe):
+    """A lag that may be negative by convention (a fixing lag, a shift of a mean) still refuses NaN, infinity and a flag: only the negative spellings may be accepted."""
+    ok = {r[0] + "|" + r[1] for r in _rows("time_autoprobe_known.txt") if r[2] == "negative-ok"}
+    assert ok, "the list should name the legitimate negative lags"
+    for k in probe.defects:
+        f, p, b = k.split("|")
+        if f.replace("src.", "") + "|" + p in ok:
+            assert b in ap.NEGATIVE_NAMES, f"{k}: a negative-ok parameter accepted {b}"
+
+
+def test_lag_like_integer_parameters_are_probed_and_the_point_in_time_sensitive_ones_are_judged(probe):
+    """Round 11: integer lag / embargo / skip / delay / latency parameters were outside the probe's target set (about 250 pairs). They are classified as 'lag' and probed with -1, -50, NaN, infinity and True."""
+    lag_probed = [k for k in probe.probed if k in probe.lag_keys]
+    assert len(lag_probed) >= 60, len(lag_probed)
+    judged = {k.replace("src.", "") for k in lag_probed}
+    skipped = {r[0] for r in _rows("time_autoprobe_skipped.txt")}
+    for must in ("ml.intervals:label_ends", "ml.targets:forward_return", "ml.splitters:purged_kfold_splits", "validation.walk_forward:purged_kfold_indices", "ops.cv:cpcv_splits", "ml.pit:vintage_asof", "ml.sessions:decision_instants"):
+        assert must in judged or must in skipped, must
 
 
 def test_an_instant_or_duration_parameter_is_never_left_unrefused_except_by_documented_contract(probe):
@@ -148,9 +169,9 @@ def test_the_engine_flags_a_function_that_accepts_a_bad_time_and_passes_one_that
 
 
 def test_the_engine_classifies_parameters_by_name_and_annotation():
-    def f(as_of, window: int = 5, max_age=None, n_dates: int = 3, date_col: str = "d", flag: bool = False, step: int = 1, latency: int = 2): ...
+    def f(as_of, window: int = 5, max_age=None, n_dates: int = 3, date_col: str = "d", flag: bool = False, step: int = 1, latency: int = 2, embargo=0, skip: int = 21, max_age_days: int | None = None): ...
     got = dict(ap.time_params(f))
-    assert got == {"as_of": "instant", "window": "count", "max_age": "duration", "step": "count"}, got
+    assert got == {"as_of": "instant", "window": "count", "max_age": "duration", "step": "count", "latency": "lag", "embargo": "lag", "skip": "lag", "max_age_days": "lag"}, got
 
 
 def test_a_hang_and_a_raw_error_are_defects_not_refusals():
@@ -163,6 +184,7 @@ def test_a_hang_and_a_raw_error_are_defects_not_refusals():
 
 
 def test_the_battery_contains_every_bad_value_the_brief_names():
+    assert {"neg1", "neg50", "nan", "inf", "true"} <= set(ap.LAG_BAD)
     need = {"nat", "empty", "now", "garbage", "nan", "true", "number", "ts_aware", "year500", "year2300", "unpadded", "dt64nat", "td_generic"}
     assert need <= set(ap.INSTANT_BAD)
     assert {"inf", "negative", "td_generic"} <= set(ap.DURATION_BAD)

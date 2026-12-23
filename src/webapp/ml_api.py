@@ -1790,7 +1790,9 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             model = Model.from_bytes(path.read_bytes())
             date = as_timestamp(_date("date", q["date"])) if q.get("date") else ds.dates[-1]
             if date not in ds.dates:
-                date = ds.dates[ds.dates.searchsorted(date, side="right") - 1] if date > ds.dates[0] else ds.dates[0]
+                if date < ds.dates[0]:                                              # clamping forward to the first date would answer with LATER data
+                    raise ApiError(f"{date.date()} is before the first date of this experiment's data ({ds.dates[0].date()})")
+                date = ds.dates[ds.dates.searchsorted(date, side="right") - 1]
             rows = ds.X.xs(date, level=0, drop_level=False)
             scores = pd.Series(model.predict(rows), index=rows.index.get_level_values("asset")).sort_values(ascending=False)
             asset = str(q["asset"]) if q.get("asset") else str(scores.abs().idxmax())

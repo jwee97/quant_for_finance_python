@@ -105,7 +105,7 @@ def simulated_curve(root: str, as_of=None, n_days: int = HISTORY_DAYS) -> CurveD
     if root not in ROOTS:
         raise ValueError(f"unknown futures root '{root}'; the simulated roots are {sorted(ROOTS)}")
     spec = ROOTS[root]
-    end = as_timestamp(as_of if as_of is not None else pd.Timestamp.today()).normalize()
+    end = as_timestamp(as_of if as_of is not None else pd.Timestamp.today(), name="as_of", naive=True, required=True).normalize()
     end = end if end.weekday() < 5 else end - pd.offsets.BDay(1)
     key = (root, str(end.date()), int(n_days))
     with _LOCK:

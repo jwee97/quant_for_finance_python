@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from src.utils.numeric import finite_number
+
 import pandas as pd
 
 from .base import Instrument, register_kind
@@ -56,6 +58,8 @@ class _SwapTerms(Instrument):
 
     def __post_init__(self):
         Instrument.__post_init__(self)
+        finite_number(self.fixing_lag_days, "fixing_lag_days")                    # negative by convention; NaN, infinity and a flag are not a lag
+        finite_number(self.payment_lag_days, "payment_lag_days", low=0.0)         # a payment before the period ends reads the future
         if self.effective_date is not None and not (isinstance(self.effective_date, pd.Timestamp) and self.effective_date.tzinfo is None):
             object.__setattr__(self, "effective_date", as_timestamp(self.effective_date, name="effective_date", naive=True, required=True))
         if self.expiry is None or self.effective_date is None or self.expiry <= self.effective_date:

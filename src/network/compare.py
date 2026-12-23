@@ -25,6 +25,10 @@ historical backtests with all the usual caveats (small universe, in-sample choic
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
+from src.utils.numeric import checked_counts
+
 from src.utils.numeric import positive_int
 
 from dataclasses import asdict, dataclass, field
@@ -49,6 +53,7 @@ LABELS = {"linear_factor": "Linear factor residual reversal", "pca_residual": "P
           "net_leadlag": "Network: lead-lag forecast", "net_cointegration": "Network: cointegrated pairs", "net_orthogonal": "Network: conditional score orthogonalised to PCA baseline"}
 
 
+@time_fields(limits=('leadlag_max_lag', 'signal_lag'), optional_limits=('hac_lag',))
 @dataclass
 class HarnessConfig:
     window: int = 120                 # graph window (rows)
@@ -100,6 +105,7 @@ def scores_to_weights(score: pd.DataFrame, gross: float = 1.0, clip: float = 3.0
     return w.fillna(0.0)
 
 
+@checked_counts(non_negative=('signal_lag',), whole=('signal_lag',))
 def run_backtest(weights: pd.DataFrame, returns: pd.DataFrame, cost_bps: float = 5.0, signal_lag: int = 1, name: str = "strategy"):
     from ..backtest.costs import LinearCostModel
     from ..backtest.engine import BacktestEngine

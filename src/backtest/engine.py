@@ -15,6 +15,8 @@ were built causally, the result is honest.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -119,6 +121,7 @@ class BacktestResult:
         return written
 
 
+@time_fields(limits=('signal_lag',), optional_limits=())
 @dataclass
 class BacktestEngine:
     """Config-driven backtester.

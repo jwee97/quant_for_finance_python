@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from src.utils.numeric import positive_int
 from src.utils.timeparse import as_datetime, as_datetime_index
 
 USER_DATA = Path(__file__).resolve().parents[2] / "data" / "user"
@@ -86,8 +87,10 @@ class Fundamentals:
         table = table.copy()
         if "ticker" not in table.columns:
             raise FundamentalsError("the table needs a ticker column")
-        if lag_days < 0:
-            raise FundamentalsError("lag_days must not be negative")
+        try:
+            lag_days = positive_int(lag_days, "lag_days", 0)                          # NaN passed `< 0`, infinity overflowed int()
+        except ValueError as error:
+            raise FundamentalsError(f"lag_days must be a whole number of days, not negative: {error}") from None
         if "available" not in table.columns:
             if "period_end" not in table.columns:
                 raise FundamentalsError("the table needs period_end (the fiscal period it describes) or available (the first date it was public)")

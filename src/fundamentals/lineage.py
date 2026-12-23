@@ -102,7 +102,14 @@ def valuation_inputs(ctx, security_id: int, date: str) -> dict:
     sid = int(security_id)
     if sid not in ctx.ids:
         return {"security_id": sid, "available": False, "reason": "not in this research universe"}
-    d = ctx.dates[ctx.dates.get_indexer([as_timestamp(date)], method="pad")[0]] if len(ctx.dates) else as_timestamp(date)
+    day = as_timestamp(date, name="date", naive=True, required=True)
+    if len(ctx.dates):
+        pos = int(ctx.dates.get_indexer([day], method="pad")[0])
+        if pos < 0:                                                                       # no panel date on or before the day: -1 would index the LAST date (a look-ahead)
+            raise ValueError(f"{day.date()} is before the first date of this research panel ({ctx.dates[0].date()}): there is no valuation to explain")
+        d = ctx.dates[pos]
+    else:
+        d = day
     at = lambda frame: (None if pd.isna(frame.loc[d, sid]) else float(frame.loc[d, sid]))  # noqa: E731
     raw_shares = ctx.panel("shares_outstanding").fillna(ctx.panel("weighted_avg_shares_diluted"))
     rep, trade = ctx.reporting_currency().get(sid), ctx.info.loc[sid, "currency"]

@@ -21,6 +21,8 @@ import threading
 import time
 from pathlib import Path
 
+from src.utils.numeric import finite_number
+
 SCHEMA = 2
 STALE_FIT = 90.0                                    # seconds without a sign of life before a fit of another process counts as interrupted
 PROCESS = f"{os.getpid()}-{int(time.time())}"        # names this run of the app: a fit left 'running' by an earlier run was interrupted
@@ -204,6 +206,8 @@ class AppDb:
             text = json.dumps(value, allow_nan=False, default=str)
         except (TypeError, ValueError):
             return False
+        if ttl is not None:
+            finite_number(ttl, "ttl")                                           # NaN made the entry never expire
         now = time.time()
         return self._run("INSERT OR REPLACE INTO analysis_cache (kind, key, version, value, created, expires, hits) VALUES (?,?,?,?,?,?,0)", (kind, key, str(version), text, now, None if ttl is None else now + ttl)) is not None
 

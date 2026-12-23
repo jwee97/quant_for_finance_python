@@ -11,6 +11,8 @@ exactly (the cash balance is the plug of the balance sheet and the cash flow sta
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import gzip
 import hashlib
 import hmac
@@ -234,6 +236,7 @@ class StatementBook:
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------- a simulated world
+@checked_counts(non_negative=('lag_days', 'lag_jitter'), whole=('lag_days', 'lag_jitter'))
 def simulate_world(n_firms: int = 40, n_years: int = 10, seed: int = 0, manipulators: int = 0, manip_start: int = 4, manip_size: float = 0.12, lag_days: int = 60, start_year: int = 2010,
                    fiscal_year_end_month: int = 12, lag_jitter: int = 0) -> StatementBook:
     """SIMULATED annual statements of ``n_firms`` companies over ``n_years`` that satisfy, exactly:

@@ -18,6 +18,8 @@ p-values come from ``statsmodels.tsa.adfvalues``. Tests compare against ``statsm
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -27,6 +29,7 @@ from statsmodels.tsa.adfvalues import mackinnoncrit, mackinnonp
 
 
 
+@time_fields(limits=('lags',), optional_limits=())
 @dataclass
 class UnitRootResult:
     statistic: float

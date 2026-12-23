@@ -15,6 +15,8 @@ Raw observations are never altered here. A correction is appended to a log that 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from src.utils.numeric import finite_limit
 
 import hashlib
@@ -115,6 +117,7 @@ def coverage(frames: dict[str, pd.DataFrame], asset_class: dict | str = "equity"
 
 
 # ------------------------------------------------------------------------------------------------------ integrity
+@checked_counts(non_negative=('stale_run', 'max_gap_days'))
 def check_series(df: pd.DataFrame, name: str, *, asset_class: str = "equity", jump: float = 0.4, stale_run: int = 5, max_gap_days: int | None = None, as_of=None, max_age_days: float | None = None,
                  expiry=None, expected_index: pd.DatetimeIndex | None = None) -> list[Finding]:
     """The self-consistency checks of one dated series (a close column, or OHLCV). Nothing is modified."""

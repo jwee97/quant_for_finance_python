@@ -16,6 +16,8 @@ studies script). ICs of overlapping forward windows (``horizon > 1``) are autoco
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -54,6 +56,7 @@ def _run_lengths(M: np.ndarray, h: float) -> np.ndarray:
     return first
 
 
+@checked_counts(finite=("shift",))                                              # a shift may be negative (a drop in the mean); NaN or infinity is not a shift
 def cusum_arl(k: float, h: float, shift: float = 0.0, n_sim: int = 800, max_n: int = 4000, seed: int = 0) -> dict:
     """Simulated average run length of the CUSUM with reference value ``k`` and threshold ``h`` when the standardised observations have mean ``-shift`` (``shift = 0`` is the in-control ARL0), with a normal
     standard error. Paths still running at ``max_n`` are counted at ``max_n + 1`` (the ARL is then a lower bound, flagged by ``censored``)."""

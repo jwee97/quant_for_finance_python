@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 
 from ..features.sleeves import month_end_dates
@@ -18,6 +20,7 @@ class DeepRepresentation(ForecastModel):
 
     name, family = "deep_representation", "machine learning"
 
+    @checked_counts(non_negative=('embargo',), whole=('embargo',))
     def __init__(self, kind: str = "autoencoder", embed_dim: int = 8, hidden: int = 64, epochs: int = 15, ridge_alpha: float = 100.0, min_train: int = 1260, refit_every: int = 252,
                  embargo: int = 21, seed: int = 0):
         if kind not in KINDS:

@@ -18,6 +18,8 @@ Conventions that matter for honesty:
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from src.utils.timefields import time_fields
 
 from dataclasses import dataclass, field
@@ -52,7 +54,7 @@ class Hedge:
     target_units: float
 
 
-@time_fields(instants=('date',))
+@time_fields(instants=('date',), history_not_after=(('history', 'date'),))
 @dataclass
 class StrategyContext:
     date: pd.Timestamp
@@ -113,6 +115,7 @@ class _Book:
 
 
 class OptionBacktester:
+    @checked_counts(non_negative=('execution_lag',), whole=('execution_lag',))
     def __init__(self, chains: dict, spot: pd.Series, capital: float, multiplier: float = 100.0, commission: float = 0.65, hedge_cost_bps: float = 1.0,
                  fill_fraction: float = 1.0, execution_lag: int = 1, margin_fn=None):
         if capital <= 0 or multiplier <= 0 or not 0.0 <= fill_fraction <= 1.0 or execution_lag < 0:

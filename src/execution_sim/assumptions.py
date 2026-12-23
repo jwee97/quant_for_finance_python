@@ -27,6 +27,8 @@ that the numbers are a forecast of live trading.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import math
 from dataclasses import dataclass, field
 from typing import Any, Mapping
@@ -46,6 +48,7 @@ class ExecutionRealismError(ValueError):
     """A study that is asked to be presented as realistic when its execution assumptions do not support it."""
 
 
+@time_fields(limits=('min_lag_sessions',), optional_limits=())
 @dataclass(frozen=True)
 class Convention:
     """One fill convention: when the fill happens, at which price, and whether it can be obtained at all."""

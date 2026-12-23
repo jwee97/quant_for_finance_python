@@ -17,6 +17,8 @@ learns the weights, signs included, from what the factors have earned.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import warnings
 from pathlib import Path
 
@@ -128,6 +130,7 @@ class FundamentalValue(_FundamentalModel):
 
     name = "fundamental_value"
 
+    @checked_counts(non_negative=('lag_days',), whole=('lag_days',))
     def __init__(self, factor: str = "composite", path: str = "fundamentals.csv", lag_days: int = 60, expiry: int = 400, oriented: bool = True):
         self._check(lag_days, expiry)
         self.factor, self.path, self.lag_days, self.expiry, self.oriented = factor, path, lag_days, expiry, oriented
@@ -144,6 +147,7 @@ class FundamentalQuality(_FundamentalModel):
 
     name = "fundamental_quality"
 
+    @checked_counts(non_negative=('lag_days',), whole=('lag_days',))
     def __init__(self, factor: str = "composite", path: str = "fundamentals.csv", lag_days: int = 60, expiry: int = 400, oriented: bool = True):
         self._check(lag_days, expiry)
         self.factor, self.path, self.lag_days, self.expiry, self.oriented = factor, path, lag_days, expiry, oriented
@@ -160,6 +164,7 @@ class FundamentalMomentum(_FundamentalModel):
 
     name = "fundamental_momentum"
 
+    @checked_counts(non_negative=('lag_days',), whole=('lag_days',))
     def __init__(self, factor: str = "composite", path: str = "fundamentals.csv", lag_days: int = 60, expiry: int = 400, oriented: bool = True):
         self._check(lag_days, expiry)
         self.factor, self.path, self.lag_days, self.expiry, self.oriented = factor, path, lag_days, expiry, oriented
@@ -177,6 +182,7 @@ class FundamentalDCF(_FundamentalModel):
 
     name = "fundamental_dcf"
 
+    @checked_counts(non_negative=('lag_days',), whole=('lag_days',))
     def __init__(self, factor: str = "mdcf_upside", path: str = "fundamentals.csv", lag_days: int = 60, expiry: int = 400, risk_free: float = 0.03, equity_premium: float = 0.05,
                  terminal_growth: float = 0.025, years: int = 10, paths: int = 400):
         self._check(lag_days, expiry)
