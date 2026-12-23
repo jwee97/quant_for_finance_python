@@ -14,3 +14,6 @@
 * A wrong journal in a reference (e-detectors) found by verification; documented in RESEARCH_REGISTRY.md.
 ### Earlier in the same branch (previous assignments)
 * ML portfolio-allocation upgrades (multi-horizon audit, FX in the pipeline, robustness studies, Research Sessions integration, up-front refusal of relative-return forecasts): commits e8613ad, 4123a1c and before.
+
+## 2026-12-23 — Specification amendment A-001 (S14.0.27)
+* `MASTER_SPEC.md` section 14, last bullet: exploratory execution is distinguished from formal validation and promotion, per the owner directive of 2026-12-23. Old and new text, authority and verification status: `docs/spec_amendments.md`. Row identity and the 474 denominator are unchanged; the row is flagged for re-verification.

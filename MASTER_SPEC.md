@@ -293,7 +293,7 @@ questionable / missing. Run the existing test suite and record a baseline before
 - Model decay detection.
 - Continual learning.
 - Prospective model evaluation.
-- Prevent leakage via scaling, tuning, feature selection, graph construction and overlapping labels; require meaningful benchmarks before complex neural architectures.
+- Prevent leakage via scaling, tuning, feature selection, graph construction and overlapping labels; require meaningful, task-appropriate benchmarks before any formal research experiment, model promotion or downstream strategy eligibility involving a complex neural architecture. Exploratory execution without a benchmark is permitted only in an explicitly requested research mode whose outputs are labelled unvalidated and which must not be represented as validated, produce formal evidence of superiority, be promotion eligible, enter a formal strategy-selection pipeline, bypass a mandatory benchmark, contaminate a protected holdout or launder downstream eligibility; low-level mathematical library execution requires no financial benchmark certificate. (Amended 2026-12-23 by owner authorisation: see docs/spec_amendments.md.)
 
 ## 15. Fundamentals Lab expansion
 ### 15.1 Financial data infrastructure
