@@ -18,6 +18,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from src.utils.timeparse import as_datetime_index
 from ..models.regression import cross_sectional_ic
 from .transform import clip_signal, cross_sectional_demean, cross_sectional_zscore, winsorize
 
@@ -63,6 +64,7 @@ def trust_weights(scores: pd.DataFrame, update_dates: pd.DatetimeIndex, shrink: 
     ``shrink`` blends toward equal weights. If no alpha has a positive score on an update date, or the scores do not
     exist yet, the weights are equal: this is a combination rule, not a market-timing switch.
     """
+    update_dates = as_datetime_index(update_dates, what="update_dates", required=True)          # a missing date would be skipped silently
     n = scores.shape[1]
     equal = np.full(n, 1.0 / n)
     rows = {}

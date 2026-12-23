@@ -139,7 +139,7 @@ def screen_pairs(prices: pd.DataFrame, candidates: list[tuple[str, str]] | None 
     the pairs-trading version of the look-ahead problem, and an easy one to
     get wrong.
     """
-    data = prices if sample_end is None else prices.loc[prices.index <= as_timestamp(sample_end)]
+    data = prices if sample_end is None else prices.loc[prices.index <= as_timestamp(sample_end, name="sample_end", naive=True, required=True)]
     if candidates is None:
         columns = list(data.columns)
         candidates = [(a, b) for i, a in enumerate(columns) for b in columns[i + 1:]]

@@ -1,0 +1,12 @@
+{
+ "probed": 347,
+ "targets": 1304,
+ "skipped_max": 962,
+ "unreached_max": 113,
+ "unimportable_max": 2,
+ "unimportable_allowed": [
+  "src.fundamentals.streamlit_app"
+ ],
+ "probed_share_min": 0.26,
+ "note": "floor figures of the round-10 probe with a small slack; raise them when coverage improves, never lower them"
+}

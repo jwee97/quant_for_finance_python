@@ -28,6 +28,8 @@ does not hold (zero weight) and a classification that changes over time (a list 
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import math
 
 import numpy as np
@@ -51,6 +53,7 @@ class AttributionError(ValueError):
 def replay(data: pd.DataFrame, targets: pd.DataFrame, step: int, cost_bps: float) -> dict:
     """The Portfolio Lab's accounting replayed from its target weights: drift between rebalances, the cost of the whole trade charged on the rebalance day. Returns the gross and net daily returns, the
     cost per day, and the weights that EARN each day (held at the start of it). Identical in arithmetic to ``portfolio.lab.compare``, which is what makes the reconciliation against it meaningful."""
+    step = positive_int(step, "step")
     cost = cost_bps * 1e-4
     R = data.to_numpy(dtype=float)
     n = R.shape[1]

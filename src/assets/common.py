@@ -15,6 +15,8 @@ A page that shows a simulated number as if it were a market quote would mislead,
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import math
 from dataclasses import asdict, dataclass, field
 
@@ -26,6 +28,7 @@ SOURCES = ("platform", "user_file", "downloaded", "simulated", "mixed", "unavail
 TRADING_DAYS = 252.0
 
 
+@time_fields(optional=('as_of',))
 @dataclass
 class AssetSnapshot:
     """One line about one instrument, the same for options, futures and crypto: what it trades at, how much it moves, how easy it is to trade and what to watch."""

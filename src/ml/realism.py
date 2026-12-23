@@ -436,7 +436,7 @@ class OrderBook:
         if quantity == 0 or not np.isfinite(quantity):
             raise OrderError("an order needs a non-zero finite quantity")
         o = TrackedOrder(self._next, security_id, float(quantity))
-        o.history.append((as_timestamp(ts, naive=True), "pending", ""))
+        o.history.append((as_timestamp(ts, name="ts", naive=True, required=True), "pending", ""))
         self.orders[o.order_id] = o
         self._next += 1
         return o

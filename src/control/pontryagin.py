@@ -10,6 +10,8 @@ the tests, along with the Almgren-Chriss liquidation (``x(t) = X sinh(kappa (T -
 
 from __future__ import annotations
 
+from src.utils.numeric import finite_number
+
 from dataclasses import dataclass
 from typing import Callable
 
@@ -63,6 +65,7 @@ def lqr_pmp(a: float, b: float, q: float, r: float, s: float, x0: float, horizon
 
 def lqr_riccati(a: float, b: float, q: float, r: float, s: float, x0: float, horizon: float, n_nodes: int = 201) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """The same problem by the Riccati equation ``P' = -(2 a P - b^2 P^2 / r + q)``, ``P(T) = s``, ``u = -b P x / r``. Returns ``(t, x, u)``."""
+    horizon = finite_number(horizon, "horizon", low=0.0, low_open=True)              # an infinite horizon never finishes integrating
     tt = np.linspace(0.0, horizon, n_nodes)
     P = solve_ivp(lambda t, p: -(2 * a * p - b ** 2 * p ** 2 / r + q), [horizon, 0.0], [s], dense_output=True, rtol=1e-11, atol=1e-13).sol
     x = solve_ivp(lambda t, xx: a * xx - b ** 2 * P(t)[0] * xx / r, [0.0, horizon], [x0], t_eval=tt, rtol=1e-11, atol=1e-13).y[0]

@@ -14,6 +14,10 @@ import io
 import zipfile
 from datetime import date
 
+import pandas as pd
+
+from src.utils.timeparse import as_timestamp
+
 from ..errors import FundamentalsError
 from . import _util
 from . import calendar as cal
@@ -39,8 +43,8 @@ class Cvm(Connector):
     access = Access("open_data", None, "https://dados.cvm.gov.br/", "Open data published for reuse; no key. One ZIP per year holds every company.")
 
     def list_filings(self, company: dict, since: str | None = None, until: str | None = None, kinds=None, limit: int = 100) -> dict:
-        y1 = int((until or date.today().isoformat())[:4])
-        y0 = int((since or f"{y1 - 8}-01-01")[:4])
+        y1 = (as_timestamp(until, name="until", naive=True, required=True) if until is not None else date.today()).year
+        y0 = as_timestamp(since, name="since", naive=True, required=True).year if since is not None else y1 - 8
         found = []
         for year in range(y1, y0 - 1, -1):
             for doc, kind in (("DFP", "FY"), ("ITR", "Q")):

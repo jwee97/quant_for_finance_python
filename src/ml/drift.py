@@ -131,7 +131,7 @@ def adjust(pvalues: list, method: str) -> list:
 def reference_dates(dates: pd.DatetimeIndex, fit_cutoff, days: int) -> pd.DatetimeIndex:
     """The ``days`` dates ending at ``fit_cutoff`` (inclusive): the window the model was fitted on, which does not move when new data arrive."""
     d = as_datetime_index(dates).sort_values().unique()
-    end = d.searchsorted(as_timestamp(fit_cutoff), side="right")
+    end = d.searchsorted(as_timestamp(fit_cutoff, name="fit_cutoff", naive=True, required=True), side="right")
     return d[max(0, end - int(days)): end]
 
 

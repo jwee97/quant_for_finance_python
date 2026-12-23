@@ -16,6 +16,8 @@ The same ``mu_shrink``, covariance, caps, costs and rebalance schedule apply to 
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -97,6 +99,7 @@ def forecast_provider(records: list[fa.ForecastRecord], prices: pd.DataFrame, ho
 def combined_provider(parts: dict, method: str = "equal", step: int = 21, horizon: int = 21):
     """Blend the sources' estimates. ``inverse_error`` weights each source by one over its mean squared error on rebalances whose horizon was complete before the current one; with fewer than three such
     rebalances it falls back to equal weights and says so."""
+    step, horizon = positive_int(step, "step"), positive_int(horizon, "horizon")
     history: dict[str, list[tuple[int, pd.Series]]] = {k: [] for k in parts}
 
     def mu(p: int, data: pd.DataFrame) -> Estimate:

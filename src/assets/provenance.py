@@ -15,6 +15,8 @@ Nothing is ever substituted silently: a request for a real source that is not av
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 
@@ -29,6 +31,7 @@ HELP = {"observed_live": "Quotes observed now.", "observed_delayed": "Real quote
 FRESH_AFTER_HOURS = {"observed_live": 0.1, "observed_delayed": 36.0}                        # beyond this a live or delayed observation is stale; histories are dated, not stale
 
 
+@time_fields(optional=('observed_at', 'as_of'))
 @dataclass
 class Provenance:
     kind: str

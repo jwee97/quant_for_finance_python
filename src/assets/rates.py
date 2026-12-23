@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import math
 import re
 
@@ -376,6 +378,7 @@ def dynamic_report(panel: pd.DataFrame, lam: float = 0.5, horizon: int = 21, tes
 
 # ------------------------------------------------------------------------------------------------------------------ bond analytics
 def cashflow_schedule(maturity: float, coupon: float, freq: int = 2, face: float = 100.0):
+    freq = positive_int(freq, "freq")                              # zero divides, infinity overflows
     n = int(round(maturity * freq))
     times = np.arange(1, n + 1) / freq
     flows = np.full(n, face * coupon / freq)

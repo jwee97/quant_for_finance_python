@@ -412,7 +412,7 @@ class Registry:
     def log_forward_signal(self, exp_id: str, signal_date, weights: dict, scores: dict, turnover: float) -> int:
         with self._lock, self._conn() as c:
             cur = c.execute("INSERT INTO forward_signals (experiment_id, signal_date, created, weights, scores, turnover) VALUES (?,?,?,?,?,?)",
-                            (exp_id, str(as_timestamp(signal_date).date()), time.strftime("%Y-%m-%d %H:%M:%S"), json.dumps(weights), json.dumps(scores), float(turnover)))
+                            (exp_id, str(as_timestamp(signal_date, name="signal_date", naive=True, required=True).date()), time.strftime("%Y-%m-%d %H:%M:%S"), json.dumps(weights), json.dumps(scores), float(turnover)))
             return int(cur.lastrowid)
 
     def forward_signals(self, exp_id: str) -> list[dict]:
@@ -422,4 +422,4 @@ class Registry:
 
     def set_realised(self, signal_id: int, realised: float, realised_date) -> None:
         with self._lock, self._conn() as c:
-            c.execute("UPDATE forward_signals SET realised=?, realised_date=? WHERE id=?", (float(realised), str(as_timestamp(realised_date).date()), int(signal_id)))
+            c.execute("UPDATE forward_signals SET realised=?, realised_date=? WHERE id=?", (float(realised), str(as_timestamp(realised_date, name="realised_date", naive=True, required=True).date()), int(signal_id)))

@@ -10,6 +10,8 @@ shows up in the diagnostics instead of being valued at a number nobody has seen 
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass
 from typing import Callable
 
@@ -31,6 +33,7 @@ def register_mark_model(instrument_type: str):
     return wrap
 
 
+@time_fields(durations=('age',))
 @dataclass(frozen=True)
 class MarkResult:
     price: float

@@ -64,6 +64,8 @@ def _ic_by_date(X: pd.DataFrame, y: pd.Series, dates: np.ndarray) -> tuple[np.nd
 def stability_selection(X: pd.DataFrame, y: pd.Series, dates: np.ndarray, *, selector: str = "ic", top_k: int = 0, pi: float = 0.6, subsamples: int = 40, block_days: int = 21, fraction: float = 0.5,
                         selector_alpha: float = 0.05, seed: int = 0) -> dict:
     """Choose features from one training window. ``dates`` holds the date (any sortable key, one per row) of every row. Returns the record described in the module docstring; ``chosen`` may be empty."""
+    if bool(pd.isna(pd.Series(np.asarray(dates).ravel())).any()):                 # a row with no date belongs to no block: it would be dropped or grouped silently
+        raise ValueError("dates holds a missing value (NaT / NaN): every row needs its date")
     if selector not in SELECTORS:
         raise ValueError(f"unknown selector '{selector}'; choose from {list(SELECTORS)}")
     if not 0.0 < pi <= 1.0 or not 0.0 < fraction < 1.0 or subsamples < 10 or block_days < 1:

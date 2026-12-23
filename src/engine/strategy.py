@@ -92,7 +92,8 @@ class Schedule:
             return [as_timestamp(t, naive=True) for t in sorted(self.times) if start <= as_timestamp(t, naive=True) <= end]
         offset = parse_clock(self.time, "Schedule.time")
         if self.freq == "every":
-            return list(pd.date_range(start, end, freq=parse_duration(self.every or "1h", "Schedule.every")))
+            step = parse_duration(self.every or "1h", "Schedule.every")
+            return list(pd.date_range(as_timestamp(start, naive=True, required=True), as_timestamp(end, naive=True, required=True), freq=step))
         cal = get_calendar(self.calendar)
         days = cal.business_days(start.normalize() - pd.Timedelta(days=7), end.normalize())
         if self.freq == "daily":

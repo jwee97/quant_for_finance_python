@@ -52,6 +52,7 @@ class Hedge:
     target_units: float
 
 
+@time_fields(instants=('date',))
 @dataclass
 class StrategyContext:
     date: pd.Timestamp

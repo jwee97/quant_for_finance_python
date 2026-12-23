@@ -14,6 +14,8 @@ Design rules
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import hashlib
 import json
 import time
@@ -45,6 +47,7 @@ PROVIDER_NOTES = {
 }
 
 
+@time_fields(instants=('requested_start', 'requested_end', 'download_time'), optional=('actual_start', 'actual_end'))
 @dataclass
 class Provenance:
     """Provenance record for one downloaded series (spec §8)."""

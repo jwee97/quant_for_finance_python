@@ -63,8 +63,8 @@ class Future(Instrument):
             raise ValueError("a future needs an expiry (last trading day)")
         for name in ("delivery_month", "first_trade", "first_notice"):
             v = getattr(self, name)
-            if v is not None and not isinstance(v, pd.Timestamp):
-                object.__setattr__(self, name, as_timestamp(v, naive=True))
+            if v is not None and not (isinstance(v, pd.Timestamp) and v.tzinfo is None):
+                object.__setattr__(self, name, as_timestamp(v, name=name, naive=True, required=True))
         if isinstance(self.roll, dict):
             object.__setattr__(self, "roll", RollSpec(**self.roll))
         if self.first_trade is not None and self.first_trade > self.expiry:

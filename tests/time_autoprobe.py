@@ -222,6 +222,31 @@ def _call(t: Target, kw: dict, seconds: int = 3):
         signal.signal(signal.SIGALRM, old)
 
 
+ALT_VALID = {"instant": "2031-04-05", "duration": "2D", "count": 7}
+
+
+def _same(a, b) -> bool:
+    try:
+        if isinstance(a, (pd.DataFrame, pd.Series)):
+            return bool(a.equals(b))
+        return repr(a) == repr(b)
+    except Exception:                                                  # noqa: BLE001
+        return False
+
+
+def _is_reached(t: Target, pname: str, kind: str) -> bool:
+    """True when changing the parameter from one valid value to another changes the result (or the call fails for the other one): the parameter is used on the generic baseline path."""
+    try:
+        base = _call(t, _build_args(t, None))
+        alt_value = ALT_VALID[kind]
+        if kind == "instant" and isinstance(valid_value(pname, kind, ""), list):
+            alt_value = ["2031-04-05", "2031-04-06"]
+        other = _call(t, _build_args(t, {pname: alt_value}))
+    except BaseException:                                              # noqa: BLE001
+        return True
+    return not _same(base, other)
+
+
 def classify(exc: BaseException | None, pname: str) -> str:
     """refused | defect-kind"""
     if exc is None:
@@ -243,6 +268,7 @@ class Result:
     skipped: dict = field(default_factory=dict)         # target key -> reason
     defects: dict = field(default_factory=dict)         # "key|param|badname" -> outcome
     unimportable: list = field(default_factory=list)
+    unreached: list = field(default_factory=list)       # (key|param) whose value did not change the result of the valid baseline: the generic call never reaches the parameter, so it cannot be judged
 
 
 def probe_all(targets: list[Target], only: set[str] | None = None) -> Result:
@@ -267,6 +293,9 @@ def probe_all(targets: list[Target], only: set[str] | None = None) -> Result:
             continue
         res.probed.append(t.key)
         for pname, kind in t.params:
+            if not _is_reached(t, pname, kind):
+                res.unreached.append(f"{t.key}|{pname}")
+                continue
             battery = {"instant": INSTANT_BAD, "duration": DURATION_BAD, "count": LOOP_BAD if LOOP_COUNT.match(pname) else COUNT_BAD}[kind]
             for bname, bval in battery.items():
                 try:

@@ -90,7 +90,7 @@ def build_model_chain(spot: float, as_of, vol: float, long_run_vol: float | None
                       symbol: str = "UND", activity_scale: float = 600.0) -> pd.DataFrame:
     """A full chain (all listed expiries, both rights) for ``as_of``, quoted from the model surface at ``spot`` with current volatility ``vol``. Deterministic in its inputs, so a page reload shows the same chain."""
     spec = model_spec(spot, vol, long_run_vol or vol, rate, dividend, premium)
-    date = as_timestamp(as_of).normalize()
+    date = as_timestamp(as_of, name="as_of", naive=True, required=True).normalize()
     rng = np.random.default_rng(_seed(symbol, date.date(), round(spot, 4), round(vol, 5)))
     raw = chain_for_date(spec, date, float(spot), float(vol) ** 2, rng)
     chain = normalise_chain(raw, symbol)
@@ -796,7 +796,7 @@ def position_values(positions: list[dict], spot: float, rate: float, dividend: f
     (option) or shares (``type: "stock"``). Dollar values include the multiplier (default 100)."""
     if vol_rule not in VOL_RULES:
         raise ValueError(f"vol_rule must be one of {list(VOL_RULES)}")
-    as_of = as_timestamp(as_of)
+    as_of = as_timestamp(as_of, name="as_of", naive=True, required=True)
     rows = []
     for i, pos in enumerate(positions):
         spot0 = float(pos.get("spot") or spot)                                      # a position in another underlying carries its own spot; the shock is applied to every underlying alike

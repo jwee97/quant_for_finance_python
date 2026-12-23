@@ -12,6 +12,8 @@ rendered to ``experiments/registry.md`` for reading.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import json
 import os
 from dataclasses import asdict, dataclass, field
@@ -42,6 +44,7 @@ def _jsonable(value: Any) -> Any:
     return str(value)
 
 
+@time_fields(instants=('date',))
 @dataclass
 class Experiment:
     """One recorded experiment."""

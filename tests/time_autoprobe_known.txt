@@ -1,0 +1,151 @@
+# function|parameter|category|reason. Reviewed list of the (function, parameter) pairs the automatic probe still finds NOT refusing a bad value. The test requires this set to match the probe EXACTLY:
+# a pair that is now refused must be removed (the guard is then tighter), a new pair fails. Categories: bar-count (a count of bars, ratchet), optional-none (documented empty value), passive-label (not a time input).
+algo.market:Order.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+alphalab.breadth:effective_breadth|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+alphalab.calibrate:AlphaForecast.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+alphalab.calibrate:forward_residual|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+alphalab.ic:ic_summary|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+alphalab.ic:known_at|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+alphalab.signal_eval:ic_information_ratio|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+alphalab.signal_eval:rank_ic_report|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+assets.common:last_zscore|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+assets.common:realized_vol|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+assets.futures:ContinuousSeries.__init__|roll_dates|passive-label|an output list built by continuous_series from validated expiries
+backtest.engine:BacktestEngine.run|start|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
+control.merton:CostDP.__init__|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+data.validation:Issue.__init__|date|passive-label|an output record label (a flagged observation date or a text such as 'n/a')
+derivatives.validation:bootstrap|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+derivatives.volstrat:dispersion_study|period|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+distributional.joint:realised_plane|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+engine.costs:realised_sigma|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+engine.strategies.ensemble:VolRegime.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+engine.strategies.ml:labels|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+engine.strategies.ml:range_forecaster|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+engine.strategy:Signal.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+execution_sim.assumptions:Convention.__init__|fill_time|passive-label|a text label of the convention (e.g. 'next open'), not an instant
+execution_sim.studies:queue_estimator_study|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+features.returns:log_returns|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+features.returns:simple_returns|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+features.volatility:rolling_volatility|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+forecast.evaluate:scored_horizons|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+framework.allocators_overlay:LiquidityCap.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+framework.allocators_overlay:TcaMeanVariance.__init__|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+framework.allocators_portfolio:DynamicCovarianceMinVar.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+framework.allocators_trading:MultiPeriodBook.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+framework.forecasting:score_to_forecast|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+framework.types:ForecastPanel.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.bridge:PortfolioSpec.__init__|end|passive-label|validated by workbench.portfolio_spec before the spec is built (form layer)
+fundamentals.bridge:PortfolioSpec.__init__|start|passive-label|validated by workbench.portfolio_spec before the spec is built (form layer)
+fundamentals.discovery:DiscoverySpec.__init__|freq|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.discovery:DiscoverySpec.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.evaluate:EvalSpec.__init__|end|passive-label|validated by workbench.eval_spec before the spec is built (form layer)
+fundamentals.evaluate:EvalSpec.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.evaluate:EvalSpec.__init__|start|passive-label|validated by workbench.eval_spec before the spec is built (form layer)
+fundamentals.evaluate:overlap_lags|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.importer.model:TableColumn.__init__|period|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.importer.statements:Column.__init__|period|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.research:horizon_days|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.service:SyncTask.__init__|period|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.transforms:delta|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+fundamentals.transforms:pct_change|periods|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+instruments.base:Instrument.__init__|expiry|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
+instruments.crypto:CryptoPerp.__init__|expiry|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
+instruments.crypto:CryptoSpot.__init__|expiry|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
+instruments.rates:BasisSwap.__init__|business_day_convention|passive-label|a convention name, not an instant
+instruments.rates:Bond.__init__|business_day_convention|passive-label|a convention name, not an instant
+instruments.rates:Bond.__init__|issue_date|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
+instruments.rates:InterestRateSwap.__init__|business_day_convention|passive-label|a convention name, not an instant
+marketdata.models:BarsRequest.__init__|end|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
+marketdata.models:BarsRequest.__init__|start|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
+microstructure.market_making:simulate_market_making|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+microstructure.order_flow:realized_spread|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.alloc_adapters:cluster_stability|step|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.alloc_adapters:cluster_stability|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.alloc_horizon:edge_scale|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.allocator_compare:prediction_quality|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.benchmarks:incremental|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.calibration:adaptive_conformal|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.calibration:rolling_split_conformal|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.deep.gradients:GradientMonitor.__init__|interval|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.dro:calibrate_inflation|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.dro:calibrate_inflation|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.evaluation:ic_summary|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.features:fracdiff|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.features:fracdiff_weights|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.inference:StatResult.__init__|interval|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.inference:overlap_lags|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.monitoring:forward_record|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.portfolio_alloc:realised_window_returns|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.prospective:commit_key|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.simplicity:paired_gap|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ml.tax_lots:TaxPolicy.__init__|loss_offset|passive-label|a policy name, not a duration
+mllab.core:platform_panel|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+mllab.core:simulate_panel|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+mllab.economics:pit_sigma2|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+mllab.gate:ladder_dataset|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+models.online:NLMS.__init__|step|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+models.probabilistic:ewma_sigma|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+models.probabilistic:rsi|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+models.regression:compare_standard_errors|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+models.regression:ic_summary|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+models.regression:newey_west_lags|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+models.regression:ols_hac|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+models.regression:pooled_panel_regression|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+network.compare:HarnessConfig.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+network.compare:HarnessConfig.__init__|step|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+network.compare:HarnessConfig.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+network.compare:pairs_scores|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+ops.cv:purged_kfold|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+portfolio.engine.alpha:forward_returns|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+portfolio.engine.methods:Inputs.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+portfolio.engine.regime:filtered_regimes|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+portfolio.engine.regime:regime_conditioned_weights|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+probability.montecarlo:simulate_garch|n_steps|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+probability.montecarlo:simulate_gbm|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+probability.montecarlo:simulate_ou|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+probability.ou:simulate_ou|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+probability.ruin:brownian_max_drawdown_probability|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+probability.ruin:drawdown_distribution|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+probability.ruin:expected_max_drawdown|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+probability.sde:simulate_cir|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+risk.var:historical_var|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+rl.envs:RegimeFractionEnv.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+signals.alpha_engine:forward_returns|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+stats.panel:PanelResult.__init__|time_effects|passive-label|an output Series of estimated effects, not an input time
+strategies.alpha_styles:EventStudyDrift.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.alpha_styles:SqueezeBreakout.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.cross_sectional:DefensiveBeta.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.cross_sectional:LowVolatility.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.cross_sectional:QualityProxy.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.crypto:StablecoinFlow.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.economic_outlook:CreditCycleRotation.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.economic_outlook:CreditCycleRotation.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.economic_outlook:CurveQuadrant.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.economic_outlook:CurveQuadrant.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.factor_models:rolling_betas|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.factor_timing:CalendarFactorTiming.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.factor_timing:EarningsSeasonPremium.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.factor_timing:MacroFactorTiming.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.factors:MaxEffect.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.fixed_income:DurationTiming.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.macro:CommoditySupercycle.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.macro:DollarStrength.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.macro:InflationRotation.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.online:OnlineLinear.__init__|step|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.reversion:BollingerReversion.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.reversion:RangeReversion.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.reversion:StochasticReversion.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.risk_timing:VolatilityManagedLong.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.statarb:CointegrationPairs.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.statarb:PCAResidual.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.statarb:SparseBasket.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.systematic:DoubleSeven.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.systematic:percent_rank|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.time_series:VolatilityBreakout.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.trend:ADXTrend.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+strategies.trend:KeltnerBreakout.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+utils.dates:slice_dates|start|optional-none|''/NaT/None mean 'no bound' or 'not set' by documented contract (the bad values that are not refused are exactly those spellings)
+utils.providers:RateLimiter.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+webapp.alpha_kinds_data:Ctx.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+webapp.alpha_ml_common:compound_forward|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+webapp.authz:Limiter.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only

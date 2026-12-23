@@ -40,7 +40,7 @@ class ConventionError(ValueError):
 def infer_meta(dates) -> dict:
     """The convention a series' own dates imply, marked ``source: inferred``. Weekend observations make a daily series ``continuous``; a median spacing near 7, 30 or 91 days makes it weekly, monthly or quarterly; anything
     else, or a very uneven spacing, is ``irregular`` and is annualised by elapsed time."""
-    idx = time_index(list(dates), "dates", ConventionError).sort_values().unique()
+    idx = time_index(list(dates), "dates", ConventionError, required=True).sort_values().unique()
     meta = {"frequency": "irregular", "calendar": "custom", "periods_per_year": None, "return_type": "simple", "currency": "unspecified", "timezone": "date-level (no time of day)", "risk_free": RF_CONVENTION, "source": "inferred"}
     if len(idx) < 4:
         return meta
