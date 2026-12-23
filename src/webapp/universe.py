@@ -22,7 +22,7 @@ import pandas as pd
 from ..framework.data import MarketBundle, bundle_from_prices, load_default_bundle
 from src.utils.timeparse import as_timestamp, read_csv_times
 
-TICKER = re.compile(r"^[A-Z0-9^][A-Z0-9.^=\-]{0,11}$")
+TICKER = re.compile(r"^[A-Z0-9^][A-Z0-9.^=\-]{0,11}\Z")
 MAX_TICKERS, MIN_TICKERS, MIN_OBSERVATIONS, TTL_SECONDS = 40, 1, 300, 24 * 3600
 CLASSES = ("equity", "rates", "fixed_income", "credit", "commodity", "real_estate", "crypto", "unknown")
 FIELDS = ("close", "high", "low", "volume")

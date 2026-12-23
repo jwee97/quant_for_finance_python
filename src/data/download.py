@@ -27,6 +27,7 @@ import pandas as pd
 
 from ..utils.logging import get_logger
 from ..utils.timeparse import from_epoch, read_csv_times, time_index
+from .licence import licence_block
 
 LOGGER = get_logger(__name__)
 
@@ -235,6 +236,7 @@ class YahooDownloader:
             "manifest_time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "series": {ticker: prov.to_json() for ticker, prov in sorted(records.items())},
         }
+        payload["licence"] = licence_block(self.metadata_dir / "manifest.json", ("yahoo/equity_etf_daily",))
         combined = "".join(prov.sha256 for _, prov in sorted(records.items()))
         payload["data_version"] = hashlib.sha256(combined.encode("utf-8")).hexdigest()[:12]
         path = self.metadata_dir / "manifest.json"

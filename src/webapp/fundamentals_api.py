@@ -40,7 +40,7 @@ DBS = ("real", "demo")
 REAL_PROVIDERS = ("openfilings", "sec_edgar")                                                  # the providers the real database is filled from
 SEC_SEARCH_KINDS = ("auto", "name", "symbol")                                                  # the SEC's list has no ISINs or LEIs
 DEMO_FILE = Path("data") / "user" / "fundamentals_demo.db"
-SYMBOL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.:\-^=]{0,23}$")
+SYMBOL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.:\-^=]{0,23}\Z")
 MAX_BUDGET = 1_000_000
 CONTEXT_FIELDS = ("universe", "freq", "entry_lag", "start", "end", "pit")
 

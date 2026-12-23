@@ -25,6 +25,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -37,9 +38,28 @@ from .temporal import RAWSTORE as _RAWSTORE_PROFILE
 from .temporal import TemporalRecord, iso_ms, normalise_utc
 
 SCHEMA = 1
-SECRET_PARAMS = re.compile(r"(?i)(^|[_-])(api[_-]?key|key|token|secret|password|passwd|signature|sig|auth|authorization|access[_-]?token|bearer)($|[_-])")
+SECRET_PARAMS = re.compile(r"(?i)(^|[_-])(api[_-]?key|key|token|secret|password|passwd|signature|sig|auth|authorization|access[_-]?token|bearer|credentials?)($|[_-])")
+# the ONE rule for "is this name a credential": camelCase and PascalCase are split into words first (clientSecret -> client_Secret, APIKey -> API_Key), then SECRET_PARAMS needs a word boundary on both sides
+_CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+# 'name=value' pairs in a query string, a form body or free text; ';' separates pairs as well as '&' (urllib's parse_qsl no longer splits on ';')
+_PAIR = re.compile(r"(?P<k>[^&;=\s?#\"']+)=(?P<v>[^&;#\s\"']*)")
+# "name": "value" pairs of JSON-looking text (also text that is not valid JSON, or too deep to parse)
+_JSONPAIR = re.compile(r"(?P<q>[\"'])(?P<k>(?:(?!(?P=q)).)+)(?P=q)\s*:\s*(?P<v>\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|[^,}\]\s]+)")
+_AUTH_VALUE = re.compile(r"(?i)(?<![A-Za-z0-9])(?P<scheme>bearer|basic)\s+(?=\S{8,})[^\s\"',;]+")
+_URL_IN_TEXT = re.compile(r"[A-Za-z][A-Za-z0-9+.\-]*://[^\s\"'<>\\]+")
+_BOT_SEGMENT = re.compile(r"(?i)bot\d+:[^/]+")
+# a path segment that FOLLOWS one of these is a credential (/token/<X>, /key/<X>); '/bot<digits>:<X>' (Telegram style) is one. 'auth', 'sig' and 'authorization' are NOT markers (/auth/login is not a secret)
+PATH_MARKERS = frozenset({"token", "access_token", "access-token", "apikey", "api_key", "api-key", "key", "secret", "bearer", "password", "passwd", "signature"})
+MASK = "***"
+
+
+def is_credential_name(name: object) -> bool:
+    """True when ``name`` (a parameter, header or JSON key) names a credential: ``api_key``, ``X-Api-Key``, ``Authorization``, ``clientSecret``, ``authToken``, ``secretKey`` ... (not ``monkey``, ``tokens``, ``author``)."""
+    text = str(name)
+    return bool(SECRET_PARAMS.search(text) or SECRET_PARAMS.search(_CAMEL.sub("_", text)))
 TEMPORAL_FIELDS = ("event_time", "valid_time", "publication_time", "known_time", "available_at", "revision", "ingestion_time")
 SHA = re.compile(r"[0-9a-f]{64}")
+MAX_RECORD_BYTES = 4_000_000                                      # a fetch record is a few hundred bytes plus the params; anything larger is not one (audit reads at most this much)
 
 
 class RawStoreError(ValueError):
@@ -183,32 +203,108 @@ class RawStore:
                 raise RawStoreError("a configured secret would reach the stored metadata: refused")
 
     @staticmethod
+    def _mask_pairs(text: str) -> str:
+        """Every ``name=value`` whose name is a credential (percent-decoded first) keeps its name and loses its value: query strings, form bodies, ``;``-separated pairs."""
+        return _PAIR.sub(lambda m: f"{m['k']}={MASK}" if is_credential_name(parse.unquote_plus(m["k"])) else m.group(0), text)
+
+    @staticmethod
+    def _mask_path(path: str) -> str:
+        parts = path.split("/")
+        out, previous = [], ""
+        for seg in parts:
+            if _BOT_SEGMENT.fullmatch(seg):
+                out.append("bot" + MASK)
+            elif seg and previous in PATH_MARKERS:
+                out.append(MASK)
+            else:
+                out.append(seg)
+            previous = parse.unquote(seg).lower()
+        return "/".join(out)
+
+    @staticmethod
+    def _clean_url(url: str, *, normalise: bool) -> str:
+        """The URL without user:password@, without a fragment (an OAuth fragment can carry the token), with credential-named query values masked (``&`` and ``;`` separated) and a credential path segment masked
+        (``/bot<id>:<token>/``, or the segment after ``/token/``, ``/key/``, ``/secret/`` ...). ``normalise`` re-encodes the query the way the first version of the store did (hash stability of endpoints)."""
+        try:
+            split = parse.urlsplit(url)
+        except ValueError:
+            return RawStore._mask_pairs(re.sub(r"//[^/@\s]*@", "//", url)).split("#", 1)[0]
+        userinfo = split.netloc.rsplit("@", 1)
+        netloc = userinfo[-1] if len(userinfo) == 2 else split.netloc                                          # credentials in the URL (user:pass@host) are dropped
+        query = RawStore._mask_pairs(split.query)
+        if normalise:
+            query = parse.urlencode(parse.parse_qsl(query, keep_blank_values=True), safe="*")
+        return parse.urlunsplit((split.scheme, netloc, RawStore._mask_path(split.path), query, ""))
+
+    @staticmethod
+    def _scrub_text(text: str, secrets, depth: int = 0) -> str:
+        """Credentials inside a TEXT value: URLs (userinfo, credential query values, credential path segments), JSON text holding credential-named fields, ``name=value`` pairs, ``Bearer <x>`` / ``Basic <x>``.
+        Text without any of these is returned unchanged (hash stability)."""
+        out = text
+        if len(out) < 2_000_000:
+            out = _URL_IN_TEXT.sub(lambda m: RawStore._clean_url(m.group(0), normalise=False), out)
+            stripped = out.strip()
+            if depth < 15 and stripped[:1] in "{[\"" and stripped[-1:] in "}]\"":
+                try:
+                    parsed = json.loads(stripped)
+                except (ValueError, RecursionError):
+                    parsed = None
+                if isinstance(parsed, (dict, list, str)):                                              # a JSON object/array, or a JSON string that itself holds JSON (double encoding)
+                    clean = RawStore._redact_value(parsed, secrets, depth + 1)
+                    if clean != parsed:
+                        out = json.dumps(clean)
+            out = _JSONPAIR.sub(lambda m: f"{m['q']}{m['k']}{m['q']}: {json.dumps(MASK)}" if is_credential_name(m["k"]) and m["v"].strip("\"'") != MASK else m.group(0), out)
+            out = RawStore._mask_pairs(out)
+            out = _AUTH_VALUE.sub(lambda m: f"{m['scheme']} {MASK}", out)
+        return out
+
+    @staticmethod
     def _redact_request(endpoint: str, params: dict, secrets) -> tuple[str, dict]:
         """The endpoint (query string included) and parameters with every secret value and every credential-named parameter replaced by ``***``."""
         if not isinstance(params, dict):
             raise RawStoreError("params is a mapping")
-        split = parse.urlsplit(str(endpoint))
-        query = parse.parse_qsl(split.query, keep_blank_values=True)
-        clean_q = [(k, "***" if SECRET_PARAMS.search(k) else v) for k, v in query]
-        userinfo = split.netloc.rsplit("@", 1)
-        netloc = userinfo[-1] if len(userinfo) == 2 else split.netloc                              # credentials in the URL (user:pass@host) are dropped
-        ep = parse.urlunsplit((split.scheme, netloc, split.path, parse.urlencode(clean_q, safe="*"), ""))
-        ep = redact(ep, *secrets)
+        ep = redact(RawStore._clean_url(str(endpoint), normalise=True), *secrets)
         return ep, RawStore._redact_params(params, secrets)
 
     @staticmethod
-    def _redact_params(params: dict, secrets, depth: int = 0) -> dict:
-        """Credential-named keys at ANY depth (dicts, lists, tuples) are masked; other scalars keep the historical encoding (numbers/None as they are, anything else ``redact(str(v))``), so hashes of non-secret params are unchanged."""
+    def _redact_value(v, secrets, depth: int = 0):
+        """One parameter value. Credential-named keys at ANY depth (dicts, lists, tuples) are masked; a 2-item ``[name, value]`` pair (a header list) whose name is a credential has its value masked; other scalars keep
+        the historical encoding (numbers/None as they are, anything else ``redact(str(v))`` after the text scrub), so hashes of non-secret params are unchanged."""
         if depth > 20:
             raise RawStoreError("params are nested too deeply")
+        if isinstance(v, dict):
+            return RawStore._redact_params(v, secrets, depth + 1)
+        if isinstance(v, (list, tuple)):
+            if len(v) == 2 and isinstance(v[0], str) and is_credential_name(v[0]):
+                return [RawStore._redact_value(v[0], secrets, depth + 1), MASK]
+            return [RawStore._redact_value(x, secrets, depth + 1) for x in v]
+        if isinstance(v, (int, float, bool)) or v is None:
+            return v
+        return redact(RawStore._scrub_text(str(v), secrets, depth), *secrets)
 
-        def value(v):
-            if isinstance(v, dict):
-                return RawStore._redact_params(v, secrets, depth + 1)
-            if isinstance(v, (list, tuple)):
-                return [value(x) for x in v]
-            return v if isinstance(v, (int, float, bool)) or v is None else redact(str(v), *secrets)
-        return {redact(str(k), *secrets): ("***" if SECRET_PARAMS.search(str(k)) else value(v)) for k, v in params.items()}
+    @staticmethod
+    def _redact_params(params: dict, secrets, depth: int = 0) -> dict:
+        """Parameters with credentials masked (see :meth:`_redact_value`). Keys are text: a key that is not a string is written ``str(key)``, and when two keys would then be the same text (``1`` and ``'1'``) the
+        non-string ones are written ``<type>:<text>`` (``int:1``), so no value is silently lost and the result does not depend on the order of the keys."""
+        if depth > 20:
+            raise RawStoreError("params are nested too deeply")
+        texts = [str(k) for k in params]
+        string_keys = {k for k in params if isinstance(k, str)}
+        counts: dict = {}
+        for t in texts:
+            counts[t] = counts.get(t, 0) + 1
+        out: dict = {}
+        for k, v in params.items():
+            text = str(k)
+            if not isinstance(k, str) and counts[text] > 1:
+                text = f"{type(k).__name__}:{text}"
+                n = 1
+                while text in out or text in string_keys:
+                    n += 1
+                    text = f"{type(k).__name__}#{n}:{str(k)}"
+            name = redact(text, *secrets)
+            out[name] = MASK if is_credential_name(text) else RawStore._redact_value(v, secrets, depth)
+        return out
 
     # ------------------------------------------------------------------------------------------------------------------ read
     def get(self, sha256: str) -> bytes:
@@ -251,54 +347,166 @@ class RawStore:
 
     # ------------------------------------------------------------------------------------------------------------------ audit
     def audit(self) -> dict:
-        """The integrity audit: every object hashes to its name, every fetch record matches its own hash and points at an existing object whose size agrees, nothing else is in the store. Read-only."""
-        problems: list[dict] = []
-        objects, fetches, referenced = 0, 0, set()
+        """The integrity audit: every object hashes to its name, every fetch record matches its own hash and points at an existing object whose size agrees, nothing else is in the store. Read-only; NEVER raises.
 
-        def bad(kind: str, path: Path, detail: str) -> None:
-            problems.append({"kind": kind, "path": str(path.relative_to(self.root)) if self.root in path.parents else str(path), "detail": detail})
-        if self.root.is_dir():
-            for p in sorted(self.root.rglob("*")):
-                if p.is_dir():
-                    continue
-                rel = p.relative_to(self.root).parts
-                if p.name.startswith(".tmp-"):
-                    bad("temporary_file", p, "a left-over temporary file (an interrupted write)")
-                elif rel[0] == "objects" and len(rel) == 3 and SHA.fullmatch(p.name) and rel[1] == p.name[:2]:
-                    objects += 1
-                    if sha256_hex(p.read_bytes()) != p.name:
-                        bad("object_corrupt", p, "the bytes no longer hash to the object's name")
-                elif rel[0] == "fetches" and len(rel) == 2 and p.suffix == ".json" and SHA.fullmatch(p.stem):
-                    fetches += 1
-                    try:
-                        data = json.loads(p.read_text(encoding="utf-8"))
-                        if not isinstance(data, dict):
-                            bad("record_malformed", p, f"valid JSON but a {type(data).__name__}, not a fetch record (an object)")
-                            continue
-                        self._verify_record(data, p.stem)
-                    except RawStoreCorruption as error:
-                        bad("record_corrupt", p, str(error))
-                        continue
-                    except (ValueError, OSError) as error:
-                        bad("record_unreadable", p, str(error))
-                        continue
-                    if not isinstance(data, dict) or not isinstance(data.get("sha256"), str) or not SHA.fullmatch(data["sha256"]) or isinstance(data.get("size"), bool) or not isinstance(data.get("size"), int):
-                        bad("record_malformed", p, "valid JSON but not a fetch record (an object with a hex sha256 and an integer size)")
-                        continue
-                    referenced.add(data["sha256"])
-                    obj = self._obj(data["sha256"])
-                    if not obj.is_file():
-                        bad("object_missing", p, f"points at object {data['sha256']}, which is not stored")
-                    elif obj.stat().st_size != data["size"]:
-                        bad("size_mismatch", p, f"records {data['size']} bytes, the object has {obj.stat().st_size}")
-                    if data.get("provider") and f"{data['provider']}/{data['dataset']}" not in {r.key for r in registry.ROWS}:
-                        bad("unknown_provider", p, f"{data['provider']}/{data['dataset']} is not a registry row")
+        Files are inspected with ``lstat`` and opened with ``O_NOFOLLOW | O_NONBLOCK``; only regular files are read (a symlink, FIFO, socket or device under the store is a finding, never opened), a fetch record is read
+        up to ``MAX_RECORD_BYTES`` only, and an object is hashed in chunks. Whatever cannot be read (permissions, a vanished file, a record too deep for the JSON parser) becomes a finding of its own kind."""
+        problems: list[dict] = []
+        counts = {"objects": 0, "fetches": 0}
+        referenced: set = set()
+        object_names: set = set()
+
+        def bad(kind: str, path, detail: str) -> None:
+            try:
+                shown = str(Path(path).relative_to(self.root))
+            except ValueError:
+                shown = str(path)
+            problems.append({"kind": kind, "path": shown, "detail": detail})
+
+        def regular(path: Path, kind: str):
+            """The open file descriptor of a regular file, or None after reporting why not."""
+            try:
+                before = os.lstat(path)
+            except OSError as error:
+                bad("unreadable", path, f"{type(error).__name__}: {error.strerror or error}")
+                return None
+            if not stat.S_ISREG(before.st_mode):
+                bad("not_regular_file", path, f"a {self._kind(before.st_mode)} where a regular file is required (never opened)")
+                return None
+            try:
+                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            except OSError as error:
+                bad("unreadable", path, f"{type(error).__name__}: {error.strerror or error}")
+                return None
+            if not stat.S_ISREG(os.fstat(fd).st_mode):                                            # replaced between lstat and open
+                os.close(fd)
+                bad("not_regular_file", path, "changed type while being read (never opened)")
+                return None
+            return fd
+
+        def entries(directory: Path):
+            try:
+                with os.scandir(directory) as it:
+                    found = sorted(it, key=lambda e: e.name)
+            except OSError as error:
+                bad("unreadable", directory, f"{type(error).__name__}: {error.strerror or error}")
+                return []
+            return found
+
+        def walk(directory: Path):
+            for entry in entries(directory):
+                path = Path(entry.path)
+                try:
+                    is_dir = entry.is_dir(follow_symlinks=False)
+                except OSError:
+                    is_dir = False
+                if is_dir:
+                    yield from walk(path)
                 else:
-                    bad("stray_file", p, "not an object, a fetch record or a temporary file of this store")
-            for sha in sorted({p.name for p in (self.root / "objects").rglob("*") if p.is_file() and SHA.fullmatch(p.name)} - referenced):
+                    yield path
+
+        def check_object(path: Path) -> None:
+            fd = regular(path, "object")
+            if fd is None:
+                return
+            h = hashlib.sha256()
+            try:
+                with os.fdopen(fd, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(1 << 20), b""):
+                        h.update(chunk)
+            except OSError as error:
+                bad("unreadable", path, f"{type(error).__name__}: {error.strerror or error}")
+                return
+            if h.hexdigest() != path.name:
+                bad("object_corrupt", path, "the bytes no longer hash to the object's name")
+
+        def check_record(path: Path) -> None:
+            fd = regular(path, "record")
+            if fd is None:
+                return
+            try:
+                with os.fdopen(fd, "rb") as fh:
+                    raw = fh.read(MAX_RECORD_BYTES + 1)
+            except OSError as error:
+                bad("record_unreadable", path, f"{type(error).__name__}: {error.strerror or error}")
+                return
+            if len(raw) > MAX_RECORD_BYTES:
+                bad("record_unreadable", path, f"longer than {MAX_RECORD_BYTES} bytes: not a fetch record")
+                return
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except RecursionError:
+                bad("record_unreadable", path, "nested too deeply to be a fetch record")
+                return
+            except ValueError as error:                                                              # includes UnicodeDecodeError and JSONDecodeError
+                bad("record_unreadable", path, str(error)[:200])
+                return
+            if not isinstance(data, dict):
+                bad("record_malformed", path, f"valid JSON but a {type(data).__name__}, not a fetch record (an object)")
+                return
+            try:
+                self._verify_record(data, path.stem)
+            except RawStoreCorruption as error:
+                bad("record_corrupt", path, str(error))
+                return
+            except (RecursionError, ValueError, TypeError, OverflowError) as error:
+                bad("record_unreadable", path, f"{type(error).__name__}: {str(error)[:160]}")
+                return
+            if not isinstance(data.get("sha256"), str) or not SHA.fullmatch(data["sha256"]) or isinstance(data.get("size"), bool) or not isinstance(data.get("size"), int):
+                bad("record_malformed", path, "valid JSON but not a fetch record (an object with a hex sha256 and an integer size)")
+                return
+            referenced.add(data["sha256"])
+            obj = self._obj(data["sha256"])
+            try:
+                st = os.lstat(obj)
+            except OSError:
+                bad("object_missing", path, f"points at object {data['sha256']}, which is not stored")
+            else:
+                if not stat.S_ISREG(st.st_mode):
+                    bad("object_missing", path, f"points at object {data['sha256']}, which is not a regular file")
+                elif st.st_size != data["size"]:
+                    bad("size_mismatch", path, f"records {data['size']} bytes, the object has {st.st_size}")
+            provider, dataset = data.get("provider"), data.get("dataset")
+            if not isinstance(provider, str) or not isinstance(dataset, str) or f"{provider}/{dataset}" not in {r.key for r in registry.ROWS}:
+                bad("unknown_provider", path, f"{str(provider)[:60]}/{str(dataset)[:60]} is not a registry row")
+
+        try:
+            root_stat = os.stat(self.root)
+        except FileNotFoundError:
+            root_stat = None                                                                        # no store yet: nothing to find
+        except OSError as error:
+            bad("store_unreadable", self.root, f"{type(error).__name__}: {error.strerror or error}")
+            root_stat = None
+        if root_stat is not None and stat.S_ISDIR(root_stat.st_mode):
+            for p in walk(self.root):
+                try:
+                    rel = p.relative_to(self.root).parts
+                    if p.name.startswith(".tmp-"):
+                        bad("temporary_file", p, "a left-over temporary file (an interrupted write)")
+                    elif rel[0] == "objects" and len(rel) == 3 and SHA.fullmatch(p.name) and rel[1] == p.name[:2]:
+                        counts["objects"] += 1
+                        object_names.add(p.name)
+                        check_object(p)
+                    elif rel[0] == "fetches" and len(rel) == 2 and p.suffix == ".json" and SHA.fullmatch(p.stem):
+                        counts["fetches"] += 1
+                        check_record(p)
+                    else:
+                        bad("stray_file", p, "not an object, a fetch record or a temporary file of this store")
+                except Exception as error:                                                           # the audit reports, it does not raise: whatever a hostile tree does is a finding
+                    bad("audit_error", p, f"{type(error).__name__}: {str(error)[:160]}")
+            for sha in sorted(object_names - referenced):
                 problems.append({"kind": "orphan_object", "path": f"objects/{sha[:2]}/{sha}", "detail": "no fetch record refers to this object (not an error by itself: a put writes the object first)"})
+        elif root_stat is not None:
+            bad("store_unreadable", self.root, "the store root is not a directory")
         errors = [p for p in problems if p["kind"] != "orphan_object"]
-        return {"root": str(self.root), "objects": objects, "fetch_records": fetches, "problems": problems, "ok": not errors, "errors": len(errors)}
+        return {"root": str(self.root), "objects": counts["objects"], "fetch_records": counts["fetches"], "problems": problems, "ok": not errors, "errors": len(errors)}
+
+    @staticmethod
+    def _kind(mode: int) -> str:
+        for test, name in ((stat.S_ISLNK, "symbolic link"), (stat.S_ISFIFO, "FIFO (named pipe)"), (stat.S_ISSOCK, "socket"), (stat.S_ISBLK, "block device"), (stat.S_ISCHR, "character device"), (stat.S_ISDIR, "directory")):
+            if test(mode):
+                return name
+        return "special file"
 
     # ------------------------------------------------------------------------------------------------------------------ export
     def export_bundle(self, destination: str | Path, fetch_ids: list[str] | None = None) -> dict:

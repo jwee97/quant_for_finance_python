@@ -23,27 +23,27 @@ WRITERS = [
     ("df.to_pickle('x')", True), ("df.to_feather('x')", True), ("df.to_hdf('x', 'k')", True), ("df.to_markdown('x')", True), ("df.to_latex('x')", True), ("df.to_sql('t', con)", True), ("df.to_stata('x')", True),
     ("pq.write_table(t, 'x')", True), ("joblib.dump(o, 'x')", True), ("torch.save(o, 'x')", True), ("f = open(os.path.join(d, 'a'), 'w')", True), ("open(str(p), 'w')", True), ("open(f(x)(y), 'w')", True),
     # known / stated gaps
-    ("open(p, 'r+')", False), ("open(p, 'rb+')", False), ("open(p, 'w+')", True), ("open(p, 'wb+')", True), ("open(\n    p,\n    'w',\n)", False), ("open(p, MODE)", False), ("mode = 'w'\nopen(p, mode)", False),
-    ("open(p, 'w' if overwrite else 'a')", True), ("open(p, 'a' if x else 'r+')", True), ("open(p, ''.join(['w']))", False), ("os.open(p, os.O_WRONLY | os.O_CREAT)", False), ("os.fdopen(fd, 'wb')", True),
-    ("tarfile.open(p, 'w:gz')", False), ("tarfile.open(p, mode='w')", True), ("numpy.save('x', a)", False), ("np.save_compressed", True), ("yaml.dump(o, f)", False), ("toml.dump(o, f)", False), ("marshal.dump(o, f)", False),
-    ("shutil.move(a, b)", False), ("os.replace(a, b)", False), ("os.rename(a, b)", False), ("os.link(a, b)", False), ("os.symlink(a, b)", False), ("Path(a).rename(b)", False), ("Path(a).symlink_to(b)", False),
-    ("Path(a).touch()", False), ("urllib.request.urlretrieve(u, p)", False), ("wb.save('x.xlsx')", False), ("img.save('x.png')", False), ("h5py.File(p, 'w')", False), ("df.to_orc('x')", False),
+    ("open(p, 'r+')", True), ("open(p, 'rb+')", True), ("open(p, 'w+')", True), ("open(p, 'wb+')", True), ("open(\n    p,\n    'w',\n)", True), ("open(p, MODE)", False), ("mode = 'w'\nopen(p, mode)", False),
+    ("open(p, 'w' if overwrite else 'a')", True), ("open(p, 'a' if x else 'r+')", True), ("open(p, ''.join(['w']))", False), ("os.open(p, os.O_WRONLY | os.O_CREAT)", True), ("os.fdopen(fd, 'wb')", True),
+    ("tarfile.open(p, 'w:gz')", True), ("tarfile.open(p, mode='w')", True), ("numpy.save('x', a)", True), ("np.save_compressed", True), ("yaml.dump(o, f)", True), ("toml.dump(o, f)", False), ("marshal.dump(o, f)", False),
+    ("shutil.move(a, b)", True), ("os.replace(a, b)", True), ("os.rename(a, b)", False), ("os.link(a, b)", False), ("os.symlink(a, b)", False), ("Path(a).rename(b)", False), ("Path(a).symlink_to(b)", False),
+    ("Path(a).touch()", False), ("urllib.request.urlretrieve(u, p)", True), ("wb.save('x.xlsx')", True), ("img.save('x.png')", False), ("h5py.File(p, 'w')", False), ("df.to_orc('x')", False),
     ("df.to_gbq('t')", False), ("df.to_clipboard()", False), ("tree.write('x.xml')", False), ("csv.writer(f)", False), ("sys.stdout.write(df.to_csv())", True), ("subprocess.run(['curl', '-o', p, u])", False),
     ("os.write(fd, data)", False), ("fh.write(data)", False), ("fig.write_image('x.png')", False), ("fig.write_json('x')", False), ("pyarrow.parquet.ParquetWriter(p, s)", False), ("pa.ipc.new_file(p, s)", False),
     ("pd.DataFrame.to_csv(df, p)", True), ("getattr(df, 'to_' + fmt)(p)", False), ("getattr(df, 'to_csv')(p)", False), ("eval('df.to_' + 'csv')", False), ("exec('open(p,\"w\")')", True),
     ("with open(p, 'w') as f: pass", True), ("with open(p, \"w\", encoding='utf-8') as f: pass", True), ("with open(p, encoding='utf-8', mode='w') as f: pass", True), ("with open(p,'W') as f: pass", False),
-    ("open (p, 'w')", False), ("o = open\no(p, 'w')", False), ("builtins.open(p, 'w')", True), ("_open(p, 'w')", True),
+    ("open (p, 'w')", True), ("o = open\no(p, 'w')", False), ("builtins.open(p, 'w')", True), ("_open(p, 'w')", True),
 ]
 ROUTES = [
     ('"/api/x/export"', True), ("'/api/x/export'", True), ('"/api/x/download"', True), ('"/api/x/backup"', True), ('"/api/x/bundle"', True), ('"/api/x/publish"', True), ('"/api/x/zip"', True), ('"/api/x/report"', True),
-    ('"/api/x/export_all"', True), ('"/api/x/csv_export"', True), ('"/api/x/Export"', False), ('"/api/x/EXPORT"', False), ('"/api/x/dump"', False), ('"/api/x/archive"', False), ('"/api/x/share"', False),
-    ('"/api/x/save"', False), ('"/api/x/csv"', False), ('"/api/x/snapshot"', False), ('"/api/x/extract"', False), ('"/api/x/copy"', False), ('"/api/x/raw"', False), ('"/api/x/xlsx"', False),
-    ('"/api/" + name', False), ('f"/api/x/{op}"', False), ('"/api/x/" + "export"', False), ('PREFIX + "/export"', False), ('"/api/x/ex" "port"', False), ("'/api/x/export\\n'", False), ('"/x/export"', False),
+    ('"/api/x/export_all"', True), ('"/api/x/csv_export"', True), ('"/api/x/Export"', True), ('"/api/x/EXPORT"', True), ('"/api/x/dump"', True), ('"/api/x/archive"', True), ('"/api/x/share"', True),
+    ('"/api/x/save"', False), ('"/api/x/csv"', True), ('"/api/x/snapshot"', True), ('"/api/x/extract"', False), ('"/api/x/copy"', False), ('"/api/x/raw"', False), ('"/api/x/xlsx"', False),
+    ('"/api/" + name', True), ('f"/api/x/{op}"', False), ('"/api/x/" + "export"', True), ('PREFIX + "/export"', False), ('"/api/x/ex" "port"', False), ("'/api/x/export\\n'", False), ('"/x/export"', False),
     ('"/api/x/export?fmt=csv"', False), ('"/api/x/export/"', True),
 ]
 CLIENT = [
     ("a.download = 'x.csv';", True), ("saveAs(blob, 'x');", True), ("a.setAttribute('download', 'x');", True), ("URL.createObjectURL(b)", True), ("download(x)", True),
-    ("showSaveFilePicker({})", False), ("navigator.clipboard.writeText(csv)", False), ("a.href = 'data:text/csv;base64,' + b64;", False), ("window.open('data:text/csv,' + csv)", False),
+    ("showSaveFilePicker({})", True), ("navigator.clipboard.writeText(csv)", True), ("a.href = 'data:text/csv;base64,' + b64;", True), ("window.open('data:text/csv,' + csv)", True),
     ("new FileSaver().save(b)", False), ("a['download'] = 'x'", False), ("a.setAttribute(\"down\" + \"load\", 'x')", False), ("document.execCommand('copy')", False), ("location.href = '/api/x/export'", False),
 ]
 
@@ -95,29 +95,24 @@ def test_client_scan_matches_the_expected_ledger(tmp_path):
     assert not wrong, wrong
 
 
-@strict("W1C-G7: open(...) whose arguments span several lines (the normal black/ruff formatting of a long call) is not found: the argument pattern excludes newlines")
 def test_pin_multiline_open_writer_is_found(tmp_path):
     assert found_writer(tmp_path, 900, "open(\n    p,\n    'w',\n)")
 
 
-@strict("W1C-G8: open(p, 'r+') / 'rb+' (read-write, can overwrite a file in place) is not recognised as a writer (the mode class is [wax])")
 def test_pin_read_write_mode_is_found(tmp_path):
     assert found_writer(tmp_path, 901, "open(p, 'r+')")
 
 
-@strict("W1C-G9: os.open(..., os.O_WRONLY) / os.fdopen / shutil.move / os.replace / os.rename / urlretrieve / tarfile.open(p, 'w:gz') / numpy.save / yaml.dump are not recognised as writers")
 @pytest.mark.parametrize("snippet", ["os.open(p, os.O_WRONLY | os.O_CREAT)", "shutil.move(a, b)", "os.replace(a, b)", "urllib.request.urlretrieve(u, p)", "tarfile.open(p, 'w:gz')", "numpy.save('x', a)", "yaml.dump(o, f)", "wb.save('x.xlsx')"])
 def test_pin_common_other_writers_are_found(tmp_path, snippet):
     assert found_writer(tmp_path, 902, snippet)
 
 
-@strict("W1C-G10: routes whose name uses another export verb (dump, archive, share, save, csv, snapshot, extract), an upper-case 'Export', or is built by concatenation / f-string are not found")
 @pytest.mark.parametrize("route", ['"/api/x/dump"', '"/api/x/archive"', '"/api/x/share"', '"/api/x/csv"', '"/api/x/snapshot"', '"/api/x/Export"', '"/api/" + name'])
 def test_pin_other_export_route_spellings_are_found(tmp_path, route):
     assert found_route(tmp_path, 903, route)
 
 
-@strict("W1C-G11: client-side exits other than download()/createObjectURL (data: URIs, clipboard write, File System Access showSaveFilePicker) are not found")
 @pytest.mark.parametrize("js", ["showSaveFilePicker({})", "navigator.clipboard.writeText(csv)", "a.href = 'data:text/csv;base64,' + b64;"])
 def test_pin_other_client_exit_idioms_are_found(tmp_path, js):
     assert found_client(tmp_path, 904, js)
@@ -161,13 +156,11 @@ def test_committed_manifest_licence_fields_are_unknown_and_name_real_registry_ro
             assert k in keys, (f.name, k)
 
 
-@strict("W1C-L1: the downloaders that WRITE data/metadata/*_manifest.json (src/data/crypto.py, macro.py, altdata.py) build the manifest dict without a licence entry: a forced re-download silently drops the licence record (the G6 criterion holds for the committed files only)")
 def test_pin_manifest_writers_carry_the_licence_record():
     for rel in ("src/data/crypto.py", "src/data/macro.py", "src/data/altdata.py"):
         assert "licen" in (ROOT / rel).read_text().lower(), rel
 
 
-@strict("W1C-L2: the gate inventory still describes data/metadata as carrying 'no licence field' although the manifests now carry one (stale text in a report the API serves)")
 def test_pin_inventory_text_matches_the_manifests():
     p = gate.get_path("data.committed_manifests")
     assert "no licence field" not in (p.title + " " + p.note)

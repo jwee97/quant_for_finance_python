@@ -25,7 +25,7 @@ import time
 import uuid
 from pathlib import Path
 
-JOB_ID = re.compile(r"^[0-9a-f]{12}$")
+JOB_ID = re.compile(r"^[0-9a-f]{12}\Z")
 ACTIVE = ("queued", "running")
 BEAT = 10.0                                                            # seconds between the signs of life of an app that has a job queued or running
 STALE = 45.0                                                           # another process's job that has shown none for this long is gone: a process id alone can be reused

@@ -32,6 +32,7 @@ import hashlib
 import json
 import re
 from dataclasses import asdict, dataclass, field, replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 from ..utils.timeparse import parse_time
@@ -99,6 +100,12 @@ class Licence:
         if self.basis not in LICENCE_BASES:
             raise RegistryError(f"licence basis must be one of {LICENCE_BASES}")
         object.__setattr__(self, "terms_read_on", _stamp(self.terms_read_on, "terms_read_on"))
+        today = datetime.now(timezone.utc).date().isoformat()
+        for name in ("terms_read_on", "reviewed_on"):
+            if getattr(self, name) > today:                                              # ISO dates compare as text; "" (not recorded) sorts first
+                raise RegistryError(f"{name} {getattr(self, name)} is in the future: the evidence date of a licence record cannot post-date the record")
+        if self.terms_read_on and self.reviewed_on and self.reviewed_on < self.terms_read_on:
+            raise RegistryError("reviewed_on is earlier than terms_read_on: the terms cannot be reviewed before they were read")
         if not isinstance(self.verified, bool):
             raise RegistryError("licence.verified must be a boolean")
         if not self.verified and any(getattr(self, f) == "yes" for f in RIGHT_FIELDS):

@@ -30,6 +30,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -43,7 +44,7 @@ TERMINAL_POLICIES = ("supplied", "zero_optimistic", "performance_loss", "missing
 UNIVERSE_KEY = "universe"
 FORMAT = "instrument_master/1"
 
-_PATTERNS = {"cusip": re.compile(r"^[A-Z0-9]{9}$"), "isin": re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$"), "figi": re.compile(r"^BBG[A-Z0-9]{9}$"), "occ_symbol": re.compile(r"^[A-Z0-9 ]{6}\d{6}[CP]\d{8}$")}
+_PATTERNS = {"cusip": re.compile(r"[A-Z0-9]{9}"), "isin": re.compile(r"[A-Z]{2}[A-Z0-9]{9}[0-9]"), "figi": re.compile(r"BBG[A-Z0-9]{9}"), "occ_symbol": re.compile(r"[A-Z0-9 ]{6}\d{6}[CP]\d{8}")}   # used with fullmatch: '$' would accept a trailing newline
 _MONTHS = "FGHJKMNQUVXZ"
 
 
@@ -187,7 +188,11 @@ def _ascii_upper(x, what: str, strip: bool = True) -> str:
     s = str(x)
     if not s.isascii():
         raise InstrumentMasterError(f"{what} {s!r} contains non-ASCII characters: identifiers are ASCII only and are never case-folded")
-    return s.strip().upper() if strip else s.upper()
+    if strip:
+        s = s.strip(" \t\r\n")                                       # only ordinary padding is stripped; any other control character, anywhere, is refused below
+    if any(ord(c) < 32 or ord(c) == 127 for c in s):
+        raise InstrumentMasterError(f"{what} {s!r} contains a control character")
+    return s.upper()
 
 
 def _exch(x) -> str:
@@ -201,7 +206,7 @@ def _norm_value(scheme: str, value) -> str:
     if not v:
         raise InstrumentMasterError("an identifier value is required")
     pat = _PATTERNS.get(scheme)
-    if pat is not None and not pat.match(v):
+    if pat is not None and not pat.fullmatch(v):
         raise InstrumentMasterError(f"{scheme} {value!r} has the wrong format")
     return v
 
@@ -231,10 +236,12 @@ class InstrumentMaster:
             while f"INS-{self._counter:08d}" in self._instruments:
                 self._counter += 1
             instrument_id = f"INS-{self._counter:08d}"
-        elif not isinstance(instrument_id, str) or not instrument_id or not re.fullmatch(r"\S+", instrument_id):
-            raise InstrumentMasterError("an explicit instrument id must be a non-empty string without whitespace (it is the stable key every consumer uses)")
+        elif not isinstance(instrument_id, str) or not instrument_id or not re.fullmatch(r"\S+", instrument_id) or any(unicodedata.category(c)[0] in "CZ" for c in instrument_id):
+            raise InstrumentMasterError("an explicit instrument id must be a non-empty string without whitespace, control or invisible (format/zero-width/BOM) characters (it is the stable key every consumer uses)")
         elif instrument_id in self._instruments:
             raise InstrumentMasterError(f"instrument {instrument_id} already exists")
+        elif instrument_id.upper() == "__COVERAGE__":
+            raise InstrumentMasterError("'__coverage__' is reserved (the universe consumer uses it for coverage rows)")
         self._instruments[instrument_id] = Instrument(instrument_id, asset_class, str(issuer_id).strip(), _s(k), len(self._instruments))
         return instrument_id
 
@@ -304,6 +311,10 @@ class InstrumentMaster:
                 raise InstrumentMasterError("a terminal event must be after the listing")
         elif terminal_policy is not None or terminal_return is not None:
             raise InstrumentMasterError("only a delisting or merger carries a terminal policy")
+        elif kind == "listing":
+            end = self._terminal(instrument_id, None)
+            if end is not None and eff >= _t(end.effective, "e"):
+                raise InstrumentMasterError("a listing cannot be recorded at or after the instrument's terminal event: a re-listing is a NEW instrument (otherwise the master and the universe adapter would disagree)")
         if kind == "merger" and successor_id is None:
             raise InstrumentMasterError("a merger names the successor instrument")
         ev = LifecycleEvent(len(self._events), instrument_id, kind, _s(eff), _s(k), successor_id, terminal_policy,
@@ -548,7 +559,7 @@ def occ_symbol(root: str, expiry, right: str, strike: float) -> str:
 
 
 def parse_occ_symbol(sym: str) -> dict:
-    if not _PATTERNS["occ_symbol"].match(sym):
+    if not _PATTERNS["occ_symbol"].fullmatch(sym):
         raise InstrumentMasterError(f"not an OCC symbol: {sym!r}")
     root, yy, mm, dd, right, k = sym[:6].strip(), sym[6:8], sym[8:10], sym[10:12], sym[12], sym[13:]
     return {"root": root, "expiry": f"20{yy}-{mm}-{dd}", "right": right, "strike": int(k) / 1000.0}
@@ -607,8 +618,20 @@ def universe_events(master: InstrumentMaster, known_at=None) -> list[tuple]:
         eff, ann = _t(e.effective, "e"), _t(e.known_at, "k")
         seen = max(eff, ann)
         if seen <= k:
-            rows.append((e.instrument_id, kind[e.kind], e.effective, _s(seen)))
+            rows.append((security_key(master, e.instrument_id), kind[e.kind], e.effective, _s(seen)))
     return sorted(rows, key=lambda r: (r[2], r[3], r[0]))
+
+
+def security_key(master: InstrumentMaster, instrument_id: str) -> str:
+    """The security identifier :func:`universe_events` writes for an instrument. ``PitUniverse`` strips and UPPER-CASES every identifier, so two instruments whose ids differ only by case (``abc`` and ``ABC``: two
+    instruments here, because the master is case-sensitive) would become ONE security there and a delisting of one would end the other (W1C-M7). The id is its own key unless another id has the same upper-case
+    spelling; then the id that already IS upper case keeps its spelling and every other one is written ``<UPPER>~<seq>`` (``seq`` = the instrument's creation order), which is unique and stable. Look an
+    instrument up in the universe with this function, not with its raw id, when ids collide."""
+    inst = master._instrument(instrument_id)
+    up = instrument_id.upper()
+    if instrument_id == up or sum(1 for i in master._instruments if i.upper() == up) == 1:
+        return instrument_id
+    return f"{up}~{inst.seq}"
 
 
 def universe_announcements(master: InstrumentMaster, known_at=None) -> list[tuple]:
@@ -616,7 +639,7 @@ def universe_announcements(master: InstrumentMaster, known_at=None) -> list[tupl
     until the effective date. For a decision-time consumer that may legitimately act on an announcement; ``PitUniverse`` itself cannot store it."""
     k = _t("2262-01-01", "k") if known_at is None else _t(known_at, "known_at")
     kind = {"listing": "add", "delisting": "delist", "merger": "delist"}
-    return sorted(((e.instrument_id, kind[e.kind], e.effective, e.known_at) for e in master._events_known(k, tuple(kind)) if _t(e.known_at, "k") < _t(e.effective, "e")),
+    return sorted(((security_key(master, e.instrument_id), kind[e.kind], e.effective, e.known_at) for e in master._events_known(k, tuple(kind)) if _t(e.known_at, "k") < _t(e.effective, "e")),
                   key=lambda r: (r[3], r[2], r[0]))
 
 
@@ -626,6 +649,13 @@ class DelistingPolicy(dict):
     (not iterated, not splatted, not serialised): use ``.info``."""
 
     info: dict
+
+    def copy(self):
+        out = DelistingPolicy(self)
+        out.info = dict(getattr(self, "info", {}))
+        return out
+
+    __copy__ = copy
 
     def __missing__(self, key):
         if key in self.info:

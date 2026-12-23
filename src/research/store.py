@@ -27,7 +27,7 @@ from .context import ContextError, validate_context
 
 SCHEMA = 2                                                       # 2 added saved configurations to a session
 ARTIFACT_SCHEMA = 2                                              # a saved result's own version: 2 added hypothesis, benchmark, costs, validation, attribution, source, lineage (version, parent) and a place for unknown fields
-ID = re.compile(r"^[0-9a-f]{12}$")
+ID = re.compile(r"^[0-9a-f]{12}\Z")
 KINDS = ("backtest", "ml_experiment", "regime", "options", "futures", "crypto", "forecast", "tune", "portfolio_lab", "factor_study", "trading_study")
 EVIDENCE = ("in_sample", "out_of_sample", "walk_forward", "historical_simulation", "simulated", "retrospective", "paper", "live")
 DATA_KINDS = ("platform", "user_file", "downloaded", "simulated", "mixed", "unavailable")          # the vocabulary of the provenance badges the tabs already show

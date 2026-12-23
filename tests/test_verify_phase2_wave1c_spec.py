@@ -208,7 +208,6 @@ def test_api_survives_overlong_text_in_a_spec(tag, live):
     assert st == 200 and r["verdict"]["ok"] is False
 
 
-@pytest.mark.xfail(strict=True, reason="W1C-S1: the CLI prints the verdict with canonical_json(), whose strict walker refuses any string over 4000 characters; a verdict whose issue key/message echoes an over-long key, kind, component or edge reference raises ConfigError (traceback, exit 1 by accident) instead of printing the verdict (library and API answer normally)")
 @pytest.mark.parametrize("tag", sorted(LONG))
 def test_pin_cli_prints_a_verdict_for_overlong_text(tag, tmp_path):
     f = tmp_path / "s.json"
@@ -219,7 +218,6 @@ def test_pin_cli_prints_a_verdict_for_overlong_text(tag, tmp_path):
     assert rc == 1 and json.loads(buf.getvalue())["ok"] is False
 
 
-@pytest.mark.xfail(strict=True, reason="W1C-S1 (real subprocess): traceback on stderr")
 def test_pin_real_cli_subprocess_no_traceback_for_overlong_key(tmp_path):
     f = tmp_path / "s.json"
     f.write_text(json.dumps(_long_spec("topkey")))
@@ -227,7 +225,6 @@ def test_pin_real_cli_subprocess_no_traceback_for_overlong_key(tmp_path):
     assert "Traceback" not in p.stderr
 
 
-@pytest.mark.xfail(strict=True, reason="W1C-S2: POSTing the spec as an OBJECT lets the server's json.loads resolve duplicate keys silently (last wins) before validate_spec runs; the same bytes as text through the library/CLI/API-text form are refused ('duplicate key'). Same spec, different verdict by transport (the row's criterion: API and CLI produce the same verdict)")
 def test_pin_api_object_form_refuses_duplicate_keys_like_the_text_form(live):
     text = '{"name": "a", "name": "b", ' + json.dumps(platform_chain())[1:]            # a VALID spec except for one duplicated key
     lib = validate_spec(text).as_dict()

@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 from src.utils.timeparse import as_timestamp
 
-NAME = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
+NAME = re.compile(r"^[A-Za-z0-9_.-]{1,40}\Z")
 COMPRESSION = "zstd"
 
 

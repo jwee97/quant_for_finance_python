@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROTATE_BYTES = 5_000_000
 KEEP = 3
-_ID_OK = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
+_ID_OK = re.compile(r"^[A-Za-z0-9._-]{8,64}\Z")
 _PATH = re.compile(r"(?:[A-Za-z]:\\|/)(?:[\w.\-+]+[\\/])+[\w.\-+]*")
 
 CATEGORIES = {400: "bad_request", 401: "unauthorised", 403: "forbidden", 404: "not_found", 405: "method_not_allowed", 413: "too_large", 429: "rate_limited", 500: "internal_error", 503: "unavailable"}

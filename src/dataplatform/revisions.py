@@ -190,7 +190,8 @@ class RevisionStore:
             raise RevisionCorruption(f"object {sha} is not a revision record of schema {SCHEMA}")
         if body["provider"] != self.provider or body["dataset"] != self.dataset:
             raise RevisionCorruption(f"object {sha} belongs to another dataset")
-        if params.get("series") != body["series"] or params.get("valid_time") != body["valid_time"] or params.get("seq") != body["seq"]:
+        stored_series = RawStore._redact_params({"series": body["series"]}, [])["series"] if isinstance(body["series"], str) else body["series"]      # the fetch record holds the REDACTED spelling of a name that looks like a credential ('token=x'); the body keeps it exactly
+        if params.get("series") != stored_series or params.get("valid_time") != body["valid_time"] or params.get("seq") != body["seq"]:
             raise RevisionCorruption(f"fetch record {fetch_id} disagrees with its revision body")
         if temporal.get("valid_time") != body["valid_time"] or temporal.get("known_time") != body["known_time"] or temporal.get("revision") != body["seq"]:
             raise RevisionCorruption(f"fetch record {fetch_id} carries other times than its revision body")

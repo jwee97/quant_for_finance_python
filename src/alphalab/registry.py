@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 from src.utils.timeparse import as_datetime, as_timestamp
 
-NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}$")
+NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}\Z")
 
 
 class RegistryError(ValueError):
