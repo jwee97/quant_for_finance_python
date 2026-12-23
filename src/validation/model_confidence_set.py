@@ -96,7 +96,7 @@ def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -
     return stat, p, e
 
 
-@checked_counts(positive=("n_boot",), whole=("n_boot",), non_negative=("seed",), error=InferenceError)
+@checked_counts(positive=("n_boot",), whole=("n_boot", "seed"), non_negative=("seed",), error=InferenceError)
 def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R", n_boot: int = 999, mean_block: float | None = None, seed: int = 7, names: list | None = None) -> dict:
     """The Hansen-Lunde-Nason model confidence set of the columns of ``losses`` (lower loss is better). Returns ``members`` (the MCS), the ``elimination`` order with the statistic and step p-value of each
     step, ``mcs_pvalues`` per model, and the block length and bootstrap size used. See the module docstring for the equations and the guarantee."""

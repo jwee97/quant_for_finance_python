@@ -40,17 +40,17 @@ def _same(a: Any, b: Any, tol: float) -> bool:
     return a == b
 
 
-def scramble_rows(X: np.ndarray, y: np.ndarray, start: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
-    """Copies of ``X`` and ``y`` whose rows from ``start`` on are permuted and multiplied by a random factor in [0.5, 2] (so even a constant-sign column changes); rows before ``start`` are untouched."""
+def scramble_rows(X: np.ndarray, y: np.ndarray, n_keep: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    """Copies of ``X`` and ``y`` whose rows from ``n_keep`` on are permuted and multiplied by a random factor in [0.5, 2] (so even a constant-sign column changes); rows before ``n_keep`` are untouched."""
     rng = np.random.default_rng(seed)
     X2, y2 = X.copy(), y.copy()
-    idx = start + rng.permutation(len(X) - start)
-    X2[start:] = X[idx] * rng.uniform(0.5, 2.0, size=(len(X) - start, 1))
-    y2[start:] = y[idx] * rng.uniform(0.5, 2.0, size=len(X) - start)
+    idx = n_keep + rng.permutation(len(X) - n_keep)
+    X2[n_keep:] = X[idx] * rng.uniform(0.5, 2.0, size=(len(X) - n_keep, 1))
+    y2[n_keep:] = y[idx] * rng.uniform(0.5, 2.0, size=len(X) - n_keep)
     return X2, y2
 
 
-@checked_counts(positive=("n_train", "n_scrambles"), whole=("n_train", "n_scrambles"), non_negative=("seed",), error=InferenceError)
+@checked_counts(positive=("n_train", "n_scrambles"), whole=("n_train", "n_scrambles", "seed"), non_negative=("seed",), error=InferenceError)
 def selection_leakage_test(pipeline: Callable, X: Any, y: Any, n_train: int, n_scrambles: int = 3, seed: int = 0, tol: float = 1e-12) -> dict:
     """Run the future-scramble test of the module docstring; returns ``passed`` (True / False) and ``status`` ('passed', 'leak_detected' or 'inconclusive') with the reason."""
     X = np.asarray(X, dtype=float)

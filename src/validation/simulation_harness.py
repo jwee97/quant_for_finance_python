@@ -46,7 +46,7 @@ def summarise(rows: list[dict], z: float = 1.96) -> dict:
     return out
 
 
-@checked_counts(positive=("n_reps",), whole=("n_reps",), non_negative=("seed",), error=ValueError)
+@checked_counts(positive=("n_reps",), whole=("n_reps", "seed"), non_negative=("seed",), error=ValueError)
 def run_study(name: str, task: Callable, n_reps: int, seed: int = 0, n_jobs: int = 1, params: dict | None = None) -> dict:
     """Run ``task`` ``n_reps`` times with per-replication seeds; see the module docstring. ``n_jobs`` > 1 uses joblib's process pool (``task`` must be importable)."""
     if n_reps > MAX_REPS:

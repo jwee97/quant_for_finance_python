@@ -105,7 +105,7 @@ def resample_indices(n: int, method: str = "stationary", block: float = 20.0, se
     return rs.bootstrap_indices(int(n), method, float(block), seed)
 
 
-@checked_counts(positive=("n_boot", "n"), whole=("n_boot", "n"), non_negative=("seed",), error=InferenceError)
+@checked_counts(positive=("n_boot", "n"), whole=("n_boot", "n", "seed"), non_negative=("seed",), error=InferenceError)
 def bootstrap_means(matrix, n_boot: int = 1000, mean_block: float = 21.0, seed: int = 7, n: int | None = None) -> np.ndarray:
     """Stationary-bootstrap means of every column (``(n_boot, K)``): ``validation.multiple_testing.bootstrap_means`` unchanged (the kernel of the Reality Check, SPA and the Model Confidence Set)."""
     x = np.asarray(matrix, dtype=float)
@@ -116,7 +116,7 @@ def bootstrap_means(matrix, n_boot: int = 1000, mean_block: float = 21.0, seed: 
     return mt.bootstrap_means(x, n_boot, mean_block, seed)
 
 
-@checked_counts(positive=("n_boot",), whole=("n_boot",), non_negative=("seed",), error=InferenceError)
+@checked_counts(positive=("n_boot",), whole=("n_boot", "seed"), non_negative=("seed",), error=InferenceError)
 def bootstrap_distribution(data, statistic: str | Callable = "mean", method: str = "stationary", block: float | None = None, n_boot: int = 999, seed: int = 0) -> dict:
     """The bootstrap replicates of ``statistic`` for a dependent series (rows are time). ``block=None`` is the Politis-White length. Replicates come from ``probability.resampling.bootstrap_statistic``
     (iid / moving / circular / stationary)."""
@@ -132,7 +132,7 @@ def bootstrap_distribution(data, statistic: str | Callable = "mean", method: str
     return {"replicates": reps, "block": b, "method": method, "n": len(x), "n_boot": int(n_boot)}
 
 
-@checked_counts(positive=("n_boot",), whole=("n_boot",), non_negative=("seed",), error=InferenceError)
+@checked_counts(positive=("n_boot",), whole=("n_boot", "seed"), non_negative=("seed",), error=InferenceError)
 def dependent_interval(data, statistic: str = "mean", method: str = "stationary", level: float = 0.95, block: float | None = None, n_boot: int = 999, seed: int = 0, guard_iid: bool = True) -> dict:
     """A confidence interval for ``statistic`` of a dependent series. ``iid``, ``moving``, ``circular``, ``stationary``: percentile interval through ``stats.inference.bootstrap_ci``; ``subsampling``:
     Politis-Romano ``subsample_ci`` with rate 1/2 and ``block = floor(n^(2/3))`` unless given. ``guard_iid`` (default) refuses ``iid`` for a serially correlated series (P26.00.04)."""
@@ -159,7 +159,7 @@ def dependent_interval(data, statistic: str = "mean", method: str = "stationary"
             "bootstrap_se": r.get("bootstrap_se"), "delegated_to": "stats.inference.bootstrap_ci -> probability.resampling.bootstrap_indices"}
 
 
-@checked_counts(positive=("n",), whole=("n",), non_negative=("seed",), error=InferenceError)
+@checked_counts(positive=("n",), whole=("n", "seed"), non_negative=("seed",), error=InferenceError)
 def wild_multipliers(n: int, kind: str = "rademacher", seed=0) -> np.ndarray:
     """Delegates to ``probability.resampling.wild_bootstrap_multipliers`` (rademacher, mammen, gaussian)."""
     if n > MAX_N:
