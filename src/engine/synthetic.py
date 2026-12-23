@@ -71,7 +71,7 @@ def _ou(n: int, rng, mean: float, phi: float, sigma: float, x0: float | None = N
 def synthetic_multi_asset_market(start: str = "2022-01-03", n_days: int = 500, seed: int = 0, lag: str = "0s", with_options: bool = True, with_swaps: bool = False,
                                  option_band: float = 0.15, option_months: int = 3, spread_bps: dict | None = None) -> SyntheticMarket:
     rng = np.random.default_rng(seed)
-    dates = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_days)
+    dates = pd.bdate_range(as_timestamp(start, name="start", naive=True, required=True), periods=n_days)
     n = len(dates)
     end = dates[-1]
     spreads = {"future": 1.0, "fx": 1.0, "crypto": 3.0, "equity": 1.0, "option": 150.0, **(spread_bps or {})}

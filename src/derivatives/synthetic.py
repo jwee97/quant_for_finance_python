@@ -99,7 +99,7 @@ def simulate_underlying(spec: SyntheticMarketSpec, n_days: int, start: str = "20
         jump = n_j * spec.jump_mean + np.sqrt(n_j) * spec.jump_std * rng.standard_normal() if n_j else 0.0
         spot[t] = spot[t - 1] * np.exp((spec.mu - spec.dividend - jump_comp - 0.5 * vp) * dt + np.sqrt(vp * dt) * z1 + jump)
         var[t] = max(var[t - 1] + spec.kappa_p * (spec.theta_p - vp) * dt + spec.xi * np.sqrt(vp * dt) * z2, 1e-5)
-    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_days)
+    idx = pd.bdate_range(as_timestamp(start, name="start", naive=True, required=True), periods=n_days)
     out = pd.DataFrame({"spot": spot, "var": var}, index=idx)
     out["ret"] = out["spot"].pct_change()
     return out

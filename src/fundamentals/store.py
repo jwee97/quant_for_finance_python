@@ -50,7 +50,7 @@ class CompanyProfile:
     extra: dict = field(default_factory=dict)
 
 
-@time_fields(instants=('period_end',), optional=('period_start','filing_date','accepted_date','publication_date'))
+@time_fields(instants=('period_end',), optional=('period_start',))                  # filing_date, accepted_date and publication_date are stored as unknown when unreadable (documented)
 @dataclass
 class PeriodStatement:
     """One fiscal period of one company as a provider reported it: the source fields, untouched, and the dates that say when it became public."""

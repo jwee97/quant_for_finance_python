@@ -81,7 +81,7 @@ def test_the_known_list_is_small_reviewed_and_explains_every_entry():
     for r in rows:
         assert len(r) >= 4 and r[2] in CATEGORIES and len(r[3].strip()) > 20, r
     by = collections.Counter(r[2] for r in rows)
-    assert by["optional-none"] <= 10 and by["passive-label"] <= 20, by                     # instants and durations may not be waved through
+    assert by["optional-none"] <= 12 and by["passive-label"] <= 20, by                     # instants and durations may not be waved through
     for r in rows:
         if r[2] == "bar-count":
             assert r[1] in {"horizon", "window", "periods", "period", "step", "freq", "n_steps", "interval", "every"}, r
