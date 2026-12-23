@@ -1,0 +1,332 @@
+[
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.03$",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). DM/HLN/CW independently re-derived (numpy only, tests/verify_wave3_reference.py): 200 random cases (h 1..12, rect/Bartlett/Parzen, both alternatives, HLN on/off) equal statistic, p-value, long-run variance to rel 1e-9; HLN factor applied once with t(n-1) reference; Clark-West statistic and one-sided p equal on 100x2 cases; legacy fundamentals.lab.surprise and benchmarks.policy.paired_loss_test equal to 1e-9, forecast_tests.diebold_mariano equals the UNCORRECTED test (no double correction anywhere); HAC kernels equal own weights and statsmodels S_hac_simple; NW94 and Andrews formulas; bad lags/horizons/NaN/inf/length 0-1/h>n refused; size re-runs with own seeds within 3 SE of the report. NOT Verified: defect D1.",
+  "evidence_commit": "e82262b",
+  "limitations": "D1 (pinned, strict xfail tests/test_verify_phase2_wave3_math.py::test_pin_qs_kernel_*, api_ui::test_pin_api_qs_kernel_default_lag): kernel='qs' with h=1 and the default horizon lag gives bandwidth 0, weights 0/0 = NaN, and the result is reported as degenerate 'constant loss differential' for ordinary data (also Clark-West; Giacomini-White via the API); the card offers qs for DM. The implementer's own test tests/test_inference_testing_frontdoor.py::test_references_are_not_invented_they_match_the_requirements_table FAILS at e82262b (HLN97 full citation string absent from the requirements csv), contradicting the claimed '159 passed'. Verifier looked up HLN97, Clark-West 2007 and Politis-White 2004 on Crossref: all three citations are bibliographically correct (so UNVERIFIED label is conservative). Asymptotic tests; empirical = n/a (criteria are simulation/analytic, OD-18).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.02$",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). Giacomini-White independently implemented (instrument matrix, uncentred/centred HAC, chi-square(q)): 100 random cases (q 1..3, h 1..5, 3 kernels) equal to rel 1e-8; constant instrument with centring equals DM^2 exactly; expanding window refused; state-dependent difference missed by DM (p>0.01) detected (p<1e-6); report size 0.054/0.058 and power 0.815/1.0 consistent. NOT Verified only because of the shared qs defect D1.",
+  "evidence_commit": "e82262b",
+  "limitations": "D1 applies to giacomini_white(kernel='qs') at h=1 (NaN statistic reported as singular covariance) and the route accepts it. 'scheme' is a caller declaration, not checked against how the forecasts were produced (limitation). Re-verify after D1 is fixed; the remaining criteria are evidenced.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.01$",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). MCS equals an independent Hansen-Lunde-Nason implementation (T_R, T_max, running-max p-values, elimination) given the same bootstrap draws: 100 cases, identical members and p-values; p-values monotone along the elimination order; deterministic per seed; invariant to a common loss shift and to column permutation; dominated model eliminated in >90% of 60 runs; size re-run: T_R 0.8905 (2000 reps, n=250, m=5, SE 0.007), 0.897 (n=1000, 1000 reps), m=2 0.9085, T_max 0.94 (conservative): the implementer's 0.874 at 500 reps was Monte Carlo noise plus a mild finite-sample shortfall, not a defect, but the row's literal criterion 'contains all models in at least 1-alpha of 500 replications' is NOT met by the saved T_R report (0.874).",
+  "evidence_commit": "e82262b",
+  "limitations": "D2 (pinned): identical/tied models (all variances zero) are eliminated with step p-value 0.0 (strict inequality 0 > 0 false), so the MCS drops models it cannot distinguish. D6 (pinned): seed=None accepted (OS entropy, not reproducible). Literal size criterion for T_R unmet at 500 reps (owner/spec tolerance question: not weakened here). Equations still not checked against the paper's tables (paper not read).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.5\\.01$",
+  "status": "Excluded — consolidation",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). Consolidation row stays excluded and is not verified. Differential tests: dr.resample_indices, bootstrap_means, wild_multipliers and dependent_interval equal probability.resampling / validation.multiple_testing / stats.inference.bootstrap_ci outputs for the same seed (identical), no own random draws in dependent_resampling.py; stationary block lengths geometric with the requested mean (chi-square p>0.001, mean within 3%), circular uniform marginal, moving-block end effect present (documented property), wild multipliers mean 0 variance 1.",
+  "evidence_commit": "e82262b",
+  "limitations": "D4 (pinned): the module docstring and docs/inference_foundations.md line 36 claim validation.robustness.stationary_bootstrap_indices and probability.resampling.stationary_indices differ in draw order; with the same generator they return IDENTICAL indices. Excluded rows are never Verified here.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.5\\.02$",
+  "status": "Verified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). Independent re-runs with own seeds and own DM code: DM size h in {1,4}, n in {50,100} (HLN and normal) and stationary/circular/iid AR(1) mean coverage for (n,rho) in {(100,.5),(100,.9),(500,.5)} agree with reports/phase2_inference_simulations.json within 3 combined SE (all |z|<1.7); iid undercovers at high rho and block methods improve (documented); optimal_block_length equals my own flat-top plug-in implementation on 20 AR(1) series (rel 1e-9) and averages within 50% of the closed-form AR(1) value (report: 8.09 vs 9.61 at rho .5, 26.2 vs 35.5 at rho .9, i.e. downward bias reported); report labelled 'simulation recovery under assumed generator (synthetic; not empirical evidence)'; docs tables equal the tables rendered from the report; no claim beyond simulation.",
+  "evidence_commit": "e82262b",
+  "limitations": "Simulation evidence under assumed generators only (AR(1), GARCH, ARFIMA, regime switching), not a theorem or an empirical result; empirical = n/a because the row's criteria are stated as simulation and analytic checks (OD-18). Block methods still under-cover at rho 0.9 (0.85 at n=500) and long memory (0.55): reported, not hidden. Subsampling under-covers at rho 0. Politis-White K_N differs from the paper for n>1e5 (ceil(log10 n) vs max(5, sqrt(log10 n))): immaterial here. Related defect D4 (false divergence claim) is documentation only and lives in the consolidation row.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "status": "In progress",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). Front door equals own Bonferroni/Holm/Hochberg/BH/BY and statsmodels multipletests and scipy false_discovery_control on 100 random p-vectors incl. ties (adjusted p and rejections identical); e-BH and e-Bonferroni equal the paper formulas on 100 cases; stated dependence assumptions match theory (BH PRDS, BY arbitrary, Hochberg not arbitrary, e-BH arbitrary, LORD++/SAFFRON independence); knockoff pass-through honestly labelled; no duplicated statistical code.",
+  "evidence_commit": "e82262b",
+  "limitations": "D3 (pinned): storey lam=1.0 returns NaN/null q-values with HTTP 200. D5 (pinned): registry references mis-attributed (BH and e-LOND cite Wang-Ramdas 2022, the e-BH paper; no Benjamini-Hochberg 1995 or Xu-Ramdas entry). D10 (pinned): the multiple_testing reply has no evidence_class, so the card shows 'Evidence: theorem' for Storey. Knockoff and Romano-Wolf over HTTP not offered (stated). Row stays In progress.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "status": "In progress",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). Registry entries complete for every front-door method and Wave 3 test (fields, evidence class never 'empirical', verification levels never above bibliographic, UNVERIFIED label consistent); catalogue numbers come from the report; browser card shows badges and the assumptions panel; contrast >= 4.5 in light and dark and no overflow at 390 px.",
+  "evidence_commit": "e82262b",
+  "limitations": "D10 (pinned): UI badge defaults to 'theorem' when the reply lacks evidence_class (Storey, multiple testing). D5 (pinned) reference attribution. Registry covers only the methods that exist; the row requires every S28 method and S28 is mostly unimplemented, so In progress is correct.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.03$",
+  "status": "In progress",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). Harness deterministic for 1 vs 2 workers (identical results), per-replication SeedSequence children are independent (max |corr| < 0.6 over 200 streams; rate recovers truth within 4 MC SE), MC SE equals sqrt(p(1-p)/R), Wilson interval brackets the rate, a failing replication propagates (not silently dropped), report cell seed offsets distinct (10 studies), docs tables rendered from the report.",
+  "evidence_commit": "e82262b",
+  "limitations": "D6 (pinned): run_study(seed=None) accepted, breaking 'deterministic given seed'. Criterion 'reused by P28.3.x' not met: no front-door (P28.3.x) simulation study exists. No failure isolation (one raising replication aborts the study; stated here, not claimed by the module).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.04$",
+  "status": "Failed verification",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). Planted global standardisation is detected in 40/40 runs and clean pipelines are never flagged (0/60, Wilson upper 0.06) but: (a) a whole-sample feature selection is declared 'passed' in 22% of runs at the default 3 scrambles (13% at 20), detected only 48% (Wilson 0.40-0.56), the rest inconclusive; (b) a ridge penalty tuned on the evaluation window passes 12% (detected 33%); (c) EVASION 1: a leak through statistics invariant to the scramble (whole-sample sign agreement) plus any training-only setting passes 100%; (d) EVASION 2: row-normalised features x sign(y) over the whole sample passes 100%; (e) an unseeded pipeline with discrete output is mislabelled in 1 of 3 runs (two-call determinism check). Overlapping labels without purge and in-training look-ahead CV are out of scope and documented as such.",
+  "evidence_commit": "e82262b",
+  "limitations": "Acceptance criterion 'deliberately leaking variant (global standardisation or whole-sample selection) is detected' is not met reliably for pipelines whose output is a discrete selection or tuned setting (D7, D8, D9 pinned, strict xfail). The module docstring says a leaking pipeline fails; no power is disclosed. Fix direction (verifier suggestion, not implemented): report detection power, scramble also the pairing / use rank-based and order-preserving scrambles, many more scrambles, check determinism with more calls, state the evasion classes.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ },
+ {
+  "section": "P26",
+  "match": "^P26\\.00\\.04$",
+  "status": "In progress",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wave3_api_ui.py -q -o addopts='' -> 144 passed, 17 xfailed (strict pins, each confirmed to fail for its stated reason under --runxfail). HAC/stationary/iid intervals for AR(1) rho=0.5 n=250 per report: iid t 0.768, HAC 0.904, stationary 0.888 (HAC and stationary improve, still under nominal); iid interval refused for serially correlated series (Ljung-Box) and allowed for white noise; adapter is plain functions, not a DAG node.",
+  "evidence_commit": "e82262b",
+  "limitations": "Acceptance criteria not met: no report builder refuses a result lacking an inference method and lag; panels/cluster-aware intervals not implemented; not an experiment DAG node (needs a contract/port type). Honest status is In progress.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_verify_phase2_wave3_api_ui.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ]
+ }
+]
