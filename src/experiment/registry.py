@@ -27,7 +27,7 @@ from .config import BOOL, CHOICE, DATE, FLOAT, INT, ML_PARAMS, TEXT, TICKERS, Fi
 CONTRACT_TYPES = tuple(n for n in C.CONTRACTS if n != "Provenance")
 RECORD_TYPES = ("ExperimentReport",)                     # the ML experiment ``report.json`` (``ml.registry``) that ``research.adapters.artifact_from_report`` and ``manifest_from_experiment`` consume
 PORT_TYPES = CONTRACT_TYPES + RECORD_TYPES
-KINDS = ("data", "features", "forecaster", "risk", "portfolio", "execution", "adapter")
+KINDS = ("data", "features", "forecaster", "baseline", "risk", "portfolio", "execution", "adapter")
 TIERS = bp.TIERS                                         # library, exploratory, formal, promotion: the registry's own vocabulary
 MODES = bp.RESEARCH_MODES                                # formal, exploratory
 MIN_REASON = 20                                          # a library reason is a sentence, not a flag
@@ -221,7 +221,7 @@ for _bid, _title, _extra in (("naive", "Naive forecast (last value)", ()), ("his
                              ("persistence", "Persistence forecast", ()), ("random_walk", "Random walk (zero-change) forecast", ()),
                              ("seasonal_naive", "Seasonal naive forecast", (Field("season", INT, 5, 2, 400, doc="period in observations; the value one season ago is the forecast"),)),
                              ("ridge", "Ridge-regression forecast on trailing returns", (Field("alpha", FLOAT, 1.0, 0.0, 1e6, low_open=True), Field("lookback", INT, 21, 1, 1000)))):
-    REGISTRY.register(Component(f"baseline.{_bid}", "forecaster", _title, (Port("snapshot", "DataSnapshot"),), (Port("forecast", "AlphaForecast"),), (Field("horizon", INT, 21, 1, 252), *_extra),
+    REGISTRY.register(Component(f"baseline.{_bid}", "baseline", _title, (Port("snapshot", "DataSnapshot"),), (Port("forecast", "AlphaForecast"),), (Field("horizon", INT, 21, 1, 252), *_extra),
                                 library_reason=_BASELINE_REASON, doc="Reference baseline component (role reference_baseline)."))
 REGISTRY.register(Component(
     "adapter.artifact_from_report", "adapter", "ModelArtifact from an experiment report", (Port("report", "ExperimentReport"),), (Port("artifact", "ModelArtifact"),), (),

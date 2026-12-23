@@ -12,3 +12,5 @@ Each record states one decision taken by the owner on 23 December (the Phase II 
 | [ADR-0006](ADR-0006-columnar-storage.md) | pyarrow/Parquet only | OD-13 | none beyond the existing dependency |
 | [ADR-0007](ADR-0007-rates-package.md) | New layer-3 `rates` package | OD-15 | exact `LAYERS` diff approved with the first file |
 | [ADR-0008](ADR-0008-package-placement.md) | Layer-2 Protocols implemented by higher-layer packages; new package `dataplatform` | OD-24 | exact `LAYERS` diff approved with the first file; cycle simulation green |
+| [ADR-0009](ADR-0009-baseline-policies.md) | Identity separation (implemented, unverified) and a PROPOSAL for baseline-forecaster policy entries | OD-05 / consolidated directive | policy-registry task is separate and serialised; `policy.py` untouched here |
+| [ADR-0010](ADR-0010-tier-inheritance-operator-floor.md) | Weakest-tier inheritance for claim-bearing inputs; separate verdict fields; cache keyed on the effective policy | consolidated directive Part B | implemented, unverified; independent verification |

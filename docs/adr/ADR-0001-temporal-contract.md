@@ -2,6 +2,8 @@
 
 Status: Accepted in principle (owner, 23 December). Implementation gated as in the readiness document, section 5 (Wave 1, workstream T).
 
+Status update (consolidated owner directive, 23 December, Part B items 4-7): the contract is EXTENDED by schema version 2 (`src/dataplatform/temporal_v2.py`, `src/dataplatform/latency.py`; implemented, unverified). v1 below is kept unchanged as history and stays readable. Superseded in v2: the single ambiguous `known_time` is split into `source_known_at` and `available_at`; fields are renamed `source_published_at`, `received_at`, `ingested_at`; `decision_time` is added; estimated timestamps carry an `Estimate`; ordering invariants apply to OBSERVED historical records only and scheduled, forecast and future-effective information has its own record type; `latency_policy` is a structured validated object; naive timestamps are rejected at strict boundaries (legacy providers declare a `TimezonePolicy`). See `docs/temporal_contract.md` section 7.
+
 ## Context
 
 Two time models coexist and a third is being specified:

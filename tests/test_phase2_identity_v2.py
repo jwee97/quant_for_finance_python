@@ -14,7 +14,7 @@ from src.experiment import REGISTRY, Component, Port, Registry, validate_spec
 from src.experiment import cache as cc
 from src.experiment import identity_v2 as iv
 from src.experiment import inheritance as inh
-from src.experiment import manifest as mf
+from src.experiment import run_manifest as mf
 from src.experiment import validate as vd
 from src.experiment.verdict import EnvironmentRestrictions, judge
 

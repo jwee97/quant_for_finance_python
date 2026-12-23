@@ -53,7 +53,7 @@ MODULES = (["src.research." + m.name for m in pkgutil.iter_modules(importlib.imp
 EXTRA_MODULES = {
     "src.instruments.calendars": None, "src.execution_sim.settlement": None, "src.assets.provenance": None, "src.universelab.membership": None, "src.ml.pit": None, "src.fundamentals.screen": None, "src.network.pit": None,
     "src.validation.leakage": ("scramble_future", "check_no_lookahead", "check_signal_causality"), "src.framework.data": ("MarketBundle.perturbed_after",), "src.ml.realism": ("CorporateAction", "Membership"),
-    "src.dataplatform.registry": None, "src.dataplatform.rawstore": None, "src.dataplatform.quality": None, "src.dataplatform.temporal": None, "src.dataplatform.revisions": None, "src.dataplatform.gate": None,
+    "src.dataplatform.registry": None, "src.dataplatform.rawstore": None, "src.dataplatform.quality": None, "src.dataplatform.temporal": None, "src.dataplatform.temporal_v2": None, "src.dataplatform.latency": None, "src.dataplatform.revisions": None, "src.dataplatform.gate": None,
     "src.instruments.master": None,
     "src.webapp.authz": ("AuditLog.append",), "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes", "diagnostic_scope"), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
 }
@@ -73,6 +73,13 @@ NOT_A_TIME_KEYS = {"src.dataplatform.rawstore:FetchRecord.__init__": "a dataclas
                    "src.dataplatform.gate:GateDecision.__init__": "effective_allowed is a bool ('the call is allowed in this mode'), not a time",
                    "src.dataplatform.gate:ShadowLog.record": "decision is a GateDecision object (the licence gate's verdict), not a time; the log stamps its own UTC clock (it is not an input)",
                    "src.utils.timeparse:read_csv_times": "time_columns NAMES the columns to convert (it is not a time); the CELLS are refused when they are numbers-as-nanoseconds or wall-clock words: tests/test_section5_round6_fixes.py::test_read_csv_times_*"}
+NOT_A_TIME_KEYS.update({
+    "src.dataplatform.latency:AvailabilityResult.__init__": "an OUTPUT container of LatencyPolicy.derive (available_at is computed there from parsed fields), not an input",
+    "src.dataplatform.temporal_v2:from_v1": "known_time_as is a label ('source_known_at' | 'available_at') naming the meaning of a v1 known_time, not a time; the record's times are parsed when the v1 record was built",
+    "src.dataplatform.temporal_v2:read_record": "known_time_as is a label, not a time; every time in the mapping is parsed by to_utc_ns (probed in TemporalRecordV2.__init__ and tests/test_time_parse_sweep_temporal_v2.py)",
+    "src.experiment.identity_v2:execution_identity": "effective_policy is a mapping (the environment's restrictions), not a time",
+    "src.experiment.verdict:EnvironmentRestrictions.__init__": "effective_mode / *_available are an enum text and flags, not times",
+    "src.experiment.verdict:NodeVerdict.__init__": "effective_runtime_policy is a mapping, not a time"})
 NOT_A_TIME_FUNCTIONS = {"src.research.observatory": "paper registry: 'reference' is a citation string, not a time", "src.research.observatory_data": "paper registry data"}
 
 
@@ -448,6 +455,22 @@ def P():
     t["src.instruments.master:universe_announcements"] = lambda p, v: im.universe_announcements(_im()[0], **{"known_at": None, p: v})
     t["src.instruments.master:delisting_policy"] = lambda p, v: (lambda m, a: (m.delist(a, "2010-01-01"), im.delisting_policy(m, a, **{"known_at": None, p: v}))[1])(*_im())
     t["src.instruments.master:import_security_master_rows"] = lambda p, v: im.import_security_master_rows(im.InstrumentMaster(), [{"security_id": 1, "ticker": "AAA", "exchange": "NYSE"}], [], **{"known_at": "2000-01-01", p: v})
+    # --- dataplatform.temporal_v2 / latency (owner directive Part B; more probes, with controls, in tests/test_time_parse_sweep_temporal_v2.py)
+    from src.dataplatform import latency as lat2, temporal_v2 as tv2
+    _tz = tv2.TimezonePolicy("sweep", "UTC")
+    t["src.dataplatform.latency:DelayRule.__init__"] = lambda p, v: lat2.DelayRule("business_day_lag", **{"days": 1, "release_time": "08:30", "timezone": _tz, p: v})
+    t["src.dataplatform.temporal_v2:TemporalRecordV2.__init__"] = lambda p, v: tv2.TemporalRecordV2(**{"event_time": "2030-01-01T00:00:00Z", p: v})
+    def _sched(p, v):
+        kind, other = ("future_effective", "effective_time") if p == "effective_time" else ("forecast", "target_time")
+        return tv2.ScheduledRecord(kind, **{"announced_at": "2029-01-01T00:00:00Z", other: "2031-01-01T00:00:00Z", p: v})
+
+    t["src.dataplatform.temporal_v2:ScheduledRecord.__init__"] = _sched
+    def _strict_append(p, v):
+        from src.research.temporal_bridge import strict_append
+        store = drv.RevisionStore(__import__("tempfile").mkdtemp() + "/raw", "ecb", "euro_fx_reference_rates")
+        return strict_append(store, "EURUSD", **{"valid_time": "2030-01-02T00:00:00Z", "known_time": "2030-01-03T00:00:00Z", "value": 1.1, "received_at": None, p: v})
+
+    t["src.research.temporal_bridge:strict_append"] = _strict_append
     return t
 
 

@@ -230,3 +230,20 @@ def test_as_of_v2_matches_rule_and_revisions_never_change_past():
     t2.check_revision_chain_v2(revs)
     with pytest.raises(TemporalError):
         t2.check_revision_chain_v2(revs[::-1])
+
+
+# ---- strict boundary in front of the revision store
+def test_strict_append_rejects_naive_and_applies_declared_policy(tmp_path):
+    from src.dataplatform.revisions import RevisionStore
+    from src.research.temporal_bridge import strict_append
+
+    st_ = RevisionStore(tmp_path / "raw", "ecb", "euro_fx_reference_rates")
+    with pytest.raises(TemporalError, match="no timezone"):
+        strict_append(st_, "EURUSD", "2030-01-02T00:00:00Z", "2030-01-03 10:00:00", 1.1)
+    assert st_.count() == 0                                                              # nothing was written
+    r = strict_append(st_, "EURUSD", "2030-01-02T00:00:00Z", "2030-01-03T10:00:00-05:00", 1.1)
+    assert r.known_time == "2030-01-03T15:00:00.000Z"
+    r2 = strict_append(st_, "EURUSD", "2030-01-02T00:00:00Z", "2030-01-04 10:00", 1.2, tz_policy=NY)
+    assert r2.known_time == "2030-01-04T15:00:00.000Z"
+    with pytest.raises(TemporalError, match="ambiguous"):
+        strict_append(st_, "EURUSD", "2030-11-02T00:00:00Z", "2030-11-03 01:30", 1.3, tz_policy=NY)

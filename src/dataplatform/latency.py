@@ -30,6 +30,7 @@ from typing import Any
 
 import pandas as pd
 
+from ..utils.timeparse import as_timestamp
 from .temporal import TemporalError
 from .temporal_v2 import TIME_FIELDS_V2, Estimate, TemporalRecordV2, TimezonePolicy, instant_key, to_utc_ns
 
@@ -121,7 +122,7 @@ class DelayRule:
                     left -= 1
         else:
             day = day + timedelta(days=self.days)
-        naive = pd.Timestamp(f"{day.isoformat()} {self.release_time}")
+        naive = as_timestamp(f"{day.isoformat()} {self.release_time}", name="release time", error=LatencyError)
         out = to_utc_ns(naive, "release time", policy=tz, error=LatencyError)
         if out < base:                                                               # a zero-day calendar rule at a release time earlier than the base would make availability precede it
             raise LatencyError("the computed availability precedes its base instant: the release time of a 0-day rule must not be earlier than the base")

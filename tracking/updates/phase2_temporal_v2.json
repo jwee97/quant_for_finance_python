@@ -1,0 +1,105 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_phase2_temporal_v2.py",
+   "tests/test_phase2_latency_policy.py",
+   "tests/test_time_parse_sweep_temporal_v2.py"
+  ],
+  "evidence": "temporal v2 fields, Estimate labels, scheduled record type, structured latency policy with observed/estimated labelling and a fail-closed formal gate, strict boundary (naive rejected, TimezonePolicy). tests/test_phase2_temporal_v2.py + test_phase2_latency_policy.py + test_time_parse_sweep_temporal_v2.py: 133 passed. Implementer, not verifier (2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0): independent verification required.",
+  "limitations": "Library only: no store or manifest uses it yet; the 'model trained with latest-vintage data is labelled revised-data' manifest label is NOT done (data_flags has the vocabulary, nothing writes it from a model run); RevisionStore default still reads naive as UTC."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.11\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/temporal_v2.py"
+  ],
+  "tests": [
+   "tests/test_phase2_temporal_v2.py"
+  ],
+  "evidence": "temporal record schema_version 2 with a reader for version 1 (read_record, from_v1), unknown or future versions refused, reading idempotent and non-writing. tests/test_phase2_temporal_v2.py: 52 passed. Implementer, not verifier (2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0): independent verification required.",
+  "limitations": "Only the temporal record is versioned here; datasets, raw objects and the DatasetVersions manifest carry no schema_version change; no registered migration framework; no backward migration."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.03$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/identity_v2.py",
+   "src/experiment/run_manifest.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py"
+  ],
+  "evidence": "manifest builder: five separate identities, presentation metadata, per-node verdict fields, manifest id = hash of canonical content; equal inputs give equal ids. tests/test_phase2_identity_v2.py: 66 passed. Implementer, not verifier (2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0): independent verification required.",
+  "limitations": "Does NOT yet unify the three existing manifest formats (DatasetVersions.experiment_manifest, ML provenance record, ExperimentManifest contract) and is not validated against the contract; no executor produces it."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.03\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py"
+  ],
+  "evidence": "cache keyed by the execution identity; mutation tests over every key part (semantic spec, dataset content, code revision, dependency version, seed, tier, policy version, effective policy, node); hits verified by payload hash and label. tests/test_phase2_identity_v2.py: 66 passed. Implementer, not verifier (2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0): independent verification required.",
+  "limitations": "Component code hash is the component DEFINITION hash plus code_revision, not a per-function source hash; no eviction policy, no concurrency test beyond atomic replace, no event log beyond in-memory events; no executor uses it."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.03\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/verdict.py",
+   "src/experiment/identity_v2.py"
+  ],
+  "tests": [
+   "tests/test_phase2_identity_v2.py",
+   "tests/test_phase2_tier_inheritance.py"
+  ],
+  "evidence": "cache key includes research tier, benchmark-policy VERSION and the effective policy (environment restrictions); a cached exploratory artifact is refused under QUANT_BENCHMARK_GATE=enforce even on a forced key; policy VERSION bump misses. tests: 66 + 23 passed. Implementer, not verifier (2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0): independent verification required.",
+  "limitations": "The protected-holdout ledger state is NOT part of the key (no ledger interface consumed); 'consumed holdout plan refuses cached results' is not done."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.06\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/inheritance.py",
+   "src/experiment/verdict.py",
+   "src/experiment/registry.py"
+  ],
+  "tests": [
+   "tests/test_phase2_tier_inheritance.py"
+  ],
+  "evidence": "roles, runtime sealed labels, weakest-tier inheritance for claim-bearing inputs only, transitive propagation through neutral nodes, mixed inputs, bypass tests (relabel, rewrap, copy, serialise/reload, dropped tier field, cache), property test over random DAGs. tests/test_phase2_tier_inheritance.py: 23 passed. Implementer, not verifier (2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0): independent verification required.",
+  "limitations": "No executor, report or promotion integration; validate_spec still returns the plan-time tiers.plan; the label seal is tamper evidence only; the manifest shows taint in node verdicts only."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.06\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/verdict.py",
+   "src/experiment/inheritance.py"
+  ],
+  "tests": [
+   "tests/test_phase2_tier_inheritance.py"
+  ],
+  "evidence": "node verdict with separate intrinsic_eligibility, requested_tier, effective_runtime_policy, environment_restrictions, final_verdict; operator floor matrix (unset / enforce / flag / invalid). tests/test_phase2_tier_inheritance.py: 23 passed. Implementer, not verifier (2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0): independent verification required.",
+  "limitations": "Policy resolution at run time (policy_for / benchmark record lookup) is not done: judge() takes the policy id from the caller; no executor; the per-architecture formal/exploratory matrix of the acceptance criterion is not tested for every registry entry."
+ }
+]
