@@ -123,10 +123,26 @@ class CarverEWMAC(ForecastModel):
 def exponential_regression(prices: pd.DataFrame, window: int, annual_days: int = 250) -> tuple[pd.DataFrame, pd.DataFrame]:
     """The annualised slope of the least-squares line through ``log(price)`` over the last ``window`` days, as a simple return per year (``exp(slope * annual_days) - 1``), and the R-squared of the fit."""
     y = np.log(prices.where(prices > 0))
-    t = pd.Series(np.arange(len(y), dtype=float), index=y.index)
-    slope = y.rolling(window, min_periods=window).cov(t).div(t.rolling(window, min_periods=window).var(), axis=0)
-    r2 = y.rolling(window, min_periods=window).corr(t) ** 2
-    return np.expm1(slope * annual_days), r2
+    values, w = y.to_numpy(dtype=float), int(window)
+    slope, r2 = np.full(values.shape, np.nan), np.full(values.shape, np.nan)
+    if w >= 2 and len(values) >= w:
+        # Each window is fitted on its own centred time axis c = -(w-1)/2 .. (w-1)/2 (the least-squares line does not depend on where time starts) and with the window's own mean removed, so a
+        # window costs w terms with no running sums: a rolling cov/var/corr updated by add-and-drop accumulates rounding (about 5e-12 on a perfect line, pandas 3) that a perfect trend must not show.
+        c = np.arange(w, dtype=float) - (w - 1) / 2.0
+        sxx = float((c * c).sum())
+        rows = max(1, int(2_000_000 // max(1, w * values.shape[1])))                        # windows per block: bounds the (block, assets, window) temporary
+        view = np.lib.stride_tricks.sliding_window_view(values, w, axis=0)                  # (len - w + 1, assets, w)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            for start in range(0, view.shape[0], rows):
+                block = view[start:start + rows]
+                centred = block - block.mean(axis=2, keepdims=True)
+                sxy = (centred * c).sum(axis=2)
+                syy = (centred * centred).sum(axis=2)
+                slope[w - 1 + start:w - 1 + start + len(block)] = sxy / sxx
+                r2[w - 1 + start:w - 1 + start + len(block)] = sxy * sxy / (sxx * syy)
+    slope_df = pd.DataFrame(slope, index=y.index, columns=y.columns)
+    r2_df = pd.DataFrame(r2, index=y.index, columns=y.columns)
+    return np.expm1(slope_df * annual_days), r2_df
 
 
 @register_model("clenow_momentum", "cross-sectional", "Clenow's momentum rank (Stocks on the Move): annualised slope of the exponential regression of the last 90 days times its R-squared, held only above the 100-day average and with no daily gap above 15%")

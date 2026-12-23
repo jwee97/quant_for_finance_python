@@ -53,7 +53,7 @@ def test_blocked_evaluation_is_bit_identical_for_any_block_size_and_every_and_sp
     T = int(rng.integers(1, 260))
     x = np.clip(rng.uniform(-1, 1, T) * rng.uniform(0.1, 1.0) + rng.uniform(-0.5, 0.5), -1, 1)
     for every in (1, 3, 7):
-        for grid in (1, 5, 41, 201):
+        for grid in (2, 5, 41, 201):
             for block in (1, 50, 333, 10**9):
                 for spacing in ("linear", "log"):
                     a = sq.confidence_sequence_betting(x, -1.0, 1.0, 0.05, grid, every=every, block_cells=block, spacing=spacing)

@@ -11,6 +11,7 @@ import pytest
 pytest.importorskip("torch")
 
 import scripts.verify_windows_recovery as v   # noqa: E402
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
 
 
 @pytest.mark.parametrize("name", ["spawn_worker_kill", "atomic_replace_contention", "sqlite_lock_after_kill", "training_kill_resume"])

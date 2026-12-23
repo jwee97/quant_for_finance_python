@@ -202,9 +202,11 @@ def test_the_frechet_mean_newton_iteration_converges_over_the_whole_api_range_an
 
 def test_the_gradient_solver_is_slow_for_dispersed_sets_and_says_so():
     mats = _dispersed(8, 12, 1.5, 0)
-    g = od.spd_frechet_mean_rgd(mats, solver="gradient", n_iter=30)
-    assert not g["converged"] and g["karcher_residual"] > 1e-11                                  # the unit-step fixed point is slow for dispersed sets: reported, not hidden
+    g = od.spd_frechet_mean_rgd(mats, solver="gradient", n_iter=20)                              # (was 30: the residual after 30 steps, ~5e-12 to 1e-11, sits on the tolerance and which side it lands on depends on the LAPACK build; 20 steps are far from it)
+    assert not g["converged"] and g["karcher_residual"] > 1e-9                                   # the unit-step fixed point is slow for dispersed sets: reported, not hidden
     n = od.spd_frechet_mean_rgd(mats)
+    slow = od.spd_frechet_mean_rgd(mats, solver="gradient", n_iter=100)
+    assert n["converged"] and n["iterations"] <= 8 and slow["iterations"] >= 3 * n["iterations"]   # given room it gets there, in several times the Newton iterations
     assert n["objective"] <= g["objective"] * (1 + 1e-9)
     easy = od.spd_frechet_mean_rgd(_dispersed(3, 4, 0.3, 1), solver="gradient")
     assert easy["converged"] and np.allclose(easy["mean"], od.spd_frechet_mean_rgd(_dispersed(3, 4, 0.3, 1))["mean"], atol=1e-8)

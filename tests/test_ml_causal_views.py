@@ -14,6 +14,7 @@ from src.ml import config as mc, datasets as dsm, models as md, training as tr
 from src.ml.causal import CausalAccessError, CausalView
 from src.utils.optional import unavailable_reason
 from tests.ml_helpers import FAMILIES, changed_after, make_bundle
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
 
 warnings.filterwarnings("ignore")
 CFG = mc.experiment_config({"dataset": {"feature_groups": ["price", "volatility"]}, "split": {"min_train_days": 250, "refit_every": 100}}, defaults=mc.DEFAULTS)

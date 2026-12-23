@@ -710,11 +710,11 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         """``POST /api/ml/rebacktest`` (a job): a saved experiment's predictions under different position rules, rebalancing, costs or with the stress tests, with no refit. Recorded as a child run."""
         exp_id = _id(body)
         extra = set(body) - {"id", "signal", "backtest", "name", "notes", "robustness", "execution", "acknowledge_unvalidated"}
-        label = self._downstream_label(exp_id, body)
         if extra:
             raise ApiError(f"a re-backtest can change only the signal, backtest, execution and robustness settings, not {sorted(extra)}: they would change the predictions (train a new model instead)")
         over = self._overrides({k: body.get(k) for k in ("signal", "backtest", "name", "notes", "robustness", "execution")}, need_model=False, recommended=False)
         over = {k: v for k, v in over.items() if k in ("signal", "backtest", "name", "notes", "robustness", "execution")}
+        label = self._downstream_label(exp_id, body)                                                          # the request's own settings are validated first, so a malformed block is named as such before any lookup of the saved experiment
         if (over.get("signal") or {}).get("method") == "portfolio_allocation" and not (over.get("signal") or {}).get("reinterpret_outputs"):
             self._require_allocation_ready(exp_id, (over["signal"].get("allocation") or {}))                  # refused here, before a job and before any child run is recorded
 
@@ -804,11 +804,11 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         for name, ov in raw_pol.items():
             if not isinstance(ov, dict):
                 raise ApiError(f"policy {name!r} must be an object of allocation settings")
-            label = ov.get("label")
-            if label is not None and (not isinstance(label, str) or len(label) > 60):
+            policy_label = ov.get("label")                                                                  # not ``label``: that name holds the benchmark status returned with the result
+            if policy_label is not None and (not isinstance(policy_label, str) or len(policy_label) > 60):
                 raise ApiError(f"policy {name!r}: label is a short text")
             clean = _clean_allocation(f"policies.{name}", {k: v for k, v in ov.items() if k != "label"})
-            policies[str(name)] = {**clean, **({"label": label} if label else {})}
+            policies[str(name)] = {**clean, **({"label": policy_label} if policy_label else {})}
 
         def work(progress):
             progress("comparing allocation policies on the saved forecasts")

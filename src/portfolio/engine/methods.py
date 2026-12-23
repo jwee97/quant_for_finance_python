@@ -161,8 +161,11 @@ def frontier(inp: Inputs, cons: EngineConstraints, n_points: int = 25, risk_free
         vol = s.components["volatility"] if s.status == "optimal" else np.inf
         return -(float(mu_ex @ s.weights) / vol) if s.status == "optimal" and vol > 1e-14 else 1e9
 
-    r = minimize_scalar(neg, bracket=(np.log(best[1] / 3), np.log(best[1]), np.log(best[1] * 3)), tol=1e-8) if best[0] > 0 else None
-    lam_star = float(np.exp(r.x)) if r is not None and r.fun < 1e8 else float(best[1])
+    # The best grid point is refined inside the interval one factor of three either side of it. A BOUNDED search needs no strict bracket: where the constraints bind, the Sharpe ratio is flat (equal at the
+    # grid point and its neighbours) or the optimum sits at the grid's edge, and a bracketing search (scipy >= 1.18 checks f(xb) < f(xa), f(xb) < f(xc) strictly) then refuses with an error. The refined
+    # point is used only if it is at least as good as the grid's best.
+    r = minimize_scalar(neg, bounds=(np.log(best[1] / 3), np.log(best[1] * 3)), method="bounded", options={"xatol": 1e-8}) if best[0] > 0 else None
+    lam_star = float(np.exp(r.x)) if r is not None and r.fun < 1e8 and -r.fun >= best[0] else float(best[1])
     s = book(lam_star)
     if s.status != "optimal":
         s, lam_star = best[2], float(best[1])
