@@ -2109,6 +2109,10 @@
    115,
    121
   ],
+  "src/derivatives/iv.py": [
+   115,
+   121
+  ],
   "src/derivatives/levy.py": [
    612
   ],
@@ -46539,9 +46543,9 @@
   ]
  },
  "generated_against": {
-  "commit": "512d2a7f0e85b80901bcbe94d5091c4177e04d2c",
+  "commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
   "rows": 474,
-  "tracker_sha256": "cfcbd728fdfd4b4c6773cb7b25342fb85ef62ec1b9ac202be4a7207b7f4d6fe9",
+  "tracker_sha256": "86f606732a80aeccbca1460ad6a0721283a924679eb9070c83fb6a268538b08d",
   "working_tree_dirty": true
  },
  "handoffs": [
@@ -88138,196 +88142,47 @@
   },
   "S16.0.01": {
    "api": {
-    "declared_modules": [
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
-    ],
-    "declared_routes": [
-     "/api/backtest",
-     "/api/cash",
-     "/api/catalog",
-     "/api/docs",
-     "/api/docs/",
-     "/api/exec",
-     "/api/formula",
-     "/api/job/",
-     "/api/jobs",
-     "/api/jobs/cancel",
-     "/api/jobs/clear",
-     "/api/jobs/retry",
-     "/api/optionslab/",
-     "/api/optionslab/catalog",
-     "/api/optionslab/hedging",
-     "/api/optionslab/modelrisk",
-     "/api/optionslab/rough",
-     "/api/optionslab/surface",
-     "/api/optionslab/validation",
-     "/api/optionslab/volstrat",
-     "/api/reload",
-     "/api/requirements",
-     "/api/source/test",
-     "/api/tickers",
-     "/api/trials/reset"
-    ],
-    "importing_modules": [
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/crypto_research_api.py",
-     "src/webapp/data_api.py",
-     "src/webapp/datacontracts_api.py",
-     "src/webapp/datalayer_api.py",
-     "src/webapp/dataplatform_api.py",
-     "src/webapp/distributional_api.py",
-     "src/webapp/execution_api.py",
-     "src/webapp/experiment_api.py",
-     "src/webapp/finml_api.py",
-     "src/webapp/forecast_api.py",
-     "src/webapp/fundamentals_api.py",
-     "src/webapp/fundamentals_import_api.py",
-     "src/webapp/fundlab_api.py",
-     "src/webapp/health_api.py",
-     "src/webapp/integration_api.py",
-     "src/webapp/lab_api.py",
-     "src/webapp/mathlib_api.py",
-     "src/webapp/microstructure_api.py",
-     "src/webapp/ml_advanced_api.py",
-     "src/webapp/ml_api.py",
-     "src/webapp/ml_research_api.py",
-     "src/webapp/ml_selection_api.py",
-     "src/webapp/ml_strategy_api.py",
-     "src/webapp/models_api.py",
-     "src/webapp/network_api.py",
-     "src/webapp/observatory_api.py",
-     "src/webapp/options_studio_api.py",
-     "src/webapp/prereg_api.py",
-     "src/webapp/rates_api.py",
-     "src/webapp/regimes_api.py",
-     "src/webapp/research_api.py",
-     "src/webapp/route_schemas.py",
-     "src/webapp/scenarios_api.py",
-     "src/webapp/sequential_api.py",
-     "src/webapp/signalroute.py",
-     "src/webapp/signals_api.py",
-     "src/webapp/store_api.py",
-     "src/webapp/systemic_api.py",
-     "src/webapp/training_api.py",
-     "src/webapp/tune_api.py",
-     "src/webapp/universe_api.py"
-    ],
-    "importing_route_count": 475
+    "declared_modules": [],
+    "declared_routes": [],
+    "importing_modules": [],
+    "importing_route_count": 0
    },
    "benchmark": {
-    "modules": {
-     "src/benchmarks/policy.py": "direct",
-     "src/benchmarks/runners.py": "direct",
-     "src/mllab/gate.py": "direct"
-    },
-    "policy_ids": [
-     "hedging.deep"
-    ]
+    "modules": {},
+    "policy_ids": []
    },
    "declared": {
-    "js": [
-     "src/webapp/static/options.js",
-     "src/webapp/static/options_lab.js"
-    ],
-    "src": [
-     "src/derivatives/arbfree.py",
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
-    ],
+    "js": [],
+    "src": [],
     "tests": [
-     "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_validation.py"
+     "tests/test_options_docs.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "535f544",
-    "evidence_commit_source": "explicit",
-    "independent_verify_tests": [
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py"
-    ],
+    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
+    "evidence_commit_source": "apply_head",
+    "independent_verify_tests": [],
     "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 7,
+    "tests_listed": 1,
     "tests_missing": []
    },
    "frontend": {
-    "consuming_js_declared_routes": [
-     "src/webapp/static/alpha_ml.js",
-     "src/webapp/static/app.js",
-     "src/webapp/static/forecast.js",
-     "src/webapp/static/ml.js",
-     "src/webapp/static/pages.js",
-     "src/webapp/static/regime.js",
-     "src/webapp/static/tune.js",
-     "src/webapp/static/workspace.js"
-    ],
-    "consuming_js_importer_routes_count": 44,
-    "declared_js": [
-     "src/webapp/static/options.js",
-     "src/webapp/static/options_lab.js"
-    ]
+    "consuming_js_declared_routes": [],
+    "consuming_js_importer_routes_count": 0,
+    "declared_js": []
    },
    "handoffs": {
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 727,
+   "import_closure_size": 0,
    "inference_methods": [],
-   "provenance_availability": {
-    "src/assets/provenance.py": "closure",
-    "src/fundamentals/lineage.py": "closure",
-    "src/fundamentals/pit.py": "closure",
-    "src/fundamentals/pitstore.py": "closure",
-    "src/research/datalayer.py": "closure",
-    "src/research/integrity.py": "closure",
-    "src/research/store.py": "closure",
-    "src/research/units.py": "closure",
-    "src/research/universe_pit.py": "closure",
-    "src/utils/timeparse.py": "direct"
-   },
-   "research_contracts": {
-    "src/research/adapters.py": "closure",
-    "src/research/contracts.py": "closure"
-   },
+   "provenance_availability": {},
+   "research_contracts": {},
    "section": "S16",
    "status": "Implemented — unverified",
-   "test_imports": [
-    106,
-    107,
-    108,
-    109,
-    110,
-    111,
-    112,
-    113,
-    114,
-    116,
-    118,
-    119,
-    121,
-    122,
-    123,
-    126,
-    127,
-    129,
-    130,
-    757
-   ]
+   "test_imports": []
   },
   "S16.0.02": {
    "api": {
@@ -89105,200 +88960,74 @@
   },
   "S16.0.06": {
    "api": {
-    "declared_modules": [
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
-    ],
-    "declared_routes": [
-     "/api/backtest",
-     "/api/cash",
-     "/api/catalog",
-     "/api/docs",
-     "/api/docs/",
-     "/api/exec",
-     "/api/formula",
-     "/api/job/",
-     "/api/jobs",
-     "/api/jobs/cancel",
-     "/api/jobs/clear",
-     "/api/jobs/retry",
-     "/api/optionslab/",
-     "/api/optionslab/catalog",
-     "/api/optionslab/hedging",
-     "/api/optionslab/modelrisk",
-     "/api/optionslab/rough",
-     "/api/optionslab/surface",
-     "/api/optionslab/validation",
-     "/api/optionslab/volstrat",
-     "/api/reload",
-     "/api/requirements",
-     "/api/source/test",
-     "/api/tickers",
-     "/api/trials/reset"
-    ],
+    "declared_modules": [],
+    "declared_routes": [],
     "importing_modules": [
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/crypto_research_api.py",
-     "src/webapp/data_api.py",
-     "src/webapp/datacontracts_api.py",
-     "src/webapp/datalayer_api.py",
-     "src/webapp/dataplatform_api.py",
-     "src/webapp/distributional_api.py",
-     "src/webapp/execution_api.py",
-     "src/webapp/experiment_api.py",
-     "src/webapp/finml_api.py",
-     "src/webapp/forecast_api.py",
-     "src/webapp/fundamentals_api.py",
-     "src/webapp/fundamentals_import_api.py",
-     "src/webapp/fundlab_api.py",
-     "src/webapp/health_api.py",
-     "src/webapp/integration_api.py",
-     "src/webapp/lab_api.py",
-     "src/webapp/mathlib_api.py",
-     "src/webapp/microstructure_api.py",
-     "src/webapp/ml_advanced_api.py",
-     "src/webapp/ml_api.py",
-     "src/webapp/ml_research_api.py",
-     "src/webapp/ml_selection_api.py",
-     "src/webapp/ml_strategy_api.py",
-     "src/webapp/models_api.py",
-     "src/webapp/network_api.py",
-     "src/webapp/observatory_api.py",
-     "src/webapp/options_studio_api.py",
-     "src/webapp/prereg_api.py",
-     "src/webapp/rates_api.py",
-     "src/webapp/regimes_api.py",
-     "src/webapp/research_api.py",
-     "src/webapp/route_schemas.py",
-     "src/webapp/scenarios_api.py",
-     "src/webapp/sequential_api.py",
-     "src/webapp/signalroute.py",
-     "src/webapp/signals_api.py",
-     "src/webapp/store_api.py",
-     "src/webapp/systemic_api.py",
-     "src/webapp/training_api.py",
-     "src/webapp/tune_api.py",
-     "src/webapp/universe_api.py"
+     "src/webapp/options_lab_api.py"
     ],
-    "importing_route_count": 475
+    "importing_route_count": 8
    },
    "benchmark": {
-    "modules": {
-     "src/benchmarks/policy.py": "direct",
-     "src/benchmarks/runners.py": "direct",
-     "src/mllab/gate.py": "direct"
-    },
-    "policy_ids": [
-     "hedging.deep"
-    ]
+    "modules": {},
+    "policy_ids": []
    },
    "declared": {
-    "js": [
-     "src/webapp/static/options.js",
-     "src/webapp/static/options_lab.js"
-    ],
+    "js": [],
     "src": [
-     "src/derivatives/levy.py",
-     "src/derivatives/pricing.py",
-     "src/derivatives/pricing_validation.py",
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
+     "src/derivatives/pricing.py"
     ],
     "tests": [
+     "tests/test_options_round3_fixes.py",
      "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_validation.py"
+     "tests/test_options_modelrisk.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "535f544",
-    "evidence_commit_source": "explicit",
+    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
+    "evidence_commit_source": "apply_head",
     "independent_verify_tests": [
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py"
+     "tests/test_verify_options_round2_math.py"
     ],
     "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 7,
+    "tests_listed": 3,
     "tests_missing": []
    },
    "frontend": {
-    "consuming_js_declared_routes": [
-     "src/webapp/static/alpha_ml.js",
-     "src/webapp/static/app.js",
-     "src/webapp/static/forecast.js",
-     "src/webapp/static/ml.js",
-     "src/webapp/static/pages.js",
-     "src/webapp/static/regime.js",
-     "src/webapp/static/tune.js",
-     "src/webapp/static/workspace.js"
-    ],
-    "consuming_js_importer_routes_count": 44,
-    "declared_js": [
-     "src/webapp/static/options.js",
-     "src/webapp/static/options_lab.js"
-    ]
+    "consuming_js_declared_routes": [],
+    "consuming_js_importer_routes_count": 2,
+    "declared_js": []
    },
    "handoffs": {
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 725,
+   "import_closure_size": 1,
    "inference_methods": [
-    "likelihood ratio / information criteria",
     "multiple testing / FDR"
    ],
-   "provenance_availability": {
-    "src/assets/provenance.py": "closure",
-    "src/fundamentals/lineage.py": "closure",
-    "src/fundamentals/pit.py": "closure",
-    "src/fundamentals/pitstore.py": "closure",
-    "src/research/datalayer.py": "closure",
-    "src/research/integrity.py": "closure",
-    "src/research/store.py": "closure",
-    "src/research/units.py": "closure",
-    "src/research/universe_pit.py": "closure",
-    "src/utils/timeparse.py": "direct"
-   },
-   "research_contracts": {
-    "src/research/adapters.py": "closure",
-    "src/research/contracts.py": "closure"
-   },
+   "provenance_availability": {},
+   "research_contracts": {},
    "section": "S16",
-   "status": "Failed verification",
+   "status": "Implemented — unverified",
    "test_imports": [
     106,
-    107,
     108,
     109,
     110,
-    111,
     112,
     113,
     114,
+    115,
     116,
     118,
-    119,
     121,
     122,
     123,
     126,
     127,
     129,
-    130,
-    757
+    130
    ]
   },
   "S16.0.07": {
@@ -91469,23 +91198,9 @@
   "S16.0.18": {
    "api": {
     "declared_modules": [
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
+     "src/webapp/options_lab_api.py"
     ],
     "declared_routes": [
-     "/api/backtest",
-     "/api/cash",
-     "/api/catalog",
-     "/api/docs",
-     "/api/docs/",
-     "/api/exec",
-     "/api/formula",
-     "/api/job/",
-     "/api/jobs",
-     "/api/jobs/cancel",
-     "/api/jobs/clear",
-     "/api/jobs/retry",
      "/api/optionslab/",
      "/api/optionslab/catalog",
      "/api/optionslab/hedging",
@@ -91493,135 +91208,59 @@
      "/api/optionslab/rough",
      "/api/optionslab/surface",
      "/api/optionslab/validation",
-     "/api/optionslab/volstrat",
-     "/api/reload",
-     "/api/requirements",
-     "/api/source/test",
-     "/api/tickers",
-     "/api/trials/reset"
+     "/api/optionslab/volstrat"
     ],
     "importing_modules": [
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/crypto_research_api.py",
-     "src/webapp/data_api.py",
-     "src/webapp/datacontracts_api.py",
-     "src/webapp/datalayer_api.py",
-     "src/webapp/dataplatform_api.py",
-     "src/webapp/distributional_api.py",
-     "src/webapp/execution_api.py",
-     "src/webapp/experiment_api.py",
-     "src/webapp/finml_api.py",
-     "src/webapp/forecast_api.py",
-     "src/webapp/fundamentals_api.py",
-     "src/webapp/fundamentals_import_api.py",
-     "src/webapp/fundlab_api.py",
-     "src/webapp/health_api.py",
-     "src/webapp/integration_api.py",
-     "src/webapp/lab_api.py",
-     "src/webapp/mathlib_api.py",
-     "src/webapp/microstructure_api.py",
-     "src/webapp/ml_advanced_api.py",
-     "src/webapp/ml_api.py",
-     "src/webapp/ml_research_api.py",
-     "src/webapp/ml_selection_api.py",
-     "src/webapp/ml_strategy_api.py",
-     "src/webapp/models_api.py",
-     "src/webapp/network_api.py",
-     "src/webapp/observatory_api.py",
-     "src/webapp/options_studio_api.py",
-     "src/webapp/prereg_api.py",
-     "src/webapp/rates_api.py",
-     "src/webapp/regimes_api.py",
-     "src/webapp/research_api.py",
-     "src/webapp/route_schemas.py",
-     "src/webapp/scenarios_api.py",
-     "src/webapp/sequential_api.py",
-     "src/webapp/signalroute.py",
-     "src/webapp/signals_api.py",
-     "src/webapp/store_api.py",
-     "src/webapp/systemic_api.py",
-     "src/webapp/training_api.py",
-     "src/webapp/tune_api.py",
-     "src/webapp/universe_api.py"
+     "src/webapp/api.py"
     ],
-    "importing_route_count": 475
+    "importing_route_count": 5
    },
    "benchmark": {
     "modules": {
      "src/benchmarks/policy.py": "direct",
      "src/benchmarks/runners.py": "direct",
-     "src/mllab/gate.py": "direct"
+     "src/mllab/gate.py": "closure"
     },
     "policy_ids": [
      "hedging.deep"
     ]
    },
    "declared": {
-    "js": [
-     "src/webapp/static/options.js",
-     "src/webapp/static/options_lab.js"
-    ],
+    "js": [],
     "src": [
-     "src/derivatives/volstrat.py",
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
+     "src/webapp/options_lab_api.py"
     ],
     "tests": [
-     "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_validation.py"
+     "tests/test_verify_options_round2.py",
+     "tests/test_options_fixes.py",
+     "tests/test_options_lab_api.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "535f544",
-    "evidence_commit_source": "explicit",
+    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
+    "evidence_commit_source": "apply_head",
     "independent_verify_tests": [
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py"
+     "tests/test_verify_options_round2.py"
     ],
     "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 7,
+    "tests_listed": 3,
     "tests_missing": []
    },
    "frontend": {
     "consuming_js_declared_routes": [
      "src/webapp/static/alpha_ml.js",
-     "src/webapp/static/app.js",
-     "src/webapp/static/forecast.js",
-     "src/webapp/static/ml.js",
-     "src/webapp/static/pages.js",
-     "src/webapp/static/regime.js",
-     "src/webapp/static/tune.js",
-     "src/webapp/static/workspace.js"
-    ],
-    "consuming_js_importer_routes_count": 44,
-    "declared_js": [
-     "src/webapp/static/options.js",
      "src/webapp/static/options_lab.js"
-    ]
+    ],
+    "consuming_js_importer_routes_count": 5,
+    "declared_js": []
    },
    "handoffs": {
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 727,
-   "inference_methods": [
-    "Diebold-Mariano / paired loss test",
-    "HAC / Newey-West",
-    "bootstrap / resampling"
-   ],
+   "import_closure_size": 729,
+   "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
     "src/fundamentals/lineage.py": "closure",
@@ -91641,25 +91280,14 @@
    "section": "S16",
    "status": "Implemented — unverified",
    "test_imports": [
+    63,
     106,
-    107,
-    108,
-    109,
-    110,
-    111,
-    112,
-    113,
     114,
-    116,
     118,
-    119,
     121,
     122,
-    123,
-    126,
-    127,
-    129,
     130,
+    715,
     757
    ]
   },
@@ -92057,24 +91685,9 @@
   "S16.0.21": {
    "api": {
     "declared_modules": [
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
+     "src/webapp/options_lab_api.py"
     ],
     "declared_routes": [
-     "/api/backtest",
-     "/api/cash",
-     "/api/catalog",
-     "/api/docs",
-     "/api/docs/",
-     "/api/exec",
-     "/api/formula",
-     "/api/job/",
-     "/api/jobs",
-     "/api/jobs/cancel",
-     "/api/jobs/clear",
-     "/api/jobs/retry",
      "/api/optionslab/",
      "/api/optionslab/catalog",
      "/api/optionslab/hedging",
@@ -92082,65 +91695,18 @@
      "/api/optionslab/rough",
      "/api/optionslab/surface",
      "/api/optionslab/validation",
-     "/api/optionslab/volstrat",
-     "/api/reload",
-     "/api/requirements",
-     "/api/source/test",
-     "/api/tickers",
-     "/api/trials/reset"
+     "/api/optionslab/volstrat"
     ],
     "importing_modules": [
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/crypto_research_api.py",
-     "src/webapp/data_api.py",
-     "src/webapp/datacontracts_api.py",
-     "src/webapp/datalayer_api.py",
-     "src/webapp/dataplatform_api.py",
-     "src/webapp/distributional_api.py",
-     "src/webapp/execution_api.py",
-     "src/webapp/experiment_api.py",
-     "src/webapp/finml_api.py",
-     "src/webapp/forecast_api.py",
-     "src/webapp/fundamentals_api.py",
-     "src/webapp/fundamentals_import_api.py",
-     "src/webapp/fundlab_api.py",
-     "src/webapp/health_api.py",
-     "src/webapp/integration_api.py",
-     "src/webapp/lab_api.py",
-     "src/webapp/mathlib_api.py",
-     "src/webapp/microstructure_api.py",
-     "src/webapp/ml_advanced_api.py",
-     "src/webapp/ml_api.py",
-     "src/webapp/ml_research_api.py",
-     "src/webapp/ml_selection_api.py",
-     "src/webapp/ml_strategy_api.py",
-     "src/webapp/models_api.py",
-     "src/webapp/network_api.py",
-     "src/webapp/observatory_api.py",
-     "src/webapp/options_studio_api.py",
-     "src/webapp/prereg_api.py",
-     "src/webapp/rates_api.py",
-     "src/webapp/regimes_api.py",
-     "src/webapp/research_api.py",
-     "src/webapp/route_schemas.py",
-     "src/webapp/scenarios_api.py",
-     "src/webapp/sequential_api.py",
-     "src/webapp/signalroute.py",
-     "src/webapp/signals_api.py",
-     "src/webapp/store_api.py",
-     "src/webapp/systemic_api.py",
-     "src/webapp/training_api.py",
-     "src/webapp/tune_api.py",
-     "src/webapp/universe_api.py"
+     "src/webapp/api.py"
     ],
-    "importing_route_count": 475
+    "importing_route_count": 5
    },
    "benchmark": {
     "modules": {
      "src/benchmarks/policy.py": "direct",
      "src/benchmarks/runners.py": "direct",
-     "src/mllab/gate.py": "direct"
+     "src/mllab/gate.py": "closure"
     },
     "policy_ids": [
      "hedging.deep"
@@ -92148,57 +91714,32 @@
    },
    "declared": {
     "js": [
-     "src/webapp/static/options.js",
      "src/webapp/static/options_lab.js"
     ],
     "src": [
-     "src/derivatives/deep_hedging.py",
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
+     "src/webapp/options_lab_api.py"
     ],
     "tests": [
-     "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_validation.py"
+     "tests/test_options_round3_fixes.py",
+     "tests/test_options_lab_api.py",
+     "tests/test_webapp_options_lab_browser.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "535f544",
-    "evidence_commit_source": "explicit",
-    "independent_verify_tests": [
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py"
-    ],
+    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
+    "evidence_commit_source": "apply_head",
+    "independent_verify_tests": [],
     "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 7,
+    "tests_listed": 3,
     "tests_missing": []
    },
    "frontend": {
     "consuming_js_declared_routes": [
-     "src/webapp/static/alpha_ml.js",
-     "src/webapp/static/app.js",
-     "src/webapp/static/forecast.js",
-     "src/webapp/static/ml.js",
-     "src/webapp/static/pages.js",
-     "src/webapp/static/regime.js",
-     "src/webapp/static/tune.js",
-     "src/webapp/static/workspace.js"
+     "src/webapp/static/alpha_ml.js"
     ],
-    "consuming_js_importer_routes_count": 44,
+    "consuming_js_importer_routes_count": 5,
     "declared_js": [
-     "src/webapp/static/options.js",
      "src/webapp/static/options_lab.js"
     ]
    },
@@ -92206,7 +91747,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 727,
+   "import_closure_size": 729,
    "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
@@ -92227,26 +91768,17 @@
    "section": "S16",
    "status": "Implemented — unverified",
    "test_imports": [
-    106,
-    107,
-    108,
-    109,
-    110,
-    111,
     112,
-    113,
-    114,
+    115,
     116,
     118,
-    119,
     121,
-    122,
-    123,
-    126,
     127,
-    129,
-    130,
-    757
+    691,
+    715,
+    757,
+    773,
+    782
    ]
   },
   "S16.0.22": {
@@ -92641,90 +92173,19 @@
   },
   "S16.0.24": {
    "api": {
-    "declared_modules": [
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
-    ],
-    "declared_routes": [
-     "/api/backtest",
-     "/api/cash",
-     "/api/catalog",
-     "/api/docs",
-     "/api/docs/",
-     "/api/exec",
-     "/api/formula",
-     "/api/job/",
-     "/api/jobs",
-     "/api/jobs/cancel",
-     "/api/jobs/clear",
-     "/api/jobs/retry",
-     "/api/optionslab/",
-     "/api/optionslab/catalog",
-     "/api/optionslab/hedging",
-     "/api/optionslab/modelrisk",
-     "/api/optionslab/rough",
-     "/api/optionslab/surface",
-     "/api/optionslab/validation",
-     "/api/optionslab/volstrat",
-     "/api/reload",
-     "/api/requirements",
-     "/api/source/test",
-     "/api/tickers",
-     "/api/trials/reset"
-    ],
+    "declared_modules": [],
+    "declared_routes": [],
     "importing_modules": [
-     "src/webapp/asset_api.py",
-     "src/webapp/covariance_api.py",
-     "src/webapp/crypto_research_api.py",
-     "src/webapp/data_api.py",
-     "src/webapp/datacontracts_api.py",
-     "src/webapp/datalayer_api.py",
-     "src/webapp/dataplatform_api.py",
-     "src/webapp/distributional_api.py",
-     "src/webapp/execution_api.py",
-     "src/webapp/experiment_api.py",
-     "src/webapp/finml_api.py",
-     "src/webapp/forecast_api.py",
-     "src/webapp/fundamentals_api.py",
-     "src/webapp/fundamentals_import_api.py",
-     "src/webapp/fundlab_api.py",
-     "src/webapp/health_api.py",
-     "src/webapp/integration_api.py",
-     "src/webapp/lab_api.py",
-     "src/webapp/mathlib_api.py",
-     "src/webapp/microstructure_api.py",
-     "src/webapp/ml_advanced_api.py",
-     "src/webapp/ml_api.py",
-     "src/webapp/ml_research_api.py",
-     "src/webapp/ml_selection_api.py",
-     "src/webapp/ml_strategy_api.py",
      "src/webapp/models_api.py",
-     "src/webapp/network_api.py",
-     "src/webapp/observatory_api.py",
-     "src/webapp/options_studio_api.py",
-     "src/webapp/prereg_api.py",
-     "src/webapp/rates_api.py",
-     "src/webapp/regimes_api.py",
-     "src/webapp/research_api.py",
-     "src/webapp/route_schemas.py",
-     "src/webapp/scenarios_api.py",
-     "src/webapp/sequential_api.py",
-     "src/webapp/signalroute.py",
-     "src/webapp/signals_api.py",
-     "src/webapp/store_api.py",
-     "src/webapp/systemic_api.py",
-     "src/webapp/training_api.py",
-     "src/webapp/tune_api.py",
-     "src/webapp/universe_api.py"
+     "src/webapp/options_lab_api.py"
     ],
-    "importing_route_count": 475
+    "importing_route_count": 13
    },
    "benchmark": {
     "modules": {
      "src/benchmarks/policy.py": "direct",
      "src/benchmarks/runners.py": "direct",
-     "src/mllab/gate.py": "direct"
+     "src/mllab/gate.py": "closure"
     },
     "policy_ids": [
      "hedging.deep"
@@ -92737,50 +92198,28 @@
     ],
     "src": [
      "src/assets/option_models.py",
-     "src/derivatives/modelrisk.py",
-     "src/webapp/api.py",
-     "src/webapp/options_lab_api.py",
-     "src/webapp/server.py"
+     "src/derivatives/modelrisk.py"
     ],
     "tests": [
-     "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_validation.py"
+     "tests/test_options_round3_fixes.py",
+     "tests/test_options_modelrisk.py",
+     "tests/test_verify_options_round2_math.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "535f544",
-    "evidence_commit_source": "explicit",
+    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
+    "evidence_commit_source": "apply_head",
     "independent_verify_tests": [
-     "tests/test_verify_options_hedging.py",
-     "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_round2_math.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py"
+     "tests/test_verify_options_round2_math.py"
     ],
     "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 7,
+    "tests_listed": 3,
     "tests_missing": []
    },
    "frontend": {
-    "consuming_js_declared_routes": [
-     "src/webapp/static/alpha_ml.js",
-     "src/webapp/static/app.js",
-     "src/webapp/static/forecast.js",
-     "src/webapp/static/ml.js",
-     "src/webapp/static/pages.js",
-     "src/webapp/static/regime.js",
-     "src/webapp/static/tune.js",
-     "src/webapp/static/workspace.js"
-    ],
-    "consuming_js_importer_routes_count": 44,
+    "consuming_js_declared_routes": [],
+    "consuming_js_importer_routes_count": 2,
     "declared_js": [
      "src/webapp/static/options.js",
      "src/webapp/static/options_lab.js"
@@ -92790,50 +92229,37 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 726,
+   "import_closure_size": 243,
    "inference_methods": [
     "bootstrap / resampling",
     "likelihood ratio / information criteria"
    ],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
-    "src/fundamentals/lineage.py": "closure",
     "src/fundamentals/pit.py": "closure",
-    "src/fundamentals/pitstore.py": "closure",
-    "src/research/datalayer.py": "closure",
-    "src/research/integrity.py": "closure",
-    "src/research/store.py": "closure",
-    "src/research/units.py": "closure",
-    "src/research/universe_pit.py": "closure",
     "src/utils/timeparse.py": "direct"
    },
-   "research_contracts": {
-    "src/research/adapters.py": "closure",
-    "src/research/contracts.py": "closure"
-   },
+   "research_contracts": {},
    "section": "S16",
-   "status": "In progress",
+   "status": "Implemented — unverified",
    "test_imports": [
     106,
-    107,
     108,
     109,
     110,
-    111,
     112,
     113,
     114,
+    115,
     116,
     118,
-    119,
     121,
     122,
     123,
     126,
     127,
     129,
-    130,
-    757
+    130
    ]
   },
   "S16.0.25": {
