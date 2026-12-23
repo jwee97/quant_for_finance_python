@@ -1,0 +1,24 @@
+[
+ {
+  "section": "S15.2.28",
+  "match": "^Integrate fundamental signals into Alpha",
+  "status": "In progress",
+  "files": [
+   "src/webapp/authz.py",
+   "src/webapp/signalroute.py",
+   "src/webapp/reqctx.py",
+   "src/fundamentals/lab/panelseal.py"
+  ],
+  "tests": [
+   "tests/test_verify_signedtoken_unit.py",
+   "tests/test_verify_signedtoken_http.py",
+   "tests/test_signedtoken_route.py",
+   "tests/test_signedtoken_processes.py",
+   "tests/test_webapp_signedtoken_browser.py",
+   "tests/test_verify_signedtoken_round2_http.py",
+   "tests/test_signedtoken_hardening.py"
+  ],
+  "evidence": "Round-2 independent re-verification at tip e1aa342 (includes fix commit 61de894). OMP_NUM_THREADS=1 PYTHONHASHSEED=0: round-1 pins (decorators-only diff vs 34cdc5b confirmed) now PASS un-xfailed (A1, T1, R1, D1, L1; they failed under --runxfail at 34cdc5b); all earlier adversarial tests incl. 50 threads and 24 processes: pass. New tests/test_verify_signedtoken_round2_http.py: 18 passed, 2 xfailed (strict pins A1b, L2; --runxfail confirms). Full signed-token set (round-1 unit+http, round-2, implementer route/process/hardening/browser): see commit message for the exact total. Verified new mechanisms: per-source lockout ignores X-Forwarded-For/X-Real-IP/Forwarded, wrong keys cannot lock a named operator, authenticated refusal flood locks only that operator, head anchor detects tail truncation/rewrite (not truncation after the anchor), bogus expected_head cannot close the route, a lab commit waits for a running execution and writes a signed lab_ledger_write entry with role page_token and no operator, a write between consume and the effect voids the execution (409, token spent, outcome recorded), 4301/20000/100000-digit integers are 400 on every POST route, listen backlog 128, directories 0700, authz.sqlite and audit.jsonl 0600.",
+  "limitations": "NOT Verified; stays In progress. Reasons: (1) the requirement covers integration into ML and prospective evaluation of fundamentals signals and ML consumption of registered panels is NOT implemented (state confirmed plainly in KNOWN_LIMITATIONS, the hand-off UI text, status.ml_consumption and the signalroute docstring; no document claims otherwise); prerequisite: point-in-time ingestion, feature hashing into the experiment fingerprint, independent verification. (2) Open defects: A1b (medium) the A1 fix flags unsigned (kid=null) entries but an entry naming a kid absent from the keyring (e.g. 'zz' or a retired key) is only counted as unverifiable_macs, so a keyless file writer can rewrite the history under an unknown kid and verify() reports ok (fix: treat an unknown kid as a problem unless it predates a recorded rotation, or anchor with a keyed head); L2 (low) panel records, audit.lock and locks/*.lock are 0644 inside the 0700 directory. Judgements, not defects: (a) the per-source lockout is a denial-of-service vector against the legitimate operator when attacker and operator share a source address (all loopback clients, or everyone behind a reverse proxy): 10 wrong keys lock the source and a VALID key is refused with 429 for the backoff (2 s doubling to 900 s), sustainable by an attacker at about 10 requests per window; it is fail-closed and cannot lock a named operator by wrong keys, but it must be documented as an availability trade-off and the reverse-proxy case needs a trusted-proxy setting; spreading attempts over many sources evades it and each attempt is still a signed audit line (guessing 24+ random characters is infeasible). (b) a token consumed and then voided by the second revalidation is spent (409): safe, and an availability cost only when an in-process unlocked writer races, since all lab writers now take the lock. (c) a residual window remains for same-process code that bypasses the lock and lands after the second look (documented limit, passing test). (d) lab commits still write evidence to the ledger with the page token only and no operator; they are locked and audited only when the route is configured (unconfigured: no audit entry) and are refused if the audit log is unwritable: this is the pending owner decision. (e) the chain is verified once per audit directory at first use and on /audit, not per request: tampering after startup closes authorise/execute only when a viewer calls /audit; a broken chain has no repair path (restore the file, then /audit re-verifies). Triggering it needs write access to the log file (a garbage line instead makes the next append fail with 503 audit_unavailable). (f) the head is plain data returned by status and execute; it is honest only if the operator keeps it outside the server, and an old anchor cannot see later removals. docs/portfolio_engine.md line 328 still says 'Implemented — unverified' while the tracker says In progress. Trust assumptions unchanged: single-operator bearer keys over plain HTTP, no TLS or 2FA, same-host process trust, panel origin rests on the platform book seal."
+ }
+]
