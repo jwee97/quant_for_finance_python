@@ -38,6 +38,7 @@ import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from collections.abc import Iterator
+from typing import IO
 from pathlib import Path
 
 from ..utils.timeparse import parse_time
@@ -240,6 +241,32 @@ def verify_token(keyring: Keyring, token: object, now: datetime) -> dict:
     return payload
 
 
+def open_private(path: str | Path, mode: str = "a+") -> IO[str]:
+    """Open ``path`` creating it 0600 whatever the umask (os.open with a mode, then chmod in case it existed looser)."""
+    flags = {"a+": os.O_RDWR | os.O_CREAT | os.O_APPEND, "w": os.O_WRONLY | os.O_CREAT | os.O_EXCL}[mode]
+    fd = os.open(path, flags, 0o600)
+    with contextlib.suppress(OSError):
+        os.fchmod(fd, 0o600)
+    return os.fdopen(fd, mode if mode == "a+" else "w", encoding="ascii" if mode == "w" else None)
+
+
+def harden_tree(directory: str | Path) -> int:
+    """Tighten every directory under ``directory`` to 0700 and every file to 0600 (a copy or a restore may have loosened them); returns how many were changed."""
+    n = 0
+    root = Path(directory)
+    if not root.exists():
+        return 0
+    for p in [root, *root.rglob("*")]:
+        try:
+            want = 0o700 if p.is_dir() else 0o600
+            if p.stat().st_mode & 0o777 != want and not p.is_symlink():
+                os.chmod(p, want)
+                n += 1
+        except OSError:
+            continue
+    return n
+
+
 def private_dir(path: str | Path) -> None:
     """Create ``path`` (and missing parents) and make it owner-only (0700)."""
     p = Path(path)
@@ -333,7 +360,7 @@ class AuditLog:
 
     @contextlib.contextmanager
     def _locked(self):
-        with open(self.lock_path, "a+") as fh:
+        with open_private(self.lock_path) as fh:
             fcntl.flock(fh, fcntl.LOCK_EX)
             try:
                 yield
@@ -376,19 +403,30 @@ class AuditLog:
         stamp = parse_time(at, "audit time").strftime("%Y-%m-%dT%H:%M:%SZ")               # strict: a number or 'now' is not a time (utils.timeparse)
         with self._locked():
             seq, prev = self._last()
-            e = {"seq": seq + 1, "at": stamp, "event": event, "operator": operator, "role": role, "op": op, "reason": str(reason)[:300], "params_sha256": params_sha256, "dry_run_sha256": dry_run_sha256,
-                 "state_sha256": state_sha256, "jti": jti, "resources": sorted(resources or [])[:20], "detail": str(detail)[:300], "prev": prev, "kid": keyring.active if keyring else None}
-            digest = hashlib.sha256(canonical(e).encode("ascii")).hexdigest()
-            e["hash"] = digest
-            e["mac"] = keyring.mac(keyring.active, b"audit", digest.encode("ascii")) if keyring else None
-            line = (canonical(e) + "\n").encode("ascii")
-            fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-            try:
-                os.write(fd, line)
-                os.fsync(fd)
-            finally:
-                os.close(fd)
-            return e
+            tail = self._tail_entry()
+            if keyring is not None and tail is not None and tail.get("kid") not in (None, keyring.active) and keyring.get(str(tail["kid"])) is not None:
+                # The active key changed while the previous key is still in the keyring: record the rotation, signed by the NEW key, so that the old key id can later be removed without its entries becoming
+                # unverifiable (an unknown key id is a verification failure unless a rotation record names it as retired).
+                rot = self._emit(keyring, seq + 1, prev, stamp, "key_rotation", detail=f"retired={tail['kid']};active={keyring.active}", reason="the active signing key changed")
+                seq, prev = seq + 1, rot["hash"]
+            return self._emit(keyring, seq + 1, prev, stamp, event, operator=operator, role=role, op=op, reason=reason, params_sha256=params_sha256, dry_run_sha256=dry_run_sha256,
+                              state_sha256=state_sha256, jti=jti, resources=resources, detail=detail)
+
+    def _emit(self, keyring: Keyring | None, seq: int, prev: str, stamp: str, event: str, *, operator: str | None = None, role: str | None = None, op: str | None = None, reason: str = "",
+              params_sha256: str = "", dry_run_sha256: str = "", state_sha256: str = "", jti: str = "", resources: list | None = None, detail: str = "") -> dict:
+        e = {"seq": seq, "at": stamp, "event": event, "operator": operator, "role": role, "op": op, "reason": str(reason)[:300], "params_sha256": params_sha256, "dry_run_sha256": dry_run_sha256,
+             "state_sha256": state_sha256, "jti": jti, "resources": sorted(resources or [])[:20], "detail": str(detail)[:300], "prev": prev, "kid": keyring.active if keyring else None}
+        digest = hashlib.sha256(canonical(e).encode("ascii")).hexdigest()
+        e["hash"] = digest
+        e["mac"] = keyring.mac(keyring.active, b"audit", digest.encode("ascii")) if keyring else None
+        line = (canonical(e) + "\n").encode("ascii")
+        fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        try:
+            os.write(fd, line)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        return e
 
     def entries(self, limit: int | None = None) -> list[dict]:
         if not self.path.exists():
@@ -406,6 +444,13 @@ class AuditLog:
         except ValueError:
             return {"ok": False, "entries": 0, "last_hash": None, "unverifiable_macs": 0, "head_found": None, "problems": ["the log holds a line that is not JSON"]}
         any_signed = any(r.get("kid") is not None for r in rows)
+        retired_at: dict[str, int] = {}                                 # kid -> position of the rotation record that retired it
+        if keyring is not None:
+            for j, r in enumerate(rows, 1):
+                m = re.fullmatch(r"retired=([A-Za-z0-9_-]{1,32});active=([A-Za-z0-9_-]{1,32})", str(r.get("detail", "")))
+                if r.get("event") == "key_rotation" and m and r.get("kid") == m.group(2) and keyring.get(m.group(2)) is not None and isinstance(r.get("mac"), str) \
+                        and hmac.compare_digest(r["mac"].encode("ascii", "replace"), keyring.mac(m.group(2), b"audit", str(r.get("hash")).encode("ascii", "replace")).encode("ascii")):
+                    retired_at.setdefault(m.group(1), j)
         for i, e in enumerate(rows, 1):
             n += 1
             try:
@@ -425,7 +470,10 @@ class AuditLog:
                 problems.append(f"entry {i} is unsigned (no key id) in a log that is, or must be, signed")
             if keyring is not None and kid is not None:
                 if keyring.get(kid) is None:
-                    unverifiable += 1                                  # a retired key: the hash chain still binds the entry, only its HMAC cannot be checked (reported, not a tamper finding)
+                    if retired_at.get(kid, -1) > i:                    # a key that a rotation record (signed by a key in the keyring, later in the log) names as retired: its HMACs can no longer be checked, the chain still binds them
+                        unverifiable += 1
+                    else:
+                        problems.append(f"entry {i} names the signing key {kid!r}, which is not in the keyring and was never recorded as retired by a signed rotation entry (a rewrite under an unknown key id looks like this)")
                 elif not isinstance(e.get("mac"), str) or not hmac.compare_digest(e["mac"].encode("ascii", "replace"), keyring.mac(kid, b"audit", str(e.get("hash")).encode("ascii", "replace")).encode("ascii")):
                     problems.append(f"entry {i} has an invalid HMAC (forged or edited with another key)")
             prev = str(e.get("hash"))
@@ -447,7 +495,7 @@ def resource_locks(directory: Path, resources: list[str]) -> Iterator[None]:
     handles = []
     try:
         for r in sorted(set(resources)):
-            fh = open(d / (hashlib.sha256(r.encode()).hexdigest()[:40] + ".lock"), "a+")
+            fh = open_private(d / (hashlib.sha256(r.encode()).hexdigest()[:40] + ".lock"))
             handles.append(fh)
             fcntl.flock(fh, fcntl.LOCK_EX)
         yield

@@ -45532,9 +45532,9 @@
   ]
  },
  "generated_against": {
-  "commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
+  "commit": "62d327ead6694d5cb57567d083325f5077f8659a",
   "rows": 474,
-  "tracker_sha256": "f7eb9c84b297d0082ccbd5ba48ca03d42e9a1778a541ccbc5284232ecb0f82c9",
+  "tracker_sha256": "c00a97af820c7d51ba8723584f35130cd2b3e2a2fca9e95071b1b2c1a4efd0e5",
   "working_tree_dirty": true
  },
  "handoffs": [
@@ -86772,21 +86772,43 @@
   "S15.2.28": {
    "api": {
     "declared_modules": [
+     "src/webapp/fundlab_api.py",
+     "src/webapp/server.py",
      "src/webapp/signalroute.py"
     ],
     "declared_routes": [
+     "/api/backtest",
+     "/api/cash",
+     "/api/catalog",
+     "/api/docs",
+     "/api/docs/",
+     "/api/exec",
+     "/api/formula",
+     "/api/fundlab/",
+     "/api/fundlab/adjust",
+     "/api/fundlab/catalog",
+     "/api/fundlab/earnings",
+     "/api/fundlab/events",
+     "/api/fundlab/factors",
+     "/api/fundlab/infra",
+     "/api/fundlab/signals",
+     "/api/fundlab/valuation",
+     "/api/job/",
+     "/api/reload",
+     "/api/requirements",
      "/api/signalroute/audit",
      "/api/signalroute/authorise",
      "/api/signalroute/dryrun",
      "/api/signalroute/execute",
-     "/api/signalroute/status"
+     "/api/signalroute/status",
+     "/api/source/test",
+     "/api/tickers",
+     "/api/trials/reset"
     ],
     "importing_modules": [
-     "src/webapp/api.py",
-     "src/webapp/fundlab_api.py",
-     "src/webapp/server.py"
+     "src/webapp/api.py"
     ],
-    "importing_route_count": 26
+    "importing_route_count": 5
    },
    "benchmark": {
     "modules": {
@@ -86797,26 +86819,32 @@
     "policy_ids": []
    },
    "declared": {
-    "js": [],
+    "js": [
+     "src/webapp/static/integration_handoffs.js"
+    ],
     "src": [
-     "src/fundamentals/lab/panelseal.py",
+     "src/webapp/alpha_kinds_b.py",
      "src/webapp/authz.py",
+     "src/webapp/fundlab_api.py",
+     "src/webapp/ml_kinds_b.py",
      "src/webapp/reqctx.py",
+     "src/webapp/server.py",
      "src/webapp/signalroute.py"
     ],
     "tests": [
-     "tests/test_verify_signedtoken_unit.py",
-     "tests/test_verify_signedtoken_http.py",
-     "tests/test_signedtoken_route.py",
+     "tests/test_signedtoken_hardening.py",
      "tests/test_signedtoken_processes.py",
-     "tests/test_webapp_signedtoken_browser.py",
+     "tests/test_signedtoken_round3.py",
+     "tests/test_signedtoken_route.py",
+     "tests/test_verify_signedtoken_http.py",
      "tests/test_verify_signedtoken_round2_http.py",
-     "tests/test_signedtoken_hardening.py"
+     "tests/test_verify_signedtoken_unit.py",
+     "tests/test_webapp_signedtoken_browser.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 2,
-    "evidence_commit": "f0c473e46f2031240d63dcdd0ee4908c5545d349",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "62d327ead6694d5cb57567d083325f5077f8659a",
     "evidence_commit_source": "apply_head",
     "independent_verify_tests": [
      "tests/test_verify_signedtoken_http.py",
@@ -86824,29 +86852,44 @@
      "tests/test_verify_signedtoken_unit.py"
     ],
     "row_last_changed_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
-    "tests_listed": 7,
+    "tests_listed": 8,
     "tests_missing": []
    },
    "frontend": {
     "consuming_js_declared_routes": [
      "src/webapp/static/alpha_ml.js",
-     "src/webapp/static/integration_handoffs.js"
+     "src/webapp/static/app.js",
+     "src/webapp/static/forecast.js",
+     "src/webapp/static/fundamentals_expansion.js",
+     "src/webapp/static/regime.js",
+     "src/webapp/static/tune.js",
+     "src/webapp/static/workspace.js"
     ],
-    "consuming_js_importer_routes_count": 8,
-    "declared_js": []
+    "consuming_js_importer_routes_count": 2,
+    "declared_js": [
+     "src/webapp/static/integration_handoffs.js"
+    ]
    },
    "handoffs": {
     "basis": [
-     "section"
+     "section",
+     "file"
     ],
     "ids": [
-     "fund_to_alpha"
+     "alpha_to_pfe",
+     "cov_to_pfe",
+     "dist_to_pfe",
+     "exec_to_pfe",
+     "fund_to_alpha",
+     "observatory_to_workspace",
+     "regime_to_alpha",
+     "regime_to_alpha_adaptive",
+     "regime_to_pfe",
+     "systemic_to_pfe"
     ]
    },
-   "import_closure_size": 714,
-   "inference_methods": [
-    "e-process / confidence sequence"
-   ],
+   "import_closure_size": 712,
+   "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
     "src/fundamentals/lineage.py": "closure",
@@ -86872,6 +86915,7 @@
     703,
     704,
     706,
+    755,
     760,
     761
    ]
