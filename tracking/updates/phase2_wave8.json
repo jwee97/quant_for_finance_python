@@ -1,0 +1,260 @@
+[
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/__init__.py",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/builders.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz/export.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/evidence.js",
+   "src/webapp/static/modelcompare.js"
+  ],
+  "tests": [
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_time_parse_sweep_wave8.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_viz_spec.py tests/test_viz_proof.py tests/test_viz_lint.py tests/test_time_parse_sweep_wave8.py -o addopts='': 137 passed; tests/test_viz_browser.py (browser, one worker): 45 passed (79 s); tests/test_architecture.py: 15 passed and scripts/check_architecture.py: 71 upward imports (unchanged), no new cycle. Screenshots reports/viz/*.png. Independent verification NOT done.",
+  "limitations": "Typed server-side VizSpec (schema viz-spec/1, strict, unknown fields refused, canonical JSON + sha256) with eight origin classes instead of the row's three kinds (analytical/numerical/synthetic_simulation/simulation_recovery/historical_descriptive/retrospective_oos/user_supplied/live, per the owner directive). blocks.js blocks accept an origin (badge) without changing their payload; blocks without one are badged 'unlabelled'. NOT done: the existing server-side block builders (alpha_ml, portfolio_engine) do not yet emit an origin, so their blocks are all 'unlabelled'; only four new viz builders produce specs. Only synthetic/analytical origins are exercised by real builders; empirical classes are validator-tested on constructed specs.",
+  "references": "PHASE_II_MASTER_SPEC.md S31; docs/mathematical_visualisation.md; no external paper is relied on (Dvoretzky-Kiefer-Wolfowitz with Massart's constant and the Waudby-Smith and Ramdas aGRAPA bet are the library's, UNVERIFIED here)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/__init__.py",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/builders.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz/export.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/evidence.js",
+   "src/webapp/static/modelcompare.js"
+  ],
+  "tests": [
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_time_parse_sweep_wave8.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_viz_spec.py tests/test_viz_proof.py tests/test_viz_lint.py tests/test_time_parse_sweep_wave8.py -o addopts='': 137 passed; tests/test_viz_browser.py (browser, one worker): 45 passed (79 s); tests/test_architecture.py: 15 passed and scripts/check_architecture.py: 71 upward imports (unchanged), no new cycle. Screenshots reports/viz/*.png. Independent verification NOT done.",
+  "limitations": "Origin badge (exact class word) on every viz card and every blocks.js block, in the provenance line and all exports; contradictory/absent origin = error banner (viz.js) and VizError/HTTP 400 (server); negative tests for 9 spec contradictions and 4 block contradictions. NOT done: the acceptance criterion 'every chart card on every workspace page' is not met: chart cards drawn by other code paths (app.js chartCard callers, lab pages) carry no badge; only viz figures and blocks.js blocks do. Row stays In progress until a page-by-page migration exists.",
+  "references": "PHASE_II_MASTER_SPEC.md S31; docs/mathematical_visualisation.md; no external paper is relied on (Dvoretzky-Kiefer-Wolfowitz with Massart's constant and the Waudby-Smith and Ramdas aGRAPA bet are the library's, UNVERIFIED here)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.03$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/__init__.py",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/builders.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz/export.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/evidence.js",
+   "src/webapp/static/modelcompare.js"
+  ],
+  "tests": [
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_time_parse_sweep_wave8.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_viz_spec.py tests/test_viz_proof.py tests/test_viz_lint.py tests/test_time_parse_sweep_wave8.py -o addopts='': 137 passed; tests/test_viz_browser.py (browser, one worker): 45 passed (79 s); tests/test_architecture.py: 15 passed and scripts/check_architecture.py: 71 upward imports (unchanged), no new cycle. Screenshots reports/viz/*.png. Independent verification NOT done.",
+  "limitations": "Three layers. (1) four builders each paired with an independent recomputation (math+numpy only, import-guarded), compared through the HTTP API at default, seed variants and parameter-range edges (1e-9 relative), with 14 mutation controls that must fail. (2) Playwright reads the Table view, the statistics table and the SVG geometry (scale fitted from drawn tick labels; 0.05 px) in both themes; 6 mutants (patched viz.js/charts_ec.js) fail it, the unpatched control passes. It found and fixed a real defect: bands with lo<0 were drawn from 0 to hi-lo in charts_ec.js. (3) static lint over all src/webapp/static/*.js and the viz builders with positive controls and a 32-entry allowlist with reasons (stale entries fail). Limits: 4 registered viz methods, not every registered mathlib method (that is P31.13.01); the proof detects fabrication and transformation errors, not model validity.",
+  "references": "PHASE_II_MASTER_SPEC.md S31; docs/mathematical_visualisation.md; no external paper is relied on (Dvoretzky-Kiefer-Wolfowitz with Massart's constant and the Waudby-Smith and Ramdas aGRAPA bet are the library's, UNVERIFIED here)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.04$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/__init__.py",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/builders.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz/export.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/evidence.js",
+   "src/webapp/static/modelcompare.js"
+  ],
+  "tests": [
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_time_parse_sweep_wave8.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_viz_spec.py tests/test_viz_proof.py tests/test_viz_lint.py tests/test_time_parse_sweep_wave8.py -o addopts='': 137 passed; tests/test_viz_browser.py (browser, one worker): 45 passed (79 s); tests/test_architecture.py: 15 passed and scripts/check_architecture.py: 71 upward imports (unchanged), no new cycle. Screenshots reports/viz/*.png. Independent verification NOT done.",
+  "limitations": "SVG title/desc/metadata, PNG caption strip plus tEXt chunks, CSV leading comment lines, JSON spec, all from the server's export_header; download-and-parse browser test per format and builder; CSV numbers equal the Table view cell for cell and the server export to display precision; SVG parses as XML. Limit: provenance hooks (card._prov) are set only by viz figures; other chart cards still export without provenance.",
+  "references": "PHASE_II_MASTER_SPEC.md S31; docs/mathematical_visualisation.md; no external paper is relied on (Dvoretzky-Kiefer-Wolfowitz with Massart's constant and the Waudby-Smith and Ramdas aGRAPA bet are the library's, UNVERIFIED here)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.05$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/__init__.py",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/builders.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz/export.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/evidence.js",
+   "src/webapp/static/modelcompare.js"
+  ],
+  "tests": [
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_time_parse_sweep_wave8.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_viz_spec.py tests/test_viz_proof.py tests/test_viz_lint.py tests/test_time_parse_sweep_wave8.py -o addopts='': 137 passed; tests/test_viz_browser.py (browser, one worker): 45 passed (79 s); tests/test_architecture.py: 15 passed and scripts/check_architecture.py: 71 upward imports (unchanged), no new cycle. Screenshots reports/viz/*.png. Independent verification NOT done.",
+  "limitations": "Every viz figure has a Chart/Table switch (aria-pressed, keyboard operable), cell-by-cell table parity test, svg role=img with aria-label, text alternative, log-scale option only when the quantity spans two decades, platform theme tokens in both themes (validate_palette.js: no FAIL for the three slots used; one WARN: aqua 2.74:1 on light, relieved by the table view and labels, and that slot is not used by current figures). Limits: touch events not exercised (390 px viewport only); focus order tested for the Chart/Table buttons, not for every control.",
+  "references": "PHASE_II_MASTER_SPEC.md S31; docs/mathematical_visualisation.md; no external paper is relied on (Dvoretzky-Kiefer-Wolfowitz with Massart's constant and the Waudby-Smith and Ramdas aGRAPA bet are the library's, UNVERIFIED here)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.06$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/__init__.py",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/builders.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz/export.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/evidence.js",
+   "src/webapp/static/modelcompare.js"
+  ],
+  "tests": [
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_time_parse_sweep_wave8.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_viz_spec.py tests/test_viz_proof.py tests/test_viz_lint.py tests/test_time_parse_sweep_wave8.py -o addopts='': 137 passed; tests/test_viz_browser.py (browser, one worker): 45 passed (79 s); tests/test_architecture.py: 15 passed and scripts/check_architecture.py: 71 upward imports (unchanged), no new cycle. Screenshots reports/viz/*.png. Independent verification NOT done.",
+  "limitations": "GET /api/viz/catalog publishes type/range/default/step; the browser generates number boxes and sliders from it; debounce 300 ms (one request for four keystrokes), AbortController cancellation plus sequence number (late answer dropped even with the abort patched out), loading/empty/error/partial states, explicit seeds with Next seed (same seed gives the same spec hash); server refuses unknown keys, booleans, strings, NaN, out-of-range (HTTP 400). Ranges come from the viz registry schema, not from src/mathlib/registry.py (those methods are not viz builders yet).",
+  "references": "PHASE_II_MASTER_SPEC.md S31; docs/mathematical_visualisation.md; no external paper is relied on (Dvoretzky-Kiefer-Wolfowitz with Massart's constant and the Waudby-Smith and Ramdas aGRAPA bet are the library's, UNVERIFIED here)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
