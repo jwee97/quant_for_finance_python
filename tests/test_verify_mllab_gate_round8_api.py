@@ -259,14 +259,16 @@ def test_pipeline_path_is_gated_and_error_names_the_way_forward(bundle, no_train
     assert no_training == []
 
 
-def test_the_backtest_validate_option_cannot_pass_under_enforce_for_deep_window_USABILITY_LIMIT(bundle, no_training, benchmark_ladder):
-    """STATED, not hidden: ``check_causality`` forecasts on a bundle whose later data is noise: different prices, so the ladder on the real prices does not unlock it and the ML Lab cannot record a ladder on a perturbed
-    bundle. ``POST /api/backtest`` with ``validate: true`` and ``deep_window`` therefore always fails closed (the page shows the fingerprint refusal) unless the operator sets QUANT_BENCHMARK_GATE=flag. Not a bypass; an
-    availability limit of the fix (the fixer's tests record a second ladder on the perturbed bundle by hand)."""
+def test_the_backtest_validate_option_now_runs_under_enforce_for_deep_window_via_the_logged_diagnostic_scope(bundle, no_training, benchmark_ladder):
+    """CHANGED EXPECTATION (benchmark-policy fix A1, owner-approved defect list; this test used to pin the usability limit that ``validate: true`` with ``deep_window`` always failed closed with the fingerprint
+    refusal). ``check_causality`` now runs its counterfactual copy under ``gate.diagnostic_scope`` (reference = the real bundle, cutoff = the check's cutoff): the copy is accepted ONLY while it equals the real
+    prices up to the cutoff, reuses the real data's ladder, and is logged with mode 'diagnostic'. The enforcement is unchanged: the same perturbed prices outside the scope are still refused (second half below)."""
     benchmark_ladder(horizons=(21,), prices=bundle.prices)
     spec = {"models": [{"name": "deep_window", "params": {"kind": "nbeats", "min_train": 900, "max_epochs": 1}}], "allocation": {"allocator": "forecast_stack"}, "evaluation": {"causality": True, "benchmarks": []}}
-    with pytest.raises(ValueError, match="fingerprint"):
-        Pipeline(spec, load_config(), bundle).run(validate=True)
+    Pipeline(spec, load_config(), bundle).run(validate=True)                                       # no longer raises
+    noisy = bundle.perturbed_after(bundle.index[len(bundle.index) // 2], seed=0)
+    with pytest.raises(ValueError, match="fingerprint"):                                              # the original intent, kept: an ordinary run on perturbed data has no ladder and is refused
+        gate.guard_data("nbeats", 21, noisy.prices, list(noisy.assets))
 
 
 # ------------------------------------------------------------------------------------------------------------------ (3) flag / off semantics and the event log

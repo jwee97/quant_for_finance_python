@@ -15,6 +15,7 @@ import pytest
 
 from src.benchmarks import policy as pol
 from src.benchmarks import runners as rn
+from src.mllab import gate as bg
 
 ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = {"ml.forward_return.neural", "ml.factor_mlp", "tsfm.zero_shot", "dist.mdn_pnn", "scenario.generative", "network.gnn", "hedging.deep", "sde.neural", "pinn", "graph.forecast", "rl.deep"}
@@ -384,3 +385,100 @@ def test_the_coverage_matrix_document_names_every_policy_and_every_target_family
     for target in ("rank", "riskadj", "resid_ret", "sector_ret"):
         assert f"| {target} |" in text, target
     assert "Still open" in text
+
+
+# ---------------------------------------------------------------------------------------------------------------- processed-data write is atomic (root cause of a load-sensitive fingerprint mismatch)
+def test_cleaning_result_is_written_atomically_with_the_marker_file_last(tmp_path, monkeypatch):
+    """``CleaningResult.write`` goes through temporary files and ``os.replace``, and writes ``prices_adjusted.csv`` (the marker ``load_default_bundle`` tests for) last, so a concurrent reader never fingerprints a half-written
+    price file. Recorded root cause of the load-sensitive ``test_the_cli_proceeds_with_a_real_ladder_at_its_horizon`` mismatch: the file hashes are deterministic (three fresh processes gave one hash)."""
+    import os
+
+    import pandas as pd
+
+    from src.data.clean import CleaningResult
+
+    idx = pd.bdate_range("2020-01-01", periods=5)
+    frame = pd.DataFrame(1.0, index=idx, columns=["A"])
+    cleaned = CleaningResult(prices=frame, close=frame, adjustment_ratio=frame, volume=frame, high=frame, low=frame, open_=frame, filled_mask=frame.astype(bool), investable=frame.astype(bool), calendar=idx)
+    order = []
+    real = os.replace
+    monkeypatch.setattr(os, "replace", lambda a, b: (order.append(os.path.basename(str(b))), real(a, b))[1])
+    cleaned.write(tmp_path)
+    assert order[-1] == "prices_adjusted.csv" and order.count("prices_adjusted.csv") == 1
+    assert not [p for p in tmp_path.iterdir() if p.name.endswith(".tmp")]
+
+
+# ---------------------------------------------------------------------------------------------------------------- B1 / B2: ensemble members and downstream use read the recorded benchmark status
+def _logged_experiment(tmp_path, kind, params, mode, monkeypatch):
+    from src.ml.registry import Registry
+
+    reg = Registry(tmp_path / "reg")
+    monkeypatch.setenv("QUANT_BENCHMARK_GATE", mode)
+    cfg = {"name": "x", "dataset": {"universe": "u", "target": "fwd_ret_5", "horizon": 5}, "model": {"kind": kind, "params": params}, "signal": {"method": "rank"}}
+    reg.log_experiment("e1", cfg, "h", "k", 0)
+    return reg
+
+
+def test_a_logged_ensemble_records_its_members_and_promotion_refuses_a_neural_member(tmp_path, monkeypatch):
+    from src.ml import gates
+
+    reg = _logged_experiment(tmp_path, "model_ensemble", {"members": "ridge,lstm[epochs=1]"}, "flag", monkeypatch)
+    status = json.loads((Path(reg.get_experiment("e1")["artifact_dir"]) / "benchmark_status.json").read_text())
+    assert status["neural_kinds"] == ["lstm"] and status["validation_status"] == "unvalidated"
+    assert "lstm" in gates.benchmark_promotion_block(reg, "e1")
+    plain = _logged_experiment(tmp_path / "p", "model_ensemble", {"members": "ridge,enet"}, "enforce", monkeypatch)
+    assert gates.benchmark_promotion_block(plain, "e1") is None                                  # a linear-only ensemble is not blocked: the clause is about neural members
+
+
+def test_downstream_use_of_an_unvalidated_experiment_is_refused_unless_acknowledged_and_is_labelled(tmp_path, monkeypatch):
+    from src.ml import gates
+
+    reg = _logged_experiment(tmp_path, "lstm", {}, "flag", monkeypatch)
+    with pytest.raises(ValueError, match="unvalidated"):
+        gates.downstream_benchmark_status(reg, "e1")
+    label = gates.downstream_benchmark_status(reg, "e1", allow_unvalidated=True)
+    assert label["validation_status"] == "unvalidated" and label["promotion_eligible"] is False
+    ok = _logged_experiment(tmp_path / "enf", "lstm", {}, "enforce", monkeypatch)
+    assert gates.downstream_benchmark_status(ok, "e1")["validation_status"] == "benchmark_recorded"
+    lin = _logged_experiment(tmp_path / "lin", "ridge", {}, "flag", monkeypatch)
+    assert gates.downstream_benchmark_status(lin, "e1")["validation_status"] == "not_applicable"
+
+
+def test_guard_data_returns_a_label_and_a_diagnostic_scope_is_logged_and_narrow(tmp_path, monkeypatch):
+    from tests.gate_helpers import default_prices, record_real_ladder
+
+    monkeypatch.delenv("QUANT_BENCHMARK_GATE", raising=False)
+    monkeypatch.setattr(bg, "ROOT", tmp_path)
+    px = default_prices(6, 700, 4)
+    record_real_ladder(tmp_path, (21,), prices=px, models=("naive", "ridge", "enet"))
+    cols = list(px.columns)
+    label = bg.guard_data("lstm", 21, px, cols)
+    assert label["validation_status"] == "benchmark_recorded" and label["promotion_eligible"] is False
+    cut = px.index[500]
+    noisy = px.copy()
+    noisy.iloc[501:] = noisy.iloc[501:] * 1.01
+    with pytest.raises(ValueError, match="differs"):
+        bg.guard_data("lstm", 21, noisy, cols)                                                   # an ordinary run on perturbed prices stays refused
+    with bg.diagnostic_scope(px, cut, "test"):
+        assert bg.guard_data("lstm", 21, noisy, cols)["mode"] in ("enforce", "diagnostic")
+        other = px.copy()
+        other.iloc[100] = other.iloc[100] * 1.5                                                  # a change BEFORE the cutoff is not a counterfactual of the future: refused inside the scope too
+        with pytest.raises(ValueError):
+            bg.guard_data("lstm", 21, other, cols)
+
+
+def test_paired_test_size_is_near_nominal_for_iid_and_ma_losses_light_monte_carlo():
+    """Light version of the documented Monte Carlo (KNOWN_LIMITATIONS): 400 replications, iid and MA(4) loss differentials, n=150, one-sided 5%. Tolerance is 4 Monte Carlo SEs plus the HLN finite-sample slack."""
+    import numpy as np
+
+    rng = np.random.default_rng(7)
+    for q, n in ((0, 150), (4, 150)):
+        rej = 0
+        reps = 400
+        for _ in range(reps):
+            e = rng.normal(size=n + q)
+            d = np.convolve(e, np.ones(q + 1) / np.sqrt(q + 1), mode="valid")
+            r = pol.paired_loss_test(d + 1.0, np.full(n, 1.0), lag=q)                          # loss difference d with mean zero under H0
+            rej += r["p_one_sided"] < 0.05
+        size = rej / reps
+        assert abs(size - 0.05) < 4 * np.sqrt(0.05 * 0.95 / reps) + 0.02, (q, size)

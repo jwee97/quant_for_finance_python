@@ -63,7 +63,9 @@ class ForecastModel:
     def forecast(self, data, min_observations: int = 504, allow_negative: bool = False, halflife: float = 40.0) -> ForecastPanel:
         score = self.score(data)
         score = score.where(data.investable.reindex_like(score).fillna(False))
-        return score_to_forecast(score, data.returns, self.horizon, min_observations, allow_negative, halflife, name=self.name)
+        panel = score_to_forecast(score, data.returns, self.horizon, min_observations, allow_negative, halflife, name=self.name)
+        panel.validation = getattr(self, "validation", None)                  # the benchmark status label a gated model (the factor MLP) set while scoring; None for every other model
+        return panel
 
     def describe(self) -> dict:
         return {"name": self.name, "family": self.family, "description": self.description, "params": self.params()}

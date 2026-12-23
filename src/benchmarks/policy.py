@@ -33,6 +33,7 @@ import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+import numpy as np
 
 TIERS = ("library", "exploratory", "formal", "promotion")
 RESEARCH_MODES = ("formal", "exploratory")
@@ -108,7 +109,7 @@ _add(Policy(
     "platform prices, horizon 21: a forward-return ladder at 21 days on these prices that contains naive, ridge and enet",
     ("naive", "ridge", "enet"), ("lasso", "ols"), ("rank IC", "oos R^2 vs zero forecast"), "ic",
     {"test": "ladder paired HAC IC test", "alpha": 0.05, "against": "the best simpler rung", "adjustment": "Holm"}, None,
-    ("ladder record at horizon 21 on these prices with models naive, ridge, enet",), "enforce by default: strategies.factor_models refuses an mlp without the ladder; explicit exploratory mode only through the backtest's research_mode",
+    ("ladder record at horizon 21 on these prices with models naive, ridge, enet",), "enforce by default: strategies.factor_models refuses an mlp without the ladder; the only opt-downs are the operator's environment (QUANT_BENCHMARK_GATE=flag, labelled unvalidated) (the backtest routes take no request-level exploratory switch)",
     "promotion needs the ladder record AND the candidate in the ladder (mlp rung: record models include 'mlp') with earned_complexity",
     "ladder", "reuses_ladder", ("naive", "ridge", "lasso", "enet", "mlp"), ("strategies.factor_models.MLFactorModel.score (kind=mlp): guard_data policy ml.factor_mlp",),
     ladder_models=("naive", "ridge", "enet"), notes="plain OLS is not a ladder rung (ridge with the platform's penalty is the linear factor baseline); stated, not hidden"))
@@ -220,15 +221,39 @@ def _finite(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(float(x))
 
 
-def paired_loss_test(loss_candidate: Any, loss_baseline: Any, lag: int = 0) -> dict:
-    """Paired one-sided test that the candidate's expected loss is LOWER than the baseline's on the same observations (Diebold-Mariano with Newey-West variance, ``distributional.scoring.skill_test``). ``mean_diff``
-    is candidate minus baseline (negative = the candidate is better); ``p_one_sided`` is the p-value of 'the candidate is better'."""
-    from ..distributional import scoring as sc
+MIN_EVAL = 30   # observations in the common evaluation set below which evidence is refused as underpowered (the corrected test below is not reliable under 30 paired losses)
 
-    r = sc.skill_test(loss_candidate, loss_baseline, lag=max(0, int(lag)))
-    d, p2 = float(r["mean_difference"]), float(r["p_value"])
-    p1 = (p2 / 2.0 if d < 0 else 1.0 - p2 / 2.0) if math.isfinite(p2) else float("nan")
-    return {"mean_diff": d, "p_one_sided": p1, "statistic": float(r["statistic"]), "n": int(r["n"]), "lag": int(r["lag"])}
+
+def paired_loss_test(loss_candidate: Any, loss_baseline: Any, lag: int = 0) -> dict:
+    """Paired one-sided test that the candidate's expected loss is LOWER than the baseline's on the same observations. ``mean_diff`` is candidate minus baseline (negative = the candidate is better); ``p_one_sided`` is
+    the p-value of 'the candidate is better'.
+
+    Statistic: Diebold-Mariano with the small-sample correction of Harvey, Leybourne and Newbold (1997): ``t_HLN = t_DM * sqrt((n + 1 - 2h + h(h-1)/n) / n)`` with forecast horizon ``h = lag + 1``, referred to Student's t with
+    ``n - 1`` degrees of freedom (a normal reference over-rejects in finite samples). Long-run variance: ``lag`` is the overlap order q of the loss differential (``ceil(horizon / stride) - 1``; 0 for independent
+    observations; an h-step-ahead forecast has an MA(h - 1) loss differential, so ``lag >= h - 1`` is required). With ``lag > 0`` the rectangular (Hansen-Hodrick) estimator
+    ``gamma_0 + 2 sum_{k<=lag} gamma_k`` is used, which is unbiased for an MA(lag) process, where Bartlett weights under-estimate it (size 8 to 10% at a nominal 5% in a Monte Carlo of this repository); if that estimate is not positive the Bartlett estimate at the same lag is
+    used. With ``lag = 0`` the variance is the sample variance. Monte Carlo size and power are in KNOWN_LIMITATIONS.md (``tests/test_benchmark_policy.py`` reproduces them)."""
+    from scipy import stats
+
+    a, b = np.asarray(loss_candidate, dtype=float).ravel(), np.asarray(loss_baseline, dtype=float).ravel()
+    if len(a) != len(b):
+        raise ValueError("the two loss series must have the same length")
+    d = a - b
+    d = d[np.isfinite(d)]
+    n, q = len(d), max(0, int(lag))
+    if n < 10 or n <= q + 1:
+        raise ValueError(f"the paired test needs at least 10 finite paired losses and more than lag + 1 = {q + 1} (got {n})")
+    m = float(d.mean())
+    e = d - m
+    gamma = [float(e[k:] @ e[:n - k]) / n for k in range(q + 1)]
+    v = gamma[0] + 2.0 * sum(gamma[1:])
+    if q and v <= 0:
+        v = gamma[0] + 2.0 * sum((1.0 - k / (q + 1.0)) * gamma[k] for k in range(1, q + 1))
+    if not v > 0:
+        return {"mean_diff": m, "p_one_sided": float("nan"), "statistic": float("nan"), "n": int(n), "lag": q, "correction": "HLN"}
+    hh = q + 1
+    t = m / math.sqrt(v / n) * math.sqrt(max((n + 1 - 2 * hh + hh * (hh - 1) / n) / n, 1e-12))
+    return {"mean_diff": m, "p_one_sided": float(stats.t.cdf(t, n - 1)), "statistic": float(t), "n": int(n), "lag": q, "correction": "HLN"}
 
 
 def build_evidence(policy_id: str, spec: dict, baselines: dict, candidate: dict | None, paired: dict, partition: dict, tuning: dict, source: str, notes: Any=()) -> dict:
@@ -265,8 +290,8 @@ def validate_evidence(ev: dict) -> list:
         out.append(f"the candidate has no finite primary metric {p.primary_metric!r}")
     part = ev.get("partition") if isinstance(ev.get("partition"), dict) else {}
     n = part.get("n_eval")
-    if not isinstance(n, int) or n < 10:
-        out.append("partition.n_eval (observations of the common evaluation set) is missing or below 10")
+    if not isinstance(n, int) or n < MIN_EVAL:
+        out.append(f"partition.n_eval (observations of the common evaluation set) is missing or below the documented minimum {MIN_EVAL}: the evidence is underpowered and refused")
     for name, row in list(base.items()) + ([("candidate", cand)] if isinstance(cand, dict) else []):
         if isinstance(row, dict) and row.get("n_eval") != n:
             out.append(f"{name} was evaluated on {row.get('n_eval')} observations but the common evaluation set has {n}: not an equivalent comparison")

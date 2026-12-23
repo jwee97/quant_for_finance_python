@@ -24,7 +24,12 @@ def neural_sde(p):
         raise ValueError("at most 80000 observations (paths x steps)")
     if (len(p["x"]) if p["x"] else p["paths"] * p["steps"]) * p["epochs"] > 8_000_000:
         raise ValueError("transitions x epochs is limited to 8 million so that the fit answers in about ten seconds: reduce the paths, steps or epochs")
-    if p["x"] and p["research_mode"] != "exploratory":
+    mode = "formal"
+    if p["x"]:
+        from ..benchmarks import policy as bench_policy                                           # lazy: the research mode (and the operator floor, QUANT_BENCHMARK_GATE=enforce) is decided by the one registry
+
+        mode = bench_policy.research_mode({"research_mode": p["research_mode"]})
+    if p["x"] and mode != "exploratory":
         raise ValueError("benchmark policy sde.neural: a neural SDE fitted to your own series is a research use, and its benchmark runner (classical calibrated SDEs: GBM and OU maximum likelihood, scored on held-out paths) is NOT implemented, so a formal run cannot be benchmarked. "
                          "Choose research_mode 'exploratory' for an explicitly UNVALIDATED fit (the output carries validation_status 'unvalidated' and is not eligible for promotion or downstream strategy use)")
     if p["x"]:

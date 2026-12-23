@@ -33,7 +33,7 @@ class DeepRepresentation(ForecastModel):
         h, index = self.horizon, data.index
         from ..mllab import gate as benchmark_gate
 
-        benchmark_gate.guard_data(self.kind, h, data.prices, list(data.assets), route="strategies.deep_representation")   # the encoder is a neural network trained at every refit: same ladder rule as deep_window (S14.0.27)
+        status = benchmark_gate.guard_data(self.kind, h, data.prices, list(data.assets), route="strategies.deep_representation")   # the encoder is a neural network trained at every refit: same ladder rule as deep_window (S14.0.27)
         origins = month_end_dates(index)
         pos, asset_idx, X, ok, z, sigma = _origin_rows(data, origins, h)
         mean = np.full(len(pos), np.nan)
@@ -51,7 +51,7 @@ class DeepRepresentation(ForecastModel):
             Z_t = np.hstack([(E_t - mu) / sd, assets[test]])
             model = Ridge(alpha=self.ridge_alpha).fit(Z_l, z[labelled])
             mean[test] = model.predict(Z_t) * sigma[test]
-        return _panel(self, data, origins, mean, halflife)
+        return _panel(self, data, origins, mean, halflife, status)
 
     def score(self, data):
         return self.forecast(data).mean

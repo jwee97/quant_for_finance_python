@@ -98,8 +98,8 @@ def scenario_evidence(returns: Any, candidates: Any, horizon: int = 21, n: int =
     cut = int(train_fraction * len(R))
     train, test = R.iloc[:cut], R.iloc[cut:]
     k = len(test) // horizon
-    if k < 10:
-        raise ValueError(f"the held-out part has {len(test)} days, which gives {k} non-overlapping {horizon}-day windows; at least 10 are needed to compare generators: use a longer history or a shorter horizon")
+    if k < pol.MIN_EVAL:
+        raise ValueError(f"the held-out part has {len(test)} days, which gives {k} non-overlapping {horizon}-day windows; at least {pol.MIN_EVAL} are needed (the documented minimum for the paired test) to compare generators: use a longer history or a shorter horizon")
     T = test.to_numpy(dtype=float)[:k * horizon].reshape(k, horizon, -1)
     y = np.prod(1.0 + T, axis=1) - 1.0                                                                    # terminal compounded return of each held-out window, per asset
     w = 1.0 / np.maximum(train.std(ddof=1).to_numpy() * math.sqrt(horizon), 1e-12)                       # the assets' scales differ: the energy score is computed on volatility-scaled coordinates (the training window's)
@@ -144,7 +144,7 @@ def gnn_evidence(task: dict, kinds: Any=("gcn",), epochs: int = 80, hidden: int 
     cut = int(train_fraction * T)
 
     def losses_of(pred: Any) -> Any:
-        return ((y[cut:] - pred) ** 2).ravel()
+        return ((y[cut:] - pred) ** 2).mean(axis=1)                                                        # one loss per DATE: the nodes of one date share the graph and the noise, so they are not independent observations (design effect up to 2.3 measured)
 
     def metrics(loss: Any, pred: Any) -> Any:
         yt = y[cut:]

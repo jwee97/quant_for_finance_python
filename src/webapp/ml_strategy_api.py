@@ -207,13 +207,22 @@ class StrategyRoutes:
         return clean(common.envelope("ml_strategy_trades", {"id": exp_id, "table": kind, "rows": rows, "n": int(len(t)), "offset": offset, "limit": limit}, {"registry": "platform"}, [], None, []))
 
     # ------------------------------------------------------------------------------------------------------------ random-signal control
+    def _benchmark_label(self, exp_id: str, body: dict) -> dict:
+        from ..ml import gates
+
+        try:
+            return gates.downstream_benchmark_status(self.registry, exp_id, allow_unvalidated=body.get("acknowledge_unvalidated") is True)
+        except ValueError as error:
+            raise _h().ApiError(str(error)) from None
+
     def strategy_controls(self, body: dict) -> dict:
         """``POST /api/ml/strategy/controls`` (a job): ``{id, draws}``. Replays the saved run's position rule, costs and rank persistence with random scores and reports where the model's Sharpe ratio sits among them,
         beside a beta-matched benchmark. The replay is checked against the saved run first."""
         h = _h()
-        h._only(body, {"id", "draws", "seed"}, "/api/ml/strategy/controls")
+        h._only(body, {"id", "draws", "seed", "acknowledge_unvalidated"}, "/api/ml/strategy/controls")
         with h._user_errors():
             exp_id = h._id(body)
+            label = self._benchmark_label(exp_id, body)            # benchmark policy tier 4: refuse an unvalidated neural experiment unless acknowledged
             f = self._strategy_files(exp_id)
             report = self.registry.report(exp_id)
         draws = int(h._num("draws", body.get("draws", 40), 5, 200, True))
@@ -232,6 +241,7 @@ class StrategyRoutes:
             inv = f["investable"]
             out = controls.run(cfg, scores.reindex(returns.index), returns, None if ret is None else ret["net"], investable=inv, n=draws, seed=seed, lag=lag, progress=progress)
             out["id"] = exp_id
+            out["benchmark"] = label
             atomic_write_text(self.registry.experiment_dir(exp_id) / "controls.json", json.dumps(clean(out), allow_nan=False), durable=False)            # the Research Evidence page reads it
             return clean(out)
 

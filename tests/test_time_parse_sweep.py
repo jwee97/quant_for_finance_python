@@ -53,7 +53,7 @@ MODULES = (["src.research." + m.name for m in pkgutil.iter_modules(importlib.imp
 EXTRA_MODULES = {
     "src.instruments.calendars": None, "src.execution_sim.settlement": None, "src.assets.provenance": None, "src.universelab.membership": None, "src.ml.pit": None, "src.fundamentals.screen": None, "src.network.pit": None,
     "src.validation.leakage": ("scramble_future", "check_no_lookahead", "check_signal_causality"), "src.framework.data": ("MarketBundle.perturbed_after",), "src.ml.realism": ("CorporateAction", "Membership"),
-    "src.webapp.authz": ("AuditLog.append",), "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes",), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
+    "src.webapp.authz": ("AuditLog.append",), "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes", "diagnostic_scope"), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
 }
 
 # parameters that match the name pattern but are not times (name -> reason)
@@ -63,6 +63,7 @@ NOT_A_TIME = {
     "now": "ml.prospective: epoch SECONDS (a float) by design, the injectable clock of commit/settle; a number is its type",
     "created": "ml.prospective.classify: already-parsed Timestamps handed over by commit(); commit() itself is probed through decision_ts / model_created / label_start",
     "reference": "src.research.observatory: a citation reference, not a time",
+    "reference_prices": "mllab.gate.diagnostic_scope: a price frame (the unperturbed reference data), not a time; its cutoff is probed",
 }
 NOT_A_TIME_KEYS = {"src.instruments.calendars:observed": "holiday-rule arithmetic on a python datetime.date, never a caller-supplied time",
                    "src.utils.timeparse:read_csv_times": "time_columns NAMES the columns to convert (it is not a time); the CELLS are refused when they are numbers-as-nanoseconds or wall-clock words: tests/test_section5_round6_fixes.py::test_read_csv_times_*"}
@@ -230,6 +231,12 @@ def P():
         t[f"src.research.contracts:{cls}.__init__"] = _contract(getattr(C, cls), **base)
     t["src.research.contracts:evidence_from_sequential"] = K(C.evidence_from_sequential, dict(result={"method": "betting_e_process", "final_e": 3.0, "anytime_valid_p": 0.3, "n": 10}, claim="c", as_of="2030-03-01"))
     # --- mllab.gate (ladder dataset fingerprints)
+    def _scope_probe(p, v):                                                                                              # enter AND leave the scope: a leaked thread-local scope would change later tests
+        g = __import__("src.mllab.gate", fromlist=["x"])
+        with g.diagnostic_scope(pd.DataFrame({"A": [1.0]}, index=pd.DatetimeIndex(["2020-01-01"])), **{p: v}):
+            pass
+
+    t["src.mllab.gate:diagnostic_scope"] = _scope_probe
     t["src.mllab.gate:price_hashes"] = lambda p, v: __import__("src.mllab.gate", fromlist=["x"]).price_hashes(pd.DataFrame({"A": [1.0, 2.0, 3.0]}, index=pd.DatetimeIndex(["2020-01-01", "2020-01-02", "2020-01-03"])), ["A"], **{p: v})
     # --- ml.alloc_distribution
     t["src.ml.alloc_distribution:DistributionPanel.__init__"] = lambda p, v: __import__("src.ml.alloc_distribution", fromlist=["x"]).DistributionPanel(**{"index": ["2020-01-02"], "assets": ("A",), "horizon": 5, "samples": np.zeros((1, 100, 1)), "model_version": "m", "available_at": ["2020-01-01"], **{p: v}})

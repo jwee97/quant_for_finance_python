@@ -43,6 +43,8 @@ import time
 import warnings
 from pathlib import Path
 
+import numpy as np
+
 LOG = logging.getLogger(__name__)
 _WARNED: set = set()                                                                 # (file, line number, line) already warned about: a damaged line is reported once, not on every read
 MODES = ("flag", "enforce", "off")
@@ -475,12 +477,60 @@ def guard(cfg: dict, prices=None) -> None:
         raise ValueError(_refusal(horizon, why))
 
 
-def guard_data(kind: str, horizon: int, prices, universe=None, route: str = "strategies.deep_window", policy: str | None = None, models_required=()) -> None:
+_DIAG = threading.local()
+
+
+@contextlib.contextmanager
+def diagnostic_scope(reference_prices, cutoff, reason: str = "causality check"):
+    """An explicit, LOGGED diagnostic scope for a counterfactual copy of benchmarked data (``framework.validate.check_causality`` replaces every price after ``cutoff`` with noise and re-runs the model). Inside it,
+    ``guard_data`` accepts a price frame that is IDENTICAL to ``reference_prices`` up to and including ``cutoff`` (same assets, same dates, same values) by looking up the ladder of the REFERENCE data; a frame that differs
+    on or before the cutoff, or any frame outside the scope, is judged on its own fingerprint and refused as before. The scope never opts the gate down, never applies to a trained model's output, and every use is a gate event with mode 'diagnostic'."""
+    from ..utils.timeparse import as_timestamp
+
+    prior = getattr(_DIAG, "scope", None)
+    _DIAG.scope = {"reference": reference_prices, "cutoff": as_timestamp(cutoff, name="cutoff", required=True, naive=True), "reason": reason}     # a malformed cutoff is an error, not a silently inert scope
+    try:
+        yield
+    finally:
+        _DIAG.scope = prior
+
+
+def _diagnostic_reference(prices):
+    """The reference frame to look the ladder up with, when ``prices`` is a counterfactual copy of the active diagnostic scope's reference up to its cutoff; else ``None``."""
+    sc = getattr(_DIAG, "scope", None)
+    if sc is None or sc["cutoff"] is None or callable(prices) or prices is None:
+        return None
+    ref = sc["reference"]
+    try:
+        if list(prices.columns) != list(ref.columns) or not prices.index.equals(ref.index):
+            return None
+        head = prices.index <= sc["cutoff"]
+        if not head.any() or not np.array_equal(prices.loc[head].to_numpy(), ref.loc[head].to_numpy(), equal_nan=True):
+            return None
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return ref
+
+
+def _label(status: str, mode: str, why: str | None, policy: str | None) -> dict:
+    """The benchmark status a forecaster built behind ``guard_data`` carries (``ForecastPanel.validation``): unvalidated when the gate was opted down without a ladder, ``benchmark_recorded`` when a ladder exists (the network itself was not compared with it, so never promotion-eligible)."""
+    unval = status != "satisfied"
+    return {"validation_status": UNVALIDATED if unval else BENCHMARK_RECORDED, "promotion_eligible": False, "mode": mode, "policy": policy, "ladder": status,
+            "label": ("UNVALIDATED: trained without a benchmark ladder for its data (" + (why or mode) + "); not eligible for promotion or downstream strategy use" if unval
+                      else "a benchmark ladder exists for this data; the network was not compared with it: not validated, not promotion-eligible")}
+
+
+def guard_data(kind: str, horizon: int, prices, universe=None, route: str = "strategies.deep_window", policy: str | None = None, models_required=()) -> dict:
     """The gate for a forecaster that is built outside the ML experiment path but reads a price frame directly (the backtest's ``deep_window`` model). Same rule as :func:`guard`: under ``enforce`` (the default; an
     explicit request scope or ``QUANT_BENCHMARK_GATE=flag`` opts down) a platform ladder at ``horizon`` that was run on these prices (universe a subset of the ladder's, identical price history over the ladder's window,
     forward-return label) must exist. ``prices`` is a frame or a callable returning one. ``policy`` names the benchmark policy of the architecture (``benchmarks.policy``) and ``models_required`` the models its
-    ladder must contain; both are recorded with the event. Raises ``ValueError`` and logs the refusal."""
+    ladder must contain; both are recorded with the event. Raises ``ValueError`` and logs the refusal. Returns the benchmark status label (``validation_status`` ``unvalidated`` when opted down without a ladder, else
+    ``benchmark_recorded``) for the caller to attach to its output."""
     mode = scope_mode()                                                                # every kind of the caller is a neural network (it trains one in every fold), so no kind filter
+    ref = _diagnostic_reference(prices)
+    if ref is not None:
+        log_event(app_root(), {"mode": "diagnostic", "status": "diagnostic", "kind": kind, "horizon": int(horizon)}, route + (f" ({policy})" if policy else ""), getattr(_DIAG, "scope")["reason"])
+        prices = ref                                                                   # the counterfactual copy is the SAME data up to the cutoff: the ladder of the real data is the reference
     identity = request_identity({"target": f"fwd_ret_{int(horizon)}", "horizon": int(horizon), "universe": list(universe) if universe is not None else None}, prices)
     root = app_root()
     tag = f" [policy {policy}]" if policy else ""
@@ -491,11 +541,12 @@ def guard_data(kind: str, horizon: int, prices, universe=None, route: str = "str
         log_event(root, {"mode": mode, "status": status_, "kind": kind, "horizon": int(horizon)}, route + (f" ({policy})" if policy else ""), why)
         if rec is None:
             warnings.warn(f"FLAGGED, UNVALIDATED: this {kind} network ({route}{tag}) is trained without a benchmark ladder for its data at horizon {int(horizon)} ({why}; mode {mode}); it is not validated and not promotion-eligible", RuntimeWarning, stacklevel=3)
-        return
+        return _label(status_, mode, why, policy)
     if find(root, int(horizon), identity, models_required) is None:
         why = explain_missing(root, int(horizon), identity, models_required)
         log_event(root, {"mode": "enforce", "status": "refused", "kind": kind, "horizon": int(horizon)}, route + (f" ({policy})" if policy else ""), why)
         raise ValueError(_refusal(int(horizon), why) + tag)
+    return _label("satisfied", "enforce", None, policy)
 
 
 # ------------------------------------------------------------------------------------------------------------------ what a request builds

@@ -43,12 +43,14 @@ def _origin_rows(data, origins: pd.DatetimeIndex, horizon: int, halflife: float 
     return pos, asset_idx, X, valid & live & np.isfinite(sigma), z, sigma
 
 
-def _panel(model, data, origins, mean: np.ndarray, halflife: float) -> ForecastPanel:
+def _panel(model, data, origins, mean: np.ndarray, halflife: float, validation: dict | None = None) -> ForecastPanel:
     """Month-end forecasts held until the next origin, with the EWMA volatility as the spread."""
     monthly = pd.DataFrame(mean.reshape(len(origins), len(data.assets)), index=origins, columns=list(data.assets))
     out = monthly.reindex(data.index).ffill().where(data.investable)
     std = ewma_sigma(data.returns, halflife, model.horizon).reindex_like(out)
-    return ForecastPanel.from_mean_std(out, std.where(out.notna()), model.horizon, model.name)
+    panel = ForecastPanel.from_mean_std(out, std.where(out.notna()), model.horizon, model.name)
+    panel.validation = validation                                                          # the benchmark status label of the neural forecaster (mllab.gate.guard_data)
+    return panel
 
 
 @register_model("deep_window", "machine learning", "A small neural network (patch transformer, MLP-mixer, N-BEATS, N-HiTS, TimeMixer-style, Temporal Fusion Transformer, or a plain feed-forward, convolutional, LSTM, GRU or Transformer network) on the volatility-normalised 252-day return window, refit yearly")
@@ -71,7 +73,7 @@ class DeepWindow(ForecastModel):
         h, index = self.horizon, data.index
         from ..mllab import gate as benchmark_gate
 
-        benchmark_gate.guard_data(self.kind, h, data.prices, list(data.assets))         # a neural forecaster needs a benchmark ladder run on these prices (S14.0.27, default enforce)
+        status = benchmark_gate.guard_data(self.kind, h, data.prices, list(data.assets))         # a neural forecaster needs a benchmark ladder run on these prices (S14.0.27, default enforce)
         origins = month_end_dates(index)
         pos, asset_idx, X, ok, z, sigma = _origin_rows(data, origins, h)
         settings = TrainSettings(max_epochs=self.max_epochs, patience=self.patience)
@@ -90,21 +92,21 @@ class DeepWindow(ForecastModel):
             preds = [train_and_predict(self.kind, X[train], asset_idx[train], z[train], X[val], asset_idx[val], z[val], X[test], asset_idx[test], int(seed),
                                        len(data.assets), net_kwargs, settings)["pred"] for seed in self.seeds]
             mean[test] = np.mean(preds, axis=0) * sigma[test]
-        return _panel(self, data, origins, mean, halflife)
+        return _panel(self, data, origins, mean, halflife, status)
 
     def score(self, data):
         return self.forecast(data).mean
 
 
-def _tsfm_guard(model, data) -> None:
+def _tsfm_guard(model, data) -> dict:
     """Benchmark policy ``tsfm.zero_shot`` (owner decision 1): a time-series foundation model is a complex architecture even when nothing is fitted. Under the default ``enforce`` a ladder run on these prices at the model's horizon, containing the naive
     and ridge baselines (ridge on trailing returns is the classical linear time-series model; seasonal naive does not apply to daily returns), must exist; an explicit request scope or ``QUANT_BENCHMARK_GATE=flag`` opts down (labelled, logged)."""
     from ..mllab import gate as benchmark_gate
 
-    benchmark_gate.guard_data(model.name, int(model.horizon), data.prices, list(data.assets), route=f"strategies.deep {model.name}", policy="tsfm.zero_shot", models_required=("naive", "ridge"))
+    return benchmark_gate.guard_data(model.name, int(model.horizon), data.prices, list(data.assets), route=f"strategies.deep {model.name}", policy="tsfm.zero_shot", models_required=("naive", "ridge"))
 
 
-def _zero_shot(model, data, predict, batch: int, min_history: int, halflife: float = 40.0) -> ForecastPanel:
+def _zero_shot(model, data, predict, batch: int, min_history: int, halflife: float = 40.0, validation: dict | None = None) -> ForecastPanel:
     """Feed the normalised window to ``predict(windows) -> summed 21-day path in normalised units`` for every month-end origin with enough history."""
     origins = month_end_dates(data.index)
     pos, _, X, ok, _, sigma = _origin_rows(data, origins, model.horizon)
@@ -114,7 +116,7 @@ def _zero_shot(model, data, predict, batch: int, min_history: int, halflife: flo
     if len(rows):
         paths = [np.asarray(predict(X[rows[i:i + batch]]), dtype=float) for i in range(0, len(rows), batch)]
         mean[rows] = np.concatenate(paths) * sigma[rows]
-    return _panel(model, data, origins, mean, halflife)
+    return _panel(model, data, origins, mean, halflife, validation)
 
 
 @register_model("chronos", "machine learning", "Chronos-Bolt foundation model used zero-shot on the volatility-normalised 252-day return window (optional dependency, weights from the Hugging Face hub)")
@@ -130,7 +132,7 @@ class ChronosZeroShot(ForecastModel):
         self.model, self.batch, self.min_history = model, batch, min_history
 
     def forecast(self, data, min_observations: int = 504, allow_negative: bool = False, halflife: float = 40.0) -> ForecastPanel:
-        _tsfm_guard(self, data)
+        status = _tsfm_guard(self, data)
         try:
             import torch
             from chronos import ChronosBoltPipeline
@@ -142,7 +144,7 @@ class ChronosZeroShot(ForecastModel):
             q, _ = pipeline.predict_quantiles(torch.as_tensor(windows, dtype=torch.float32), prediction_length=self.horizon, quantile_levels=[0.5])
             return q[:, :, 0].sum(dim=1).numpy()
 
-        return _zero_shot(self, data, predict, self.batch, self.min_history, halflife)
+        return _zero_shot(self, data, predict, self.batch, self.min_history, halflife, status)
 
     def score(self, data):
         return self.forecast(data).mean
@@ -175,7 +177,7 @@ class TimesFMZeroShot(ForecastModel):
         self.model, self.batch, self.min_history = model, batch, min_history
 
     def forecast(self, data, min_observations: int = 504, allow_negative: bool = False, halflife: float = 40.0) -> ForecastPanel:
-        _tsfm_guard(self, data)
+        status = _tsfm_guard(self, data)
         timesfm = _import_timesfm()
         net = timesfm.TimesFM_2p5_200M_torch.from_pretrained(self.model)
         net.compile(timesfm.ForecastConfig(max_context=256, max_horizon=self.horizon, normalize_inputs=True, use_continuous_quantile_head=False,
@@ -185,7 +187,7 @@ class TimesFMZeroShot(ForecastModel):
             point, _ = net.forecast(horizon=self.horizon, inputs=[w.astype("float32") for w in windows])
             return point[:, :self.horizon].sum(axis=1)
 
-        return _zero_shot(self, data, predict, self.batch, self.min_history, halflife)
+        return _zero_shot(self, data, predict, self.batch, self.min_history, halflife, status)
 
     def score(self, data):
         return self.forecast(data).mean

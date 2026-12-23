@@ -64,6 +64,7 @@ class ForecastPanel:
     horizon: int = 21
     name: str = ""
     p_up: pd.DataFrame | None = None      # P(return > 0) when it has been calibrated; ``None`` means the Gaussian value Phi(mean / std)
+    validation: dict | None = None        # the benchmark status of a neural forecaster (mllab.gate.guard_data): ``validation_status`` 'unvalidated' when it was trained opted down without a ladder; ``None`` for a model with no benchmark policy
 
     @classmethod
     def from_mean_std(cls, mean: pd.DataFrame, std: pd.DataFrame, horizon: int = 21, name: str = "") -> "ForecastPanel":

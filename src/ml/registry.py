@@ -218,6 +218,11 @@ class Registry:
                        parent_id: str | None = None) -> None:
         d = self.experiment_dir(exp_id)
         (d / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False, default_flow_style=False))
+        from ..mllab import gate as bench_gate                       # benchmark policy (owner decision 1): the experiment records the kinds of ALL its models (an ensemble stores model_kind 'model_ensemble'), which are neural, and the gate mode it ran under
+
+        kinds = sorted(bench_gate.model_kinds(cfg["model"]))
+        (d / "benchmark_status.json").write_text(json.dumps({"model_kinds": kinds, "neural_kinds": bench_gate.neural_in(kinds), "gate_mode": bench_gate.scope_mode(),
+                                                             "validation_status": "unvalidated" if bench_gate.neural_in(kinds) and bench_gate.scope_mode() != "enforce" else None}, indent=1))
         uni = cfg["dataset"]["universe"]
         with self._lock, self._conn() as c:
             c.execute("INSERT OR REPLACE INTO experiments (id, name, created, status, config_hash, dataset_key, universe, model_kind, target, horizon, signal_method, trials_at_run, notes, artifact_dir, parent_id, "
