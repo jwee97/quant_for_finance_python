@@ -109,8 +109,8 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
 | P0 | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 79 | 67 | 0 | 0 | 6 | 4 | 2 | 0 | 0 |
-| **P0+P1** | 94 | 82 | 0 | 0 | 6 | 4 | 2 | 0 | 0 |
+| P1 | 79 | 67 | 0 | 0 | 6 | 3 | 3 | 0 | 0 |
+| **P0+P1** | 94 | 82 | 0 | 0 | 6 | 3 | 3 | 0 | 0 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -125,7 +125,7 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 | P24.02.01 | P1 | Implemented — unverified | WS-D1 | P24.01.01 | Raw provider responses are stored byte-for-byte as received in an append-only… |
 | P24.02.02 | P1 | In progress | WS-D1 | P24.02.01, P24.08.01 | A value revision from a provider never overwrites a stored observation: Marke… |
 | P24.03.01 | P1 | Not started | WS-D1 | P24.02.01 | A single canonical normalisation entry point maps any provider payload (bars,… |
-| P24.04.01 | P1 | Implemented — unverified | WS-D2 | P24.01.01 | A cross-asset instrument master with stable internal ids, identifier history… |
+| P24.04.01 | P1 | Verified | WS-D2 | P24.01.01 | A cross-asset instrument master with stable internal ids, identifier history… |
 | P24.05.01 | P1 | In progress | WS-D1 | P24.02.01 | A persistent dataset catalogue lists every committed dataset version with nam… |
 | P24.05.02 | P1 | Not started | WS-D1 | P24.05.01 | The ML pipeline and the Alpha/Fundamentals labs persist the datasets they tra… |
 | P24.08.01 | P1 | In progress | WS-D1 | none | Every series that can be revised is stored with first-release and later-vinta… |
