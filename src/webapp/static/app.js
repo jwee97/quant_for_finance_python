@@ -12,12 +12,12 @@
   const DATA_PATH = /^\/api\/(options|futures|crypto)\//;
   const DM = { mode: "observed" };
   try { const saved = localStorage.getItem("ql.dataMode"); if (saved === "model" || saved === "observed") DM.mode = saved; } catch (e) { /* a private window: the default stands */ }
-  async function api(path, body, headers) {
+  async function api(path, body, headers, signal) {
     if (DATA_PATH.test(path)) {
       if (body) body = Object.assign({ data_mode: DM.mode }, body);
       else if (!/[?&]data_mode=/.test(path)) path += (path.includes("?") ? "&" : "?") + "data_mode=" + DM.mode;
     }
-    const res = await fetch(path, { method: body ? "POST" : "GET", headers: Object.assign({ "X-Token": token }, body ? { "Content-Type": "application/json" } : {}, headers || {}), body: body ? JSON.stringify(body) : undefined });
+    const res = await fetch(path, { method: body ? "POST" : "GET", headers: Object.assign({ "X-Token": token }, body ? { "Content-Type": "application/json" } : {}, headers || {}), body: body ? JSON.stringify(body) : undefined, signal });
     let data = null; try { data = await res.json(); } catch (e) { data = { error: "the server sent an unreadable response" }; }
     if (!res.ok) { const error = new Error(data.error || res.statusText); error.status = res.status; throw error; }
     return data;
@@ -678,8 +678,28 @@
     const box = svg.getBoundingClientRect(), bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     bg.setAttribute("width", "100%"); bg.setAttribute("height", "100%"); bg.setAttribute("fill", getComputedStyle(document.body).backgroundColor); clone.insertBefore(bg, clone.firstChild);
     const w = Math.round(box.width), hh = Math.round(box.height);
+    if (card._prov && card._prov.length) {                                             // P31.1.04: title, desc and machine-readable metadata carry the origin, request hash, seed, code identity and uncertainty semantics
+      const NS = "http://www.w3.org/2000/svg", mk = (n, txt) => { const e = document.createElementNS(NS, n); e.textContent = txt; return e; };
+      const lines = card._prov.map(([k, v]) => `${k}: ${v}`), at = bg.nextSibling;
+      for (const e of [mk("title", (card._prov.find((x) => x[0] === "title") || [0, "chart"])[1]), mk("desc", lines.join("\n")), mk("metadata", JSON.stringify(Object.fromEntries(card._prov)))]) clone.insertBefore(e, at);
+    }
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg"); clone.setAttribute("width", w * (scale || 1)); clone.setAttribute("height", hh * (scale || 1));
     return { text: new XMLSerializer().serializeToString(clone), w: w * (scale || 1), h: hh * (scale || 1) };
+  }
+  /* A PNG with one tEXt chunk per provenance pair (keyword "viz-<key>"): the origin class, request hash, seed and code identity travel inside the image file itself. */
+  const CRC = (() => { const tb = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; } return tb; })();
+  const crc32 = (u8) => { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  async function pngWithText(blob, pairs) {
+    const src = new Uint8Array(await blob.arrayBuffer()), enc = new TextEncoder(), chunks = [];
+    for (const [k, v] of pairs) {
+      const body = enc.encode(`viz-${String(k).replace(/[^\x20-\x7e]/g, "_").slice(0, 70)}\u0000${String(v).replace(/[^\x20-\x7e]/g, "?")}`), out = new Uint8Array(12 + body.length), dv = new DataView(out.buffer);
+      dv.setUint32(0, body.length); out.set(enc.encode("tEXt"), 4); out.set(body, 8);
+      dv.setUint32(8 + body.length, crc32(out.subarray(4, 8 + body.length)));
+      chunks.push(out);
+    }
+    const at = 33, all = new Uint8Array(src.length + chunks.reduce((s, c) => s + c.length, 0));                       // signature (8) + IHDR chunk (25): the text chunks go straight after them
+    all.set(src.subarray(0, at), 0); let o = at; for (const c of chunks) { all.set(c, o); o += c.length; } all.set(src.subarray(at), o);
+    return new Blob([all], { type: "image/png" });
   }
   function exportChart(card, name, kind) {
     const base = fileName(name || (card.querySelector("h3") || {}).textContent);
@@ -688,8 +708,11 @@
       t(box);
       const rows = [...box.querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => `"${c.textContent.replace(/"/g, '""')}"`).join(","));
       if (!rows.length) { toast("There are no numbers to save for this chart"); return; }
-      download(base + ".csv", rows.join("\n") + "\n"); return;
+      const head = (card._prov || []).map(([k, v]) => `# ${k}: ${String(v).replace(/[\r\n]+/g, " ")}`);                       // P31.1.04: a figure that declares its provenance writes it as leading comment lines
+      download(base + ".csv", (head.length ? head.join("\n") + "\n" : "") + rows.join("\n") + "\n"); return;
     }
+    const extra = (card._exports || []).find((e) => e[0] === kind);
+    if (extra) { download(base + "." + extra[0], extra[2]()); return; }
     if (kind === "svg" && !card.querySelector("svg.chart")) {                              // a chart drawn on a canvas has no vector form: the SVG file wraps its picture (stated in the menu item's tooltip)
       const cv = card.querySelector("canvas"); if (!cv) { toast("There is no chart to save"); return; }
       const out = document.createElement("canvas"); out.width = cv.width; out.height = cv.height; const g = out.getContext("2d"); g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, 0, 0);
@@ -703,7 +726,14 @@
     const got = chartSvg(card, kind === "png" ? 2 : 1); if (!got) { toast("There is no chart to save"); return; }
     if (kind !== "png") { download(base + ".svg", got.text); return; }
     const img = new Image();
-    img.onload = () => { const cv = document.createElement("canvas"); cv.width = got.w; cv.height = got.h; cv.getContext("2d").drawImage(img, 0, 0, got.w, got.h); cv.toBlob((b) => (b ? download(base + ".png", b) : toast("The image could not be made")), "image/png"); };
+    img.onload = () => {
+      const cv = document.createElement("canvas"), cap = card._caption || [], lh = 24, strip = cap.length ? cap.length * lh + 12 : 0;      // P31.1.04: a caption strip under the picture, and the full header as a PNG text chunk
+      cv.width = got.w; cv.height = got.h + strip; const g = cv.getContext("2d");
+      if (strip) { g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, cv.width, cv.height); }
+      g.drawImage(img, 0, 0, got.w, got.h);
+      if (strip) { g.fillStyle = getComputedStyle(document.body).color; g.font = "20px sans-serif"; cap.forEach((line, i) => g.fillText(line, 10, got.h + 22 + i * lh, got.w - 20)); }
+      cv.toBlob(async (b) => { if (!b) { toast("The image could not be made"); return; } download(base + ".png", card._prov && card._prov.length ? await pngWithText(b, card._prov) : b); }, "image/png");
+    };
     img.onerror = () => toast("The image could not be made");
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(got.text);
   }
@@ -718,7 +748,7 @@
       if (menu) { closeMenu(); return; }
       menu = h("div", "savemenu", host); menu.setAttribute("role", "menu");
       const hasSvg = !!card.querySelector("svg.chart"), hasCanvas = !!card.querySelector("canvas");                    // offer only what can be made: SVG needs a vector chart, PNG a vector chart or a canvas
-      const items = [["svg", "Save as SVG"], ["png", "Save as PNG"], ["csv", "Save numbers (CSV)"]].filter(([k]) => (k === "csv" ? card._table : hasSvg || hasCanvas));
+      const items = [["svg", "Save as SVG"], ["png", "Save as PNG"], ["csv", "Save numbers (CSV)"], ...(card._exports || []).map((e) => [e[0], e[1]])].filter(([k]) => (k === "csv" ? card._table : k === "svg" || k === "png" ? hasSvg || hasCanvas : true));
       for (const [k, label] of items) { const b = h("button", "", menu, label); b.type = "button"; b.setAttribute("role", "menuitem"); if (!hasSvg && k !== "csv") b.title = "This chart is drawn as a picture (many cells): the file holds that picture";  b.addEventListener("click", () => { closeMenu(); exportChart(card, title, k); }); }
       save.setAttribute("aria-expanded", "true"); document.addEventListener("pointerdown", away, true);
       menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); closeMenu(); save.focus(); } });
