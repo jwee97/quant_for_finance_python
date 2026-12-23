@@ -20,6 +20,8 @@ and the result is reported as inconclusive rather than as a pass).
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass
 from typing import Callable
 
@@ -33,6 +35,7 @@ from src.utils.timeparse import as_timestamp
 LOGGER = get_logger(__name__)
 
 
+@time_fields(instants=('split_date',), optional=('first_difference_date',))
 @dataclass
 class LeakageTestResult:
     passed: bool

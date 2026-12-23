@@ -8,6 +8,8 @@ it), so only successful calls add to the count.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import os
 from calendar import monthrange
 from dataclasses import dataclass
@@ -77,6 +79,7 @@ def allowance(provider: str, plan: str | None = None) -> Allowance:
     return Allowance(unit, daily if set_d else None, monthly if set_m else None, "environment limits" if set_d or set_m else "none")
 
 
+@time_fields(optional=('until',))
 @dataclass(frozen=True)
 class Block:
     """Why a key may not be used now, and when that ends (``until`` is ``None`` when only the user can end it: topping up credits, replacing a bad key)."""

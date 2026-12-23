@@ -17,6 +17,8 @@ an infeasible specification is reported, never returned as a portfolio.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -25,6 +27,7 @@ import pandas as pd
 from .qp import solve_qp
 
 
+@time_fields(optional_limits=('beta_tolerance','group_tolerance'))
 @dataclass
 class BookSpec:
     """What the book must satisfy. ``gross_long`` and ``gross_short`` are exact totals when ``exact`` and upper limits otherwise."""

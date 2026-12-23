@@ -13,6 +13,8 @@ output because a stale price is the usual way a mixed-asset backtest goes wrong.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -20,7 +22,7 @@ import pandas as pd
 
 from .contracts import REVISION_POLICIES
 from .events import COLUMNS
-from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp, parse_duration, parse_time
+from src.utils.timeparse import as_datetime64, as_datetime_index, as_timestamp, ns_clamped, parse_duration, parse_time
 
 PRICE_ORDER = ("quote", "trade", "bar", "mark", "settlement")
 
@@ -50,6 +52,7 @@ class Obs:
         return f"Obs({self.instrument_id} {self.event_type} @{as_timestamp(self.timestamp)} avail {as_timestamp(self.available_at)})"
 
 
+@time_fields(instants=('timestamp',), durations=('age',))
 @dataclass(frozen=True)
 class PriceSnapshot:
     instrument_id: str
@@ -162,11 +165,11 @@ class PointInTimeStore:
         g = self._groups.get((instrument_id, event_type))
         if g is None:
             return None
-        k = int(np.searchsorted(g.avail, ts.value, side="right"))
+        k = int(np.searchsorted(g.avail, ns_clamped(ts), side="right"))
         if k == 0:
             return None
         j = int(g.best[k - 1])
-        if age_limit is not None and ts.value - g.obs[j] > age_limit.value:
+        if age_limit is not None and ns_clamped(ts) - int(g.obs[j]) > age_limit.value:
             return None
         self._note(ts, g.avail[j])
         return Obs(self, int(g.rows[j]))
@@ -174,11 +177,15 @@ class PointInTimeStore:
     def history(self, instrument_id: str, event_type: str, field: str, ts, n: int | None = None, since=None) -> pd.Series:
         """The series of ``field`` over observation times known at ``ts`` (revisions resolved by the policy), last ``n`` points, from ``since`` if given."""
         ts = parse_time(ts, "ts")                                    # parse BEFORE the lookup
+        since_ns = None if since is None else ns_clamped(parse_time(since, "since"))          # a bad `since` is refused whatever the lookup finds
+        if n is not None:
+            if isinstance(n, (bool, np.bool_)) or not isinstance(n, (int, np.integer)) or n < 1:
+                raise ValueError(f"n must be a positive whole number or None, got {n!r}")
         g = self._groups.get((instrument_id, event_type))
         empty = pd.Series(dtype="float64", index=pd.DatetimeIndex([], dtype="datetime64[ns]"), name=field)
         if g is None:
             return empty
-        k = int(np.searchsorted(g.avail, ts.value, side="right"))
+        k = int(np.searchsorted(g.avail, ns_clamped(ts), side="right"))
         if k == 0:
             return empty
         if not g.has_revisions:
@@ -194,8 +201,8 @@ class PointInTimeStore:
             if n is not None:
                 frame = frame.tail(n)
             obs, rows, av = frame["obs"].to_numpy(), frame["row"].to_numpy(), frame["avail"].to_numpy()
-        if since is not None:
-            keep = obs >= parse_time(since, "since").value
+        if since_ns is not None:
+            keep = obs >= since_ns
             obs, rows, av = obs[keep], rows[keep], av[keep]
         if len(av):
             self._note(ts, int(av.max()))
@@ -259,8 +266,8 @@ class PointInTimeStore:
     def slice(self, start=None, end=None, instrument_ids=None, event_types=None) -> pd.DataFrame:
         """Events with ``start < available_at <= end`` in delivery order."""
         a = self._avail_all
-        lo = 0 if start is None else int(np.searchsorted(a, parse_time(start, "start").value, side="right"))
-        hi = len(a) if end is None else int(np.searchsorted(a, parse_time(end, "end").value, side="right"))
+        lo = 0 if start is None else int(np.searchsorted(a, ns_clamped(parse_time(start, "start")), side="right"))
+        hi = len(a) if end is None else int(np.searchsorted(a, ns_clamped(parse_time(end, "end")), side="right"))
         out = self.events.iloc[lo:hi]
         if instrument_ids is not None:
             out = out[out["instrument_id"].isin(list(instrument_ids))]

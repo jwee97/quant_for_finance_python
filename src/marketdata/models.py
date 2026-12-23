@@ -7,6 +7,8 @@ from typing import Literal, Protocol
 
 import pandas as pd
 
+from src.utils.timeparse import as_timestamp
+
 AssetClass = Literal["stocks", "options", "futures", "crypto", "indices"]
 ASSET_CLASSES = ("stocks", "options", "futures", "crypto", "indices")
 Timespan = Literal["second", "minute", "hour", "day", "week", "month", "quarter", "year"]
@@ -67,6 +69,12 @@ class BarsRequest:
     adjusted: bool = True
     limit: int = 50000
     max_pages: int = 200
+
+    def __post_init__(self):
+        for f in ("start", "end"):                                      # None or '' = unbounded (the HTTP default); anything else is an explicit date
+            v = getattr(self, f)
+            if v is not None and not (isinstance(v, str) and not v.strip()):
+                as_timestamp(v, name=f"BarsRequest.{f}", naive=True, required=True)
 
 
 @dataclass

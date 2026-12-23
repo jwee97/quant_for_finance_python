@@ -57,7 +57,7 @@ class _SwapTerms(Instrument):
     def __post_init__(self):
         Instrument.__post_init__(self)
         if self.effective_date is not None and not isinstance(self.effective_date, pd.Timestamp):
-            object.__setattr__(self, "effective_date", as_timestamp(self.effective_date))
+            object.__setattr__(self, "effective_date", as_timestamp(self.effective_date, naive=True))
         if self.expiry is None or self.effective_date is None or self.expiry <= self.effective_date:
             raise ValueError("a swap needs effective_date < maturity (expiry)")
         if self.principal <= 0:

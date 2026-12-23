@@ -14,6 +14,8 @@ It returns a :class:`ReconciliationReport` with the numeric gaps; ``assert_recon
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 from typing import Mapping
 
@@ -21,6 +23,7 @@ import pandas as pd
 from src.utils.timeparse import as_timestamp
 
 
+@time_fields(limits=('tolerance',))
 @dataclass
 class ReconciliationReport:
     cash_gap: dict = field(default_factory=dict)
@@ -81,7 +84,7 @@ def reconcile(ledger, start_equity: float | None = None, expected_quantities: Ma
     if ts is not None:
         for iid, p in ledger.positions.items():
             inst = ledger._inst(iid)
-            if inst.expiry is not None and as_timestamp(ts) > inst.expiry + pd.Timedelta(days=1) and not p.is_flat:
+            if inst.expiry is not None and as_timestamp(ts, name="ts", naive=True, required=True) > inst.expiry + pd.Timedelta(days=1) and not p.is_flat:
                 rep.expired_held.append(iid)
     return rep
 

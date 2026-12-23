@@ -19,6 +19,8 @@ A target on a FUTURE CHAIN id (``"ES"``) is resolved to the contract the chain's
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 from typing import Iterable
 
@@ -27,7 +29,7 @@ import pandas as pd
 
 from ..instruments.calendars import get_calendar
 from .orders import Order
-from src.utils.timeparse import as_timestamp
+from src.utils.timeparse import as_timestamp, parse_clock, parse_duration
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,7 @@ class Target:
             raise ValueError("a Target needs exactly one of quantity, notional or weight")
 
 
+@time_fields(instants=('ts',))
 @dataclass(frozen=True)
 class InstrumentEvent:
     kind: str                       # roll, expiry, exercise, assignment, funding, margin_call, liquidation, corporate_action, cashflow, rejected
@@ -75,14 +78,21 @@ class Schedule:
     every: str | None = None
     times: tuple = ()
 
+    def __post_init__(self):
+        parse_clock(self.time, "Schedule.time")
+        if self.every is not None:
+            if parse_duration(self.every, "Schedule.every") <= pd.Timedelta(0):
+                raise ValueError(f"Schedule.every must be a positive duration, got {self.every!r}")
+        for t in self.times:
+            as_timestamp(t, name="Schedule.times", naive=True, required=True)
+
     def timestamps(self, start, end) -> list[pd.Timestamp]:
-        start, end = as_timestamp(start), as_timestamp(end)
+        start, end = as_timestamp(start, name="start", naive=True, required=True), as_timestamp(end, name="end", naive=True, required=True)
         if self.times:
-            return [as_timestamp(t) for t in sorted(self.times) if start <= as_timestamp(t) <= end]
-        h, m = (int(x) for x in self.time.split(":"))
-        offset = pd.Timedelta(hours=h, minutes=m)
+            return [as_timestamp(t, naive=True) for t in sorted(self.times) if start <= as_timestamp(t, naive=True) <= end]
+        offset = parse_clock(self.time, "Schedule.time")
         if self.freq == "every":
-            return list(pd.date_range(as_timestamp(start, name="start", required=True), as_timestamp(end, name="end", required=True), freq=self.every or "1h"))
+            return list(pd.date_range(start, end, freq=parse_duration(self.every or "1h", "Schedule.every")))
         cal = get_calendar(self.calendar)
         days = cal.business_days(start.normalize() - pd.Timedelta(days=7), end.normalize())
         if self.freq == "daily":

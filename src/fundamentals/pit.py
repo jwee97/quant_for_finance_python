@@ -44,6 +44,12 @@ class PitSettings:
     provider_priority: tuple = ("manual", "sec_edgar", "openfilings", "simulated")      # figures a person confirmed (imports and typed reports) are not overwritten by a provider's update
     naive_availability: bool = False            # a diagnostic only: treat every figure as known on its period end, to measure how much look-ahead would flatter a result
 
+    def __post_init__(self):
+        finite_limit(self.info_lag_days, "info_lag_days", allow_zero=True)                    # a negative lag would make a filing usable BEFORE it was public
+        for name in ("estimated_lag_days", "max_age_days"):
+            for key, days in getattr(self, name):
+                finite_limit(days, f"{name}[{key!r}]", allow_zero=True)
+
     def lag_for(self, fiscal_period: str) -> int:
         return dict(self.estimated_lag_days).get(fiscal_period, 120)
 

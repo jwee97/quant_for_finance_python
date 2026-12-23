@@ -34,7 +34,8 @@ from .execution import Quote, simulate_fill
 from .marks import MarkProvider
 from .orders import Order, validate_order
 from .strategy import InstrumentEvent, Strategy, StrategyContext, Target
-from src.utils.timeparse import as_timestamp, parse_duration
+from src.utils.numeric import finite_limit
+from src.utils.timeparse import as_timestamp, parse_clock, parse_duration
 
 TRADEABLE = ("quote", "trade", "bar", "settlement")
 
@@ -78,6 +79,23 @@ class EngineConfig:
     risk_every_snapshot: bool = False
     curve_ids: dict = field(default_factory=dict)             # currency -> discount curve id; overrides the "{ccy}-DISCOUNT" convention
     session_days: object = None                               # days on which to mark, accrue and check rolls (default: the days that have data; a streaming session needs it explicit)
+
+    def __post_init__(self):
+        """Every time-like setting is read through the shared parser when the configuration is built (a bad value fails here, not halfway through a run)."""
+        for f in ("start", "end"):
+            if getattr(self, f) is not None:
+                as_timestamp(getattr(self, f), name=f"EngineConfig.{f}", naive=True, required=True)
+        parse_duration(self.latency, "EngineConfig.latency")
+        parse_duration(self.otc_latency, "EngineConfig.otc_latency")
+        if self.max_mark_age is not None:
+            parse_duration(self.max_mark_age, "EngineConfig.max_mark_age")
+        parse_clock(self.snapshot_time, "EngineConfig.snapshot_time")
+        parse_clock(self.roll_time, "EngineConfig.roll_time")
+        if self.fill_policy not in ("next_event", "latency"):
+            raise ValueError(f"EngineConfig.fill_policy must be 'next_event' or 'latency', got {self.fill_policy!r}")
+        if self.physical_expiry not in ("cash_settle", "error"):
+            raise ValueError(f"EngineConfig.physical_expiry must be 'cash_settle' or 'error', got {self.physical_expiry!r}")
+        finite_limit(self.tolerance, "EngineConfig.tolerance", allow_zero=True)
 
 
 class Engine:

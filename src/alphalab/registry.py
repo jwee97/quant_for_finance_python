@@ -122,7 +122,7 @@ class SignalRegistry:
     def as_of(self, name: str, date, version: int | None = None) -> pd.Series:
         """The cross-section known at ``date`` (the last row at or before it, lag applied)."""
         k = self.known(name, version)
-        k = k.loc[:as_timestamp(date)]
+        k = k.loc[:as_timestamp(date, name="date", naive=True, required=True)]
         if k.empty:
             raise RegistryError(f"{name!r} has nothing known at {date}")
         return k.iloc[-1]

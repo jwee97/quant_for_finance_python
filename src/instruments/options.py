@@ -69,7 +69,7 @@ class Option(Instrument):
 
     def time_to_expiry(self, ts) -> float:
         """Years (actual/365) from ``ts`` to expiry, floored at zero."""
-        return max((self.expiry - as_timestamp(ts)).total_seconds() / (365.0 * 86400.0), 0.0)
+        return max((self.expiry - as_timestamp(ts, name="ts", naive=True, required=True)).total_seconds() / (365.0 * 86400.0), 0.0)
 
     def payoff(self, underlying_price: float, quantity: float = 1.0) -> float:
         """Cash payoff at expiry in ``currency`` for a signed ``quantity`` of contracts."""

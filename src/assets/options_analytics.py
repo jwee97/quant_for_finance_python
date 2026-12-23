@@ -13,6 +13,8 @@ percentage point of rate.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import hashlib
 import math
 import threading
@@ -384,6 +386,7 @@ def chain_view(chain: pd.DataFrame, expiry=None, window: float = 0.15, stale_aft
 
 
 # ------------------------------------------------------------------------------------------------------------------ overview
+@time_fields(instants=('as_of',))
 @dataclass
 class UnderlyingContext:
     """What the workspace knows about the underlying's own price history."""

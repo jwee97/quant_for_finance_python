@@ -317,6 +317,13 @@ class Requirements:
     max_age_days: float | None = None
     allow_warnings: bool = True
 
+    def __post_init__(self):
+        finite_limit(self.max_age_days, "max_age_days", allow_zero=True, allow_none=True)             # NaN would switch the staleness check off
+        finite_limit(self.max_gap_periods, "max_gap_periods", allow_zero=True)
+        finite_limit(self.min_observations, "min_observations", allow_zero=True)
+        if not 0.0 <= finite_limit(self.min_completeness, "min_completeness", allow_zero=True) <= 1.0:
+            raise ValueError(f"min_completeness must lie in [0, 1], got {self.min_completeness!r}")
+
 
 def readiness(cov: dict, findings: list[Finding], req: Requirements | None = None, as_of=None) -> dict:
     """``ready``, ``ready_with_caveats`` or ``blocked`` for one series, with every reason. A blocking reason is an error finding, too few observations, too long a gap, too incomplete or too old; a caveat is a warning or

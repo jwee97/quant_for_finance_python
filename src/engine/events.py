@@ -58,7 +58,7 @@ class EventQueue:
         self._counter = itertools.count()
 
     def push(self, ts, kind: str, payload: dict | None = None, priority: int | None = None) -> Event:
-        ev = Event(as_timestamp(ts).value, PRIORITY[kind] if priority is None else priority, next(self._counter), kind, payload or {})
+        ev = Event(as_timestamp(ts, name="ts", naive=True, required=True).value, PRIORITY[kind] if priority is None else priority, next(self._counter), kind, payload or {})
         heapq.heappush(self._heap, ev)
         return ev
 

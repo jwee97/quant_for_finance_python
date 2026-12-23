@@ -15,6 +15,8 @@ run over it without reading the file again.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import asdict, dataclass, field
 
 BBox = tuple[float, float, float, float]
@@ -84,6 +86,7 @@ class Section:
     scope: str = "unspecified"                  # consolidated | parent | unspecified
 
 
+@time_fields(instants=('period_end',), optional=('period_start',))
 @dataclass
 class Fact:
     concept: str

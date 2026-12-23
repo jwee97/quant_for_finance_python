@@ -64,7 +64,7 @@ class Future(Instrument):
         for name in ("delivery_month", "first_trade", "first_notice"):
             v = getattr(self, name)
             if v is not None and not isinstance(v, pd.Timestamp):
-                object.__setattr__(self, name, as_timestamp(v))
+                object.__setattr__(self, name, as_timestamp(v, naive=True))
         if isinstance(self.roll, dict):
             object.__setattr__(self, "roll", RollSpec(**self.roll))
         if self.first_trade is not None and self.first_trade > self.expiry:
@@ -75,10 +75,10 @@ class Future(Instrument):
         return self.expiry
 
     def days_to_expiry(self, ts) -> int:
-        return int((self.expiry.normalize() - as_timestamp(ts).normalize()).days)
+        return int((self.expiry.normalize() - as_timestamp(ts, name="ts", naive=True, required=True).normalize()).days)
 
     def is_tradable(self, ts) -> bool:
-        ts = as_timestamp(ts)
+        ts = as_timestamp(ts, name="ts", naive=True, required=True)
         return (self.first_trade is None or ts >= self.first_trade) and ts <= self.expiry + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1)
 
     def notional(self, price: float, quantity: float = 1.0) -> float:
@@ -114,7 +114,7 @@ class FutureChain:
 
     def active(self, ts) -> list[Future]:
         """Contracts that exist and have not expired at ``ts`` (nearest first)."""
-        ts = as_timestamp(ts)
+        ts = as_timestamp(ts, name="ts", naive=True, required=True)
         return [c for c in self.contracts if c.is_tradable(ts)]
 
     def front(self, ts, rank: int = 0) -> Future | None:

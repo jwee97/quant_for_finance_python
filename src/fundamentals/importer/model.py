@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from enum import Enum
@@ -42,6 +44,7 @@ class Check(str, Enum):
 PERIOD_TYPES = ("INSTANT", "ANNUAL", "QUARTER", "HALF_YEAR", "YTD", "OTHER", "UNKNOWN_FLOW")
 
 
+@time_fields(instants=('end_date',), optional=('start_date',))
 @dataclass(frozen=True)
 class FinancialPeriod:
     end_date: str

@@ -10,11 +10,15 @@ from __future__ import annotations
 
 from datetime import date as _date, timedelta
 
+from ..utils.timeparse import as_timestamp
 from .errors import FundamentalsError
 
 
-def _day(d) -> str:
-    return str(d)[:10] if d else _date.today().isoformat()
+def _day(d, name: str = "date", required: bool = True) -> str:
+    """The calendar day (ISO text) of a date through the shared parser. ``None`` means today ONLY where the caller documents it (``required=False``); NaT, '', numbers, words and intervals are refused."""
+    if d is None and not required:
+        return _date.today().isoformat()
+    return str(as_timestamp(d, name=name, naive=True, required=True).date())
 
 
 def ensure_aliases(store, security_id: int) -> None:
@@ -33,7 +37,7 @@ def rename_ticker(store, security_id: int, new_ticker: str, effective: str, new_
     new_ticker = new_ticker.strip().upper()
     if not new_ticker:
         raise FundamentalsError("the new ticker is empty")
-    eff = _day(effective)
+    eff = _day(effective, "effective")
     with store.db.transaction() as c:
         cur = c.execute("SELECT ticker, exchange FROM securities WHERE security_id = ?", (int(security_id),)).fetchone()
         exch = cur[1] if new_exchange is None else new_exchange
@@ -48,7 +52,7 @@ def rename_ticker(store, security_id: int, new_ticker: str, effective: str, new_
 
 def resolve(store, ticker: str, exchange: str | None = None, as_of: str | None = None) -> dict:
     """The security that carried ``ticker`` on ``as_of`` (today when omitted)."""
-    day = _day(as_of)
+    day = _day(as_of, "as_of", required=False)
     sql = "SELECT security_id, ticker, exchange, valid_from, valid_to FROM security_aliases WHERE ticker = ? AND valid_from <= ? AND (valid_to IS NULL OR valid_to >= ?)"
     args: list = [ticker.strip().upper(), day, day]
     if exchange is not None:
