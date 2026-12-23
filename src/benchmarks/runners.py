@@ -10,6 +10,7 @@ evidence records for :func:`benchmarks.policy.record`. A runner never decides ac
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from typing import Any
 
@@ -79,6 +80,7 @@ def distributional_evidence(returns: Any, horizon: int = 5, candidates: Any=("md
 SCENARIO_CANDIDATES = ("wgan_gp", "factor_vae", "diffusion")
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def scenario_evidence(returns: Any, candidates: Any, horizon: int = 21, n: int = 200, seed: int = 0, train_fraction: float = 0.7, source: str = "platform") -> list:
     """One evidence record per learned generator: every generator is fitted on the first ``train_fraction`` of ``returns`` (a DataFrame of daily simple returns) and each makes ``n`` scenarios of ``horizon`` days; the
     energy score of the scenario set against every non-overlapping ``horizon``-day block of the held-out remainder (terminal compounded return per asset) is the primary loss. Stylised-fact diagnostics against the held-out

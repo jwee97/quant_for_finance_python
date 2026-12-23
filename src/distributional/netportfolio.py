@@ -21,6 +21,7 @@ the values outside it are counted. This is a historical backtest on one small un
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -94,6 +95,7 @@ def _corr(window: np.ndarray) -> np.ndarray:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------------------------ forecasts
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def decision_forecasts(log_returns: pd.DataFrame, horizon: int, models, min_train: int, refit_every: int, seed: int = 0) -> dict:
     """Walk-forward predictive margins of every asset: ``{"positions": [...], "margins": {model: [[Predictive per asset] per decision]}}``. Each asset runs the pipeline on its own series; the origins agree because
     the series share one calendar."""

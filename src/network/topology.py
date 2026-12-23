@@ -13,6 +13,7 @@ All of these describe the network, they do not say the network is informative.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -124,6 +125,7 @@ def bootstrap_edge_stability(x, builder, names=None, n_boot: int = 50, block: in
 BREAK_SCALE_FLOOR = 0.05                  # the robust sd of the consecutive Jaccards is never taken below this (a documented epsilon): with a perfectly stable network it is exactly 0 and the rule would be off
 
 
+@checked_counts(non_negative=('break_lag',), whole=('break_lag',))
 def topology_report(series: GraphSeries, spectral_k: int = 3, break_z: float = 3.0, break_lag: int = 1, break_scale_floor: float = BREAK_SCALE_FLOOR) -> dict:
     """Stability report of a graph series.
 

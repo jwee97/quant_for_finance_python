@@ -16,6 +16,7 @@ Bootstrap confidence intervals
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from typing import Callable
 
@@ -101,6 +102,7 @@ def _moments(r: np.ndarray) -> tuple[float, float, float, float]:
     return mu, sd, float(sps.skew(r)), float(sps.kurtosis(r, fisher=False))
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def sharpe_standard_error(returns, method: str = "mertens", lags: int | None = None) -> float:
     """Standard error of the PER-PERIOD Sharpe ratio. ``iid``: ``sqrt((1 + SR^2/2)/n)``; ``mertens``: adds skewness and kurtosis,
     ``sqrt((1 - g3 SR + (g4 - 1)/4 SR^2)/(n - 1))``; ``lo``: Lo (2002) autocorrelation adjustment, ``sqrt((1 + 2 sum_k (1 - k/(q+1)) rho_k) (1 + SR^2/2)/n)``."""

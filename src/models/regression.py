@@ -311,6 +311,7 @@ def pooled_panel_regression(signal: pd.DataFrame, forward_returns: pd.DataFrame,
     return result
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def per_asset_regression(signal: pd.DataFrame, forward_returns: pd.DataFrame,
                          horizon: int = 21) -> pd.DataFrame:
     """Time-series regression per asset, with HAC standard errors.
@@ -388,6 +389,7 @@ def signal_to_expected_returns(signal: pd.DataFrame, target_spread: float = 0.05
     return mu / periods_per_year if periods_per_year != 1 else mu
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def historical_expected_returns(returns: pd.DataFrame, lookback: int = 252,
                                 shrinkage: float = 0.5) -> pd.DataFrame:
     """Trailing mean returns, shrunk towards the cross-sectional mean.

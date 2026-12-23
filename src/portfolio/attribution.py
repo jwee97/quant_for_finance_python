@@ -27,6 +27,7 @@ does not hold (zero weight) and a classification that changes over time (a list 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -98,6 +99,7 @@ def _models(data: pd.DataFrame, positions: list[int], lookback: int, kind: str, 
     return out, market
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def factor_attribution(data: pd.DataFrame, targets: pd.DataFrame, authoritative_net: pd.Series, lookback: int, step: int, cost_bps: float, kind: str = "market", n_factors: int = 2) -> dict:
     """Daily and cumulative factor attribution of one method (see the module docstring). ``authoritative_net`` is the net daily return the Lab reported; the lines are reconciled against it."""
     if kind not in ("market", "statistical"):

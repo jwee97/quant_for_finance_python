@@ -158,6 +158,7 @@ def build_held_weights(targets: pd.DataFrame, returns: pd.DataFrame, frequency: 
     return held, traded
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def vol_target_scaling(weights: pd.DataFrame, returns: pd.DataFrame, target_vol: float | pd.Series = 0.10,
                        lookback: int = 63, max_leverage: float = 1.5,
                        periods_per_year: int = 252) -> tuple[pd.DataFrame, pd.Series]:

@@ -22,6 +22,8 @@ All results are validated against ``statsmodels`` in the test suite.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -280,6 +282,7 @@ def feasible_gls_ar1(y, X, add_constant: bool = True, max_iter: int = 50, tol: f
     return res
 
 
+@checked_counts(positive=('window',), whole=('window',))
 def rolling_ols(y: pd.Series, X, window: int, expanding: bool = False, min_obs: int | None = None, add_constant: bool = True) -> dict[str, pd.DataFrame]:
     """OLS on every trailing window in one batched solve. Returns ``{'params', 'bse', 'tvalues'}`` frames indexed like ``y``.
 

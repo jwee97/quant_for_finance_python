@@ -129,6 +129,7 @@ def build(scores_by_h: dict[int, pd.DataFrame], signal_cfg: dict, *, prices: pd.
             "dependence": dependence(scores_by_h), "flat_dates": int(((w.sum(axis=1) <= 1e-12)).sum()), "ic": ic}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def evaluate(scores_by_h: dict[int, pd.DataFrame], signal_cfg: dict, returns: pd.DataFrame, prices: pd.DataFrame, bt_cfg: dict, *, lag: int = 1, investable: pd.DataFrame | None = None, n_boot: int = 500,
              seed: int = 0, **kw) -> dict:
     """The combination and each single-horizon book through the same engine and costs, with the paired Sharpe difference of the combination against each."""

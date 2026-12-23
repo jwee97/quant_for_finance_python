@@ -11,6 +11,7 @@ where the fat left tail of multi-day returns comes from.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -91,6 +92,7 @@ class PathDependentVol(Forecaster):
         raw = b[0] + b[1] * trend[0] + b[2] * trend[1] + b[3] * np.sqrt(activity[0]) + b[4] * np.sqrt(activity[1])
         return np.clip(raw, state["floor"], state["cap"]) * state["scale"]
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         r = h.tail(self.lookback).r
         if len(r) < int(4 * max(self.ACTIVITY_HALFLIVES)):

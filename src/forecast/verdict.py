@@ -5,6 +5,7 @@ what might happen (volatility-aware methods usually beat the random walk there),
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 
 ICON = {"good": "✓", "mixed": "!", "bad": "✗"}
@@ -21,6 +22,7 @@ def _label(result: dict, mid: str) -> str:
     return next((m.get("short") or m["label"] for m in result["methods"] if m["id"] == mid), mid)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def judge(result: dict, horizon: int | None = None) -> dict:
     """``{"level", "headline", "reasons"}`` for the horizon (the evaluation's headline horizon by default)."""
     hz = str(int(horizon or result["headline"]))
@@ -92,6 +94,7 @@ def judge(result: dict, horizon: int | None = None) -> dict:
     return {"level": level, "headline": headline, "reasons": reasons}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def conclusions(result: dict, horizon: int | None = None) -> dict:
     """The research conclusions, one line each with the status the evidence supports (``established``, ``not established``, ``caution``) and the numbers behind it. Unlike :func:`judge`, which reads each method's
     own scores, this reads the comparison on the dates every method forecast (``result["common"]``) and says whether any skill held in both halves of them and whether the ranges stayed calibrated over time

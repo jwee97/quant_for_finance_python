@@ -14,6 +14,7 @@ series shifted by ``h``. Trailing net Sharpe uses returns through the date.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -42,6 +43,7 @@ def forward_returns(returns: pd.DataFrame, horizon: int) -> pd.DataFrame:
     return growth.shift(-horizon) / growth - 1.0
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def matured_ic(signal: pd.DataFrame, fwd: pd.DataFrame, horizon: int) -> pd.Series:
     """Daily rank IC, shifted so the value on date ``t`` is the IC that is KNOWN on ``t`` (computed for ``t - horizon``)."""
     ic = cross_sectional_ic(signal, fwd).reindex(signal.index)

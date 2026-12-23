@@ -15,6 +15,7 @@ Impact and spread estimators:
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -100,6 +101,7 @@ def effective_spread(trade_price: pd.Series, mid: pd.Series, sign: pd.Series, re
     return es / mid if relative else es
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def realized_spread(trade_price: pd.Series, mid: pd.Series, sign: pd.Series, horizon: int = 5) -> dict:
     """The liquidity provider's revenue after ``horizon`` trades: ``2 sign (trade - mid_{t+h})``. The gap between effective and realized spread is the adverse-selection cost (price impact)."""
     future_mid = mid.shift(-horizon)

@@ -12,6 +12,7 @@ The full-history table of candidates is returned for context and labelled as in-
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import itertools
 
@@ -49,6 +50,7 @@ def benchmarks(returns: pd.DataFrame, eligible: pd.DataFrame | None, dollar_volu
     return out
 
 
+@checked_counts(non_negative=('embargo',), whole=('embargo',))
 def discover(returns: pd.DataFrame, screen_specs: list[dict], methods: list[str], lookbacks: list[int], *, dollar_volume: pd.DataFrame | None = None, eligible: pd.DataFrame | None = None,
              groups: dict | None = None, folds: int = 4, min_train_days: int = 504, embargo: int = 5, step: int = 21, cost_bps: float = 10.0, max_weight: float = 1.0, metric: str = "sharpe",
              progress=None) -> dict:

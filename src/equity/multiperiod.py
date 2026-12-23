@@ -25,6 +25,7 @@ relaxation; this module uses the plain relaxation). :func:`utility` evaluates ``
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -280,6 +281,7 @@ def decaying_path(alpha0, persistence: float, horizon: int) -> np.ndarray:
     return persistence ** np.arange(horizon)[:, None] * a[None, :]
 
 
+@checked_counts(positive=('plan_horizon',), whole=('plan_horizon',))
 def mpc_step(alpha_path, cov, risk_aversion: float, x_prev, cost_quadratic=None, cost_linear=None, discount: float = 1.0, plan_horizon: int | None = None, terminal: bool = True,
              **constraints) -> tuple[np.ndarray, MPCResult]:
     """One step of model-predictive control. ``alpha_path`` is the whole forecast path (the expected return of each coming period); the plan covers its first ``plan_horizon`` periods (all of it by default)

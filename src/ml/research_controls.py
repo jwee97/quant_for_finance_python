@@ -726,6 +726,21 @@ def holdout_labels(registry, experiment_ids: list[str]) -> dict:
     return out
 
 
+def refuse_development_overlap(registry, ds, segment_plan, stop_after: str = "validation") -> None:
+    """A development run predicts every date up to the end of the segment it stops after; if that stretch reaches an unspent reservation on a shared asset, the run would read protected outcomes while its report
+    says ``development``. It is refused BEFORE training, whatever split the configuration asks for (a larger validation fraction moves the segment end into the reservation)."""
+    bounds = segment_plan.bounds
+    end = bounds[stop_after][1] if stop_after in bounds else bounds["validation"][1]
+    dates = segment_plan.dates
+    first, cut = dates[0], dates[end - 1]
+    identity = {"assets": sorted(ds.assets), "start": str(first.date()), "end": str(cut.date())}
+    with registry._conn() as c:                                                                  # noqa: SLF001
+        held = [o for o in _overlaps(c, identity) if o["kind"] == "reservation" and not o["consumed"]]
+    if held:
+        raise HoldoutAccessError(f"a development run that stops after the {stop_after} segment would predict dates up to {cut.date()}, which reservation {held[0]['reservation_id']} (plan {held[0]['plan_id']}) protects "
+                                 f"from {held[0]['range'][0]}: reduce the validation fraction, or evaluate the frozen plan")
+
+
 def guard_development(train, segment_plan) -> None:
     """The invariant behind the development mode: nothing predicted by a run that stops at the end of the validation segment lies in the test or forward segments. A violation is a defect of the
     training code, not a user error, and stops the run."""

@@ -112,7 +112,7 @@ def half_life_of_reversion(series: pd.Series) -> float:
     return float(-np.log(2.0) / lam)
 
 
-@checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(positive=('lag',), whole=('lag',))
 def variance_ratio(series: pd.Series, lag: int = 5) -> float:
     """Lo-MacKinlay variance ratio.
 
@@ -133,6 +133,7 @@ def variance_ratio(series: pd.Series, lag: int = 5) -> float:
     return var_multi / (lag * var_single)
 
 
+@checked_counts(positive=('lags',), whole=('lags',))
 def variance_ratio_table(prices: pd.DataFrame, lags=(2, 5, 10, 21, 63)) -> pd.DataFrame:
     """Variance ratios per asset across horizons, on log prices."""
     log_prices = np.log(prices)

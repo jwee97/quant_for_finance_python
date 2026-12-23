@@ -16,6 +16,7 @@ mean and an honest variance that widens where the data are thin (Rasmussen and W
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 
@@ -110,6 +111,7 @@ class GPDrift(Forecaster):
         gp = GaussianProcess(make_kernel("matern32", 1, self.LENGTH), noise=1.0, normalize_y=True, restarts=0, seed=0, noise_bounds=self.NOISE).fit(x, z)
         return {"kernel": gp.kernel.clone(), "noise": gp.noise}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         x, z, sigma = self._inputs(h)
         gp = GaussianProcess(state["kernel"].clone(), noise=state["noise"], normalize_y=True, optimize=False, noise_bounds=self.NOISE).fit(x, z)
@@ -146,6 +148,7 @@ class GPPrice(Forecaster):
         gp = GaussianProcess(make_kernel("matern32+linear", 1), noise=0.05, normalize_y=True, restarts=0, seed=0).fit(x, y)
         return {"kernel": gp.kernel.clone(), "noise": gp.noise}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         x, y = self._inputs(h.close)
         gp = GaussianProcess(state["kernel"].clone(), noise=state["noise"], normalize_y=True, optimize=False).fit(x, y)

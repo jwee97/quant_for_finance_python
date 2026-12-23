@@ -10,6 +10,7 @@ and the tests replace everything after the origin with noise to check that no fo
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -94,6 +95,7 @@ class Forecast:
     def steps(self) -> int:
         return self.samples.shape[1]
 
+    @checked_counts(positive=('horizon',), whole=('horizon',))
     def at(self, horizon: int) -> np.ndarray:
         """The draws of the ``horizon``-day return."""
         return self.samples[:, horizon - 1]

@@ -193,6 +193,7 @@ def local_level_filter(x, obs_var: float | None = None, state_var: float = 0.0, 
     return pd.DataFrame(out, index=s.index, columns=["mean", "var"])
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def regime_weights(ic: pd.DataFrame, probs: pd.DataFrame, horizon: int = 1, min_history: int = 250, min_mass: float = 30.0, normalise: str = "abs") -> dict:
     """Weights at each date from regime-specific mean ICs and the date's filtered regime probabilities.
 

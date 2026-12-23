@@ -20,6 +20,7 @@ the simplest to the most faithful (Leland 1985; Whalley and Wilmott 1997; Hodges
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import time
 
@@ -201,6 +202,7 @@ def compare_strategies(S: float, K: float, T: float, r: float, q: float, sigma: 
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------- DPZ tree
+@checked_counts(positive=('n_hold',), whole=('n_hold',))
 def dpz_prices(S: float, K: float, T: float, r: float, sigma: float, cost: float, risk_aversion: float, n_steps: int = 50, call: bool = True, mu: float | None = None, n_hold: int = 201,
                hold_range: tuple[float, float] = (-1.25, 1.25), bands: bool = False) -> dict:
     """The writer's and the buyer's utility-indifference prices of a European option in a binomial market with proportional cost (Hodges and Neuberger 1989; Davis, Panas and

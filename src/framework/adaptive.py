@@ -11,6 +11,7 @@ Everything here uses only information that was available on the date it acts: la
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -146,6 +147,7 @@ def holding_period_ic(ic0: float, tau: float, holding: int) -> float:
     return float(ic0 * tau * (1.0 - np.exp(-holding / tau)) / holding)
 
 
+@checked_counts(positive=('lags',), whole=('lags',))
 def decay_trust_weights(panels: dict[str, ForecastPanel], returns: pd.DataFrame, lags=(1, 5, 10, 21, 42, 63), window: int = 756, min_obs: int = 252,
                         holding: int = 21) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Monthly combination weights proportional to each model's decay-adjusted holding-period IC.

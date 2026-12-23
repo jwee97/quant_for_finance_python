@@ -33,6 +33,7 @@ What is implemented, and what each piece rests on (references are listed with th
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -536,6 +537,7 @@ def eigen_overlap_analysis(x_in, x_out=None, population_cov: np.ndarray | None =
     return out
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def rolling_eigenvector_overlap(x, window: int, lag: int, k: int = 3, step: int = 21) -> dict:
     """Overlap between the leading eigenvectors of two windows of the same length separated by ``lag`` days (window ending at ``t`` vs window ending at ``t + lag``), at every ``step`` days. Reports the diagonal
     overlap of each of the first ``k`` eigenvectors and the subspace overlap: a time series of how stable the principal directions are. Each date uses data up to ``t + lag`` only (it is a diagnostic of stability,

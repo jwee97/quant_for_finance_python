@@ -58,7 +58,7 @@ def _segment_metrics(net: pd.Series, turnover: pd.Series, costs: pd.Series, weig
             "sortino": float(net.mean() / dsd * np.sqrt(252.0)) if dsd > 0 else None, "max_drawdown": float(dd.min()), "turnover_per_year": float(turnover.mean() * 252.0), "cost_bps_per_year": float(costs.mean() * 252.0 * 1e4), **_concentration(weights), **_stability(weights)}
 
 
-@checked_counts(non_negative=('lag',))
+@checked_counts(non_negative=('lag',), positive=('horizon',), whole=('lag', 'horizon'))
 def prediction_quality(score: pd.DataFrame, returns: pd.DataFrame, horizon: int, lag: int, labels: pd.Series | None = None, segments=("validation",)) -> dict:
     """What the forecasts did against what followed, on the segments asked for: the pooled correlation of forecast and outcome, the share of right-signed forecasts, the error of the forecast and of the zero forecast
     (how much a forecast beats 'no change'), and the cross-sectional rank correlation only when at least five assets are present on a date."""
@@ -86,6 +86,7 @@ def prediction_quality(score: pd.DataFrame, returns: pd.DataFrame, horizon: int,
     return out
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def compare(score: pd.DataFrame, returns: pd.DataFrame, investable: pd.DataFrame | None, sig: dict, bt_cfg: dict, lag: int, labels: pd.Series, groups: dict | None = None, *, allocators=pa.ALLOCATORS,
             select_on: str = "validation", evaluate: tuple = (), select_by: str = "sharpe", prices: pd.DataFrame | None = None, probability: pd.DataFrame | None = None,
             predictive_sd: pd.DataFrame | None = None, legacy_rule: dict | None = None, seed: int = 0, policies: dict | None = None, fx: "fxm.FxContext | None" = None) -> dict:
@@ -234,6 +235,7 @@ def public(result: dict) -> dict:
     return {k: v for k, v in result.items() if not k.startswith("_")}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def compare_calibration(score: pd.DataFrame, returns: pd.DataFrame, sig: dict, lag: int, labels: pd.Series, groups: dict | None = None, *, variants: dict, select_on: str = "validation", step: int = 5,
                         prices: pd.DataFrame | None = None, probability: pd.DataFrame | None = None, predictive_sd: pd.DataFrame | None = None, baseline: str = "pooled_sqrt_horizon") -> dict:
     """Calibration methods on chronological out-of-sample data. At every ``step``-th decision row of the ``select_on`` segment whose whole outcome window lies inside that segment, each variant calibrates from the

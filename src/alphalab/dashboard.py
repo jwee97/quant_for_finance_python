@@ -16,6 +16,7 @@ a forecast of future performance.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -37,6 +38,7 @@ def _ledoit(returns: pd.DataFrame) -> np.ndarray:
     return LedoitWolf().fit(X).covariance_
 
 
+@checked_counts(positive=('cov_lookback', 'horizon'), whole=('cov_lookback', 'horizon'))
 def compare_signals(signals: dict[str, pd.DataFrame], returns: pd.DataFrame, horizon: int = 1, assumed_cost_bps: float = 5.0, min_assets: int = 5, periods_per_year: float = 252.0, monitor_burn_in: int = 250,
                     include_combinations: bool = True, cov_lookback: int = 504) -> dict:
     """Compare ``signals`` (dates x assets, known at the close of each date) on the one-period ``returns`` (return EARNED on each date) with forward windows of ``horizon`` periods for the IC. One row per

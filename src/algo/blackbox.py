@@ -63,6 +63,7 @@ def _summary(daily_bps: np.ndarray, extra: dict) -> dict:
             "se_daily_bps": sd / np.sqrt(len(daily_bps)) if len(daily_bps) > 1 else float("nan"), **extra}
 
 
+@checked_counts(non_negative=('latency',), positive=('days', 'bars', 'window'), whole=('days', 'bars', 'window', 'latency'))
 def simulate_pair_trading(days: int = 60, bars: int = 390, half_life: float = 60.0, spread_sd: float = 0.0008, beta: float = 1.2, entry: float = 2.0, exit: float = 0.3, stop: float = 5.0,
                           window: int = 240, cost_bps: float = 1.0, latency: int = 1, mean_reverting: bool = True, seed: int = 0) -> dict:
     """Trade a pair for ``days`` independent days of ``bars`` bars. ``mean_reverting=False`` makes the spread a random walk with the same bar-to-bar variability: the control that has no edge."""

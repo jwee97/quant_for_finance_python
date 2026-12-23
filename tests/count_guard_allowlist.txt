@@ -1,0 +1,25 @@
+# One line per direction-bearing parameter that reaches a sink, is not guarded, and is allowed: `key | reason`. The set must equal what scripts/count_guard_audit.py finds unguarded.
+src/alphalab/combine.py:walk_forward_combination:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/alphalab/discover.py:discover:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/alphalab/factors.py:combine_factors:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/alphalab/factors.py:evaluate_factor:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/alphalab/interact.py:interaction_study:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/alphalab/signal_eval.py:time_series_ic:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/assets/options_analytics.py:strategy_analysis:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/derivatives/costs.py:dpz_prices:hold_range | a (low, high) range of hedge holdings, not a time count; negative holdings are short positions
+src/equity/alpha_model.py:optimal_alpha:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/equity/contextual.py:contextual_alpha:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/equity/contextual.py:fama_macbeth_forecast:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/fundamentals/combine.py:combine:horizon | a horizon label or day count that its first use, ResearchContext.forward / settled_lag, validates through horizon_days (a positive whole number or a named horizon)
+src/fundamentals/combine.py:ml_combine:horizon | a horizon label or day count that its first use, ResearchContext.forward / settled_lag, validates through horizon_days (a positive whole number or a named horizon)
+src/fundamentals/evaluate.py:fama_macbeth:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/marketdata/contracts.py:stale_flags:max_gap | a duration parsed by the shared duration parser, not a count
+src/ml/null_controls.py:placebo_dataset:offset | a circular placebo shift: either sign is a valid, equally causal-free permutation of the labels
+src/mllab/core.py:simulate_panel:concept_shift | a simulation parameter of a distribution shift, not a time shift of a series
+src/mllab/core.py:simulate_panel:covariate_shift | a simulation parameter of a distribution shift, not a time shift of a series
+src/mllab/core.py:simulate_panel:shift_at | a simulation parameter of a distribution shift, not a time shift of a series
+src/models/regression.py:per_asset_regression:forward_returns | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/models/regression.py:time_series_ic:forward_returns | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/network/leadlag.py:hy_lead_lag:shifts | lead-lag contrast over trial shifts of one series against the other: both signs are the object of the estimate
+src/portfolio/engine/core.py:diagnose_infeasibility:skip | a list of constraint names to skip, not a count
+src/strategies/factor_timing.py:factor_slopes:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked

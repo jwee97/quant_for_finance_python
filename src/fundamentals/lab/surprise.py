@@ -16,6 +16,7 @@ sign convention (positive = better than the company's own trend) differs from "b
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -250,6 +251,7 @@ def momentum_panel(book: StatementBook, day, tickers=None) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ revisions
+@checked_counts(positive=('lookback_days',), whole=('lookback_days',))
 def revisions(estimates: list[dict], day, lookback_days: int = 90, scale: dict | None = None) -> pd.DataFrame:
     """Consensus revisions from user-supplied vintages ``[{ticker, target_period_end, estimate_date, consensus, n_up?, n_down?}]``: for each target, the latest estimate on or before ``day`` against the
     latest on or before ``day - lookback_days``; revision = difference over ``scale[ticker]`` (default the absolute earlier estimate); breadth = (n_up - n_down)/(n_up + n_down) from the latest record."""

@@ -61,6 +61,7 @@ def _corr_cols(a: np.ndarray, b: np.ndarray, min_obs: int) -> np.ndarray:
     return out
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def time_series_ic(signal: pd.DataFrame, forward: pd.DataFrame, method: str = "pearson", min_obs: int = 60, horizon: int = 1, n_boot: int = 200, seed: int = 0) -> dict:
     """The time-series IC of every asset: ``corr_t(signal[t, i], forward[t, i])``, plus the POOLED within-asset IC (signals and returns demeaned by asset, one correlation over all asset-dates).
 
@@ -124,6 +125,7 @@ def spearman_from_pearson(rho: float) -> float:
     return float(6.0 / np.pi * np.arcsin(rho / 2.0))
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def ic_information_ratio(ic: pd.Series, horizon: int = 1, periods_per_year: float = 252.0, n_boot: int = 300, seed: int = 0) -> dict:
     """``IR = mean(IC) / sd(IC)`` per period and annualised (``sqrt(periods_per_year / horizon)``), with
 
@@ -170,7 +172,7 @@ def expanding_bins(state: pd.Series, n_bins: int = 3, min_history: int = 60) -> 
     return pd.Series(out, index=state.index, name="bin")
 
 
-@checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(non_negative=('lag',), positive=('horizon',), whole=('lag', 'horizon'))
 def conditional_ic(ic: pd.Series, state: pd.Series, n_bins: int = 3, horizon: int = 1, lag: int = 1, min_history: int = 60) -> dict:
     """The IC conditional on a state variable known at the time. ``state`` is lagged by ``lag`` dates (default 1: the IC of date ``t`` is attributed to the state observed at ``t - 1``, which is certainly known
     when the signal was acted on) and then binned point-in-time with :func:`expanding_bins`. Returns, per bin, the count, mean IC and HAC t; the top-minus-bottom difference with a HAC t; and the
@@ -216,6 +218,7 @@ def conditional_ic(ic: pd.Series, state: pd.Series, n_bins: int = 3, horizon: in
             "note": "bin edges are expanding quantiles of the state's own past (point in time)"}
 
 
+@checked_counts(positive=('lags',), whole=('lags',))
 def decay_report(signal: pd.DataFrame, returns: pd.DataFrame, lags=(1, 2, 3, 5, 10, 21), min_assets: int = 5, n_boot: int = 100, seed: int = 0) -> dict:
     """The lagged-IC curve ``IC(k)`` (signal of ``t`` against the one-period return of ``t+k``), its exponential fit (reused from :mod:`src.alphalab.ic`) and a circular block bootstrap over dates for the
     half-life: the curve is re-estimated on resampled dates and refitted; resamples with no significant first lag give no half-life, and their share is reported."""

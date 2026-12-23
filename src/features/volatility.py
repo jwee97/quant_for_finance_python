@@ -19,6 +19,7 @@ including ``t`` only.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import warnings
 from dataclasses import dataclass
@@ -96,6 +97,7 @@ def realised_volatility(returns: pd.DataFrame, window: int = 21, annualise: bool
     return vol * np.sqrt(ANN) if annualise else vol
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def forward_realised_volatility(returns: pd.DataFrame, horizon: int = 21, annualise: bool = True) -> pd.DataFrame:
     """Realised volatility over ``(t, t+h]``, stamped at ``t``."""
     return realised_volatility(returns, horizon, annualise).shift(-horizon)
@@ -229,6 +231,7 @@ def _horizon_variance(sigma2_next: float, omega: float, persistence: float, hori
     return float(np.mean(steps))
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def garch_rolling_forecast(returns: pd.Series, horizon: int = 21, refit_every: int = 63,
                            min_train: int = 750, annualise: bool = True,
                            max_vol_multiple: float = 10.0) -> pd.Series:

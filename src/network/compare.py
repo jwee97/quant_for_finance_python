@@ -155,6 +155,7 @@ def _reversal(res: pd.DataFrame, cfg: HarnessConfig) -> pd.DataFrame:
     return -sg.residual_state(res, cfg.horizon, cfg.vol_window)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def pairs_scores(returns: pd.DataFrame, window: int = 252, refit: int = 21, horizon: int = 5) -> pd.DataFrame:
     """Conventional pairs (see the module docstring). Partners and hedge ratios come from the ``window`` rows before each block of ``refit`` rows."""
     r = returns.to_numpy(float)

@@ -9,6 +9,7 @@ A forecast is not a strategy: a method can describe the spread of returns well a
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 import time
@@ -120,6 +121,7 @@ def _origins(history: History, cfg: dict) -> list[int]:
     return list(range(last, lo - 1, -cfg["step"]))[::-1]
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def evaluate(history: History, names: list[str], horizon: int = 21, effort: str = "standard", seed: int = 0, progress: Callable[[str], None] | None = None,
              stop: Callable[[], bool] | None = None, **overrides) -> dict:
     """Walk-forward evaluation of ``names`` (method ids, and ``blend``) on ``history``. ``progress(text)`` is told where it is; ``stop()`` ends it after the origin it is on (what is done is scored and returned)."""
@@ -415,6 +417,7 @@ def _terminal_histogram(samples: dict[str, np.ndarray], horizon: int) -> dict:
             "draws": {name: int(len(v)) for name, v in ends.items()}}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def forecast_now(history: History, names: list[str], horizon: int, n_paths: int = FAN_PATHS, seed: int = 0, progress: Callable[[str], None] | None = None, blend_weights: dict | None = None) -> dict:
     """Fit every method on the latest data and forecast from the last day: the fan of the price for each step up to ``horizon``, and a summary at each scored horizon."""
     names = [n for n in dict.fromkeys(names)]

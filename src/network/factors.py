@@ -17,6 +17,7 @@ is not tracked; the PCA factors are rotated and relabelled from block to block. 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -287,6 +288,7 @@ def _choose_k(window: np.ndarray, k) -> int:
     raise FactorModelError("k must be an integer, 'bai_ng' or 'mp'")
 
 
+@checked_counts(positive=('window', 'step', 'min_assets'), whole=('window', 'step', 'min_assets'))
 def rolling_pca_residuals(returns: pd.DataFrame, k=3, window: int = 252, step: int = 21, min_assets: int = 5) -> PcaResult:
     """PCA residuals (Avellaneda-Lee construction). For each block of ``step`` rows starting at ``s`` the window ``[s - window, s)`` gives mean, standard deviation and the leading ``k`` eigenvectors ``V`` of
     the correlation matrix; the block's standardised returns ``z = (r - mean) / sd`` lose their projection, ``z - V V' z``, and are rescaled by ``sd``. Assets with a missing value in the window are
@@ -322,6 +324,7 @@ def rolling_pca_residuals(returns: pd.DataFrame, k=3, window: int = 252, step: i
                      {"k": k if not isinstance(k, (int, np.integer)) else int(k), "window": window, "step": step, "reference": "Avellaneda and Lee (2010), Quantitative Finance 10(7):761-782"})
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def cumulative_residual(residuals: pd.DataFrame, horizon: int = 21) -> pd.DataFrame:
     """Rolling sum of residual returns over ``horizon`` rows (the 'drift away from the factor-implied path'); a date needs all of its ``horizon`` residuals."""
     return residuals.rolling(horizon, min_periods=horizon).sum()

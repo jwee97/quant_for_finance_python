@@ -50,6 +50,8 @@ class StageRecord:
         object.__setattr__(self, "as_of", ts(self.as_of, "as_of"))                                   # a number, a flag or 'now' is refused here too, not only through PipelineRun.add
         if self.recorded_at is not None:
             object.__setattr__(self, "recorded_at", ts(self.recorded_at, "recorded_at"))
+            if self.recorded_at < self.as_of:
+                raise ValueError(f"StageRecord: recorded_at ({self.recorded_at}) is before as_of ({self.as_of}): a stage cannot be recorded before the moment its data is as of")
 
 
 @dataclass

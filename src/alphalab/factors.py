@@ -153,6 +153,7 @@ def _zs(frame: pd.DataFrame) -> pd.DataFrame:
     return frame.sub(frame.mean(axis=1), axis=0).div(frame.std(axis=1).replace(0, np.nan), axis=0)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def combine_factors(signals: dict[str, pd.DataFrame], forward: pd.DataFrame, horizon: int = 1, test_fraction: float = 0.4, ridge: float = 10.0, min_assets: int = 5, min_train: int = 120) -> dict:
     """Combine factors four ways using only the past, and judge the result where nothing was fitted.
 

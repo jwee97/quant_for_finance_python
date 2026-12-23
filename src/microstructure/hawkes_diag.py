@@ -16,6 +16,7 @@ fit), and the fit criteria.  Latent common signals that are not observed are not
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -28,6 +29,7 @@ from .hawkes_sim import simulate_cox_loggaussian, simulate_hawkes
 
 
 # ============================================================================================================================================== time rescaling
+@checked_counts(positive=('lags',), whole=('lags',))
 def ljung_box(x: np.ndarray, lags: int = 10) -> dict:
     """Ljung-Box ``Q = n (n+2) sum_k r_k^2 / (n - k)`` on the first ``lags`` autocorrelations, referred to ``chi2(lags)`` (no adjustment for the fitted parameters; its power against a Poisson misfit of clustered data is low in small samples, see the docs)."""
     x = np.asarray(x, float)

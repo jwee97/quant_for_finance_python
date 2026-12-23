@@ -136,7 +136,9 @@ def test_a_clip_holds_both_sides_and_a_historical_score_uses_the_defaults_it_doc
 def test_the_error_that_allows_for_overlap_uses_the_lags_the_rule_of_thumb_gives_and_never_more_than_the_data_allow():
     x = np.random.default_rng(0).standard_normal(300)
     assert E.newey_west(x)["lags"] == 5 and E.newey_west(x[:100])["lags"] == 4 and E.newey_west(x[:30])["lags"] == 3       # floor(4 (n / 100) ** (2 / 9))
-    assert E.newey_west(x[:5], lags=10)["lags"] == 3 and E.newey_west(x[:5], lags=-3)["lags"] == 0                          # at most n - 2, at least 0
+    assert E.newey_west(x[:5], lags=10)["lags"] == 3 and E.newey_west(x[:5], lags=0)["lags"] == 0                           # at most n - 2, at least 0
+    with pytest.raises(ValueError, match="lags"):                                                                           # a negative count used to be clamped to 0, which silently switched the overlap correction off (round 13)
+        E.newey_west(x[:5], lags=-3)
     ic = pd.Series(np.random.default_rng(1).normal(0.03, 0.08, 120))
     assert E.ic_stats(ic, 21, 21, 12)["hac_lags"] == 4 and E.ic_stats(ic, 63, 21, 12)["hac_lags"] == 4 and E.ic_stats(ic, 252, 21, 12)["hac_lags"] == 11    # the larger of the overlap and the rule
 

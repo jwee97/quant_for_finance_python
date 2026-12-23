@@ -16,6 +16,7 @@ Every function takes a ``numpy.random.Generator`` or a seed, so every result is 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from typing import Callable
 
@@ -84,6 +85,7 @@ def bootstrap_statistic(data, statistic: Callable, n_boot: int = 1000, kind: str
     return np.array([statistic(x[bootstrap_indices(n, kind, block, rng)]) for _ in range(n_boot)])
 
 
+@checked_counts(non_negative=('max_lag',), whole=('max_lag',))
 def optimal_block_length(x, kind: str = "stationary", max_lag: int | None = None, c: float = 2.0) -> float:
     """Politis & White (2004) automatic block length, with the Patton, Politis & White (2009) correction.
 

@@ -13,6 +13,7 @@ most likely failure point (the exponential-tilting solution for a linear loss), 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from typing import Callable
 
@@ -52,6 +53,7 @@ def simulate_correlated_gbm(s0, mu, cov, horizon: float, steps: int, n_paths: in
     return s0 * np.exp(out)
 
 
+@checked_counts(positive=('horizon', 'steps', 'n_paths'), whole=('steps', 'n_paths'))
 def simulate_ou(x0: float, kappa: float, theta: float, sigma: float, horizon: float, steps: int, n_paths: int, seed=0) -> np.ndarray:
     """Ornstein-Uhlenbeck ``dX = kappa (theta - X) dt + sigma dW`` with the exact transition ``X_{t+dt} | X_t ~ N(theta + (X_t - theta) e^{-kappa dt}, sigma^2 (1 - e^{-2 kappa dt}) / 2 kappa)``."""
     rng = _rng(seed)

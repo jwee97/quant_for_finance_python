@@ -209,7 +209,7 @@ def _latest_positions(weights: pd.DataFrame) -> dict:
 def run_experiment(overrides: dict | None = None, bundle=None, config=None, builder=None, registry: Registry | None = None, progress=None, save: bool = True, dataset: Dataset | None = None,
                    info: dict | None = None, parent_id: str | None = None, explain: bool = True, final_model: bool = True, robustness: bool | None = None, trials_extra: int = 0,
                    experiment_id: str | None = None, stop_after: str | None = None, evaluation=None, study: str | None = None, entry_point: str = "python", kind: str = "experiment",
-                   market: dict | None = None, train: TrainResult | None = None, report_extra: dict | None = None) -> Experiment:
+                   market: dict | None = None, train: TrainResult | None = None, report_extra: dict | None = None, guard_registry: Registry | None = None) -> Experiment:
     """Run one experiment. ``overrides`` is merged over the platform configuration (``ml.config.experiment_config``). With a ``registry`` and ``save`` the artifacts are written and the run recorded.
 
     ``explain`` computes permutation importance; ``final_model`` fits the model a live prediction would use; ``robustness`` overrides the configuration's switch for the stress tests;
@@ -243,7 +243,7 @@ def run_experiment(overrides: dict | None = None, bundle=None, config=None, buil
     market = _market(cfg, bundle, config, builder, info, market)
     exp_id = experiment_id or (registry.new_id(cfg["name"]) if registry is not None else "unsaved")
     with rc.experiment_op(registry, cfg, kind, parent_experiment=parent_id, study=study, experiment_id=exp_id, feature_hash=pv.digest(sorted(ds.features), 16), counts=kind not in rc.NON_COUNTING) as op:
-        holdout = _holdout_block(registry, cfg, ds, stop_after, evaluation, entry_point, exp_id)
+        holdout = _holdout_block(registry, cfg, ds, stop_after, evaluation, entry_point, exp_id, guard_registry)
         progress("training walk-forward")
         if train is None:                                                               # a caller that has already fitted this very configuration (same data, model and splits; only the position rule differs) passes it in
             try:
@@ -261,9 +261,18 @@ def run_experiment(overrides: dict | None = None, bundle=None, config=None, buil
     return exp
 
 
-def _holdout_block(registry, cfg: dict, ds: Dataset, stop_after: str | None, evaluation, entry_point: str, exp_id: str) -> dict:
+def _holdout_block(registry, cfg: dict, ds: Dataset, stop_after: str | None, evaluation, entry_point: str, exp_id: str, guard_registry=None) -> dict:
     """The ``holdout`` block of a run's report, opened BEFORE any protected outcome is predicted: ``development`` for a run that stops at the validation segment, otherwise the access the ledger recorded."""
     if stop_after:
+        reader = registry if registry is not None else guard_registry                      # a search that keeps no records of its own still reads the reservations it must not reach
+        if reader is not None:
+            try:
+                plan, _ = plan_for(ds, cfg["split"], cfg["dataset"]["target"])
+                rc.refuse_development_overlap(reader, ds, plan, stop_after)
+            except rc.HoldoutAccessError as exc:
+                raise ExperimentError(str(exc)) from None
+            except ValueError as exc:
+                raise ExperimentError(str(exc)) from None
         return {"status": "development", "note": "predictions stop at the end of the validation segment: the test and forward outcomes were not read"}
     if registry is None:
         return {"status": "unrecorded", "note": "no registry was given, so the look at the test and forward segments is not in any ledger"}

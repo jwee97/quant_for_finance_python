@@ -21,6 +21,8 @@ not forecasts of the future; the walk-forward density forecasts of :mod:`src.dis
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy import optimize, stats
@@ -129,6 +131,7 @@ def expected_utility_weights(scenarios, assets, cons: EngineConstraints | None =
 DENSITY_MODELS = ("constant_normal", "vol_scaled_normal", "bayes_linear", "historical", "linear_qr", "dboost_normal")
 
 
+@checked_counts(positive=('horizon','n','min_train'), whole=('horizon','n','min_train'))
 def density_forecast_scenarios(returns: pd.DataFrame, horizon: int = 21, model: str = "vol_scaled_normal", n: int = 3000, seed: int = 0, min_train: int = 250) -> tuple[np.ndarray, dict]:
     """Scenarios of the next ``horizon``-day return from the PREDICTIVE DENSITY of a model of :mod:`src.distributional.pipeline` fitted to each asset on the window, joined by a Gaussian copula.
 

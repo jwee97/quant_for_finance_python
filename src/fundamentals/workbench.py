@@ -9,6 +9,7 @@ the Factor Lab, a combination and a backtest on one universe builds it once.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import threading
 from collections import OrderedDict
@@ -164,6 +165,7 @@ class Workbench:
         lag = _number(entry_lag, "the entry lag", 0, 10, True)
         return (spec.key(), freq, lag, _date(start, "start"), _date(end, "end"), repr(settings), self._signature()), spec, settings
 
+    @checked_counts(non_negative=('entry_lag',), whole=('entry_lag',))
     def context(self, universe: dict | None = None, freq: str = "M", entry_lag: int = 1, start: str | None = None, end: str | None = None, pit: dict | None = None) -> ResearchContext:
         """The research context for a universe, from a cache that forgets the least recently used and everything when the database changes."""
         key, spec, settings = self._context_key(universe, freq, entry_lag, start, end, pit)

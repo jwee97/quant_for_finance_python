@@ -10,6 +10,7 @@ live prediction uses.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import json
@@ -125,6 +126,7 @@ def expand_ranges(ranges) -> np.ndarray:
     return np.concatenate([np.arange(int(a), int(b) + 1, dtype=np.int64) for a, b in ranges]) if ranges else np.array([], dtype=np.int64)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def dependence_weights(ds: Dataset, rows: np.ndarray, horizon: int | None = None) -> dict:
     """How much the labels of the training ``rows`` overlap, and the sample weights that undo it (López de Prado, *Advances in Financial Machine Learning*, ch. 4).
 

@@ -13,6 +13,7 @@ Gordon and Thrun 2003) and :func:`expectimax` is the exact tree search the tests
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -76,6 +77,7 @@ def policy_iteration(mdp: MDP, max_iter: int = 1000) -> tuple[np.ndarray, np.nda
     return mdp.policy_value(policy), policy, k
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def backward_induction(mdp: MDP, horizon: int, terminal: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Finite horizon: values ``V[t, s]`` and optimal actions ``pi[t, s]`` for ``t = 0 ... horizon - 1`` (``V[horizon]`` is the terminal reward, zero by default)."""
     V = np.zeros((horizon + 1, mdp.n_states))

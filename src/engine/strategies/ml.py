@@ -14,6 +14,7 @@ volatility-scaled return over the next ``horizon`` days) is used only after that
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -202,6 +203,7 @@ class WalkForwardMLStrategy(Strategy):
 
 
 # ---------------------------------------------------------------------------------------------------------------------- online forecast combination
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def momentum_forecaster(lookback: int = 63):
     def f(ctx, iid):
         p = _prices(ctx, iid, lookback + 80)

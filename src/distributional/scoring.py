@@ -28,6 +28,7 @@ with a HAC variance); the tests of calibration hold for one-step-ahead or thinne
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 from typing import Callable
@@ -484,6 +485,7 @@ def variance_calibration(y, mean, sigma, lag: int = 0) -> dict:
     return mincer_zarnowitz((y - m) ** 2, s ** 2, lag)
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def dynamic_quantile_test(hits, forecast, tau: float, lags: int = 4) -> dict:
     """Engle and Manganelli (2004): the demeaned hit ``h_t - tau`` of a ``tau``-quantile forecast must be unpredictable from a constant, its own ``lags`` lags and the forecast itself. Wald statistic
     ``b' X'X b / (tau (1 - tau))`` ~ chi-square(lags + 2). Detects clustering of violations and a quantile that is wrong in a way the forecast itself predicts."""

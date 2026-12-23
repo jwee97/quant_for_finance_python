@@ -20,6 +20,7 @@ realised returns on the combined forecast (through the origin) over the known hi
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -100,6 +101,7 @@ def calibrate_scale(forecast: pd.DataFrame, realised: pd.DataFrame) -> dict:
     return {"slope": slope, "se_ignoring_overlap": se, "n": int(len(d))}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def walk_forward_combine(forecasts: dict, returns: pd.DataFrame, horizon: int, method: str = "blue", min_history: int = 120, refit_every: int = 21, shrink: float = 0.2, lam: float = 0.2,
                          nonneg: bool = False) -> dict:
     """Combined forecast frame (dates x names) built walk-forward. ``forecasts[k]`` is the source's forecast made at each date for the next ``horizon`` periods; ``returns`` the period returns. At each refit

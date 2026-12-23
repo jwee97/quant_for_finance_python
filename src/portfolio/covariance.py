@@ -16,6 +16,7 @@ what to do when an estimated matrix has negative eigenvalues.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -251,6 +252,7 @@ def condition_number(matrix: pd.DataFrame) -> float:
 # ---------------------------------------------------------------------------
 # Dispatch and evaluation
 # ---------------------------------------------------------------------------
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def estimate_covariance(returns: pd.DataFrame, method: str = "shrinkage", lookback: int = 252,
                         halflife: float = 60.0, target: str = "constant_correlation",
                         delta: float | None = None, annualise: bool = True,
@@ -287,6 +289,7 @@ def portfolio_volatility(weights, covariance) -> float:
     return float(np.sqrt(max(w @ cov @ w, 0.0)))
 
 
+@checked_counts(positive=('horizon', 'lookback'), whole=('horizon', 'lookback'))
 def evaluate_covariance_forecasts(returns: pd.DataFrame, methods=("sample", "ewma", "shrinkage", "pca_denoised"),
                                   lookback: int = 252, horizon: int = 21, step: int = 21,
                                   weights: pd.DataFrame | None = None,

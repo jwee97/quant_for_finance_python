@@ -22,6 +22,7 @@ Checks (and what they reuse):
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -213,6 +214,7 @@ def missing_data(frame: pd.DataFrame, max_share: float = 0.05, max_gap: int = 5)
     return _res("missing_data", findings, "counts NaN only; a value that is present but wrong is not detected")
 
 
+@checked_counts(non_negative=('embargo', 'lag'), positive=('horizon',), whole=('embargo', 'horizon', 'lag'))
 def overlapping_labels(n_dates: int, lag: int, horizon: int, train_positions, test_positions, embargo: int = 0) -> dict:
     """Training rows whose label (days ``p + lag`` to ``p + lag + horizon``) is not available by the first test decision less the embargo: the label reaches into the test window (``ml.intervals``)."""
     from ..ml.intervals import eligible_for_fit

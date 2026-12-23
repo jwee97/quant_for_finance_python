@@ -9,6 +9,7 @@ proportional ``cost_bps`` per unit traded plus ``impact`` times the squared trad
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -77,6 +78,7 @@ def policy_threshold(ctx, share: float = 0.25):
 POLICIES = {"full": policy_full, "partial": policy_partial, "band": policy_band, "threshold": policy_threshold}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def simulate(alpha: pd.DataFrame, returns: pd.DataFrame, cov, policy: str = "partial", risk_aversion: float = 1.0, cost_bps: float = 5.0, impact: float = 0.0, lag: int = 0, lb=None, ub=None,
              alpha_scale: float = 1.0) -> dict:
     """Trade ``alpha`` with a policy and return the realised net and gross returns, the holdings and the cost. ``cov`` is the per-period covariance (fixed: estimate it on data before the first date)."""

@@ -21,6 +21,7 @@ Reinforcement learning (``rl_hedge``)
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -345,6 +346,7 @@ class HedgeMDP:
         return {"mean": float(total.mean() / prem), "std": float(total.std(ddof=1) / prem), "certainty_equivalent": float(ce / prem), "cost": float(paid.mean() / prem), "n_paths": int(n_paths), "rule": rule}
 
 
+@checked_counts(positive=('n_hold',), whole=('n_hold',))
 def rl_hedge(S0=100.0, K=100.0, T=0.25, sigma=0.2, N=10, n_nodes=33, n_hold=9, cost=0.002, lam=1.0, mu=0.0, n_rounds=300, batch=3000, seed=0, eval_paths=20000) -> dict:
     """Solve the hedging MDP by dynamic programming and by tabular Q-learning and compare both with the Black-Scholes delta hedge on continuous paths. Also returns the agreement of the learned and optimal
     policies (share of the states visited by the optimal policy on which they choose the same holding) and the Q-learning error in value at the start state."""

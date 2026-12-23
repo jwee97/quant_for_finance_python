@@ -15,6 +15,7 @@ The references are independent: statsmodels' HAC for the mean, closed-form AR(1)
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 from dataclasses import asdict, dataclass, field
@@ -110,6 +111,7 @@ def _insufficient(name: str, hypothesis: str, series: pd.Series, label: str, fre
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- HAC for a mean
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def long_run_variance(u: np.ndarray, lags: int) -> float:
     """The Bartlett-kernel (Newey-West) long-run variance of a mean-zero series: ``gamma_0 + 2 sum_k (1 - k / (L + 1)) gamma_k``."""
     n = len(u)
@@ -148,6 +150,7 @@ def _sharpe_per_period(a: np.ndarray) -> float:
     return float(a.mean() / sd) if sd > 0 else float("nan")
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def sharpe_delta_hac(a: np.ndarray, lags: int) -> tuple[float, float]:
     """``(sharpe per period, standard error)``: the delta method on the moment conditions ``(x, x^2)`` with their HAC long-run covariance. ``SR = mu / sqrt(m2 - mu^2)``; the gradient is
     ``(1/s + mu^2/s^3, -mu/(2 s^3))`` with ``s`` the standard deviation. Uses the maximum-likelihood variance ``m2 - mu^2`` in the gradient, which differs from ``ddof=1`` by O(1/n)."""
@@ -165,6 +168,7 @@ def sharpe_delta_hac(a: np.ndarray, lags: int) -> tuple[float, float]:
     return mu / s, float(np.sqrt(max(grad @ omega @ grad, 0.0) / n))
 
 
+@checked_counts(non_negative=('lags',), positive=('horizon',), whole=('horizon', 'lags'))
 def sharpe_inference(returns, *, frequency: str = "daily", label: str = "", rf_per_period: float = 0.0, lags: int | None = None, horizon: int = 1, level: float = 0.95, n_boot: int = 2000,
                      seed: int = 0, scope: str = "single pre-declared comparison") -> dict:
     """The annualised Sharpe ratio of ``returns`` (excess of ``rf_per_period``) in three clearly separated parts: ``naive`` (the point estimate and the iid standard error), ``hac`` (the delta method with HAC
@@ -219,6 +223,7 @@ def sharpe_inference(returns, *, frequency: str = "daily", label: str = "", rf_p
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------- paired differences
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def paired_difference(a, b, *, statistic: str = "sharpe", frequency: str = "daily", label: str = "", n_boot: int = 2000, seed: int = 0, level: float = 0.95, horizon: int = 1, lags: int | None = None,
                       scope: str = "single pre-declared comparison") -> StatResult:
     """The difference ``statistic(a) - statistic(b)`` of two return series on their COMMON dates, with the same resampled indices applied to both (so the dependence between them is kept) in a stationary

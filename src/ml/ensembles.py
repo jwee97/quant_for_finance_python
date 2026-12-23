@@ -21,6 +21,7 @@ Methods (``combine``):
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 from dataclasses import dataclass, replace
@@ -167,6 +168,7 @@ def hedge_weights(R: pd.DataFrame, eta: float = 5.0, vol_window: int = 63) -> pd
     return pd.DataFrame(out, index=R.index, columns=R.columns)
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def combine(R: pd.DataFrame, method: str, lookback: int = 252, rebalance: int = 21, min_history: int = 126, regimes: pd.Series | None = None, risk_aversion: float = 5.0, eta: float = 5.0,
             seed: int = 0) -> Combination:
     """Weights over the columns of ``R`` (daily returns of strategies) by ``method``, and the resulting combined return stream."""

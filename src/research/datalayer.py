@@ -292,6 +292,12 @@ class DatasetVersions:
         parent = m.get("parent")
         if parent is not None and version not in _seen:
             try:
+                before = self.manifest(name, parent).get("known_at")                  # the ordering that commit() enforces holds for a stored pair as well (a child resealed with an earlier stamp)
+                if before is not None and m.get("known_at") is not None and _stamp(m["known_at"], "known_at") < _stamp(before, "known_at"):
+                    problems.append(f"known_at ({m['known_at']}) is before its parent's ({before}): a version cannot be known before the version it derives from")
+            except (DataLayerError, ValueError):
+                pass                                                                 # a missing or unreadable parent is reported just below
+            try:
                 up = self.verify(name, parent, _seen + (version,))
                 problems.extend(f"ancestor {parent}: {p}" for p in up["problems"])
             except DataLayerError:

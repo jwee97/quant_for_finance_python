@@ -10,6 +10,7 @@ None of these is a forecast by itself, and a statistic that is high in a sample 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -44,6 +45,7 @@ def _adf_t(y: np.ndarray, lags: int, trend: str) -> float:
         return float("nan")
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def sadf(y: pd.Series, min_window: int = 40, lags: int = 1, trend: str = "c", max_starts: int = 30) -> pd.Series:
     """The SADF statistic at each date from ``min_window`` on. ``y`` is usually a log price. ``max_starts`` limits how many start dates are tried per end date (evenly spread), which bounds the cost at the price of
     a slightly smaller supremum. ``trend`` is "n", "c" (constant) or "ct"."""

@@ -14,6 +14,7 @@ projection-curve effects together and separately:
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from typing import Callable
 
@@ -52,6 +53,7 @@ def convexity_pv(spec, curves: CurveSet, valuation, fixing_fn: Callable | None =
     return float((up + dn - 2.0 * p0) / bp ** 2)
 
 
+@checked_counts(positive=('horizon_days',), whole=('horizon_days',))
 def carry_rolldown(spec, curves: CurveSet, valuation, horizon_days: int = 30, fixing_fn: Callable | None = None, spot: float | None = None) -> dict:
     """What the position earns over ``horizon_days`` if the market does not move.
 

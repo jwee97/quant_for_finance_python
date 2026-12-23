@@ -55,6 +55,7 @@ def ic_summary(ic: pd.Series, horizon: int = 1, periods_per_year: float = 252.0)
             "ir_annual": mean / std * np.sqrt(periods_per_year / max(horizon, 1)) if std > 0 else float("nan"), "hit_rate": float((x * np.sign(mean) > 0).mean()), "stability": stability(clean, horizon)}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def stability(ic: pd.Series, horizon: int = 1, blocks: int = 6) -> float:
     """The share of ``blocks`` equal consecutive blocks of the history in which the mean IC has the sign of the whole-sample mean (1 = it never flips; 0.5 = a coin). Blocks are not shorter than
     ``horizon`` periods, so each is independent of its neighbours."""
@@ -73,6 +74,7 @@ def rolling_ic(ic: pd.Series, window: int = 63, min_periods: int | None = None) 
     return pd.DataFrame({"mean": mean, "ir": mean / std.where(std > 0)})
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def ic_by_regime(ic: pd.Series, regime: pd.Series, horizon: int = 1) -> pd.DataFrame:
     """The IC summarised separately in each state of ``regime`` (labels on dates; a date without a label is dropped). One row per regime: count, mean, t, hit rate."""
     labels = regime.reindex(ic.index)

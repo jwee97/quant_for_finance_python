@@ -15,6 +15,7 @@ Conventions, all chosen so that a label can never use information the trade coul
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -51,6 +52,7 @@ def cusum_events(series: pd.Series, threshold) -> pd.DatetimeIndex:
     return as_datetime_index(out) if out else pd.DatetimeIndex([], dtype=y.index.dtype)
 
 
+@checked_counts(non_negative=('entry_lag',), whole=('entry_lag',))
 def triple_barrier_events(close: pd.Series, events, target: pd.Series, *, pt: float = 1.0, sl: float = 1.0, vertical_bars: int = 10, side: pd.Series | None = None, entry_lag: int = 0,
                           high: pd.Series | None = None, low: pd.Series | None = None, same_bar: str = "stop", min_target: float = 0.0, cost: float = 0.0) -> pd.DataFrame:
     """Label ``events`` by the first barrier touched. Returns one row per labelled event, indexed by the event time ``t0``:

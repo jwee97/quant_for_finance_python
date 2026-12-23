@@ -19,6 +19,8 @@ It is a model of ignorance with a stated size, not a forecast: a radius that was
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -77,6 +79,7 @@ def calibrate_mean_radius(returns: pd.DataFrame, level: float = 0.9, n_boot: int
             "note": "the simultaneous box for the sample means over all names in the bootstrap world: estimation error only, not regime change"}
 
 
+@checked_counts(positive=('window','horizon','probes'), whole=('window','horizon','probes'))
 def calibrate_inflation(returns: pd.DataFrame, window: int = 63, horizon: int = 21, level: float = 0.9, probes: int = 50, seed: int = 0) -> dict:
     """``rho``: the ``level`` quantile of the ratio of realised to forecast variance, less one (never below zero). The forecast variance of a probe portfolio is its trailing ``window`` variance times
     ``horizon``; the realised one is the sum of its squared returns over the next ``horizon`` days; probes are the equal-weight book and random books."""

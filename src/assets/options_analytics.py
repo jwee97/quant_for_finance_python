@@ -12,6 +12,7 @@ percentage point of rate.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.timefields import time_fields
 
@@ -1235,6 +1236,7 @@ def probability_audit(legs, spot, rate, dividend, sigma_of, mult, cost, H, atm_v
                         "a risk-neutral probability of profit is not the real-world frequency of profit", "with a skewed smile a lognormal under-weights the tail that put-heavy or call-heavy structures depend on"]}
 
 
+@checked_counts(positive=('horizon_days',), whole=('horizon_days',))
 def strategy_analysis(legs: list[dict], spot: float, forward: float, atm_vol: float, rate: float = DEFAULT_RATE, dividend: float = 0.0, skew_slope: float = 0.0, view_vol: float | None = None,
                       view_drift: float | None = None, horizon_days: int | None = None, fill: str = "mid", spread_pct: float = 0.05, commission: float = 0.65, mult: float = MULTIPLIER,
                       points: int = 241, cash_secured: bool = False) -> dict:

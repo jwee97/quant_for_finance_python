@@ -75,6 +75,9 @@ class BarsRequest:
             v = getattr(self, f)
             if v is not None and not (isinstance(v, str) and not v.strip()):
                 as_timestamp(v, name=f"BarsRequest.{f}", naive=True, required=True)
+        if all(isinstance(v, str) and v.strip() or (v is not None and not isinstance(v, str)) for v in (self.start, self.end)):
+            if as_timestamp(self.end, name="BarsRequest.end", naive=True, required=True) < as_timestamp(self.start, name="BarsRequest.start", naive=True, required=True):
+                raise ValueError(f"BarsRequest: end ({self.end}) is before start ({self.start})")
 
 
 @dataclass

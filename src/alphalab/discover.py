@@ -17,6 +17,7 @@ other data sets, other families, or earlier versions of the same signals.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -28,6 +29,7 @@ from ..validation import sequential as sq
 from . import ic as icm
 
 
+@checked_counts(non_negative=('skip',), whole=('skip',))
 def signal_library(prices: pd.DataFrame, momentum=(63, 126, 252), skip: int = 21, reversal=(5, 10, 21), vol=(21, 63, 126), trend=(50, 100, 200), high=(126, 252)) -> dict[str, pd.DataFrame]:
     """A library of price-based signals, each known at the close of its date (only prices up to that date): ``mom_L`` (return from ``t-L`` to ``t-skip``), ``rev_L`` (minus the ``L``-day return), ``lowvol_L``
     (minus the ``L``-day return volatility), ``trend_L`` (price over its ``L``-day mean minus one), ``high_L`` (price over its ``L``-day maximum). Built to be searched over: the family size is the number of
@@ -73,6 +75,7 @@ def effective_tests(ic_matrix: pd.DataFrame) -> float:
     return float(ev.sum() ** 2 / (ev ** 2).sum()) if (ev ** 2).sum() > 0 else float("nan")
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def discover(signals: dict[str, pd.DataFrame], forward: pd.DataFrame, horizon: int = 1, alpha: float = 0.05, ic_method: str = "spearman", min_assets: int = 5, bound: float = 0.5, reality_check: bool = True,
              n_boot: int = 500, seed: int = 7) -> dict:
     """Evaluate a family of signals and adjust for having tried all of them. See the module docstring for the procedures. One row per signal, sorted by unadjusted p.

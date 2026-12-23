@@ -30,6 +30,7 @@ tranches that each stay for ``H`` days) and ``extra_lag`` (a delay on top of the
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -181,6 +182,7 @@ def holding_period(w: pd.DataFrame, days: int) -> pd.DataFrame:
     return w if days <= 1 else w.rolling(days, min_periods=1).mean()
 
 
+@checked_counts(non_negative=('days',), whole=('days',))
 def extra_lag(w: pd.DataFrame, days: int) -> pd.DataFrame:
     """Delay the book by ``days`` more days (the first rows are empty)."""
     return w if days <= 0 else w.shift(days).fillna(0.0)
@@ -207,6 +209,7 @@ def uncertainty_weighted(score: pd.DataFrame, std: pd.DataFrame, gross: float = 
     return pd.DataFrame(_scale_sides(_wide(raw), gross, net), index=score.index, columns=score.columns)
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def uncertainty_mean_variance(score: pd.DataFrame, std: pd.DataFrame, returns: pd.DataFrame, gross: float = 1.0, net: float = 0.0, kappa: float = 0.0, power: float = 1.0, lookback: int = 126,
                               rebalance: int = 5) -> pd.DataFrame:
     """The views (shrunk scores divided by ``std ** power``) through the inverse covariance of the trailing ``lookback`` days of returns (Ledoit-Wolf), re-solved every ``rebalance`` days and held between. The book is made dollar neutral along

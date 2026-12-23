@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pandas as pd
+from src.utils.timefields import time_fields
 from src.utils.timeparse import as_timestamp
 
 ORDER_TYPES = ("market", "limit", "stop", "stop_limit")
@@ -20,6 +21,7 @@ TIME_IN_FORCE = ("GTC", "DAY", "IOC", "FOK")
 OPEN_STATUSES = ("new", "working", "partial")
 
 
+@time_fields(optional=('submitted_at', 'arrival_at'), order=('submitted_at', 'arrival_at'))                       # an order cannot arrive before it was submitted
 @dataclass
 class Order:
     instrument_id: str

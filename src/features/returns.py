@@ -191,6 +191,7 @@ def autocorrelation(returns: pd.DataFrame, lags: int = 21) -> pd.DataFrame:
     return frame
 
 
+@checked_counts(positive=('lags',), whole=('lags',))
 def ljung_box(returns: pd.DataFrame, lags: int = 10) -> pd.DataFrame:
     """Ljung-Box test for serial correlation in returns and squared returns."""
     from statsmodels.stats.diagnostic import acorr_ljungbox

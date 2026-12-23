@@ -15,6 +15,7 @@ A strategy's Sharpe ratio says nothing about whether you survive it. These tools
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -60,6 +61,7 @@ def max_drawdown_of_paths(paths: np.ndarray) -> np.ndarray:
     return (wealth / peak - 1.0).min(axis=1)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def drawdown_distribution(returns, horizon: int = 252, n_paths: int = 5000, kind: str = "stationary", block: float | None = None, seed: int = 0) -> dict:
     """Bootstrap ``n_paths`` paths of ``horizon`` returns and summarise the maximum drawdown of each (negative numbers)."""
     r = np.asarray(returns, dtype=float)

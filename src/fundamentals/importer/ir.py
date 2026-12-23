@@ -86,7 +86,7 @@ class Section:
     scope: str = "unspecified"                  # consolidated | parent | unspecified
 
 
-@time_fields(instants=('period_end',), optional=('period_start',))
+@time_fields(instants=('period_end',), optional=('period_start',), order=('period_start', 'period_end'))
 @dataclass
 class Fact:
     concept: str

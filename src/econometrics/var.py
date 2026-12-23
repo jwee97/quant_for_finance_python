@@ -300,6 +300,7 @@ def fit_vecm(data: pd.DataFrame, rank: int = 1, k_ar_diff: int = 1, deterministi
                       pd.DataFrame(resid, index=d.index[k_ar_diff + 1:]), deterministic, k_ar_diff, Y)
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def error_correction_model(y: pd.Series, x: pd.Series, lags: int = 1) -> dict:
     """Engle-Granger single-equation ECM for a cointegrated pair: ``dy_t = a + g ECT_{t-1} + sum b_i dx_{t-i} + sum c_i dy_{t-i} + e``, ``ECT = y - h x - c`` from the
     levels regression. ``g`` should be NEGATIVE (the pair corrects toward equilibrium); the half-life of a deviation is ``ln 0.5 / ln(1 + g)``."""

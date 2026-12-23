@@ -15,6 +15,7 @@ reversal, z-scores, Bollinger position, autocorrelation, internal bar strength; 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 from typing import Callable
@@ -66,6 +67,7 @@ class FeatureSpec:
 FEATURES: dict[str, FeatureSpec] = {}
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def feature(name: str, group: str, description: str, lookback: int = 1, needs: tuple = (), broadcast: bool = False, memory: str = "finite"):
     """Register a feature function under ``name``."""
     if group not in GROUPS:
@@ -134,6 +136,7 @@ def fracdiff_weights(d: float, window: int = FRACDIFF_WINDOW) -> np.ndarray:
     return w
 
 
+@checked_counts(positive=('window',), whole=('window',))
 def fracdiff(prices: pd.DataFrame, d: float, window: int = FRACDIFF_WINDOW) -> pd.DataFrame:
     """The fractional difference of order ``d`` of the log price over a fixed trailing window (Lopez de Prado 2018, chapter 5), with the log price measured from its value at the start of the window, so the
     feature has no unit and an asset's price level does not enter. A return (``d = 1``) forgets the level entirely and a price (``d = 0``) is not stationary; an order in between keeps part of the memory of

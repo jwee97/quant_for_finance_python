@@ -204,6 +204,7 @@ class AlphaModel:
     factors: dict                # the standardised (and orthogonalised) factors the weights apply to
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def optimal_alpha(factors: dict[str, pd.DataFrame], forward: pd.DataFrame, horizon: int = 1, window: int = 36, min_obs: int = 12, shrink: float = 0.3, orthogonalize: bool | str = False,
                   order: list[str] | None = None, nonnegative: bool = False, investable: pd.DataFrame | None = None, method: str = "spearman", min_assets: int = 10) -> AlphaModel:
     """The optimal alpha model, walk-forward, on a grid of periods (one row per rebalance date).

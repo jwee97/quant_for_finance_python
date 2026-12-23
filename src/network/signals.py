@@ -23,6 +23,7 @@ Contagion: ``contagion_factor`` propagates today's shocks (z-scored residuals, o
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -32,6 +33,7 @@ from .graphs import Graph, GraphError, GraphSeries
 ANN = 252.0
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def residual_state(residuals: pd.DataFrame, horizon: int = 5, vol_window: int = 60) -> pd.DataFrame:
     """The z-scored cumulative residual (see the module docstring). Needs all ``horizon`` residuals in the sum and ``vol_window // 2`` for the volatility."""
     cum = residuals.rolling(horizon, min_periods=horizon).sum()

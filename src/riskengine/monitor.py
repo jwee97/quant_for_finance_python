@@ -8,6 +8,7 @@ under- (above) or over-states (below) risk. :func:`bias_statistic`.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -28,6 +29,7 @@ def bias_statistic(returns: pd.Series, forecast_vol: pd.Series, window: int = 25
     return {"series": roll, "low": 1 - band, "high": 1 + band, "latest": cur, "full": full, "verdict": verdict}
 
 
+@checked_counts(positive=('horizon', 'lookback'), whole=('horizon', 'lookback'))
 def portfolio_forecast_check(weights: pd.Series, returns: pd.DataFrame, estimator, lookback: int = 252, step: int = 21, horizon: int | None = None) -> pd.DataFrame:
     """Forecast against realised volatility of a fixed-weight portfolio: every ``step`` periods, estimate the covariance on the previous ``lookback`` rows with ``estimator(window) -> covariance``
     (per-period units) and compare ``sqrt(h' Sigma h)`` with the realised standard deviation of the next ``horizon`` (default ``step``) portfolio returns. Columns: forecast, realised, ratio."""

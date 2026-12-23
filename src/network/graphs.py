@@ -18,6 +18,7 @@ Edge definitions
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -378,6 +379,7 @@ def tvgl_graphs(x: pd.DataFrame, block: int = 40, lam: float = 0.05, beta: float
     return {"dates": x.index[[(b + 1) * block - 1 for b in range(nb)]], "graphs": graphs, "result": res, "kind": "smoother (uses later blocks): not point in time"}
 
 
+@checked_counts(positive=('lookback_blocks',), whole=('lookback_blocks',))
 def tvgl_filtered_graphs(x: pd.DataFrame, block: int = 40, lam: float = 0.05, beta: float = 0.1, lookback_blocks: int = 4, rho: float = 1.0, max_iter: int = 800, tol: float = 1e-5,
                          min_abs: float = 1e-6) -> GraphSeries:
     """The point-in-time version: the graph stamped at the end of block ``b`` is the LAST precision of a TVGL run over blocks ``b - lookback + 1 .. b`` only. Costlier (one run per block), exact

@@ -12,6 +12,7 @@
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -91,6 +92,7 @@ class StationaryBootstrap(Forecaster):
         block = max(2, int(round(len(r) ** (1.0 / 3.0))))
         return {"r": r - r.mean(), "block": block}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         r, block = state["r"], state["block"]
         steps, length = max(horizons), len(r)
@@ -138,6 +140,7 @@ class Theta(Forecaster):
         res = optimize.minimize_scalar(lambda a: float(np.sum(ses(y, a)[1] ** 2)), bounds=(0.01, 0.99), method="bounded")
         return {"alpha": float(res.x)}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         alpha = state["alpha"]
         y = np.log(h.close[-self.lookback:])

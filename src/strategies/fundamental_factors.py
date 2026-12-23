@@ -38,6 +38,7 @@ from ..utils.dates import rebalance_dates
 _CACHE: dict = {}
 
 
+@checked_counts(non_negative=('lag_days',), whole=('lag_days',))
 def load_fundamentals(path: str, lag_days: int, expiry: int) -> Fundamentals:
     """The statements file, read once per change of the file."""
     p = Path(path)
