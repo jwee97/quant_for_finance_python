@@ -54,7 +54,7 @@ def test_unparseable_times_are_refused_with_a_value_error(key, param):
                 sw.PROBES[key](param, value)
 
 
-@pytest.mark.parametrize("key,param", [c for c in CASES if "InstrumentMaster" in c[0] or c[0].endswith(("occ_symbol", "universe_events"))], ids=lambda x: str(x).replace("src.", ""))
+@pytest.mark.parametrize("key,param", [c for c in CASES if "InstrumentMaster" in c[0] or c[0].endswith(("occ_symbol", "universe_events", "universe_announcements"))], ids=lambda x: str(x).replace("src.", ""))
 def test_a_naive_clock_time_is_refused_not_read_as_utc(key, param):
     for bad in ("2030-01-04 10:00:00", "2030-01-04T10:00:00", pd.Timestamp("2030-01-04 10:00"), pd.Timestamp("2030-01-04 10:00").to_pydatetime()):
         with pytest.raises(ValueError):

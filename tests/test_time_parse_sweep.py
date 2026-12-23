@@ -443,6 +443,7 @@ def P():
     t["src.instruments.master:UniverseResult.__init__"] = _contract(im.UniverseResult, as_of=Z, known_at=Z, ids=(), excluded_no_listing=(), coverage="complete", hindsight=False)
     t["src.instruments.master:occ_symbol"] = lambda p, v: im.occ_symbol("AAPL", v, "C", 150.0)
     t["src.instruments.master:universe_events"] = lambda p, v: im.universe_events(_im()[0], **{"known_at": None, p: v})
+    t["src.instruments.master:universe_announcements"] = lambda p, v: im.universe_announcements(_im()[0], **{"known_at": None, p: v})
     t["src.instruments.master:delisting_policy"] = lambda p, v: (lambda m, a: (m.delist(a, "2010-01-01"), im.delisting_policy(m, a, **{"known_at": None, p: v}))[1])(*_im())
     t["src.instruments.master:import_security_master_rows"] = lambda p, v: im.import_security_master_rows(im.InstrumentMaster(), [{"security_id": 1, "ticker": "AAA", "exchange": "NYSE"}], [], **{"known_at": "2000-01-01", p: v})
     return t
