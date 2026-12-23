@@ -140,7 +140,7 @@ def build_weights(log_returns: pd.DataFrame, fc: dict, models, rules, risk_avers
     """Target weights (decision date x asset, NaN between decisions) of every candidate, and how many decisions fell back to equal weight (solver refused)."""
     names = list(log_returns.columns)
     d, h = len(names), fc["horizon"]
-    R = log_returns.to_numpy()
+    R = np.ascontiguousarray(log_returns.to_numpy(dtype=float))                                     # row-major whatever the frame's block layout: a column reduction of a Fortran-ordered window pairwise-sums in an order that depends on where the window sits in memory, so the same numbers in a copy gave weights that differed in the last bit (the point-in-time audit compares two copies bit for bit)
     simple = np.expm1(R)
     idx = log_returns.index
     pos = fc["positions"]

@@ -19,6 +19,8 @@ from src.ml.deep import runs                                                  # 
 from tests.app_roots import isolated_root                                     # noqa: E402
 from tests.app_worker_scenario import build                                   # noqa: E402
 from src.utils.config import load_config                                     # noqa: E402
+from tests.gate_helpers import record_real_ladder                                                          # noqa: E402
+from tests.ml_helpers import make_bundle                                                                    # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,6 +37,7 @@ def wait_for(cond, timeout=240.0):
 
 def test_a_killed_app_leaves_a_resumable_run_and_a_new_app_resumes_it(tmp_path):
     root = isolated_root(tmp_path / "root", load_config())
+    record_real_ladder(root, (5, 21), prices=make_bundle(n_assets=8, n=1300, seed=3, alpha=1.0).prices)        # S14.0.27: the app in the child (and the one that resumes) trains an N-BEATS network: the gate stays on, a real ladder on THIS bundle is recorded under the app root
     child = subprocess.Popen([sys.executable, "-W", "ignore", "-m", "tests.app_worker_scenario", str(root)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         run_dir = runs.base(root) / "crash-run"

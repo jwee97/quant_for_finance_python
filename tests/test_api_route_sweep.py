@@ -22,6 +22,7 @@ GARBAGE = "?x=%00&n=abc&ticker=%27%3B--&id=..%2F..%2Fetc%2Fpasswd&limit=-5&db=%0
 # Three status pages show the machine's folders ON PURPOSE (where the data and backups are kept; which interpreter and test folder the in-app verification uses). The app is a local, single-user tool and these
 # pages exist to answer "where is my data". Any other route showing a path is a leak; adding to this list needs a reason.
 PATH_BY_DESIGN = {"/api/storage/status", "/api/storage/backups", "/api/ml/verification/status"}
+QUOTED_RETIRED_STUDY_FOLDER = "/tmp/study"                                                          # exempt on ONE route, only that exact string: any other path on /api/prereg/status is still a leak
 PATH = re.compile(r"(/home/|/root/|/tmp/|/usr/|[A-Za-z]:\\\\Users)")
 
 
@@ -57,8 +58,9 @@ def test_every_get_route_survives_garbage_queries_with_a_json_error_and_no_path_
             text = body.decode("utf-8", "replace")
             if status >= 500 or status == 0:
                 bad.append((path, q[:12], status, text[:120]))
-            if PATH.search(text) and path not in PATH_BY_DESIGN:
-                leaks.append((path, PATH.search(text).group(0)))
+            scanned = text.replace(QUOTED_RETIRED_STUDY_FOLDER, "") if path == "/api/prereg/status" else text       # the consumed-holdout record (hash-protected, docs/preregistration/consumed_holdouts.json) QUOTES the retired study folder as history; it is not a folder of this machine
+            if PATH.search(scanned) and path not in PATH_BY_DESIGN:
+                leaks.append((path, PATH.search(scanned).group(0)))
             if status >= 400:
                 try:
                     ok = isinstance(json.loads(text).get("error"), str)

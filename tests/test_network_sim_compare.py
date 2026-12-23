@@ -103,7 +103,7 @@ def test_scores_to_weights_are_dollar_neutral_unit_gross_and_clipped():
     sc.iloc[5, :8] = np.nan                                                            # too few scores: flat
     w = cp.scores_to_weights(sc)
     assert np.allclose(w.sum(axis=1), 0, atol=1e-12) and np.allclose(w.abs().sum(axis=1)[w.abs().sum(axis=1) > 0], 1.0)
-    assert (w.iloc[5] == 0).all() and w.iloc[3].abs().max() < 0.5
+    assert (w.iloc[5] == 0).all() and w.iloc[3].abs().max() <= 0.5 + 1e-12            # dollar neutrality caps one asset at half the gross (the whole long side); with 10 assets a z-score cannot exceed 9/sqrt(10) = 2.85 < 3, so the clip does not bind here and the cap is exactly 0.5 up to rounding (the earlier strict "< 0.5" held or failed on the last bit; the 1e6 outlier inflates the std so every other z-score is ~1e-6 and the clip changes nothing visible)
     assert np.corrcoef(w.iloc[0], sc.iloc[0])[0, 1] > 0.9                              # monotone in the score
 
 

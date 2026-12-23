@@ -20,6 +20,7 @@ pytest.importorskip("torch")
 from tests.fresh_process_scenarios import SCENARIOS  # noqa: E402
 
 from tests.fresh_process_scenarios import was_killed   # noqa: E402
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
 
 ROOT = Path(__file__).resolve().parents[1]
 KILL_AFTER = {"rl_ppo": 2}

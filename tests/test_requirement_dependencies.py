@@ -43,9 +43,14 @@ def test_s05_1_01_timeparse_contracts_and_datacontracts_api(inv):
     assert r["handoffs"]["ids"] == []                                 # "Research data layer" takes part in no entry of HANDOFFS
 
 
-def test_s05_1_03_failed_row_keeps_status_and_lists_independent_tests(inv):
+def _tracker_status(row_id):
+    with R.TRACKER.open(newline="", encoding="utf-8") as f:
+        return next(r["status"] for r in csv.DictReader(f) if r["id"] == row_id)
+
+
+def test_s05_1_03_row_keeps_the_trackers_status_and_lists_independent_tests(inv):
     r = inv["rows"]["S05.1.03"]
-    assert r["status"] == "Failed verification"                       # the inventory reports the tracker's status, never its own
+    assert r["status"] == _tracker_status("S05.1.03")                 # the inventory reports the tracker's status, never its own (the row was Failed verification when this test was written and has since been re-fixed: the test follows the tracker, it does not hard-code a status)
     assert any(t.startswith("tests/test_verify_section5_round") for t in r["evidence"]["independent_verify_tests"])
     assert r["evidence"]["tests_missing"] == []
 
@@ -145,8 +150,12 @@ def test_evidence_vs_change_flags_follow_the_comparison(inv, monkeypatch):
 
 
 def test_status_filter_and_unknown_path(inv):
-    only = R.impact(["src/utils/timeparse.py"], status="Failed verification", d=inv)
-    assert {x["status"] for x in only["direct"] + only["transitive"] + only["evidence_only"]} == {"Failed verification"}
+    every = R.impact(["src/utils/timeparse.py"], d=inv)
+    status = _tracker_status("S05.1.03")                              # a status the tracker holds now, whatever it is: the filter keeps exactly the rows with it and drops the rest
+    only = R.impact(["src/utils/timeparse.py"], status=status, d=inv)
+    kept = only["direct"] + only["transitive"] + only["evidence_only"]
+    assert kept and {x["status"] for x in kept} == {status}
+    assert len(kept) < len(every["direct"] + every["transitive"] + every["evidence_only"]), "the filter removed rows with another status"
     none = R.impact(["src/does/not/exist.py"], d=inv)
     assert none["direct"] == none["transitive"] == none["evidence_only"] == []
 

@@ -16,6 +16,8 @@ torch = pytest.importorskip("torch")
 from src.ml.deep import context, gradients as gd              # noqa: E402
 from tests.test_fresh_process_sb3 import PY as SB3_PY         # noqa: E402
 
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; the child process finds the real ladder through QUANT_APP_ROOT
+
 ROOT = Path(__file__).resolve().parents[1]
 
 

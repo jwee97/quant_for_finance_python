@@ -1,0 +1,27 @@
+[
+  {
+    "test": "tests/test_fund_extraction.py::test_ocr_is_tried_only_for_pages_without_a_text_layer_and_unavailable_ocr_is_said_only_then",
+    "reason": "the test builds its PDF fixture with PyMuPDF (tests/fixtures/real_like.py imports pymupdf); the optional extra 'fundamentals-extras' is not installed in this environment, so the fixture cannot be created",
+    "evidence": "python -c 'import pymupdf' -> ModuleNotFoundError: No module named 'pymupdf' (Python 3.13.18); declared only in the optional extra 'fundamentals-extras' (pyproject.toml, requirements-fundamentals-extras.txt), not installed here; docs/baseline_environment_failures.md"
+  },
+  {
+    "test": "tests/test_fund_support.py::test_the_stored_runs_show_synthetic_evidence_only_and_no_format_is_demonstrated_on_real_filings",
+    "reason": "src/fundamentals/importer/support.py reports the 'pdf_text' format as 'blocked' when the optional package pymupdf is not importable; the test expects the status the format has when the extra IS installed",
+    "evidence": "python -c 'import pymupdf' -> ModuleNotFoundError: No module named 'pymupdf' (Python 3.13.18); declared only in the optional extra 'fundamentals-extras' (pyproject.toml, requirements-fundamentals-extras.txt), not installed here; docs/baseline_environment_failures.md"
+  },
+  {
+    "test": "tests/test_fund_support.py::test_five_verified_heldout_real_filings_are_needed_to_call_a_format_demonstrated[True-5-demonstrated_on_real_filings]",
+    "reason": "src/fundamentals/importer/support.py reports the 'pdf_text' format as 'blocked' when the optional package pymupdf is not importable; the test expects the status the format has when the extra IS installed",
+    "evidence": "python -c 'import pymupdf' -> ModuleNotFoundError: No module named 'pymupdf' (Python 3.13.18); declared only in the optional extra 'fundamentals-extras' (pyproject.toml, requirements-fundamentals-extras.txt), not installed here; docs/baseline_environment_failures.md"
+  },
+  {
+    "test": "tests/test_fund_support.py::test_five_verified_heldout_real_filings_are_needed_to_call_a_format_demonstrated[True-4-demonstrated_on_synthetic_only]",
+    "reason": "src/fundamentals/importer/support.py reports the 'pdf_text' format as 'blocked' when the optional package pymupdf is not importable; the test expects the status the format has when the extra IS installed",
+    "evidence": "python -c 'import pymupdf' -> ModuleNotFoundError: No module named 'pymupdf' (Python 3.13.18); declared only in the optional extra 'fundamentals-extras' (pyproject.toml, requirements-fundamentals-extras.txt), not installed here; docs/baseline_environment_failures.md"
+  },
+  {
+    "test": "tests/test_fund_support.py::test_five_verified_heldout_real_filings_are_needed_to_call_a_format_demonstrated[False-8-demonstrated_on_synthetic_only]",
+    "reason": "src/fundamentals/importer/support.py reports the 'pdf_text' format as 'blocked' when the optional package pymupdf is not importable; the test expects the status the format has when the extra IS installed",
+    "evidence": "python -c 'import pymupdf' -> ModuleNotFoundError: No module named 'pymupdf' (Python 3.13.18); declared only in the optional extra 'fundamentals-extras' (pyproject.toml, requirements-fundamentals-extras.txt), not installed here; docs/baseline_environment_failures.md"
+  }
+]

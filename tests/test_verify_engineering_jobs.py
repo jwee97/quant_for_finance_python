@@ -184,13 +184,27 @@ def test_checkpoint_insertions_did_not_change_the_numbers_of_the_four_simulation
     old.__package__ = "src.validation"
     exec(compile(base_src.stdout, "old_sequential_sim", "exec"), old.__dict__)
     calls = [("peeking_type1", dict(n_sims=60, n_max=80, seed=2)), ("power_and_delay", dict(n_sims=40, n_max=80, seed=2)), ("online_fdr", dict(n_sims=40, n_tests=60, seed=2)), ("var_es_backtests", dict(n_sims=40, n=200, seed=2))]
+    def same(x, y, name):
+        """Bit-identical, except that ``online_fdr`` has GROWN since the base (S06 round: Wilson fdr_ci95 beside every procedure, the online e-BH procedure, a longer ``reading``): there every number and
+        string the base returned must be returned unchanged, and the only differences allowed are keys the base did not have and the base's own ``reading`` sentence being extended."""
+        if name != "online_fdr":
+            return json.dumps(x, sort_keys=True, default=float) == json.dumps(y, sort_keys=True, default=float)
+
+        def contained(old_v, new_v, key=""):
+            if isinstance(old_v, dict):
+                return isinstance(new_v, dict) and all(k in new_v and contained(v, new_v[k], k) for k, v in old_v.items())
+            if key == "reading":
+                return isinstance(new_v, str) and new_v.startswith(old_v.rstrip("."))
+            return json.dumps(old_v, default=float) == json.dumps(new_v, default=float)
+        return contained(x, y)
+
     for name, kw in calls:
         a, b = getattr(old, name)(**kw), getattr(new, name)(**kw)
-        assert json.dumps(a, sort_keys=True, default=float) == json.dumps(b, sort_keys=True, default=float), name
+        assert same(a, b, name), name
         got = []
         with cancellation.use(lambda f, n: got.append(f)):
             c = getattr(new, name)(**kw)
-        assert json.dumps(c, sort_keys=True, default=float) == json.dumps(a, sort_keys=True, default=float), name + " (inside a hook)"
+        assert same(a, c, name) and json.dumps(c, sort_keys=True, default=float) == json.dumps(b, sort_keys=True, default=float), name + " (inside a hook)"
         assert got and all(0 <= x <= 1 for x in got if x is not None)
 
 

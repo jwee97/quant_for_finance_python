@@ -118,6 +118,7 @@ def test_the_comparison_accepts_named_policies_and_the_calibration_route_compare
     out = finished(app, app.extra_post["/api/ml/allocation/compare"]({"id": parent["id"], "allocators": ["equal_weight", "inverse_vol", "mean_variance"], "allocation": {"limits": {"max_weight": 0.9}},
                    "policies": {"mv_cons": {"label": "MV conservative", "allocator": "mean_variance", "preset": "conservative"}}}))
     assert "mv_cons" in out["allocators"] and out["table"]["mv_cons"]["label"] == "MV conservative" and out["table"]["equal_weight"]["segments"]["validation"]["sortino"] is not None
+    assert isinstance(out["benchmark"], dict) and out["benchmark"] != "MV conservative", "the result's benchmark status is the experiment's label, not the last policy's display label (a loop variable once shadowed it)"
     assert out["sharpe_ci"] and set(out["table"]["mv_cons"]["segments"]) == {"validation"}
     with pytest.raises(ApiError, match="policy 'x' must be an object"):
         app.extra_post["/api/ml/allocation/compare"]({"id": parent["id"], "policies": {"x": "nope"}})
@@ -160,3 +161,11 @@ def test_forecast_kind_distribution_through_the_route_consumes_the_models_error_
     rec = [x for x in pa["records"] if x.get("weights") and x.get("distribution", {}).get("n_scenarios")][-1]
     assert rec["distribution"]["n_scenarios"] >= 60 and "scenarios (tail and dependence)" in rec["distribution"]["consumed_by_allocator"] and rec["distribution"]["book_tail"]["cvar"] > 0
     json.dumps(pa, allow_nan=False)
+
+
+def test_an_unknown_experiment_is_reported_only_after_the_request_itself_is_found_valid(app):
+    """The request's own settings are validated BEFORE the saved experiment is looked up (a malformed block is named as malformed, not as an unknown id), and a valid request names the unknown id."""
+    with pytest.raises(ApiError, match="allocator must be one of"):
+        app.extra_post["/api/ml/rebacktest"]({"id": "nope", "signal": {"method": "portfolio_allocation", "allocation": {"allocator": "magic"}}})
+    with pytest.raises(ApiError, match="unknown experiment 'nope'"):
+        app.extra_post["/api/ml/rebacktest"]({"id": "nope", "signal": {"method": "portfolio_allocation", "allocation": {"allocator": "erc"}}})

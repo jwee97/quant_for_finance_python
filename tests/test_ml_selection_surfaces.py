@@ -19,6 +19,7 @@ from tests.test_webapp_assets_ml import _app, _safe, finished
 warnings.filterwarnings("ignore")
 BASE = {"dataset": {"feature_groups": ["price", "momentum", "volatility"], "target": "fwd_ret_5"}, "split": {"min_train_days": 400, "refit_every": 63}, "signal": {"method": "top_n_long_short", "n": 2, "holding_period": 5},
         "explain": False, "mode": "development"}
+SEARCH_BASE = {k: v for k, v in BASE.items() if k != "mode"}                                      # /api/ml/search takes no 'mode' (a search is always a development-segment study; the strict route schema refuses a setting it would ignore); train and tune take it
 
 
 @pytest.fixture(scope="module")
@@ -99,14 +100,15 @@ def test_a_stored_selection_that_does_not_exist_or_is_not_an_id_is_refused(app):
 # ------------------------------------------------------------------------------------------------------------------ search and tuning stay what they were unless asked
 def test_search_and_tune_check_the_selection_option_before_a_job_is_queued(app):
     for route, extra in (("/api/ml/search", {"kinds": ["ridge", "lasso"]}), ("/api/ml/tune", {"model": {"kind": "ridge"}, "n_trials": 6})):
+        base = SEARCH_BASE if route.endswith("/search") else BASE
         with pytest.raises(ApiError, match="selection is true, false or an object"):
-            post(app, route, {**BASE, **extra, "selection": "yes please"})
+            post(app, route, {**base, **extra, "selection": "yes please"})
         with pytest.raises(ApiError, match="selection policy has"):
-            post(app, route, {**BASE, **extra, "selection": {"vibes": 1}})
+            post(app, route, {**base, **extra, "selection": {"vibes": 1}})
 
 
 def test_a_search_with_the_selection_returns_it_beside_the_old_answer(app):
-    job = post(app, "/api/ml/search", {**BASE, "kinds": ["ridge", "lasso"], "n_random": 4, "n_bayes": 0, "generations": 0, "population": 2, "top_k": 1, "selection": {"eligibility": {"min_net_sharpe": None}}})
+    job = post(app, "/api/ml/search", {**SEARCH_BASE, "kinds": ["ridge", "lasso"], "n_random": 4, "n_bayes": 0, "generations": 0, "population": 2, "top_k": 1, "selection": {"eligibility": {"min_net_sharpe": None}}})
     out = finished(app, job)
     sel = out["model_selection"]
     assert out["best"] is not None and sel["n_candidates"] == out["n_trials"] and sel["scope"]["protected_segments_read"] is False and sel["selection_id"].startswith("msel-")

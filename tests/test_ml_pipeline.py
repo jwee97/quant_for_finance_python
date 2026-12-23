@@ -9,6 +9,7 @@ import pytest
 
 from src.ml import config as mc, datasets as ds, evaluation as ev, experiments as xe, explainability as xp, models as md, registry as rg, signals as sg, training as tr
 from tests.ml_helpers import make_bundle
+pytestmark = pytest.mark.usefixtures("recorded_benchmark_ladder")                              # S14.0.27: the benchmark gate stays on; a real ladder is recorded before a network trains
 
 warnings.filterwarnings("ignore")
 FEATURES = ["price", "momentum", "volatility", "mean_reversion", "relative"]
