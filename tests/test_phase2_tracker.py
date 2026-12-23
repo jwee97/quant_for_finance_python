@@ -106,3 +106,32 @@ def test_render_writes_the_markdown_and_never_touches_the_original_csv(env):
 def test_the_tool_source_never_opens_the_original_csv_for_writing():
     src = (ROOT / "scripts" / "phase2_tracker.py").read_text()
     assert "ORIGINAL.write" not in src and "ORIGINAL.open(\"w" not in src
+
+
+def test_excluded_consolidation_rows_are_out_of_the_denominator_need_a_reason_and_are_never_verified(env, capsys):
+    _import(env, [_row("P30.1.01"), _row("P30.1.02", status=p2.EXCLUDED)])
+    assert len(p2.counted(p2.read_rows())) == 1
+    assert p2.check() == 1 and "Excluded — consolidation needs a reason" in capsys.readouterr().out
+    frag = env / "frag2.csv"
+    with open(frag, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=p2.PLAN_COLUMNS + ["limitations"])
+        w.writeheader()
+        w.writerow({**_row("P30.1.03", status=p2.EXCLUDED), "limitations": "refactor, adds no capability"})
+    assert p2.main(["import", str(frag)]) == 0
+    assert p2.read_rows()["P30.1.03"]["limitations"] == "refactor, adds no capability"
+    upd = env / "u.json"
+    upd.write_text(json.dumps([{"section": "P30", "match": "^P30.1.03$", "status": "Verified"}]))
+    assert p2.main(["apply", str(upd), "--allow-verified"]) == 1
+    p2.summary()
+    assert "Excluded — consolidation: 2 work items" in capsys.readouterr().out
+
+
+def test_optional_planning_columns_and_a_phase_ii_id_equal_to_an_original_id(env, capsys):
+    _import(env, [_row("P30.1.01", related_original="S17.7.06;S99.9.99")])
+    assert p2.check() == 1
+    assert "related_original S99.9.99 is not a row" in capsys.readouterr().out
+    rows = p2.read_rows()
+    rows["P30.1.01"]["related_original"] = "S17.7.06"
+    p2.write_rows(rows)
+    assert p2.check() == 0
+    assert p2.read_rows()["P30.1.01"]["related_original"] == "S17.7.06"
