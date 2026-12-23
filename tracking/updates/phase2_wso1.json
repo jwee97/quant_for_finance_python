@@ -1,0 +1,120 @@
+[
+ {
+  "section": "P25",
+  "match": "^P25\\.01\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/__init__.py",
+   "src/experiment/config.py",
+   "src/experiment/registry.py",
+   "src/experiment/validate.py",
+   "src/experiment/schedule.py",
+   "src/experiment/tiers.py",
+   "src/experiment/identity.py",
+   "src/experiment/__main__.py",
+   "docs/experiment_dag.md",
+   "src/webapp/experiment_api.py"
+  ],
+  "tests": [
+   "tests/test_experiment_dag.py",
+   "tests/test_experiment_config.py",
+   "tests/test_architecture.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_experiment_dag.py tests/test_experiment_config.py tests/test_architecture.py -q -o addopts='' -> 103 passed (Hypothesis: random DAGs vs networkx.topological_generations, random cyclic graphs, config fuzz); python scripts/phase2_consolidate.py --check -> 0 problems",
+  "limitations": "Spec only, no executor; 13 registered components, none runnable (P25.01.04). Empirical layer n/a (no empirical claim). UI not built (OD-07: Research workspace later).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.01\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/schedule.py",
+   "src/experiment/validate.py",
+   "docs/experiment_dag.md"
+  ],
+  "tests": [
+   "tests/test_experiment_dag.py",
+   "tests/test_experiment_config.py",
+   "tests/test_architecture.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_experiment_dag.py tests/test_experiment_config.py tests/test_architecture.py -q -o addopts='' -> 103 passed (Hypothesis: random DAGs vs networkx.topological_generations, random cyclic graphs, config fuzz); python scripts/phase2_consolidate.py --check -> 0 problems",
+  "limitations": "Kahn levels, determinism over 100 permutations, antichain property and networkx comparison are tested. NOT MET: 'schedule hash recorded in the manifest' (the hash is in the verdict; the manifest is P25.02.03). Kahn 1962 reference UNVERIFIED.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.01\\.03$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/registry.py",
+   "src/experiment/validate.py",
+   "docs/experiment_dag.md"
+  ],
+  "tests": [
+   "tests/test_experiment_dag.py",
+   "tests/test_experiment_config.py",
+   "tests/test_architecture.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_experiment_dag.py tests/test_experiment_config.py tests/test_architecture.py -q -o addopts='' -> 103 passed (Hypothesis: random DAGs vs networkx.topological_generations, random cyclic graphs, config fuzz); python scripts/phase2_consolidate.py --check -> 0 problems",
+  "limitations": "Edge type mismatch refused at validate() (all 12x12 contract pairs tested); adapters wrap existing research.adapters functions; check_output re-validates contracts. NOT MET: 'contract validation invoked on each node output in a run' (no executor yet, P25.04). Registry covers 13 components; baseline forecasters and several adapters ('no adapter yet') not registered.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/config.py",
+   "src/experiment/registry.py",
+   "src/experiment/validate.py",
+   "src/experiment/__main__.py",
+   "src/webapp/experiment_api.py",
+   "docs/experiment_dag.md"
+  ],
+  "tests": [
+   "tests/test_experiment_dag.py",
+   "tests/test_experiment_config.py",
+   "tests/test_architecture.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_experiment_dag.py tests/test_experiment_config.py tests/test_architecture.py -q -o addopts='' -> 103 passed (Hypothesis: random DAGs vs networkx.topological_generations, random cyclic graphs, config fuzz); python scripts/phase2_consolidate.py --check -> 0 problems",
+  "limitations": "Reuses ml.param_schema, research.context.TICKER, utils.timeparse by delegation; the four existing validators and PipelineSpec.from_dict are not rerouted through it and keep their behaviour. Stricter than the form validators (null/blank refused). Hypothesis fuzz on node config and top level.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

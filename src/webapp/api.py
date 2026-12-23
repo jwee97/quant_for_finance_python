@@ -334,6 +334,7 @@ class App:
 
         from .signalroute import SignalRouteApi; extra_parts.append(SignalRouteApi(self, ml))  # slot:signedtoken
         from .prereg_api import PreregApi; extra_parts.append(PreregApi(self, ml))  # slot:prereg
+        from .experiment_api import ExperimentApi; extra_parts.append(ExperimentApi(self, ml))  # slot:experiment
 
         for part in extra_parts:
             self.extra_get.update(part.get_routes())
