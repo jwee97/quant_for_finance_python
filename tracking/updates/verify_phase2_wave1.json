@@ -1,0 +1,285 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.01$",
+  "status": "Verified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_dataplatform_api.py",
+   "tests/test_verify_phase2_dataplatform_browser.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these rows), duckdb 2.0.1 (not used by these rows), networkx 3.7, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_*.py -q -o addopts='' -p no:cacheprovider: 442 passed, 14 xfailed (strict pins; 456 collected: api 42, browser 4, quality 108, rawstore 80, registry 32, experiment config 98, experiment dag 78, pins 14), 77 s. Regression: implementers' tests at the same commit (test_dataplatform_{registry,rawstore,quality,api,architecture}, test_experiment_{dag,config}, test_time_parse_*, test_architecture, test_experiment_manager): 839 passed in 151 s; scripts/check_architecture.py: 72 upward imports (unchanged), dataplatform layer 2 and experiment not in the import-time cycle. P24.01.01 evidence: own filesystem-scan of the adapter modules against the registry (every adapter module registered or in NOT_ADAPTERS; no stale exclusion; every row module exists), 14 brief providers present, row schema refusals for every enumerated field and the key/credential rule, GET route over real HTTP returns all 33 rows, reading the registry opens no socket (socket.connect patched to raise), no write route (POST/PUT/DELETE refused), browser card shows all rows and survives error/empty/slow states and renders hostile server text as text. Mutation controls: removal of a row is detected whenever its adapter module or provider becomes unreferenced (shared-module rows are the documented limit), a row naming a missing module is detected. Numerical/empirical n/a: metadata only.",
+  "limitations": "Granularity: 33 rows against 49 (provider, dataset) pairs of the existing capability matrix: 31 matrix datasets (okx order_book, massive options/futures/trades, kraken, coinbase derivatives ...) have no row of their own, and the removal of one row that shares an adapter module with a sibling is not detected by the completeness scan. 'Exactly one row per adapter' is read as 'at least one row per adapter'. Independent discovery lists HTTP-fetching modules outside the scan set; the count is bounded (<=25) but not zero. Layer cells record built-and-covered, not pass/fail.",
+  "evidence_commit": "16d55c51a08036f81b76175f374376aa2f02a913",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.02$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_dataplatform_api.py",
+   "tests/test_verify_phase2_dataplatform_browser.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these rows), duckdb 2.0.1 (not used by these rows), networkx 3.7, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_*.py -q -o addopts='' -p no:cacheprovider: 442 passed, 14 xfailed (strict pins; 456 collected: api 42, browser 4, quality 108, rawstore 80, registry 32, experiment config 98, experiment dag 78, pins 14), 77 s. Regression: implementers' tests at the same commit (test_dataplatform_{registry,rawstore,quality,api,architecture}, test_experiment_{dag,config}, test_time_parse_*, test_architecture, test_experiment_manager): 839 passed in 151 s; scripts/check_architecture.py: 72 upward imports (unchanged), dataplatform layer 2 and experiment not in the import-time cycle. P24.01.02: all four acceptance criteria evidenced (every row has a non-empty licence record with all seven rights stated; unknown is never granted: every operation x every row checked, 7 verified rows only; export of every non-redistributable provider refused through RawStore.export_bundle with nothing written, a mixed bundle refused entirely; Finzdata raw-form restriction, FRED third-party series, Yahoo output ownership encoded; flipping any right to yes on an unread licence is refused at construction, flipping verified on a granting licence is refused, missing URL or read-date refused). NOT VERIFIED because of one pinned defect: Pins (strict xfail, confirmed with --runxfail) are in tests/test_verify_phase2_pins.py.",
+  "limitations": "PIN4: Licence.permits('attribution') ignores the verified flag, so R.Licence(note='terms not read', attribution_required='no') says no attribution is needed although no terms were read (every other right is refused when verified is False). No shipped row is affected (all seven rows that grant anything are verified); the hole is in the class invariant 'a row whose terms were not read grants nothing'. One-line fix: require self.verified for the attribution case, then remove the pin and re-verify. Not independently checked: whether the seven verified licence statements (ecb redistribution yes, treasury yes ...) correctly reflect the terms pages (the pages were not re-read; owner/licence review, not legal advice).",
+  "evidence_commit": "16d55c51a08036f81b76175f374376aa2f02a913",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "failed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.03$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_dataplatform_api.py",
+   "tests/test_verify_phase2_dataplatform_browser.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these rows), duckdb 2.0.1 (not used by these rows), networkx 3.7, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_*.py -q -o addopts='' -p no:cacheprovider: 442 passed, 14 xfailed (strict pins; 456 collected: api 42, browser 4, quality 108, rawstore 80, registry 32, experiment config 98, experiment dag 78, pins 14), 77 s. Regression: implementers' tests at the same commit (test_dataplatform_{registry,rawstore,quality,api,architecture}, test_experiment_{dag,config}, test_time_parse_*, test_architecture, test_experiment_manager): 839 passed in 151 s; scripts/check_architecture.py: 72 upward imports (unchanged), dataplatform layer 2 and experiment not in the import-time cycle. P24.01.03: staleness boundary with an injected clock (exactly 30 days verified_live, 31 days downgraded with the reason, a clock before the probe refused, wall-clock words/numbers/None refused), no row verified_live without a dated record (all 33 rows with no probes and no matrix), a reachability probe never makes a row verified_live, deleting or emptying or corrupting a fixture downgrades verified_recorded (mutation control), undated/unknown-row/unknown-vocabulary probe records refused, FRED (unreachable), api.binance.com (HTTP 451) and www.sec.gov (HTTP 403) carry the observed block and are not 'unsupported'.",
+  "limitations": "NOT MET literally: the criterion lists nasdaq.com among the sandbox-blocked providers to label; no registry row uses that host, so it is only mentioned in the probe file's source note (the lead or owner should amend the criterion or add a host-level record). mock_tested is inferred from test files importing the adapter module or containing a token (a test that merely imports the module counts), and 'verified_live' for okx/deribit/coinbase/kraken/bitstamp comes from the existing 2026-11-25 matrix (28 days before 2026-12-23), not from a probe made by this code; no live dataset probe exists (OD-03).",
+  "evidence_commit": "16d55c51a08036f81b76175f374376aa2f02a913",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.01$",
+  "status": "Failed verification",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_dataplatform_api.py",
+   "tests/test_verify_phase2_dataplatform_browser.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these rows), duckdb 2.0.1 (not used by these rows), networkx 3.7, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_*.py -q -o addopts='' -p no:cacheprovider: 442 passed, 14 xfailed (strict pins; 456 collected: api 42, browser 4, quality 108, rawstore 80, registry 32, experiment config 98, experiment dag 78, pins 14), 77 s. Regression: implementers' tests at the same commit (test_dataplatform_{registry,rawstore,quality,api,architecture}, test_experiment_{dag,config}, test_time_parse_*, test_architecture, test_experiment_manager): 839 passed in 151 s; scripts/check_architecture.py: 72 upward imports (unchanged), dataplatform layer 2 and experiment not in the import-time cycle. P24.02.01 evidence that holds: sha256 of exact bytes for empty, binary, 300 kB, 8 MB payloads; idempotent re-put (same inode and mtime, no rewrite); read-only 0444 objects and no update/delete/overwrite method; one flipped byte, truncation, append, blanking, deletion, edited record fields, wrong-shard file, stray and temp files all detected by audit and get; path traversal and hostile hex digests refused; a kill before link leaves no partial object, a kill between object and record leaves an orphan that a retry completes; 12 threads and 4 processes (24 puts) converge on one object with no temp files; time facts kept separate and impossible orders refused; configured secrets (env and secrets=) never in metadata. Pins (strict xfail, confirmed with --runxfail) are in tests/test_verify_phase2_pins.py.",
+  "limitations": "FAILED on the row text 'parameters with secrets redacted': PIN6 a credential-named key nested in params (params={'auth': {'api_key': 'LEAK'}} or inside a list) is stored in clear because _redact_request masks only top-level keys and str()-s nested containers. PIN7: RawStore.audit() raises (AttributeError/KeyError/RawStoreError/RecursionError) instead of reporting a problem when a fetch record file holds valid JSON that is not an object or lacks sha256: the tamper detector crashes (the API route answers 500, the CLI prints a traceback). PIN5: SHA regex accepts a trailing newline ('$'). Documented limits (not defects): deleting a fetch record is reported only as orphan_object and audit stays ok (no journal to tell an interrupted put from a deletion); naive retrieved_at and event/publication times are read as UTC (shared utils.timeparse convention, not refused); tamper-evident not tamper-proof; nothing in the store is encrypted. UI layer: the row asks for none (verification methods: unit, tamper, concurrency, redaction).",
+  "evidence_commit": "16d55c51a08036f81b76175f374376aa2f02a913",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "not_applicable",
+   "unit_test": "failed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.06\\.01$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_dataplatform_api.py",
+   "tests/test_verify_phase2_dataplatform_browser.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these rows), duckdb 2.0.1 (not used by these rows), networkx 3.7, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_*.py -q -o addopts='' -p no:cacheprovider: 442 passed, 14 xfailed (strict pins; 456 collected: api 42, browser 4, quality 108, rawstore 80, registry 32, experiment config 98, experiment dag 78, pins 14), 77 s. Regression: implementers' tests at the same commit (test_dataplatform_{registry,rawstore,quality,api,architecture}, test_experiment_{dag,config}, test_time_parse_*, test_architecture, test_experiment_manager): 839 passed in 151 s; scripts/check_architecture.py: 72 upward imports (unchanged), dataplatform layer 2 and experiment not in the import-time cycle. P24.06.01: all 25 checks in 6 named dimensions each flagged against a planted defect (severity and dimension as declared, example date equals the planted row) and not flagged on two clean controls (50 parametrised cases), checks that cannot run are reported not_applicable with a reason (never passed), empty and unparseable-index series handled, dimension x check matrix and per-dimension summary without summing observation counts, composite_score None and the uncalibrated-heuristic label on the POST route, the GET matrix, the report object, the legacy quality_score payload and the browser card (visible text), input frame unchanged and no repair/IO tokens in the module, deterministic, wall clock never read, hostile parameters refused with QualityError, 700 hostile POST bodies over HTTP never produced a 500. Pins (strict xfail, confirmed with --runxfail) are in tests/test_verify_phase2_pins.py.",
+  "limitations": "PIN8: assess() on a frame with duplicate column names raises pandas ValueError instead of QualityError; PIN9: assess() on a frame with a time index and no columns raises IndexError (not mapped to HTTP 400 by the server). Both are unreachable from POST /api/dataplatform/quality (it builds the frame) and are low severity; they block Verified under the rule that no pinned defect remains. Thresholds (40 % jump, run of 5, z 10) are uncalibrated defaults; holiday closure needs a named calendar; the checks were verified on synthetic planted defects only, no real-data false-positive rate was measured.",
+  "evidence_commit": "16d55c51a08036f81b76175f374376aa2f02a913",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.01\\.01$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_dataplatform_api.py",
+   "tests/test_verify_phase2_dataplatform_browser.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these rows), duckdb 2.0.1 (not used by these rows), networkx 3.7, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_*.py -q -o addopts='' -p no:cacheprovider: 442 passed, 14 xfailed (strict pins; 456 collected: api 42, browser 4, quality 108, rawstore 80, registry 32, experiment config 98, experiment dag 78, pins 14), 77 s. Regression: implementers' tests at the same commit (test_dataplatform_{registry,rawstore,quality,api,architecture}, test_experiment_{dag,config}, test_time_parse_*, test_architecture, test_experiment_manager): 839 passed in 151 s; scripts/check_architecture.py: 72 upward imports (unchanged), dataplatform layer 2 and experiment not in the import-time cycle. P25.01.01: valid spec round-trips (object, indented text, bytes, the canonical spec re-read) with identical canonical spec and dag-v1 hash; the hash recomputed independently as sha256('experiment-dag/v1\\n' + canonical json without name/notes); invariant under 25 random node/edge/key permutations and name/notes, sensitive to root_seed, every config value, node id, edge, node set, research_mode; 33 parametrised malformed specs each refused with its specific code and the node or key named; cycle (3-cycle, self-loop, cycle beside an acyclic component, downstream node not blamed) named a -> b -> a; Hypothesis: random DAGs accepted and random cyclic graphs refused (120 examples) and levels equal networkx topological_generations (150); executable content refused (callables, sets, bytes, object, non-string keys, free text); size limits and ExperimentManager.spec_hash byte-identical to the pre-DAG source (ast comparison with 2733c0a^) with a golden recomputation. Per-node gating enumerated over all 13 node types (missing gate, wrong gate, library claim for a gated component, no switch such as research_mode off/flag/unvalidated or extra keys, formal refused for graph.forecast, operator floor removes exploratory). Tier inheritance (weakest claim-bearing input; taint conflict; promotion_eligible only for formal lineage). Pins (strict xfail, confirmed with --runxfail) are in tests/test_verify_phase2_pins.py.",
+  "limitations": "PIN1: node id 'a\\n' is accepted (NAME regex '$' matches before a final newline) and stored: two spellings and a control character in an identifier; PIN1b: an edge reference 'snap.snapshot\\n' is accepted and hashes differently from the clean spelling; PIN2: validate_spec raises ValueError for an integer of more than 4300 digits in JSON text although its contract is 'never raises' (CLI prints a traceback; the HTTP route answers 400 through the generic ValueError mapping). Interpretation to confirm (owner): tier inheritance applies to claim-bearing inputs only (an unclaimed library source does not weaken a formal consumer), per the implementer's note. The platform's own 13 components cannot form a type cycle, so cycle tests use custom registries built with real policy ids. UI layer set to n/a: the row asks for none (verification methods: unit, property-based, adversarial) and OD-07 puts the UI in the Research workspace later.",
+  "evidence_commit": "16d55c51a08036f81b76175f374376aa2f02a913",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "ui": "n/a"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.01\\.02$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_dataplatform_api.py",
+   "tests/test_verify_phase2_dataplatform_browser.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these rows), duckdb 2.0.1 (not used by these rows), networkx 3.7, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_*.py -q -o addopts='' -p no:cacheprovider: 442 passed, 14 xfailed (strict pins; 456 collected: api 42, browser 4, quality 108, rawstore 80, registry 32, experiment config 98, experiment dag 78, pins 14), 77 s. Regression: implementers' tests at the same commit (test_dataplatform_{registry,rawstore,quality,api,architecture}, test_experiment_{dag,config}, test_time_parse_*, test_architecture, test_experiment_manager): 839 passed in 151 s; scripts/check_architecture.py: 72 upward imports (unchanged), dataplatform layer 2 and experiment not in the import-time cycle. P25.01.02 assessed honestly: schedule identical across 200 permutations of node/edge order (and 100 on a 40-node random DAG); every node after all its parents; levels equal networkx topological_generations on 150 random DAGs and each level is an antichain; level = longest path from a source; schedule hash covers the spec hash.",
+  "limitations": "NOT MET: 'schedule hash recorded in the manifest': there is no manifest in this wave (P25.02.03); the hash is returned in the verdict only. Row stays In progress.",
+  "evidence_commit": "16d55c51a08036f81b76175f374376aa2f02a913",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.01\\.03$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_dataplatform_api.py",
+   "tests/test_verify_phase2_dataplatform_browser.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these rows), duckdb 2.0.1 (not used by these rows), networkx 3.7, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_*.py -q -o addopts='' -p no:cacheprovider: 442 passed, 14 xfailed (strict pins; 456 collected: api 42, browser 4, quality 108, rawstore 80, registry 32, experiment config 98, experiment dag 78, pins 14), 77 s. Regression: implementers' tests at the same commit (test_dataplatform_{registry,rawstore,quality,api,architecture}, test_experiment_{dag,config}, test_time_parse_*, test_architecture, test_experiment_manager): 839 passed in 151 s; scripts/check_architecture.py: 72 upward imports (unchanged), dataplatform layer 2 and experiment not in the import-time cycle. P25.01.03 assessed honestly: a forecast wired into a port expecting another contract type is refused at validate for every one of the output x input type pairs of the 13 components; adapter components wrap only existing research.adapters functions (registration refuses an unknown or missing adapter); check_output revalidates contract objects and refuses wrong types.",
+  "limitations": "NOT MET: 'contract validation (timestamps, provenance) is invoked on each node output in a run': there is no executor, no component is runnable (bound is None for all 13), so check_output is never called in a run. 'time-parse rules unchanged' is only partly evidenced (shared parse_time used; no diff of timeparse against the pre-wave version was made). Row stays In progress.",
+  "evidence_commit": "16d55c51a08036f81b76175f374376aa2f02a913",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "passed",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.01$",
+  "status": "Failed verification",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_dataplatform_api.py",
+   "tests/test_verify_phase2_dataplatform_browser.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these rows), duckdb 2.0.1 (not used by these rows), networkx 3.7, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_*.py -q -o addopts='' -p no:cacheprovider: 442 passed, 14 xfailed (strict pins; 456 collected: api 42, browser 4, quality 108, rawstore 80, registry 32, experiment config 98, experiment dag 78, pins 14), 77 s. Regression: implementers' tests at the same commit (test_dataplatform_{registry,rawstore,quality,api,architecture}, test_experiment_{dag,config}, test_time_parse_*, test_architecture, test_experiment_manager): 839 passed in 151 s; scripts/check_architecture.py: 72 upward imports (unchanged), dataplatform layer 2 and experiment not in the import-time cycle. P25.02.01 evidence that holds: 40 parametrised refusals for data.snapshot (unknown key, wrong type, null, blank, padded, control characters, over-long, bad tickers, impossible/ambiguous/incomplete/numeric/wall-clock dates, out-of-range years), integer fields refuse booleans, strings, floats, non-finite and out-of-range values (17 cases), float fields and open/closed boundaries, one spelling of choices, integer-valued floats and -0.0 canonicalised to one value (one hash), ml params unknown setting by name and defaults recorded, every field of every node present in the canonical config, date-order relation; all problems returned together; Hypothesis over arbitrary JSON values never raises (250 examples); library, HTTP route and CLI return the same verdict for 10 spec variants in object and text form; 800 hostile specs over real HTTP never produced a 500 (statuses only 200/400/413) and 60 random binary bodies; GET/PUT/DELETE misuse refused. Pins (strict xfail, confirmed with --runxfail) are in tests/test_verify_phase2_pins.py.",
+  "limitations": "FAILED on 'API and CLI produce the same verdict for the same spec' for a hostile input: PIN2, a spec text containing an integer of more than 4300 digits makes the library raise ValueError, so the CLI prints a traceback and the API answers a generic 400 (not the verdict object). PIN3: a ticker with a trailing newline ('SPY\\n', research.context.TICKER '$' quirk) is accepted and recorded in the canonical config. Observation not pinned: fullwidth Unicode digits in a date ('２０２０-01-01') are accepted and canonicalised to ASCII. The four older validators are not re-routed through this one (by design, recorded by the implementer).",
+  "evidence_commit": "16d55c51a08036f81b76175f374376aa2f02a913",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ }
+]
