@@ -202,3 +202,21 @@ def test_object_form_and_text_form_differ_only_where_json_text_can_say_more(app)
         assert any("duplicate" in i["message"] for i in body["verdict"]["issues"])
     finally:
         r.stop()
+
+
+@pytest.mark.xfail(strict=True, reason="W1D-S1: a VALID spec padded with whitespace to 301 KB is ok=true in the library and the CLI (exit 0) and a 413 over HTTP: the row's criterion 'API and CLI produce the same verdict for the same spec' fails for any spec between MAX_BODY (200 000 bytes) and MAX_SPEC_CHARS (1 000 000 characters). The fixer documented the gap instead of aligning the two caps")
+def test_pin_a_valid_padded_spec_gets_the_same_verdict_over_http_as_in_the_library(app, tmp_path):  # noqa: F811
+    t = json.dumps(platform_chain()) + " " * 300_000
+    v = lib_verdict(t)
+    assert v["ok"] is True
+    f = tmp_path / "pad.json"
+    f.write_text(t)
+    rc, out = cli_verdict(f)
+    assert rc == 0 and json.loads(out) == v
+    r = server.start(app, "127.0.0.1", 0)
+    try:
+        req = urllib.request.Request(r.url.rstrip("/") + "/api/experiment/validate", data=json.dumps({"spec": t}).encode(), method="POST", headers={"X-Token": r.token, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            assert json.loads(resp.read())["verdict"]["ok"] is True
+    finally:
+        r.stop()
