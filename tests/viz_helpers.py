@@ -41,8 +41,8 @@ def display(v) -> str:
     return repr(int(r)) if r == int(r) and abs(r) < 1e21 else repr(r)
 
 
-def close_enough(shown: str, value, rtol: float = 2e-8) -> bool:
-    """A displayed number equals the payload's to the display precision (relative 5e-9 per digit rule, with a small absolute floor for zero)."""
+def close_enough(shown: str, value, rtol: float = 6e-8) -> bool:
+    """A displayed number equals the payload's to the display precision (half a unit of the 8th significant digit is at most 5e-8 relative; small absolute floor for zero)."""
     if value is None:
         return shown == "n/a"
     try:
