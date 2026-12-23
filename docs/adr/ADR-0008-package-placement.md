@@ -17,3 +17,7 @@ Status: Accepted in principle (owner, 23 December); exact `LAYERS` diff in `PHAS
 ## Gate
 
 The `LAYERS` edit and the first file of each package go in one commit, with `tests/test_architecture.py` extended by a test of the same shape as the existing `experiment` test and the simulation of the readiness document green.
+
+## Status of the new packages (tip dbe4533)
+
+`dataplatform: 2` is already in `LAYERS` (merged). Its module-level imports are `utils` and `data` only; `marketdata` and `instruments` are imported lazily inside functions, so the module-level cycle is unchanged (checked by `scripts/phase2_readiness.py`, which also shows that a module-level `marketdata` import would join the cycle). Because of the lazy imports `dataplatform` does belong to the much larger deferred-import cycle; that is recorded and unchanged. Only `rates` (layer 3, ADR-0007) still needs a `LAYERS` entry; the exact diff is generated in the readiness document.

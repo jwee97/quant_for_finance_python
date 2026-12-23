@@ -24,3 +24,7 @@ Two stores hold bars during the migration; the raw store is the source of truth 
 ## Required tests
 
 Append-only (UPDATE/DELETE refused, as the bitemporal triggers do); idempotent re-ingestion of identical bytes returns the same object id; corrupt a stored byte and `verify` names the object; revision chain order; as-of retrieval over a three-revision fixture; crash-resume (kill test) leaves no partial object visible; no network access in any test.
+
+## Reconciliation with the merged implementation (tip dbe4533)
+
+`src/dataplatform/rawstore.py` (P24.02.01, Implemented, unverified) already provides the write-once, content-addressed object store (`objects/<aa>/<sha256>`, mode 0444, exclusive link) and the immutable fetch record with redacted parameters, an `audit()` and a gated `export_bundle`. It carries the OD-01 timestamps as separate optional facts. Not yet provided, and therefore the remaining Wave 1 scope of this ADR: append-only revision chains keyed by dataset and valid time (P24.02.02), immutable dataset manifests with checksums (P24.05.01), as-of retrieval over revisions (P24.05.02), and wiring of any downloader into the store (no adapter writes to it today; each adapter needs its own decision and a retention review). The module-level CAS is a minimal one inside `dataplatform` because layer 2 cannot import `ops.store.ArtifactStore` (layer 5). `MarketStore` is untouched.

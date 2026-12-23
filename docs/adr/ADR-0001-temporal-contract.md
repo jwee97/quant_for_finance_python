@@ -52,3 +52,7 @@ Point-in-time invariants (property tests over generated timestamp sets); delayed
 ## Open assumptions
 
 The strictness of `event_time <= publication_time` for forward-dated releases, and the latency policy that relates `known_time` to `available_time`, are assumptions to confirm at implementation.
+
+## Reconciliation with the merged implementation (tip dbe4533)
+
+`RawStore.put(..., temporal=...)` already accepts event, valid, publication, known, available-at, revision and ingestion times as separate optional facts, takes the receipt time as `retrieved_at`, refuses impossible orders and normalises to UTC (tests: delayed publication, revision as a new record, time zones, replay). The bridge `research.dataplatform_bridge.research_provenance` maps a fetch record into the existing `research.contracts.Provenance`. What remains for this ADR: a single canonical dataclass of the eight timestamps shared by the store, `BitemporalStore` and the engine adapter, the engine-event adapter (`Event.ts_ns`/`available_at`), and the cross-store point-in-time invariants and historical-replay tests listed above.

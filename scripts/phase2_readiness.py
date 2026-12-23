@@ -35,8 +35,8 @@ UNVERIFIED = "UNVERIFIED REFERENCE"
 
 # Proposed new packages (owner decisions OD-15 and OD-24). ``imports`` is the complete module-level import allowlist proposed for the package; ``layer`` is the proposed LAYERS entry.
 PROPOSED = OrderedDict([
-    ("dataplatform", {"layer": 2, "imports": ("utils", "references", "numerics", "data", "instruments", "ledger", "store"),
-                      "role": "provider registry, rights registry, immutable raw store, temporal contract types, layer-2 Protocols for dataset stores (OD-01, OD-02, OD-03, OD-09, OD-24)"}),
+    ("dataplatform", {"layer": 2, "imports": ("utils", "data"), "merged": True,
+                      "role": "MERGED (P24.01.01-.03, P24.02.01, P24.06.01): provider registry, rights registry, immutable raw store, quality framework; its real module-level imports are utils and data, and marketdata/instruments are imported lazily (OD-01, OD-02, OD-03, OD-09, OD-24)"}),
     ("rates", {"layer": 3, "imports": ("utils", "references", "numerics", "probability", "stats", "econometrics", "control"),
                "role": "short-rate and curve models (Vasicek, CIR moved by re-export, Hull-White, HJM, LMM), discount-callable interfaces (OD-15)"}),
 ])
@@ -224,6 +224,8 @@ def layers_diff() -> str:
     text = ARCH.read_text()
     new = text
     for pkg, spec in PROPOSED.items():
+        if spec.get("merged"):
+            continue
         marker = {2: '"store": 2, "cashflow": 2,', 3: '"books": 3, "algo": 3,'}[spec["layer"]]
         assert new.count(marker) == 1, marker
         new = new.replace(marker, marker + f' "{pkg}": {spec["layer"]},')
@@ -247,13 +249,13 @@ def gen_layers(rs) -> str:
     lines.append(md_table(["Package", "Layer", "Module-level import allowlist", "Simulated importers", "Allowlist members that reach the cycle", "Cycle", "Upward imports of its own"], body))
     lines += ["", "Negative controls (the simulation must detect a package that WOULD join the cycle):", ""]
     ctrl = []
-    for label, name, layer, imports in (("dataplatform that also imports `marketdata`", "dataplatform", 2, (*PROPOSED["dataplatform"]["imports"], "marketdata")),
+    for label, name, layer, imports in (("dataplatform that also imported `marketdata` at module level (it imports it lazily)", "dataplatform", 2, (*PROPOSED["dataplatform"]["imports"], "marketdata")),
                                         ("rates that also imports `derivatives` (a cycle member)", "rates", 3, (*PROPOSED["rates"]["imports"], "derivatives"))):
         s = simulate(edges, name, layer, imports, layers)
         grown = sorted(set(sum(map(list, s["cycles"]), [])) - members)
         ctrl.append([label, "joins the cycle: " + ", ".join(grown) if grown else "NOT DETECTED", len(s["own_upward"])])
     lines.append(md_table(["Variant", "Result", "Upward imports of its own"], ctrl))
-    lines += ["", "Exact proposed `LAYERS` diff (not applied; `experiment: 6` is already merged):", "", "```diff", layers_diff().rstrip(), "```"]
+    lines += ["", "Exact proposed `LAYERS` diff (not applied). `experiment: 6` and `dataplatform: 2` are already merged into `LAYERS`, so only `rates` remains to be added; the `dataplatform` row above is an after-the-fact check of the merged package against the same rule:", "", "```diff", layers_diff().rstrip(), "```"]
     return "\n".join(lines)
 
 
@@ -309,8 +311,11 @@ def read_register() -> list[dict]:
 NO_REFERENCE = re.compile(r"^(not applicable|none)\b", re.I)
 
 
+INTERNAL = re.compile(r"^(PHASE_II_[A-Z_]+\.md|docs/|src/|scripts/|tests/|tracking/|data/)")      # repository documents and paths are not research references
+
+
 def fragments(cell: str) -> list[str]:
-    return [x.strip() for x in cell.split(";") if x.strip()]
+    return [x.strip() for x in cell.split(";") if x.strip() and not INTERNAL.match(x.strip())]
 
 
 def register_coverage(rs) -> list[tuple[str, str]]:
