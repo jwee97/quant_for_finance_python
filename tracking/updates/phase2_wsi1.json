@@ -1,0 +1,28 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.05\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/identity.py",
+   "scripts/dataplatform_identity_demo.py",
+   "docs/data_platform.md"
+  ],
+  "tests": [
+   "tests/test_dataplatform_identity.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_identity.py -o addopts='': 51 passed (mutations M1-M10 and M18-M19 of PHASE_II_WAVE1_READINESS 2.9 for dataset and artifact hashes, golden/independent-reference vectors, hypothesis properties on a bounded deterministic profile, detector-battery power controls); python scripts/dataplatform_identity_demo.py reproduces section 2.3 (6 edits leave the legacy key unchanged, all change dataset_hash; rename-only changes the legacy key, not dataset_hash). Independent verification NOT done.",
+  "limitations": "Only the content-identity foundation (dataset_hash, schema_hash, artifact_hash) of the catalogue row exists; the catalogue itself (manifests, parents, coverage, API) is assignment C and is not started. Nothing consumes the hashes: ExperimentManager.spec_hash and the runs table are untouched pending owner approval of OD-05 section 2 (P25.07.05 gets no status change). Column order is part of identity (assumption A2); naive datetimes in frames are accepted as naive UTC; object columns must hold text; no Unicode normalisation; the bundle's underlying MarketData object is not an input.",
+  "references": "PHASE_II_WAVE1_READINESS.md section 2; docs/adr/ADR-0003-dataset-and-experiment-identity.md; no external reference",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

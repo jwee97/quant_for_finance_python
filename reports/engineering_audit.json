@@ -1,9 +1,9 @@
 {
- "files": 959,
+ "files": 960,
  "annotation": {
-  "fully_annotated_public_functions": 5270,
-  "public_functions": 9053,
-  "fraction": 0.5821,
+  "fully_annotated_public_functions": 5272,
+  "public_functions": 9065,
+  "fraction": 0.5816,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -66,9 +66,9 @@
     "fraction": 0.819
    },
    "dataplatform": {
-    "annotated": 68,
-    "public": 87,
-    "fraction": 0.782
+    "annotated": 70,
+    "public": 99,
+    "fraction": 0.707
    },
    "derivatives": {
     "annotated": 121,
@@ -345,6 +345,7 @@
   "distributional": 6,
   "network": 5,
   "strategies": 3,
+  "dataplatform": 2,
   "alphalab": 1,
   "derivatives": 1,
   "utils": 1

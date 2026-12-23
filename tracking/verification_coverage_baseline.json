@@ -572,10 +572,10 @@
     "computational_performance": 0,
     "constraint_satisfaction": 0,
     "convergence": 0,
-    "dimensional_consistency": 2,
-    "extreme_values": 1,
-    "invalid_inputs": 58,
-    "known_solutions": 0,
+    "dimensional_consistency": 3,
+    "extreme_values": 2,
+    "invalid_inputs": 66,
+    "known_solutions": 1,
     "limiting_cases": 0,
     "parameter_recovery": 0,
     "reproducibility": 1,
@@ -604,13 +604,13 @@
     "leakage_detection": 10,
     "monte_carlo_ci": 0,
     "no_arbitrage": 0,
-    "property_based": 94,
+    "property_based": 123,
     "psd_checks": 0,
     "simulation_based_calibration": 0,
     "solver_feasibility": 0,
-    "timestamp_integrity": 6
+    "timestamp_integrity": 10
    },
-   "tests_direct": 145
+   "tests_direct": 174
   },
   "derivatives": {
    "categories": {
@@ -1497,13 +1497,13 @@
     "leakage_detection": 69,
     "monte_carlo_ci": 1,
     "no_arbitrage": 0,
-    "property_based": 5,
+    "property_based": 6,
     "psd_checks": 1,
     "simulation_based_calibration": 0,
     "solver_feasibility": 7,
     "timestamp_integrity": 20
    },
-   "tests_direct": 1488
+   "tests_direct": 1489
   },
   "mllab": {
    "categories": {
@@ -2694,15 +2694,15 @@
  },
  "totals": {
   "families": 56,
-  "model_cells_supported": 237,
+  "model_cells_supported": 238,
   "model_cells_thin": 130,
   "model_cells_total": 615,
-  "model_cells_with_a_tagged_test": 367,
+  "model_cells_with_a_tagged_test": 368,
   "model_families": 41,
-  "property_based_tests": 195,
-  "test_files": 943,
-  "tests_scanned": 12805,
-  "tests_with_any_family": 11521,
-  "tests_with_no_category_tag": 7226
+  "property_based_tests": 226,
+  "test_files": 944,
+  "tests_scanned": 12836,
+  "tests_with_any_family": 11550,
+  "tests_with_no_category_tag": 7246
  }
 }
