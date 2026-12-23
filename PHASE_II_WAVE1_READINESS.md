@@ -108,9 +108,9 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 <!-- BEGIN GENERATED:counts -->
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
-| P0 | 15 | 11 | 0 | 0 | 1 | 2 | 0 | 0 | 1 |
-| P1 | 79 | 54 | 0 | 0 | 13 | 8 | 4 | 0 | 0 |
-| **P0+P1** | 94 | 65 | 0 | 0 | 14 | 10 | 4 | 0 | 1 |
+| P0 | 15 | 11 | 0 | 0 | 2 | 0 | 0 | 0 | 2 |
+| P1 | 79 | 54 | 0 | 0 | 13 | 7 | 5 | 0 | 0 |
+| **P0+P1** | 94 | 65 | 0 | 0 | 15 | 7 | 5 | 0 | 2 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -236,12 +236,12 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 
 | Id | Pri | Status | Workstream | depends_on | Requirement (abridged) |
 |---|---|---|---|---|---|
-| P31.1.01 | P0 | Implemented — unverified | WS-C5 | none | Define one machine-readable visualisation specification (a 'viz block'): type… |
+| P31.1.01 | P0 | In progress | WS-C5 | none | Define one machine-readable visualisation specification (a 'viz block'): type… |
 | P31.1.02 | P0 | In progress | WS-C5 | P31.1.01 | Render the origin badge on every chart card and fail closed: a block lacking… |
-| P31.1.03 | P0 | Implemented — unverified | WS-C5 | P31.1.01 | Provide a 'genuine calculation' proof for every displayed number: each viz bl… |
+| P31.1.03 | P0 | Failed verification | WS-C5 | P31.1.01 | Provide a 'genuine calculation' proof for every displayed number: each viz bl… |
 | P31.1.04 | P1 | Implemented — unverified | WS-C5 | P31.1.01 | Make exports carry provenance: SVG gets title/desc metadata, PNG a caption st… |
 | P31.1.05 | P1 | Implemented — unverified | WS-C5 | P31.1.01 | Guarantee Chart/Table parity and accessibility for every new chart type: a Ta… |
-| P31.1.06 | P1 | Implemented — unverified | WS-C5 | P31.1.01, P31.1.03 | Add server-driven interactive parameter controls (sliders with validated rang… |
+| P31.1.06 | P1 | Verified | WS-C5 | P31.1.01, P31.1.03 | Add server-driven interactive parameter controls (sliders with validated rang… |
 | P31.1.07 | P1 | Not started | WS-C5 | P31.1.01 | Integrate the framework into the existing workspaces rather than a new page:… |
 | P31.2.01 | P1 | Not started | WS-C6 | P31.1.01, P31.1.06 | Parameter-sensitivity visualisation: server-side one-at-a-time sweeps and two… |
 | P31.3.01 | P1 | Not started | WS-C6 | P31.1.01 | Stochastic sample-path visualisation: a fan of simulated paths with a quantil… |
@@ -796,7 +796,7 @@ Method. Each citation attached to a P0 or P1 row (the `references` column of the
 | gj2014 | Gatheral & Jacquier, Arbitrage-free SVI volatility surfaces, Quantitative Finance 14(1):59-71 (2014) | journal article | implemented | 10.1080/14697688.2013.819986 | Crossref record 10.1080/14697688.2013.819986: Quantitative Finance, vol 14(1), pages 59-71, issued 2013 (online-first year; the issue is 2014); SVI constrained fitting in src/derivatives/arbfree.py (existing code); not read in full | P26.07.01 |
 | gjr2018 | Gatheral, Jaisson & Rosenbaum, Volatility is rough, Quantitative Finance 18(6):933-949 (2018) | journal article | bibliographically verified | 10.1080/14697688.2017.1393551 | Crossref record 10.1080/14697688.2017.1393551: Quantitative Finance, vol 18(6), pages 933-949, 2018; not read in full | P26.07.01 |
 | bl1978 | Breeden & Litzenberger, Prices of state-contingent claims implicit in option prices, J. Business 51(4):621-651 (1978) | journal article | implemented | 10.1086/296025 | Crossref record 10.1086/296025: Breeden et al., The Journal of Business, vol 51(4), pages 621, year 1978; differences from the citation: pages 621; record carries first page only (621); implemented in src/derivatives/arbfree.py (Breeden-Litzenberger density; existing code) (existing code, Implemented - unverified; the paper was not read in full by this work, so methodological review is NOT claimed) | P26.07.01 |
-| wsr2024 | Waudby-Smith & Ramdas, Estimating means of bounded random variables by betting, JRSSB (2024) | journal article | implemented | 10.1093/jrsssb/qkad009 | Crossref record 10.1093/jrsssb/qkad009: Waudby-Smith et al., Journal of the Royal Statistical Society Series B: Statistical Methodology, vol 86(1), pages 1-27, year 2023; differences from the citation: year 2023; record lists vol 86(1):1-27, issued 2023 (online); the row gives no volume; implemented in src/validation/sequential.py betting confidence sequences (RESEARCH_REGISTRY R1) (existing code, Implemented - unverified; the paper was not read in full by this work, so methodological review is NOT claimed) | P26.08.01, P31.1.01, P31.1.02, P31.1.03, P31.1.04, P31.1.05, P31.1.06 |
+| wsr2024 | Waudby-Smith & Ramdas, Estimating means of bounded random variables by betting, JRSSB (2024) | journal article | implemented | 10.1093/jrsssb/qkad009 | Crossref record 10.1093/jrsssb/qkad009: Waudby-Smith et al., Journal of the Royal Statistical Society Series B: Statistical Methodology, vol 86(1), pages 1-27, year 2023; differences from the citation: year 2023; record lists vol 86(1):1-27, issued 2023 (online); the row gives no volume; implemented in src/validation/sequential.py betting confidence sequences (RESEARCH_REGISTRY R1) (existing code, Implemented - unverified; the paper was not read in full by this work, so methodological review is NOT claimed) | P26.08.01 |
 | rgvs2023 | Ramdas, Grunwald, Vovk & Shafer, Game-theoretic statistics and safe anytime-valid inference, Statistical Science 38(4):576-601 (2023) | journal article | implemented | 10.1214/23-sts894 | Crossref record 10.1214/23-sts894: Statistical Science, vol 38(4), pages 576-601, 2023; implemented in src/validation/sequential.py (RESEARCH_REGISTRY R2; existing code, Implemented - unverified); not read in full | P26.08.01 |
 | howard2021 | Howard, Ramdas, McAuliffe & Sekhon, Time-uniform, nonparametric, nonasymptotic confidence sequences, Ann. Stat. 49(2):1055-1080 (2021) | journal article | implemented | 10.1214/20-aos1991 | Crossref record 10.1214/20-aos1991: Howard et al., The Annals of Statistics, vol 49(2), pages 1055-1080, year 2021; implemented in src/validation/sequential.py::confidence_sequence_subgaussian (RESEARCH_REGISTRY R3) (existing code, Implemented - unverified; the paper was not read in full by this work, so methodological review is NOT claimed) | P26.08.01 |
 | choeramdas2024 | Choe & Ramdas, Comparing sequential forecasters, Operations Research 72(4):1368-1387 (2024) | journal article | implemented | 10.1287/opre.2021.0792 | Crossref record 10.1287/opre.2021.0792: Choe et al., Operations Research, vol 72(4), pages 1368-1387, year 2024; implemented in src/validation/sequential.py::compare_forecasters (RESEARCH_REGISTRY R8) (existing code, Implemented - unverified; the paper was not read in full by this work, so methodological review is NOT claimed) | P26.08.01 |
