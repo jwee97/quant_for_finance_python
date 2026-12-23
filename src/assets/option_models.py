@@ -443,6 +443,14 @@ def price_report(name: str, chain: pd.DataFrame, spec: dict, quotes: cal.Quotes,
         lo, hi = min(r["price"] for r in priced), max(r["price"] for r in priced)
         summary = {"low": lo, "high": hi, "range": hi - lo, "range_share": (hi - lo) / abs(bs["price"]) if bs["price"] else None, "best": best, "best_price": next((r["price"] for r in priced if r["id"] == best), None),
                    "bs_price": bs["price"], "vanilla_range_share": None}
+        # Significance of the range. Pricing the models on the same seed does NOT make a difference less noisy than a level (measured over 8 seeds at 6000 paths: sd of the difference 0.049
+        # against sd of the level 0.048). The standard error of the range is the root sum of squares of the standard errors of the two extreme models (an upper bound when the shared
+        # seed correlates them); the range is flagged as distinguishable from simulation noise only when it exceeds two such errors. Deterministic (se = 0) rows give no noise to test against.
+        hi_row, lo_row = max(priced, key=lambda r: r["price"]), min(priced, key=lambda r: r["price"])
+        se_range = float(np.hypot(float(hi_row.get("se") or 0.0), float(lo_row.get("se") or 0.0)))
+        summary["mc_se_of_range"] = se_range
+        summary["range_over_mc_se"] = (hi - lo) / se_range if se_range > 0 else None
+        summary["range_distinguishable_from_mc_noise"] = bool((hi - lo) > 2.0 * se_range)
         if spec["product"] != "vanilla":                                       # the yardstick for model risk: how far apart the same models are on the vanilla at this strike, which is only how well each fits
             try:
                 S, K, T, call, r, q = spec["S"], spec["K"], spec["T"], spec["call"], spec["r"], spec["q"]
@@ -454,6 +462,9 @@ def price_report(name: str, chain: pd.DataFrame, spec: dict, quotes: cal.Quotes,
     warnings = []
     if simulated:
         warnings.append("The chain is itself a model: the fitted models reproduce a simulated surface, so the spread between their prices measures how much the product depends on the model family, and says nothing about a market.")
+    if summary and summary["mc_se_of_range"] > 0 and not summary["range_distinguishable_from_mc_noise"]:
+        warnings.append(f"The range between the models ({summary['range']:.4g}) is not larger than twice the Monte Carlo standard error of that range ({summary['mc_se_of_range']:.4g}): it cannot be told apart from "
+                        "simulation noise at this number of paths. Raise the paths before reading it as model risk.")
     for r in rows:
         if r.get("fit_error") is not None and r["fit_error"] > 0.02:
             warnings.append(f"{r['label']} fits the quotes only to {r['fit_error'] * 100:.1f} volatility points: weigh its price accordingly.")
@@ -472,7 +483,7 @@ def price_report(name: str, chain: pd.DataFrame, spec: dict, quotes: cal.Quotes,
     notes = [PRODUCTS[spec["product"]]["text"],
              "Every model was fitted to the same out-of-the-money quotes. On a vanilla the models differ by how well each fits them (the fit error is in the table); on another product they differ by that and by what the quotes do not determine. "
              "The range between them is this product's model risk, fit error included: compare it with the range of the same models on the vanilla at this strike, which is the part that is only fit.",
-             "Simulated prices carry a standard error (one sigma); the models are priced on the same seed, which makes their differences less noisy than their levels."]
+             "Simulated prices carry a standard error (one sigma). Pricing every model on the same seed does not make a difference between two models less noisy than a level (measured: the seed-to-seed spread of a difference equals that of a level), so compare a range with the standard error of the range, not with zero."]
     curve = _strike_curve(spec, results, sigma) if spec["product"] in ("vanilla", "digital") else None
     data = {"underlying": name, "spec": {k: v for k, v in spec.items() if k != "S"} | {"spot": spec["S"]}, "sigma_atm": sigma, "models": rows, "benchmarks": benchmarks, "summary": summary, "curve": curve,
             "boundary": _boundary(rows, benchmarks)}

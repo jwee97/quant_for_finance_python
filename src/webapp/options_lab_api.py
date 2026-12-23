@@ -474,7 +474,7 @@ class OptionsLabApi:
 
     def _est_crossasset(self, body: dict) -> float:
         """The cost is the bootstrap: each of ``n_boot`` replications re-simulates the VAR(p) recursion through the whole sample in Python and refits it, so it grows with the sample length and with
-        ``p`` (measured per replication on a quiet core: 0.7 ms + n (4.4 + 1.4 p) us; the estimate uses 4.5 + 2.2 p, about 20% above the measurements at n = 5000). All the settings are validated here, before a job is submitted."""
+        ``p`` (CPU time per replication, least-squares fit to 10 runs of n_boot 60-300, p 1-5, n_obs 500-5000 under Python 3.13 / numpy 2.5 / scipy 1.18, one thread: 0.70 ms + n (1.39 + 0.73 p) us; the estimate uses 1.3 ms + n (2.5 + 1.3 p) us, a 1.8x margin on the fit because the same run measured 1.7x slower in CPU time on a loaded machine (8.2 s quiet, 13.9 s at load 5): estimate/measured is 1.8 on a quiet core and stays above 1 up to that slowdown). All the settings are validated here, before a job is submitted."""
         src = _choice(body, "source", ("platform", "simulated"), "platform")
         W = _num(body, "window", 21, 5, 63, integer=True)
         p = _num(body, "p", 1, 1, 5, integer=True)
@@ -492,7 +492,7 @@ class OptionsLabApi:
             except Exception:
                 n = 2500
         n = max(n, 0)
-        return 0.5 + n_boot * (0.7e-3 + n * (4.5 + 2.2 * p) * 1e-6)
+        return 0.5 + n_boot * (1.3e-3 + n * (2.5 + 1.3 * p) * 1e-6)
 
     def _run_volstrat(self, body: dict) -> dict:
         _only(body, self.VOL_KEYS, "/api/optionslab/volstrat")
@@ -779,8 +779,15 @@ class OptionsLabApi:
                 status = pol.finalise_inline(self.app.root, evidence, "/api/optionslab/hedging")
             except ValueError as exc:
                 raise ApiError(f"the deep-hedging benchmark evidence is incomplete: {exc}") from None
-        return self._env("optionslab_hedging", {"view": "deep", "rows": rows, "benchmark_policy": status, "validation_status": status["validation_status"], "training_curve": _thin(np.array(curve), 100), "iterations": iters, "description": "SIMULATED: a network that places a no-trade band around the delta, trained on fresh constant-volatility paths and compared on common test paths",
-                         "reading": "Deep hedging (derivatives.deep_hedging reused). With few iterations the network may not beat the Whalley-Wilmott band: compare certainty equivalents, not means."}, "simulated", ["constant volatility; short training: not a converged network"])
+        cv = np.asarray(curve, float)
+        k_ = max(1, min(10, len(cv) // 3))
+        first, last = float(np.mean(cv[:k_])), float(np.mean(cv[-k_:]))
+        training = {"window": k_, "objective_first": first, "objective_last": last, "change": last - first, "improved": bool(last > first + 2.0 * float(np.std(cv[:k_], ddof=1)) / math.sqrt(k_)) if k_ > 1 else bool(last > first)}
+        warns = ["constant volatility; short training: not a converged network"]
+        if not training["improved"]:
+            warns.append(f"the training objective (certainty equivalent per iteration) did not improve over {iters} iterations ({first:.4g} -> {last:.4g}, means of the first and last {k_}): the network is close to its starting band/delta rule; a NEGATIVE result, kept")
+        return self._env("optionslab_hedging", {"view": "deep", "rows": rows, "benchmark_policy": status, "validation_status": status["validation_status"], "benchmark_label": status.get("label"), "training": training, "training_curve": _thin(np.array(curve), 100), "iterations": iters, "description": "SIMULATED: a network that places a no-trade band around the delta, trained on fresh constant-volatility paths and compared on common test paths",
+                         "reading": "Deep hedging (derivatives.deep_hedging reused). With few iterations the network may not beat the Whalley-Wilmott band: compare certainty equivalents, not means."}, "simulated", warns)
 
     # ================================================================================================================ modelrisk
     RISK_KEYS = {"kind", "model", "noise", "n_boot", "n_starts", "seed", "models", "product", "dte", "strike_pct", "paths", "barrier_kind", "barrier_pct", "market_days", "legs", "S", "sigma", "r", "q", "spot_shocks",

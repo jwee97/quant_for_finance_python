@@ -1,0 +1,143 @@
+[
+ {
+  "section": "S16",
+  "match": "^Stochastic volatility",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/derivatives/pricing.py",
+   "tests/test_options_round3_fixes.py",
+   "tests/test_verify_options_round2_math.py",
+   "KNOWN_LIMITATIONS.md",
+   "docs/options_vol_lab.md"
+  ],
+  "tests": [
+   "tests/test_options_round3_fixes.py",
+   "tests/test_verify_options_round2_math.py",
+   "tests/test_options_modelrisk.py"
+  ],
+  "evidence": "Defect D1 fixed: heston_price adaptive Gil-Pelaez truncation (windows of doubling length to 1e-11*S, ValueError if not converged by 2e5 or outside no-arbitrage bounds). OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_options_round3_fixes.py tests/test_verify_options_round2_math.py: strict xfail pin flipped (xfail decorator removed) and passes; 14 new tests pass (own COS pricer and Lewis path agree to <=1e-5 / 1e-8; old function differs <=5e-8 on well-behaved parameters). One verifier test (test_g2_heston_gil_pelaez_error_at_extreme_volvol_one_year_...) pins the OLD default error and now fails by design; needs the verifier's replacement.",
+  "limitations": "Heston (and heston_calibrate) are verified only on SIMULATED/closed-form references; no option-chain data. A caller that depended on a silent unconverged value now gets ValueError. The verifier's defect-pinning test still fails until replaced.",
+  "references": "RESEARCH_REGISTRY.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Cross-asset volatility",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/webapp/options_lab_api.py",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_verify_options_round2.py",
+   "tests/test_options_fixes.py",
+   "tests/test_options_lab_api.py"
+  ],
+  "evidence": "Estimator constants recalibrated from CPU-time measurement (10 runs, 60-300 bootstraps, p 1-5, n 500-5000): 1.3 ms + n(2.5+1.3p) us per replication with a 1.8x margin. python -m pytest tests/test_verify_options_round2.py tests/test_options_fixes.py -k 'cross_asset or estimate' and tests/test_options_lab_api.py::test_cost_estimates_are_not_wildly_optimistic: 12 passed; tolerances unchanged.",
+  "limitations": "Estimator is machine-dependent (re-measure on other hardware); data are simulated or the bundled historical prices (labelled).",
+  "references": "RESEARCH_REGISTRY.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Deep hedging",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js",
+   "docs/options_vol_lab.md"
+  ],
+  "tests": [
+   "tests/test_options_round3_fixes.py",
+   "tests/test_options_lab_api.py",
+   "tests/test_webapp_options_lab_browser.py"
+  ],
+  "evidence": "Response now carries benchmark_policy/validation_status/benchmark_label (policy hedging.deep, unchanged src/benchmarks/policy.py) and a 'training' block with first/last-window objective and a warning when it did not improve; UI banner. tests/test_options_round3_fixes.py::test_the_deep_hedging_response_carries_the_benchmark_policy_label_and_the_training_negative_result passes. Negative result kept (-0.572 -> -0.587 in 60 iterations).",
+  "limitations": "SIMULATED constant-volatility GBM paths, short training; the training objective did not improve; not promotion-eligible without benchmark evidence on platform data.",
+  "references": "RESEARCH_REGISTRY.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Pricing model disagreement",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/assets/option_models.py",
+   "src/derivatives/modelrisk.py",
+   "src/webapp/static/options.js",
+   "src/webapp/static/options_lab.js",
+   "docs/options_vol_lab.md"
+  ],
+  "tests": [
+   "tests/test_options_round3_fixes.py",
+   "tests/test_options_modelrisk.py",
+   "tests/test_verify_options_round2_math.py"
+  ],
+  "evidence": "Same-seed 'less noisy differences' claim removed from src/assets/option_models.py, options.js and docs (measured ratio 1.02 over 8 seeds); output gains mc_se_of_range, range_over_mc_se and range_distinguishable_from_mc_noise plus a warning, shown in both UIs. python -m pytest tests/test_options_round3_fixes.py: pass; tests/test_verify_options_round2_math.py: the D2 strict xfail still xfails because it asserts the (false) claim itself, which is by design.",
+  "limitations": "SIMULATED chain; the 2-standard-error flag uses the root sum of squares of the two extreme models' errors (upper bound under a shared seed); single seed per call.",
+  "references": "RESEARCH_REGISTRY.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Arbitrage-constrained SVI",
+  "status": "Implemented — unverified",
+  "files": [
+   "reports/options_studies.json",
+   "docs/options_vol_lab.md",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "Environment drift handled: reports/options_studies.json and the docs numbers block regenerated under Python 3.13 / numpy 2.5.3 / scipy 1.18.1 (svi constrained_rmse_vol 0.006288827878660255 -> 0.006288824544750906; constrained_min_g 5.299e-07 -> 5.200e-07; flat constrained optimum, solver iterate). tests/test_options_docs.py: pass, tolerance 1e-9 unchanged.",
+  "limitations": "Numbers reproducible only under this environment's library versions to 1e-9; SIMULATED data.",
+  "references": "RESEARCH_REGISTRY.md",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
