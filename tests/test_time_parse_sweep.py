@@ -53,6 +53,7 @@ MODULES = (["src.research." + m.name for m in pkgutil.iter_modules(importlib.imp
 EXTRA_MODULES = {
     "src.instruments.calendars": None, "src.execution_sim.settlement": None, "src.assets.provenance": None, "src.universelab.membership": None, "src.ml.pit": None, "src.fundamentals.screen": None, "src.network.pit": None,
     "src.validation.leakage": ("scramble_future", "check_no_lookahead", "check_signal_causality"), "src.framework.data": ("MarketBundle.perturbed_after",), "src.ml.realism": ("CorporateAction", "Membership"),
+    "src.dataplatform.registry": None, "src.dataplatform.rawstore": None, "src.dataplatform.quality": None,
     "src.webapp.authz": ("AuditLog.append",), "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes",), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
 }
 
@@ -64,7 +65,8 @@ NOT_A_TIME = {
     "created": "ml.prospective.classify: already-parsed Timestamps handed over by commit(); commit() itself is probed through decision_ts / model_created / label_start",
     "reference": "src.research.observatory: a citation reference, not a time",
 }
-NOT_A_TIME_KEYS = {"src.instruments.calendars:observed": "holiday-rule arithmetic on a python datetime.date, never a caller-supplied time",
+NOT_A_TIME_KEYS = {"src.dataplatform.rawstore:FetchRecord.__init__": "a dataclass of an already-validated, stored record (put() parses retrieved_at through timeparse; probed in RawStore.put)",
+                   "src.dataplatform.quality:QualityReport.__init__": "first / last are date labels already formatted by assess(), which parses the index through timeparse","src.instruments.calendars:observed": "holiday-rule arithmetic on a python datetime.date, never a caller-supplied time",
                    "src.utils.timeparse:read_csv_times": "time_columns NAMES the columns to convert (it is not a time); the CELLS are refused when they are numbers-as-nanoseconds or wall-clock words: tests/test_section5_round6_fixes.py::test_read_csv_times_*"}
 NOT_A_TIME_FUNCTIONS = {"src.research.observatory": "paper registry: 'reference' is a citation string, not a time", "src.research.observatory_data": "paper registry data"}
 
@@ -283,6 +285,16 @@ def P():
     t["src.research.prereg:classify_use"] = lambda p, v: prg.classify_use(**{"assets": ["NVDA"], "use_start": "2010-01-01", "use_end": "2011-01-01", "purpose": "exploratory", p: v})
     t["src.research.prereg:verify_plan"] = lambda p, v: prg.verify_plan(**{"plan_path": prg.PREREG_DIR / "semis_prospective_holdout_v1.plan.json", p: v})
     t["src.research.prereg:freeze_plan"] = lambda p, v: prg.freeze_plan(**{"plan_path": prg.PREREG_DIR / "semis_prospective_holdout_v1.plan.json", "frozen_at": "2030-02-28", "approval": {}, p: v})
+    # --- dataplatform (P24.01 / P24.02 / P24.06)
+    from src.dataplatform import quality as dq, rawstore as drs, registry as dreg
+
+    _row = dreg.get("ecb", "euro_fx_reference_rates")
+    t["src.dataplatform.registry:capability_evidence"] = K(dreg.capability_evidence, dict(row=_row, as_of="2026-12-23", probes=[], matrix=[]))
+    t["src.dataplatform.registry:build"] = K(dreg.build, dict())
+    t["src.dataplatform.registry:record_probe"] = lambda p, v: dreg.record_probe(**{**dict(provider="ecb", dataset="euro_fx_reference_rates", kind="reachability", outcome="answered", probed_at="2026-12-23", root=__import__("tempfile").mkdtemp()), p: v})
+    t["src.dataplatform.rawstore:RawStore.put"] = lambda p, v: drs.RawStore(__import__("tempfile").mkdtemp()).put(b"x", **{**dict(provider="simulated", dataset="fundamentals", endpoint="sim://x", retrieved_at="2026-12-23"), p: v})
+    t["src.dataplatform.quality:assess"] = lambda p, v: dq.assess(FRAME, "t", **{p: v})
+    t["src.dataplatform.quality:assess_panel"] = lambda p, v: dq.assess_panel({"t": FRAME}, **{p: v})
     # --- data.health / validation / macro
     t["src.data.health:Finding.__init__"] = lambda p, v: h.Finding("c", "s", "info", "d", **{p: v})
     t["src.data.health:missing_runs"] = K(h.missing_runs, dict(index=D))

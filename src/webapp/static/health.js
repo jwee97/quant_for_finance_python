@@ -24,7 +24,7 @@
     try { S.report = await api("/api/health/report?dataset=" + S.dataset); } catch (e) { out.replaceChildren(); h("div", "banner err", out, "The check could not be run: " + e.message); retry(out); return; }
     if (my !== S.seq) return;
     out.replaceChildren();
-    readiness(out); coverage(out); integrity(out); await capabilities(out); await history(out);
+    readiness(out); coverage(out); integrity(out); await capabilities(out); await history(out); if (Q.dataPlatformCard) Q.dataPlatformCard(out, S.dataset).catch(() => {});
     if (Q.dataLayerCard) Q.dataLayerCard(root);
   }
 

@@ -1,0 +1,136 @@
+{
+ "records": [
+  {
+   "dataset": "companyfacts",
+   "detail": "submissions API reachability",
+   "host": "data.sec.gov",
+   "http_status": 200,
+   "kind": "reachability",
+   "outcome": "answered",
+   "probed_at": "2026-12-22",
+   "provider": "sec_edgar"
+  },
+  {
+   "dataset": "filing_documents",
+   "detail": "Akamai 403 with a generic user agent; blocked from the sandbox or needs a compliant identifying User-Agent; not resolved",
+   "host": "www.sec.gov",
+   "http_status": 403,
+   "kind": "reachability",
+   "outcome": "blocked",
+   "probed_at": "2026-12-22",
+   "provider": "sec_edgar"
+  },
+  {
+   "dataset": "macro_series_csv",
+   "detail": "connection failed from the sandbox",
+   "host": "fred.stlouisfed.org",
+   "http_status": null,
+   "kind": "reachability",
+   "outcome": "unreachable",
+   "probed_at": "2026-12-22",
+   "provider": "fred"
+  },
+  {
+   "dataset": "euro_fx_reference_rates",
+   "detail": "EXR daily USD/EUR last observation",
+   "host": "data-api.ecb.europa.eu",
+   "http_status": 200,
+   "kind": "reachability",
+   "outcome": "answered",
+   "probed_at": "2026-12-22",
+   "provider": "ecb"
+  },
+  {
+   "dataset": "average_interest_rates",
+   "detail": "landing/API host",
+   "host": "fiscaldata.treasury.gov",
+   "http_status": 200,
+   "kind": "reachability",
+   "outcome": "answered",
+   "probed_at": "2026-12-22",
+   "provider": "treasury_fiscaldata"
+  },
+  {
+   "dataset": "commitments_of_traders",
+   "detail": "landing page",
+   "host": "www.cftc.gov",
+   "http_status": 200,
+   "kind": "reachability",
+   "outcome": "answered",
+   "probed_at": "2026-12-22",
+   "provider": "cftc"
+  },
+  {
+   "dataset": "dated_futures",
+   "detail": "public/get_time",
+   "host": "www.deribit.com",
+   "http_status": 200,
+   "kind": "reachability",
+   "outcome": "answered",
+   "probed_at": "2026-12-22",
+   "provider": "deribit"
+  },
+  {
+   "dataset": "order_book",
+   "detail": "/time",
+   "host": "api.exchange.coinbase.com",
+   "http_status": 200,
+   "kind": "reachability",
+   "outcome": "answered",
+   "probed_at": "2026-12-22",
+   "provider": "coinbase"
+  },
+  {
+   "dataset": "order_book",
+   "detail": "/0/public/Time",
+   "host": "api.kraken.com",
+   "http_status": 200,
+   "kind": "reachability",
+   "outcome": "answered",
+   "probed_at": "2026-12-22",
+   "provider": "kraken"
+  },
+  {
+   "dataset": "open_interest",
+   "detail": "blocked by geography or legal restriction",
+   "host": "api.binance.com",
+   "http_status": 451,
+   "kind": "reachability",
+   "outcome": "blocked",
+   "probed_at": "2026-12-22",
+   "provider": "binance"
+  },
+  {
+   "dataset": "equity_etf_daily",
+   "detail": "rate limited from this egress; unreliable",
+   "host": "query1.finance.yahoo.com",
+   "http_status": 429,
+   "kind": "reachability",
+   "outcome": "rate_limited",
+   "probed_at": "2026-12-22",
+   "provider": "yahoo"
+  },
+  {
+   "dataset": "futures_chart",
+   "detail": "rate limited from this egress; unreliable",
+   "host": "query1.finance.yahoo.com",
+   "http_status": 429,
+   "kind": "reachability",
+   "outcome": "rate_limited",
+   "probed_at": "2026-12-22",
+   "provider": "yahoo"
+  },
+  {
+   "dataset": "stocks_bars",
+   "detail": "root answered 404; the API needs MASSIVE_API_KEY (not held in the repository)",
+   "host": "api.massive.com",
+   "http_status": 404,
+   "kind": "reachability",
+   "outcome": "error",
+   "probed_at": "2026-12-22",
+   "provider": "massive"
+  }
+ ],
+ "schema": 1,
+ "source": "docs/phase_ii/part_a/data_sources_s24.md section 1 (sandbox network policy observations, 2026-12-22). kind 'reachability' records show a host answered or refused; they never make a row verified_live. nasdaq.com (connection failed) is not recorded: no registry row uses it."
+}
