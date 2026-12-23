@@ -1,0 +1,340 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.01$",
+  "status": "Failed verification",
+  "tests": [
+   "tests/test_verify_phase2_wave1d_redaction.py",
+   "tests/test_verify_phase2_wave1d_audit.py",
+   "tests/test_verify_phase2_wave1c_rawstore.py"
+  ],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). Fixed and holding: audit never raised over hypothesis fuzz of fetch-record JSON (520 cases, half self-consistent) and of hostile directory trees (520 cases: symlink/loop/dangling, FIFO, socket, chmod 0, 3 MB files, stray names, non-UTF-8 names), 256 MiB sparse object hashed in chunks, 5 MB record unreadable, unprivileged uid 'nobody' (permission denied on dirs/files/root: reported, CLI exit 1 no traceback), file removed during audit (4 race points), API 200 with absolute paths hidden; 100+ control credentials (camelCase, kebab, UPPER, X-Auth-Token, depth 19, list-of-list, header pairs, URL userinfo/fragment/percent, JSON text, double-encoded JSON, form body, semicolon pairs, bot token path) never reach the record; 400 random param dicts: scalar-only dicts identical to the pre-fix redaction, container values differ by design; 24 look-alike names (monkey, tokenizer, keyboard, author, passport, authoritative ...) are NOT masked. NEW DEFECTS (strict pins): W1D-R1 credential names with '.', ' ', ':' separators or padding (client.secret, oauth.client.secret, db.password, auth.token, ' api_key ') stored in clear in params and in the endpoint query; W1D-R2 a quoted value after '=' (repr of a dataclass/object/exception: client_secret='X') is half masked: the stored text is client_secret=***'X' (the secret survives right after the mask); W1D-R3 header lines 'Authorization: X', 'x-api-key: X', 'password: X', 'Cookie: session=X' stored in clear; W1D-R4 non-secret URL parameter values are rewritten (fragment dropped, scheme lower-cased, bare '?' dropped); W1D-D1 audit() raises RecursionError for a directory tree nested ~1000+ levels (CLI traceback, API 500/dropped connection), contradicting 'NEVER raises'.",
+  "limitations": "Failed verification: the row text 'parameters with secrets redacted' still fails for R1-R3 (credential leak classes) and the tamper detector still raises on a deeply nested tree (D1). Stated residuals not pinned: double-percent-encoded names, multipart field names on their own line, user:pass@host without a scheme, fullwidth/homoglyph names, secrets in the response body, secrets shorter than 6 characters, unconfigured secrets in bytes/set containers. Over-redaction by design: sort_key, page_token, next_token, cache_key, primary_key, auth_method, signature_type, sig_digits, secret_santa, monKey are masked (the record loses the value of such a parameter: not replayable; fetch ids of requests differing only in it coincide). Tamper-evident only: self-consistent edits of provenance fields are not detected.",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.01$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave1d_spec.py",
+   "tests/test_verify_phase2_wave1d_server.py",
+   "tests/test_verify_phase2_wave1c_spec.py"
+  ],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). Fixed and holding: 500 hostile specs (structure, numbers incl. 4300-5000 digit integers, deep nesting to 3000, NUL/BOM/NEL/U+2028 text, duplicate keys, 70-300 nodes, over-long keys) give the SAME verdict through the library, the in-process CLI (byte-identical verdict JSON, exit 0/1) and the HTTP text form (identical or same ok/issue-code class), real CLI subprocess on a 20-spec sample without a traceback; 300 KB of text: library and CLI judge it, API 413 (documented). Server-wide duplicate-key refusal: all 327 body-reading POST routes (329 minus /api/reload and /api/trials/reset, which never read a body) answer 400 'the request body repeats the key' for top-level, nested, escape-equivalent ('a' vs '\\u0061') and in-list duplicates before any handler runs; a legitimate body (same key at different levels, different-case keys) is never refused for that reason on any route (319x400 validation, 8x200, no 5xx); the message contains only the key, no path; NFC/NFD keys are distinct; other malformed bodies keep their old verdicts (400/413/415). NEW DEFECT (strict pin): W1D-S1 a VALID spec padded with whitespace to 301 KB is ok=true in the library and CLI but 413 over HTTP, so 'API and CLI produce the same verdict for the same spec' is false between 200 000 bytes and 1 000 000 characters (documented by the fixer, not aligned).",
+  "limitations": "Not Verified: one pinned criterion divergence (S1: the two size caps differ); the earlier Failed reasons (S1 CLI traceback on long quoted text, S2 duplicate-key by transport) are fixed. The HTTP object form refuses duplicates with 400 (HTTP error), the text form with a 200 verdict: both are refusals but not the same envelope. A 5000-character key echoed in the 400 message (reflected, length not capped).",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "failed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.02$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave1d_quality_licence.py",
+   "tests/test_verify_phase2_wave1d_gate.py",
+   "tests/test_verify_phase2_wave1c_licence.py"
+  ],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). Licence record: evidence dates in the future (ISO, Timestamp, datetime naive/aware, date, year 9999) refused for terms_read_on and reviewed_on; today (UTC) accepted, tomorrow refused; reviewed_on < terms_read_on refused, equal/later accepted; a +14:00 instant that is today in UTC accepted, a -10:00 instant that is tomorrow in UTC refused (the platform is UTC); non-dates (True, 20260101, 1.5, 'yesterday', 'now', NaN, [], {}) refused; no registry row has a future or inverted date; no verified provider row grants a right without a clause_ref. Manifests: with the network mocked every downloader (Yahoo, macro, alt, CFTC, crypto, framework) writes the UNKNOWN block naming only registry ids, keeps an existing block on a forced re-download, and a damaged old manifest (non-JSON, list, empty, licence null/[]/{}/'UNKNOWN') yields the UNKNOWN block, never an exception; all 7 committed manifests carry the UNKNOWN block; no terms are invented. The two data-platform writers (RawStore.export_bundle, revisions export) refuse redistribution != yes.",
+  "limitations": "Not Verified: the acceptance criterion says a row with redistribution != yes is 'refused by any export/bundle writer'. That is evidenced for the two data-platform writers only. The repository's real export, bundle and backup routes (19 route locators, 134 writer files found by the scan) do not call the licence gate: the gate is an inventory plus a shadow log (default shadow) and is wired to nothing else, so a no-redistribution dataset is not refused by them. Whether the row text (the registry record) is met is yes; whether the AC is met depends on reading 'any writer' as the platform writers, which I do not accept for a Verified mark. A manifest keeper returns an existing licence block unvalidated (a hand-edited VERIFIED block is trusted by the manifest; the registry stays the authority).",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.06\\.01$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave1d_quality_licence.py",
+   "tests/test_verify_phase2_wave1c_quality.py"
+  ],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). 38 awkward frames (Int64/Float64 with and without NA, boolean, bool, object str, category, pyarrow double/int/decimal, python Decimal, datetime/timedelta/complex/uint8/float16/inf/all-NaN columns, NaT index, duplicated index, tz-aware and mixed-tz, pyarrow timestamp index, PeriodIndex, date objects, unsorted) give a report or QualityError and never modify the input; numeric extension columns give the same report as their float64 equivalent; NaT in the index is an index_parseable finding; numpy-backed results are identical to the pre-fix module (359ef15, loaded from git) on 100 random frames (assess().as_dict() equal, including raised-exception class).",
+  "limitations": "Not Verified: W1D-Q1 a price column of pandas StringDtype or timestamp[ns][pyarrow] makes assess() raise ValueError/TypeError instead of QualityError (library only; the POST route builds a float frame; low severity; same class as the earlier Q1-Q4). Dimension x check matrix, counts, uncalibrated label, no composite score and no repair were verified by the earlier verifiers and not re-attacked beyond the dtype corpus.",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.01$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave1d_master.py",
+   "tests/test_verify_phase2_wave1c_master.py"
+  ],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). 100 random masters with case collisions (abc/ABC/Abc, straße/STRASSE, ǆ, ﬁx): security keys unique after the universe's strip/upper-casing and universe_on equals the PitUniverse built from universe_events on 4 dates (control, 0 mismatches); '__coverage__' in 4 case spellings refused; 17 control/format/space characters (NUL, DEL, NEL, U+2028/9, NBSP, ZWSP, ZWJ, BOM, word joiner, RLO, isolates, tag character, soft hyphen, space, tab) refused at start, middle and end of an explicit id; identifier values refuse control characters and non-ASCII; occ_symbol trailing newline/space refused; fullwidth ids stay distinct (no NFKC anywhere).",
+  "limitations": "Not Verified: W1D-M1 security_key writes '<UPPER>~<seq>' without checking that spelling against existing ids: instruments 'ABC', 'abc', 'ABC~1' give 'abc' the key 'ABC~1' = the explicit instrument 'ABC~1' (merged in PitUniverse; 100 random masters with such ids: master and adapter disagree); W1D-M3 invisible characters outside categories C and Z (U+034F, U+3164, U+2800, U+FE0F, U+115F, U+180B) are accepted in an explicit id (two look-alike instruments). Homoglyph (Cyrillic) ids are distinct by design.",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.02$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave1d_master.py",
+   "tests/test_verify_phase2_wave1c_master.py"
+  ],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). A listing at or after the terminal event is refused (3 dates incl. 2262-01-01), an earlier listing accepted; DelistingPolicy copy/copy.copy/deepcopy/pickle keep .info and the missing-return flag; the missing return is flagged, never zero; universe_on matches the universe adapter on 100 random single-listing masters.",
+  "limitations": "Not Verified: W1D-M2 a delisting is accepted BETWEEN two listings (listing 2020, listing 2024, delisting 2022: the rule compares with the earliest listing only): universe_on excludes the instrument for good while the PitUniverse built from universe_events re-admits it at the second listing (disagreement of the kind M5 was fixed for; 67 of 100 random two-listing masters disagree before filtering); W1D-M4 DelistingPolicy built without .info (DelistingPolicy(p), p | {}) raises AttributeError, not KeyError, on a missing key. DelistingPolicy(p) and p | {} also drop .info (documented dict semantics).",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_verify_phase2_wave1d_gate.py",
+   "tests/test_verify_phase2_wave1c_gate.py"
+  ],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). Gate scan measured against my own AST ground truth over src/ and scripts/: of 115 files with a direct file-writer call (open with a write mode in any spelling, to_*/save*/write_text/copy*/urlretrieve, os.rename/symlink/link) the scan finds 114 (99 %); the one miss is an in-memory csv.writer (not a file writer); 20 files are flagged without a direct writer (over-inclusive, conservative). Route scan finds all export-verb routes of src/webapp (19 locators incl. 4 dynamic); the 17 f-string routes are compute routes. Synthetic idiom gap: the earlier ledger 30 of 103 (29 %, window 20-50 % unchanged); my own 37 new idioms: 14 missed (38 %): os.rename, pd.ExcelWriter, tempfile.NamedTemporaryFile('w'), logging.FileHandler, np.memmap('w+'), os.system/subprocess copy, fh.write after a dynamic open, to_netcdf, imwrite, toml.dump (W1D-G1 pins os.rename and ExcelWriter). Mode: shadow by default; enforce only for the exact word 'enforce'; every other value (ENFORCE, ' enforce', 'enforce\\n', off, 1) raises GateError; shadow would_refuse=True effective_allowed=True, enforce effective_allowed=False for an unknown licence.",
+  "limitations": "Stays In progress: the gate is an inventory and a shadow log; it is wired to no real export, bundle, backup or publish route (only RawStore.export_bundle and the revision export call licence_gate), default mode is shadow, bundled-data licence text is the UNKNOWN block, and the scan gap is stated (29 % of the earlier synthetic ledger, 38 % of mine) with 99 % on the real repository.",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_verify_phase2_wave1b_revisions.py"
+  ],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). Not re-opened beyond confirming the earlier findings still hold at the tip: the vintage store exists and answers 'known at decision time' queries; the 'revised-data' view (newest revision of every chain) is documented as look-ahead unless the decision time follows every known_time; the manifest label for revised data is not done and MarketStore bars have no first-release timestamps (registry note on massive).",
+  "limitations": "Stays In progress: not every revisable series is stored with first-release values (MarketStore bars are adjusted or revised in place by providers; OD-02 leaves MarketStore untouched); manifest 'revised-data' label missing.",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.02$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_verify_phase2_wave1b_revisions.py"
+  ],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). Re-checked: the append-only revision chain never overwrites (earlier verifiers' tests re-run green); the MarketStore update path itself is not gated.",
+  "limitations": "Stays In progress: the row asks that MarketStore bar revisions are appended as new rows; MarketStore UPDATE gating is out of scope by OD-02 (parallel store first), so the criterion is met for the new store only.",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.05\\.01$",
+  "status": "In progress",
+  "tests": [],
+  "evidence": "Independent re-verification round 4 at 9556bc77bc5cf5ca9dbf0dede834644ece251df4 (Wave 1c merged, df0eacb baseline triage included) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Pin audit: AST diff of the seven tests/test_verify_phase2_wave1c_*.py vs 8e8b1ab: ONLY the strict decorators were removed, with the two disclosed edits: (a) test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s was inverted (STRASSE -> refused) and is faithful to the X2 pin (it asserts the same rule plus that ASCII lower case is still upper-cased; no defect hidden); (b) the gate ledger WRITERS/ROUTES/CLIENT flips are each truly detected (the ledger tests compare scanner output with the ledger entry by entry and pass) and the residual-gap window assertion (20-50 %) is unchanged. Pre-fix: the 7 wave1c files run at 8e8b1ab (src identical to 5130604) with --runxfail: 86 failed, 1314 passed, 1 skipped; at the tip: 1400 passed, 1 skipped, 0 xfail (all 86 flipped cases pass). New tests tests/test_verify_phase2_wave1d_*.py (8 files): 254 passed + 46 strict-xfail pin cases (15 pin groups). All earlier suites (test_verify_phase2_*, test_dataplatform_*, test_experiment_*, test_instruments_master, test_phase2_*, test_time_parse_*, test_architecture) re-run at the tip together with wave1d: 3877 passed, 1 skipped, 46 xfailed, 4 failed in 991 s; the 4 failures are tests/test_time_parse_autoprobe.py (strategies.systematic:exponential_regression 'window' not refused: introduced by the df0eacb baseline-triage change, outside the Wave 1 data platform, reported to the lead, not touched). Re-checked: there is no persistent dataset catalogue (no module lists committed dataset versions with parent, coverage, row count, quality summary, consumers, queryable by API); the registry, identity and revisions modules are not a catalogue.",
+  "limitations": "Stays In progress: catalogue absent.",
+  "files": [],
+  "evidence_commit": "9556bc77bc5cf5ca9dbf0dede834644ece251df4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ }
+]
