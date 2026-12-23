@@ -2,10 +2,23 @@
 
 from __future__ import annotations
 
+from typing import Callable
+
 import numpy as np
 
 from . import neuralsde as ns
 from .registry import check, integer, line, method, num, select, series, table
+
+
+# Dependency inversion: mathlib sits below the benchmark policy registry, so it cannot import it. The higher layer that serves research use (src/webapp/mathlib_api.py) installs the resolver
+# (``benchmarks.policy.research_mode``: formal/exploratory, with the operator floor QUANT_BENCHMARK_GATE=enforce). Without one, a fit to the user's own series is refused (fail closed).
+ResearchModeResolver = Callable[[dict], str]
+_research_mode_resolver: ResearchModeResolver | None = None
+
+
+def set_research_mode_resolver(resolver: ResearchModeResolver | None) -> None:
+    global _research_mode_resolver
+    _research_mode_resolver = resolver
 
 
 @method("calculus", "neural_sde", "Neural SDE (Euler maximum likelihood)", "Small drift and diffusion networks fitted to discretely observed paths of a known SDE (Ornstein-Uhlenbeck or geometric Brownian motion), compared with the true coefficients, and a simulation of the learned SDE against the exact moments; or fitted to your own series.",
@@ -26,9 +39,9 @@ def neural_sde(p):
         raise ValueError("transitions x epochs is limited to 8 million so that the fit answers in about ten seconds: reduce the paths, steps or epochs")
     mode = "formal"
     if p["x"]:
-        from ..benchmarks import policy as bench_policy                                           # lazy: the research mode (and the operator floor, QUANT_BENCHMARK_GATE=enforce) is decided by the one registry
-
-        mode = bench_policy.research_mode({"research_mode": p["research_mode"]})
+        if _research_mode_resolver is None:
+            raise ValueError("benchmark policy sde.neural: no research-mode resolver is installed, so a fit to your own series cannot be gated and is refused (the benchmark policy registry is wired in by the web API layer)")
+        mode = _research_mode_resolver({"research_mode": p["research_mode"]})
     if p["x"] and mode != "exploratory":
         raise ValueError("benchmark policy sde.neural: a neural SDE fitted to your own series is a research use, and its benchmark runner (classical calibrated SDEs: GBM and OU maximum likelihood, scored on held-out paths) is NOT implemented, so a formal run cannot be benchmarked. "
                          "Choose research_mode 'exploratory' for an explicitly UNVALIDATED fit (the output carries validation_status 'unvalidated' and is not eligible for promotion or downstream strategy use)")

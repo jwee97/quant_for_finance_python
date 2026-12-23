@@ -321,6 +321,7 @@ def test_neural_sde_exploratory_is_refused_under_the_operator_floor(monkeypatch)
     import importlib
 
     from src.mathlib import catalog, registry
+    import src.webapp.mathlib_api  # noqa: F401  - the web API layer installs the benchmark-policy research-mode resolver into the neural-SDE demo
 
     for mod in catalog.DEMO_MODULES:
         importlib.import_module("src.mathlib." + mod)

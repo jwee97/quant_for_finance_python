@@ -28,7 +28,7 @@ The checker parses every `src` module (it imports nothing), resolves absolute an
 | 6 | orchestration | `research`, `research_db`, `assets`, `assistant` |
 | 7 | interface | `webapp`, `cli` |
 
-The rule is: a module may import from its own layer or a lower one. **Findings today (honest): 72 upward imports in 65 (importing file, imported module, kind) entries** (for example `models` importing the deep-learning
+The rule is: a module may import from its own layer or a lower one. **Findings today (honest): 71 upward imports in 64 (importing file, imported module, kind) entries** (for example `models` importing the deep-learning
 session of `ml`, `portfolio` importing `distributional`, `swaps` importing `assets.rates`), and the module-level (import-time) graph has **one cycle of 10 packages**: `alphalab`, `derivatives`,
 `distributional`, `equity`, `forecast`, `fundamentals`, `ml`, `models`, `portfolio`, `signals`. They are recorded in `config/architecture_baseline.json` as a *ratchet*: `tests/test_architecture.py` fails on any
 new upward import, on any new member of the cycle, and on a fixed finding that is still listed. The map was drawn from each package's role and revised once after reading what three packages contain (`ops`, `algo`,
@@ -46,7 +46,7 @@ setting is nullable; a boolean is `true`/`false` only; a choice is a string from
 fuzzes them with 21 garbage values and compares them with the copies they replaced. The remaining local readers that differ in behaviour (for example integer options such as `side = 1 / -1`, a different argument order
 in `regimes_api`, ten readers in all, each with a documented reason in `DIVERGENCE_REASONS` of the audit script, which exits 1 for an undocumented one) are kept; `typed.num` checks type and range before any float conversion, so a 400-digit integer is refused with HTTP 400 and `integer=True` keeps an int exact. Unifying the others would change what an existing client may send: unifying them would change what an existing client may send. Route table: 174 GET and 304 POST routes (`--routes`).
 
-Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5277 of 9079** public functions and methods are fully annotated (58.1%; per package in
+Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5278 of 9080** public functions and methods are fully annotated (58.1%; per package in
 `reports/engineering_audit.json`); the ratchet in `tests/test_engineering_docs.py` forbids a lower fraction.
 
 ## 4. Numerical precision, error handling, logging (`scripts/audit_engineering.py`)

@@ -122,6 +122,7 @@ def test_deep_hedging_exploratory_is_labelled(app):
 def test_neural_sde_on_generated_paths_is_library_execution_and_on_your_series_needs_the_exploratory_opt_in():
     from src.mathlib import catalog, registry
     import importlib
+    import src.webapp.mathlib_api  # noqa: F401  - the web API layer installs the benchmark-policy research-mode resolver into the neural-SDE demo
 
     for m in catalog.DEMO_MODULES:
         importlib.import_module("src.mathlib." + m)
@@ -242,3 +243,30 @@ def test_the_scenarios_cli_labels_an_exploratory_learned_generator_and_refuses_i
     monkeypatch.setenv("QUANT_BENCHMARK_GATE", "enforce")
     assert main(argv + ["--research-mode", "exploratory"]) == 2
     assert "QUANT_BENCHMARK_GATE=enforce" in capsys.readouterr().err
+
+
+def test_neural_sde_demo_without_an_installed_resolver_refuses_a_user_series_fail_closed():
+    pytest.importorskip("torch")
+    from src.mathlib import demo_nsde, registry
+
+    fn = registry.METHODS["calculus.neural_sde"]["fn"]
+    series = list(np.cumsum(np.random.default_rng(0).standard_normal(400)) * 0.1)
+    base = {"model": "ou", "kappa": 2.0, "theta": 0.5, "sigma": 0.6, "paths": 2, "steps": 300, "dt": 0.1, "epochs": 50, "hidden": 4, "seed": 0, "x": series}
+    saved = demo_nsde._research_mode_resolver                                                     # noqa: SLF001
+    demo_nsde.set_research_mode_resolver(None)
+    try:
+        for mode in ("formal", "exploratory"):
+            with pytest.raises(ValueError, match="no research-mode resolver"):
+                fn({**base, "research_mode": mode})
+        assert fn({**base, "x": [], "research_mode": "formal"})["source"] == "simulated"          # the generated-path library demonstration needs no gate
+    finally:
+        demo_nsde.set_research_mode_resolver(saved)
+
+
+def test_mathlib_package_does_not_import_the_benchmarks_package():
+    import ast, pathlib
+    root = pathlib.Path(__file__).resolve().parents[1] / "src" / "mathlib"
+    for f in root.glob("*.py"):
+        for n in ast.walk(ast.parse(f.read_text())):
+            names = [n.module or ""] if isinstance(n, ast.ImportFrom) else [a.name for a in n.names] if isinstance(n, ast.Import) else []
+            assert not any("benchmarks" in x for x in names), f
