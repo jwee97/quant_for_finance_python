@@ -1,0 +1,179 @@
+"""Synthetic generators and replication tasks for the Phase II inference studies (P28.4.03, P28.4.01, P28.4.02, P28.5.02, P28.8.04, P26.00.04).
+
+Every function is ``task(rng, **params) -> dict`` for ``validation.simulation_harness.run_study``. All data are drawn from the stated generators: results are 'simulation recovery under assumed generator'."""
+
+from __future__ import annotations
+
+import numpy as np
+from scipy import stats
+
+from ..probability import resampling as rs
+from . import dependent_resampling as dr
+from . import dm_tests as dm
+from . import model_confidence_set as mcs
+from . import selection_leakage as sl
+
+ALPHA = 0.05
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- generators
+def ar1(rng, n: int, rho: float, burn: int = 200) -> np.ndarray:
+    e = rng.standard_normal(n + burn)
+    x = np.empty(n + burn)
+    x[0] = e[0]
+    for t in range(1, n + burn):
+        x[t] = rho * x[t - 1] + e[t]
+    return x[burn:]
+
+
+def garch11(rng, n: int, omega: float = 0.1, a: float = 0.1, b: float = 0.85, burn: int = 500) -> np.ndarray:
+    z = rng.standard_normal(n + burn)
+    h = omega / (1 - a - b)
+    x = np.empty(n + burn)
+    for t in range(n + burn):
+        x[t] = np.sqrt(h) * z[t]
+        h = omega + a * x[t] ** 2 + b * h
+    return x[burn:]
+
+
+def arfima0d0(rng, n: int, d: float = 0.3, trunc: int = 400) -> np.ndarray:
+    psi = np.ones(trunc)
+    for j in range(1, trunc):
+        psi[j] = psi[j - 1] * (j - 1 + d) / j
+    e = rng.standard_normal(n + trunc)
+    return np.convolve(e, psi, mode="full")[trunc: trunc + n]
+
+
+def regime_switching(rng, n: int, stay: float = 0.95, mu: float = 0.5, s_lo: float = 0.5, s_hi: float = 1.5, burn: int = 200) -> np.ndarray:
+    s = np.empty(n + burn, dtype=int)
+    s[0] = rng.integers(0, 2)
+    u = rng.random(n + burn)
+    for t in range(1, n + burn):
+        s[t] = s[t - 1] if u[t] < stay else 1 - s[t - 1]
+    m = np.where(s == 0, mu, -mu)
+    sd = np.where(s == 0, s_lo, s_hi)
+    return (m + sd * rng.standard_normal(n + burn))[burn:]
+
+
+GENERATORS = {"garch": garch11, "long_memory": arfima0d0, "regime_switching": regime_switching}
+TRUTH_VAR = {"ar1": lambda rho: 1.0 / (1.0 - rho ** 2)}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- DM / HLN
+def dm_size_task(rng, h: int, n: int) -> dict:
+    """Equal accuracy: independent MA(h-1) forecast errors with the same variance, squared loss."""
+    out = {}
+    e = [np.convolve(rng.standard_normal(n + h - 1), np.ones(h), mode="valid") for _ in range(2)]
+    a, b = e[0] ** 2, e[1] ** 2
+    r0 = dm.diebold_mariano(a, b, horizon=h, hln=False)
+    r1 = dm.diebold_mariano(a, b, horizon=h, hln=True)
+    out["reject_dm_normal"] = bool(r0["p_value"] < ALPHA)
+    out["reject_dm_hln"] = bool(r1["p_value"] < ALPHA)
+    out["reject_dm_t_no_factor"] = bool(2 * stats.t.sf(abs(r0["statistic"]), n - 1) < ALPHA)
+    return out
+
+
+def dm_heavy_tail_task(rng, n: int, df: float = 3.0) -> dict:
+    d = rng.standard_t(df, n)
+    r0 = dm.diebold_mariano(d, np.zeros(n), horizon=1, hln=False)
+    r1 = dm.diebold_mariano(d, np.zeros(n), horizon=1, hln=True)
+    return {"reject_dm_normal": bool(r0["p_value"] < ALPHA), "reject_dm_hln": bool(r1["p_value"] < ALPHA)}
+
+
+def clark_west_task(rng, beta: float, window: int = 40, n_forecast: int = 100) -> dict:
+    """y_{t+1} = beta x_t + eps. Restricted forecast 0; unrestricted beta_hat x_t with beta_hat from a rolling window (no intercept)."""
+    T = window + n_forecast
+    x = rng.standard_normal(T + 1)
+    y = beta * x[:-1] + rng.standard_normal(T)
+    xy, xx = np.cumsum(np.concatenate([[0.0], x[:-1] * y])), np.cumsum(np.concatenate([[0.0], x[:-1] ** 2]))
+    t = np.arange(window, T)
+    bhat = (xy[t] - xy[t - window]) / (xx[t] - xx[t - window])
+    f2 = bhat * x[:-1][t]
+    yt = y[t]
+    cw = dm.clark_west(yt, np.zeros(n_forecast), f2)
+    naive = dm.diebold_mariano((yt) ** 2, (yt - f2) ** 2, horizon=1, hln=False, alternative="greater")
+    return {"reject_clark_west": bool(cw["p_value"] < ALPHA), "reject_naive_dm": bool(naive["p_value"] < ALPHA)}
+
+
+def gw_task(rng, n: int, delta: float) -> dict:
+    """Loss differential d_t = delta * x_t + eps_t with x_t = +-1 known at the forecast origin (unconditional mean 0): the conditional test sees it, the unconditional one does not."""
+    x = rng.choice([-1.0, 1.0], n)
+    d = delta * x + rng.standard_normal(n)
+    gw = dm.giacomini_white(d, np.zeros(n), np.column_stack([np.ones(n), x]))
+    gw0 = dm.giacomini_white(d, np.zeros(n), None)
+    udm = dm.diebold_mariano(d, np.zeros(n), horizon=1, hln=False)
+    return {"reject_gw_conditional": bool(gw["p_value"] < ALPHA), "reject_gw_constant": bool(gw0["p_value"] < ALPHA), "reject_dm": bool(udm["p_value"] < ALPHA)}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- MCS
+def mcs_task(rng, n: int, m: int, shift: float, statistic: str, alpha: float = 0.10, n_boot: int = 299) -> dict:
+    """m models, losses iid chi-square(1); the LAST model's loss is raised by ``shift`` (0: all equal). Seed of the bootstrap comes from the replication's stream."""
+    L = rng.standard_normal((n, m)) ** 2
+    L[:, -1] += shift
+    r = mcs.model_confidence_set(L, alpha, statistic, n_boot, seed=int(rng.integers(0, 2 ** 31 - 1)))
+    inside = set(r["members"])
+    best = {f"model_{i}" for i in range(m - 1)} if shift > 0 else {f"model_{i}" for i in range(m)}
+    return {"all_best_inside": bool(best <= inside), "dominated_eliminated": bool(f"model_{m - 1}" not in inside), "size_of_set": float(len(inside))}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- bootstrap coverage
+def _truth(generator: str, rho: float | None, stat: str) -> float:
+    if stat == "mean" or stat == "sharpe":
+        return 0.0
+    if generator == "ar1":
+        return 1.0 / (1.0 - rho ** 2)
+    raise ValueError("variance truth known only for AR(1)")
+
+
+def coverage_ar1_task(rng, n: int, rho: float, methods: tuple, n_boot: int = 199, stats_: tuple = ("mean", "variance", "sharpe")) -> dict:
+    x = ar1(rng, n, rho)
+    out = {}
+    for m in methods:
+        for s in stats_:
+            seed = int(rng.integers(0, 2 ** 31 - 1))
+            try:
+                r = dr.dependent_interval(x, s, m, 0.95, n_boot=n_boot, seed=seed, guard_iid=False)
+                tr = _truth("ar1", rho, s)
+                out[f"{m}.{s}.covered"] = bool(r["lower"] <= tr <= r["upper"])
+                out[f"{m}.{s}.width"] = float(r["upper"] - r["lower"])
+            except Exception:
+                out[f"{m}.{s}.covered"] = None
+    return out
+
+
+def coverage_other_task(rng, generator: str, n: int, methods: tuple, n_boot: int = 199) -> dict:
+    x = GENERATORS[generator](rng, n)
+    out = {}
+    for m in methods:
+        seed = int(rng.integers(0, 2 ** 31 - 1))
+        try:
+            r = dr.dependent_interval(x, "mean", m, 0.95, n_boot=n_boot, seed=seed, guard_iid=False)
+            out[f"{m}.covered"] = bool(r["lower"] <= 0.0 <= r["upper"])
+        except Exception:
+            out[f"{m}.covered"] = None
+    return out
+
+
+def mean_interval_task(rng, n: int, rho: float, n_boot: int = 199) -> dict:
+    """P26.00.04: classical i.i.d. t interval vs HAC vs stationary bootstrap for the mean of an AR(1)."""
+    from . import inference_adapter as ia
+
+    x = ar1(rng, n, rho)
+    se = x.std(ddof=1) / np.sqrt(n)
+    crit = stats.t.ppf(0.975, n - 1)
+    hac = ia.series_interval(x, "mean", "hac")
+    sb = ia.series_interval(x, "mean", "stationary", n_boot=n_boot, seed=int(rng.integers(0, 2 ** 31 - 1)))
+    return {"iid_t.covered": bool(abs(x.mean()) <= crit * se), "hac.covered": bool(hac["lower"] <= 0 <= hac["upper"]), "stationary.covered": bool(sb["lower"] <= 0 <= sb["upper"])}
+
+
+def block_length_task(rng, n: int, rho: float) -> dict:
+    x = ar1(rng, n, rho)
+    return {"stationary_estimate": float(rs.optimal_block_length(x, "stationary")), "circular_estimate": float(rs.optimal_block_length(x, "circular"))}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- leakage controls
+def leakage_task(rng, control: str, n: int = 240, p: int = 8, n_train: int = 160) -> dict:
+    X = rng.standard_normal((n, p))
+    y = 0.4 * X[:, 0] + rng.standard_normal(n)
+    r = sl.selection_leakage_test(sl.CONTROLS[control], X, y, n_train, n_scrambles=2, seed=int(rng.integers(0, 2 ** 31 - 1)))
+    return {"passed": bool(r["passed"]), "leak_detected": bool(r["status"] == "leak_detected"), "inconclusive": bool(r["status"] == "inconclusive")}
