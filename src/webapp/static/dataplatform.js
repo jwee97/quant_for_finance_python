@@ -1,6 +1,6 @@
 /* Research data infrastructure cards (PHASE_II section 24). Mounted on the Data health page by health.js (``Q.dataPlatformCard(root, dataset)``).
 
-   Two cards, both drawn from server answers (src/webapp/dataplatform_api.py): the provider registry (one row per provider and dataset: origin class, licence and rights with unknown = denied, quarantine, capability
+   Three cards, all drawn from server answers (src/webapp/dataplatform_api.py): the licence gate (every export and writer path, rights by dataset with reviewer and clause, the shadow log; provenance labelled), the provider registry (one row per provider and dataset: origin class, licence and rights with unknown = denied, quarantine, capability
    evidence) and the data-quality dimension x check matrix of the chosen dataset. No composite score is shown; the legacy quality score is labelled an uncalibrated heuristic. Whatever the server sends goes in
    with textContent. Nothing here fetches from a provider, deletes or repairs data. */
 (() => {
@@ -36,5 +36,26 @@
     h("p", "hint", card, r.score_note);
   }
 
-  Q.dataPlatformCard = async (root, dataset) => { await registryCard(root); await qualityCard(root, dataset); };
+  async function gateCard(root) {
+    const card = h("div", "card", root); card.dataset.role = "dataplatform-gate"; h("h3", "", card, "Licence gate: export and publication paths");
+    h("p", "sub", card, "Where data can leave the working tree, the operation each place performs, and what the licence gate would refuse. Unknown is denied. In shadow mode (the default) nothing is refused and no response changes; the date enforcement becomes the default is an owner decision. Not legal advice.");
+    let r; try { r = await api("/api/dataplatform/gate"); } catch (e) { h("p", "hint", card, "Could not be read: " + e.message); return; }
+    const k = h("div", "kpis", card), sm = r.summary;
+    Q.tile(k, "Mode", r.mode.mode + " (" + r.mode.source + ")"); Q.tile(k, "Paths", String(sm.paths)); Q.tile(k, "Would refuse", String(sm.paths_would_refuse), { dir: sm.paths_would_refuse ? "down" : "" });
+    Q.tile(k, "Already wired", String(sm.paths_wired)); Q.tile(k, "Rows quarantined", sm.rows_quarantined + " of " + sm.rows); Q.tile(k, "Unrouted paths found", String(r.scan.unrouted.length), { dir: r.scan.unrouted.length ? "down" : "" });
+    h("p", "hint", card, "Paths (" + r.provenance.paths + "). Decisions: " + r.provenance.decisions + ".");
+    Q.simpleTable(card, [{ label: "Path", get: (x) => x.id }, { label: "Kind", get: (x) => x.kind }, { label: "Operation", get: (x) => (x.operations.length ? x.operations.join(", ") : "none") },
+      { label: "Datasets declared", get: (x) => (x.datasets.length ? x.datasets.join(", ") : "none: scope unknown") }, { label: "Calls the gate", get: (x) => (x.wired ? "yes" : "no") },
+      { label: "Gate would", get: (x) => (x.decision.would_refuse ? "refuse" : "allow") }, { label: "Provenance", get: () => "evaluated" }], r.paths);
+    h("p", "hint", card, "Rights by dataset (" + r.provenance.rows + ").");
+    Q.simpleTable(card, [{ label: "Dataset", get: (x) => x.key }, { label: "Terms", get: (x) => (x.verified ? "read " + x.reviewed_on : "UNREAD") }, { label: "Reviewer", get: (x) => x.reviewer || "none" },
+      { label: "Clause", get: (x) => x.clause_ref || "none" }, ...r.operations.filter((o) => o !== "attribution").map((o) => ({ label: o.replace(/_/g, " "), get: (x) => (x.ops[o] ? "yes" : "denied") })),
+      { label: "Quarantined", get: (x) => (x.quarantined ? "yes" : "no") }], r.rows);
+    h("p", "hint", card, "Shadow log (" + r.provenance.log + ").");
+    if (!r.log.length) { h("p", "empty-note", card, "No guarded call has been recorded in this process."); return; }
+    Q.simpleTable(card, [{ label: "At (UTC)", get: (x) => x.at }, { label: "Path", get: (x) => x.path_id }, { label: "Mode", get: (x) => x.mode }, { label: "Would refuse", get: (x) => (x.would_refuse ? "yes" : "no") },
+      { label: "Reason", get: (x) => (x.refusals[0] ? x.refusals[0].reason : "") }, { label: "Provenance", get: (x) => x.provenance }], r.log);
+  }
+
+  Q.dataPlatformCard = async (root, dataset) => { await registryCard(root); await gateCard(root); await qualityCard(root, dataset); };
 })();

@@ -1,0 +1,365 @@
+"""The licence-gate path map and the writer/export scan (PHASE_II P24.14.01 and P24.01.02; ADR-0005; OD-09).
+
+What this module is
+-------------------
+The registry (:mod:`src.dataplatform.registry`) says what each provider dataset's terms allow, per operation, and :func:`registry.licence_gate` refuses anything that is not an explicit, verified ``yes``.
+This module answers the next question: WHICH operation does each place where data can leave the working tree (or enter a committed, packaged or shared artifact) perform, and would the licence gate refuse it?
+
+* :data:`PATHS` is the inventory (section 9.4 of ``PHASE_II_WAVE1_READINESS.md``): one entry per export or publication route, client-side download, report writer, raw-store export, committed data directory,
+  package-data entry and script writer, each with the operation(s) it performs (a PROPOSAL: the owner decides which existing behaviour changes, so ``owner_decision_open`` is True), the datasets whose content
+  it can carry when that is known, and whether it already calls the gate (``wired``). Only :meth:`RawStore.export_bundle` calls the gate today.
+* :func:`check_path` evaluates one path (with the datasets the caller says it carries) against the registry. A path whose dataset scope is not declared is evaluated as UNKNOWN, and unknown is denied.
+  :func:`check_bundle` is the same for a bundle: ONE quarantined dataset (redistribution not confirmed) blocks the whole bundle.
+* Modes. ``shadow`` (the default) records what the gate WOULD refuse and changes nothing: :func:`guard` never raises in shadow mode and returns the decision. ``enforce`` raises :class:`LicenceError`.
+  Enforce is selectable only by explicit configuration (:data:`MODE_ENV` or the ``mode`` argument); the date from which enforcement becomes the default is an OWNER decision that has not been taken.
+  No existing route calls :func:`guard`, so this module changes no response.
+* :func:`scan` finds, by static search of the repository, every writer or export path (routes whose name says export / download / backup / bundle / publish / zip / report, client scripts that create a download,
+  files that write files or databases, tracked data directories, package-data entries). :func:`unrouted` lists the ones that are not in :data:`PATHS`; the test fails on any. The scan is textual: it
+  finds the places that CAN write; it does not prove what any of them writes (``classification`` says so).
+
+What it does not do
+-------------------
+It grants nothing: it reads the registry. It does not implement the P24.14.01 "export of a flagged dataset with an explicit override logged" clause: an override conflicts with OD-09 (unknown is denied) and needs an
+owner-approved amendment of that row; no override exists here. Candidate dataset mappings of committed data are inferred from manifests and module names and are NOT verified file by file. Not legal advice.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import tomllib
+from collections import deque
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import registry
+from .registry import LicenceError
+
+MODES = ("shadow", "enforce")
+DEFAULT_MODE = "shadow"
+MODE_ENV = "QL_DATAPLATFORM_GATE_MODE"
+LOG_SIZE = 500
+ROOT = Path(__file__).resolve().parents[2]
+SELF = "src/dataplatform/gate.py"                      # excluded from the writer scan: it contains the search patterns
+CLASSIFICATION = "by file path and static search; not reviewed line by line, so what a writer writes is not established"
+
+
+class GateError(ValueError):
+    """An invalid mode or request to the gate (not a licence refusal: those are :class:`LicenceError`)."""
+
+
+_REPORT_FILES = (
+    "src/assistant/documents.py", "src/framework/dashboard.py", "src/framework/docs.py", "src/framework/tearsheet.py", "src/ml/model_report.py", "src/research/verification_coverage.py",
+    "src/utils/plotting.py",
+)
+_ROUTE_FILES = (
+    "src/webapp/health_api.py", "src/webapp/research_api.py", "src/webapp/store_api.py",
+)
+_INGEST_FILES = (
+    "src/assets/crypto_store.py", "src/assets/free_data/store.py", "src/assets/free_data/yahoo_futures.py", "src/assets/margin_schedules.py", "src/assets/option_history.py", "src/data/altdata.py",
+    "src/data/clean.py", "src/data/crypto.py", "src/data/download.py", "src/data/macro.py", "src/data/validation.py", "src/dataplatform/rawstore.py", "src/fundamentals/cli.py",
+    "src/fundamentals/filings/cvm.py", "src/fundamentals/filings/dart.py", "src/fundamentals/filings/edinet.py", "src/fundamentals/filings/esef.py", "src/fundamentals/importer/arelle_check.py",
+    "src/fundamentals/importer/benchmark.py", "src/fundamentals/importer/docling_adapter.py", "src/fundamentals/importer/pipeline.py", "src/fundamentals/pitstore.py",
+    "src/fundamentals/providers/sec_edgar.py", "src/fundamentals/schema.py", "src/marketdata/client.py", "src/marketdata/loaders.py", "src/marketdata/massive.py", "src/marketdata/storage.py",
+    "src/research_db/builder.py", "src/utils/providers.py", "src/webapp/data_finzdata.py", "src/webapp/finzdata.py", "src/webapp/universe.py",
+)
+_STATE_FILES = (
+    "src/algo/catalog.py", "src/alphalab/catalog.py", "src/alphalab/registry.py", "src/assets/experiments.py", "src/assistant/sqlguard.py", "src/backtest/engine.py", "src/books/catalog.py",
+    "src/cli.py", "src/dataplatform/registry.py", "src/framework/experiments.py", "src/instruments/registry.py", "src/ml/bundle.py", "src/ml/cli.py", "src/ml/datasets.py", "src/ml/deep/checkpoint.py",
+    "src/ml/deep/commit.py", "src/ml/deep/integrity.py", "src/ml/deep/model.py", "src/ml/deep/runs.py", "src/ml/deep/session.py", "src/ml/deep/trainer.py", "src/ml/execution.py",
+    "src/ml/experiments.py", "src/ml/optimization.py", "src/ml/param_schema.py", "src/ml/provenance.py", "src/ml/registry.py", "src/ml/rl/sb3_state.py", "src/ml/simulation.py", "src/ops/store.py",
+    "src/research/datalayer.py", "src/research/store.py", "src/signalbook/store.py", "src/store/appdb.py", "src/strategies/user.py", "src/utils/experiments.py", "src/webapp/authz.py",
+    "src/webapp/jobs.py",
+)
+_SCRIPT_FILES = (
+    "scripts/allocator_robustness_study.py", "scripts/audit_api_consistency.py", "scripts/audit_engineering.py", "scripts/baseline_environment.py", "scripts/benchmark_gradient_monitoring.py",
+    "scripts/benchmark_methods.py", "scripts/benchmark_training.py", "scripts/build_distributional_tracker_update.py", "scripts/causal_forest_coverage.py", "scripts/check_architecture.py",
+    "scripts/engineering_dependencies.py", "scripts/frontend_conformance_report.py", "scripts/measure_network_diagnostics.py", "scripts/nvda_mu_allocation_study.py", "scripts/observatory_report.py",
+    "scripts/phase2_consolidate.py", "scripts/phase2_readiness.py", "scripts/phase2_tracker.py", "scripts/preregistration_freeze.py", "scripts/preregistration_power.py",
+    "scripts/requirement_dependencies.py", "scripts/run_alpha_ml_studies.py", "scripts/run_baseline.py", "scripts/run_distributional_studies.py", "scripts/run_execution_realism_studies.py",
+    "scripts/run_fundamentals_studies.py", "scripts/run_microstructure_studies.py", "scripts/run_network_illustration.py", "scripts/run_options_studies.py", "scripts/run_portfolio_studies.py",
+    "scripts/run_regime_studies.py", "scripts/run_research_architecture_studies.py", "scripts/run_sequential_simulations.py", "scripts/run_systemic_studies.py", "scripts/test_order_smoke.py",
+    "scripts/tracker.py", "scripts/vendor_libs.py", "scripts/verification_coverage.py", "scripts/verification_queue.py", "scripts/verify_exchanges.py", "scripts/verify_windows_recovery.py",
+)
+
+# ------------------------------------------------------------------------------------------------------------------------ the inventory
+@dataclass(frozen=True)
+class ExportPath:
+    id: str
+    kind: str                       # route | client | report | raw_export | bundle | ingest | state | committed_data | package_data | script
+    title: str
+    locators: tuple                 # what the scan must find: "route:/api/..", "file:src/..", "client:src/..", "data:data/..", "package:pkg=pattern"
+    operations: tuple               # the operations this path performs (a proposal); empty = performs none (a read-only listing)
+    datasets: tuple = ()            # "provider/dataset" keys the content can carry when KNOWN; empty = scope not declared (evaluated as unknown = denied)
+    wired: bool = False             # True only when the path already calls the licence gate
+    owner_decision_open: bool = True
+    note: str = ""
+
+    def as_dict(self) -> dict:
+        d = asdict(self)
+        d["classification"] = CLASSIFICATION
+        return d
+
+
+def _P(id, kind, title, locators, ops, datasets=(), wired=False, open_=True, note="") -> ExportPath:
+    return ExportPath(id, kind, title, tuple(locators), tuple(ops), tuple(datasets), wired, open_, note)
+
+
+def _files(prefix: str, files) -> tuple:
+    return tuple("file:" + f for f in files)
+
+
+
+_ETF = ("AGG", "DBC", "EEM", "EFA", "GLD", "HYG", "IEF", "IWM", "LQD", "QQQ", "SHY", "SLV", "SPY", "TLT", "VNQ")
+_CAND = "candidate dataset mapping inferred from the manifest and the module that wrote it; NOT verified file by file"
+
+PATHS: tuple = (
+    _P("route.health_export", "route", "CSV export of data-health results", ("route:/api/health/export",), ("derived_outputs",), note="the datasets behind a result are chosen by the caller"),
+    _P("route.health_report", "route", "data-health report", ("route:/api/health/report",), ("derived_outputs",)),
+    _P("route.research_export", "route", "CSV or Markdown export of research results", ("route:/api/research/export",), ("derived_outputs",)),
+    _P("route.fund_pit_export", "route", "point-in-time fundamentals written as Parquet under data/user/pit", ("route:/api/fund/pit/export",), ("storage", "derived_outputs"), note="storage (local) and derived outputs on download"),
+    _P("route.storage_backup", "route", "zip backup of data/user databases", ("route:/api/storage/backup",), ("storage", "redistribution"), note="redistribution only if the zip is shared; the gate cannot know that"),
+    _P("route.storage_backups_list", "route", "list of backup file names", ("route:/api/storage/backups",), (), open_=False, note="read-only listing; performs no operation on data"),
+    _P("route.ml_report", "route", "model reports (read, build, list)", ("route:/api/ml/report", "route:/api/ml/report/build", "route:/api/ml/reports"), ("derived_outputs",)),
+    _P("route.ml_report_html", "route", "self-contained HTML report of one experiment (opened in a new tab)", ("route:/api/ml/report-html",), ("derived_outputs", "redistribution"), note="a full report can be saved and shared"),
+    _P("route.ml_delay_report", "route", "delay-sensitivity report of a saved experiment", ("route:/api/ml/delay-report",), ("derived_outputs",)),
+    _P("route.health_verify_backup", "route", "restore a backup into a scratch folder and verify it", ("route:/api/health/verify-backup",), ("storage",), open_=False, note="local scratch restore; nothing leaves the working tree"),
+    _P("client.download", "client", "client-side download of any JSON, CSV or SVG the page holds", tuple("client:src/webapp/static/" + f for f in ("app.js", "compare.js", "health.js", "ml.js", "pages.js", "workspace.js")),
+       ("derived_outputs",), note="cannot be gated in the browser; it can only be gated at the route that produced the content"),
+    _P("bundle.rawstore_export", "raw_export", "RawStore.export_bundle (raw responses and fetch records)", ("file:src/dataplatform/rawstore.py",), ("redistribution",), wired=True, open_=False,
+       note="calls registry.licence_gate('redistribution', ...) for every selected record before writing anything"),
+    _P("bundle.any", "bundle", "any other bundle, archive or publication of provider data", (), ("redistribution",), open_=False, note="used by check_bundle: one quarantined dataset blocks the whole bundle; has no locator"),
+    _P("writer.reports", "report", "tearsheets, dashboards, documentation and model-report writers (HTML and figures with series values)", _files("", _REPORT_FILES), ("derived_outputs", "redistribution")),
+    _P("writer.route_modules", "state", "route modules that also write files or databases (health, research, store)", _files("", _ROUTE_FILES), ("storage",)),
+    _P("writer.ingest", "ingest", "downloaders, adapters and stores that write provider data to disk (local working copies)", _files("", _INGEST_FILES), ("storage",)),
+    _P("writer.state", "state", "stores, registries, caches and run records that write local working state", _files("", _STATE_FILES), ("storage",), note="may embed provider-derived values; local only"),
+    _P("writer.scripts", "script", "scripts under scripts/ that write reports, logs and tracking files that may be committed", _files("", _SCRIPT_FILES), ("derived_outputs", "redistribution")),
+    _P("data.committed_etf_csv", "committed_data", "15 ETF daily CSVs under data/raw (committed and in the Docker image)", tuple("data:data/raw/" + t + ".csv" for t in _ETF), ("redistribution",),
+       ("yahoo/equity_etf_daily",), note=_CAND + "; data/metadata/manifest.json names yahoo"),
+    _P("data.committed_macro", "committed_data", "macro series under data/raw/macro", ("data:data/raw/macro",), ("redistribution",), ("fred/macro_series_csv", "yahoo/equity_etf_daily"), note=_CAND + "; the manifest names fred and yahoo"),
+    _P("data.committed_framework", "committed_data", "framework series under data/raw/framework", ("data:data/raw/framework",), ("redistribution",), ("fred/macro_series_csv",), note=_CAND + "; the manifest names fred"),
+    _P("data.committed_altdata", "committed_data", "alternative-data series under data/raw/altdata", ("data:data/raw/altdata",), ("redistribution",), ("fred/macro_series_csv", "yahoo/equity_etf_daily", "cftc/commitments_of_traders"),
+       note=_CAND),
+    _P("data.committed_crypto", "committed_data", "crypto funding, perpetual and stablecoin series under data/raw/crypto", ("data:data/raw/crypto",), ("redistribution",), ("deribit/perpetual_daily_funding", "defillama/stablecoin_supply"),
+       note=_CAND + "; the crypto manifest names no provider"),
+    _P("data.committed_factors", "committed_data", "Fama-French factor files under data/raw/factors", ("data:data/raw/factors",), ("redistribution",), ("fama_french/factors_daily",), note=_CAND),
+    _P("data.committed_fomc_text", "committed_data", "172 FOMC statement texts under data/raw/text", ("data:data/raw/text",), ("redistribution",), ("federal_reserve/fomc_statements",),
+       note="no registry row exists for this dataset: unregistered, so unknown, so denied"),
+    _P("data.committed_manifests", "committed_data", "provenance manifests under data/metadata (no licence field)", ("data:data/metadata",), ("redistribution",), note="metadata about provider data; carries no licence field today"),
+    _P("package.free_data_csv", "package_data", "src/assets/free_data/*.csv shipped inside the wheel", ("package:src.assets.free_data=*.csv",), ("redistribution",), note="which provider the catalogue CSVs derive from is not established here"),
+    _P("package.webapp_static", "package_data", "src/webapp static files shipped inside the wheel", ("package:src.webapp=static/*", "package:src.webapp=static/vendor/*"), ("redistribution",), open_=False,
+       note="user-interface code and vendored libraries, not provider data (their own licences are outside this registry)"),
+)
+_BY_ID = {p.id: p for p in PATHS}
+if len(_BY_ID) != len(PATHS):
+    raise GateError("duplicate path ids in the gate inventory")
+
+
+def paths() -> tuple:
+    return PATHS
+
+
+def get_path(path_id: str) -> ExportPath:
+    try:
+        return _BY_ID[path_id]
+    except KeyError:
+        raise GateError(f"unknown gate path '{path_id}'") from None
+
+
+# ------------------------------------------------------------------------------------------------------------------------ mode
+def current_mode(environ=None) -> dict:
+    """The mode from explicit configuration. Default ``shadow``; ``enforce`` only when :data:`MODE_ENV` says so. Any other value is an error (never read as shadow, never as enforce)."""
+    raw = (environ if environ is not None else os.environ).get(MODE_ENV)
+    if raw in (None, ""):
+        return {"mode": DEFAULT_MODE, "source": "default", "env": MODE_ENV}
+    if raw not in MODES:
+        raise GateError(f"{MODE_ENV} must be one of {MODES}, not {raw!r}")
+    return {"mode": raw, "source": "environment", "env": MODE_ENV}
+
+
+# ------------------------------------------------------------------------------------------------------------------------ decisions
+@dataclass(frozen=True)
+class GateDecision:
+    path_id: str
+    mode: str
+    registered: bool
+    operations: tuple
+    datasets: tuple
+    scope_declared: bool
+    refusals: tuple = ()            # ({dataset, operation, reason}, ...)
+    quarantined: tuple = ()         # datasets whose redistribution is not confirmed
+    would_refuse: bool = False
+    effective_allowed: bool = True  # shadow: always True (nothing is changed); enforce: not would_refuse
+    note: str = ""
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+
+def _evaluate(path_id: str, operations: tuple, datasets, mode: str, registered: bool, note: str = "") -> GateDecision:
+    if mode not in MODES:
+        raise GateError(f"mode must be one of {MODES}")
+    ds = tuple(datasets or ())
+    refusals, quarantined = [], []
+    if not registered:
+        refusals.append({"dataset": "", "operation": "", "reason": "the path is not in the gate inventory: unknown is denied"})
+    elif operations and not ds:
+        refusals.append({"dataset": "", "operation": ",".join(operations), "reason": "the datasets this path carries were not declared: scope unknown, so denied"})
+    for key in ds:
+        provider, _, dataset = str(key).partition("/")
+        try:
+            row = registry.get(provider, dataset)
+        except registry.RegistryError:
+            refusals.append({"dataset": key, "operation": ",".join(operations), "reason": "not in the provider registry: unknown is denied"})
+            quarantined.append(key)
+            continue
+        if not row.licence.permits("redistribution"):
+            quarantined.append(key)
+        for op in operations:
+            try:
+                registry.licence_gate(op, provider, dataset)
+            except LicenceError as error:
+                refusals.append({"dataset": key, "operation": op, "reason": str(error)})
+    would = bool(refusals)
+    return GateDecision(path_id, mode, registered, tuple(operations), ds, bool(ds) or not operations, tuple(refusals), tuple(sorted(set(quarantined))), would, (not would) or mode == "shadow", note)
+
+
+def check_path(path_id: str, datasets=None, mode: str | None = None) -> GateDecision:
+    """Evaluate a path. ``datasets`` are the ``provider/dataset`` keys the content carries (default: those the inventory declares). Pure: records nothing, raises nothing for a refusal."""
+    mode = mode or current_mode()["mode"]
+    p = _BY_ID.get(path_id)
+    if p is None:
+        return _evaluate(path_id, (), (), mode, False)
+    return _evaluate(path_id, p.operations, datasets if datasets is not None else p.datasets, mode, True, p.note)
+
+
+def check_bundle(datasets, mode: str | None = None) -> GateDecision:
+    """A bundle that contains ANY quarantined dataset (redistribution not confirmed) is refused as a whole: one entry decides it."""
+    return check_path("bundle.any", tuple(datasets or ()), mode)
+
+
+class ShadowLog:
+    """What the gate WOULD have refused, from :func:`guard` calls in this process (bounded; in memory; never persisted). Provenance: ``observed_call``, not simulated."""
+
+    def __init__(self, size: int = LOG_SIZE):
+        self._d: deque = deque(maxlen=size)
+
+    def record(self, decision: GateDecision) -> dict:
+        entry = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "provenance": "observed_call", **decision.as_dict()}
+        self._d.append(entry)
+        return entry
+
+    def entries(self) -> list:
+        return list(self._d)
+
+    def clear(self) -> None:
+        self._d.clear()
+
+
+LOG = ShadowLog()
+
+
+def guard(path_id: str, datasets=None, mode: str | None = None, log: ShadowLog | None = None) -> GateDecision:
+    """The call an export or publication path makes. Shadow: records the decision and returns it, NEVER raises and never changes what the caller does. Enforce: raises :class:`LicenceError` when the decision
+    is a refusal. A guard in a route is added only by a change that the owner has approved (the shadow-to-enforce date is an owner decision)."""
+    d = check_path(path_id, datasets, mode)
+    (log if log is not None else LOG).record(d)
+    if d.mode == "enforce" and d.would_refuse:
+        raise LicenceError(f"{path_id}: refused by the licence gate: " + "; ".join(r["reason"] for r in d.refusals))
+    return d
+
+
+# ------------------------------------------------------------------------------------------------------------------------ scan
+_WRITER = re.compile(r"\.to_csv\(|\.to_parquet\(|\.write_text\(|\.write_bytes\(|zipfile|\.to_html\(|\.to_json\(|\.savefig\(|\.write_html\(|to_excel\(|shutil\.(copy|make_archive)|json\.dump\(|pickle\.dump|np\.save"
+                     r"|sqlite3\.connect|open\([^)]*,\s*[\"'][wa]b?[\"']")
+_ROUTE = re.compile(r"\"(/api/[A-Za-z0-9_/\-]*(?:export|download|backup|bundle|publish|zip|report)[A-Za-z0-9_/\-]*)\"")
+_CLIENT = re.compile(r"download\(|\.download\s*=|createObjectURL")
+_DATA_DIRS = (("data/raw", "data"), ("data/metadata", "data"))
+
+
+def scan(root: str | Path | None = None) -> set:
+    """Every writer or export locator found by static search. Textual: it finds where something CAN be written, not what is written."""
+    root = Path(root) if root else ROOT
+    out = set()
+    for sub, pattern in (("src", "**/*.py"), ("scripts", "*.py")):
+        for p in sorted((root / sub).glob(pattern)):
+            rel = p.relative_to(root).as_posix()
+            if rel == SELF or "__pycache__" in rel:
+                continue
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            if _WRITER.search(text):
+                out.add("file:" + rel)
+    for p in sorted((root / "src" / "webapp").glob("*.py")):
+        for m in _ROUTE.finditer(p.read_text(encoding="utf-8", errors="ignore")):
+            out.add("route:" + m.group(1))
+    for p in sorted((root / "src" / "webapp" / "static").glob("*.js")):
+        if _CLIENT.search(p.read_text(encoding="utf-8", errors="ignore")):
+            out.add("client:" + p.relative_to(root).as_posix())
+    raw = root / "data" / "raw"
+    if raw.is_dir():
+        for child in sorted(raw.iterdir()):
+            out.add("data:" + child.relative_to(root).as_posix())
+    if (root / "data" / "metadata").is_dir():
+        out.add("data:data/metadata")
+    pyproject = root / "pyproject.toml"
+    if pyproject.is_file():
+        for pkg, pats in tomllib.loads(pyproject.read_text(encoding="utf-8")).get("tool", {}).get("setuptools", {}).get("package-data", {}).items():
+            for pat in pats:
+                out.add(f"package:{pkg}={pat}")
+    return out
+
+
+def inventory_locators() -> set:
+    return {loc for p in PATHS for loc in p.locators}
+
+
+def unrouted(root: str | Path | None = None) -> list:
+    """Writer or export locators found in the repository that no inventory entry names. Any entry here is a path nobody has mapped to an operation."""
+    return sorted(scan(root) - inventory_locators())
+
+
+def stale(root: str | Path | None = None) -> list:
+    """Inventory locators that the scan no longer finds (a removed file, route or directory)."""
+    return sorted(inventory_locators() - scan(root))
+
+
+# ------------------------------------------------------------------------------------------------------------------------ report
+def _row_matrix() -> list:
+    out = []
+    for r in registry.ROWS:
+        lic = r.licence
+        out.append({"key": r.key, "origin": r.origin, "verified": lic.verified, "quarantined": not lic.permits("redistribution"),
+                    "ops": {op: lic.permits(op) for op in registry.OPERATIONS}, "reviewer": lic.reviewer, "reviewed_on": lic.reviewed_on, "clause_ref": lic.clause_ref, "quotation": lic.quotation,
+                    "evidence_complete": bool(lic.reviewer and lic.clause_ref) if lic.verified else False})
+    return out
+
+
+def report(root: str | Path | None = None, log: ShadowLog | None = None) -> dict:
+    """The read-only gate report: mode, the evaluated path matrix, the row x operation matrix, the shadow log, the scan result. Every block carries its provenance."""
+    mode = current_mode()
+    decisions = []
+    for p in PATHS:
+        d = check_path(p.id, None, mode["mode"])
+        decisions.append({**p.as_dict(), "decision": d.as_dict()})
+    rows = _row_matrix()
+    un, st = unrouted(root), stale(root)
+    log_entries = (log if log is not None else LOG).entries()
+    return {
+        "mode": mode,
+        "operations": list(registry.OPERATIONS),
+        "paths": decisions,
+        "rows": rows,
+        "log": log_entries,
+        "scan": {"unrouted": un, "stale": st, "n_found": len(scan(root)), "classification": CLASSIFICATION},
+        "summary": {"paths": len(PATHS), "paths_would_refuse": sum(1 for d in decisions if d["decision"]["would_refuse"]), "paths_wired": sum(1 for p in PATHS if p.wired), "rows": len(rows),
+                    "rows_quarantined": sum(1 for r in rows if r["quarantined"]), "rows_verified": sum(1 for r in rows if r["verified"]), "log_entries": len(log_entries)},
+        "provenance": {"paths": "inventory by static search; operation mapping is a proposal awaiting an owner decision",
+                       "decisions": "evaluated: the registry rule applied to the inventory, NOT observed traffic",
+                       "rows": "the registry as committed; verified means the terms were read on the date shown, by the reviewer shown",
+                       "log": "observed_call: calls to guard() in this process; no existing route calls it, so the log is empty unless a caller does"},
+        "notes": ["Shadow mode records what would be refused and changes no response; enforce is selectable only by explicit configuration, and the date it becomes the default is an owner decision.",
+                  "Unknown is denied. Public accessibility never implies a right. A quarantined dataset (redistribution not confirmed) blocks any bundle that includes it.",
+                  "The P24.14.01 'override logged' clause is NOT implemented: it conflicts with OD-09 and needs an owner-approved amendment of the row.",
+                  "An engineering record, not legal advice."],
+    }
