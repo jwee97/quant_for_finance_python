@@ -1,0 +1,40 @@
+[
+ {
+  "section": "S15",
+  "match": "^Integrate fundamental signals into Alpha",
+  "status": "In progress",
+  "files": [
+   "KNOWN_LIMITATIONS.md",
+   "docs/fundamentals_lab.md",
+   "docs/portfolio_engine.md",
+   "src/webapp/alpha_kinds_b.py",
+   "src/webapp/authz.py",
+   "src/webapp/fundlab_api.py",
+   "src/webapp/ml_kinds_b.py",
+   "src/webapp/reqctx.py",
+   "src/webapp/server.py",
+   "src/webapp/signalroute.py",
+   "src/webapp/static/integration_handoffs.js"
+  ],
+  "tests": [
+   "tests/test_signedtoken_hardening.py",
+   "tests/test_signedtoken_processes.py",
+   "tests/test_signedtoken_round3.py",
+   "tests/test_signedtoken_route.py",
+   "tests/test_verify_signedtoken_http.py",
+   "tests/test_verify_signedtoken_round2_http.py",
+   "tests/test_verify_signedtoken_unit.py",
+   "tests/test_webapp_signedtoken_browser.py"
+  ],
+  "evidence": "Round 3 (fixes of the round-2 security verification, pins flipped not weakened). A1b: an audit entry naming a key id absent from the keyring is a verification failure unless a key_rotation record signed by a key in the keyring (written automatically by the next append when the active key changes while the old one is still configured) names it as retired and precedes later entries; rotate = add, activate, use once, then delete the old key. L2: every file created 0600 via os.open (panels, audit.lock, locks, store), loose files/dirs tightened to 0600/0700 at first use. Trusted proxy: QUANT_TRUSTED_PROXIES (off by default) lets the rightmost non-proxy X-Forwarded-For address of a request from a listed proxy be the lockout source; header ignored otherwise. Docs: stale 'Implemented — unverified' in docs/portfolio_engine.md corrected to In progress; lockout availability trade-off, post-startup tamper, garbage-line 503 repair path and operator-less, route-conditional lab commits stated plainly; ML consumption NOT implemented. Tests: see commit message for exact counts.",
+  "limitations": "S15.2.28 stays In progress: ML consumption of signed external signals and integration into prospective evaluation beyond the route's ledger commit are NOT implemented (prerequisite: PIT ingestion, feature fingerprinting, experiment-fingerprint path, independently verified). Pending owner decision: whether the Alpha Lab / ML Lab ledger commit actions (platform-computed signals, page token only) must also require an operator key; today they take the lock and write an audit entry only. A write by in-process code that bypasses the lock can still land in the microsecond window between the second revalidation and the effect. Tail truncation is detectable only against a head kept outside the server. Rate limiting is in memory per process and keyed on the peer address (a proxy's clients share one address). Minimal single-operator mechanism, no 2FA, no TLS requirement; in-process code and anyone who can read the key files defeat it.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "docs": "yes"
+  }
+ }
+]

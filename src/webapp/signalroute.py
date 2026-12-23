@@ -114,7 +114,7 @@ class PanelRegistry:
         full = {**record, "kid": keyring.active}
         full["mac"] = keyring.mac(keyring.active, b"panel-record", self._body_hash(record).encode("ascii"))
         tmp = path.with_suffix(".tmp." + os.urandom(4).hex())
-        with open(tmp, "w", encoding="ascii") as fh:
+        with Z.open_private(tmp, "w") as fh:
             fh.write(Z.canonical(full))
             fh.flush()
             os.fsync(fh.fileno())
@@ -335,6 +335,7 @@ class SignalRoute:
         """The full chain is verified ONCE per audit directory, when the route is first used there (and on every explicit /audit request), never per request. A broken chain closes authorise and execute."""
         key = str(self.dir)
         if key not in self._startup:
+            Z.harden_tree(self.dir)                                                          # files copied or restored with loose modes are tightened (0600 / 0700)
             self._startup[key] = self._audit_log().verify(self.keyring)
 
     def _chain_ok(self) -> bool:

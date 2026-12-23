@@ -156,8 +156,6 @@ def test_head_anchor_detects_tail_truncation_and_rewrite_but_not_truncation_afte
     assert not log.verify(ring, expected_head=anchor)["ok"] and log.verify(ring)["ok"]
 
 
-@pytest.mark.xfail(strict=True, reason="defect A1b (medium): the A1 fix flags entries with kid=null, but an entry that names a kid NOT in the keyring (e.g. 'zz', or a retired key) with a junk mac is merely counted as "
-                                       "'unverifiable_macs'; someone who can write the file but holds no key can rewrite the whole history under kid 'zz' with a recomputed hash chain and verify() still says ok")
 def test_history_rewritten_under_an_unknown_key_id_is_detected(tmp_path):
     ring, log = _log(tmp_path)
     rows_ = [json.loads(x) for x in log.path.read_text().splitlines()]
@@ -330,7 +328,6 @@ def test_an_unlocked_in_process_writer_between_the_second_look_and_the_effect_st
 
 
 # ------------------------------------------------------------------------------------------------------------------ files, integers, documents
-@pytest.mark.xfail(strict=True, reason="defect L2 (low, defence in depth): panels/<id>.json (panel text and its HMAC), audit.lock and locks/*.lock are created 0644; only the 0700 directories keep other users out")
 def test_every_file_inside_the_authz_directory_is_owner_only(rt2):
     http, app, env, _ = rt2
     register(http, app, env, seed=212)
