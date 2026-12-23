@@ -1,0 +1,113 @@
+{
+ "blas_openmp": {
+  "environment": {
+   "MKL_NUM_THREADS": null,
+   "MKL_THREADING_LAYER": null,
+   "NUMEXPR_NUM_THREADS": null,
+   "OMP_NUM_THREADS": null,
+   "OMP_THREAD_LIMIT": null,
+   "OPENBLAS_NUM_THREADS": null,
+   "VECLIB_MAXIMUM_THREADS": null
+  },
+  "numpy_blas": {
+   "name": "scipy-openblas",
+   "version": "0.3.34.106.0"
+  },
+  "threadpoolctl": [
+   {
+    "internal_api": "openmp",
+    "library": "libgomp.so.1",
+    "num_threads": 4,
+    "threading_layer": null,
+    "user_api": "openmp",
+    "version": null
+   },
+   {
+    "internal_api": "openblas",
+    "library": "libscipy_openblas64_-f48b354e.so",
+    "num_threads": 4,
+    "threading_layer": "pthreads",
+    "user_api": "blas",
+    "version": "0.3.34.106.0"
+   }
+  ]
+ },
+ "chunk_size": 12,
+ "command": {
+  "isolated_rerun": "python -m pytest <test id> -q -p no:cacheprovider -n 0 -o addopts=",
+  "per_chunk": "python -m pytest <chunk files> -q -p no:cacheprovider -n 2 --dist loadfile -o addopts=",
+  "recommended_environment": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONHASHSEED=0 (run_baseline.py --pin-env sets them when unset)",
+  "runner": "python scripts/run_baseline.py --chunk-size 12 --workers 2"
+ },
+ "cpu": {
+  "load_average": [
+   13.63,
+   11.44,
+   6.67
+  ],
+  "logical_cpus": 4,
+  "memory_total_kib": 16473164,
+  "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "usable_cpus": 4
+ },
+ "dependencies": {
+  "duckdb": "2.0.1",
+  "hypothesis": "6.177.1",
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "playwright": "1.66.1",
+  "pyarrow": "27.0.0",
+  "pytest": "9.1.1",
+  "pytest-xdist": "3.9.0",
+  "scipy": "1.18.1",
+  "sklearn": "1.10.0",
+  "statsmodels": "0.15.0",
+  "threadpoolctl": "3.8.0",
+  "torch": "2.16.0"
+ },
+ "git": {
+  "branch": "worktree-agent-abda1dd757e4962eb",
+  "commit": "cbc6439887fc010d5b89b684098e95359fe89ccd",
+  "dirty": true,
+  "dirty_files": [
+   "M IMPLEMENTATION_TRACKER.md",
+   " M KNOWN_LIMITATIONS.md",
+   " M scripts/run_baseline.py",
+   " M scripts/tracker.py"
+  ]
+ },
+ "gpu": {
+  "cuda_available": false,
+  "devices": [],
+  "nvidia_smi": false,
+  "torch_cuda_build": "13.2"
+ },
+ "os": {
+  "distribution": "Ubuntu 24.04.5 LTS",
+  "machine": "x86_64",
+  "platform": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
+  "release": "6.18.44-fc-v4990",
+  "system": "Linux",
+  "version": "#1 SMP PREEMPT_DYNAMIC @0"
+ },
+ "other_environment": {
+  "CUDA_VISIBLE_DEVICES": null,
+  "PYTHONDONTWRITEBYTECODE": null,
+  "QUANT_BENCHMARK_GATE": null,
+  "QUANT_OBSERVED_ONLY": null
+ },
+ "python": {
+  "executable": "/usr/local/bin/python",
+  "implementation": "CPython",
+  "version": "3.13.18"
+ },
+ "recorded_at_utc": "2026-12-22T23:59:45Z",
+ "schema": 1,
+ "seeds": {
+  "environment": {
+   "PYTHONHASHSEED": null
+  },
+  "note": "PYTHONHASHSEED is the only process-wide seed; each test seeds its own numpy/torch generators, which this file does not enumerate"
+ },
+ "test_workers": 2
+}

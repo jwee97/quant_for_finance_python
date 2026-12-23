@@ -593,3 +593,20 @@ backend · api · ui · unit_test · integration_test · numerical (analytical/l
 | S23.0.01 | Every model has applicable tests: analytical benchmarks, known solutions, limiting cases,  | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | docs/research_observatory.md<br> src/research/verification_coverage.py<br> scripts/verification_coverage.py<br> scripts/observatory_report.py<br> tracking/verification_coverage_baseline.json<br> tracking/verification_coverage_baseline.tests.json.gz | tests/test_verification_coverage.py<br> tests/test_verify_observatory_verification.py<br> tests/test_verify_observatory_round2.py | Staleness guards redesigned: the documentation numbers that depend on the number of tests are now written from, and checked against, the committed baseline (tracking/verification_coverage_baseline.jso |
 | S23.0.02 | Where applicable: property-based tests, finite-difference derivative checks, Monte Carlo c | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | docs/research_observatory.md<br> src/research/verification_coverage.py<br> src/webapp/observatory_api.py<br> src/webapp/static/observatory.js<br> scripts/verification_coverage.py | tests/test_verify_observatory_registry.py<br> tests/test_verify_observatory_verification.py<br> tests/test_verify_observatory_api.py<br> tests/test_verify_observatory_browser.py<br> tests/test_verify_observatory_round2.py<br> tests/test_observatory.py<br> tests/test_observatory_api.py<br> tests/test_verification_coverage.py<br> tests/test_webapp_observatory_browser.py | Round-2 2026-12-15 (suite as for S20.0.01). Technique tags after the rewrite: fresh-sample precision conservation_accounting 10/12, monte_carlo_ci 8/12, gradient_verification 11/12; leakage_detection  |
 | S23.0.03 | Every empirical strategy: walk-forward, purged CV, embargo, out-of-sample, nested selectio | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | docs/research_observatory.md<br> src/research/verification_coverage.py<br> src/webapp/observatory_api.py<br> src/webapp/static/observatory.js<br> scripts/verification_coverage.py | tests/test_verify_observatory_registry.py<br> tests/test_verify_observatory_verification.py<br> tests/test_verify_observatory_api.py<br> tests/test_verify_observatory_browser.py<br> tests/test_observatory.py<br> tests/test_observatory_api.py<br> tests/test_verification_coverage.py<br> tests/test_webapp_observatory_browser.py | Independent verification 2026-12-14: python -m pytest tests/test_verify_observatory_registry.py tests/test_verify_observatory_verification.py tests/test_verify_observatory_api.py tests/test_verify_obs |
+
+## Layer results and evidence commits (additive)
+
+The ✓ / · / – marks in the matrix above record which acceptance layers have been built and covered by tests (the precondition `tracker.py check` enforces for *Verified*); they do not record that the
+criterion passed, and a row that failed independent verification keeps its marks. Per-layer outcomes (passed, failed, not_assessed, not_applicable, historical_requires_reverification) and the commit the
+evidence was obtained on are recorded in `tracking/layer_results.json` when an update supplies them; rows without an entry are *legacy* (unclassified, nothing is inferred). See `docs/tracker_evidence_semantics.md`.
+
+| Status | Rows | Layer cells all yes / n-a | With recorded layer results | With recorded evidence commit |
+|---|---|---|---|---|
+| Not started | 3 | 0 | 0 | 0 |
+| Existing — unverified | 14 | 2 | 0 | 0 |
+| Existing — verified | 1 | 1 | 0 | 0 |
+| In progress | 37 | 30 | 0 | 0 |
+| Implemented — unverified | 97 | 94 | 0 | 0 |
+| Verified | 314 | 314 | 0 | 0 |
+| Blocked | 5 | 1 | 0 | 0 |
+| Failed verification | 3 | 3 | 0 | 0 |
