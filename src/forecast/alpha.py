@@ -20,6 +20,8 @@ annualised covariance the optimisers use (that covariance is the daily one times
 
 from __future__ import annotations
 
+from src.utils.numeric import finite_limit
+
 import hashlib
 import math
 import zlib
@@ -175,6 +177,7 @@ def usable(rec: ForecastRecord, on: pd.Timestamp, max_age_days: int | None = Non
     """A record may be used on ``on`` only if it was available strictly before that day and is not stale."""
     if not as_timestamp(rec.available_at) < as_timestamp(on):
         return False
+    max_age_days = finite_limit(max_age_days, "max_age_days", allow_zero=True, allow_none=True)
     return max_age_days is None or (as_timestamp(on) - as_timestamp(rec.origin)).days <= max_age_days
 
 

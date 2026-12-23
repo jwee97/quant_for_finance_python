@@ -15,6 +15,8 @@ Raw observations are never altered here. A correction is appended to a log that 
 
 from __future__ import annotations
 
+from src.utils.numeric import finite_limit
+
 import hashlib
 import json
 import threading
@@ -172,6 +174,7 @@ def check_series(df: pd.DataFrame, name: str, *, asset_class: str = "equity", ju
         add("long_gap", "error", f"{len(long)} gaps longer than {max_gap_days} expected periods (longest {max(r['periods'] for r in long)}, first {long[0]['start']})", long[0]["start"], len(long))
     elif runs:
         add("missing_periods", "info", f"{sum(r['periods'] for r in runs)} expected periods have no observation in {len(runs)} runs (first {runs[0]['start']})", runs[0]["start"], len(runs))
+    max_age_days = finite_limit(max_age_days, "max_age_days", allow_zero=True, allow_none=True)
     if as_of is not None and max_age_days is not None and len(close):
         age = (as_of.normalize() - close.index[-1].normalize()).days
         if age > max_age_days:
@@ -193,6 +196,7 @@ def check_quote(bid: float, ask: float, quote_ts, as_of, *, name: str = "quote",
         out.append(Finding("crossed_market", name, "error", f"bid {b:g} is above ask {a:g}", value=b - a))
     elif b == a:
         out.append(Finding("locked_market", name, "warning", f"bid and ask are both {b:g}"))
+    max_age_s = finite_limit(max_age_s, "max_age_s", allow_zero=True)
     age = (parse_time(as_of, "as_of") - parse_time(quote_ts, "quote_ts")).total_seconds()
     if age < 0:
         out.append(Finding("quote_from_the_future", name, "error", f"the quote is stamped {-age:.1f} s after the time it is used at", value=age))

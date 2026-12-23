@@ -26,3 +26,14 @@ def finite_number(x, name: str = "value", low: float | None = None, high: float 
     if high is not None and v > high:
         raise error(f"{name} must be at most {high:g}, got {x!r}")
     return v
+
+
+def finite_limit(x: object, name: str = "limit", allow_zero: bool = False, allow_none: bool = False, error: type[Exception] = ValueError) -> float | None:
+    """A LIMIT (a maximum age, gap, staleness, tolerance or time-to-live) as a finite float that is positive (``allow_zero`` admits 0). ``a > nan`` is False for every value, so a NaN limit switches the check it
+    guards OFF; an infinite one never fires; a negative one rejects everything or means nothing. ``allow_none`` passes None through ('no limit', stated explicitly). A flag, string or bytes is refused."""
+    if x is None:
+        if allow_none:
+            return None
+        raise error(f"{name} is required")
+    v = finite_number(x, name, low=0.0, low_open=not allow_zero, error=error)
+    return v

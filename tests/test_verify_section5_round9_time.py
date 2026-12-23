@@ -204,7 +204,6 @@ def test_api_routes_refuse_bad_times_with_a_400_never_a_500():
 
 # ============================================================================================================================ B. pins: defects found in round 9
 @pytest.mark.parametrize("text", ["2030-01-01--2030-02-01", "2030-1-1/2030-2-1", "2030-1-1/", "2030-01-01..2030-02-01", "2030-01-01 - 2030-02-01"], ids=repr)
-@XF("round-9 finding (low-medium, S05.1.03): the round-8 interval check refuses only `YYYY-MM[-DD]...` followed by '/', so the ISO 8601 alternative separator '--' ('2030-01-01--2030-02-01'), a non-padded start before '/' ('2030-1-1/2030-2-1') and the '..' / ' - ' spellings are read as ONE instant with a spurious offset (parse_time('2030-01-01--2030-02-01') is 2030-01-01 21:30, the '-02-01' read as a UTC offset): accepted by parse_time and by every route that takes a date (57 of 828 API probes: calendar start/end, universe effective/known/known_at/dates, align decision_times/available_at, bitemporal valid/known time, pipeline decision_time/as_of/recorded_at, adapt as_of ...); the same class as the round-8 interval pin, one spelling away")
 def test_other_interval_spellings_are_not_an_instant(text):
     from src.utils import timeparse as tp
 
@@ -212,7 +211,6 @@ def test_other_interval_spellings_are_not_an_instant(text):
         tp.parse_time(text)
 
 
-@XF("round-9 finding (low-medium): the same interval spelling through an HTTP route: /api/datalayer bitemporal known_at='2030-01-01--2030-02-01' is accepted (read as 2030-01-01 21:30) instead of answering 400")
 def test_a_route_refuses_the_double_dash_interval():
     from src.webapp.api import ApiError
     from src.webapp.datalayer_api import DataLayerApi
@@ -224,7 +222,6 @@ def test_a_route_refuses_the_double_dash_interval():
 
 @pytest.mark.parametrize("call", [lambda tp: tp.as_datetime(["now"], format="%Y%m%d"), lambda tp: tp.as_datetime("now", format="%Y%m%d"), lambda tp: tp.as_datetime(pd.Series(["now", "2030-01-01"]), format="%Y-%m-%d"),
                                   lambda tp: tp.as_datetime("today", format="%Y-%m-%d"), lambda tp: tp.as_datetime(["now"], format=" mixed")], ids=["list now %Y%m%d", "scalar now", "Series now", "scalar today", "' mixed' with a space"])
-@XF("round-9 finding (low, S05.1.03): the drop-in skips the text checks for ANY real format=, but pandas reads the words 'now' / 'today' as the WALL CLOCK whatever the format (as_datetime(['now'], format='%Y%m%d') -> the current time): the wall-clock refusal the module promises 'at every entry' is switched off by a format that cannot read the word; format=' mixed' (a space) also evades the 'mixed' test. The AST guard exempts every call with a literal format=, so src sites pd.to_datetime(file_text, format=...) are not flagged (src/data/factors.py:23, src/assets/free_data/cboe_futures.py:76, src/data/altdata.py:121 read downloaded files: no user input reaches them)")
 def test_a_stated_format_does_not_let_the_wall_clock_words_through(call):
     from src.utils import timeparse as tp
 
@@ -234,7 +231,6 @@ def test_a_stated_format_does_not_let_the_wall_clock_words_through(call):
 
 @pytest.mark.parametrize("call", [lambda tp: tp.as_timestamp(20300228, None), lambda tp: tp.as_timestamp(20300228, "s"), lambda tp: tp.as_timestamp(20300228, nanosecond=0)],
                          ids=["number + None", "number + 's' positional", "number + nanosecond="])
-@XF("round-9 finding (low, S05.1.03): as_timestamp guards the first argument only when it is the only positional argument and no component keyword is given, so as_timestamp(20300228, None) / (20300228, 's') / (20300228, nanosecond=0) return 1970-01-01 00:00:00.020300228 (the number read as nanoseconds): the numeric-timestamp refusal is bypassed by an extra argument; no src call does this (the guard flags a non-literal first argument)")
 def test_a_number_is_refused_whatever_else_is_passed(call):
     from src.utils import timeparse as tp
 
@@ -243,7 +239,6 @@ def test_a_number_is_refused_whatever_else_is_passed(call):
 
 
 @pytest.mark.parametrize("x", ["1,5D", "1,5s", "1 24:00:00", "1 99:99:99", "0 00:75:00", "1MS"], ids=repr)
-@XF("round-9 finding (low, S05.1.03): parse_duration reads '1,5D' as 15 days (pandas drops the decimal comma), '1,5s' as 15 s, '1 99:99:99' as 5 days 04:40:39 (the D HH:MM:SS branch does not range-check hours/minutes/seconds) and '1MS' (month start?) as 1 MILLISECOND: silently wrong durations; a lag read too long is conservative but a step or a latency read too long/short changes the data timeline")
 def test_a_silently_misread_duration_is_refused(x):
     from src.utils.timeparse import parse_duration
 
@@ -251,7 +246,6 @@ def test_a_silently_misread_duration_is_refused(x):
         parse_duration(x)
 
 
-@XF("round-9 finding (low, S05.1.03): ReplayFeed(step='0s') is accepted and iterating it never ends (until = until + 0 never passes `until > prev` and prev < end stays true): a zero step is a hang; the round-8 fix refused a negative step but not zero")
 def test_a_zero_replay_step_is_refused():
     from src.engine.broker import ReplayFeed
 
@@ -260,7 +254,6 @@ def test_a_zero_replay_step_is_refused():
         ReplayFeed(ev, "2030-01-02", "2030-01-10", step="0s")
 
 
-@XF("round-9 finding (low-medium, S05.1.03): a NaN max_age_hours switches the staleness limit OFF (`a > nan` is False for every bar): ml.sessions.validate_settings({'max_age_hours': nan}) accepts it (`float(nan) <= 0` is False) and asof_panel(max_age_hours=nan) then carries every stale bar; the round-8 fix refused a NaT max_age in align_asof for exactly this reason")
 def test_a_nan_max_age_hours_is_refused():
     from src.ml import sessions as se
 
@@ -271,7 +264,6 @@ def test_a_nan_max_age_hours_is_refused():
         se.asof_panel(frame, "us_equity", "us_equity", dates=["2030-02-01"], max_age_hours=float("nan"))
 
 
-@XF("round-9 finding (low, S05.1.03): ml.sessions.asof_panel requires a sorted bar index but neither checks nor sorts it: with the frame index in descending order the result differs from the sorted frame (rows 1..3 of a 4-day daily frame carry the 3-day-old bar, ages 72/48/24 h instead of 0) because np.searchsorted runs on an unsorted array; a NaT-labelled bar is treated as the earliest close and fills its own row with age 0 (fuzzed over all 720 orderings of 6 days: no look-ahead found, but 3000 of 4320 values were stale or missing)")
 def test_asof_panel_does_not_depend_on_the_row_order_of_the_frame():
     from src.ml import sessions as se
 
@@ -283,7 +275,6 @@ def test_asof_panel_does_not_depend_on_the_row_order_of_the_frame():
 
 
 @pytest.mark.parametrize("delisted", ["2019-01-01", "2020-01-01"], ids=["before listing", "same day"])
-@XF("round-9 finding (low, S05.1.07): UniverseHistory accepts a delisting date on or before the listing date; the instrument then never is a member at any date (members('2019-06-01') and members('2020-01-01') are empty) and nothing says so: bad history silently drops the instrument (the listing check of round 8 refuses a missing listing date for this reason)")
 def test_a_delisting_on_or_before_the_listing_is_refused(delisted):
     from src.marketdata import contracts as mc
 
@@ -291,7 +282,6 @@ def test_a_delisting_on_or_before_the_listing_is_refused(delisted):
         mc.UniverseHistory(pd.DataFrame({"instrument_id": ["A"], "listed": ["2020-01-01"], "delisted": [delisted]}))
 
 
-@XF("round-9 finding (low, S05.1.03): time_series(allow_missing=False) lets a NaT through when the Series is already datetime64 (the dtype branch returns before the missing-value check), while the same call refuses None / '' / NaT elsewhere ('the STRICT family refuses missing values too'); time_index(required=True) does refuse it")
 def test_time_series_refuses_a_nat_in_a_datetime_series_unless_allowed():
     from src.utils import timeparse as tp
 
@@ -301,7 +291,6 @@ def test_time_series_refuses_a_nat_in_a_datetime_series_unless_allowed():
     assert tp.time_series(s, allow_missing=True).isna().tolist() == [False, True]
 
 
-@XF("round-9 finding (low, S05.1.03): time_series converts only pandas' DatetimeTZDtype to naive UTC; a pyarrow-backed timezone-aware Series (timestamp[us, tz=Asia/Tokyo][pyarrow]) is returned AWARE with its zone while time_index() converts the same data: the round-8 'aware time_series -> naive UTC' fix misses ArrowDtype")
 def test_time_series_converts_an_arrow_backed_aware_series_to_naive_utc():
     pytest.importorskip("pyarrow")
     from src.utils import timeparse as tp
@@ -329,25 +318,21 @@ def _table_frame(frame: pd.DataFrame, name: str = "t"):
     return m.table_of("r", name)
 
 
-@XF("round-9 finding (low-medium, S05.1.05): ExperimentManager.table_of no longer converts a column named 'datetime' / 'DATETIME' (pandas' read_json default converted it to datetime64; it now stays ISO text), a backward-compatibility change the fix note does not list: the fixer's name list (date, modified, index, timestamp*, *_at, *_time, *_date) is not the list pandas used (date, datetime, modified, timestamp*, *_at, *_time)")
 def test_table_of_still_converts_a_datetime_named_column():
     out = _table_frame(pd.DataFrame({"datetime": pd.date_range("2030-01-02", periods=2), "x": [1, 2]}))
     assert pd.api.types.is_datetime64_any_dtype(out["datetime"])
 
 
-@XF("round-9 finding (low, S05.1.05): ExperimentManager.table_of now CONVERTS columns named '*_date' (filing_date, release_date ...) that pandas' read_json never converted (they stayed ISO text): the dtype of an existing stored table changes on read (backward compatibility); a column of all NaT / null also changes from datetime64 NaT to float64 NaN")
 def test_table_of_does_not_start_converting_date_suffixed_columns():
     out = _table_frame(pd.DataFrame({"filing_date": pd.date_range("2030-01-02", periods=2), "x": [1, 2]}))
     assert out["filing_date"].dtype == object or str(out["filing_date"].dtype) == "str"
 
 
-@XF("round-9 finding (low, S05.1.05): table_of raises (DateParseError / TimeInputError) for a date-named column whose text merely STARTS with an ISO date ('2030-01-02 now', '2030-01-02/2030-01-03'): the prefix test (`_ISO_DATE.match`) admits it and the shared parser then refuses; the old reader returned the text; a stored table with one odd cell makes the whole table unreadable")
 def test_table_of_returns_text_that_only_starts_like_a_date():
     out = _table_frame(pd.DataFrame({"date": ["2030-01-02 now", "2030-01-03"], "x": [1, 2]}))
     assert out["date"].tolist() == ["2030-01-02 now", "2030-01-03"]
 
 
-@XF("round-9 finding (low, S05.1.03): PITData.price(max_age=pd.Timedelta(0)) uses `max_age or self.max_age`: a zero Timedelta is falsy, so an explicit zero limit is replaced by the constructor default (None = no limit) and a 10-day-old price is returned; the same call with '0s' (a truthy string) refuses it; EngineConfig.max_mark_age=pd.Timedelta(0) is likewise read as 'no limit' by `if self.config.max_mark_age else None`")
 def test_a_zero_max_age_is_a_limit_not_no_limit():
     from src.engine.data import PITData
     from src.marketdata.schema import normalise_events
@@ -359,7 +344,6 @@ def test_a_zero_max_age_is_a_limit_not_no_limit():
     assert d.price("A", max_age=pd.Timedelta(0)) is None
 
 
-@XF("round-9 finding (low, S05.1.03): a calendar whose weekmask is all False (or a joint calendar of calendars with disjoint weekmasks) is accepted and next_business_day / adjust / add_business_days then loop forever (no business day exists)")
 def test_a_calendar_with_no_business_day_is_refused():
     from src.instruments.calendars import TradingCalendar
 
@@ -367,7 +351,6 @@ def test_a_calendar_with_no_business_day_is_refused():
         TradingCalendar(name="X", weekmask=(False,) * 7)
 
 
-@XF("round-9 finding (low, S05.1.03): /api/execsim/audit validates 'signal_lag' and 'cost_bps' even for a source that does not use them (its own comment), but not 'latency' / 'bar_interval' under fill_policy='next_event': latency='-1D', 'nan', 'now', '10:30' are answered 200 there and 400 under fill_policy='latency'")
 def test_the_audit_route_validates_a_present_latency_whatever_the_fill_policy():
     from src.webapp.api import ApiError
     from src.webapp.execution_api import ExecutionApi

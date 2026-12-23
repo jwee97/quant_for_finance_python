@@ -1,6 +1,24 @@
 {
  "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.",
  "rows": {
+  "S05.1.03": {
+   "evidence_commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
+  "S05.1.05": {
+   "evidence_commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
+  "S05.1.07": {
+   "evidence_commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
+   "evidence_commit_source": "apply_head",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": true
+  },
   "S07.0.23": {
    "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
    "evidence_commit_source": "apply_head",

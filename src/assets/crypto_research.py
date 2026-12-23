@@ -15,6 +15,8 @@ Calendar: crypto trades every day, so returns here are daily on every calendar d
 
 from __future__ import annotations
 
+from src.utils.numeric import finite_limit
+
 import math
 from datetime import datetime, timezone
 
@@ -196,7 +198,7 @@ def executable_cross(snapshot: dict | None, notional: float = 1e6, fee_mode: str
     if fee_mode not in ("taker_taker", "maker_taker"):
         raise ValueError("fee_mode must be taker_taker or maker_taker")
     age = _age_seconds(snapshot.get("fetched_at"), now)
-    stale = age is None or age > max_age_s
+    stale = age is None or age > finite_limit(max_age_s, "max_age_s", allow_zero=True)
     venues = [v for v in snapshot["venues"] if v.get("kind") in kinds and v.get("bids") and v.get("asks")]
     rows = []
     for a in venues:

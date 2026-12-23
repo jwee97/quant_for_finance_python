@@ -332,6 +332,215 @@
    67,
    696
   ],
+  "src/assets/crypto_book_policy.py": [
+   690
+  ],
+  "src/assets/crypto_research.py": [
+   26,
+   28,
+   37,
+   38,
+   39,
+   47,
+   51,
+   55,
+   57,
+   58,
+   60,
+   61,
+   67,
+   68,
+   70,
+   74,
+   75,
+   76,
+   77,
+   78,
+   79,
+   94,
+   95,
+   96,
+   97,
+   100,
+   101,
+   102,
+   110,
+   112,
+   118,
+   125,
+   138,
+   139,
+   142,
+   149,
+   154,
+   164,
+   166,
+   170,
+   171,
+   172,
+   173,
+   174,
+   191,
+   192,
+   193,
+   194,
+   195,
+   217,
+   220,
+   221,
+   222,
+   223,
+   224,
+   225,
+   226,
+   227,
+   228,
+   229,
+   230,
+   231,
+   232,
+   234,
+   239,
+   240,
+   241,
+   242,
+   243,
+   245,
+   247,
+   248,
+   253,
+   260,
+   330,
+   339,
+   343,
+   350,
+   356,
+   357,
+   358,
+   359,
+   360,
+   361,
+   362,
+   363,
+   364,
+   365,
+   366,
+   367,
+   368,
+   369,
+   370,
+   371,
+   414,
+   415,
+   416,
+   417,
+   418,
+   419,
+   420,
+   421,
+   423,
+   424,
+   425,
+   426,
+   427,
+   428,
+   429,
+   433,
+   434,
+   435,
+   437,
+   438,
+   451,
+   453,
+   455,
+   457,
+   458,
+   459,
+   462,
+   464,
+   466,
+   467,
+   468,
+   469,
+   470,
+   471,
+   473,
+   475,
+   477,
+   480,
+   482,
+   483,
+   484,
+   485,
+   486,
+   487,
+   488,
+   490,
+   491,
+   492,
+   493,
+   494,
+   496,
+   499,
+   500,
+   502,
+   503,
+   504,
+   507,
+   508,
+   511,
+   512,
+   513,
+   514,
+   517,
+   518,
+   523,
+   536,
+   543,
+   544,
+   546,
+   560,
+   561,
+   565,
+   566,
+   567,
+   573,
+   575,
+   576,
+   577,
+   578,
+   592,
+   593,
+   594,
+   596,
+   597,
+   598,
+   599,
+   600,
+   606,
+   607,
+   631,
+   633,
+   635,
+   638,
+   646,
+   648,
+   649,
+   650,
+   651,
+   663,
+   687,
+   688,
+   689,
+   690,
+   691,
+   695,
+   696,
+   699,
+   700,
+   702,
+   754
+  ],
   "src/assets/futures_analytics.py": [
    26,
    28,
@@ -2018,6 +2227,7 @@
    696
   ],
   "src/data/health.py": [
+   690,
    696
   ],
   "src/data/loader.py": [
@@ -3420,6 +3630,31 @@
   "src/features/pca.py": [
    696
   ],
+  "src/forecast/alpha.py": [
+   113,
+   145,
+   146,
+   147,
+   148,
+   205,
+   206,
+   208,
+   209,
+   210,
+   211,
+   212,
+   213,
+   214,
+   215,
+   218,
+   534,
+   543,
+   604,
+   608,
+   652,
+   690,
+   696
+  ],
   "src/forecast/scoring.py": [
    699
   ],
@@ -4075,6 +4310,7 @@
    351,
    609,
    648,
+   690,
    696
   ],
   "src/fundamentals/filings/__init__.py": [
@@ -4162,6 +4398,7 @@
    651,
    688,
    689,
+   690,
    693,
    695,
    696,
@@ -4233,6 +4470,7 @@
    651,
    688,
    689,
+   690,
    693,
    695,
    696,
@@ -4257,6 +4495,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lab/book.py": [
@@ -4270,6 +4509,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lab/earnings.py": [
@@ -4284,6 +4524,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lab/events.py": [
@@ -4298,6 +4539,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lab/factorlab.py": [
@@ -4617,6 +4859,7 @@
    651,
    688,
    689,
+   690,
    693,
    695,
    696,
@@ -4635,6 +4878,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lab/graph.py": [
@@ -4649,6 +4893,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lab/identities.py": [
@@ -4663,6 +4908,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lab/jurisdictions.py": [
@@ -4699,6 +4945,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lab/segments.py": [
@@ -4713,6 +4960,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lab/standards.py": [],
@@ -4779,6 +5027,7 @@
    651,
    688,
    689,
+   690,
    693,
    695,
    696,
@@ -4800,6 +5049,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/lineage.py": [
@@ -4812,6 +5062,7 @@
    343,
    344,
    350,
+   690,
    696
   ],
   "src/fundamentals/manual.py": [
@@ -4868,6 +5119,7 @@
    651,
    688,
    689,
+   690,
    693,
    695,
    696,
@@ -4880,6 +5132,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/pitstore.py": [
@@ -4889,6 +5142,7 @@
    339,
    343,
    350,
+   690,
    696
   ],
   "src/fundamentals/providers/sec_quarters.py": [
@@ -4932,6 +5186,7 @@
    343,
    344,
    350,
+   690,
    696
   ],
   "src/fundamentals/screen.py": [
@@ -4951,6 +5206,7 @@
    351,
    609,
    648,
+   690,
    696
   ],
   "src/fundamentals/service.py": [
@@ -4975,6 +5231,34 @@
    253,
    260,
    343,
+   696
+  ],
+  "src/fundamentals/walkforward.py": [
+   79,
+   193,
+   249,
+   253,
+   256,
+   260,
+   261,
+   263,
+   308,
+   329,
+   330,
+   339,
+   342,
+   343,
+   344,
+   346,
+   348,
+   350,
+   351,
+   354,
+   544,
+   609,
+   648,
+   688,
+   690,
    696
   ],
   "src/instruments/__init__.py": [
@@ -8575,6 +8859,7 @@
    350,
    462,
    503,
+   690,
    696
   ],
   "src/ml/portfolio_alloc.py": [
@@ -9440,6 +9725,7 @@
    754
   ],
   "src/ml/sessions.py": [
+   690,
    696
   ],
   "src/ml/splitters.py": [
@@ -45884,9 +46170,9 @@
   ]
  },
  "generated_against": {
-  "commit": "dc89c8d97e0022bbf1d86a03379a312339587e16",
+  "commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
   "rows": 474,
-  "tracker_sha256": "c00a97af820c7d51ba8723584f35130cd2b3e2a2fca9e95071b1b2c1a4efd0e5",
+  "tracker_sha256": "9a82f1ed9566635a628baad0d0d65a3251c50d5c4e1615048819b6f70366c959",
   "working_tree_dirty": true
  },
  "handoffs": [
@@ -47988,7 +48274,8 @@
   "S05.1.03": {
    "api": {
     "declared_modules": [
-     "src/webapp/datacontracts_api.py"
+     "src/webapp/datacontracts_api.py",
+     "src/webapp/execution_api.py"
     ],
     "declared_routes": [
      "/api/datacontracts/",
@@ -48001,17 +48288,29 @@
      "/api/datacontracts/provenance",
      "/api/datacontracts/units",
      "/api/datacontracts/universe",
-     "/api/datacontracts/validate"
+     "/api/datacontracts/validate",
+     "/api/execsim/",
+     "/api/execsim/audit",
+     "/api/execsim/book",
+     "/api/execsim/catalog",
+     "/api/execsim/impact",
+     "/api/execsim/participation",
+     "/api/execsim/rules",
+     "/api/execsim/scenario",
+     "/api/execsim/settlement",
+     "/api/execsim/shortfall"
     ],
     "importing_modules": [
      "src/webapp/api.py",
      "src/webapp/asset_api.py",
      "src/webapp/covariance_api.py",
+     "src/webapp/crypto_research_api.py",
      "src/webapp/data_api.py",
      "src/webapp/datalayer_api.py",
-     "src/webapp/execution_api.py",
+     "src/webapp/fundamentals_import_api.py",
      "src/webapp/fundlab_api.py",
      "src/webapp/health_api.py",
+     "src/webapp/lab_api.py",
      "src/webapp/ml_api.py",
      "src/webapp/ml_strategy_api.py",
      "src/webapp/network_api.py",
@@ -48023,7 +48322,7 @@
      "src/webapp/signalroute.py",
      "src/webapp/signals_api.py"
     ],
-    "importing_route_count": 241
+    "importing_route_count": 296
    },
    "benchmark": {
     "modules": {
@@ -48038,19 +48337,36 @@
      "src/webapp/static/datacontracts.js"
     ],
     "src": [
+     "src/assets/crypto_book_policy.py",
+     "src/assets/crypto_research.py",
+     "src/assets/provenance.py",
+     "src/data/health.py",
+     "src/derivatives/synthetic.py",
      "src/engine/broker.py",
+     "src/engine/data.py",
      "src/engine/engine.py",
+     "src/engine/events.py",
      "src/execution_sim/assumptions.py",
+     "src/forecast/alpha.py",
+     "src/framework/experiments.py",
+     "src/fundamentals/lab/fxconv.py",
+     "src/fundamentals/pit.py",
+     "src/fundamentals/walkforward.py",
+     "src/instruments/calendars.py",
      "src/instruments/rates.py",
      "src/marketdata/contracts.py",
      "src/marketdata/storage.py",
+     "src/ml/datasets.py",
      "src/ml/realism.py",
      "src/ml/sessions.py",
      "src/research/adapters.py",
      "src/research/contracts.py",
+     "src/research/datalayer.py",
      "src/utils/dates.py",
+     "src/utils/numeric.py",
      "src/utils/timeparse.py",
-     "src/webapp/datacontracts_api.py"
+     "src/webapp/datacontracts_api.py",
+     "src/webapp/execution_api.py"
     ],
     "tests": [
      "tests/test_datacontracts_api.py",
@@ -48060,6 +48376,8 @@
      "tests/test_section5_fixes.py",
      "tests/test_section5_round2_fixes.py",
      "tests/test_section5_round7_fixes.py",
+     "tests/test_section5_round8_fixes.py",
+     "tests/test_section5_round9_fixes.py",
      "tests/test_time_parse_guard.py",
      "tests/test_time_parse_sweep.py",
      "tests/test_verify_section5_adapters.py",
@@ -48095,9 +48413,9 @@
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
+    "evidence_commit_source": "apply_head",
     "independent_verify_tests": [
      "tests/test_verify_section5_adapters.py",
      "tests/test_verify_section5_api.py",
@@ -48130,14 +48448,15 @@
      "tests/test_verify_section5_universe.py"
     ],
     "row_last_changed_commit": "50048de520dc68840e0f988ec33cb6791d741d34",
-    "tests_listed": 39,
+    "tests_listed": 41,
     "tests_missing": []
    },
    "frontend": {
     "consuming_js_declared_routes": [
-     "src/webapp/static/alpha_ml.js"
+     "src/webapp/static/alpha_ml.js",
+     "src/webapp/static/execution_realism.js"
     ],
-    "consuming_js_importer_routes_count": 34,
+    "consuming_js_importer_routes_count": 38,
     "declared_js": [
      "src/webapp/static/datacontracts.js"
     ]
@@ -48146,16 +48465,19 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 713,
+   "import_closure_size": 696,
    "inference_methods": [
-    "e-process / confidence sequence"
+    "HAC / Newey-West",
+    "deflated Sharpe / selection bias",
+    "e-process / confidence sequence",
+    "multiple testing / FDR"
    ],
    "provenance_availability": {
-    "src/assets/provenance.py": "closure",
+    "src/assets/provenance.py": "declared",
     "src/fundamentals/lineage.py": "closure",
-    "src/fundamentals/pit.py": "closure",
+    "src/fundamentals/pit.py": "declared",
     "src/fundamentals/pitstore.py": "closure",
-    "src/research/datalayer.py": "closure",
+    "src/research/datalayer.py": "declared",
     "src/research/integrity.py": "direct",
     "src/research/store.py": "closure",
     "src/research/units.py": "direct",
@@ -48167,10 +48489,11 @@
     "src/research/contracts.py": "declared"
    },
    "section": "S05",
-   "status": "Failed verification",
+   "status": "Implemented — unverified",
    "test_imports": [
     0,
     38,
+    40,
     58,
     67,
     96,
@@ -48195,6 +48518,7 @@
     345,
     347,
     350,
+    354,
     358,
     359,
     360,
@@ -48492,7 +48816,8 @@
   "S05.1.05": {
    "api": {
     "declared_modules": [
-     "src/webapp/datacontracts_api.py"
+     "src/webapp/datacontracts_api.py",
+     "src/webapp/execution_api.py"
     ],
     "declared_routes": [
      "/api/datacontracts/",
@@ -48505,17 +48830,29 @@
      "/api/datacontracts/provenance",
      "/api/datacontracts/units",
      "/api/datacontracts/universe",
-     "/api/datacontracts/validate"
+     "/api/datacontracts/validate",
+     "/api/execsim/",
+     "/api/execsim/audit",
+     "/api/execsim/book",
+     "/api/execsim/catalog",
+     "/api/execsim/impact",
+     "/api/execsim/participation",
+     "/api/execsim/rules",
+     "/api/execsim/scenario",
+     "/api/execsim/settlement",
+     "/api/execsim/shortfall"
     ],
     "importing_modules": [
      "src/webapp/api.py",
      "src/webapp/asset_api.py",
      "src/webapp/covariance_api.py",
+     "src/webapp/crypto_research_api.py",
      "src/webapp/data_api.py",
      "src/webapp/datalayer_api.py",
-     "src/webapp/execution_api.py",
+     "src/webapp/fundamentals_import_api.py",
      "src/webapp/fundlab_api.py",
      "src/webapp/health_api.py",
+     "src/webapp/lab_api.py",
      "src/webapp/ml_api.py",
      "src/webapp/ml_strategy_api.py",
      "src/webapp/network_api.py",
@@ -48527,7 +48864,7 @@
      "src/webapp/signalroute.py",
      "src/webapp/signals_api.py"
     ],
-    "importing_route_count": 241
+    "importing_route_count": 296
    },
    "benchmark": {
     "modules": {
@@ -48542,22 +48879,38 @@
      "src/webapp/static/datacontracts.js"
     ],
     "src": [
+     "src/assets/crypto_book_policy.py",
+     "src/assets/crypto_research.py",
      "src/assets/provenance.py",
+     "src/data/health.py",
+     "src/derivatives/synthetic.py",
      "src/engine/broker.py",
+     "src/engine/data.py",
      "src/engine/engine.py",
+     "src/engine/events.py",
      "src/execution_sim/assumptions.py",
+     "src/forecast/alpha.py",
+     "src/framework/experiments.py",
+     "src/fundamentals/lab/fxconv.py",
+     "src/fundamentals/pit.py",
+     "src/fundamentals/walkforward.py",
+     "src/instruments/calendars.py",
      "src/instruments/rates.py",
      "src/marketdata/contracts.py",
      "src/marketdata/storage.py",
+     "src/ml/datasets.py",
      "src/ml/provenance.py",
      "src/ml/realism.py",
      "src/ml/sessions.py",
      "src/research/adapters.py",
      "src/research/contracts.py",
+     "src/research/datalayer.py",
      "src/research/integrity.py",
      "src/utils/dates.py",
+     "src/utils/numeric.py",
      "src/utils/timeparse.py",
-     "src/webapp/datacontracts_api.py"
+     "src/webapp/datacontracts_api.py",
+     "src/webapp/execution_api.py"
     ],
     "tests": [
      "tests/test_datacontracts_api.py",
@@ -48568,6 +48921,8 @@
      "tests/test_section5_fixes.py",
      "tests/test_section5_round2_fixes.py",
      "tests/test_section5_round7_fixes.py",
+     "tests/test_section5_round8_fixes.py",
+     "tests/test_section5_round9_fixes.py",
      "tests/test_time_parse_guard.py",
      "tests/test_time_parse_sweep.py",
      "tests/test_verify_section5_adapters.py",
@@ -48603,9 +48958,9 @@
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
+    "evidence_commit_source": "apply_head",
     "independent_verify_tests": [
      "tests/test_verify_section5_adapters.py",
      "tests/test_verify_section5_api.py",
@@ -48638,14 +48993,15 @@
      "tests/test_verify_section5_universe.py"
     ],
     "row_last_changed_commit": "50048de520dc68840e0f988ec33cb6791d741d34",
-    "tests_listed": 40,
+    "tests_listed": 42,
     "tests_missing": []
    },
    "frontend": {
     "consuming_js_declared_routes": [
-     "src/webapp/static/alpha_ml.js"
+     "src/webapp/static/alpha_ml.js",
+     "src/webapp/static/execution_realism.js"
     ],
-    "consuming_js_importer_routes_count": 34,
+    "consuming_js_importer_routes_count": 38,
     "declared_js": [
      "src/webapp/static/datacontracts.js"
     ]
@@ -48654,16 +49010,19 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 710,
+   "import_closure_size": 694,
    "inference_methods": [
-    "e-process / confidence sequence"
+    "HAC / Newey-West",
+    "deflated Sharpe / selection bias",
+    "e-process / confidence sequence",
+    "multiple testing / FDR"
    ],
    "provenance_availability": {
     "src/assets/provenance.py": "declared",
     "src/fundamentals/lineage.py": "closure",
-    "src/fundamentals/pit.py": "closure",
+    "src/fundamentals/pit.py": "declared",
     "src/fundamentals/pitstore.py": "closure",
-    "src/research/datalayer.py": "direct",
+    "src/research/datalayer.py": "declared",
     "src/research/integrity.py": "declared",
     "src/research/store.py": "closure",
     "src/research/units.py": "direct",
@@ -48675,10 +49034,11 @@
     "src/research/contracts.py": "declared"
    },
    "section": "S05",
-   "status": "Failed verification",
+   "status": "Implemented — unverified",
    "test_imports": [
     0,
     38,
+    40,
     58,
     67,
     96,
@@ -48703,6 +49063,7 @@
     345,
     347,
     350,
+    354,
     358,
     359,
     360,
@@ -48990,6 +49351,7 @@
    "api": {
     "declared_modules": [
      "src/webapp/datacontracts_api.py",
+     "src/webapp/execution_api.py",
      "src/webapp/universe_api.py"
     ],
     "declared_routes": [
@@ -49004,6 +49366,16 @@
      "/api/datacontracts/units",
      "/api/datacontracts/universe",
      "/api/datacontracts/validate",
+     "/api/execsim/",
+     "/api/execsim/audit",
+     "/api/execsim/book",
+     "/api/execsim/catalog",
+     "/api/execsim/impact",
+     "/api/execsim/participation",
+     "/api/execsim/rules",
+     "/api/execsim/scenario",
+     "/api/execsim/settlement",
+     "/api/execsim/shortfall",
      "/api/universe/explore",
      "/api/universe/plan"
     ],
@@ -49011,11 +49383,13 @@
      "src/webapp/api.py",
      "src/webapp/asset_api.py",
      "src/webapp/covariance_api.py",
+     "src/webapp/crypto_research_api.py",
      "src/webapp/data_api.py",
      "src/webapp/datalayer_api.py",
-     "src/webapp/execution_api.py",
+     "src/webapp/fundamentals_import_api.py",
      "src/webapp/fundlab_api.py",
      "src/webapp/health_api.py",
+     "src/webapp/lab_api.py",
      "src/webapp/ml_api.py",
      "src/webapp/ml_strategy_api.py",
      "src/webapp/network_api.py",
@@ -49027,7 +49401,7 @@
      "src/webapp/signalroute.py",
      "src/webapp/signals_api.py"
     ],
-    "importing_route_count": 241
+    "importing_route_count": 296
    },
    "benchmark": {
     "modules": {
@@ -49042,22 +49416,39 @@
      "src/webapp/static/datacontracts.js"
     ],
     "src": [
+     "src/assets/crypto_book_policy.py",
+     "src/assets/crypto_research.py",
+     "src/assets/provenance.py",
+     "src/data/health.py",
+     "src/derivatives/synthetic.py",
      "src/engine/broker.py",
+     "src/engine/data.py",
      "src/engine/engine.py",
+     "src/engine/events.py",
      "src/execution_sim/assumptions.py",
+     "src/forecast/alpha.py",
+     "src/framework/experiments.py",
+     "src/fundamentals/lab/fxconv.py",
+     "src/fundamentals/pit.py",
+     "src/fundamentals/walkforward.py",
+     "src/instruments/calendars.py",
      "src/instruments/rates.py",
      "src/marketdata/contracts.py",
      "src/marketdata/storage.py",
+     "src/ml/datasets.py",
      "src/ml/realism.py",
      "src/ml/sessions.py",
      "src/research/adapters.py",
      "src/research/contracts.py",
+     "src/research/datalayer.py",
      "src/research/universe_pit.py",
      "src/universelab/membership.py",
      "src/universelab/study.py",
      "src/utils/dates.py",
+     "src/utils/numeric.py",
      "src/utils/timeparse.py",
      "src/webapp/datacontracts_api.py",
+     "src/webapp/execution_api.py",
      "src/webapp/universe_api.py"
     ],
     "tests": [
@@ -49068,6 +49459,8 @@
      "tests/test_section5_fixes.py",
      "tests/test_section5_round2_fixes.py",
      "tests/test_section5_round7_fixes.py",
+     "tests/test_section5_round8_fixes.py",
+     "tests/test_section5_round9_fixes.py",
      "tests/test_time_parse_guard.py",
      "tests/test_time_parse_sweep.py",
      "tests/test_universe_pit.py",
@@ -49105,9 +49498,9 @@
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
+    "evidence_commit_source": "apply_head",
     "independent_verify_tests": [
      "tests/test_verify_section5_adapters.py",
      "tests/test_verify_section5_api.py",
@@ -49140,15 +49533,16 @@
      "tests/test_verify_section5_universe.py"
     ],
     "row_last_changed_commit": "50048de520dc68840e0f988ec33cb6791d741d34",
-    "tests_listed": 41,
+    "tests_listed": 43,
     "tests_missing": []
    },
    "frontend": {
     "consuming_js_declared_routes": [
      "src/webapp/static/alpha_ml.js",
+     "src/webapp/static/execution_realism.js",
      "src/webapp/static/universe.js"
     ],
-    "consuming_js_importer_routes_count": 34,
+    "consuming_js_importer_routes_count": 38,
     "declared_js": [
      "src/webapp/static/datacontracts.js"
     ]
@@ -49157,18 +49551,20 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 709,
+   "import_closure_size": 692,
    "inference_methods": [
+    "HAC / Newey-West",
     "bootstrap / resampling",
     "deflated Sharpe / selection bias",
-    "e-process / confidence sequence"
+    "e-process / confidence sequence",
+    "multiple testing / FDR"
    ],
    "provenance_availability": {
-    "src/assets/provenance.py": "closure",
+    "src/assets/provenance.py": "declared",
     "src/fundamentals/lineage.py": "closure",
-    "src/fundamentals/pit.py": "closure",
+    "src/fundamentals/pit.py": "declared",
     "src/fundamentals/pitstore.py": "closure",
-    "src/research/datalayer.py": "direct",
+    "src/research/datalayer.py": "declared",
     "src/research/integrity.py": "direct",
     "src/research/store.py": "closure",
     "src/research/units.py": "direct",
@@ -49180,10 +49576,11 @@
     "src/research/contracts.py": "declared"
    },
    "section": "S05",
-   "status": "Failed verification",
+   "status": "Implemented — unverified",
    "test_imports": [
     0,
     38,
+    40,
     58,
     67,
     96,
@@ -49208,6 +49605,7 @@
     345,
     347,
     350,
+    354,
     358,
     359,
     360,
@@ -82242,7 +82640,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 60,
+   "import_closure_size": 61,
    "inference_methods": [],
    "provenance_availability": {
     "src/fundamentals/pit.py": "closure",
@@ -82315,7 +82713,7 @@
      "fund_to_alpha"
     ]
    },
-   "import_closure_size": 58,
+   "import_closure_size": 59,
    "inference_methods": [
     "e-process / confidence sequence"
    ],

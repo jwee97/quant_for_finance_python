@@ -29,7 +29,7 @@ class PITData:
 
     # ----------------------------------------------------------------------------------------------------------------------------- prices
     def price(self, instrument_id: str, max_age=None) -> PriceSnapshot | None:
-        return self.store.price(instrument_id, self.now, max_age=max_age or self.max_age)
+        return self.store.price(instrument_id, self.now, max_age=self.max_age if max_age is None else max_age)
 
     def mid(self, instrument_id: str, max_age=None) -> float:
         p = self.price(instrument_id, max_age)
@@ -79,7 +79,7 @@ class PITData:
     # -------------------------------------------------------------------------------------------------------------------- curves and series
     def curve(self, curve_id: str, max_age=None):
         """``(observation time, {tenor in years: rate})`` of the latest curve known now, or None."""
-        return self.store.curve(curve_id, self.now, max_age or self.max_age)
+        return self.store.curve(curve_id, self.now, self.max_age if max_age is None else max_age)
 
     def funding(self, instrument_id: str) -> float:
         o = self.store.latest(instrument_id, "funding", self.now)
