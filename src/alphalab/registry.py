@@ -10,6 +10,8 @@ Files live under one directory: ``<name>/v<k>.parquet`` and one ``index.json``.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import hashlib
 import json
 import os
@@ -68,6 +70,7 @@ class SignalRegistry:
         os.replace(tmp, self._index)
 
     # --------------------------------------------------------------------------------------------- API
+    @checked_counts(non_negative=('lag',), positive=('horizon',), whole=('lag', 'horizon'), error=RegistryError)
     def register(self, name: str, panel: pd.DataFrame, lag: int = 0, horizon: int = 1, description: str = "", source: str = "") -> dict:
         if not NAME.match(str(name)):
             raise RegistryError("a signal name is letters, digits, '_', '-' or '.', up to 64 characters, starting with a letter or digit")

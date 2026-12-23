@@ -61,6 +61,14 @@ class Membership:
         self._by_id: dict[str, list[Listing]] = {}
         for lst in self.listings:
             self._by_id.setdefault(lst.security_id, []).append(lst)
+        far = pd.Timestamp.max
+        for i, a in enumerate(self.listings):                       # a ticker names one security on a day, and a security holds one ticker on a day: otherwise the first listed answers silently
+            for b in self.listings[i + 1:]:
+                if a.start < (b.end or far) and b.start < (a.end or far):
+                    if a.ticker == b.ticker and a.security_id != b.security_id:
+                        raise ValueError(f"ticker {a.ticker!r} means both {a.security_id!r} and {b.security_id!r} on overlapping dates")
+                    if a.security_id == b.security_id and a.ticker != b.ticker:
+                        raise ValueError(f"security {a.security_id!r} holds both tickers {a.ticker!r} and {b.ticker!r} on overlapping dates")
 
     def security_of(self, ticker: str, date) -> str | None:
         """The security a ticker meant on ``date`` (a reused or changed ticker does not point at the wrong company)."""

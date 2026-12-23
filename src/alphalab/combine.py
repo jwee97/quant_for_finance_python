@@ -18,6 +18,8 @@ association estimated on the past, and a regime filter that is wrong (or an IC t
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -74,6 +76,7 @@ def signal_corr_known(zs: dict[str, pd.DataFrame], upto: int, step: int = 5) -> 
     return np.nanmean(np.stack(mats), axis=0) if mats else np.eye(len(names))
 
 
+@checked_counts(positive=('horizon', 'min_history', 'refit_every', 'window'), whole=('horizon', 'min_history', 'refit_every', 'window'))
 def walk_forward_combination(signals: dict[str, pd.DataFrame], forward: pd.DataFrame, horizon: int = 1, methods=("equal", "ic", "icir", "optimal"), min_history: int = 250, refit_every: int = 21,
                              ridge: float = 0.1, window: int | None = None, ic_method: str = "pearson", min_assets: int = 8) -> dict:
     """Out-of-sample combination of signals. At a refit date ``r`` the IC of each signal is estimated from dates ``u <= r - horizon`` (``window`` of them if given, else all since the start), and the weights are held

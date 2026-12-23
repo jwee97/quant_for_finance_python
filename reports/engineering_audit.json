@@ -2,8 +2,8 @@
  "files": 961,
  "annotation": {
   "fully_annotated_public_functions": 5278,
-  "public_functions": 9080,
-  "fraction": 0.5813,
+  "public_functions": 9082,
+  "fraction": 0.5811,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -162,8 +162,8 @@
    },
    "ml": {
     "annotated": 829,
-    "public": 1327,
-    "fraction": 0.625
+    "public": 1329,
+    "fraction": 0.624
    },
    "mllab": {
     "annotated": 72,
@@ -334,7 +334,7 @@
   "unseeded_default_rng": {
    "count": 1,
    "examples": [
-    "src/fundamentals/store.py:104"
+    "src/fundamentals/store.py:114"
    ]
   }
  },

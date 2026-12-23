@@ -14,6 +14,8 @@ and of the evidence so that a later reader can see exactly what was decided on w
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
@@ -48,13 +50,17 @@ def commit_signal(registry, name: str, version: str, decision_ts, signal_row: pd
                      model_created=model_created, label_start=label_start, actor=actor, now=now)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def settle_from_prices(registry, commitment_id: str, decision_ts, horizon: int, prices: pd.DataFrame, actor: str = "alpha_lab", now: float | None = None) -> dict:
     """Settle a commitment with the realised return of each asset from the close of the decision date to the close ``horizon`` trading days later, taken from ``prices``. Refuses when the prices do not yet
     cover the whole window (an incomplete window is not an outcome)."""
-    dts = as_timestamp(decision_ts)
+    dts = as_timestamp(decision_ts, name="decision_ts", naive=True, required=True)
     px = prices.sort_index()
     if dts not in px.index:
         raise ValueError("the decision date is not in the price history")
+    terms = pr.commitment_terms(registry, commitment_id)
+    if int(horizon) != terms["horizon"] or dts != terms["decision_ts"]:
+        raise ValueError(f"the settlement uses horizon {int(horizon)} and decision {dts.date()} but the commitment was written for horizon {terms['horizon']} and decision {terms['decision_ts'].date()}")
     pos = px.index.get_loc(dts)
     if pos + int(horizon) >= len(px):
         raise ValueError(f"the {int(horizon)}-day window after {dts.date()} is not complete in the price history (last date {px.index[-1].date()}): it cannot be settled yet")

@@ -233,7 +233,7 @@ def _interp_slices(fits, k, T):
         return W[0] * T / Ts[0]
     if T >= Ts[-1]:
         return W[-1] * T / Ts[-1]
-    j = int(np.searchsorted(Ts, T) - 1)
+    j = max(int(np.searchsorted(Ts, T)) - 1, 0)                  # T is inside the expiries here (the branches above take the ends)
     lam = (T - Ts[j]) / (Ts[j + 1] - Ts[j])
     return (1 - lam) * W[j] + lam * W[j + 1]
 
@@ -332,7 +332,7 @@ class ESSVISurface:
             return self.slice_w(0, k) * T / Ts[0]
         if T >= Ts[-1]:
             return self.slice_w(len(Ts) - 1, k) * T / Ts[-1]
-        j = int(np.searchsorted(Ts, T) - 1)
+        j = max(int(np.searchsorted(Ts, T)) - 1, 0)                  # T is inside the expiries here (the branches above take the ends)
         lam = (T - Ts[j]) / (Ts[j + 1] - Ts[j])
         return (1 - lam) * self.slice_w(j, k) + lam * self.slice_w(j + 1, k)
 

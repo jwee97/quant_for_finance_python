@@ -405,7 +405,10 @@ class StrategyRoutes:
             idx = pos.index
             if day < idx[0]:                                                                           # clamping forward to the first day would answer with LATER data
                 raise ApiError(f"{day.date()} is before the first recorded day of this experiment ({idx[0].date()})")
-            at = idx[idx.searchsorted(day, side="right") - 1]                                          # the last recorded day on or before the date asked for
+            slot = int(idx.searchsorted(day, side="right")) - 1
+            if slot < 0:
+                raise ApiError(f"{day.date()} is before the first recorded day of this experiment ({idx[0].date()})")
+            at = idx[slot]                                          # the last recorded day on or before the date asked for
             lag = int((report.get("trading") or {}).get("lag_days", 1))
             scores = None
             if preds is not None:

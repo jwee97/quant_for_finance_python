@@ -478,7 +478,7 @@ class Estimate:
         return out
 
 
-@checked_counts(non_negative=('lag',))
+@checked_counts(non_negative=('lag',), positive=('horizon',), whole=('horizon', 'lag'))
 def realised_window_returns(returns: pd.DataFrame, horizon: int, lag: int) -> pd.DataFrame:
     """The return each asset earned over the window that a decision made at row ``s`` is exposed to: the compounded daily returns of rows ``s + lag + 1 .. s + lag + horizon``. Row ``s`` carries a value only once
     ``s + lag + horizon`` rows exist; whoever reads it at row ``i`` must use ``s <= i - lag - horizon``."""

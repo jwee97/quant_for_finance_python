@@ -14,6 +14,8 @@ plus the carry ``(r_base - r_quote) dt`` (covered interest parity makes the forw
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from src.utils.timeparse import as_timestamp
@@ -52,6 +54,7 @@ def triangular_gap(eurusd: pd.Series, usdjpy: pd.Series, eurjpy: pd.Series) -> p
     return np.log(eurjpy / (eurusd * usdjpy))
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def fama_regression(spot: pd.Series, r_base: pd.Series, r_quote: pd.Series, horizon: int = 21) -> dict:
     """Fama (1984): ``ln(S_{t+h}/S_t) = a + b (r_quote - r_base) h/252 + e``. Uncovered interest parity: ``b = 1``. Overlapping observations, so HAC standard errors with ``h`` lags."""
     forward_discount = (r_quote - r_base).reindex(spot.index) * horizon / 252.0

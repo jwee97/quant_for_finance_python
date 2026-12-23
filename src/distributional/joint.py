@@ -19,6 +19,8 @@ estimation cost, and the sign and size of the leverage correlation can be compar
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import math
 
 import numpy as np
@@ -67,6 +69,7 @@ def paths_to_plane(paths: np.ndarray) -> np.ndarray:
     return np.column_stack([paths.sum(axis=1), 0.5 * np.log((paths ** 2).mean(axis=1) + 1e-300)])
 
 
+@checked_counts(non_negative=('start',), positive=('horizon',), whole=('start','horizon'))
 def realised_plane(returns, start: int, horizon: int) -> np.ndarray:
     r = np.asarray(returns, dtype=float)[start:start + horizon]
     return paths_to_plane(r[None, :])[0]

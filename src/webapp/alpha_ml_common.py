@@ -13,6 +13,8 @@ Sources (echoed in the payload and drawn by the page): ``simulated`` (a seeded s
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import math
 import re
 from dataclasses import dataclass, field
@@ -281,6 +283,7 @@ def platform_prices(app, min_assets: int = 5, min_days: int = 400) -> tuple[pd.D
     return out, info
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def compound_forward(returns: pd.DataFrame, horizon: int) -> pd.DataFrame:
     """The return over the ``horizon`` periods AFTER each date (NaN at the end)."""
     if int(horizon) <= 1:

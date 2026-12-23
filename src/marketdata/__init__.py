@@ -16,4 +16,10 @@ from .loaders import (RestPollingAdapter, ReplayStream, StreamAdapter, WebSocket
 from .schema import assert_valid, normalise_events, validate_events                                                  # noqa: E402
 from .store import Obs, PointInTimeStore, PriceSnapshot                                                              # noqa: E402
 
+# A price cannot be available before it was observed. ``store.py`` is deliberately left as it was (the point-in-time MarketStore is not edited, OD-02), so the ordering of ``PriceSnapshot``'s two instants is
+# added here, on the same class object, with the shared record decorator.
+from src.utils.timefields import time_fields as _time_fields   # noqa: E402
+
+_time_fields(instants=("timestamp",), optional=("available_at",), durations=("age",), order=("timestamp", "available_at"))(PriceSnapshot)
+
 __all__ = [n for n in dir() if not n.startswith("_")]

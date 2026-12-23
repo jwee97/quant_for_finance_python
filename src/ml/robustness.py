@@ -26,6 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from src.utils.timeparse import as_datetime_index
 
 from .backtest import equal_weight_benchmark, label_days, run_backtest, trim_to_signal
 from .evaluation import rank_ic_wide, sharpe_of
@@ -287,4 +288,4 @@ def run_all(ctx: Context, only: tuple | None = None, progress=None) -> dict:
 
 
 def segment_labels_for(ctx_dates: pd.DatetimeIndex, plan_labels: pd.Series) -> pd.Series:
-    return label_days(ctx_dates, plan_labels)
+    return label_days(as_datetime_index(ctx_dates, what="ctx_dates", required=True), plan_labels)

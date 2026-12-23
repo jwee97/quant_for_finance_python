@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -62,6 +64,7 @@ def bootstrap(returns: pd.Series, n: int = 1000, mean_block: float | None = None
             "reading": "the Sharpe ratio is not distinguishable from zero in this sample" if ci["sharpe"][0] <= 0 <= ci["sharpe"][1] else "the Sharpe ratio is above zero at this confidence level in this sample (not a claim about any other sample)"}
 
 
+@checked_counts(positive=('train', 'test', 'periods'), non_negative=('embargo',), whole=('train', 'test', 'embargo'))
 def walk_forward(returns_by_setting: dict, train: int = 126, test: int = 42, embargo: int = 1, periods: float = 252.0) -> dict:
     """``returns_by_setting``: ``{setting: daily return Series}``, every setting run over the same dates. Each fold picks the setting with the best Sharpe ratio on its training days and takes that setting's
     returns on the test days that follow, after an ``embargo`` of days (the positions at the end of training overlap the start of the test)."""

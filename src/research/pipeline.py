@@ -63,6 +63,13 @@ class PipelineRun:
         if self.mode not in MODES:
             raise PipelineError(f"mode must be one of {MODES}")
         self.decision_time = ts(self.decision_time, "decision_time")
+        object.__setattr__(self, "_sealed", True)
+
+    def __setattr__(self, name, value):
+        """The decision time, mode and run id are fixed when the run is created: a reassigned decision time would erase a look-ahead finding (problems() compares every record with it)."""
+        if name in ("run_id", "decision_time", "mode") and self.__dict__.get("_sealed"):
+            raise AttributeError(f"PipelineRun.{name} is fixed when the run is created (it is what every record is judged against); start a new run instead")
+        object.__setattr__(self, name, value)
 
     def add(self, stage: str, artifact_id: str, as_of, parents=(), content: object = None, recorded_at=None, note: str = "") -> StageRecord:
         if stage not in STAGES:

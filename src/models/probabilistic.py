@@ -26,6 +26,8 @@ proper rule rewards the first for honesty and punishes the second for bluster.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -215,6 +217,7 @@ class Panel:
     positions: dict[pd.Timestamp, int] = field(default_factory=dict)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def build_panel(prices: pd.DataFrame, origins: pd.DatetimeIndex, horizon: int, sigma_halflife: float,
                 common: pd.DataFrame, sleeve_of: dict[str, str]) -> Panel:
     """Assemble the panel; ``common`` holds features shared by every asset (macro, regime), indexed by date."""

@@ -10,6 +10,8 @@ says otherwise; nothing is ever turned into a zero silently.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -87,11 +89,13 @@ def fill(panel: pd.DataFrame, method: str, labels: pd.Series | None = None) -> p
 
 
 # ------------------------------------------------------------------------------------------------------------------ time-series
+@checked_counts(positive=('periods',), whole=('periods',))
 def delta(panel: pd.DataFrame, periods: int = 12) -> pd.DataFrame:
     """The change over the last ``periods`` rebalance dates (a figure unchanged between filings has a change of zero until the next filing)."""
     return panel - panel.shift(periods)
 
 
+@checked_counts(positive=('periods',), whole=('periods',))
 def pct_change(panel: pd.DataFrame, periods: int = 12) -> pd.DataFrame:
     """The proportional change over the last ``periods`` dates; missing where the earlier value is not positive (a change from a loss is not a growth rate)."""
     base = panel.shift(periods)

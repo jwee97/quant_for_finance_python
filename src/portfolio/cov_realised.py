@@ -150,6 +150,8 @@ def refresh_time_prices(times: list, prices: list) -> tuple[np.ndarray, np.ndarr
     out = np.empty((len(tau), n_assets))
     for i in range(n_assets):
         idx = np.searchsorted(ts[i], tau, side="right") - 1
+        if (idx < 0).any():
+            raise ValueError(f"the refresh time grid starts before the first observation of asset {i}")
         out[:, i] = ps[i][idx]
     return tau, out
 

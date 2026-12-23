@@ -49,12 +49,12 @@ def positive_int(x: object, name: str = "count", low: int = 1, error: type[Excep
     return int(v)
 
 
-def checked_counts(*, non_negative: tuple = (), positive: tuple = (), finite: tuple = (), whole: tuple = ()):
+def checked_counts(*, non_negative: tuple = (), positive: tuple = (), finite: tuple = (), whole: tuple = (), error: type[Exception] = ValueError):
     """A decorator that checks count-like arguments of a function (a lag, an embargo, a skip, a delay, a horizon in bars or days) when they are GIVEN, before the body runs.
 
     ``non_negative``: finite, not a flag, zero or more (a negative lag, embargo or skip reads the future); ``positive``: the same, above zero; ``finite``: finite and not a flag, sign unrestricted (a fixing lag
     before the payment is negative by convention); ``whole``: the named arguments must also be whole numbers. A violation is a ValueError that names the function and the argument. The stored or returned
-    values are not changed. Put it directly above ``def`` (above ``__init__`` for a class)."""
+    values are not changed. ``error`` is the exception class raised (a module's own domain error that subclasses ValueError, so its callers keep catching it). Put it directly above ``def`` (above ``__init__`` for a class)."""
     import functools
     import inspect
 
@@ -64,9 +64,7 @@ def checked_counts(*, non_negative: tuple = (), positive: tuple = (), finite: tu
         sig = inspect.signature(func)
         label = getattr(func, "__qualname__", getattr(func, "__name__", "function")).replace(".__init__", "")
 
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            bound = sig.bind_partial(*args, **kwargs).arguments
+        def _check(bound):
             for n in names:
                 if n not in bound or bound[n] is None:
                     continue
@@ -82,6 +80,16 @@ def checked_counts(*, non_negative: tuple = (), positive: tuple = (), finite: tu
                 v = finite_number(value, where, low=low, low_open=n in positive)
                 if n in whole and v != int(v):
                     raise ValueError(f"{where} must be a whole number, got {value!r}")
+
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            bound = sig.bind_partial(*args, **kwargs).arguments
+            try:
+                _check(bound)
+            except ValueError as exc:
+                if error is ValueError:
+                    raise
+                raise error(str(exc)) from None
             return func(*args, **kwargs)
 
         return wrapper

@@ -17,6 +17,8 @@ Every score on day ``t`` uses data through ``t`` only (the rolling statistics, t
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view
@@ -120,6 +122,7 @@ class CarverEWMAC(ForecastModel):
 
 
 # ------------------------------------------------------------------------------------------------------------------ Clenow
+@checked_counts(positive=('window','annual_days'), whole=('window','annual_days'))
 def exponential_regression(prices: pd.DataFrame, window: int, annual_days: int = 250) -> tuple[pd.DataFrame, pd.DataFrame]:
     """The annualised slope of the least-squares line through ``log(price)`` over the last ``window`` days, as a simple return per year (``exp(slope * annual_days) - 1``), and the R-squared of the fit."""
     y = np.log(prices.where(prices > 0))

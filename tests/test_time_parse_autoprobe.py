@@ -21,7 +21,7 @@ import pytest
 from tests import time_autoprobe as ap
 
 HERE = Path(__file__).parent
-CATEGORIES = {"bar-count", "optional-none", "passive-label", "negative-ok", "not-a-lag"}
+CATEGORIES = {"bar-count", "optional-none", "passive-label", "negative-ok", "not-a-lag", "clock-of-day"}
 SKIP_CATEGORIES = {"side-effect-name", "baseline-call-fails", "no-dummy-argument", "slow-baseline", "other"}
 KNOWN_CAP = 200
 SKIPPED_CAP = 1050
@@ -82,7 +82,7 @@ def test_the_known_list_is_small_reviewed_and_explains_every_entry():
     for r in rows:
         assert len(r) >= 4 and r[2] in CATEGORIES and len(r[3].strip()) > 20, r
     by = collections.Counter(r[2] for r in rows)
-    assert by["optional-none"] <= 12 and by["passive-label"] <= 20 and by["negative-ok"] <= 6 and by["not-a-lag"] <= 6, by       # instants, durations and lags may not be waved through
+    assert by["optional-none"] <= 12 and by["passive-label"] <= 20 and by["negative-ok"] <= 6 and by["not-a-lag"] <= 6 and by["clock-of-day"] <= 3, by       # instants, durations and lags may not be waved through
     for r in rows:
         if r[2] == "bar-count":
             assert r[1] in {"horizon", "window", "periods", "period", "step", "freq", "n_steps", "interval", "every"}, r

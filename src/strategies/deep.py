@@ -28,6 +28,7 @@ KINDS = ("patchtst", "tsmixer", "nbeats", "nhits", "timemixer", "tft", "fnn", "c
 WINDOW = 252
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def _origin_rows(data, origins: pd.DatetimeIndex, horizon: int, halflife: float = 40.0):
     """Every (origin, asset) row: normalised window, validity, z-score label (NaN while unmatured at the end of the sample), and the origin's sigma."""
     index, assets = data.index, list(data.assets)

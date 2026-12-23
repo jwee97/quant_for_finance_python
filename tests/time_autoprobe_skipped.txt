@@ -6,7 +6,6 @@ alphalab.calibrate:estimate_ic|baseline-call-fails
 alphalab.calibrate:residual_returns|baseline-call-fails
 alphalab.calibrate:residual_vol|baseline-call-fails
 alphalab.combine:bayes_ic|baseline-call-fails
-alphalab.combine:walk_forward_combination|baseline-call-fails
 alphalab.crowding:comomentum|baseline-call-fails
 alphalab.dashboard:compare_signals|baseline-call-fails
 alphalab.discover:discover|baseline-call-fails
@@ -25,8 +24,6 @@ alphalab.lifecycle:prospective_evidence|no-dummy-argument
 alphalab.lifecycle:settle_from_prices|no-dummy-argument
 alphalab.orthogonal:incremental_ic|baseline-call-fails
 alphalab.orthogonal:mean_signal_correlation|baseline-call-fails
-alphalab.registry:SignalRegistry.as_of|no-dummy-argument
-alphalab.registry:SignalRegistry.register|no-dummy-argument
 alphalab.signal_eval:decay_report|baseline-call-fails
 alphalab.signal_eval:hac_mean|no-dummy-argument
 alphalab.signal_eval:time_series_ic|baseline-call-fails
@@ -44,10 +41,6 @@ assets.crypto_replay:futures_basis|no-dummy-argument
 assets.crypto_research:funding_calendar|other
 assets.crypto_research:funding_intelligence|baseline-call-fails
 assets.crypto_store:CryptoStore.add_book|no-dummy-argument
-assets.crypto_store:CryptoStore.book_asof_decision|no-dummy-argument
-assets.crypto_store:CryptoStore.book_asof|no-dummy-argument
-assets.crypto_store:CryptoStore.books|no-dummy-argument
-assets.crypto_store:CryptoStore.prune|no-dummy-argument
 assets.free_data.capabilities:probe|no-dummy-argument
 assets.free_data.cboe_futures:parse_contract|baseline-call-fails
 assets.free_data.finzdata:fetch_curve|side-effect-name
@@ -186,7 +179,6 @@ derivatives.synthetic:chain_for_date|no-dummy-argument
 derivatives.synthetic:expiry_calendar|no-dummy-argument
 derivatives.synthetic:generate_market|slow-baseline
 derivatives.synthetic:simulate_underlying|no-dummy-argument
-derivatives.validation:walk_forward|baseline-call-fails
 derivatives.volatility:dispersion_backtest|other
 derivatives.volatility:smile_summary|other
 derivatives.volstrat:hac_mean|no-dummy-argument
@@ -277,7 +269,6 @@ execution_sim.book:ExecutionSimulator.__init__|baseline-call-fails
 execution_sim.impact:ow_cost|no-dummy-argument
 execution_sim.rules:check_order|no-dummy-argument
 execution_sim.rules:session_phase|no-dummy-argument
-execution_sim.settlement:settlement_lag|baseline-call-fails
 execution_sim.studies:market_order_study|baseline-call-fails
 execution_sim.studies:parent_order_study|baseline-call-fails
 execution_sim.studies:passive_fill_study|baseline-call-fails
@@ -286,9 +277,6 @@ features.mean_reversion:variance_ratio_table|baseline-call-fails
 features.pca:rolling_explained_variance|other
 features.returns:rolling_correlation|other
 features.volatility:volatility_panel|no-dummy-argument
-finml.cv:cpcv_event_splits|other
-finml.cv:purge_train|side-effect-name
-finml.cv:purged_folds|other
 finml.events:triple_barrier_events|no-dummy-argument
 finml.importance:mda|other
 finml.importance:sfi|other
@@ -479,7 +467,6 @@ instruments.futures:FutureChain.front|no-dummy-argument
 instruments.futures:build_chain|baseline-call-fails
 instruments.fx:FXSpot.__init__|baseline-call-fails
 instruments.fx:FXSpot.settle_date|no-dummy-argument
-instruments.fx:fx_forward|baseline-call-fails
 instruments.fx:fx_swap|baseline-call-fails
 instruments.options:Option.__init__|baseline-call-fails
 instruments.options:Option.greeks|no-dummy-argument
@@ -610,7 +597,6 @@ ml.boosting:NGBoostModel.fit|side-effect-name
 ml.boosting:QuantileLGBM.fit|side-effect-name
 ml.boosting:RankerModel.fit|side-effect-name
 ml.calibration:conformal_report|other
-ml.calibration:walk_forward_calibrate|baseline-call-fails
 ml.causal:CausalView.__init__|no-dummy-argument
 ml.champion:commit_pair|no-dummy-argument
 ml.champion:register|no-dummy-argument
@@ -644,7 +630,6 @@ ml.ensemble_models:MemberEnsemble.fit|side-effect-name
 ml.ensembles:bayes_stein_means|baseline-call-fails
 ml.ensembles:combine_experiments|no-dummy-argument
 ml.ensembles:mixture_study|baseline-call-fails
-ml.execution:decision_weights|baseline-call-fails
 ml.execution:realistic_run|baseline-call-fails
 ml.experiments:Experiment.__init__|no-dummy-argument
 ml.experiments:calibration_saved|no-dummy-argument
@@ -657,8 +642,6 @@ ml.governance:monitor|no-dummy-argument
 ml.graph:GraphModel.fit|side-effect-name
 ml.horizon_combo:build|baseline-call-fails
 ml.horizon_combo:evaluate|baseline-call-fails
-ml.horizon_combo:horizon_weights|other
-ml.horizon_combo:ic_by_horizon|baseline-call-fails
 ml.inference:hac_mean|no-dummy-argument
 ml.inference:long_run_variance|no-dummy-argument
 ml.inference:paired_difference|no-dummy-argument
@@ -695,10 +678,6 @@ ml.prospective:commit|no-dummy-argument
 ml.provenance:outcome_hash|no-dummy-argument
 ml.r6_reports:alpha_diagnostics|no-dummy-argument
 ml.r6_reports:portfolio_diagnostics|no-dummy-argument
-ml.realism:BorrowBook.allowed_short|no-dummy-argument
-ml.realism:BorrowBook.available|no-dummy-argument
-ml.realism:BorrowBook.rate|no-dummy-argument
-ml.realism:BorrowBook.recalled|no-dummy-argument
 ml.realism:FXBook.convert|other
 ml.realism:FXBook.exposures|no-dummy-argument
 ml.realism:FXBook.rate_at|other
@@ -728,23 +707,16 @@ ml.risk_models:fit_asof|side-effect-name
 ml.rl.agent:RLAgent.fit|side-effect-name
 ml.rl.env:PortfolioEnv.__init__|no-dummy-argument
 ml.robustness:Context.__init__|no-dummy-argument
-ml.robustness:segment_labels_for|baseline-call-fails
 ml.sessions:Session.__init__|no-dummy-argument
 ml.sessions:Session.close_utc|no-dummy-argument
-ml.sessions:asof_panel|no-dummy-argument
 ml.sessions:entry_check|no-dummy-argument
-ml.sessions:release_instant|baseline-call-fails
-ml.sessions:release_known|baseline-call-fails
 ml.simplicity:SimplicityPolicy.__init__|baseline-call-fails
 ml.simulation:select_schedule|no-dummy-argument
 ml.splitters:Split.describe|no-dummy-argument
 ml.splitters:check_no_overlap|no-dummy-argument
 ml.splitters:segment_plan|baseline-call-fails
-ml.splitters:walk_forward_splits|baseline-call-fails
 ml.strategy_compare:baselines|no-dummy-argument
 ml.targets:describe|baseline-call-fails
-ml.targets:make_targets|baseline-call-fails
-ml.targets:make_target|baseline-call-fails
 ml.targets:rolling_beta|baseline-call-fails
 ml.trade_log:analytics|other
 ml.trade_log:build|other
@@ -814,7 +786,6 @@ network.pit:rewrite_future_check|no-dummy-argument
 network.signals:centrality_panel|baseline-call-fails
 network.signals:ou_scores|baseline-call-fails
 network.similarity:fundamental_similarity_series|no-dummy-argument
-network.similarity:labels_as_of|other
 network.similarity:snapshot_from_long|baseline-call-fails
 network.similarity:supply_chain_series|no-dummy-argument
 network.topology:jaccard_series|baseline-call-fails
@@ -871,7 +842,6 @@ research.adapters:decision_from_solution|no-dummy-argument
 research.adapters:forecasts_from_panel|no-dummy-argument
 research.adapters:pit_frame_snapshot|baseline-call-fails
 research.adapters:plan_from_execution|no-dummy-argument
-research.adapters:vintage_snapshot|baseline-call-fails
 research.compare:compare|baseline-call-fails
 research.contracts:AlphaForecast.__init__|no-dummy-argument
 research.contracts:DataSnapshot.__init__|no-dummy-argument

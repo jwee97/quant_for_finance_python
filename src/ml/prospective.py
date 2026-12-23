@@ -17,6 +17,8 @@ Elapsed time cannot be manufactured: ``counts`` reports how many distinct decisi
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import hashlib
 import json
 import time
@@ -90,6 +92,7 @@ def classify(created: pd.Timestamp, decision_ts: pd.Timestamp, horizon_label_sta
     return ("replay", "; ".join(problems)) if problems else ("prospective", "committed before the outcome was observable, with data and a fitted model that already existed")
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def commit(registry, *, strategy_version: str, decision_ts, universe_version: str, horizon: int, forecasts: Mapping[str, float], weights: Mapping[str, float] | None = None, data_cutoff=None,
            fit_cutoff=None, artifact_hashes: Mapping[str, str] | None = None, model_created=None, label_start=None, actor: str, now: float | None = None) -> dict:
     """Write a commitment. ``label_start`` is the first day whose return the label contains (the session after the fill); it defaults to the day after ``decision_ts``. ``now`` exists for tests only: the
@@ -128,6 +131,15 @@ def commit(registry, *, strategy_version: str, decision_ts, universe_version: st
     if conflict is not None:
         raise CommitmentConflict(f"commitment key '{key}' already holds different content ({conflict}); a commitment is never changed - use a new decision timestamp or strategy version")
     return {"commitment_id": cid, "commit_key": key, "status": "committed", "classification": cls, "why": why, "content_hash": h, "created_at": stamp}
+
+
+def commitment_terms(registry, commitment_id: str) -> dict:
+    """The decision timestamp and horizon a commitment was written with (what a settlement has to match)."""
+    with registry.transaction() as c:
+        row = c.execute("SELECT decision_ts, horizon FROM commitments WHERE commitment_id=?", (commitment_id,)).fetchone()
+    if row is None:
+        raise LedgerError(f"unknown commitment {commitment_id}")
+    return {"decision_ts": _ts(row["decision_ts"]), "horizon": int(row["horizon"])}
 
 
 def settle(registry, commitment_id: str, outcomes: Mapping[str, float], *, vintage: str = "first", reason: str | None = None, actor: str, now: float | None = None) -> dict:

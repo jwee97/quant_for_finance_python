@@ -27,11 +27,13 @@ from src.utils.timeparse import as_datetime_index, as_timestamp
 FLAT = 1e-12          # a per-period spread below this is rounding noise, not volatility: the variance of a constant series is about 1e-37, not zero, and dividing by it gave a Sharpe ratio of 1e16
 
 
+@checked_counts(positive=('periods',), whole=('periods',))
 def simple_returns(prices: pd.DataFrame | pd.Series, periods: int = 1) -> pd.DataFrame | pd.Series:
     """``P_t / P_{t-k} - 1``."""
     return prices.pct_change(periods)
 
 
+@checked_counts(positive=('periods',), whole=('periods',))
 def log_returns(prices: pd.DataFrame | pd.Series, periods: int = 1) -> pd.DataFrame | pd.Series:
     """``log(P_t) - log(P_{t-k})``."""
     return np.log(prices).diff(periods)

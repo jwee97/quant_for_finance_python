@@ -126,8 +126,10 @@ def _logit(p: np.ndarray) -> np.ndarray:
 def walk_forward_calibrate(p: pd.Series, y: pd.Series, label_end: pd.Series, refit_dates: list, *, method: str = "platt", min_calibration: int = 200) -> pd.Series:
     """Recalibrated probabilities where each block is calibrated by a model fitted ONLY on forecasts whose labels had ended before the block began (``label_end < refit date``). Blocks with too little
     calibration data are left uncalibrated (``NaN``): a calibrator is never fitted on what it is then scored on. ``p``, ``y`` and ``label_end`` share an index of dates."""
+    if not isinstance(label_end, pd.Series) or not isinstance(p, pd.Series) or not isinstance(y, pd.Series):
+        raise ValueError("p, y and label_end are Series sharing an index of dates (label_end holds the instant each label ended)")
     out = pd.Series(np.nan, index=p.index)
-    dates = list(as_datetime_index(refit_dates))
+    dates = list(as_datetime_index(refit_dates, what="refit_dates", required=True))
     bounds = dates + [p.index.max() + pd.Timedelta(days=1)]
     for a, b in zip(bounds[:-1], bounds[1:]):
         cal = (label_end < a) & p.notna() & y.notna()

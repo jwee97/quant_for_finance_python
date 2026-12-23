@@ -93,6 +93,7 @@ def forward_drawdown(prices: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
     return low / prices.shift(-lag) - 1.0
 
 
+@checked_counts(positive=('h',), non_negative=('lag',), whole=('h','lag'))
 def triple_barrier(prices: pd.DataFrame, returns: pd.DataFrame, h: int, lag: int, width: float = BARRIER_WIDTH) -> pd.DataFrame:
     """1 where the upper barrier is touched first after the entry at the close of ``t + lag``, 0 where the lower one is, and the sign of the ``h``-day return where neither is touched. The barriers sit
     ``width`` times the trailing daily volatility (known at ``t``) times ``sqrt(h)`` either side of the entry price. A row has a label only when its whole window exists, whether or not a barrier was
