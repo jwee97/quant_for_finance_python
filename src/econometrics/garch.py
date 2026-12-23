@@ -15,6 +15,7 @@ with the EWMA baseline on QLIKE, the loss that ranks variance forecasts consiste
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 from dataclasses import dataclass
@@ -132,6 +133,7 @@ class GARCHResult:
         """Periods for a volatility shock to decay by half: ``ln 0.5 / ln persistence``."""
         return float(math.log(0.5) / math.log(self.persistence)) if 0 < self.persistence < 1 else float("inf")
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def forecast_variance(self, steps: int = 1, n_sim: int = 5000, seed: int = 0, returns=None) -> np.ndarray:
         """Forecast of ``sigma2_{T+1} .. sigma2_{T+steps}`` given returns up to ``T`` (in the units of the input). GARCH and GJR use the analytical recursion,
         EGARCH simulation. ``returns`` brings the state up to date with a later sample (the fitted numbers held fixed), as in ``simulate``; by default it is the sample the model was fitted on."""
@@ -344,6 +346,7 @@ def qlike(realised_var, forecast_var) -> float:
     return float(np.mean(ratio - np.log(ratio) - 1.0))
 
 
+@checked_counts(non_negative=('min_train',), positive=('refit_every',), whole=('min_train', 'refit_every'))
 def walk_forward_volatility(returns: pd.Series, model: str = "garch", dist: str = "t", min_train: int = 750, refit_every: int = 63) -> pd.DataFrame:
     """Causal one-step volatility forecasts. Every ``refit_every`` days the model is refitted on all data up to the origin; between refits the variance recursion is
     updated daily with the fixed parameters. The forecast for date ``t + 1`` uses returns up to ``t`` only (the recursion is evaluated once per block, so the cost is

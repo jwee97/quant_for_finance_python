@@ -24,6 +24,7 @@ from src.utils.timeparse import as_datetime_index
 SAME_BAR = ("stop", "profit", "drop")
 
 
+@checked_counts(non_negative=('min_periods',), whole=('min_periods',))
 def daily_vol(close: pd.Series, span: int = 100, min_periods: int = 20) -> pd.Series:
     """Exponentially weighted standard deviation of daily simple returns: the usual *target* for barrier widths. Known at the end of each row."""
     r = close.astype(float).pct_change()

@@ -200,6 +200,7 @@ def _controls(prices: pd.DataFrame, returns: pd.DataFrame) -> dict[str, pd.DataF
     return {"beta": beta.reindex(returns.index), "momentum_12_1": (prices.shift(21) / prices.shift(252) - 1.0).reindex(returns.index)}
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def factor_study(prices: pd.DataFrame, signals: list[str], horizon: int = 5, min_assets: int = 5, extra: dict[str, pd.DataFrame] | None = None, extra_info: dict | None = None) -> dict:
     """The discovery, validation and combination stages on price-built signals: coverage and redundancy; each factor evaluated (rank and Pearson IC with a HAC interval, quantile spread, turnover, stability), the IC left
     after neutralising beta and momentum, the sensitivity of the Pearson IC to winsorisation, the family corrected for multiple testing, and the factors combined four ways from the past only and judged on the last 40%

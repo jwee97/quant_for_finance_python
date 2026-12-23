@@ -13,6 +13,7 @@ against its standard deviation over ``lambda``. ``vwap_schedule`` follows a volu
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -78,6 +79,7 @@ def vwap_schedule(X: float, volume_profile) -> np.ndarray:
     return X * v / v.sum()
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def implementation_shortfall(trades: np.ndarray, sigma: float, eta: float, gamma: float, tau: float, s0: float = 100.0, n_paths: int = 5000, seed: int = 0) -> dict:
     """Simulate the sale of ``trades`` (shares per step, positive) on arithmetic Brownian prices with permanent impact ``gamma`` per share sold and temporary impact ``eta / tau`` per share traded.
     Shortfall = ``X s0 - proceeds`` (positive = cost). Returns the mean and standard deviation across paths."""

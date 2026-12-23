@@ -17,6 +17,7 @@ non-normal tails; the number of pairs grows with N^2, so FDR control matters; co
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -121,6 +122,7 @@ def cointegration_graph(levels, names=None, q: float = 0.05, fdr: str = "bh", ma
                                                                                               "orientations": "both, Bonferroni x2"})
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def dynamic_cointegration_graphs(residuals: pd.DataFrame, window: int = 252, step: int = 21, **kw) -> GraphSeries:
     """One cointegration graph per ``step`` rows from the cumulative residuals of the last ``window`` rows ending at that row (point in time)."""
     if window < 60:

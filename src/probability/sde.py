@@ -67,6 +67,7 @@ def _gbm_exact(mu: float, sigma: float, x0: float, horizon: float, dw: np.ndarra
     return x0 * np.exp((mu - 0.5 * sigma ** 2) * horizon + sigma * dw.sum(axis=1))
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def strong_error(scheme: str, mu: float, sigma: float, x0: float = 1.0, horizon: float = 1.0, steps_list=(4, 8, 16, 32, 64), n_paths: int = 20_000, seed: int = 0) -> dict:
     """The strong error ``E|X_T - X_T^h|`` of ``'euler'`` or ``'milstein'`` for geometric Brownian motion, whose exact solution is known, over a list of step counts, and the order
     estimated by the slope of ``log error`` on ``log h`` (about 0.5 for Euler and 1 for Milstein)."""
@@ -91,6 +92,7 @@ def strong_error(scheme: str, mu: float, sigma: float, x0: float = 1.0, horizon:
     return {"scheme": scheme, "steps": list(steps_list), "errors": errors, "order": order}
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def weak_error(scheme: str, mu: float, sigma: float, x0: float = 1.0, horizon: float = 1.0, steps_list=(2, 4, 8, 16), n_paths: int = 200_000, seed: int = 0) -> dict:
     """The weak error ``|E X_T^h - E X_T|`` of a scheme for geometric Brownian motion over a list of step counts, and the order estimated as for the strong error (about 1 for both
     schemes). The difference of the means is estimated from the scheme and the exact solution driven by the *same* noise, so the Monte Carlo error of the two cancels and the small

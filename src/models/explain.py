@@ -11,6 +11,7 @@ returns; that is Stage 35's job.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from math import factorial
 
@@ -59,6 +60,7 @@ def shapley_exact(predict, x: np.ndarray, background: np.ndarray) -> tuple[np.nd
     return phi, float(value[0])
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def integrated_gradients(net, x: np.ndarray, baseline: np.ndarray, steps: int = 100) -> tuple[np.ndarray, float]:
     """Integrated gradients of a torch module ``net`` (maps (batch, n) to (batch,)) for one row, trapezoid rule.
 

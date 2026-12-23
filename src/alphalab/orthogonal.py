@@ -219,6 +219,7 @@ def incremental_ic(new: pd.DataFrame, existing: dict[str, pd.DataFrame], forward
     return {"ic_before": a, "ic_after": b, "share_kept": float(b["mean"] / a["mean"]) if a["mean"] else float("nan"), "mean_r2_on_existing": float(np.nanmean(r2)) if r2 else float("nan")}
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def mean_signal_correlation(signals: dict[str, pd.DataFrame], method: str = "spearman", step: int = 5) -> pd.DataFrame:
     """The mean over dates (every ``step``-th) of the cross-sectional correlation matrix of the signals."""
     names = list(signals)

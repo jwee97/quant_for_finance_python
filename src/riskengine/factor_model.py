@@ -10,6 +10,7 @@ Everything is per period (daily if the returns are daily): ``annualise`` multipl
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -73,6 +74,7 @@ def _r2(returns: pd.DataFrame, resid: pd.DataFrame) -> pd.Series:
     return (1.0 - resid.var(ddof=1) / tv.where(tv > 0)).clip(lower=0.0, upper=1.0)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def fit_time_series(returns: pd.DataFrame, factors: pd.DataFrame, window: int | None = None, halflife: float | None = None, groups: dict | None = None, min_obs: int = 60) -> FactorModel:
     """Regress each asset's returns on the given factor returns (with an intercept). ``window`` keeps the last rows; ``halflife`` weights recent rows more (for the betas, the factor covariance and the
     residual variance alike)."""
@@ -112,6 +114,7 @@ def _sector_dummies(sectors: pd.Series, assets: list) -> pd.DataFrame:
     return pd.get_dummies(s).astype(float).reindex(assets)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def fit_cross_sectional(returns: pd.DataFrame, styles: dict | None = None, sectors: pd.Series | None = None, window: int | None = None, halflife: float | None = None,
                         weights: pd.DataFrame | None = None, min_assets: int = 8, market: bool = True) -> FactorModel:
     """The fundamental factor model by cross-sectional regression on every date.
@@ -173,6 +176,7 @@ def fit_cross_sectional(returns: pd.DataFrame, styles: dict | None = None, secto
     return FactorModel("cross_sectional", B[keep], fr, Fcov, spec[keep], groups, _r2(r.loc[:, keep], er.reindex(columns=r.columns[keep.to_numpy()])), int(len(fr)))
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def fit_statistical(returns: pd.DataFrame, n_factors: int | None = None, window: int | None = None, halflife: float | None = None, min_obs: int = 60) -> FactorModel:
     """Principal-component factors: ``n_factors`` leading components of the covariance (the number of correlation eigenvalues above the Marchenko-Pastur bound when ``None``; at least one)."""
     from ..features.pca import marchenko_pastur_bounds

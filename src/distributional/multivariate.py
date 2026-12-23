@@ -17,6 +17,7 @@ here beyond the choice of window / EWMA decay. ``walk_forward`` scores one-day-a
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -174,6 +175,7 @@ def fit_forecast(R, family: str = "gaussian", cov: str = "sample", horizon: int 
     return MultivariateForecast("student_t", np.zeros_like(m) if zero_mean else m, S * (f["nu"] - 2.0) / f["nu"], f["nu"], horizon)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def walk_forward(R, window: int = 120, models=None, n_draws: int = 200, seed: int = 0, zero_mean: bool = True, max_origins: int = 600, p: float = 0.5) -> dict:
     """One-step-ahead walk-forward: at origin ``t`` each model is estimated on ``R[t - window:t]`` and scored on the realised row ``R[t]``. ``models``: list of ``(name, family, cov)``; default compares
     Gaussian with sample / Ledoit-Wolf / EWMA and the t with Ledoit-Wolf. Returns mean log score, energy score, variogram score and Mahalanobis-PIT KS p-values (lower scores are better)."""

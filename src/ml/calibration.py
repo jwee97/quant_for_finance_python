@@ -49,6 +49,7 @@ def log_loss(p, y, eps: float = 1e-12) -> float:
     return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log(1.0 - p)))
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def reliability(p, y, bins: int = 10) -> dict:
     """Equal-width reliability bins: the mean forecast, the observed frequency (with a Wilson interval) and the count in each bin, and the expected calibration error (count-weighted mean absolute gap)."""
     p, y = np.asarray(p, dtype=float), np.asarray(y, dtype=float)
@@ -67,6 +68,7 @@ def reliability(p, y, bins: int = 10) -> dict:
     return {"bins": rows, "ece": float(gap / len(p)) if len(p) else float("nan"), "n": int(len(p))}
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def probability_report(p: pd.Series, y: pd.Series, segments: pd.Series, *, min_segment: int = MIN_SEGMENT, bins: int = 10) -> dict:
     """Brier, log loss and reliability per eligible segment, and the base-rate forecast as the reference (a forecaster that predicts the training base rate everywhere)."""
     out: dict = {"version": VERSION, "segments": {}}

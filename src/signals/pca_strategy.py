@@ -16,6 +16,7 @@ factor loadings at ``t`` never use returns after ``t``.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -23,6 +24,7 @@ import pandas as pd
 from ..features.pca import pca_decomposition
 
 
+@checked_counts(non_negative=('window',), positive=('step',), whole=('window', 'step'))
 def rolling_residuals(returns: pd.DataFrame, n_components: int = 3, window: int = 252,
                       step: int = 21, min_assets: int = 5) -> pd.DataFrame:
     """Residual returns after removing the top ``k`` principal components.
@@ -57,6 +59,7 @@ def rolling_residuals(returns: pd.DataFrame, n_components: int = 3, window: int 
     return residuals.reindex(returns.index)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def residual_zscore(residuals: pd.DataFrame, window: int = 21) -> pd.DataFrame:
     """Z-score of the cumulative residual: the statistical-arbitrage signal.
 
@@ -98,6 +101,7 @@ def factor_exposure_check(weights: pd.Series, returns: pd.DataFrame,
     return exposures.rename("factor_exposure")
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def explained_variance_by_component(returns: pd.DataFrame, window: int = 252) -> pd.Series:
     """How many components explain the universe? (spec §54, Ch. 22 §22.3.7)"""
     result = pca_decomposition(returns.dropna(how="any").tail(window), use_correlation=True)

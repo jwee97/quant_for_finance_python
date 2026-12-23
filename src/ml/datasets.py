@@ -10,6 +10,7 @@ futures roots of the Futures workspace, and a list of tickers is resolved by the
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import json
@@ -104,6 +105,7 @@ MIN_CROSS_SECTION = 3                                                           
 TS_MIN_PERIODS = 60                                                                    # days of an asset's own history before its time-series z-score exists
 
 
+@checked_counts(non_negative=('min_periods',), whole=('min_periods',))
 def normalise_time_series(frame: pd.DataFrame, min_periods: int = TS_MIN_PERIODS) -> pd.DataFrame:
     """Each asset's feature scaled by its OWN past: ``(x_t - mean(x_1..t)) / std(x_1..t)`` with an expanding window that includes day ``t`` and nothing later (the feature itself is already known at ``t``). It needs no
     other asset, so it works for one or two tickers, and it uses no later observation, so scaling cannot leak the future. The first ``min_periods`` days of an asset stay missing."""

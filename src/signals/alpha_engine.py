@@ -43,13 +43,14 @@ def forward_returns(returns: pd.DataFrame, horizon: int) -> pd.DataFrame:
     return growth.shift(-horizon) / growth - 1.0
 
 
-@checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def matured_ic(signal: pd.DataFrame, fwd: pd.DataFrame, horizon: int) -> pd.Series:
     """Daily rank IC, shifted so the value on date ``t`` is the IC that is KNOWN on ``t`` (computed for ``t - horizon``)."""
     ic = cross_sectional_ic(signal, fwd).reindex(signal.index)
     return ic.shift(horizon)
 
 
+@checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
 def trailing_ir(series: pd.Series, window: int = 504, min_obs: int = 126) -> pd.Series:
     """Trailing mean over trailing standard deviation (not annualised)."""
     mean = series.rolling(window, min_periods=min_obs).mean()
@@ -57,6 +58,7 @@ def trailing_ir(series: pd.Series, window: int = 504, min_obs: int = 126) -> pd.
     return mean / std.replace(0.0, np.nan)
 
 
+@checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
 def trailing_sharpe(returns: pd.Series, window: int = 504, min_obs: int = 252) -> pd.Series:
     mean = returns.rolling(window, min_periods=min_obs).mean()
     std = returns.rolling(window, min_periods=min_obs).std(ddof=1)

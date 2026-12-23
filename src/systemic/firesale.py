@@ -37,6 +37,7 @@ All depths, leverages and shocks are inputs; none is calibrated to a market here
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -141,6 +142,7 @@ def linear_rounds(B, r0, rounds: int = 50) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------------- nonlinear equilibrium
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def equilibrium_fire_sale(holdings, debt, depth, shock, margin_sensitivity=None, max_iter: int = 20000, tol: float = 1e-13) -> dict:
     """The nonlinear clearing prices (greatest fixed point) of the leverage-targeting model with exact revaluation, one-sided sales and the funding channel ``margin_sensitivity`` (kappa_i >= 0: margin
     ``m_i + kappa_i drop_i``, ``drop_i`` the institution's portfolio loss as a share of its initial assets). See the module docstring."""
@@ -272,6 +274,7 @@ def endogenous_impact_sqrt(k: float, x0: float) -> dict:
     return {"drop": root * root, "linear_drop": x0}
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def endogenous_impact_system(B, x0, phi: float, max_iter: int = 100000, tol: float = 1e-14) -> dict:
     """The multi-asset version ``x = x0 + diag(1 + phi x) B x`` (``x`` the DROPS, ``B`` non-negative) by monotone Picard iteration from ``x0``: converged, or ``diverged`` when a drop exceeds 1 (the price is gone).
     For one asset it reproduces ``endogenous_impact_single``."""

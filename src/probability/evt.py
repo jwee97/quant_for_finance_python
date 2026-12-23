@@ -14,6 +14,7 @@ VaR and expected shortfall; ``dynamic_evt_var`` filters volatility first (McNeil
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -120,6 +121,7 @@ def gpd_var_es(fit: GPDFit, p: float = 0.99) -> dict:
     return {"var": float(var), "es": float(es), "xi": fit.xi, "p": p}
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def profile_var_ci(losses, p: float = 0.99, threshold_quantile: float = 0.95, alpha: float = 0.05, n_boot: int = 300, seed: int = 0) -> dict:
     """Parametric-bootstrap interval for EVT VaR and ES: refit the GPD to excesses simulated from the fitted model (and resampled exceedance counts)."""
     fit = fit_gpd(losses, quantile=threshold_quantile)
@@ -215,6 +217,7 @@ def extremal_index(losses, threshold: float | None = None, quantile: float = 0.9
     return float(theta)
 
 
+@checked_counts(non_negative=('min_obs',), whole=('min_obs',))
 def dynamic_evt_var(returns: pd.Series, p: float = 0.99, halflife: float = 40.0, threshold_quantile: float = 0.90, min_obs: int = 750, refit_every: int = 21) -> pd.DataFrame:
     """McNeil-Frey (2000) conditional EVT. Each ``refit_every`` days, using only the past:
 

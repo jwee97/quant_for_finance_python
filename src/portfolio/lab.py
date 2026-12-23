@@ -352,6 +352,7 @@ def compare(returns: pd.DataFrame, methods: list[str] | None = None, lookback: i
                        "perturb": perturb, "seed": seed, "assets": n_assets, "rows": len(data), "first": str(data.index[dates[0]].date()), "last": str(equity.index[-1].date())}}
 
 
+@checked_counts(positive=('n_draws',), whole=('n_draws',))
 def diagnostics(res: dict, returns: pd.DataFrame, n_draws: int = 30, mu_noise: float = 1.0, frontier_points: int = 12, seed: int = 0) -> dict:
     """What a :func:`compare` result does not say: how concentrated each method's portfolio is, how stable its weights are from one rebalance to the next, how much they move when the return forecast or the
     covariance estimate is changed a little, what trading costs it, and where the methods sit against the long-only efficient frontier of the last window. Everything uses the SAME window, covariance estimate,

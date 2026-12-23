@@ -220,6 +220,7 @@ def reversal_forecaster(lookback: int = 5):
     return lambda ctx, iid: -base(ctx, iid)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def range_forecaster(window: int = 126):
     def f(ctx, iid):
         p = _prices(ctx, iid, window + 5)

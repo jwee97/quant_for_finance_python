@@ -164,6 +164,7 @@ class PlattCalibrator:
 # ---------------------------------------------------------------------------
 # Features
 # ---------------------------------------------------------------------------
+@checked_counts(non_negative=('window',), whole=('window',))
 def rsi(prices: pd.DataFrame, window: int = 14) -> pd.DataFrame:
     """Wilder's relative strength index, scaled to [0, 1]."""
     delta = prices.diff()

@@ -188,6 +188,7 @@ class ResearchContext:
             self._cache["daily_returns"] = self.adj.pct_change(fill_method=None)
         return self._cache["daily_returns"]
 
+    @checked_counts(non_negative=('window',), whole=('window',))
     def volatility(self, window: int = 63) -> pd.DataFrame:
         """Annualised standard deviation of daily returns over the last ``window`` trading days, as known on each date."""
         key = ("vol", window)
@@ -202,6 +203,7 @@ class ResearchContext:
             self._cache["market"] = self.daily_returns().mean(axis=1)
         return self._cache["market"]
 
+    @checked_counts(non_negative=('window',), whole=('window',))
     def beta(self, window: int = 252) -> pd.DataFrame:
         key = ("beta", window)
         if key not in self._cache:
@@ -319,6 +321,7 @@ class ResearchContext:
             self._cache["ev"] = (self.market_cap() + net).where(known)
         return self._cache["ev"]
 
+    @checked_counts(non_negative=('window',), whole=('window',))
     def dollar_volume_usd(self, window: int = 63) -> pd.DataFrame:
         key = ("dollar_volume", window)
         if key not in self._cache:

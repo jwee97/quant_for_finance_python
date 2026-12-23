@@ -128,6 +128,7 @@ def lempel_ziv(msg: str) -> float:
     return float(count * np.log2(n) / n)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def kontoyiannis_entropy(msg: str, window: int | None = None) -> float:
     """Kontoyiannis' estimator: from each position, the length of the longest string that also occurred in the preceding ``window`` symbols (default: the whole past); the entropy rate is ``log2(window) / mean(length)``-like, in bits per symbol.
     Lower means more repeated structure."""

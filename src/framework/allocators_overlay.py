@@ -11,6 +11,7 @@
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -51,6 +52,7 @@ def inner_required(spec: dict | None) -> int:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------- market neutral
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_beta(returns: pd.DataFrame, market: pd.Series, window: int) -> pd.DataFrame:
     """Each asset's beta to the market over the trailing ``window`` days (at least half of it observed), using only data through each date."""
     mp = max(window // 2, 30)

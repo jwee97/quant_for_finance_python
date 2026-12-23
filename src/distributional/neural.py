@@ -14,6 +14,7 @@ several worlds, and why the API reports the validation curve.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -187,6 +188,7 @@ class ProbabilisticNN(_Base):
         mu, s = self._raw(X)
         return Normal(mu, s) if self.family == "normal" else StudentT(mu, s, self.nu_)
 
+    @checked_counts(positive=('n_draws',), whole=('n_draws',))
     def predict_mc(self, X, n_draws: int = 30, seed: int = 0) -> dict:
         """``n_draws`` stochastic forward passes with dropout ON (requires ``dropout > 0``): the location and scale of each pass, ``(n_draws, m)``."""
         if self.dropout <= 0:

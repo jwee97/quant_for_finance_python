@@ -20,6 +20,7 @@ Perturbations are on STANDARDISED features, so eps is in standard deviations.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -166,6 +167,7 @@ def linear_worst_case(w, b, x, y, eps: float, norm: str = "linf") -> dict:
     return {"max_forecast_change": float(eps * dual), "worst_case_sq_error": float((abs(y - fx) + eps * dual) ** 2), "sign_flip_radius": float(abs(fx) / dual) if dual > 0 else float("inf"), "forecast": fx, "dual_norm_of_w": float(dual)}
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def attack_model(predict, X: np.ndarray, eps: float, steps: int = 5, h: float = 0.05, seed: int = 0) -> np.ndarray:
     """l_inf projected-gradient attack on the FORECAST of a fitted model (rows of ``X`` are standardised features): each step moves every row by ``eps/steps * sign(gradient)`` (gradient by central finite
     differences of ``predict`` with step ``h``), keeps the total within ``eps`` per feature, and ascends the forecast when it is positive and descends it when it is negative (to push it through zero). Returns the

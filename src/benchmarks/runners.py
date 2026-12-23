@@ -181,6 +181,7 @@ def gnn_evidence(task: dict, kinds: Any=("gcn",), epochs: int = 80, hidden: int 
 
 
 # ------------------------------------------------------------------------------------------------------------------ hedging
+@checked_counts(positive=('steps', 'n_paths'), whole=('steps', 'n_paths'))
 def hedging_evidence(S: float, K: float, T: float, r: float, q: float, sigma: float, cost: float, steps: int, call: bool, risk_aversion: float, premium: float, policy: Any, paths: Any=None, n_paths: int = 6000, seed: int = 0,
                      iterations: int | None = None) -> dict:
     """Evidence for the deep hedger ``policy`` (a trained ``deep_hedging.HedgePolicy``) against the no-hedge and delta-hedge baselines (the Whalley-Wilmott band is evaluated and reported, not required) on the SAME

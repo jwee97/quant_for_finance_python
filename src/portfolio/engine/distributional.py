@@ -68,6 +68,7 @@ def certainty_equivalent(eu: float, kind: str, param: float) -> float:
     return float(inner ** (1.0 / (1.0 - param)) - 1.0) if inner > 0 else float("nan")
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def expected_utility_weights(scenarios, assets, cons: EngineConstraints | None = None, *, utility: str = "crra", param: float = 5.0, w0: pd.Series | None = None, linear_cost: float = 0.0,
                              max_iter: int = 60, tol: float = 1e-12) -> dict:
     """Maximise the sample expected utility of ``scenarios`` (``S x n`` simple returns over the holding period) under ``cons`` by SQP with the exact Hessian (see the module notes). ``linear_cost``

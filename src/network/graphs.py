@@ -129,6 +129,7 @@ def weighted_correlation(a: np.ndarray, halflife: float | None = None) -> tuple[
     return c / np.outer(d, d), float(1.0 / np.sum(w ** 2))
 
 
+@checked_counts(non_negative=('min_obs',), whole=('min_obs',))
 def correlation_graph(x, names=None, q: float = 0.05, fdr: str = "bh", min_abs: float = 0.0, halflife: float | None = None, min_obs: int = 30) -> Graph:
     """Significant-correlation network of the window ``x`` (rows = dates). See the module docstring for the test and the FDR rule. ``min_abs`` additionally requires ``|rho| >= min_abs`` (an economic
     threshold on top of the statistical one)."""
@@ -160,6 +161,7 @@ def partial_from_precision(P: np.ndarray) -> np.ndarray:
     return out
 
 
+@checked_counts(non_negative=('min_obs',), whole=('min_obs',))
 def partial_correlation_graph(x, names=None, method: str = "ols", q: float = 0.05, fdr: str = "bh", min_abs: float = 0.05, alpha: float | None = None, threshold: float = 0.7, n_subsamples: int = 40,
                               seed: int = 0, min_obs: int = 40) -> Graph:
     """Partial-correlation (conditional-dependence) network of the window ``x``; the methods are described in the module docstring. ``alpha=None`` picks the glasso penalty by cross-validation on the window."""
@@ -301,6 +303,7 @@ def tvgl_objective(theta: np.ndarray, S: np.ndarray, n: np.ndarray, lam: float, 
     return float(val)
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def tvgl(S, n, lam: float, beta: float, rho: float = 1.0, max_iter: int = 2000, tol: float = 1e-6, theta0: np.ndarray | None = None) -> dict:
     """ADMM for the time-varying graphical lasso with an L1 temporal-fusion penalty (Hallac, Park, Boyd, Leskovec 2017; implemented here from the problem statement and the standard ADMM splitting).
 

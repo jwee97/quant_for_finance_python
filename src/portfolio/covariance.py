@@ -252,7 +252,7 @@ def condition_number(matrix: pd.DataFrame) -> float:
 # ---------------------------------------------------------------------------
 # Dispatch and evaluation
 # ---------------------------------------------------------------------------
-@checked_counts(positive=('lookback',), whole=('lookback',))
+@checked_counts(non_negative=('lookback',), whole=('lookback',))
 def estimate_covariance(returns: pd.DataFrame, method: str = "shrinkage", lookback: int = 252,
                         halflife: float = 60.0, target: str = "constant_correlation",
                         delta: float | None = None, annualise: bool = True,

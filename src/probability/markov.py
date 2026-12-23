@@ -11,6 +11,7 @@ is the honest baseline against which any regime model should be judged.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -91,6 +92,7 @@ def estimate_transition_matrix(labels, states=None, smoothing: float = 0.0) -> M
     return MarkovChain(P.to_numpy(), list(c.index))
 
 
+@checked_counts(positive=('n_draws',), whole=('n_draws',))
 def transition_posterior(labels, states=None, prior: float = 1.0, n_draws: int = 2000, seed=0) -> np.ndarray:
     """Posterior draws of the transition matrix: each row ``~ Dirichlet(prior + counts)``. Returns ``(draws, n, n)``; the spread shows how little a rare transition is known."""
     c = transition_counts(labels, states).to_numpy() + prior

@@ -14,6 +14,7 @@ is a measured conclusion, and so that the same machinery works on spreads, yield
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -128,6 +129,7 @@ class ARIMAResult:
     _y: pd.Series
     _model: StateSpace
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def forecast(self, steps: int = 1, alpha: float = 0.05) -> pd.DataFrame:
         """Point forecasts and ``1 - alpha`` intervals. For ``d > 0`` the differenced forecast is integrated and the variance accumulates through the MA(infinity) weights."""
         p, d, q = self.order
@@ -257,6 +259,7 @@ def yule_walker(y, p: int = 1) -> dict:
     return {"ar": phi, "sigma2": float(gamma[0] - phi @ gamma[1: p + 1])}
 
 
+@checked_counts(non_negative=('min_train', 'window'), whole=('min_train', 'window'))
 def rolling_forecasts(y: pd.Series, order=(1, 0, 0), min_train: int = 500, refit_every: int = 21, window: int | None = None, trend: str = "c") -> pd.DataFrame:
     """One-step-ahead forecasts at every date after ``min_train``, refitting every ``refit_every`` days on data up to the forecast origin only.
 

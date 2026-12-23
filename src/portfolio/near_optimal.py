@@ -10,6 +10,7 @@ Define the utility ``U(w) = mu'w - (lambda/2) w'Sigma w`` (``mu = 0`` is minimum
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -83,6 +84,7 @@ def near_optimal_center(mu, cov: pd.DataFrame, risk_aversion: float = 1.0, toler
     return {**out, "weights": pd.Series(w, index=assets), "u_center": u_c, "loss_share": float((u_star - u_c) / gap), "n_eff_optimum": effective_n(w_star), "n_eff_center": effective_n(w), "converged": ok}
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def weight_dispersion(returns: pd.DataFrame, fit, n_boot: int = 30, seed: int = 0) -> dict:
     """How much the weights move when the data are resampled: ``fit(returns) -> weights`` (a Series or an array in column order) is run on the sample and on ``n_boot`` bootstrap resamples of its rows; the dispersion is the mean one-way
     turnover (``sum |w_b - w| / 2``) between each resample's weights and the sample's, and the spread of the weight of each asset. Lower is more stable."""

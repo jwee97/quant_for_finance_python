@@ -64,6 +64,7 @@ def ic_matrix(signals: dict[str, pd.DataFrame], forward: pd.DataFrame, method: s
     return pd.DataFrame({k: cross_sectional_ic(v, forward, method, min_assets) for k, v in signals.items()})
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def signal_corr_known(zs: dict[str, pd.DataFrame], upto: int, step: int = 5) -> np.ndarray:
     """The mean cross-sectional correlation matrix of the standardised signals over dates ``0 .. upto`` (signals only: nothing about returns)."""
     names = list(zs)

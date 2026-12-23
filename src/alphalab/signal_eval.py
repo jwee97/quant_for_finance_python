@@ -26,6 +26,7 @@ from ..models.regression import cross_sectional_ic
 from . import ic as icm
 
 
+@checked_counts(positive=('block',), whole=('block',))
 def block_bootstrap_indices(n: int, block: int, rng: np.random.Generator) -> np.ndarray:
     """Circular block bootstrap indices of length ``n`` (blocks of ``block`` consecutive positions, wrapping around)."""
     block = int(max(1, min(block, n)))

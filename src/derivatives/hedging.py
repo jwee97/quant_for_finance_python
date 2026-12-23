@@ -112,6 +112,7 @@ def static_hedge_errors(book: list[dict], hedges_by_level: dict[str, list[dict]]
 
 
 # ============================================================================================================ dynamic hedging
+@checked_counts(positive=('steps', 'n_paths'), whole=('steps', 'n_paths'))
 def simulate_state(S0: float, sigma0: float, r: float, q: float, T: float, steps: int, n_paths: int, kappa: float, sigma_bar: float, nu: float, rho: float, seed: int) -> tuple[np.ndarray, np.ndarray]:
     """Spot and implied-volatility paths ``[n_paths, steps + 1]``: ``d ln S = (r - q - sigma^2/2) dt + sigma dW1``, ``d ln sigma = kappa (ln sigma_bar - ln sigma) dt - nu^2/2 dt... + nu dW2`` (an exact OU for
     ``ln sigma``: ``ln sigma_{t+dt} = ln sigma_bar + (ln sigma_t - ln sigma_bar) e^{-kappa dt} + nu sqrt((1 - e^{-2 kappa dt}) / (2 kappa)) Z2``), ``corr(W1, W2) = rho``."""
@@ -311,6 +312,7 @@ class HedgeMDP:
         return {"Q": Q, "visits": visits, "policy": Q.argmax(axis=3)}
 
     # ---------------------------------------------------------------------------------------------------------- evaluation
+    @checked_counts(positive=('n_paths',), whole=('n_paths',))
     def evaluate_on_gbm(self, policy: np.ndarray, n_paths: int = 20000, seed: int = 1, rule: str = "table") -> dict:
         """Run a rule on CONTINUOUS geometric Brownian motion paths (the policy reads the nearest node of the grid): the hedged wealth change summed over dates with proportional cost, per unit of the premium.
         ``rule``: ``'table'`` (the given policy table ``[N, nodes, holds]`` indexed by the current holding), ``'delta'`` (the BS delta each date), ``'none'``. Returns mean, std, the certainty

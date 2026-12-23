@@ -142,6 +142,7 @@ def planted_returns(signal: pd.DataFrame, gamma: float, sigma: float, persistenc
     return {"returns": ret, "forward": ret.shift(-1)}
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def correlation_summary(panels: dict[str, pd.DataFrame], min_assets: int = 8, step: int = 3) -> dict:
     """Mean absolute pairwise cross-sectional correlation of the factors (every ``step``-th date), and the most correlated pair: how much of the family is one signal seen several times."""
     names = list(panels)

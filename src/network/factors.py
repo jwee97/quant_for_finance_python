@@ -130,6 +130,7 @@ def _fit_block(Yw: np.ndarray, Fw: np.ndarray, estimator: str, ridge: float, shr
     return B, np.isfinite(B).all(axis=0)
 
 
+@checked_counts(non_negative=('min_obs',), whole=('min_obs',))
 def rolling_ts_residuals(returns: pd.DataFrame, factors: pd.DataFrame, window: int = 252, step: int = 21, estimator: str = "ols", ridge: float = 0.0, shrink: float = 0.5, min_obs: int = 60,
                           loo_column: str | None = None) -> TsResult:
     """Time-series factor residuals, coefficients from the ``window`` rows before each block of ``step`` rows (see the module docstring). ``returns`` and ``factors`` are aligned on the returns' index

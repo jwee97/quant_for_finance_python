@@ -26,6 +26,7 @@ al. 2018) draws parameters from the prior, simulates data, fits and checks that 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -279,6 +280,7 @@ class BayesianLinear:
         beta = self.mn_[None, :] + np.sqrt(s2)[:, None] * (rng.standard_normal((n, len(self.mn_))) @ L.T)
         return beta, s2
 
+    @checked_counts(positive=('n_rep',), whole=('n_rep',))
     def posterior_predictive_check(self, X, y, n_rep: int = 500, seed: int = 0) -> dict:
         """Bayesian p-values ``P(T(y_rep) >= T(y))`` of five statistics, replicating the data at the training features from posterior draws. A p-value below 0.025 or above 0.975 flags a misfit of that kind."""
         X, y = _xy(X, y, 10)
@@ -312,6 +314,7 @@ class BayesianLinear:
                 "prior": {"a0": self.a0, "b0": self.b0, "scale": self.tau, "intercept_scale": self.tau0}}
 
 
+@checked_counts(positive=('n_rep', 'n_draws'), whole=('n_rep', 'n_draws'))
 def simulation_based_calibration(n_rep: int = 300, n: int = 30, p: int = 2, n_draws: int = 99, seed: int = 0, a0: float = 2.0, b0: float = 1.0, prior_scale: float = 3.0, intercept_scale: float = 10.0) -> dict:
     """Talts et al. (2018): draw ``sigma2 ~ IG(a0, b0)``, ``beta | sigma2 ~ N(0, sigma2 V0)``, ``X`` standard normal, ``y`` from the model, fit, and take the rank of each true parameter among ``n_draws``
     posterior draws. Ranks are uniform on ``0..n_draws`` when the posterior is computed correctly; reported with the chi-square test of uniformity per parameter (cells = ``n_draws + 1`` merged to 10 bins)."""

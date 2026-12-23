@@ -134,6 +134,7 @@ def benchmark_daily(returns: pd.DataFrame, benchmark: str = "equal_weight") -> p
     return returns[benchmark]
 
 
+@checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
 def rolling_beta(returns: pd.DataFrame, bench: pd.Series, window: int = BETA_WINDOW, min_periods: int = BETA_MIN) -> pd.DataFrame:
     """The slope of each asset's daily return on the benchmark's over the last ``window`` observations *including the row's own date*: row ``t`` holds what was knowable at the close of ``t``. Missing where fewer
     than ``min_periods`` pairs exist or the benchmark did not vary."""

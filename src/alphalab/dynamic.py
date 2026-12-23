@@ -20,6 +20,7 @@ from ..equity.qp import solve_qp
 ANN = 252.0
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def decay_path(alpha0, tau: float, steps: int) -> np.ndarray:
     """The forecast ``alpha0`` as it fades under exponential decay with time constant ``tau``: ``alpha0 exp(-k/tau)`` for ``k = 0 ... steps-1``, shape (steps, n). The path to give :func:`src.equity.multiperiod.lq_solve`."""
     a = np.asarray(alpha0, dtype=float)

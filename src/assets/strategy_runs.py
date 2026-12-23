@@ -7,6 +7,7 @@ applies to the traded notional).
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import replace
 
@@ -88,6 +89,7 @@ def _risk_views(result, net: pd.Series, idx: pd.Index) -> dict:
             "positions": {"months": [d.strftime("%Y-%m") for d in monthly.index], "assets": [str(a) for a in order], "values": [[round(float(v), 4) for v in monthly[a].to_numpy()] for a in order]}}
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def run_strategy(bundle: MarketBundle, config, model: str, params: dict | None = None, rebalance: str | None = None, target_vol: float | None = None, regime: str | None = None,
                  cost_bps: float | None = None, label: str | None = None, allocator: str | None = None, min_assets: int = 1, n_trials: int = 1, validate: bool = False,
                  holding_cost: dict | None = None, short_carry: pd.DataFrame | None = None, units: bool = True, capital: float = 100_000.0) -> dict:
@@ -146,6 +148,7 @@ def correlation_view(returns: pd.DataFrame, min_days: int = 60) -> dict | None:
 STRONG = 0.25                                                                 # a signal this far from zero, in units of its own typical size, counts as a view
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def signals_board(bundle: MarketBundle, rules: tuple, window: int = 504) -> dict:
     """What each rule of ``rules`` (``(label, model, settings)``) says about each asset of ``bundle`` on the last day: the rule's score, and the score over the average size of its own absolute score in the
     last ``window`` days (its *strength*: 1 is a typical position, the sign is the side, capped at 3). A rule that cannot be computed for this bundle (a cross-sectional rule on one asset, a signal that

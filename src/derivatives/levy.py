@@ -23,6 +23,7 @@ series of returns by maximum likelihood and ``compare_fits`` ranks the models by
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -547,6 +548,7 @@ def compare_fits(returns, models=("bs", "merton", "kou", "vg", "nig"), dt: float
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------- paths
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def simulate_paths(model: Model, S0: float, r: float, q: float, T: float, steps: int, n_paths: int, seed=0, antithetic: bool = False) -> np.ndarray:
     """Risk-neutral paths of the spot under ``model``, shape ``(n_paths, steps + 1)``: for a Lévy model the exact increments (so any number of steps is exact at the grid dates), for the
     Heston model Andersen's QE scheme. ``antithetic`` mirrors the Gaussian draw of a normal-driven model (the other models ignore it)."""

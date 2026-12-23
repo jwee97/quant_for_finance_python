@@ -84,6 +84,7 @@ def feature(name: str, group: str, description: str, lookback: int = 1, needs: t
 
 
 # ------------------------------------------------------------------------------------------------------------------ helpers
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_slope(y: pd.DataFrame, window: int) -> pd.DataFrame:
     """OLS slope of each column against time over a trailing ``window`` (NaN if any value in the window is missing), by convolution with fixed weights."""
     t = np.arange(window, dtype=float)
@@ -128,6 +129,7 @@ feature("dist_low_252", "price", "price over its 252-day low, minus 1 (0 at a ne
 FRACDIFF_WINDOW = 126
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def fracdiff_weights(d: float, window: int = FRACDIFF_WINDOW) -> np.ndarray:
     """The first ``window + 1`` weights of ``(1 - L)^d``: ``w_0 = 1`` and ``w_k = -w_{k-1} (d - k + 1) / k`` (Hosking 1981). ``d = 1`` gives ``[1, -1, 0, ...]``, the plain difference; ``d = 0`` leaves the series alone."""
     w = np.ones(window + 1)

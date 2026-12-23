@@ -4,6 +4,7 @@ All of it is computed on the stitched out-of-sample returns of ``discover`` (day
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -57,6 +58,7 @@ def concentration(weights: pd.DataFrame, groups: dict | None = None) -> dict:
     return out
 
 
+@checked_counts(positive=('block',), whole=('block',))
 def block_bootstrap(net: pd.Series, bench: pd.Series | None = None, n: int = 500, block: int = 21, seed: int = 0) -> dict:
     """A stationary-style block bootstrap of the daily returns: the spread of the Sharpe ratio, the chance it is above zero and (given a benchmark) above the benchmark's, resampling the pair together."""
     d = pd.concat([net, bench], axis=1).dropna() if bench is not None else net.dropna().to_frame()
@@ -81,6 +83,7 @@ def block_bootstrap(net: pd.Series, bench: pd.Series | None = None, n: int = 500
     return out
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def regimes(net: pd.Series, bench: pd.Series, window: int = 63) -> list[dict]:
     """The result in rising and falling markets (by the benchmark's trailing return) and in calm and turbulent ones (by its trailing volatility, split at the median). The state on a day uses only days before it."""
     d = pd.concat([net, bench], axis=1, keys=["net", "bench"]).dropna()

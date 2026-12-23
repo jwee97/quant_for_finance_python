@@ -53,6 +53,7 @@ class MDP:
         return np.linalg.solve(np.eye(self.n_states) - self.gamma * P_pi, R_pi)
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def value_iteration(mdp: MDP, tol: float = 1e-10, max_iter: int = 100000) -> tuple[np.ndarray, np.ndarray, int]:
     """Returns ``(V, greedy policy, iterations)``."""
     V = np.zeros(mdp.n_states)
@@ -65,6 +66,7 @@ def value_iteration(mdp: MDP, tol: float = 1e-10, max_iter: int = 100000) -> tup
     return V, mdp.q_values(V).argmax(axis=1), k
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def policy_iteration(mdp: MDP, max_iter: int = 1000) -> tuple[np.ndarray, np.ndarray, int]:
     policy = np.zeros(mdp.n_states, dtype=int)
     for k in range(1, max_iter + 1):
@@ -77,7 +79,7 @@ def policy_iteration(mdp: MDP, max_iter: int = 1000) -> tuple[np.ndarray, np.nda
     return mdp.policy_value(policy), policy, k
 
 
-@checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(non_negative=('horizon',), whole=('horizon',))
 def backward_induction(mdp: MDP, horizon: int, terminal: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Finite horizon: values ``V[t, s]`` and optimal actions ``pi[t, s]`` for ``t = 0 ... horizon - 1`` (``V[horizon]`` is the terminal reward, zero by default)."""
     V = np.zeros((horizon + 1, mdp.n_states))
@@ -90,6 +92,7 @@ def backward_induction(mdp: MDP, horizon: int, terminal: np.ndarray | None = Non
     return V, pi
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def risk_sensitive_value_iteration(mdp: MDP, theta: float, tol: float = 1e-10, max_iter: int = 100000) -> tuple[np.ndarray, np.ndarray]:
     """Entropic risk-sensitive control with ``R(s, a)`` taken as the (deterministic) reward received on leaving ``s`` under ``a``:
     ``V(s) = max_a (1/theta) log sum_s' P(s'|s,a) exp(theta (R(s,a) + gamma V(s')))``. ``theta = 0`` is the ordinary problem; negative ``theta`` is risk-averse."""

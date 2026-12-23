@@ -154,6 +154,7 @@ def ic_summary(ic: pd.Series, horizon: int = 1, breadth: int | None = None,
     return out
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_ic(signal: pd.DataFrame, forward_returns: pd.DataFrame, window: int = 252,
                method: str = "spearman") -> pd.Series:
     """Rolling mean of the daily cross-sectional IC.

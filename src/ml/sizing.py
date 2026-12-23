@@ -83,6 +83,7 @@ def project(w: np.ndarray, net: float, cap: float) -> np.ndarray:
     return out
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rank_stability(score: pd.DataFrame, window: int = 21) -> pd.Series:
     """The mean over the last ``window`` dates of the cross-sectional Spearman correlation between a date's score and the previous date's, clipped to [0, 1]."""
     r = score.rank(axis=1)

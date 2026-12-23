@@ -14,6 +14,7 @@ different distribution".
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import json
@@ -44,6 +45,7 @@ PSI_ALERT = 0.25
 PSI_WATCH = 0.10
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def psi(expected, actual, bins: int = 10) -> float:
     """Population stability index of ``actual`` against ``expected``: ``sum (a_i - e_i) ln(a_i / e_i)`` over bins whose edges are the deciles of ``expected`` (empty bins floored at 0.5 observations). Below 0.1
     the distributions match, 0.1 to 0.25 is a shift worth watching, above 0.25 is a different distribution."""

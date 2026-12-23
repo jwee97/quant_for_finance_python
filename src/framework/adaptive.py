@@ -65,6 +65,7 @@ def regime_spread_scale(panel: ForecastPanel, returns: pd.DataFrame, regimes, mi
 
 
 # ---------------------------------------------------------------------------------------------- calibration of P(up)
+@checked_counts(positive=('refit_every',), whole=('refit_every',))
 def calibrate_confidence(panel: ForecastPanel, returns: pd.DataFrame, method: str = "platt", min_obs: int = 2000, refit_every: int = 21) -> ForecastPanel:
     """Recalibrate ``P(up) = Phi(mean/std)`` walk-forward and recompute confidence as ``|2 P(up) - 1|``.
 

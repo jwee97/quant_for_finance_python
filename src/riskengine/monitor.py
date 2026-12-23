@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 
+@checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
 def bias_statistic(returns: pd.Series, forecast_vol: pd.Series, window: int = 252, min_periods: int | None = None) -> dict:
     """Rolling standard deviation of ``returns / forecast_vol`` (the forecast must already be the one made BEFORE each return: pass it lagged). ``verdict`` is for the latest window."""
     z = (returns / forecast_vol.reindex(returns.index)).replace([np.inf, -np.inf], np.nan)

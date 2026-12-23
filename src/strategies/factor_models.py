@@ -12,6 +12,7 @@ All are monthly decisions on data through the decision date. Characteristics are
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import warnings
 
@@ -113,6 +114,7 @@ class APTAlpha(ForecastModel):
 
 
 # ------------------------------------------------------------------------------------------------------------------ macroeconomic factors
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_betas(returns: pd.DataFrame, factors: pd.DataFrame, window: int, min_periods: int | None = None) -> np.ndarray:
     """Rolling multivariate OLS loadings of every asset on the factors: an array (days, factors, assets), NaN until ``min_periods`` days exist. Built from rolling sums of cross products, so it is one pass
     over the data however many assets there are."""
@@ -143,6 +145,7 @@ def rolling_betas(returns: pd.DataFrame, factors: pd.DataFrame, window: int, min
     return out
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def macro_changes(macro: pd.DataFrame, names: list[str], innovations: bool, window: int = 504) -> pd.DataFrame:
     """Daily changes of the chosen macro series (differences for rates and spreads, percent changes for prices and indices), standardised by their trailing volatility. With ``innovations`` each is replaced by
     the residual of an AR(1) fitted on the trailing window, which is the unexpected part."""

@@ -123,6 +123,7 @@ def lq_solve(alpha, cov, risk_aversion: float, cost_quadratic, x0=None, discount
     return sol
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def stationary_trade_rate(cov, risk_aversion: float, cost_quadratic, discount: float = 0.99, tol: float = 1e-12, max_iter: int = 100000):
     """The long-run (infinite-horizon) trade-rate matrix ``Q = I - M^-1 Lambda`` and ``M``, found by iterating the Riccati recursion to its fixed point. With a single asset ``Q`` is the share of the gap to the
     aim that is closed each period: it falls as trading gets costlier and rises with risk aversion."""

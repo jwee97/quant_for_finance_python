@@ -15,6 +15,7 @@ Everything is exact arithmetic on the given points: nothing is estimated except 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 
@@ -286,6 +287,7 @@ def r_squared(y, pred) -> float:
     return float(1 - np.sum((y - pred) ** 2) / np.sum((y - y.mean()) ** 2))
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def make_path_dataset(n_paths: int, length: int, target: str, seed: int = 0, dim: int = 2):
     """Synthetic random-walk paths and path-dependent targets (labelled synthetic wherever shown): ``levy_area`` of a 2-d walk, ``integral`` (the trapezoid integral of a 1-d walk against time), ``max`` (the running maximum
     of a 1-d walk, not linear in the signature), ``quadratic_variation`` (sum of squared increments)."""

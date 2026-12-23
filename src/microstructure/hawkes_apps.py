@@ -518,6 +518,7 @@ def market_making_study(n_paths: int = 100, T: float = 40.0, dt: float = 0.1, ga
                       "set iota = 0 for the placebo in which flow carries no price information"]}
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def execution_timing_study(n_paths: int = 150, T: float = 20.0, n_slices: int = 20, shares: float = 100.0, eta: float = 0.02, gamma_perm: float = 0.0005, seed: int = 0, fit_T: float = 300.0,
                            world: FlowWorld | None = None, sensitivity: float = 1.0, lo: float = 0.25, hi: float = 4.0, depletion: float = 1.0, risk_aversion: float = 3e-4) -> dict:
     """Sell ``shares`` over ``n_slices`` equal slices of ``[0, T]`` and compare, on common random numbers, three rules that decide the size of each slice from the fitted Hawkes forecast made at the slice

@@ -17,6 +17,7 @@ Black-Scholes: dS = mu S dt + sigma S dW under P, constant rate r, S_T = S0 exp(
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy.linalg import solve_banded
@@ -148,6 +149,7 @@ def fk_ou(x0: float, kappa: float, theta: float, sigma: float, lam: float, T: fl
     return float(np.interp(x0, x, u))
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def mc_ou_exp_integral(x0: float, kappa: float, theta: float, sigma: float, lam: float, T: float, n: int, steps: int = 200, seed: int = 0) -> tuple[float, float]:
     """Monte Carlo of E exp(-lam int X ds) with the exact OU transition and the trapezoid rule for the integral."""
     _check(n)

@@ -17,6 +17,7 @@ their built-in TreeSHAP contributions. A model is no better than the simple rule
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import importlib
 from dataclasses import dataclass, field
@@ -141,6 +142,7 @@ class Combination:
     notes: list = field(default_factory=list)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def combine(ctx: ResearchContext, signals: dict[str, pd.DataFrame], method: str = "equal", horizon="1m", window: int = 36, min_obs: int = 12, shrink: float = 0.3,
             orthogonalize: bool | str = False, nonnegative: bool = True, cut: float = 0.5) -> Combination:
     """One signal from several, by one of :data:`METHODS`. Every signal must point the same way (higher means expect more; the library's ``build_signal`` applies each alpha's learned sign). The weights

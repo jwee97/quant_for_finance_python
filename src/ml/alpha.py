@@ -20,6 +20,7 @@ the rest of the book does not, and how sure we can be given that the labels it i
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -43,6 +44,7 @@ def development_only(frame, labels: pd.Series, segments=DEVELOPMENT):
     return frame[np.isin(lab, list(segments))]
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def ic_table(signal: pd.DataFrame, target: pd.DataFrame, min_assets: int = 5) -> pd.DataFrame:
     """Per date: the Spearman correlation (average ranks for ties), the number of assets with both values and the state."""
     both = signal.notna() & target.notna() & np.isfinite(signal) & np.isfinite(target)
@@ -60,6 +62,7 @@ def ic_table(signal: pd.DataFrame, target: pd.DataFrame, min_assets: int = 5) ->
     return pd.DataFrame({"ic": ic.where(state == "ok"), "n": n.astype(int), "state": state})
 
 
+@checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
 def rolling_ic(table: pd.DataFrame, window: int = 63, min_periods: int | None = None) -> pd.DataFrame:
     """The mean IC over the last ``window`` dates that have one, with how many that was. A window with fewer than ``min_periods`` (default a third of it) has no value."""
     mp = min_periods or max(window // 3, 5)
@@ -148,6 +151,7 @@ def stability_report(table: pd.DataFrame, blocks: int = 4, signal: pd.DataFrame 
     return out
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def redundancy_report(X: pd.DataFrame, *, threshold: float = 0.9, every: int = 1, min_assets: int = 5) -> dict:
     """How much of a feature panel (rows (date, asset), columns features) is the same information twice. Each feature is ranked within its date, then the features are correlated across all rows: the average
     cross-sectional rank correlation. Reported: the pairs above ``threshold``, the participation-ratio count of independent features ``(sum of eigenvalues)^2 / sum of squared eigenvalues`` of that matrix, and the

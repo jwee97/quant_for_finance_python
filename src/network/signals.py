@@ -161,6 +161,7 @@ def ou_scores(residuals: pd.DataFrame, window: int = 60, min_half_life: float = 
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ centrality
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def centrality(W: np.ndarray, edges: np.ndarray | None = None, damping: float = 0.85, tol: float = 1e-12, max_iter: int = 1000) -> pd.DataFrame:
     """degree, strength, eigenvector and PageRank of each node of the weighted undirected graph ``W`` (see the module docstring)."""
     W = np.asarray(W, float)

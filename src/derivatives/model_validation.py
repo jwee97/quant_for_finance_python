@@ -12,6 +12,7 @@ An in-sample RMSE rewards a model for having enough parameters to bend through e
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 
@@ -75,6 +76,7 @@ def stability(model: str, series: list[cal.Quotes], dates: list | None = None, *
             "reading": "stable" if jump.mean() < 0.35 else "unstable: the parameters move about as much as they range from one day to the next"}
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def residual_grid(fit: cal.Calibration, quotes: cal.Quotes, bins: int = 7) -> dict:
     """Signed volatility error (model less market) by expiry (rows) and log-moneyness bin (columns), the mean of the quotes in each cell."""
     err = fit.residuals if fit.residuals is not None else (fit.model_iv - quotes.iv)

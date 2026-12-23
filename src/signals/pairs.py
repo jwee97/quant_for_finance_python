@@ -154,6 +154,7 @@ def screen_pairs(prices: pd.DataFrame, candidates: list[tuple[str, str]] | None 
     return frame.sort_values("adf_pvalue").reset_index(drop=True) if len(frame) else frame
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def pairs_positions(left: pd.Series, right: pd.Series, hedge_ratio: float, intercept: float,
                     window: int = 63, entry: float = 2.0, exit_threshold: float = 0.5,
                     stop: float = 4.0) -> pd.DataFrame:

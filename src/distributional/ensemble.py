@@ -23,6 +23,7 @@ blocks for dependent data). The conjugate model in ``density.BayesianLinear`` gi
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -281,6 +282,7 @@ def bootstrap_ensemble(factory, X, y, X_pred, n_members: int = 8, seed: int = 0,
     return out
 
 
+@checked_counts(positive=('n_draws',), whole=('n_draws',))
 def mc_dropout_decompose(model, X, n_draws: int = 30, seed: int = 0) -> dict:
     """Aleatoric / epistemic split of a ``ProbabilisticNN`` trained with dropout: the mean of the passes' variances and the variance of their means (an approximation to a Bayesian posterior: Gal and Ghahramani 2016)."""
     mc = model.predict_mc(X, n_draws, seed)

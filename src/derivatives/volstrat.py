@@ -330,6 +330,7 @@ def signal_series(market, **kw) -> pd.DataFrame:
     return pd.DataFrame(rows).T.sort_index()
 
 
+@checked_counts(non_negative=('min_obs',), whole=('min_obs',))
 def expanding_zscore(x: pd.Series, min_obs: int = 60) -> pd.Series:
     """z-score of each value against the mean and standard deviation of the values STRICTLY BEFORE it (expanding window): point in time, no look-ahead."""
     mean = x.expanding(min_obs).mean().shift(1)
@@ -433,6 +434,7 @@ def wilson(k: int, n: int, z: float = 1.96) -> list[float]:
 
 
 # ====================================================================================================== cross-asset volatility
+@checked_counts(non_negative=('window',), whole=('window',))
 def vol_panel(returns: pd.DataFrame, window: int = 21, log: bool = True) -> pd.DataFrame:
     """Trailing realised volatility (annualised) of every column over ``window`` days, in logs by default: the value at ``t`` uses returns up to ``t`` only."""
     v = returns.rolling(window).std(ddof=1) * math.sqrt(252.0)
@@ -509,6 +511,7 @@ def generalized_fevd(A: list, Sigma: np.ndarray, H: int = 10) -> np.ndarray:
     return theta / theta.sum(axis=1, keepdims=True)
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def connectedness(vols: pd.DataFrame, p: int = 1, H: int = 10, n_boot: int = 0, seed: int = 0, differences: bool = False) -> dict:
     """Diebold-Yilmaz total connectedness of a panel of volatilities (log volatilities recommended): the share of forecast-error variance that comes from OTHER series, ``100 * (sum of
     off-diagonals) / m``, with the directional 'from' and 'to' measures and the net. ``n_boot`` re-estimates on a bootstrap of the VAR residuals for a percentile interval. The statistic is non-negative and biased upwards in finite samples, so near zero the percentile interval lies ABOVE the point estimate (independent series: estimate 0.11, interval 0.13-2): read the interval's upper edge, not its centre. Association

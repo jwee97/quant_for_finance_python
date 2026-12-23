@@ -9,6 +9,7 @@ denominator is zero is ``None`` (no losing day, no drawdown), not infinity: the 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -92,6 +93,7 @@ def monthly_returns(net: pd.Series) -> list[dict]:
     return [{"year": int(y), "month": int(m), "value": round(float(v), 5)} for (y, m), v in grouped.items()]
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def return_distribution(net: pd.Series, bins: int = 41) -> dict:
     """The central 99% of the daily returns (from the 0.5th to the 99.5th percentile) in ``bins`` equal bands, and the count a normal distribution with the same mean and standard deviation would put in each
     band: where the strategy's counts are higher at the centre and in the tails, its days are more extreme than a bell curve says. Empty when there are fewer than 60 returns."""
@@ -143,11 +145,13 @@ def drawdown_episodes(net: pd.Series, limit: int = 5) -> list[dict]:
     return out
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_volatility(net: pd.Series, window: int = 63) -> pd.Series:
     """Annualised standard deviation of the last ``window`` daily returns."""
     return _clean(net).rolling(window, min_periods=window).std(ddof=1) * math.sqrt(ANN)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_beta(net: pd.Series, bench: pd.Series, window: int = 252) -> pd.Series:
     """Beta of the strategy to a benchmark over the last ``window`` days: covariance over the benchmark's variance."""
     both = pd.concat([_clean(net), _clean(bench)], axis=1, join="inner").dropna()

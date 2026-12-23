@@ -12,6 +12,7 @@ distribution, to a target with the least change to the dynamics.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -27,6 +28,7 @@ class StaticBridge:
     error: float            # largest gap between the coupling's marginals and the targets
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def sinkhorn(p0: np.ndarray, pT: np.ndarray, kernel: np.ndarray, tol: float = 1e-12, max_iter: int = 100000) -> StaticBridge:
     """Find ``a, b > 0`` so that ``coupling = diag(a) K diag(b)`` has row sums ``p0`` and column sums ``pT``; this coupling minimises ``KL(coupling || p0 x pT-free reference K)`` among joint laws with those
     marginals (the static Schroedinger problem). ``kernel`` is the reference's start-to-end transition weights, entries > 0."""
@@ -54,6 +56,7 @@ class DynamicBridge:
     iterations: int
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def markov_bridge(Q: np.ndarray, p0: np.ndarray, pT: np.ndarray, steps: int, tol: float = 1e-12, max_iter: int = 100000) -> DynamicBridge:
     """The Schroedinger bridge of a time-homogeneous Markov chain ``Q`` over ``steps`` steps: the chain closest in relative entropy to ``Q`` (as a law on paths) with start law ``p0`` and end law ``pT``."""
     Q = np.asarray(Q, dtype=float)
@@ -96,6 +99,7 @@ class LinearlySolvable:
     policy: np.ndarray          # u*(s' | s)
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def solve_lmdp_first_exit(passive: np.ndarray, state_cost: np.ndarray, terminal: np.ndarray, tol: float = 1e-14, max_iter: int = 100000) -> LinearlySolvable:
     """First-exit problem: ``terminal[s]`` is True for absorbing states, where the cost to go is ``state_cost[s]``. For the others ``z = exp(-q) P z`` is solved by iteration from ``z = exp(-q)``;
     the desirability of a terminal state is ``exp(-q)``."""
@@ -113,6 +117,7 @@ def solve_lmdp_first_exit(passive: np.ndarray, state_cost: np.ndarray, terminal:
     return LinearlySolvable(z, -np.log(z), u)
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def kl_control_cost(passive: np.ndarray, policy: np.ndarray, state_cost: np.ndarray, terminal: np.ndarray, tol: float = 1e-13, max_iter: int = 100000) -> np.ndarray:
     """The expected total cost ``q + KL(u || p)`` to termination of a given controlled chain ``policy`` (to compare policies with the optimum): ``v = q + KL + u v`` on the non-terminal states."""
     P, U, q, term = (np.asarray(v) for v in (passive, policy, state_cost, terminal))

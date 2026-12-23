@@ -13,6 +13,7 @@ the static factor net of costs. Most factor timing fails out of sample; the nega
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -99,6 +100,7 @@ def friedman_h2(predict, X: np.ndarray, j: int, k: int, n_sub: int = 80, seed: i
             "pd_variance_share_k": float((pk ** 2).sum() / den) if den > 0 else float("nan"), "n_sub": int(m)}
 
 
+@checked_counts(positive=('refit_every',), whole=('refit_every',))
 def factor_timing(factor: pd.Series, state: pd.DataFrame | pd.Series, min_train: int = 250, refit_every: int = 21, expected_sign: dict | None = None, cost_bps: float = 2.0, target_vol_window: int = 63,
                   max_position: float = 2.0, risk_aversion: float = 4.0) -> dict:
     """Walk-forward timing of a factor-return series from lagged states.

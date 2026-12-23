@@ -21,6 +21,7 @@ Two implementation notes that matter for the answer:
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -114,6 +115,7 @@ def pca_decomposition(returns: pd.DataFrame, use_correlation: bool = True,
     )
 
 
+@checked_counts(non_negative=('window',), positive=('step',), whole=('window', 'step'))
 def rolling_explained_variance(returns: pd.DataFrame, window: int = 252, step: int = 21,
                                n_components: int = 3, use_correlation: bool = True) -> pd.DataFrame:
     """Explained variance of the top components through time.

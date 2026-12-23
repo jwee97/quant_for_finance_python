@@ -63,6 +63,7 @@ class VARResult:
     def is_stable(self) -> bool:
         return bool(np.max(np.abs(np.linalg.eigvals(self.companion()))) < 1.0)
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def forecast(self, steps: int = 1) -> pd.DataFrame:
         hist = list(self._Y[-self.p:])
         out = []
@@ -72,6 +73,7 @@ class VARResult:
             out.append(y)
         return pd.DataFrame(out, columns=self.names, index=range(1, steps + 1))
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def forecast_cov(self, steps: int) -> list[np.ndarray]:
         """MSE matrices of the 1..steps-ahead forecasts from the MA(infinity) weights: ``Sigma_h = sum_{i<h} Phi_i Sigma_u Phi_i'``."""
         phi = self.ma_representation(steps)

@@ -39,6 +39,7 @@ def per_session(scores_by_h: dict[int, pd.DataFrame]) -> dict[int, pd.DataFrame]
     return {int(h): s / float(h) for h, s in scores_by_h.items()}
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def dependence(scores_by_h: dict[int, pd.DataFrame], min_assets: int = 5) -> dict:
     """The mean cross-sectional correlation between the per-session signals of every pair of horizons, and the effective number of independent signals (participation ratio of the eigenvalues)."""
     ps = per_session(scores_by_h)

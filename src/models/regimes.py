@@ -29,6 +29,7 @@ parameters of each fit, never from the outcome of a backtest.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import logging
@@ -245,6 +246,7 @@ class WalkForwardHMM:
         return valid.index[0] if len(valid) else None
 
 
+@checked_counts(non_negative=('min_train',), positive=('refit_every',), whole=('min_train', 'refit_every'))
 def walk_forward_hmm(X: pd.DataFrame, n_states: int = 2, min_train: int = 750,
                      refit_every: int = 126, n_init: int = 5, n_init_refit: int = 1,
                      n_iter: int = 300, tol: float = 1e-4, seed: int = 11,
@@ -309,6 +311,7 @@ def full_sample_hmm(X: pd.DataFrame, n_states: int = 2, n_init: int = 5, n_iter:
 # ---------------------------------------------------------------------------
 # Gaussian mixture: the same emissions, no Markov chain
 # ---------------------------------------------------------------------------
+@checked_counts(non_negative=('min_train',), positive=('refit_every',), whole=('min_train', 'refit_every'))
 def walk_forward_gmm(X: pd.DataFrame, n_components: int = 2, min_train: int = 750,
                      refit_every: int = 126, n_init: int = 5, seed: int = 11,
                      label_column: int = 0) -> pd.DataFrame:

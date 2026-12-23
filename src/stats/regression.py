@@ -258,6 +258,7 @@ def gls(y, X, sigma: np.ndarray, add_constant: bool = True) -> OLSResult:
     return res
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def feasible_gls_ar1(y, X, add_constant: bool = True, max_iter: int = 50, tol: float = 1e-8) -> OLSResult:
     """Prais-Winsten feasible GLS for AR(1) errors ``u_t = rho u_{t-1} + e_t``; iterates ``rho`` to convergence and keeps the first observation."""
     names, index, yv, Xv, _ = _prepare(y, X, add_constant)

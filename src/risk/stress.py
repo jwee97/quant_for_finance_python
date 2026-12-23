@@ -17,6 +17,7 @@ guarantee a flattering answer.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -136,6 +137,7 @@ def scenario_table(books: dict[str, pd.Series], scenarios: dict, asset_class: di
     return pd.DataFrame(rows)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def worst_windows(returns: pd.Series, window: int = 21, top: int = 5) -> pd.DataFrame:
     """The worst rolling windows in the sample, found rather than assumed.
 

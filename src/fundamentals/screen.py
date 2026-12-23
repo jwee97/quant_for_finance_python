@@ -6,6 +6,7 @@ same rules run over past dates give a historical screen that uses exactly what w
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -111,6 +112,7 @@ def _open(x) -> bool:
     return x is None or (isinstance(x, str) and not x.strip())
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def history(ctx, rules: list[dict], start: str | None = None, end: str | None = None, step: int = 1) -> dict:
     """The names passing the rules on each date (every ``step``-th grid date): who was in the screen then, with turnover between dates."""
     dates = [d for d in ctx.dates if (_open(start) or d >= as_timestamp(start, name="start", required=True, naive=True)) and (_open(end) or d <= as_timestamp(end, name="end", required=True, naive=True))][:: max(1, int(step))]

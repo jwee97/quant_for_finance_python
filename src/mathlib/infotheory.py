@@ -334,6 +334,7 @@ def _names(names, p):
     return list(names) if names is not None else [f"x{j}" for j in range(p)]
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def mrmr(X, y, n_select: int, method: str = "binned", scheme: str = "difference", bins: int = 8, k_nn: int = 4, seed: int = 0, names=None) -> dict:
     """Greedy mRMR (Peng, Long and Ding 2005): next feature maximises I(f;y) - mean_{s in S} I(f;s) (``difference``, MID) or the ratio (``quotient``, MIQ). Relevance and redundancy use binned or KSG MI."""
     X = _as2d(X, "X")
@@ -383,6 +384,7 @@ def mrmr(X, y, n_select: int, method: str = "binned", scheme: str = "difference"
     return {"selected": chosen, "names": [nm[j] for j in chosen], "scores": scores, "relevance": rel.tolist(), "method": method, "scheme": scheme}
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def cmim(X, y, n_select: int, bins: int = 4, names=None) -> dict:
     """Conditional mutual information maximisation (Fleuret 2004), binned: pick the feature whose smallest conditional information I(f;y | s), over the already chosen s, is largest."""
     X = _as2d(X, "X")

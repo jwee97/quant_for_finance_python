@@ -27,6 +27,7 @@ def _rng(seed) -> np.random.Generator:
 
 
 # --------------------------------------------------------------------------------------------------------------------- simulators
+@checked_counts(positive=('steps', 'n_paths'), whole=('steps', 'n_paths'))
 def simulate_gbm(s0: float, mu: float, sigma: float, horizon: float, steps: int, n_paths: int, antithetic: bool = False, seed=0) -> np.ndarray:
     """Geometric Brownian motion with exact steps: ``S_{t+dt} = S_t exp((mu - sigma^2/2) dt + sigma sqrt(dt) Z)``. With ``antithetic`` the second half of the
     paths uses ``-Z`` (``n_paths`` is rounded up to even)."""
@@ -40,6 +41,7 @@ def simulate_gbm(s0: float, mu: float, sigma: float, horizon: float, steps: int,
     return s0 * np.exp(np.concatenate([np.zeros((len(z), 1)), np.cumsum(log_inc, axis=1)], axis=1))
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def simulate_correlated_gbm(s0, mu, cov, horizon: float, steps: int, n_paths: int, seed=0) -> np.ndarray:
     """Correlated GBM: ``cov`` is the ANNUAL covariance matrix of log returns. Output ``(paths, steps + 1, assets)``."""
     rng = _rng(seed)
@@ -68,6 +70,7 @@ def simulate_ou(x0: float, kappa: float, theta: float, sigma: float, horizon: fl
     return x
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def simulate_merton_jump(s0: float, mu: float, sigma: float, lam: float, jump_mean: float, jump_std: float, horizon: float, steps: int, n_paths: int, seed=0) -> np.ndarray:
     """Merton (1976) jump diffusion: GBM plus Poisson(``lam``) jumps whose log size is ``N(jump_mean, jump_std^2)``. The drift is compensated so that
     ``E[S_T] = s0 e^{mu T}``."""
@@ -80,6 +83,7 @@ def simulate_merton_jump(s0: float, mu: float, sigma: float, lam: float, jump_me
     return s0 * np.exp(np.concatenate([np.zeros((n_paths, 1)), np.cumsum(inc, axis=1)], axis=1))
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def simulate_garch(n_steps: int, n_paths: int, omega: float, alpha: float, beta: float, mu: float = 0.0, df: float | None = None, seed=0, burn: int = 200) -> np.ndarray:
     """GARCH(1,1) returns ``r_t = mu + sqrt(h_t) e_t``, ``h_t = omega + alpha (r_{t-1} - mu)^2 + beta h_{t-1}``; ``e`` Gaussian or unit-variance Student-t with ``df``."""
     rng = _rng(seed)
@@ -191,6 +195,7 @@ def portfolio_tail_probability_is(weights, mean, cov, loss_level: float, n: int 
             "plain_se": float(plain.std(ddof=1) / np.sqrt(n)), "ess": effective_sample_size(np.exp(logw)[ind > 0]) if ind.sum() else 0.0}
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def cross_entropy_is(score: Callable[[np.ndarray], np.ndarray], level: float, dim: int, n: int = 20000, rho: float = 0.1, max_iter: int = 30, final_n: int = 100000,
                      seed: int = 0) -> dict:
     """Cross-entropy method (Rubinstein 1999) for ``P(score(Z) > level)``, ``Z ~ N(0, I)``: iteratively move the proposal mean toward the elite ``rho`` share

@@ -244,6 +244,7 @@ def adjust_prices(close: pd.Series, actions: list[CorporateAction], total_return
 
 
 # ------------------------------------------------------------------------------------------------------------------ P1-03: point-in-time liquidity and tradability
+@checked_counts(non_negative=('window',), whole=('window',))
 def pit_adv(volume: pd.DataFrame, price: pd.DataFrame, window: int = 20) -> pd.DataFrame:
     """Average daily dollar volume known BEFORE each date: the mean of the previous ``window`` days, so the value on day t never includes day t or anything later. Needs the full window."""
     dollars = (volume * price).where(volume.notna() & price.notna())

@@ -32,6 +32,7 @@ def iid_indices(n: int, size: int | None = None, seed=0) -> np.ndarray:
     return _rng(seed).integers(0, n, size=n if size is None else size)
 
 
+@checked_counts(positive=('block',), whole=('block',))
 def moving_block_indices(n: int, block: int, seed=0) -> np.ndarray:
     """Indices for the moving-block bootstrap: ``ceil(n / block)`` blocks, each starting uniformly in ``0 .. n - block``, cut to length ``n``."""
     block = int(max(1, min(block, n)))
@@ -41,6 +42,7 @@ def moving_block_indices(n: int, block: int, seed=0) -> np.ndarray:
     return (starts[:, None] + np.arange(block)[None, :]).ravel()[:n]
 
 
+@checked_counts(positive=('block',), whole=('block',))
 def circular_block_indices(n: int, block: int, seed=0) -> np.ndarray:
     """Circular-block bootstrap: blocks may wrap around the end of the sample, so every observation is equally likely to be drawn."""
     block = int(max(1, min(block, n)))
@@ -71,6 +73,7 @@ def bootstrap_indices(n: int, kind: str = "stationary", block: float = 20.0, see
     return _KINDS[kind](n, block, seed)
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def bootstrap_statistic(data, statistic: Callable, n_boot: int = 1000, kind: str = "stationary", block: float | None = None,
                         seed: int = 0) -> np.ndarray:
     """``statistic`` evaluated on ``n_boot`` resamples of the rows of ``data`` (a 1-d or 2-d array; rows are time).
@@ -136,6 +139,7 @@ def wild_bootstrap_multipliers(n: int, kind: str = "rademacher", seed=0) -> np.n
     raise ValueError("kind must be rademacher, mammen or gaussian")
 
 
+@checked_counts(positive=('block',), whole=('block',))
 def subsample_statistics(x, statistic: Callable, block: int, rate: float = 0.5) -> dict:
     """Politis-Romano subsampling: the statistic on every overlapping window of length ``block``.
 

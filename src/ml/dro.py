@@ -47,6 +47,7 @@ class UncertaintySet:
         return {"schema": VERSION, **asdict(self), "mean_set": "box |mu_i - mu_hat_i| <= kappa * se_i", "covariance_set": "Sigma' = (1 + rho) * Sigma"}
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def standard_errors(returns: pd.DataFrame, block: float = 21.0, n_boot: int = 400, seed: int = 0) -> pd.Series:
     """The standard error of each name's mean return by the stationary bootstrap (serial dependence is kept in the resampled blocks)."""
     R = returns.dropna().to_numpy(dtype=float)
@@ -59,6 +60,7 @@ def standard_errors(returns: pd.DataFrame, block: float = 21.0, n_boot: int = 40
     return pd.Series(means.std(axis=0, ddof=1), index=returns.columns)
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def calibrate_mean_radius(returns: pd.DataFrame, level: float = 0.9, n_boot: int = 500, block: float = 21.0, seed: int = 0) -> dict:
     """``kappa``: the ``level`` quantile, over block-bootstrap resamples, of ``max_i |mean*_i - mean_i| / se_i``. The box ``kappa * se`` then contains the sample-mean error of every name at once with that
     probability (in the bootstrap world); it is a statement about estimation error, not about a regime change."""
