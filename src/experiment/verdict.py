@@ -108,6 +108,10 @@ def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, req
     role = inh.role_of(component_id)
     reasons: list = []
     try:
+        for i, a in enumerate(inputs):
+            if not isinstance(a, inh.TaggedArtifact):
+                raise inh.TaintError(f"input {i} of node {node_id} is not a labelled artifact: an unlabelled input is refused (fail closed)")
+            a.verify()
         elig, why = intrinsic_eligibility(component_id, inputs, requested_tier, policy_id=policy_id)
     except inh.TaintError as exc:
         v = NodeVerdict(node_id, component_id, role, "ineligible", requested_tier or "none", {"allowed_tiers": [], "gate_mode": env.effective_mode, "operator_floor": env.operator_floor},

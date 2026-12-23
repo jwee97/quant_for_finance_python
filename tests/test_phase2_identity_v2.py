@@ -211,7 +211,7 @@ PART_CHANGES = {"semantic_hash": lambda: dict(semantic_hash=iv.semantic_spec_has
 def test_part_list_is_complete_and_every_part_changes_the_execution_identity():
     import inspect
     assert set(inspect.signature(iv.execution_identity).parameters) == set(iv.EXECUTION_PARTS)
-    assert set(PART_CHANGES) - {"dataset_role"} == set(iv.EXECUTION_PARTS) - {"node_id"} | {"node_id"} - {"policy_version"} | {"policy_version"} or True
+    assert set(PART_CHANGES) - {"dataset_role"} == set(iv.EXECUTION_PARTS)
     base = exec_id()
     for name, ch in PART_CHANGES.items():
         assert exec_id(**ch()) != base, name
