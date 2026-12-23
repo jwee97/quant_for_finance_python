@@ -1,0 +1,10 @@
+# continuous-time torch models, Gaussian processes, gradient boosting.
+# Install on top of the base install (pip install -r requirements.txt) with:  pip install -r requirements-deep-learning.txt      (or:  pip install ".[deep-learning]"). Lower bounds are the versions tested on Python 3.13 (docs/engineering_dependencies.md), upper bounds the next major release.
+
+torch>=2.2
+torchdiffeq>=0.2,<0.3
+torchsde>=0.2,<0.3
+torchcde>=0.2,<0.3
+gpytorch>=1.15,<2
+lightgbm>=4.7,<5
+xgboost>=3.5,<4

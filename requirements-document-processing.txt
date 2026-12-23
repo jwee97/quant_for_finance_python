@@ -1,0 +1,6 @@
+# PDF, Excel and table extraction.
+# Install on top of the base install (pip install -r requirements.txt) with:  pip install -r requirements-document-processing.txt      (or:  pip install ".[document-processing]"). Lower bounds are the versions tested on Python 3.13 (docs/engineering_dependencies.md), upper bounds the next major release.
+
+pymupdf>=2.3,<3
+pdfplumber>=0.11,<0.12
+openpyxl>=3.1,<4

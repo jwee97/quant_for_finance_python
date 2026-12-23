@@ -1,0 +1,1048 @@
+{
+ "baseline": {
+  "architecture_subset": "159 passed (tests/test_architecture.py, test_engineering_docs.py, test_time_parse_guard.py, test_phase2_readiness.py, test_baseline_fix_guards.py)",
+  "extended_subset": "331 passed (the five above plus the five nearby files)",
+  "pip_check": "torch 2.16.0 has requirement nvidia-nccl-cu13==2.32.3; platform_system == \"Linux\", but you have nvidia-nccl-cu13 2.32.7."
+ },
+ "batches": [
+  {
+   "batch": 1,
+   "changed": {
+    "polars": [
+     null,
+     "2.2.0"
+    ],
+    "polars-runtime-32": [
+     null,
+     "2.2.0"
+    ]
+   },
+   "installed": [
+    "polars"
+   ],
+   "name": "g1_research_infra",
+   "packages": [
+    "pydantic",
+    "polars",
+    "joblib",
+    "sympy"
+   ],
+   "pip_check": [
+    "torch 2.16.0 has requirement nvidia-nccl-cu13==2.32.3; platform_system == \"Linux\", but you have nvidia-nccl-cu13 2.32.7."
+   ],
+   "regression": "329 passed, 2 expected-stale documentation tests"
+  },
+  {
+   "batch": 2,
+   "changed": {
+    "clarabel": [
+     null,
+     "0.11.1"
+    ],
+    "cma": [
+     null,
+     "4.6.0"
+    ],
+    "cvxpy": [
+     null,
+     "1.10.0"
+    ],
+    "highspy": [
+     null,
+     "1.16.1"
+    ],
+    "osqp": [
+     null,
+     "1.1.3"
+    ],
+    "pot": [
+     null,
+     "0.9.7.post1"
+    ],
+    "qdldl": [
+     null,
+     "0.1.9.post1"
+    ],
+    "scs": [
+     null,
+     "3.4.0"
+    ],
+    "sparsediffpy": [
+     null,
+     "0.10.0"
+    ]
+   },
+   "installed": [
+    "cvxpy",
+    "osqp",
+    "clarabel",
+    "scs",
+    "cma",
+    "POT"
+   ],
+   "name": "g2_optimisation",
+   "packages": [
+    "cvxpy",
+    "osqp",
+    "clarabel",
+    "scs",
+    "cma",
+    "POT"
+   ],
+   "pip_check": [
+    "torch 2.16.0 has requirement nvidia-nccl-cu13==2.32.3; platform_system == \"Linux\", but you have nvidia-nccl-cu13 2.32.7."
+   ],
+   "regression": "329 passed, 2 expected-stale documentation tests"
+  },
+  {
+   "batch": 3,
+   "changed": {
+    "alembic": [
+     null,
+     "1.20.1"
+    ],
+    "colorlog": [
+     null,
+     "6.12.0"
+    ],
+    "linearmodels": [
+     null,
+     "7.1"
+    ],
+    "mako": [
+     null,
+     "1.4.3"
+    ],
+    "mapie": [
+     null,
+     "1.6.0"
+    ],
+    "optuna": [
+     null,
+     "5.1.0"
+    ],
+    "pyhdfe": [
+     null,
+     "0.2.1"
+    ],
+    "ruptures": [
+     null,
+     "1.1.10"
+    ],
+    "shap": [
+     null,
+     "0.54.1"
+    ],
+    "slicer": [
+     null,
+     "0.0.8"
+    ],
+    "sqlalchemy": [
+     null,
+     "2.1.10"
+    ]
+   },
+   "installed": [
+    "linearmodels",
+    "ruptures",
+    "shap",
+    "optuna",
+    "mapie"
+   ],
+   "name": "g3_statistics",
+   "packages": [
+    "statsmodels",
+    "arch",
+    "scikit-learn",
+    "linearmodels",
+    "ruptures",
+    "shap",
+    "optuna",
+    "mapie"
+   ],
+   "pip_check": [
+    "torch 2.16.0 has requirement nvidia-nccl-cu13==2.32.3; platform_system == \"Linux\", but you have nvidia-nccl-cu13 2.32.7."
+   ],
+   "regression": "329 passed, 2 expected-stale documentation tests"
+  },
+  {
+   "batch": 4,
+   "changed": {
+    "darts": [
+     null,
+     "0.48.1"
+    ],
+    "holidays": [
+     null,
+     "0.111"
+    ],
+    "llvmlite": [
+     null,
+     "0.50.0"
+    ],
+    "nfoursid": [
+     null,
+     "1.0.2"
+    ],
+    "numba": [
+     null,
+     "0.68.1"
+    ],
+    "pykalman": [
+     null,
+     "0.11.2"
+    ],
+    "pyod": [
+     null,
+     "3.6.10"
+    ],
+    "pywavelets": [
+     null,
+     "1.10.0"
+    ],
+    "scikit-base": [
+     null,
+     "0.13.2"
+    ],
+    "xarray": [
+     null,
+     "2026.12.0"
+    ]
+   },
+   "installed": [
+    "PyWavelets",
+    "darts",
+    "pykalman"
+   ],
+   "name": "g4_timeseries",
+   "packages": [
+    "PyWavelets",
+    "sktime",
+    "statsforecast",
+    "mlforecast",
+    "darts",
+    "pykalman",
+    "hmmlearn"
+   ],
+   "pip_check": [
+    "torch 2.16.0 has requirement nvidia-nccl-cu13==2.32.3; platform_system == \"Linux\", but you have nvidia-nccl-cu13 2.32.7."
+   ],
+   "regression": "329 passed, 2 expected-stale documentation tests"
+  },
+  {
+   "batch": 5,
+   "changed": {
+    "bokeh": [
+     null,
+     "3.10.2"
+    ],
+    "cyclopts": [
+     null,
+     "5.9.0"
+    ],
+    "deprecated": [
+     null,
+     "3.0.1"
+    ],
+    "docstring-parser": [
+     null,
+     "0.18.0"
+    ],
+    "gudhi": [
+     null,
+     "3.13.0"
+    ],
+    "markdown-it-py": [
+     null,
+     "4.4.0"
+    ],
+    "mdurl": [
+     null,
+     "0.1.2"
+    ],
+    "persim": [
+     null,
+     "0.4.3"
+    ],
+    "plotly": [
+     null,
+     "7.2.0"
+    ],
+    "pooch": [
+     null,
+     "1.9.0"
+    ],
+    "pyvista": [
+     null,
+     "0.49.3"
+    ],
+    "pyvista-validation": [
+     null,
+     "0.2.2"
+    ],
+    "rich": [
+     null,
+     "15.0.0"
+    ],
+    "rich-rst": [
+     null,
+     "2.2.0"
+    ],
+    "ripser": [
+     null,
+     "0.7.1"
+    ],
+    "scooby": [
+     null,
+     "0.12.1"
+    ],
+    "tornado": [
+     null,
+     "6.6.2"
+    ],
+    "vtk": [
+     null,
+     "9.7.3"
+    ],
+    "xyzservices": [
+     null,
+     "2026.9.1"
+    ]
+   },
+   "installed": [
+    "plotly",
+    "bokeh",
+    "gudhi",
+    "ripser",
+    "pyvista"
+   ],
+   "name": "g5_visualisation",
+   "packages": [
+    "matplotlib",
+    "plotly",
+    "bokeh",
+    "gudhi",
+    "ripser",
+    "pyvista"
+   ],
+   "pip_check": [
+    "torch 2.16.0 has requirement nvidia-nccl-cu13==2.32.3; platform_system == \"Linux\", but you have nvidia-nccl-cu13 2.32.7."
+   ],
+   "regression": "328 passed, 2 expected-stale documentation tests, 1 failure of a hypothesis property test that is not related to the batch (see log); the rawstore file rerun alone: 20 passed"
+  },
+  {
+   "batch": 6,
+   "changed": {
+    "jax": [
+     null,
+     "0.12.2"
+    ],
+    "jaxlib": [
+     null,
+     "0.12.2"
+    ],
+    "ml-dtypes": [
+     null,
+     "0.7.0"
+    ],
+    "msgpack": [
+     null,
+     "1.2.4"
+    ],
+    "opt-einsum": [
+     null,
+     "3.4.0"
+    ],
+    "ray": [
+     null,
+     "2.61.0"
+    ]
+   },
+   "installed": [
+    "ray",
+    "jax",
+    "jaxlib"
+   ],
+   "name": "g6_hpc",
+   "packages": [
+    "numba",
+    "ray",
+    "jax",
+    "jaxlib"
+   ],
+   "pip_check": [
+    "torch 2.16.0 has requirement nvidia-nccl-cu13==2.32.3; platform_system == \"Linux\", but you have nvidia-nccl-cu13 2.32.7."
+   ],
+   "regression": "329 passed, 2 expected-stale documentation tests"
+  },
+  {
+   "batch": 7,
+   "changed": {
+    "gpytorch": [
+     null,
+     "1.15.2"
+    ],
+    "linear-operator": [
+     null,
+     "0.6.2"
+    ],
+    "torchcde": [
+     null,
+     "0.2.5"
+    ],
+    "torchdiffeq": [
+     null,
+     "0.2.5"
+    ],
+    "torchsde": [
+     null,
+     "0.2.6"
+    ],
+    "trampoline": [
+     null,
+     "0.1.2"
+    ]
+   },
+   "installed": [
+    "torchdiffeq",
+    "torchsde",
+    "torchcde",
+    "gpytorch"
+   ],
+   "name": "g7_deep_continuous",
+   "packages": [
+    "torchdiffeq",
+    "torchsde",
+    "torchcde",
+    "gpytorch",
+    "lightgbm",
+    "xgboost"
+   ],
+   "pip_check": [
+    "No broken requirements found."
+   ],
+   "regression": "329 passed, 2 expected-stale documentation tests"
+  },
+  {
+   "batch": 8,
+   "changed": {
+    "arviz": [
+     null,
+     "1.4.0"
+    ],
+    "arviz-base": [
+     null,
+     "1.4.0"
+    ],
+    "arviz-plots": [
+     null,
+     "1.4.0"
+    ],
+    "arviz-stats": [
+     null,
+     "1.4.0"
+    ],
+    "better-optimize": [
+     null,
+     "0.5.1"
+    ],
+    "cachetools": [
+     null,
+     "7.3.6"
+    ],
+    "cvxpy-base": [
+     null,
+     "1.10.0"
+    ],
+    "cython": [
+     null,
+     "3.3.2"
+    ],
+    "jlc-choldate": [
+     null,
+     "0.4"
+    ],
+    "knockpy": [
+     null,
+     "1.3.5"
+    ],
+    "lazy-loader": [
+     null,
+     "0.6"
+    ],
+    "multipledispatch": [
+     null,
+     "1.0.0"
+    ],
+    "numpyro": [
+     null,
+     "0.23.0"
+    ],
+    "pymc": [
+     null,
+     "6.5.1"
+    ],
+    "pytensor": [
+     null,
+     "3.4.1"
+    ],
+    "skfolio": [
+     null,
+     "1.18.0"
+    ],
+    "xarray-einstats": [
+     null,
+     "0.11.0"
+    ]
+   },
+   "installed": [
+    "pymc",
+    "numpyro",
+    "arviz",
+    "knockpy",
+    "skfolio"
+   ],
+   "name": "g8_bayesian",
+   "packages": [
+    "pymc",
+    "numpyro",
+    "arviz",
+    "knockpy",
+    "skfolio"
+   ],
+   "pip_check": [
+    "No broken requirements found."
+   ],
+   "regression": "329 passed, 2 expected-stale documentation tests"
+  },
+  {
+   "batch": 9,
+   "changed": {
+    "quantlib": [
+     null,
+     "1.44.1"
+    ]
+   },
+   "installed": [
+    "QuantLib"
+   ],
+   "name": "g9_quantlib",
+   "packages": [
+    "QuantLib"
+   ],
+   "pip_check": [
+    "No broken requirements found."
+   ],
+   "regression": "329 passed, 2 expected-stale documentation tests"
+  },
+  {
+   "batch": 10,
+   "changed": {
+    "accelerate": [
+     null,
+     "1.16.0"
+    ],
+    "annotated-doc": [
+     null,
+     "0.0.7"
+    ],
+    "chronos-forecasting": [
+     null,
+     "3.0.0"
+    ],
+    "einops": [
+     null,
+     "0.8.2"
+    ],
+    "kernels": [
+     null,
+     "0.19.3"
+    ],
+    "regex": [
+     null,
+     "2026.12.19"
+    ],
+    "shellingham": [
+     null,
+     "1.5.4"
+    ],
+    "tokenizers": [
+     null,
+     "0.23.3"
+    ],
+    "tomlkit": [
+     null,
+     "0.15.3"
+    ],
+    "transformers": [
+     null,
+     "5.27.1"
+    ],
+    "typer": [
+     null,
+     "0.29.5"
+    ]
+   },
+   "installed": [
+    "chronos-forecasting"
+   ],
+   "name": "g10_foundation",
+   "packages": [
+    "chronos-forecasting",
+    "timesfm"
+   ],
+   "pip_check": [
+    "No broken requirements found."
+   ],
+   "regression": "329 passed, 2 expected-stale documentation tests (HF_HUB_OFFLINE=1)"
+  }
+ ],
+ "commands": {
+  "compatibility_check": "pip index versions <pkg>; pip install --dry-run --report <file> <pkg>; any package of numpy, pandas, scipy, torch, scikit-learn, statsmodels, pyarrow, matplotlib, arch, hmmlearn, lightgbm, xgboost, networkx, joblib, pydantic, sympy, duckdb, hypothesis, pytest, pymupdf that would change blocks the install in the main environment",
+  "freeze_before_each_batch": "pip freeze > freeze_before_<batch>.txt",
+  "install": "pip install <packages of the batch>",
+  "regression": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_architecture.py tests/test_engineering_docs.py tests/test_time_parse_guard.py tests/test_phase2_readiness.py tests/test_baseline_fix_guards.py tests/test_dataplatform_identity.py tests/test_experiment_dag.py tests/test_covariance_exact.py tests/test_portfolio_allocators.py tests/test_dataplatform_rawstore.py -q -o addopts='' (single process, on a clean checkout of the branch tip)",
+  "smoke": "python -c 'import <module>; print(version)'; then pip check"
+ },
+ "incompatibilities": [
+  {
+   "action": "not installed in the main environment; installed in the separate venv ts-pandas2",
+   "evidence": "pip install --dry-run would install scikit-learn 1.9.1 over the installed 1.10.0",
+   "package": "sktime 1.3.0"
+  },
+  {
+   "action": "not installed in the main environment; installed in the separate venv ts-pandas2",
+   "evidence": "pip install --dry-run would install pandas 2.3.3 over the installed 3.0.5",
+   "package": "statsforecast 2.1.1, mlforecast 1.1.0"
+  },
+  {
+   "action": "kept: after apt-get install libegl1 libosmesa6 libgl1 the render returns a 768x1024x3 image; mesh construction never needed the libraries; tests must not render without those libraries",
+   "evidence": "off-screen render (Plotter(off_screen=True).screenshot) ended with a segmentation fault (exit 139): no EGL, OSMesa or X display",
+   "package": "pyvista 0.49.3 (with vtk 9.7.3)"
+  },
+  {
+   "action": "kept; pip check clean; cvxpy solves with CLARABEL after both are installed; uninstall them together",
+   "evidence": "skfolio depends on cvxpy-base, a second distribution of the same module directory (version 1.10.0 equals cvxpy 1.10.0)",
+   "package": "skfolio 1.18.0 and cvxpy 1.10.0"
+  },
+  {
+   "action": "kept; this removed the one pre-existing pip check warning (torch requires nvidia-nccl-cu13==2.32.3)",
+   "evidence": "the resolver moved nvidia-nccl-cu13 2.32.7 to 2.32.3, the exact version torch 2.16.0 requires",
+   "package": "torchdiffeq, torchsde, torchcde, gpytorch"
+  },
+  {
+   "action": "not caused by a package; recorded as a rare pre-existing defect of the property test (the generated secret should avoid substrings of the stored field names); not fixed here",
+   "evidence": "in batch 5 hypothesis generated the secret 'terms_ur', a substring of the stored key 'terms_url', which the raw store refuses by design; it passed in 4 of 4 fresh runs afterwards and in the other nine batches",
+   "package": "hypothesis property test tests/test_dataplatform_rawstore.py::test_property_no_secret_appears_in_any_stored_file"
+  },
+  {
+   "action": "never installed; none of the groups use an [all] extra",
+   "evidence": "GPLv3; optional extra of cvxpy",
+   "package": "ecos"
+  }
+ ],
+ "packages": {
+  "POT": {
+   "batch": 2,
+   "dry_run": "ok",
+   "functional_smoke": "ot.emd2 on a 2x2 problem returned 0.0",
+   "import_smoke": "import ok",
+   "regression": "batch 2 regression: 329 passed",
+   "tested_version": "0.9.7.post1"
+  },
+  "PyWavelets": {
+   "batch": 4,
+   "dry_run": "ok",
+   "functional_smoke": "pywt.wavedec Haar level 1 matches the hand computation (0.7071, 3.5355)",
+   "import_smoke": "import ok (pywt.__version__ says 1.8.0; the distribution is 1.10.0)",
+   "regression": "batch 4 regression: 329 passed",
+   "tested_version": "1.10.0"
+  },
+  "QuantLib": {
+   "batch": 9,
+   "dry_run": "ok",
+   "functional_smoke": "blackFormula(call, 100, 100, 0.2) = 7.9656 (closed form 7.9656)",
+   "import_smoke": "import ok",
+   "regression": "batch 9 regression: 329 passed",
+   "tested_version": "1.44.1"
+  },
+  "arch": {
+   "batch": 3,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed",
+   "import_smoke": "import ok",
+   "regression": "batch 3 regression: 329 passed",
+   "tested_version": "9.0.0"
+  },
+  "arviz": {
+   "batch": 8,
+   "dry_run": "ok",
+   "functional_smoke": "imports (1.x API)",
+   "import_smoke": "import ok",
+   "regression": "batch 8 regression: 329 passed",
+   "tested_version": "1.4.0"
+  },
+  "bokeh": {
+   "batch": 5,
+   "dry_run": "ok",
+   "functional_smoke": "figure() ok",
+   "import_smoke": "import ok",
+   "regression": "batch 5 regression: 328 passed",
+   "tested_version": "3.10.2"
+  },
+  "chronos-forecasting": {
+   "batch": 10,
+   "dry_run": "ok",
+   "functional_smoke": "imports; ChronosBoltPipeline class resolvable; from_pretrained NOT called; HF_HUB_OFFLINE=1; no cache created",
+   "import_smoke": "import ok",
+   "regression": "batch 10 regression: 329 passed",
+   "tested_version": "3.0.0"
+  },
+  "clarabel": {
+   "batch": 2,
+   "dry_run": "ok",
+   "functional_smoke": "solved via cvxpy",
+   "import_smoke": "import ok",
+   "regression": "batch 2 regression: 329 passed",
+   "tested_version": "0.11.1"
+  },
+  "cma": {
+   "batch": 2,
+   "dry_run": "ok",
+   "functional_smoke": "minimised a 2-d sphere to <1e-6 in 60 iterations",
+   "import_smoke": "import ok",
+   "regression": "batch 2 regression: 329 passed",
+   "tested_version": "4.6.0"
+  },
+  "cvxpy": {
+   "batch": 2,
+   "dry_run": "ok",
+   "functional_smoke": "solved a 2-variable QP with OSQP, CLARABEL and SCS (same optimum)",
+   "import_smoke": "import ok",
+   "regression": "batch 2 regression: 329 passed",
+   "tested_version": "1.10.0"
+  },
+  "darts": {
+   "batch": 4,
+   "dry_run": "ok",
+   "functional_smoke": "NaiveDrift forecast of a linear series ok on pandas 3",
+   "import_smoke": "import ok",
+   "regression": "batch 4 regression: 329 passed",
+   "tested_version": "0.48.1"
+  },
+  "gpytorch": {
+   "batch": 7,
+   "dry_run": "ok",
+   "functional_smoke": "RBF kernel matrix 4x4",
+   "import_smoke": "import ok",
+   "regression": "batch 7 regression: 329 passed",
+   "tested_version": "1.15.2"
+  },
+  "gudhi": {
+   "batch": 5,
+   "dry_run": "ok",
+   "functional_smoke": "Rips complex of a 30-point circle: betti numbers [1, 0] at max edge 2 with dimension-2 skeleton (b0=1)",
+   "import_smoke": "import ok",
+   "regression": "batch 5 regression: 328 passed",
+   "tested_version": "3.13.0"
+  },
+  "hmmlearn": {
+   "batch": 4,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed",
+   "import_smoke": "import ok",
+   "regression": "batch 4 regression: 329 passed",
+   "tested_version": "0.3.3"
+  },
+  "jax": {
+   "batch": 6,
+   "dry_run": "ok",
+   "functional_smoke": "CPU device; grad of sum(x**2) = [0,2,4]",
+   "import_smoke": "import ok",
+   "regression": "batch 6 regression: 329 passed",
+   "tested_version": "0.12.2"
+  },
+  "jaxlib": {
+   "batch": 6,
+   "dry_run": "ok",
+   "functional_smoke": "loaded with jax",
+   "import_smoke": "import ok",
+   "regression": "batch 6 regression: 329 passed",
+   "tested_version": "0.12.2"
+  },
+  "joblib": {
+   "batch": 1,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed (core)",
+   "import_smoke": "import ok",
+   "regression": "batch 1 regression: 329 passed",
+   "tested_version": "1.6.0"
+  },
+  "knockpy": {
+   "batch": 8,
+   "dry_run": "ok",
+   "functional_smoke": "imports",
+   "import_smoke": "import ok",
+   "regression": "batch 8 regression: 329 passed",
+   "tested_version": "1.3.5"
+  },
+  "lightgbm": {
+   "batch": 7,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed",
+   "import_smoke": "import ok",
+   "regression": "batch 7 regression: 329 passed",
+   "tested_version": "4.7.0"
+  },
+  "linearmodels": {
+   "batch": 3,
+   "dry_run": "ok",
+   "functional_smoke": "imports",
+   "import_smoke": "import ok",
+   "regression": "batch 3 regression: 329 passed",
+   "tested_version": "7.1"
+  },
+  "mapie": {
+   "batch": 3,
+   "dry_run": "ok",
+   "functional_smoke": "imports",
+   "import_smoke": "import ok",
+   "regression": "batch 3 regression: 329 passed",
+   "tested_version": "1.6.0"
+  },
+  "matplotlib": {
+   "batch": 5,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed",
+   "import_smoke": "import ok",
+   "regression": "batch 5 regression: 328 passed",
+   "tested_version": "3.11.2"
+  },
+  "mlforecast": {
+   "batch": 4,
+   "dry_run": "BLOCKED: would change protected {'pandas': ('3.0.5', '2.3.3')}",
+   "functional_smoke": "NOT in main env; venv ts-pandas2: LinearRegression forecast ok",
+   "import_smoke": "import ok in venv ts-pandas2 only",
+   "regression": "main-env regression unaffected (never installed there)",
+   "tested_version": "1.1.0"
+  },
+  "numba": {
+   "batch": 6,
+   "dry_run": "already installed",
+   "functional_smoke": "@njit sum loop ok",
+   "import_smoke": "import ok",
+   "regression": "batch 6 regression: 329 passed",
+   "tested_version": "0.68.1"
+  },
+  "numpyro": {
+   "batch": 8,
+   "dry_run": "ok",
+   "functional_smoke": "NUTS 200 draws ok",
+   "import_smoke": "import ok",
+   "regression": "batch 8 regression: 329 passed",
+   "tested_version": "0.23.0"
+  },
+  "optuna": {
+   "batch": 3,
+   "dry_run": "ok",
+   "functional_smoke": "imports (src/ops/hpo.py guard now finds it)",
+   "import_smoke": "import ok",
+   "regression": "batch 3 regression: 329 passed",
+   "tested_version": "5.1.0"
+  },
+  "osqp": {
+   "batch": 2,
+   "dry_run": "ok",
+   "functional_smoke": "solved via cvxpy",
+   "import_smoke": "import ok",
+   "regression": "batch 2 regression: 329 passed",
+   "tested_version": "1.1.3"
+  },
+  "plotly": {
+   "batch": 5,
+   "dry_run": "ok",
+   "functional_smoke": "Figure.to_json ok",
+   "import_smoke": "import ok",
+   "regression": "batch 5 regression: 328 passed",
+   "tested_version": "7.2.0"
+  },
+  "polars": {
+   "batch": 1,
+   "dry_run": "ok",
+   "functional_smoke": "imports; version 2.2.0",
+   "import_smoke": "import ok",
+   "regression": "batch 1 regression: 329 passed",
+   "tested_version": "2.2.0"
+  },
+  "pydantic": {
+   "batch": 1,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed; import ok",
+   "import_smoke": "import ok",
+   "regression": "batch 1 regression: 329 passed",
+   "tested_version": "2.13.5"
+  },
+  "pykalman": {
+   "batch": 4,
+   "dry_run": "ok",
+   "functional_smoke": "KalmanFilter.filter on a 5-point series returned shape (5, 1)",
+   "import_smoke": "import ok",
+   "regression": "batch 4 regression: 329 passed",
+   "tested_version": "0.11.2"
+  },
+  "pymc": {
+   "batch": 8,
+   "dry_run": "ok",
+   "functional_smoke": "NUTS 100 draws on a standard normal ok (g++ compile)",
+   "import_smoke": "import ok",
+   "regression": "batch 8 regression: 329 passed",
+   "tested_version": "6.5.1"
+  },
+  "pyvista": {
+   "batch": 5,
+   "dry_run": "ok",
+   "functional_smoke": "mesh ok; off-screen render ok only after apt libegl1 libosmesa6 libgl1 (segfault without)",
+   "import_smoke": "import ok",
+   "regression": "batch 5 regression: 328 passed",
+   "tested_version": "0.49.3"
+  },
+  "ray": {
+   "batch": 6,
+   "dry_run": "ok",
+   "functional_smoke": "local mode: remote task returned 42",
+   "import_smoke": "import ok",
+   "regression": "batch 6 regression: 329 passed",
+   "tested_version": "2.61.0"
+  },
+  "ripser": {
+   "batch": 5,
+   "dry_run": "ok",
+   "functional_smoke": "circle H1 has 1 bar",
+   "import_smoke": "import ok",
+   "regression": "batch 5 regression: 328 passed",
+   "tested_version": "0.7.1"
+  },
+  "ruptures": {
+   "batch": 3,
+   "dry_run": "ok",
+   "functional_smoke": "imports",
+   "import_smoke": "import ok",
+   "regression": "batch 3 regression: 329 passed",
+   "tested_version": "1.1.10"
+  },
+  "scikit-learn": {
+   "batch": 3,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed",
+   "import_smoke": "import ok",
+   "regression": "batch 3 regression: 329 passed",
+   "tested_version": "1.10.0"
+  },
+  "scs": {
+   "batch": 2,
+   "dry_run": "ok",
+   "functional_smoke": "solved via cvxpy",
+   "import_smoke": "import ok",
+   "regression": "batch 2 regression: 329 passed",
+   "tested_version": "3.4.0"
+  },
+  "shap": {
+   "batch": 3,
+   "dry_run": "ok",
+   "functional_smoke": "imports",
+   "import_smoke": "import ok",
+   "regression": "batch 3 regression: 329 passed",
+   "tested_version": "0.54.1"
+  },
+  "skfolio": {
+   "batch": 8,
+   "dry_run": "ok",
+   "functional_smoke": "MeanRisk fit on 4 synthetic assets ok (weights near 0.25)",
+   "import_smoke": "import ok",
+   "regression": "batch 8 regression: 329 passed",
+   "tested_version": "1.18.0"
+  },
+  "sktime": {
+   "batch": 4,
+   "dry_run": "BLOCKED: would change protected {'scikit-learn': ('1.10.0', '1.9.1')}",
+   "functional_smoke": "NOT in main env; venv ts-pandas2: NaiveForecaster forecast ok",
+   "import_smoke": "import ok in venv ts-pandas2 only",
+   "regression": "main-env regression unaffected (never installed there)",
+   "tested_version": "1.3.0"
+  },
+  "statsforecast": {
+   "batch": 4,
+   "dry_run": "BLOCKED: would change protected {'pandas': ('3.0.5', '2.3.3')}",
+   "functional_smoke": "NOT in main env; venv ts-pandas2: Naive forecast ok",
+   "import_smoke": "import ok in venv ts-pandas2 only",
+   "regression": "main-env regression unaffected (never installed there)",
+   "tested_version": "2.1.1"
+  },
+  "statsmodels": {
+   "batch": 3,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed",
+   "import_smoke": "import ok",
+   "regression": "batch 3 regression: 329 passed",
+   "tested_version": "0.15.0"
+  },
+  "sympy": {
+   "batch": 1,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed (torch dependency)",
+   "import_smoke": "import ok",
+   "regression": "batch 1 regression: 329 passed",
+   "tested_version": "1.14.0"
+  },
+  "timesfm": {
+   "batch": 10,
+   "dry_run": "already installed",
+   "functional_smoke": "already installed; imports; weights not downloaded",
+   "import_smoke": "import ok",
+   "regression": "batch 10 regression: 329 passed",
+   "tested_version": "3.0.2"
+  },
+  "torchcde": {
+   "batch": 7,
+   "dry_run": "ok",
+   "functional_smoke": "cubic spline evaluate ok",
+   "import_smoke": "import ok",
+   "regression": "batch 7 regression: 329 passed",
+   "tested_version": "0.2.5"
+  },
+  "torchdiffeq": {
+   "batch": 7,
+   "dry_run": "ok",
+   "functional_smoke": "odeint of y'=-y at t=1 gives 0.3679",
+   "import_smoke": "import ok",
+   "regression": "batch 7 regression: 329 passed",
+   "tested_version": "0.2.5"
+  },
+  "torchsde": {
+   "batch": 7,
+   "dry_run": "ok",
+   "functional_smoke": "sdeint ok (shape 2x2x1)",
+   "import_smoke": "import ok",
+   "regression": "batch 7 regression: 329 passed",
+   "tested_version": "0.2.6"
+  },
+  "xgboost": {
+   "batch": 7,
+   "dry_run": "already installed",
+   "functional_smoke": "XGBRegressor fit/predict ok",
+   "import_smoke": "import ok",
+   "regression": "batch 7 regression: 329 passed",
+   "tested_version": "3.5.0"
+  }
+ },
+ "python": "3.13.18",
+ "schema": 1,
+ "separate_venvs": [
+  {
+   "packages": "sktime 1.3.0, statsforecast 2.1.1, mlforecast 1.1.0 (with pandas 2.3.3, numpy 2.5.5, scikit-learn 1.9.1, scipy 1.18.1, statsmodels 0.15.0)",
+   "path": "/home/user/venvs/ts-pandas2",
+   "verified": "pip check clean; NaiveForecaster, StatsForecast(Naive) and MLForecast(LinearRegression) forecasts run (venv is outside the repository and is not reproducible from the repository except through requirements-timeseries-pandas2.txt)",
+   "why": "each needs pandas below 3 (statsforecast, mlforecast) or scikit-learn below 1.10 (sktime); the main environment keeps pandas 3.0.5 and scikit-learn 1.10.0"
+  }
+ ]
+}

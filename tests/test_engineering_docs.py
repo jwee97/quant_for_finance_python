@@ -32,13 +32,15 @@ def test_the_dependency_report_covers_every_dependency_of_the_specification_and_
 
 
 def test_no_dependency_of_the_specification_that_is_not_already_a_requirement_was_added():
-    """'Do not install indiscriminately': Ray and Dask are the optional 'distributed' extra that existed before; nothing else from the list may appear in the base requirements."""
-    base = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
-    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8").lower()
+    """'Do not install indiscriminately': none of the specification's optional packages is a BASE requirement. The owner directive of Dec 23 (Part D) installed the approved ones as OPTIONAL groups
+    (pyproject `[project.optional-dependencies]`, requirements-<group>.txt); the base `dependencies` list and requirements.txt must still not contain them."""
+    import tomllib
+    base_txt = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
+    base_deps = [d.lower() for d in tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]]
     added = ["polars", "numba", "jax", "cvxpy", "clarabel", "osqp", "cvxpylayers", "pymc", "numpyro", "mlflow", "pandera", "pydantic", "hypothesis", "opentelemetry", "import-linter", "plotly"]
     for name in added:
-        assert not re.search(rf"^\s*{re.escape(name)}\b", base, re.M), name
-        assert not re.search(rf'"\s*{re.escape(name)}\b', pyproject), name
+        assert not re.search(rf"^\s*{re.escape(name)}\b", base_txt, re.M), name
+        assert not any(re.match(rf"{re.escape(name)}\b", d) for d in base_deps), name
 
 
 def test_the_committed_dependency_report_matches_the_script_for_everything_that_is_not_a_timing():

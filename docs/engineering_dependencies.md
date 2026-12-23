@@ -8,30 +8,30 @@ A licence cell reads "not stated in package metadata" when the package's own met
 
 | Dependency | Installed | Licence (metadata) | Size MB | Import s | Declared in | Imported by (src modules: top-level / deferred) | Tests / scripts |
 |---|---|---|---|---|---|---|---|
-| NumPy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 67.7 | 0.15 | pyproject base, requirements.txt | 639 / 4 | 654 / 23 |
-| SciPy | 1.18.1 | BSD License | 111.9 | 0.19 | pyproject base, requirements.txt | 166 / 18 | 167 / 7 |
-| Polars | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| Arrow | 27.0.0 | Apache-2.0 | 192.6 | 0.18 | pyproject base, requirements.txt | 0 / 2 | 0 / 0 |
-| DuckDB | 2.0.1 | MIT License | 70.0 | 0.11 | pyproject extra 'fundamentals-extras', requirements-fundamentals-extras.txt | 0 / 1 | 0 / 0 |
-| Parquet | 27.0.0 | Apache-2.0 | 192.6 | 0.18 | pyproject base, requirements.txt | 0 / 2 | 0 / 0 |
-| Numba | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| JAX | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| PyTorch | 2.16.0 | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD | 1180.1 | 1.79 | pyproject extra 'deep', pyproject extra 'ml-extras', pyproject extra 'ml-rl', requirements.txt | 11 / 15 | 15 / 4 |
-| CVXPY | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| Clarabel | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| OSQP | no | - | - | - | no | 0 / 0 | 0 / 0 |
+| NumPy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 67.7 | 0.18 | pyproject base, requirements.txt | 643 / 5 | 679 / 25 |
+| SciPy | 1.18.1 | BSD License | 111.9 | 0.19 | pyproject base, requirements.txt | 166 / 18 | 168 / 7 |
+| Polars | 2.2.0 | MIT License | 4.9 | 0.2 | pyproject extra 'research-infra', requirements-research-infra.txt | 0 / 0 | 0 / 0 |
+| Arrow | 27.0.0 | Apache-2.0 | 192.6 | 0.2 | pyproject base, requirements.txt | 0 / 3 | 2 / 0 |
+| DuckDB | 2.0.1 | MIT License | 70.0 | 0.14 | pyproject extra 'fundamentals-extras', requirements-fundamentals-extras.txt | 0 / 1 | 0 / 0 |
+| Parquet | 27.0.0 | Apache-2.0 | 192.6 | 0.21 | pyproject base, requirements.txt | 0 / 3 | 2 / 0 |
+| Numba | 0.68.1 | BSD | 15.6 | 0.38 | pyproject extra 'hpc', requirements-hpc.txt | 0 / 0 | 0 / 0 |
+| JAX | 0.12.2 | Apache-2.0 | 14.7 | 0.92 | pyproject extra 'hpc', requirements-hpc.txt | 0 / 0 | 0 / 0 |
+| PyTorch | 2.16.0 | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD | 1180.1 | 1.99 | pyproject extra 'deep', pyproject extra 'deep-learning', pyproject extra 'ml-extras', pyproject extra 'ml-rl', requirements-deep-learning.txt, requirements.txt | 11 / 15 | 15 / 4 |
+| CVXPY | 1.10.0 | Apache-2.0 | 17.3 | 0.53 | pyproject extra 'optimisation', pyproject extra 'reference-verification', requirements-optimisation.txt, requirements-reference-verification.txt | 0 / 0 | 0 / 0 |
+| Clarabel | 0.11.1 | Apache-2.0 | 3.1 | 0.02 | pyproject extra 'optimisation', pyproject extra 'reference-verification', requirements-optimisation.txt, requirements-reference-verification.txt | 0 / 0 | 0 / 0 |
+| OSQP | 1.1.3 | Apache-2.0 | 1.0 | 0.39 | pyproject extra 'optimisation', pyproject extra 'reference-verification', requirements-optimisation.txt, requirements-reference-verification.txt | 0 / 0 | 0 / 0 |
 | CVXPYLayers | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| PyMC | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| NumPyro | no | - | - | - | no | 0 / 0 | 0 / 0 |
+| PyMC | 6.5.1 | Apache-2.0 | 2.2 | 1.17 | pyproject extra 'bayesian', requirements-bayesian.txt | 0 / 0 | 0 / 0 |
+| NumPyro | 0.23.0 | Apache Software License | 2.0 | 1.29 | pyproject extra 'bayesian', requirements-bayesian.txt | 0 / 0 | 0 / 0 |
 | MLflow | no | - | - | - | no | 0 / 0 | 0 / 0 |
 | Pandera | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| Pydantic | 2.13.5 | MIT | 1.9 | 0.07 | no | 0 / 0 | 0 / 0 |
-| Hypothesis | 6.177.1 | MPL-2.0 | 5.0 | 0.16 | no | 0 / 0 | 2 / 0 |
-| Ray | no | - | - | - | pyproject extra 'distributed' | 0 / 1 | 0 / 0 |
+| Pydantic | 2.13.5 | MIT | 1.9 | 0.07 | pyproject extra 'research-infra', requirements-research-infra.txt | 0 / 0 | 0 / 0 |
+| Hypothesis | 6.177.1 | MPL-2.0 | 5.0 | 0.19 | pyproject extra 'dev', pyproject extra 'testing', requirements-testing.txt | 0 / 0 | 16 / 0 |
+| Ray | 2.61.0 | Apache 2.0 | 205.7 | 0.53 | pyproject extra 'distributed', pyproject extra 'hpc', requirements-hpc.txt | 0 / 1 | 0 / 0 |
 | Dask | no | - | - | - | pyproject extra 'distributed' | 0 / 1 | 0 / 0 |
 | OpenTelemetry | 1.45.0 | Apache-2.0 | 0.2 | 0.02 | no | 0 / 0 | 0 / 0 |
 | Import Linter | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| Plotly | no | - | - | - | no | 0 / 0 | 0 / 0 |
+| Plotly | 7.2.0 | MIT | 40.4 | 0.1 | pyproject extra 'visualisation', requirements-visualisation.txt | 0 / 0 | 0 / 0 |
 
 ## Assessment (author's judgement; not measured)
 
@@ -39,47 +39,173 @@ A licence cell reads "not stated in package metadata" when the package's own met
 |---|---|---|---|
 | NumPy | the array core of every numerical module | none: already the foundation | keep (required) |
 | SciPy | linear algebra, optimisation, special functions, distributions, sparse matrices | none: already required | keep (required) |
-| Polars | multi-threaded columnar frames; lazy query plans; lower memory than pandas for wide joins | a second DataFrame API next to pandas (pandas 3 is used in every module and every test); conversions at each boundary; no measured bottleneck in this code base that a frame library would remove | do not add: no measured need (see reports/benchmarks.json: the expensive methods are numerical loops, not frame operations) |
+| Polars | multi-threaded columnar frames; lazy query plans; lower memory than pandas for wide joins | a second DataFrame API next to pandas (pandas 3 is used in every module and every test); conversions at each boundary; no measured bottleneck in this code base that a frame library would remove | installed as an OPTIONAL package of the research-infra group (owner directive Part D); not a required dependency (OD-13), not imported by src; use: independent reader of Parquet partitions (P24.09.01). Still no measured bottleneck that a frame library would remove |
 | Arrow | columnar interchange and the Parquet engine | none: already required (pyarrow>=14) for Parquet in the market-data layer | keep (required) |
 | DuckDB | SQL over Parquet/CSV without loading a file whole | an embedded database engine; a second query language over the same files | keep as the optional fundamentals extra it is; do not promote to a base requirement |
 | Parquet | typed columnar files with metadata (used by the market-data store) | none beyond Arrow | keep (required, through pyarrow) |
-| Numba | JIT compilation of hot scalar loops (Hawkes likelihood, tree recursions, path simulation loops) | a heavy dependency pinned to NumPy versions; compile latency on first call; two code paths (JIT and pure) to keep bit-identical; tracebacks harder to read | do not add: the benchmark shows which loops are slow; vectorised NumPy was used where bit-identical (see benchmarks); revisit if a loop stays above 1 s after vectorisation |
-| JAX | automatic differentiation and XLA compilation (differentiable hedging, variational inference) | a second tensor framework beside PyTorch (already required); large wheels; accelerator configuration | do not add: PyTorch already provides autograd for every differentiable model here |
+| Numba | JIT compilation of hot scalar loops (Hawkes likelihood, tree recursions, path simulation loops) | a heavy dependency pinned to NumPy versions; compile latency on first call; two code paths (JIT and pure) to keep bit-identical; tracebacks harder to read | installed as an OPTIONAL package of the hpc group (first arrived as a dependency of darts); not imported by src; a JIT path would have to stay bit-identical to the pure path, tested, before any use |
+| JAX | automatic differentiation and XLA compilation (differentiable hedging, variational inference) | a second tensor framework beside PyTorch (already required); large wheels; accelerator configuration | installed (CPU) as an OPTIONAL package of the hpc group, mainly as the backend of NumPyro; not imported by src; PyTorch stays the autograd framework of the platform |
 | PyTorch | autograd and the deep-learning models | the largest dependency by far (see size below) | keep (required: models, differentiable hedging, training monitor); imports are deferred so that pages not using it do not pay the import time |
-| CVXPY | a modelling language for convex programs with a checked DCP rule set; many solvers behind one interface | a dependency tree (solvers) and a modelling layer; the platform's allocators solve small QPs with SciPy and its own active-set / projected solvers, which are tested against closed forms | do not add now: no allocator in the code base needs a constraint class the current solvers cannot represent; re-evaluate when a cone or SDP constraint is needed |
-| Clarabel | interior-point conic solver (default CVXPY solver) | only useful together with CVXPY | do not add (see CVXPY) |
-| OSQP | fast ADMM solver for QPs with warm starts | another solver with its own tolerance semantics; precision lower than an interior-point method by design | do not add (see CVXPY); solver feasibility is already checked in the portfolio tests |
+| CVXPY | a modelling language for convex programs with a checked DCP rule set; many solvers behind one interface | a dependency tree (solvers) and a modelling layer; the platform's allocators solve small QPs with SciPy and its own active-set / projected solvers, which are tested against closed forms | installed as an independent numerical REFERENCE (OD-12, optimisation and reference-verification groups); not imported by src: no allocator needs a constraint class the current solvers cannot represent. ecos (GPLv3) is not installed |
+| Clarabel | interior-point conic solver (default CVXPY solver) | only useful together with CVXPY | installed with CVXPY as a reference solver (see CVXPY) |
+| OSQP | fast ADMM solver for QPs with warm starts | another solver with its own tolerance semantics; precision lower than an interior-point method by design | installed with CVXPY as a reference solver (see CVXPY); the portfolio tests still check feasibility natively |
 | CVXPYLayers | differentiable convex optimisation layers (decision-focused learning) | needs CVXPY and PyTorch or JAX; DPP-compliant problems only | do not add: no model here trains through a solver layer |
-| PyMC | MCMC/NUTS and variational inference with a probabilistic-programming language | a large dependency stack (PyTensor/compilers); long compile times; sampling cost; reproducibility depends on the backend | do not add: the Bayesian models here (BOCPD, hierarchical shrinkage, conjugate and Laplace/Gibbs samplers) are implemented directly and tested against closed-form posteriors |
-| NumPyro | NUTS on JAX | needs JAX (see above) | do not add |
+| PyMC | MCMC/NUTS and variational inference with a probabilistic-programming language | a large dependency stack (PyTensor/compilers); long compile times; sampling cost; reproducibility depends on the backend | installed as a REFERENCE for posteriors (bayesian group); the Bayesian models here (BOCPD, hierarchical shrinkage, conjugate and Laplace/Gibbs samplers) stay implemented directly and tested against closed-form posteriors; not imported by src |
+| NumPyro | NUTS on JAX | needs JAX (see above) | installed as a reference sampler (bayesian group, CPU jax); not imported by src |
 | MLflow | experiment tracking server, model registry UI | a server process and a second metadata store next to ops.store / ml.registry (which already hash datasets and runs); remote-tracking security surface | do not add: the platform's own registry already records run ids as hash(spec, data, config) |
 | Pandera | declarative DataFrame schemas | a second validation layer; the data layer already validates and quarantines (research.datalayer, ml.provenance) | do not add |
-| Pydantic | typed request models with automatic validation and JSON schema | a migration of ~40 hand-written validators whose error messages are tested; behaviour changes (coercion rules differ: Pydantic coerces '1' to 1 unless strict) | do not add: strict typing is provided by src/webapp/typed.py (no coercion, bool is not a number); see docs/engineering_architecture.md |
-| Hypothesis | property-based testing with shrinking | a development dependency; slower tests unless bounded; flaky-test management (deadlines) | candidate dev dependency, not installed here; property checks are written as seeded randomised tests (tests/test_properties_*.py style) until it is available |
-| Ray | distributed task execution across machines | a cluster runtime; serialisation constraints; heavy install | keep as the optional 'distributed' extra (src/distributed); not needed on one machine where joblib and the job pool suffice |
+| Pydantic | typed request models with automatic validation and JSON schema | a migration of ~40 hand-written validators whose error messages are tested; behaviour changes (coercion rules differ: Pydantic coerces '1' to 1 unless strict) | installed and declared in the research-infra group; adoption stays deferred (OD-10): strict typing is provided by src/webapp/typed.py (no coercion, bool is not a number); see docs/engineering_architecture.md |
+| Hypothesis | property-based testing with shrinking | a development dependency; slower tests unless bounded; flaky-test management (deadlines) | standard TEST dependency (OD-11): pinned in the testing and dev groups; four test modules import it unconditionally |
+| Ray | distributed task execution across machines | a cluster runtime; serialisation constraints; heavy install | keep as the optional 'distributed' extra (src/distributed) and the hpc group; installed here (local mode only tested); not needed on one machine where joblib and the job pool suffice |
 | Dask | out-of-core and distributed dataframes/arrays | scheduler and graph overhead; no dataset here exceeds memory | keep as the optional 'distributed' extra only |
 | OpenTelemetry | standard traces/metrics export (OTLP) | SDK and exporter dependencies; a collector to receive anything | do not add: request correlation ids, a structured request log and per-job telemetry already exist (src/webapp/obs.py); an exporter can be written against the same records if a collector appears |
 | Import Linter | declarative import contracts checked in CI | a dev dependency; contract syntax separate from the code | not installed; its role is covered by scripts/check_architecture.py (layer map + ratcheting baseline, no dependency) |
-| Plotly | 3D surfaces and interactive scientific charts | a ~3.5 MB bundle; the app already ships ECharts | optional only (as built): the 3D volatility surface uses it when static/vendor/plotly.min.js is present (scripts/vendor_libs.py copies it from a pip install) and falls back to a canvas viewer otherwise |
+| Plotly | 3D surfaces and interactive scientific charts | a ~3.5 MB bundle; the app already ships ECharts | optional only (as built): installed in the visualisation group; the 3D volatility surface uses it when static/vendor/plotly.min.js is present (scripts/vendor_libs.py copies it from a pip install) and falls back to a canvas viewer otherwise |
 
 ## Context packages the assessments refer to
 
 | Package | Installed | Licence | Size MB | Import s | Declared in | Imported by src (top-level / deferred) |
 |---|---|---|---|---|---|---|
-| pandas | 3.0.5 | BSD License | 39.8 | 0.45 | pyproject base, requirements.txt | 551 / 10 |
+| pandas | 3.0.5 | BSD License | 39.8 | 0.59 | pyproject base, requirements.txt | 560 / 11 |
 | joblib | 1.6.0 | BSD-3-Clause | 0.9 | 0.22 | pyproject base, requirements.txt | 1 / 1 |
-| scikit-learn | 1.10.0 | BSD-3-Clause | 34.4 | 0.44 | pyproject base, requirements.txt | 15 / 37 |
+| scikit-learn | 1.10.0 | BSD-3-Clause | 34.4 | 0.52 | pyproject base, requirements.txt | 15 / 37 |
 | statsmodels | 0.15.0 | BSD-3-Clause | 41.8 | 0.02 | pyproject base, requirements.txt | 1 / 10 |
-| Optuna | no | - | - | - | pyproject extra 'ml-extras', pyproject extra 'ml-tuning', requirements-ml-no-ngboost.txt | 0 / 1 |
-| pytest-xdist | 3.9.0 | MIT | 0.2 | 0.13 | pyproject extra 'dev', requirements.txt | 0 / 0 |
-| Playwright | 1.66.1 | Apache-2.0 | 171.2 | 0.01 | no | 0 / 0 |
+| Optuna | 5.1.0 | MIT License | 1.6 | 0.23 | pyproject extra 'econometrics', pyproject extra 'ml-extras', pyproject extra 'ml-tuning', requirements-econometrics.txt, requirements-ml-no-ngboost.txt | 0 / 1 |
+| pytest-xdist | 3.9.0 | MIT | 0.2 | 0.19 | pyproject extra 'dev', pyproject extra 'testing', requirements-testing.txt, requirements.txt | 0 / 0 |
+| Playwright | 1.66.1 | Apache-2.0 | 171.2 | 0.02 | no | 0 / 0 |
 | ruff | no | - | - | - | pyproject extra 'dev' | 0 / 0 |
-| mypy | 2.3.1 | MIT | 50.5 | 0.02 | no | 0 / 0 |
+| mypy | 2.3.1 | MIT | 50.5 | 0.04 | no | 0 / 0 |
 | pip-audit | no | - | - | - | no | 0 / 0 |
 
 ## Findings
 
-* Not installed here (15 of 24 specification entries): Polars, Numba, JAX, CVXPY, Clarabel, OSQP, CVXPYLayers, PyMC, NumPyro, MLflow, Pandera, Ray, Dask, Import Linter, Plotly.
-* Of those, imported somewhere in `src` (guarded or deferred, so the feature degrades instead of failing): Ray, Dask.
+* Not installed here (5 of 24 specification entries): CVXPYLayers, MLflow, Pandera, Dask, Import Linter.
+* Of those, imported somewhere in `src` (guarded or deferred, so the feature degrades instead of failing): Dask.
 * ECharts (vendored in src/webapp/static/vendor, Apache-2.0) is the charting library of every workspace; it is a browser asset, not a Python dependency.
-* No package was installed or added to a requirements file by this work.
+* The packages listed under the approved scientific dependencies were installed by the owner-directed batches recorded in docs/dependency_install_log.md; this work changed no library code (guarded imports that `src` already had, for example of optuna, lightgbm, xgboost, ray and duckdb, now find their packages), and the base `dependencies` gained only networkx, python-dateutil and threadpoolctl, which `src` already imported without declaring.
+
+## Approved scientific dependencies (owner directive Part D)
+
+Installed in controlled batches, one batch per group, with `pip check` and a regression subset after each (docs/dependency_install_log.md). *Version* is the installed version in the environment that generated this file; *group* is the pyproject extra that declares the package; *role*: 
+`production-core` = base dependency, `production-optional` = may be imported behind a guard once a requirement needs it, `reference-only` = independent oracle for tests (never imported by `src`), `software-only` = code without weights, `test-only`. 
+The tested environment is Python 3.13.18; other interpreters are untested.
+
+| Package | Version | Batch | Group | Role | Purpose | Supported environments | Compatibility limitations | Verification (recorded) |
+|---|---|---|---|---|---|---|---|---|
+| pydantic | 2.13.5 | 1 | research-infra | production-optional | typed request/record schemas with JSON Schema | main (py3.13, numpy 2.5, pandas 3) | OD-10 defers adoption: hand-written validators stay; coercion rules differ from src/webapp/typed.py (strict mode required) | import ok; already installed; import ok; batch 1 regression: 329 passed |
+| polars | 2.2.0 | 1 | research-infra | production-optional | lazy columnar scans for event storage; independent reader of Parquet partitions | main | OD-13: never a required dependency; pandas 3 stays the platform frame; conversion at the boundary only | import ok; imports; version 2.2.0; batch 1 regression: 329 passed |
+| joblib | 1.6.0 | 1 | core | production-core | parallel map and result caching | main | none observed | import ok; already installed (core); batch 1 regression: 329 passed |
+| sympy | 1.14.0 | 1 | research-infra | reference-only | symbolic closed forms as an oracle for derivations (e.g. Ito corrections, moment formulas) | main | pulled in by torch already; symbolic simplification is slow for large expressions | import ok; already installed (torch dependency); batch 1 regression: 329 passed |
+| cvxpy | 1.10.0 | 2 | optimisation | reference-only | convex-program modelling language; independent reference for native QP/ADMM solvers | main (cvxpy 1.10 + clarabel, osqp, scs, highspy) | ecos (GPLv3) is NOT installed and must not be; skfolio additionally installs cvxpy-base, which shares the cvxpy module directory (same version 1.10.0): uninstall both together | import ok; solved a 2-variable QP with OSQP, CLARABEL and SCS (same optimum); batch 2 regression: 329 passed |
+| osqp | 1.1.3 | 2 | optimisation | reference-only | ADMM quadratic-program solver (oracle for P30.11.01) | main | ADMM tolerance semantics: moderate precision by design | import ok; solved via cvxpy; batch 2 regression: 329 passed |
+| clarabel | 0.11.1 | 2 | optimisation | reference-only | interior-point conic solver (high-precision oracle) | main | none observed | import ok; solved via cvxpy; batch 2 regression: 329 passed |
+| scs | 3.4.0 | 2 | optimisation | reference-only | first-order conic solver (SDP-capable oracle) | main | low default accuracy | import ok; solved via cvxpy; batch 2 regression: 329 passed |
+| cma | 4.6.0 | 2 | optimisation | reference-only | CMA-ES reference for the native derivative-free optimiser (P30.11.02) | main | none observed | import ok; minimised a 2-d sphere to <1e-6 in 60 iterations; batch 2 regression: 329 passed |
+| POT | 0.9.7.post1 | 2 | optimisation | reference-only | optimal transport (Wasserstein distances, Sinkhorn) as an oracle for native transport code | main | import name is `ot` | import ok; ot.emd2 on a 2x2 problem returned 0.0; batch 2 regression: 329 passed |
+| statsmodels | 0.15.0 | 3 | core | production-core | regression, time-series and tests | main | none observed | import ok; already installed; batch 3 regression: 329 passed |
+| arch | 9.0.0 | 3 | core | production-core | GARCH-family volatility models | main | none observed | import ok; already installed; batch 3 regression: 329 passed |
+| scikit-learn | 1.10.0 | 3 | core | production-core | estimators and preprocessing | main | sktime 1.3 requires scikit-learn<1.10 (see sktime) | import ok; already installed; batch 3 regression: 329 passed |
+| linearmodels | 7.1 | 3 | econometrics | reference-only | panel and instrumental-variable regression as an oracle (OD-12: no Phase II row needs it yet; installed under the Part D approval) | main | needs a specific justification before any use in src | import ok; imports; batch 3 regression: 329 passed |
+| ruptures | 1.1.10 | 3 | econometrics | reference-only | offline change-point detection (PELT, binary segmentation) as an oracle for native BOCPD / change-point code | main | needs a specific justification before any use in src | import ok; imports; batch 3 regression: 329 passed |
+| shap | 0.54.1 | 3 | econometrics | production-optional | Shapley attributions for tree/linear models | main | slicer pulled in; heavy on large models | import ok; imports; batch 3 regression: 329 passed |
+| optuna | 5.1.0 | 3 | econometrics | production-optional | hyper-parameter search (src/ops/hpo.py already guards the import) | main | installs SQLAlchemy, alembic, Mako; the existing declared extra 'ml-tuning' is unchanged | import ok; imports (src/ops/hpo.py guard now finds it); batch 3 regression: 329 passed |
+| mapie | 1.6.0 | 3 | econometrics | reference-only | conformal prediction library as an oracle for native conformal intervals | main | none observed | import ok; imports; batch 3 regression: 329 passed |
+| PyWavelets | 1.10.0 | 4 | econometrics | reference-only | DWT/MODWT reference for native wavelet code (P29.7.03, P29.7.04) | main | pywt.__version__ reports 1.8.0 in the 1.10.0 wheel; use importlib.metadata for the version | import ok (pywt.__version__ says 1.8.0; the distribution is 1.10.0); pywt.wavedec Haar level 1 matches the hand computation (0.7071, 3.5355); batch 4 regression: 329 passed |
+| sktime | not installed here | 4 | - | reference-only | unified time-series forecasting interface (reference) | SEPARATE VENV /home/user/venvs/ts-pandas2 only | NOT in the main environment: sktime 1.3.0 requires scikit-learn<1.10 (the main environment has 1.10.0): the dry run would downgrade it | import ok in venv ts-pandas2 only; NOT in main env; venv ts-pandas2: NaiveForecaster forecast ok; main-env regression unaffected (never installed there) |
+| statsforecast | not installed here | 4 | - | reference-only | fast classical forecasters (ARIMA, ETS, Theta) as references | SEPARATE VENV /home/user/venvs/ts-pandas2 only | NOT in the main environment: statsforecast 2.1.1 requires pandas<3 (the dry run would downgrade pandas 3.0.5 to 2.3.3) | import ok in venv ts-pandas2 only; NOT in main env; venv ts-pandas2: Naive forecast ok; main-env regression unaffected (never installed there) |
+| mlforecast | not installed here | 4 | - | reference-only | feature-engineered machine-learning forecasting (reference) | SEPARATE VENV /home/user/venvs/ts-pandas2 only | NOT in the main environment: requires pandas<3 (as statsforecast) | import ok in venv ts-pandas2 only; NOT in main env; venv ts-pandas2: LinearRegression forecast ok; main-env regression unaffected (never installed there) |
+| darts | 0.48.1 | 4 | econometrics | reference-only | forecasting library with classical and neural models (reference) | main | pulls numba, llvmlite, pyod, xarray, shap, holidays; imports cleanly on pandas 3 in the smoke test, wider use not exercised | import ok; NaiveDrift forecast of a linear series ok on pandas 3; batch 4 regression: 329 passed |
+| pykalman | 0.11.2 | 4 | econometrics | reference-only | Kalman filter and smoother oracle for native state-space code | main | used as an oracle only | import ok; KalmanFilter.filter on a 5-point series returned shape (5, 1); batch 4 regression: 329 passed |
+| hmmlearn | 0.3.3 | 4 | core | production-core | hidden Markov models (regime code) | main | none observed | import ok; already installed; batch 4 regression: 329 passed |
+| matplotlib | 3.11.2 | 5 | core | production-core | static figures | main | none observed | import ok; already installed; batch 5 regression: 328 passed |
+| plotly | 7.2.0 | 5 | visualisation | production-optional | interactive figures; source of the optional vendored plotly.min.js | main | the web application still ships ECharts; plotly is only used by the 3D surface when its bundle is vendored | import ok; Figure.to_json ok; batch 5 regression: 328 passed |
+| bokeh | 3.10.2 | 5 | visualisation | production-optional | interactive figures (server-free HTML export) | main | installs tornado | import ok; figure() ok; batch 5 regression: 328 passed |
+| gudhi | 3.13.0 | 5 | visualisation | reference-only | persistent homology (Rips/alpha complexes) as an oracle for topological features | main | none observed | import ok; Rips complex of a 30-point circle: betti numbers [1, 0] at max edge 2 with dimension-2 skeleton (b0=1); batch 5 regression: 328 passed |
+| ripser | 0.7.1 | 5 | visualisation | reference-only | fast Vietoris-Rips persistent homology (oracle) | main | installs persim | import ok; circle H1 has 1 bar; batch 5 regression: 328 passed |
+| pyvista | 0.49.3 | 5 | visualisation | production-optional | 3D meshes and surfaces | main, headless only with the system libraries libegl1, libosmesa6, libgl1 (apt) | WITHOUT those system libraries an off-screen render CRASHES the interpreter (segmentation fault, exit 139); mesh construction works without them; installs vtk (large) | import ok; mesh ok; off-screen render ok only after apt libegl1 libosmesa6 libgl1 (segfault without); batch 5 regression: 328 passed |
+| numba | 0.68.1 | 6 | hpc | production-optional | JIT compilation of hot loops; installed first as a dependency of darts (batch 4) | main (numba 0.68, llvmlite 0.50) | two code paths (JIT and pure) must stay bit-identical; compile latency | import ok; @njit sum loop ok; batch 6 regression: 329 passed |
+| ray | 2.61.0 | 6 | hpc | production-optional | distributed tasks (the existing 'distributed' extra already names ray) | main (local mode only tested) | writes ~/.ray/auth_token on first start; cluster mode not exercised; fork warnings with jax in the same process | import ok; local mode: remote task returned 42; batch 6 regression: 329 passed |
+| jax | 0.12.2 | 6 | hpc | production-optional | autodiff and XLA compilation; backend of numpyro | main, CPU only | no accelerator tested; second tensor framework beside torch | import ok; CPU device; grad of sum(x**2) = [0,2,4]; batch 6 regression: 329 passed |
+| jaxlib | 0.12.2 | 6 | hpc | production-optional | jax runtime | main, CPU only | version must equal jax | import ok; loaded with jax; batch 6 regression: 329 passed |
+| torchdiffeq | 0.2.5 | 7 | deep-learning | production-optional | neural ODE solvers | main (torch 2.16 CPU) | installing torch-dependent packages moved nvidia-nccl-cu13 from 2.32.7 to 2.32.3, which is what torch 2.16 requires (it cleared a pre-existing `pip check` warning) | import ok; odeint of y'=-y at t=1 gives 0.3679; batch 7 regression: 329 passed |
+| torchsde | 0.2.6 | 7 | deep-learning | production-optional | SDE solvers for neural SDEs | main | installs trampoline | import ok; sdeint ok (shape 2x2x1); batch 7 regression: 329 passed |
+| torchcde | 0.2.5 | 7 | deep-learning | production-optional | neural controlled differential equations | main | none observed | import ok; cubic spline evaluate ok; batch 7 regression: 329 passed |
+| gpytorch | 1.15.2 | 7 | deep-learning | production-optional | Gaussian-process models on torch | main | installs linear_operator | import ok; RBF kernel matrix 4x4; batch 7 regression: 329 passed |
+| lightgbm | 4.7.0 | 7 | deep-learning | production-optional | gradient boosting (declared extra 'boosting') | main | none observed | import ok; already installed; batch 7 regression: 329 passed |
+| xgboost | 3.5.0 | 7 | deep-learning | production-optional | gradient boosting (declared extra 'boosting') | main | none observed | import ok; XGBRegressor fit/predict ok; batch 7 regression: 329 passed |
+| pymc | 6.5.1 | 8 | bayesian | reference-only | NUTS and variational inference; reference posteriors for native samplers | main (pytensor with g++ compiles; numba 0.68) | first sample compiles C code (needs g++); installs pytensor, arviz 1.x | import ok; NUTS 100 draws on a standard normal ok (g++ compile); batch 8 regression: 329 passed |
+| numpyro | 0.23.0 | 8 | bayesian | reference-only | NUTS on jax | main, CPU | needs jax (batch 6) | import ok; NUTS 200 draws ok; batch 8 regression: 329 passed |
+| arviz | 1.4.0 | 8 | bayesian | reference-only | ESS, R-hat and posterior diagnostics (oracle for native diagnostics) | main | arviz 1.x modular API (arviz-base, arviz-stats, arviz-plots); the 0.x API differs | import ok; imports (1.x API); batch 8 regression: 329 passed |
+| knockpy | 1.3.5 | 8 | optimisation | reference-only | model-X knockoffs oracle for native knockoff code (P28.3.04) | main | installs Cython and jlc-choldate; uses the installed cvxpy | import ok; imports; batch 8 regression: 329 passed |
+| skfolio | 1.18.0 | 8 | optimisation | reference-only | portfolio-optimisation library on scikit-learn/cvxpy as an oracle | main | installs cvxpy-base (shares the cvxpy module directory, same version) | import ok; MeanRisk fit on 4 synthetic assets ok (weights near 0.25); batch 8 regression: 329 passed |
+| QuantLib | 1.44.1 | 9 | reference-verification | reference-only | independent pricing of rates, credit and equity-derivative products (oracle for P30.6, P30.7, P30.9) | main | SWIG bindings; no LiborForwardModel in the Python module; none of this is imported by src | import ok; blackFormula(call, 100, 100, 0.2) = 7.9656 (closed form 7.9656); batch 9 regression: 329 passed |
+| chronos-forecasting | 3.0.0 | 10 | foundation | software-only | Chronos pipeline CODE; weights are not downloaded (existing wrapper src/strategies/deep.py is unchanged) | main (installs transformers 5.27, tokenizers, accelerate, einops) | from_pretrained would download weights from the Hugging Face hub: forbidden by the owner directive and not called; tests skip unless weights are cached | import ok; imports; ChronosBoltPipeline class resolvable; from_pretrained NOT called; HF_HUB_OFFLINE=1; no cache created; batch 10 regression: 329 passed |
+| timesfm | 3.0.2 | 10 | foundation | software-only | TimesFM code; weights are not downloaded | main (3.0.2 was already installed) | same as chronos-forecasting | import ok; already installed; imports; weights not downloaded; batch 10 regression: 329 passed |
+| networkx | 3.7 | - | core | production-core | graphs (the experiment DAG and the fundamentals graph lab import it at module level) | main | was imported but undeclared; declared in `dependencies` by this work | - |
+| python-dateutil | 2.9.0.post0 | - | core | production-core | date parsing in src/utils/timeparse.py (module-level import) | main | was imported but undeclared (arrives through pandas); declared explicitly | - |
+| threadpoolctl | 3.8.0 | - | core | production-core | thread-pool limits in src/mathlib/demo_extras.py | main | was imported but undeclared (arrives through scikit-learn); declared explicitly | - |
+| pymupdf | 2.3 | - | document-processing | production-optional | PDF text and layout (the environmental PDF tests) | main | installed before this task | - |
+| pdfplumber | 0.11.10 | - | document-processing | production-optional | PDF table extraction | main | installed here; declared in the document-processing group | - |
+| openpyxl | 3.1.5 | - | document-processing | production-optional | Excel workbooks | main | installed here; declared in the document-processing group | - |
+| pyarrow | 27.0.0 | - | core | production-core | Parquet and Arrow | main | none observed | - |
+| duckdb | 2.0.1 | - | fundamentals-extras | production-optional | analytic reads of the point-in-time store (declared extra 'fundamentals-extras') | main | OD-13: never a required dependency | - |
+| hypothesis | 6.177.1 | - | testing | test-only | property-based tests (OD-11) | main | pinned; four test modules import it unconditionally | - |
+| pytest | 9.1.1 | - | testing | test-only | test runner | main | none observed | - |
+| pytest-xdist | 3.9.0 | - | testing | test-only | parallel test runs | main | none observed | - |
+
+## Dependency groups
+
+| pyproject extra | Requirements file | Contents |
+|---|---|---|
+| (base dependencies) | requirements.txt | the base install (pyproject `dependencies`): only what the library code imports at module level or guards |
+| research-infra | requirements-research-infra.txt | research infrastructure: typed schemas, columnar frames (interchange only), joblib, symbolic algebra |
+| econometrics | requirements-econometrics.txt | statistics, econometrics, time series, conformal and attribution tools (main environment: pandas 3) |
+| optimisation | requirements-optimisation.txt | convex and derivative-free optimisation, optimal transport, knockoffs and portfolio-construction libraries |
+| bayesian | requirements-bayesian.txt | probabilistic programming and posterior diagnostics |
+| deep-learning | requirements-deep-learning.txt | torch-based continuous-time models, Gaussian processes and gradient boosting |
+| hpc | requirements-hpc.txt | JIT compilation, distributed tasks and accelerator-style array programs |
+| visualisation | requirements-visualisation.txt | static and interactive figures, topological data analysis, 3D meshes |
+| document-processing | requirements-document-processing.txt | PDF, Excel and table extraction for the fundamentals importers |
+| reference-verification | requirements-reference-verification.txt | independent numerical oracles used only by tests and verification (OD-12) |
+| testing | requirements-testing.txt | test dependencies (pytest, xdist, hypothesis) |
+| fundamentals-extras | requirements-fundamentals-extras.txt | the existing extra of the fundamentals importers and the point-in-time store (unchanged) |
+| foundation | requirements-foundation.txt | foundation-model SOFTWARE (chronos-forecasting, timesfm, transformers); no weights are installed or downloaded |
+| (none: separate virtual environment) | requirements-timeseries-pandas2.txt | sktime, statsforecast, mlforecast: need pandas below 3 and scikit-learn below 1.10 |
+
+## Dependency to requirement mapping (a classification only: no tracker status was changed)
+
+Classes: fully resolves blocker; partially resolves blocker; improves feasibility; independent verification oracle; empirical blocker unchanged. A package never moves a row to Verified: only an independent verification pass can.
+
+| Requirement | Packages | Classification | Note |
+|---|---|---|---|
+| P29.7.03 | PyWavelets | partially resolves blocker; independent verification oracle | The row is Blocked on an owner decision about dependency versus native implementation. PyWavelets 1.10.0 is installed (the dependency half of the decision is met) and is the reference oracle for the native DWT/MODWT; the native implementation, its Percival-Walden identity tests and the independent verification are still to be done, so the row is not resolved. |
+| P28.3.04 | knockpy, cvxpy, clarabel, scs | independent verification oracle | The row requires a native construction without cvxpy. knockpy is an oracle for the exchangeability and FDR checks; cvxpy with clarabel or scs can check the SDP knockoff construction that the native code deliberately avoids. |
+| P29.3.04 | pymc, numpyro, jax, arviz | improves feasibility; independent verification oracle | The row asks for an own Gibbs sampler. PyMC and NumPyro give reference posteriors on a small TVP-VAR and arviz gives ESS and R-hat as an oracle for the native diagnostics; the sampler itself still has to be written, and the compute cost stays high. |
+| P29.9.05 | chronos-forecasting, timesfm, transformers, torch | partially resolves blocker; empirical blocker unchanged | The software is importable (chronos-forecasting 3.0.0, timesfm 3.0.2). The blocker also names weights and hub access: no weights are installed or downloaded (owner directive), so no zero-shot forecast can be produced and the empirical part stays blocked. |
+| P30.11.01 | cvxpy, osqp, clarabel, scs | independent verification oracle; improves feasibility | ADMM and proximal operators are native work. cvxpy with osqp, clarabel and scs are independent references for the lasso and simplex-projection results and for the failure-status cases. |
+| P30.11.02 | cma | independent verification oracle; improves feasibility | The native CMA-ES can be compared with the reference implementation on Rastrigin and on the Heston calibration. |
+| P30.6.* | QuantLib, sympy | independent verification oracle; empirical blocker unchanged | QuantLib is an oracle for Vasicek, CIR, Hull-White (ql.HullWhite), Black-76 caplets and swaptions (ql.BlackCapFloorEngine, ql.BlackSwaptionEngine, ql.Gaussian1dSwaptionEngine, ql.JamshidianSwaptionEngine) and G2. The Python module has no LiborForwardModel, so the LMM row (P30.6.05) has no QuantLib oracle here. P30.6.06 (calibration to market volatilities) stays blocked: no cap/floor or swaption volatility data and no free source. |
+| P30.7.* | QuantLib, sympy | independent verification oracle | QuantLib has hazard-rate curves and a CDS engine (ql.PiecewiseFlatHazardRate, ql.MidPointCdsEngine), an oracle for the reduced-form rows (P30.7.02, and the CDS leg of P30.7.05). Merton, Black-Cox and the Gaussian copula have closed forms that sympy and scipy check; QuantLib has no oracle for them. |
+| P30.9.* | QuantLib, numba | independent verification oracle; improves feasibility | QuantLib has ql.FdHestonVanillaEngine (ADI finite differences, P30.9.01), ql.COSHestonEngine (COS, P30.9.02) and Monte Carlo engines (P30.9.03/.05 cross-checks); numba can make the native PDE and Monte Carlo loops fast enough to run the cross-validation matrix. Sobol sequences come from scipy.stats.qmc. |
+| P28.8.03 | numba, ray, joblib, jax | improves feasibility | Large simulation studies (size, power, coverage over many seeds) can be run in parallel (joblib already, ray optionally) and the inner loops compiled (numba); determinism claims remain limited to the tested backends (OD-06). |
+| P24.09.01 | pyarrow, polars | improves feasibility; independent verification oracle | pyarrow (already declared) is the writer; polars lazy scans are an independent reader that checks partition pruning and dtype round trips. Real tick data remain unavailable: the row is synthetic-only. |
+| P25.01.* | networkx, joblib, ray, pydantic | improves feasibility | OD-06: a native in-repo DAG. networkx (now declared) is its graph backend; joblib is the local executor; ray is an optional executor and pydantic an optional schema layer (OD-10 defers adoption). No orchestration framework was installed. |
+| PDF tests | pymupdf | fully resolves blocker | The environmental PDF tests need PyMuPDF; it was installed before this task (the repository's last commit records 25 passed). pdfplumber and openpyxl are declared in the document-processing group and installed here. |
+
+## Separate virtual environments
+
+| Path | Packages | Why | Verified |
+|---|---|---|---|
+| /home/user/venvs/ts-pandas2 | sktime 1.3.0, statsforecast 2.1.1, mlforecast 1.1.0 (with pandas 2.3.3, numpy 2.5.5, scikit-learn 1.9.1, scipy 1.18.1, statsmodels 0.15.0) | each needs pandas below 3 (statsforecast, mlforecast) or scikit-learn below 1.10 (sktime); the main environment keeps pandas 3.0.5 and scikit-learn 1.10.0 | pip check clean; NaiveForecaster, StatsForecast(Naive) and MLForecast(LinearRegression) forecasts run (venv is outside the repository and is not reproducible from the repository except through requirements-timeseries-pandas2.txt) |
+
+## Incompatibilities and removals
+
+| Package | Evidence | Action |
+|---|---|---|
+| sktime 1.3.0 | pip install --dry-run would install scikit-learn 1.9.1 over the installed 1.10.0 | not installed in the main environment; installed in the separate venv ts-pandas2 |
+| statsforecast 2.1.1, mlforecast 1.1.0 | pip install --dry-run would install pandas 2.3.3 over the installed 3.0.5 | not installed in the main environment; installed in the separate venv ts-pandas2 |
+| pyvista 0.49.3 (with vtk 9.7.3) | off-screen render (Plotter(off_screen=True).screenshot) ended with a segmentation fault (exit 139): no EGL, OSMesa or X display | kept: after apt-get install libegl1 libosmesa6 libgl1 the render returns a 768x1024x3 image; mesh construction never needed the libraries; tests must not render without those libraries |
+| skfolio 1.18.0 and cvxpy 1.10.0 | skfolio depends on cvxpy-base, a second distribution of the same module directory (version 1.10.0 equals cvxpy 1.10.0) | kept; pip check clean; cvxpy solves with CLARABEL after both are installed; uninstall them together |
+| torchdiffeq, torchsde, torchcde, gpytorch | the resolver moved nvidia-nccl-cu13 2.32.7 to 2.32.3, the exact version torch 2.16.0 requires | kept; this removed the one pre-existing pip check warning (torch requires nvidia-nccl-cu13==2.32.3) |
+| hypothesis property test tests/test_dataplatform_rawstore.py::test_property_no_secret_appears_in_any_stored_file | in batch 5 hypothesis generated the secret 'terms_ur', a substring of the stored key 'terms_url', which the raw store refuses by design; it passed in 4 of 4 fresh runs afterwards and in the other nine batches | not caused by a package; recorded as a rare pre-existing defect of the property test (the generated secret should avoid substrings of the stored field names); not fixed here |
+| ecos | GPLv3; optional extra of cvxpy | never installed; none of the groups use an [all] extra |
