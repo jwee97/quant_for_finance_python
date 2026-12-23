@@ -1409,7 +1409,7 @@
     "solver_feasibility": 7,
     "timestamp_integrity": 19
    },
-   "tests_direct": 1471
+   "tests_direct": 1472
   },
   "mllab": {
    "categories": {
@@ -2528,7 +2528,7 @@
     "conservation_accounting": 4,
     "finite_difference": 1,
     "gradient_verification": 0,
-    "leakage_detection": 37,
+    "leakage_detection": 38,
     "monte_carlo_ci": 1,
     "no_arbitrage": 1,
     "property_based": 2,
@@ -2537,7 +2537,7 @@
     "solver_feasibility": 4,
     "timestamp_integrity": 10
    },
-   "tests_direct": 1798
+   "tests_direct": 1804
   }
  },
  "family_kinds": {
@@ -2604,9 +2604,9 @@
   "model_cells_with_a_tagged_test": 359,
   "model_families": 39,
   "property_based_tests": 25,
-  "test_files": 916,
-  "tests_scanned": 12326,
-  "tests_with_any_family": 11115,
-  "tests_with_no_category_tag": 6996
+  "test_files": 917,
+  "tests_scanned": 12338,
+  "tests_with_any_family": 11121,
+  "tests_with_no_category_tag": 7006
  }
 }
