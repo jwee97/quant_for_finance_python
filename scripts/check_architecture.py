@@ -57,7 +57,7 @@ LAYERS: dict[str, int] = {
     "microstructure": 3, "scenarios": 3, "network": 3, "mathlib": 3, "systemic": 3, "books": 3, "algo": 3,
     "backtest": 4, "engine": 4, "swaps": 4, "portfolio": 4, "risk": 4, "riskengine": 4, "execution_sim": 4,
     "ml": 5, "mllab": 5, "benchmarks": 5, "alphalab": 5, "fundamentals": 5, "validation": 5, "distributional": 5, "strategies": 5, "framework": 5, "universelab": 5,
-    "ops": 5, "research": 6, "research_db": 6, "assets": 6, "assistant": 6,
+    "ops": 5, "research": 6, "experiment": 6, "research_db": 6, "assets": 6, "assistant": 6,
     "webapp": 7, "cli": 7, "__main__": 7,
 }
 ROOT_MODULES = {"__init__": 0, "cli": 7, "__main__": 7}      # modules directly under src/: the entry points; ``src/__init__.py`` is the package initialiser that EVERY import of anything under src executes first, so it is foundation (layer 0)

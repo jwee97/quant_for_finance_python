@@ -150,3 +150,13 @@ def test_the_baseline_file_is_well_formed():
     data = json.loads(ca.BASELINE.read_text(encoding="utf-8"))
     assert data["upward_imports"] == sorted(set(data["upward_imports"]))
     assert all(" -> " in k and k.startswith("src/") for k in data["upward_imports"])
+
+
+def test_the_experiment_package_is_mapped_at_the_orchestration_layer_and_joins_no_cycle():
+    """Phase II WS-O: `experiment` sits at layer 6 (next to `research`); it imports downward only and is not a member of the module-level import cycle."""
+    assert ca.LAYERS["experiment"] == 6 == ca.LAYERS["research"]
+    report = ca.analyse(ca.build_edges(), packages=ca.packages_of(ca.ROOT / "src"))
+    assert not any("experiment" in c for c in report["cycles_module_level"]), report["cycles_module_level"]
+    own = [e for e in ca.build_edges() if e.src_pkg == "experiment"]
+    assert own and all(ca.LAYERS[e.dst_pkg] <= 6 for e in own if e.dst_pkg in ca.LAYERS), [(e.src_file, e.dst_pkg) for e in own if ca.LAYERS.get(e.dst_pkg, 0) > 6]
+    assert not [e for e in ca.build_edges() if e.dst_pkg == "experiment" and ca.LAYERS.get(e.src_pkg, 9) < 7]     # only the interface layer imports it

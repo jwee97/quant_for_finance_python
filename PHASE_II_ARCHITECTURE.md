@@ -1,6 +1,6 @@
 # PHASE_II_ARCHITECTURE
 
-Status: FINAL DRAFT FOR OWNER REVIEW (nothing implemented). Finalises `docs/phase_ii/part_c/architecture_draft.md` with the real component and requirement ids of the merged specification (`PHASE_II_MASTER_SPEC.md`). Package proposals below are proposals: `scripts/check_architecture.py` `LAYERS` is NOT edited by this work; each new package needs owner approval and a `LAYERS` entry in the same commit as its first file, otherwise the checker reports it as "unmapped". The binding rules (sections 3 to 7) are not to be weakened at implementation.
+Status: FINAL DRAFT FOR OWNER REVIEW (nothing implemented). Finalises `docs/phase_ii/part_c/architecture_draft.md` with the real component and requirement ids of the merged specification (`PHASE_II_MASTER_SPEC.md`). Package proposals below are proposals: `scripts/check_architecture.py` `LAYERS` was edited once by the WS-O1 wave (Dec 23, provisional OD-24): `"experiment": 6` added next to `research` (covered by `tests/test_architecture.py::test_the_experiment_package_is_mapped_at_the_orchestration_layer_and_joins_no_cycle`); no other package is mapped yet; each new package needs owner approval and a `LAYERS` entry in the same commit as its first file, otherwise the checker reports it as "unmapped". The binding rules (sections 3 to 7) are not to be weakened at implementation.
 
 ## 1. Component view: data infrastructure, experiment DAG, studies, gates, portfolio/execution (simulation only), visualisation
 
