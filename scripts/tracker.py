@@ -7,6 +7,13 @@
     python scripts/tracker.py check      # fail if a status is unknown, a Verified row lacks evidence, or an evidence path does not exist
     python scripts/tracker.py apply FILE.json [--allow-verified]   # apply a workstream's updates (see below)
     python scripts/tracker.py set ID STATUS [--files a,b] [--tests a,b] [--evidence text] [--limits text]   (ID may be a prefix such as S06. for a block)
+    python scripts/tracker.py audit-layers [--json] [--ids] [--strict]   # advisory: non-Verified rows whose layer cells all read yes/n/a, Verified rows with no recorded evidence commit
+
+Additive evidence metadata (optional; see docs/tracker_evidence_semantics.md).  The csv layer columns are NOT reinterpreted: they record which acceptance layers have been built and covered
+(a precondition gate for *Verified*), not whether the criterion passed.  Per-layer outcomes and the commit the evidence was obtained on live in the sidecar ``tracking/layer_results.json``
+(never in the csv).  An update entry may carry ``"layer_results": {"unit_test": "passed", "numerical": "failed", ...}`` (values: passed, failed, not_assessed, not_applicable,
+historical_requires_reverification), ``"evidence_commit": "<sha>"`` and ``"evidence_date": "YYYY-MM-DD"``.  When ``evidence_commit`` is absent, ``git rev-parse HEAD`` at apply time is recorded
+and marked ``apply_head`` (where the tracker was updated, not necessarily the tree the tests ran on).  Old update files without these keys apply exactly as before.
 
 ``apply`` reads a JSON list of ``{"section": "S08", "match": "<regex on the requirement text>", "status": ..., "files": [...], "tests": [...], "evidence": "...", "limitations": "...", "references": "...",
 "layers": {"backend": "yes", ...}}``. A workstream that implemented something may set *Implemented — unverified*, *In progress*, *Blocked* or *Failed verification*; only an independent verification pass, run with
@@ -29,6 +36,9 @@ SPEC, CSV, MD = ROOT / "MASTER_SPEC.md", ROOT / "tracking" / "requirements.csv",
 STATUSES = ["Not started", "Existing — unverified", "Existing — verified", "In progress", "Implemented — unverified", "Verified", "Blocked", "Failed verification"]
 LAYERS = ["backend", "api", "ui", "unit_test", "integration_test", "numerical", "empirical", "docs"]                         # each: yes / no / n/a
 COLUMNS = ["id", "section", "subsection", "text", "status", *LAYERS, "files", "tests", "references", "evidence", "limitations", "candidates"]
+META = ROOT / "tracking" / "layer_results.json"                                                                              # additive sidecar (never rewrites the csv columns)
+LAYER_RESULT_VALUES = ["passed", "failed", "not_assessed", "not_applicable", "historical_requires_reverification"]
+VERIFIED_STATUSES = ("Verified", "Existing — verified")
 FIRST, LAST = 5, 23                                                                                                           # sections whose bullets are requirements
 
 
@@ -72,6 +82,90 @@ def write_rows(rows) -> None:
         w.writeheader()
         for r in rows.values():
             w.writerow({c: r.get(c, "") for c in COLUMNS})
+
+
+def read_meta() -> dict:
+    import json
+
+    if not META.exists():
+        return {}
+    return json.loads(META.read_text(encoding="utf-8")).get("rows", {})
+
+
+def write_meta(meta: dict) -> None:
+    import json
+
+    META.parent.mkdir(parents=True, exist_ok=True)
+    doc = {"schema": 1, "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.", "rows": dict(sorted(meta.items()))}
+    META.write_text(json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def git_head() -> tuple[str, bool]:
+    """(HEAD sha or '', working tree dirty).  Empty sha when git is unavailable."""
+    import subprocess
+
+    try:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
+        return sha, dirty
+    except Exception:
+        return "", False
+
+
+def layers_look_complete(r: dict) -> bool:
+    """True when every layer cell reads yes or n/a, i.e. what ``check`` demands of a Verified row (so a reader of the csv alone cannot tell it from one)."""
+    return all(r.get(k) in ("yes", "n/a") for k in LAYERS)
+
+
+def audit_layers(argv: list[str]) -> int:
+    import json
+
+    rows, meta = read_rows(), read_meta()
+    by_status: dict = {}
+    for rid, r in rows.items():
+        d = by_status.setdefault(r["status"], {"rows": 0, "all_yes": 0, "yes_or_na": 0, "any_no": 0, "with_layer_results": 0, "with_evidence_commit": 0, "ids_looking_verified": []})
+        d["rows"] += 1
+        vals = [r[k] for k in LAYERS]
+        d["all_yes"] += all(v == "yes" for v in vals)
+        d["yes_or_na"] += layers_look_complete(r)
+        d["any_no"] += any(v == "no" for v in vals)
+        m = meta.get(rid, {})
+        d["with_layer_results"] += bool(m.get("layer_results"))
+        d["with_evidence_commit"] += bool(m.get("evidence_commit"))
+        if r["status"] not in VERIFIED_STATUSES and layers_look_complete(r):
+            lr = m.get("layer_results") or {}
+            flagged = any(v in ("failed", "not_assessed", "historical_requires_reverification") for v in lr.values())
+            if not flagged:
+                d["ids_looking_verified"].append(rid)
+    misleading = {s: d["ids_looking_verified"] for s, d in by_status.items() if s not in VERIFIED_STATUSES}
+    no_commit = [rid for rid, r in rows.items() if r["status"] in VERIFIED_STATUSES and not (meta.get(rid, {}).get("evidence_commit"))]
+    inconsistent = [rid for rid, r in rows.items() if r["status"] in VERIFIED_STATUSES
+                    and any(v in ("failed", "not_assessed", "historical_requires_reverification") for v in (meta.get(rid, {}).get("layer_results") or {}).values())]
+    out = {"rows": len(rows), "by_status": {s: {k: v for k, v in d.items() if k != "ids_looking_verified"} | {"unflagged_looking_verified": len(d["ids_looking_verified"])} for s, d in by_status.items()},
+           "non_verified_unflagged_looking_verified": sum(len(v) for v in misleading.values()),
+           "verified_without_evidence_commit": len(no_commit), "verified_with_contradicting_layer_results": inconsistent,
+           "sidecar_rows": len(meta)}
+    if "--json" in argv:
+        full = dict(out)
+        full["ids_non_verified_looking_verified"] = misleading
+        full["ids_verified_without_evidence_commit"] = no_commit
+        print(json.dumps(full, indent=1, sort_keys=True, ensure_ascii=False))
+    else:
+        print(f"layer audit over {len(rows)} rows (advisory; no status is changed)")
+        print(f"  {'status':26s} {'rows':>5s} {'all yes':>8s} {'yes/n-a':>8s} {'any no':>7s} {'unflagged looks-verified':>25s} {'layer_results':>14s} {'evid. commit':>13s}")
+        for s in STATUSES:
+            d = by_status.get(s)
+            if d:
+                print(f"  {s:26s} {d['rows']:5d} {d['all_yes']:8d} {d['yes_or_na']:8d} {d['any_no']:7d} {len(d['ids_looking_verified']) if s not in VERIFIED_STATUSES else 0:25d} {d['with_layer_results']:14d} {d['with_evidence_commit']:13d}")
+        print(f"non-Verified rows whose layer cells all read yes/n-a and carry no failed/not_assessed flag: {out['non_verified_unflagged_looking_verified']}")
+        print(f"Verified rows with no recorded evidence_commit: {len(no_commit)} of {sum(1 for r in rows.values() if r['status'] in VERIFIED_STATUSES)}")
+        if inconsistent:
+            print(f"Verified rows whose layer_results contradict Verified: {inconsistent}")
+        if "--ids" in argv:
+            for s, ids in misleading.items():
+                if ids:
+                    print(f"  {s}: {', '.join(ids)}")
+    return 1 if ("--strict" in argv and (out["non_verified_unflagged_looking_verified"] or no_commit or inconsistent)) else 0
 
 
 def sync() -> None:
@@ -130,10 +224,37 @@ def check() -> int:
             for p in [x.strip() for x in r[col].split(",") if x.strip()]:
                 if not (ROOT / p.split("::")[0]).exists():
                     bad.append(f"{rid}: {col} path does not exist: {p}")
+    for rid, m in read_meta().items():                                                     # optional sidecar: validated only when present
+        if rid not in rows:
+            bad.append(f"layer_results.json: unknown requirement {rid}")
+        for k, v in (m.get("layer_results") or {}).items():
+            if k not in LAYERS or v not in LAYER_RESULT_VALUES:
+                bad.append(f"layer_results.json: {rid}: invalid layer result {k}={v!r}")
     for b in bad:
         print(b)
     print(f"{len(bad)} problem(s) in {len(rows)} rows")
     return 1 if bad else 0
+
+
+def render_layer_section(rows) -> list[str]:
+    """Additive section: what the layer cells do and do not say, and the recorded per-layer results (sidecar).  The matrix above is unchanged."""
+    meta = read_meta()
+    ok = [rid for rid in rows if meta.get(rid, {}).get("layer_results")]
+    out = ["", "## Layer results and evidence commits (additive)", "",
+           "The ✓ / · / – marks in the matrix above record which acceptance layers have been built and covered by tests (the precondition `tracker.py check` enforces for *Verified*); they do not record that the",
+           "criterion passed, and a row that failed independent verification keeps its marks. Per-layer outcomes (passed, failed, not_assessed, not_applicable, historical_requires_reverification) and the commit the",
+           "evidence was obtained on are recorded in `tracking/layer_results.json` when an update supplies them; rows without an entry are *legacy* (unclassified, nothing is inferred). See `docs/tracker_evidence_semantics.md`.", "",
+           "| Status | Rows | Layer cells all yes / n-a | With recorded layer results | With recorded evidence commit |", "|---|---|---|---|---|"]
+    for st in STATUSES:
+        rs = [r for r in rows.values() if r["status"] == st]
+        out.append(f"| {st} | {len(rs)} | {sum(layers_look_complete(r) for r in rs)} | {sum(bool(meta.get(r['id'], {}).get('layer_results')) for r in rs)} | {sum(bool(meta.get(r['id'], {}).get('evidence_commit')) for r in rs)} |")
+    if ok:
+        out += ["", "| ID | Status | " + " | ".join(LAYERS) + " | Evidence commit | Source |", "|---|---|" + "---|" * (len(LAYERS) + 2)]
+        for rid in ok:
+            m = meta[rid]
+            lr = m["layer_results"]
+            out.append(f"| {rid} | {rows[rid]['status']} | " + " | ".join(lr.get(k, "") for k in LAYERS) + f" | {m.get('evidence_commit', '')[:12]} | {m.get('evidence_commit_source', '')} |")
+    return out
 
 
 def render() -> None:
@@ -154,8 +275,9 @@ def render() -> None:
         mark = lambda v: {"yes": "✓", "no": "·", "n/a": "–"}.get(v, v)
         note = (r["evidence"] + (" — " if r["evidence"] and r["limitations"] else "") + r["limitations"]).replace("|", "/")
         lines.append(f"| {r['id']} | {r['text'][:90].replace('|', '/')} | {r['status']} | " + " | ".join(mark(r[k]) for k in LAYERS) + f" | {r['files'].replace(',', '<br>')} | {r['tests'].replace(',', '<br>')} | {note[:200]} |")
+    lines += render_layer_section(rows)
     MD.write_text("\n".join(lines) + "\n")
-    print(f"wrote {MD.relative_to(ROOT)}")
+    print(f"wrote {MD.relative_to(ROOT) if MD.is_relative_to(ROOT) else MD}")
 
 
 def apply_updates(argv: list[str]) -> int:
@@ -165,6 +287,10 @@ def apply_updates(argv: list[str]) -> int:
     entries = json.loads(Path(path).read_text())
     rows = read_rows()
     unmatched, forbidden, changed = [], [], 0
+    meta = read_meta()
+    head, dirty = git_head()
+    import datetime as _dt
+
     for e in entries:
         sec, rx = e.get("section", ""), e["match"]
         hit = [k for k, r in rows.items() if k.startswith(sec) and re.search(rx, r["text"])]
@@ -177,8 +303,21 @@ def apply_updates(argv: list[str]) -> int:
         if e.get("status") not in STATUSES:
             unmatched.append(f"{e['match']} (unknown status {e.get('status')!r})")
             continue
+        lr = e.get("layer_results") or {}
+        badlr = [f"{k}={v!r}" for k, v in lr.items() if k not in LAYERS or v not in LAYER_RESULT_VALUES]
+        if badlr:
+            unmatched.append(f"{e['match']} (invalid layer_results {badlr}; layers {LAYERS}, values {LAYER_RESULT_VALUES})")
+            continue
         for k in hit:
             r = rows[k]
+            m = meta.setdefault(k, {})
+            if lr:
+                m["layer_results"] = {**m.get("layer_results", {}), **lr}
+            if e.get("evidence_commit"):
+                m["evidence_commit"], m["evidence_commit_source"], m["evidence_tree_dirty"] = e["evidence_commit"], "explicit", False
+            elif head:
+                m["evidence_commit"], m["evidence_commit_source"], m["evidence_tree_dirty"] = head, "apply_head", dirty
+            m["evidence_date"] = e.get("evidence_date") or _dt.datetime.now(_dt.timezone.utc).date().isoformat()
             r["status"] = e["status"]
             for key in ("evidence", "limitations", "references"):
                 if key in e:
@@ -198,6 +337,7 @@ def apply_updates(argv: list[str]) -> int:
             print("  Verified needs --allow-verified (independent pass):", m)
         return 1
     write_rows(rows)
+    write_meta(meta)
     print(f"{changed} row(s) updated from {path}")
     return 0
 
@@ -237,6 +377,8 @@ if __name__ == "__main__":
         sys.exit(check())
     elif cmd == "apply":
         sys.exit(apply_updates(sys.argv[2:]))
+    elif cmd == "audit-layers":
+        sys.exit(audit_layers(sys.argv[2:]))
     elif cmd == "set":
         set_status(sys.argv[2:])
     else:
