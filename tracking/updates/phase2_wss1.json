@@ -1,0 +1,24 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.02$",
+  "status": "In progress",
+  "files": ["src/dataplatform/revisions.py", "tests/test_dataplatform_revisions.py", "docs/data_platform.md", "KNOWN_LIMITATIONS.md"],
+  "tests": ["tests/test_dataplatform_revisions.py"],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_revisions.py -q -o addopts='': 42 passed. After a planted split re-download both closes exist in the chain; as_of before/after the re-download returns the old/new value; MarketStore version counts agree; mutation checks (as_of '<=' -> '<', removing the back-date guard) fail the suite. Independent verification NOT done.",
+  "limitations": "Parallel store only: MarketStore.upsert_bars still UPDATEs in place (OD-02; migration needs a fixture db, backward-compatible readers and independent verification), so the row's 'existing bars UPDATE path is removed or gated' criterion is NOT met. Capture reads fetched_at at second resolution; two revisions in the same second tie (later append wins).",
+  "references": "ADR-0002; Croushore & Stark 2001 (web-verified per the row); Snodgrass 1999 UNVERIFIED REFERENCE (no result depends on it)",
+  "layers": {"backend": "yes", "api": "no", "ui": "no", "unit_test": "yes", "integration_test": "yes", "numerical": "n/a", "empirical": "n/a", "docs": "yes"}
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "In progress",
+  "files": ["src/dataplatform/revisions.py", "tests/test_dataplatform_revisions.py", "docs/data_platform.md", "KNOWN_LIMITATIONS.md"],
+  "tests": ["tests/test_dataplatform_revisions.py"],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_revisions.py -q -o addopts='': 42 passed, including hypothesis properties (as_of equals a reference dict-of-lists model at every known time, first-release series, replay head-digest determinism; derandomized, 40 examples), planted vintages, same-known_time ties, delayed publication, tamper/deletion detection by audit(), 4-thread and 3-process concurrent appends. Independent verification NOT done.",
+  "limitations": "First-release and latest series, as_of and history are delivered and tested on planted synthetic data only. The third acceptance clause (a model trained on latest-vintage data is labelled 'revised-data' in its manifest) is NOT implemented. No real vintage data (P24.08.02 Blocked). Timestamps are plain ISO strings parsed with utils.timeparse until dataplatform.temporal lands.",
+  "references": "ADR-0002; Croushore & Stark 2001 (web-verified per the row)",
+  "layers": {"backend": "yes", "api": "no", "ui": "no", "unit_test": "yes", "integration_test": "yes", "numerical": "n/a", "empirical": "n/a", "docs": "yes"}
+ }
+]
