@@ -1,0 +1,207 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/data_platform.md",
+   "src/dataplatform/__init__.py",
+   "src/dataplatform/registry.py",
+   "src/dataplatform/rawstore.py",
+   "src/dataplatform/quality.py",
+   "src/dataplatform/__main__.py",
+   "config/provider_probes.json",
+   "src/webapp/dataplatform_api.py",
+   "src/webapp/static/dataplatform.js",
+   "src/research/dataplatform_bridge.py",
+   "scripts/check_architecture.py",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_dataplatform_registry.py",
+   "tests/test_dataplatform_rawstore.py",
+   "tests/test_dataplatform_quality.py",
+   "tests/test_dataplatform_api.py",
+   "tests/test_dataplatform_architecture.py",
+   "tests/test_webapp_dataplatform_browser.py",
+   "tests/test_time_parse_sweep.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_{registry,rawstore,quality,api,architecture}.py tests/test_webapp_dataplatform_browser.py -o addopts='' -n 2: 133 passed (20+20+59+27+4+3); tests/test_time_parse_sweep.py + test_time_parse_guard.py + test_architecture.py + test_data_health.py + test_datalayer*.py + test_webapp_data_health_browser.py pass with the new probes; python scripts/phase2_consolidate.py --check: 0 problems. Independent verification NOT done.",
+  "limitations": "Registry of 33 rows (provider x dataset) in one module; adapter-vs-filesystem completeness test; GET /api/dataplatform/registry; Data health card. 14 providers named by the brief present (ecb has no adapter: status no_adapter). pit_capability values are conservative; no provider probed for first-release timestamps. Replaces nothing: the four earlier provider notions remain. Empirical/numerical n/a: metadata only.",
+  "references": "PHASE_II_MASTER_SPEC.md S24; docs/phase_ii/part_a/data_sources_s24.md; Wang & Strong 1996 and Snodgrass 1999 are UNVERIFIED references (no result depends on them)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/data_platform.md",
+   "src/dataplatform/__init__.py",
+   "src/dataplatform/registry.py",
+   "src/dataplatform/rawstore.py",
+   "src/dataplatform/quality.py",
+   "src/dataplatform/__main__.py",
+   "config/provider_probes.json",
+   "src/webapp/dataplatform_api.py",
+   "src/webapp/static/dataplatform.js",
+   "src/research/dataplatform_bridge.py",
+   "scripts/check_architecture.py",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_dataplatform_registry.py",
+   "tests/test_dataplatform_rawstore.py",
+   "tests/test_dataplatform_quality.py",
+   "tests/test_dataplatform_api.py",
+   "tests/test_dataplatform_architecture.py",
+   "tests/test_webapp_dataplatform_browser.py",
+   "tests/test_time_parse_sweep.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_{registry,rawstore,quality,api,architecture}.py tests/test_webapp_dataplatform_browser.py -o addopts='' -n 2: 133 passed (20+20+59+27+4+3); tests/test_time_parse_sweep.py + test_time_parse_guard.py + test_architecture.py + test_data_health.py + test_datalayer*.py + test_webapp_data_health_browser.py pass with the new probes; python scripts/phase2_consolidate.py --check: 0 problems. Independent verification NOT done.",
+  "limitations": "Licence + rights registry (OD-09): access/storage/research/redistribution/derived_outputs/retention/attribution, unknown denied, quarantine, central licence_gate used by RawStore.export_bundle. Statuses copied from data_sources_s24.md (2026-12-22), not legal advice; 26 of 33 rows NOT VERIFIED. The gate is not applied to local storage (existing retention reviewed separately). No other export/publish writer exists in the repository to wire it into yet (health CSV export is derived findings, not provider data).",
+  "references": "PHASE_II_MASTER_SPEC.md S24; docs/phase_ii/part_a/data_sources_s24.md; Wang & Strong 1996 and Snodgrass 1999 are UNVERIFIED references (no result depends on them)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.03$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/data_platform.md",
+   "src/dataplatform/__init__.py",
+   "src/dataplatform/registry.py",
+   "src/dataplatform/rawstore.py",
+   "src/dataplatform/quality.py",
+   "src/dataplatform/__main__.py",
+   "config/provider_probes.json",
+   "src/webapp/dataplatform_api.py",
+   "src/webapp/static/dataplatform.js",
+   "src/research/dataplatform_bridge.py",
+   "scripts/check_architecture.py",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_dataplatform_registry.py",
+   "tests/test_dataplatform_rawstore.py",
+   "tests/test_dataplatform_quality.py",
+   "tests/test_dataplatform_api.py",
+   "tests/test_dataplatform_architecture.py",
+   "tests/test_webapp_dataplatform_browser.py",
+   "tests/test_time_parse_sweep.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_{registry,rawstore,quality,api,architecture}.py tests/test_webapp_dataplatform_browser.py -o addopts='' -n 2: 133 passed (20+20+59+27+4+3); tests/test_time_parse_sweep.py + test_time_parse_guard.py + test_architecture.py + test_data_health.py + test_datalayer*.py + test_webapp_data_health_browser.py pass with the new probes; python scripts/phase2_consolidate.py --check: 0 problems. Independent verification NOT done.",
+  "limitations": "Capability evidence with injected clock, 30-day downgrade, fixture existence+parse, observed_block labels. verified_live rows come only from the existing dated exchange matrix; no live probe was run and no live probe code exists (OD-03); config/provider_probes.json holds the 2026-12-22 sandbox reachability observations from data_sources_s24.md. mock_tested is inferred from test imports.",
+  "references": "PHASE_II_MASTER_SPEC.md S24; docs/phase_ii/part_a/data_sources_s24.md; Wang & Strong 1996 and Snodgrass 1999 are UNVERIFIED references (no result depends on them)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/data_platform.md",
+   "src/dataplatform/__init__.py",
+   "src/dataplatform/registry.py",
+   "src/dataplatform/rawstore.py",
+   "src/dataplatform/quality.py",
+   "src/dataplatform/__main__.py",
+   "config/provider_probes.json",
+   "src/webapp/dataplatform_api.py",
+   "src/webapp/static/dataplatform.js",
+   "src/research/dataplatform_bridge.py",
+   "scripts/check_architecture.py",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_dataplatform_registry.py",
+   "tests/test_dataplatform_rawstore.py",
+   "tests/test_dataplatform_quality.py",
+   "tests/test_dataplatform_api.py",
+   "tests/test_dataplatform_architecture.py",
+   "tests/test_webapp_dataplatform_browser.py",
+   "tests/test_time_parse_sweep.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_{registry,rawstore,quality,api,architecture}.py tests/test_webapp_dataplatform_browser.py -o addopts='' -n 2: 133 passed (20+20+59+27+4+3); tests/test_time_parse_sweep.py + test_time_parse_guard.py + test_architecture.py + test_data_health.py + test_datalayer*.py + test_webapp_data_health_browser.py pass with the new probes; python scripts/phase2_consolidate.py --check: 0 problems. Independent verification NOT done.",
+  "limitations": "Append-only content-addressed raw store with fetch metadata, redaction, separate time fields (OD-01), audit command and API route, bridge to research contracts/assets provenance. Not wired into any downloader; MarketStore untouched (OD-02); tamper-evident not tamper-proof; bodies kept unredacted; no UI card for the store (audit is API/CLI only).",
+  "references": "PHASE_II_MASTER_SPEC.md S24; docs/phase_ii/part_a/data_sources_s24.md; Wang & Strong 1996 and Snodgrass 1999 are UNVERIFIED references (no result depends on them)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.06\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "docs/data_platform.md",
+   "src/dataplatform/__init__.py",
+   "src/dataplatform/registry.py",
+   "src/dataplatform/rawstore.py",
+   "src/dataplatform/quality.py",
+   "src/dataplatform/__main__.py",
+   "config/provider_probes.json",
+   "src/webapp/dataplatform_api.py",
+   "src/webapp/static/dataplatform.js",
+   "src/research/dataplatform_bridge.py",
+   "scripts/check_architecture.py",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_dataplatform_registry.py",
+   "tests/test_dataplatform_rawstore.py",
+   "tests/test_dataplatform_quality.py",
+   "tests/test_dataplatform_api.py",
+   "tests/test_dataplatform_architecture.py",
+   "tests/test_webapp_dataplatform_browser.py",
+   "tests/test_time_parse_sweep.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_{registry,rawstore,quality,api,architecture}.py tests/test_webapp_dataplatform_browser.py -o addopts='' -n 2: 133 passed (20+20+59+27+4+3); tests/test_time_parse_sweep.py + test_time_parse_guard.py + test_architecture.py + test_data_health.py + test_datalayer*.py + test_webapp_data_health_browser.py pass with the new probes; python scripts/phase2_consolidate.py --check: 0 problems. Independent verification NOT done.",
+  "limitations": "Quality framework: 25 checks x 6 dimensions, counts+examples, n/a explicit, no composite score, deterministic, agreement with data.health on every planted defect, hypothesis properties; quality_score now labelled 'uncalibrated heuristic' in its payload (additive key in research/datalayer.py). Thresholds are defaults, not calibrated; holiday checks need a named calendar.",
+  "references": "PHASE_II_MASTER_SPEC.md S24; docs/phase_ii/part_a/data_sources_s24.md; Wang & Strong 1996 and Snodgrass 1999 are UNVERIFIED references (no result depends on them)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

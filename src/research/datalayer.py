@@ -442,7 +442,7 @@ class QualityScore:
     findings: list
 
     def as_dict(self) -> dict:
-        return {"score": self.score, "components": self.components, "findings": self.findings, "definition": QUALITY_DEFINITION}
+        return {"score": self.score, "components": self.components, "findings": self.findings, "definition": QUALITY_DEFINITION, "label": "uncalibrated heuristic"}
 
 
 QUALITY_DEFINITION = ("score = 100 * completeness * (1 - 0.25 * n_error_checks - 0.05 * n_warning_checks) floored at 0, where completeness is the share of expected business days present and the counts are of DISTINCT failing "
