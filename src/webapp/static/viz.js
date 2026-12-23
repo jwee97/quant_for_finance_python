@@ -45,15 +45,12 @@
   function specProblem(spec) {
     if (!spec || typeof spec !== "object") return "there is no figure specification";
     if (spec.schema !== "viz-spec/1" || spec.kind !== "line") return "the specification schema or kind is not supported";
-    const o = Q.originProblem(spec.origin, false); if (o) return o;
-    const p = spec.provenance || {}, cls = spec.origin.class;
-    if (NEEDS_SEED.includes(cls) && !Number.isInteger(p.seed)) return `an origin of class ${cls} needs a seed`;
-    if (NEEDS_DATASET.includes(cls) && !p.dataset_id) return `an origin of class ${cls} needs a dataset id`;
+    const p = spec.provenance || {}, o = Q.originProblem(spec.origin && typeof spec.origin === "object" ? { ...spec.origin, seed: p.seed, dataset_id: p.dataset_id } : spec.origin, false); if (o) return o;
     if (!/^[0-9a-f]{64}$/.test(p.request_hash || "") || !p.code_identity) return "the provenance has no request hash or code identity";
     if (!Array.isArray(spec.series) || !spec.series.length) return "it has no data series";
     const n = spec.series[0].x.length;
     for (const s of spec.series) {
-      const so = Q.originProblem(s.origin, false); if (so) return `series ${s.id}: ${so}`;
+      if (typeof s.origin !== "string" || Q.originProblem(s.origin, false)) return `series ${s.id} declares no valid origin class`;
       for (const k of ["x", "y", "lo", "hi"]) if (s[k] !== null && (!Array.isArray(s[k]) || s[k].length !== n || s[k].some((v) => typeof v !== "number" || !isFinite(v)))) return `series ${s.id} has a missing or non-finite number in ${k}`;
       if (s.lo !== null && !(spec.uncertainty || []).some((u) => u.target === s.id)) return `series ${s.id} draws a band without declaring what the band means`;
     }

@@ -100,10 +100,10 @@
           markArea: k === 0 && regions.length ? { silent: true, animation: false, data: regions.map((r, j) => [{ xAxis: numeric ? r.from : Date.parse(r.from), name: r.name || "", itemStyle: { color: r.color || t.ink, opacity: r.opacity || (j % 2 ? 0.07 : 0.025) }, label: { show: !!r.name, color: t.ink2, fontSize: 11, position: "insideTop" } }, { xAxis: numeric ? r.to : Date.parse(r.to) }]) } : undefined,
         });
       });
-      bands.forEach((b, j) => {                                                                     // a band is a transparent floor with the difference stacked on it
+      bands.forEach((b, j) => {                                                                     // a band is a transparent floor with the difference stacked on it (stackStrategy "all": ECharts' default stacks positive and negative values separately, which drew a band that crosses zero from 0 to hi - lo; found by the Wave 8 browser-versus-payload parity proof)
         const stack = "band" + j, okAt = (i) => finite(b.lo[i]) && finite(b.hi[i]);
-        series.push({ name: b.name || "", type: "line", stack, data: xs.map((x, i) => [x, okAt(i) ? b.lo[i] : null]), lineStyle: { opacity: 0 }, showSymbol: false, silent: true, tooltip: { show: false }, animation: false, emphasis: { disabled: true }, legendHoverLink: false });
-        series.push({ name: b.name || "", type: "line", stack, data: xs.map((x, i) => [x, okAt(i) ? b.hi[i] - b.lo[i] : null]), lineStyle: { opacity: 0 }, showSymbol: false, silent: true, tooltip: { show: false }, animation: false, emphasis: { disabled: true }, legendHoverLink: false,
+        series.push({ name: b.name || "", type: "line", stack, stackStrategy: "all", data: xs.map((x, i) => [x, okAt(i) ? b.lo[i] : null]), lineStyle: { opacity: 0 }, showSymbol: false, silent: true, tooltip: { show: false }, animation: false, emphasis: { disabled: true }, legendHoverLink: false });
+        series.push({ name: b.name || "", type: "line", stack, stackStrategy: "all", data: xs.map((x, i) => [x, okAt(i) ? b.hi[i] - b.lo[i] : null]), lineStyle: { opacity: 0 }, showSymbol: false, silent: true, tooltip: { show: false }, animation: false, emphasis: { disabled: true }, legendHoverLink: false,
           areaStyle: { color: b.color, opacity: b.opacity || 0.14 } });
       });
       const winA = Array.isArray(o.window) ? Math.max(0, Math.min(n - 2, Math.round(o.window[0]))) : 0, winB = Array.isArray(o.window) ? Math.max(winA + 1, Math.min(n - 1, Math.round(o.window[1]))) : n - 1;
