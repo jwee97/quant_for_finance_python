@@ -4,7 +4,7 @@
 A SEPARATE denominator from ``scripts/tracker.py`` (the 474 rows of MASTER_SPEC sections 5-23). This tool never writes ``tracking/requirements.csv``; it only READS it (to validate that every
 ``overlaps_original`` id exists and that a duplicate is not counted twice).
 
-    python scripts/phase2_tracker.py import FILE.csv     # merge a planning fragment (the 16 planning columns) into the csv: new ids are added as 'Not started' (or kept as 'Covered by original'),
+    python scripts/phase2_tracker.py import FILE.csv     # merge a planning fragment (the 16 core planning columns, plus the optional related_original, overlap_notes and, for NEW rows only, limitations) into the csv: new ids keep the fragment status ('Not started', 'Blocked', 'Excluded — consolidation', 'Covered by original'),
                                                          # existing ids keep every manual column; a changed planning column is reported, never silently kept
     python scripts/phase2_tracker.py summary             # counts by status; the denominator excludes 'Covered by original' rows (reported separately)
     python scripts/phase2_tracker.py check               # exit 1 on any problem (same Verified rules as scripts/tracker.py, plus the Phase II integrity rules below)
@@ -24,7 +24,8 @@ Phase II integrity rules checked in addition:
   * a counted row must not copy an original requirement: if ``overlaps_original`` names an id the row must say what is NEW in ``text`` (checked loosely: ids listed => the status must be 'Covered by original'
     unless ``new_scope_over_original: <reason>`` appears in the row's text or limitations, which records an owner-visible decision);
   * ``depends_on`` ids (semicolon separated, ``P..`` ids) must exist;
-  * Blocked rows need a reason in ``limitations``.
+  * Blocked and 'Excluded — consolidation' rows need a reason in ``limitations``; an excluded row is a work item that adds no capability (out of the denominator like 'Covered by original', never Verified here);
+  * ``related_original`` ids must exist in tracking/requirements.csv; a Phase II id must never equal an original id.
 """
 
 from __future__ import annotations
@@ -41,14 +42,18 @@ CSV = ROOT / "tracking" / "phase_ii_requirements.csv"
 MD = ROOT / "PHASE_II_IMPLEMENTATION_TRACKER.md"
 ORIGINAL = ROOT / "tracking" / "requirements.csv"          # READ ONLY
 
-STATUSES = ["Not started", "Existing — unverified", "Existing — verified", "In progress", "Implemented — unverified", "Verified", "Blocked", "Failed verification", "Covered by original"]
+STATUSES = ["Not started", "Existing — unverified", "Existing — verified", "In progress", "Implemented — unverified", "Verified", "Blocked", "Failed verification", "Excluded — consolidation", "Covered by original"]
 VERIFIED = ("Verified", "Existing — verified")
 COVERED = "Covered by original"
+EXCLUDED = "Excluded — consolidation"        # work item that adds no capability (a refactor of duplicate code): kept visible, out of the denominator, reason required in limitations, never Verified here
+NOT_COUNTED = (COVERED, EXCLUDED)
 LAYERS = ["backend", "api", "ui", "unit_test", "integration_test", "numerical", "empirical", "docs"]
 CLASSIFICATIONS = ["ALREADY_VERIFIED", "IMPLEMENTED_UNVERIFIED", "PARTIAL", "IMPLEMENTED_DISCONNECTED", "MISSING", "BLOCKED_DATA_OR_DEPENDENCY", "INAPPROPRIATE_OR_REDUNDANT"]
 PRIORITIES = ["P0", "P1", "P2", "P3"]
-PLAN_COLUMNS = ["id", "section", "subsection", "text", "acceptance_criteria", "classification", "overlaps_original", "existing_modules", "existing_tests", "depends_on", "references",
-                "verification_methods", "data_requirements", "workstream", "priority", "status"]
+CORE_PLAN_COLUMNS = ["id", "section", "subsection", "text", "acceptance_criteria", "classification", "overlaps_original", "existing_modules", "existing_tests", "depends_on", "references",
+                     "verification_methods", "data_requirements", "workstream", "priority", "status"]
+OPTIONAL_PLAN_COLUMNS = ["related_original", "overlap_notes"]      # related_original: ids of original rows that are related but NOT restated (context, no double counting); overlap_notes: the audit's free-text statement of what the original covers and what is new
+PLAN_COLUMNS = CORE_PLAN_COLUMNS + OPTIONAL_PLAN_COLUMNS
 TRACK_COLUMNS = [*LAYERS, "files", "tests", "evidence", "limitations"]
 COLUMNS = PLAN_COLUMNS + TRACK_COLUMNS
 ID_RX = re.compile(r"^P\d{2}\.\d+\.\d{2}$")
@@ -86,7 +91,7 @@ def ids_in(cell: str) -> list[str]:
 
 
 def counted(rows) -> list[dict]:
-    return [r for r in rows.values() if r["status"] != COVERED]
+    return [r for r in rows.values() if r["status"] not in NOT_COUNTED]
 
 
 def import_fragment(path: str) -> int:
@@ -94,7 +99,7 @@ def import_fragment(path: str) -> int:
     if not frag:
         print("fragment is empty or missing")
         return 1
-    missing = [c for c in PLAN_COLUMNS if c not in next(iter(frag.values()))]
+    missing = [c for c in CORE_PLAN_COLUMNS if c not in next(iter(frag.values()))]
     if missing:
         print("fragment lacks planning columns:", missing)
         return 1
@@ -104,8 +109,9 @@ def import_fragment(path: str) -> int:
         if rid not in rows:
             base = {**{c: "" for c in COLUMNS}, **{c: s.get(c, "") for c in PLAN_COLUMNS}}
             base["status"] = s.get("status") or "Not started"
+            base["limitations"] = s.get("limitations", "")            # optional fragment column, honoured for NEW rows only (e.g. the reason of a Blocked or Excluded row)
             for layer in LAYERS:
-                base[layer] = "n/a" if base["status"] == COVERED else "no"
+                base[layer] = "n/a" if base["status"] in NOT_COUNTED else "no"
             rows[rid] = base
             added += 1
         else:
@@ -124,8 +130,10 @@ def summary() -> None:
     c = Counter(r["status"] for r in rows.values())
     den = len(counted(rows))
     print(f"Phase II requirements (separate denominator; 'Covered by original' excluded): {den}")
-    for s in STATUSES[:-1]:
-        print(f"  {s:26s} {c.get(s, 0):4d}")
+    for s in STATUSES:
+        if s not in NOT_COUNTED:
+            print(f"  {s:26s} {c.get(s, 0):4d}")
+    print(f"  (excluded) {EXCLUDED}: {c.get(EXCLUDED, 0)} work items that add no capability, not counted")
     print(f"  (excluded) {COVERED}: {c.get(COVERED, 0)} pointers to original rows, not counted")
     bad = {s: n for s, n in c.items() if s not in STATUSES}
     if bad:
@@ -170,8 +178,13 @@ def check() -> int:
                 bad.append(f"{rid}: 'Covered by original' needs overlaps_original")
         elif ov and "new_scope_over_original" not in (r["limitations"] + r["text"]):
             bad.append(f"{rid}: counted row overlaps {ov}: mark it 'Covered by original' or record 'new_scope_over_original: reason' in its text or limitations")
-        if r["status"] == "Blocked" and not r["limitations"].strip():
-            bad.append(f"{rid}: Blocked needs a reason in limitations")
+        if r["status"] in ("Blocked", EXCLUDED) and not r["limitations"].strip():
+            bad.append(f"{rid}: {r['status']} needs a reason in limitations")
+        for rel in ids_in(r.get("related_original", "")):
+            if rel not in orig:
+                bad.append(f"{rid}: related_original {rel} is not a row of tracking/requirements.csv")
+        if rid in orig:
+            bad.append(f"{rid}: id equals an original requirement id")
         if r["status"] in VERIFIED:
             if not r["evidence"].strip() or not r["tests"].strip():
                 bad.append(f"{rid}: {r['status']} needs evidence and tests")
@@ -196,7 +209,7 @@ def render() -> None:
              "Generated by `python scripts/phase2_tracker.py render` from `tracking/phase_ii_requirements.csv` (edit the csv or use `phase2_tracker.py set`, not this file). This is a SEPARATE denominator from",
              "`IMPLEMENTATION_TRACKER.md` (the 474 rows of `MASTER_SPEC.md` sections 5-23, untouched by this tool). Rows that duplicate an original requirement are pointers ('Covered by original'), excluded from the",
              "denominator here, and are verified only through their original id.", "", "## Counts", "", "| Status | Requirements |", "|---|---|"]
-    lines += [f"| {s} | {c.get(s, 0)} |" for s in STATUSES[:-1]] + [f"| **Total (denominator)** | **{den}** |", f"| Covered by original (excluded) | {c.get(COVERED, 0)} |", ""]
+    lines += [f"| {s} | {c.get(s, 0)} |" for s in STATUSES if s not in NOT_COUNTED] + [f"| **Total (denominator)** | **{den}** |", f"| Excluded, consolidation work items (not counted) | {c.get(EXCLUDED, 0)} |", f"| Covered by original (excluded) | {c.get(COVERED, 0)} |", ""]
     k = Counter(r["classification"] for r in counted(rows))
     lines += ["## Audit classification of the counted rows", "", "| Classification | Rows |", "|---|---|"] + [f"| {x} | {k.get(x, 0)} |" for x in CLASSIFICATIONS] + [""]
     lines += ["## Acceptance criteria for *Verified*", "",
@@ -237,8 +250,8 @@ def apply_updates(argv: list[str]) -> int:
         if e.get("status") not in STATUSES:
             unmatched.append(f"{e['match']} (unknown status {e.get('status')!r})")
             continue
-        if e.get("status") in VERIFIED and any(rows[k]["status"] == COVERED for k in hit):
-            forbidden.append(f"{e['match']} (a 'Covered by original' row is verified through its original id)")
+        if e.get("status") in VERIFIED and any(rows[k]["status"] in NOT_COUNTED for k in hit):
+            forbidden.append(f"{e['match']} (a 'Covered by original' or excluded row is not verified here)")
             continue
         for k in hit:
             r = rows[k]
