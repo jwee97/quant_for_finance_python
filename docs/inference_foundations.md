@@ -33,8 +33,8 @@ equivalence tests pin them to this implementation. Consolidating them behind one
 ## Dependent resampling interface (`dependent_resampling`, P28.5.01 / P28.5.02)
 
 One interface; **no new bootstrap kernel**. iid / moving / circular / stationary indices, the Politis-White block length (with the Patton-Politis-White correction), wild multipliers and subsampling are delegated to `probability.resampling`; intervals to `stats.inference.bootstrap_ci`;
-matrix bootstrap means to `validation.multiple_testing.bootstrap_means` (equality of outputs tested). Not available: the tapered block bootstrap and the AR-sieve bootstrap (refused by name). Known divergence, not merged: `validation.robustness.stationary_bootstrap_indices` (behind
-`bootstrap_means`) and `probability.resampling.stationary_indices` use different random-draw orders, so identical seeds give different (equally valid) draws; merging would move every seeded Generation-1 result.
+matrix bootstrap means to `validation.multiple_testing.bootstrap_means` (equality of outputs tested). Not available: the tapered block bootstrap and the AR-sieve bootstrap (refused by name). Two stationary-bootstrap generators exist, `validation.robustness.stationary_bootstrap_indices` (behind
+`bootstrap_means`) and `probability.resampling.stationary_indices`; with the same Generator state they return identical indices (tested; an earlier version of this note wrongly claimed different draw orders). They are not merged: that refactor of verified Generation-1 code is outside this row.
 Politis-White vs the closed-form AR(1) optimum `b = (2 G^2 / D)^(1/3) n^(1/3)` (`politis_white_ar1`): table below. `ljung_box` / `require_dependence_aware` refuse an i.i.d. interval for a serially correlated series (it has no power against volatility clustering: a pass is not evidence of independence).
 
 ## Model Confidence Set (`model_confidence_set`, P28.4.01)

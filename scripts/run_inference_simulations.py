@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 import numpy as np                                            # noqa: E402
 
 from src.validation import inference_studies as st            # noqa: E402
+from src.validation import selection_leakage as sl            # noqa: E402
 from src.validation import simulation_harness as sh           # noqa: E402
 
 METHODS = ("iid", "moving", "circular", "stationary", "subsampling")
@@ -49,12 +50,13 @@ def build(scale: float, jobs: int, only: set | None) -> dict:
     cells("dm_heavy_tail", st.dm_heavy_tail_task, [{"n": n} for n in (50, 100, 250)], 2000, 100)
     cells("clark_west_nested", st.clark_west_task, [{"beta": b} for b in (0.0, 0.15, 0.3)], 2000, 200)
     cells("gw_size_power", st.gw_task, [{"n": 250, "delta": d} for d in (0.0, 0.2, 0.4)], 1000, 300)
-    cells("mcs_size_power", st.mcs_task, [{"n": 250, "m": 5, "shift": s, "statistic": stt} for s in (0.0, 0.5) for stt in ("T_R", "T_max")], 500, 400)
+    # 2000 replications per cell (the independent verifier re-ran T_R at 2000 and found 0.8905, SE 0.007; the first report's 500 replications gave 0.874, SE 0.015) and n = 1000 to show the approach to nominal
+    cells("mcs_size_power", st.mcs_task, [{"n": n, "m": 5, "shift": s, "statistic": stt} for n, s in ((250, 0.0), (250, 0.5), (1000, 0.0)) for stt in ("T_R", "T_max")], 2000, 400)
     cells("bootstrap_coverage_ar1", st.coverage_ar1_task, [{"n": n, "rho": r} for r in (0.0, 0.5, 0.9) for n in (100, 500)], 400, 500, {"methods": METHODS})
     cells("bootstrap_coverage_other", st.coverage_other_task, [{"generator": g, "n": 250} for g in st.GENERATORS], 400, 600, {"methods": METHODS})
     cells("mean_interval_ar1", st.mean_interval_task, [{"n": 250, "rho": r} for r in (0.0, 0.5)], 500, 700)
     cells("block_length_ar1", st.block_length_task, [{"n": 500, "rho": r} for r in (0.0, 0.5, 0.9)], 200, 800)
-    cells("selection_leakage_controls", st.leakage_task, [{"control": c} for c in ("clean_screen", "leaky_screen", "clean_tuning", "leaky_tuning")], 200, 900)
+    cells("selection_leakage_controls", st.leakage_task, [{"control": c, "n_scrambles": k} for c in tuple(sl.ALL_CONTROLS) for k in (1, 3)], 300, 900)
     _summaries(studies)
     return studies
 

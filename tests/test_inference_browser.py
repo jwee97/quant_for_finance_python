@@ -40,7 +40,7 @@ def _run(pg, expect):
 def test_dm_runs_on_the_synthetic_example_and_shows_badges_and_assumptions(pg):
     pg.click("[data-role=inference-example]")
     text = _run(pg, "What this result assumes")
-    for word in ("Evidence: theorem", "Your numbers", "statistic", "Fails when", "UNVERIFIED REFERENCE"):
+    for word in ("Evidence: theorem", "Your numbers", "statistic", "Fails when", "bibliographic"):
         assert word in text, word
     assert pg.locator("[data-role=inference-badge]").count() == 2
 

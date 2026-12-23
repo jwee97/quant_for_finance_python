@@ -132,7 +132,8 @@ class InferenceApi:
         if "design" in body:
             opts["design"] = choice(body, "design", ("fixed_x_n_ge_2p", "model_x_known_covariance", "other"), "other")
         r = _guard(tf.multiple_testing, method, alpha=num(body, "alpha", 0.05, 0.0001, 0.5), **kw, **opts)
-        return clean({**r.as_dict(), "source": "user_provided", "registry_id": f"mt_{method}"})
+        rid = f"mt_{method}"
+        return clean({**r.as_dict(), "source": "user_provided", "registry_id": rid, "evidence_class": f"{reg.entry(rid)['evidence_class']} (class assigned in the assumption registry, entry {rid})"})
 
     def leakage_demo(self, body: dict) -> dict:
         only(body, {"control", "seed"}, "/api/inference/leakage_demo")

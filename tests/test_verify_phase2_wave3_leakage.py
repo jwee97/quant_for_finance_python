@@ -56,22 +56,18 @@ def test_overlapping_labels_and_in_train_lookahead_cv_are_out_of_scope_and_docum
     assert _status(ref.v_overlap_labels, 30)["leak_detected"] == 0 and _status(ref.v_lookahead_cv, 30)["leak_detected"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="D7: a planted whole-sample feature selection is declared 'passed' in roughly 1 run in 5 (22% at the default 3 scrambles, 13% at 20): the docstring says a leaking pipeline fails the test and no power is disclosed")
 def test_pin_whole_sample_selection_is_never_declared_clean():
     assert _status(ref.v_full_selection, 60)["passed"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="D7: a planted ridge penalty tuned on the evaluation window is declared 'passed' in about 12% of runs")
 def test_pin_tuning_on_the_evaluation_window_is_never_declared_clean():
     assert _status(ref.v_tune_on_test, 60)["passed"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="D8 (evasion): a leak through statistics invariant to the scramble (positive row scaling + row permutation: whole-sample sign agreement) plus any training-only setting is declared 'passed' in 100% of runs")
 def test_pin_scramble_invariant_leak_cannot_pass():
     assert _status(ref.v_sign_leak_sens, 30, n_scrambles=20)["passed"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="D8 (evasion 2): row-normalised features times sign(y) over the whole sample are invariant to the per-row positive scaling; with a training-sensitive setting added it passes")
 def test_pin_row_normalised_leak_cannot_pass():
     def pipe(X, y, n):
         r = ref.v_rownorm_leak(X, y, n)
@@ -89,7 +85,6 @@ def test_detector_refuses_clearly_nondeterministic_pipelines_as_inconclusive():
     assert r["status"] == "inconclusive" and r["passed"] is False
 
 
-@pytest.mark.xfail(strict=True, reason="D9: determinism is checked with only two calls, so an unseeded pipeline with few possible outputs (here 1 of 3 columns) gets two equal outputs in 1 of 3 runs and is then reported as leak_detected/passed instead of inconclusive")
 def test_pin_unseeded_pipeline_with_discrete_output_is_always_inconclusive():
     def noisy(X, y, n):
         return {"selected": [int(np.random.default_rng().integers(0, 3))], "settings": {}}

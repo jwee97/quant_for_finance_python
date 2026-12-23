@@ -41,7 +41,7 @@
   function show(out, res, id) {
     out.replaceChildren();
     const top = h("div", "", out);
-    badge(top, "Evidence: " + (CLASS[(res.evidence_class || "").split(/[ (]/)[0]] || "theorem"), "ev"); badge(top, res.source === "synthetic" ? "Synthetic data" : "Your numbers", "src");
+    badge(top, "Evidence: " + (CLASS[(res.evidence_class || "").split(/[ (]/)[0]] || "unclassified"), "ev"); badge(top, res.source === "synthetic" ? "Synthetic data" : "Your numbers", "src");
     if (res.evidence_class) h("p", "hint", out, res.evidence_class);
     const rows = Object.entries(res).filter(([k, v]) => typeof v !== "object" && !["source", "evidence_class", "registry_id", "assumptions"].includes(k));
     Q.simpleTable(out, [{ label: "Quantity", get: (x) => x[0].replace(/_/g, " ") }, { label: "Value", get: (x) => fmt(x[1]) }], rows);

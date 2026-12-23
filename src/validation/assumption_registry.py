@@ -25,18 +25,30 @@ FIELDS = ("method_id", "title", "theorem_guarantee", "conditions", "empirical_ob
 REPORT = Path(__file__).resolve().parents[2] / "reports" / "phase2_inference_simulations.json"
 
 
-def _ref(citation: str, level: str) -> dict:
-    return {"citation": citation, "verification_level": level, "label": "UNVERIFIED REFERENCE" if level == "unverified" else level}
+def _ref(citation: str, level: str, doi: str | None = None, note: str | None = None) -> dict:
+    """``source``: ``requirements_table`` (the string and its [web-verified] / UNVERIFIED flag are in tracking/phase_ii_requirements.csv) or ``crossref`` (bibliographic fields looked up on api.crossref.org on
+    2026-12-23 by DOI, or by title search for the DOI shown; bibliographic only: nothing was read) or ``unlisted_unverified`` (not in the table and not found on Crossref: displayed as UNVERIFIED REFERENCE). ``level`` is never above ``bibliographic``."""
+    return {"citation": citation, "verification_level": level, "label": "UNVERIFIED REFERENCE" if level == "unverified" else level, "source": "crossref" if doi else ("unlisted_unverified" if (note and level == "unverified") else "requirements_table"), "doi": doi, "note": note}
 
 
 DM95 = _ref("Diebold & Mariano (1995) Comparing predictive accuracy, J. Business & Economic Statistics 13(3):253-263", "bibliographic")
-HLN97 = _ref("Harvey, Leybourne & Newbold (1997) Testing the equality of prediction mean squared errors, Int. J. Forecasting 13(2):281-291", "unverified")
-CW07 = _ref("Clark & West (2007) Approximately normal tests for equal predictive accuracy in nested models, J. Econometrics 138(1):291-311", "unverified")
+HLN97 = _ref("Harvey, Leybourne & Newbold (1997) Testing the equality of prediction mean squared errors, Int. J. Forecasting 13(2):281-291", "bibliographic", "10.1016/s0169-2070(96)00719-4")
+CW07 = _ref("Clark & West (2007) Approximately normal tests for equal predictive accuracy in nested models, J. Econometrics 138(1):291-311", "bibliographic", "10.2139/ssrn.874146",
+            "title and authors confirmed on Crossref for the 2006 working-paper record (the DOI shown); the journal volume and pages were confirmed by the independent Wave 3 verifier, not re-checked here")
 GW06 = _ref("Giacomini & White (2006) Tests of conditional predictive ability, Econometrica 74(6):1545-1578", "bibliographic")
 HLN11 = _ref("Hansen, Lunde & Nason (2011) The model confidence set, Econometrica 79(2):453-497", "bibliographic")
 PR94 = _ref("Politis & Romano (1994) The stationary bootstrap, JASA 89(428):1303-1313", "bibliographic")
-PW04 = _ref("Politis & White (2004) Automatic block-length selection for the dependent bootstrap, Econometric Reviews 23(1):53-70", "unverified")
+PW04 = _ref("Politis & White (2004) Automatic block-length selection for the dependent bootstrap, Econometric Reviews 23(1):53-70", "bibliographic", "10.1081/etc-120028836",
+            "the Patton-Politis-White (2009) correction, Econometric Reviews 28(4):372-375 (10.1080/07474930802459016), was also found on Crossref")
 WR22 = _ref("Wang & Ramdas (2022) False discovery rate control with e-values, JRSS-B 84(3):822-852", "bibliographic")
+BH95 = _ref("Benjamini & Hochberg (1995) Controlling the false discovery rate: a practical and powerful approach to multiple testing, JRSS-B 57(1):289-300", "bibliographic", "10.1111/j.2517-6161.1995.tb02031.x")
+BY01 = _ref("Benjamini & Yekutieli (2001) The control of the false discovery rate in multiple testing under dependency, Annals of Statistics 29(4):1165-1188", "bibliographic", "10.1214/aos/1013699998")
+HOCH88 = _ref("Hochberg (1988) A sharper Bonferroni procedure for multiple tests of significance, Biometrika 75(4):800-802", "bibliographic", "10.1093/biomet/75.4.800")
+HOLM79 = _ref("Holm (1979) A simple sequentially rejective multiple test procedure, Scandinavian Journal of Statistics 6(2):65-70", "unverified", None, "the Crossref title search did not return this record: not confirmed")
+ST02 = _ref("Storey (2002) A direct approach to false discovery rates, JRSS-B 64(3):479-498", "bibliographic", "10.1111/1467-9868.00346")
+JM18 = _ref("Javanmard & Montanari (2018) Online rules for control of false discovery rate and false discovery exceedance, Annals of Statistics 46(2):526-554", "bibliographic", "10.1214/17-AOS1559")
+XR24 = _ref("Xu & Ramdas (2024) Online multiple testing with e-values, AISTATS (PMLR 238)", "unverified", None, "e-LOND and online e-BH come from this paper; the Crossref search did not return it (conference proceedings): bibliographic details not confirmed")
+RZW18 = _ref("Ramdas, Zrnic, Wainwright & Jordan (2018) SAFFRON: an adaptive algorithm for online control of the false discovery rate, ICML (PMLR 80)", "unverified", None, "not returned by the Crossref search (conference proceedings): not confirmed")
 RW05 = _ref("Romano & Wolf (2005) Stepwise multiple testing as formalized data snooping, Econometrica 73(4):1237-1282", "bibliographic")
 VW21 = _ref("Vovk & Wang (2021) E-values: calibration, combination and applications, Annals of Statistics 49(3):1736-1754", "bibliographic")
 BC15 = _ref("Barber & Candes (2015) Controlling the false discovery rate via knockoffs, Annals of Statistics 43(5):2055-2085", "bibliographic")
@@ -77,7 +89,8 @@ REGISTRY: dict[str, dict] = {
                              "Determinism checked for 1 and 2 workers (tests).", ["Monte Carlo error: a rate over R replications has standard error sqrt(p(1-p)/R)"], "size/power/coverage studies", "none", "simulation", [], "validation.simulation_harness", ()),
 }
 for _m, _s in TESTING_SPECS.items():
-    _refs = {"bh": [WR22], "by": [], "e_bh": [WR22], "e_bonferroni": [VW21], "e_lond": [WR22], "online_e_bh": [VW21], "romano_wolf": [RW05], "knockoff_selection": [BC15]}.get(_m, [])
+    _refs = {"bonferroni": [], "holm": [HOLM79], "hochberg": [HOCH88], "bh": [BH95], "by": [BY01], "storey": [ST02], "e_bh": [WR22], "e_bonferroni": [VW21], "e_lond": [XR24], "online_e_bh": [XR24],
+             "lord_plus_plus": [JM18], "saffron": [RZW18], "romano_wolf": [RW05], "knockoff_selection": [BC15]}.get(_m, [])
     REGISTRY[f"mt_{_m}"] = _e(f"mt_{_m}", f"Multiple testing: {_m}", f"{_s['error_rate']} control; dependence needed: {_s['dependence']}.", [_s["dependence"], "valid p-values (super-uniform under nulls)" if _s["input"] == "p" else "valid inputs of the stated kind"],
                               "Equivalence with the delegate checked in tests; no new simulation for existing procedures." if _m != "knockoff_selection" else "None: pass-through only.", [f"guarantee void in: {_s['invalid']}"], _s["valid"], _s["invalid"],
                               "simulation" if _m in ("storey", "romano_wolf") else "theorem", _refs, "validation.testing_frontdoor (" + _s["delegate"] + ")", ())

@@ -10,8 +10,9 @@ NO resampling kernel is written here. Every method delegates:
 
 Not available: the TAPERED block bootstrap (Paparoditis-Politis 2001): there is no implementation in the repository and this row does not add a second bootstrap; requesting it is refused by name.
 
-Known, documented divergence: ``validation.robustness.stationary_bootstrap_indices`` (used by ``bootstrap_means``) and ``probability.resampling.stationary_indices`` are two stationary-bootstrap generators with different
-random-draw order, so the same seed gives different (equally valid) index sets from them. They were not merged because that would change every seeded Generation-1 result; the interface labels which one it uses.
+Two stationary-bootstrap generators exist in the repository (``validation.robustness.stationary_bootstrap_indices``, used by ``bootstrap_means``, and ``probability.resampling.stationary_indices``). Checked
+in ``tests/test_inference_resampling.py``: with the same ``numpy`` Generator state they return identical index sets (an earlier version of this note claimed a different draw order; that was wrong). They were
+still not merged (that is a refactor of verified Generation-1 code, not part of this row); the interface labels which one it uses.
 
 Serial dependence guard: :func:`require_dependence_aware` refuses an i.i.d. interval for a series with significant serial correlation (Ljung-Box), the rule of programme protocol P26.00.04.
 
@@ -30,7 +31,7 @@ from ..probability import resampling as rs
 from ..stats import inference as si
 from ..utils.numeric import checked_counts
 from . import multiple_testing as mt
-from .dm_tests import InferenceError, as_vector
+from .dm_tests import InferenceError, as_vector, explicit_seed
 
 METHODS = ("iid", "moving", "circular", "stationary", "subsampling")
 UNAVAILABLE = {"tapered": "the tapered block bootstrap has no implementation in the repository; this interface does not add one", "sieve": "the AR-sieve bootstrap is row P28.5.03, not implemented here"}
@@ -95,6 +96,7 @@ def block_length(x, kind: str = "stationary") -> float:
 
 
 @checked_counts(positive=("n",), whole=("n",), error=InferenceError)
+@explicit_seed(InferenceError, allow_generator=True)
 def resample_indices(n: int, method: str = "stationary", block: float = 20.0, seed=0) -> np.ndarray:
     """Indices of one resample: delegates to ``probability.resampling.bootstrap_indices`` (iid / moving / circular / stationary). Same seed: identical to that function."""
     _check_method(method)
@@ -106,6 +108,7 @@ def resample_indices(n: int, method: str = "stationary", block: float = 20.0, se
 
 
 @checked_counts(positive=("n_boot", "n"), whole=("n_boot", "n", "seed"), non_negative=("seed",), error=InferenceError)
+@explicit_seed(InferenceError)
 def bootstrap_means(matrix, n_boot: int = 1000, mean_block: float = 21.0, seed: int = 7, n: int | None = None) -> np.ndarray:
     """Stationary-bootstrap means of every column (``(n_boot, K)``): ``validation.multiple_testing.bootstrap_means`` unchanged (the kernel of the Reality Check, SPA and the Model Confidence Set)."""
     x = np.asarray(matrix, dtype=float)
@@ -117,6 +120,7 @@ def bootstrap_means(matrix, n_boot: int = 1000, mean_block: float = 21.0, seed: 
 
 
 @checked_counts(positive=("n_boot",), whole=("n_boot", "seed"), non_negative=("seed",), error=InferenceError)
+@explicit_seed(InferenceError)
 def bootstrap_distribution(data, statistic: str | Callable = "mean", method: str = "stationary", block: float | None = None, n_boot: int = 999, seed: int = 0) -> dict:
     """The bootstrap replicates of ``statistic`` for a dependent series (rows are time). ``block=None`` is the Politis-White length. Replicates come from ``probability.resampling.bootstrap_statistic``
     (iid / moving / circular / stationary)."""
@@ -133,6 +137,7 @@ def bootstrap_distribution(data, statistic: str | Callable = "mean", method: str
 
 
 @checked_counts(positive=("n_boot",), whole=("n_boot", "seed"), non_negative=("seed",), error=InferenceError)
+@explicit_seed(InferenceError)
 def dependent_interval(data, statistic: str = "mean", method: str = "stationary", level: float = 0.95, block: float | None = None, n_boot: int = 999, seed: int = 0, guard_iid: bool = True) -> dict:
     """A confidence interval for ``statistic`` of a dependent series. ``iid``, ``moving``, ``circular``, ``stationary``: percentile interval through ``stats.inference.bootstrap_ci``; ``subsampling``:
     Politis-Romano ``subsample_ci`` with rate 1/2 and ``block = floor(n^(2/3))`` unless given. ``guard_iid`` (default) refuses ``iid`` for a serially correlated series (P26.00.04)."""
@@ -160,6 +165,7 @@ def dependent_interval(data, statistic: str = "mean", method: str = "stationary"
 
 
 @checked_counts(positive=("n",), whole=("n", "seed"), non_negative=("seed",), error=InferenceError)
+@explicit_seed(InferenceError)
 def wild_multipliers(n: int, kind: str = "rademacher", seed=0) -> np.ndarray:
     """Delegates to ``probability.resampling.wild_bootstrap_multipliers`` (rademacher, mammen, gaussian)."""
     if n > MAX_N:

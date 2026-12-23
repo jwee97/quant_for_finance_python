@@ -172,8 +172,8 @@ def block_length_task(rng, n: int, rho: float) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- leakage controls
-def leakage_task(rng, control: str, n: int = 240, p: int = 8, n_train: int = 160) -> dict:
+def leakage_task(rng, control: str, n: int = 240, p: int = 8, n_train: int = 160, n_scrambles: int = 3) -> dict:
     X = rng.standard_normal((n, p))
     y = 0.4 * X[:, 0] + rng.standard_normal(n)
-    r = sl.selection_leakage_test(sl.CONTROLS[control], X, y, n_train, n_scrambles=2, seed=int(rng.integers(0, 2 ** 31 - 1)))
+    r = sl.selection_leakage_test(sl.ALL_CONTROLS[control], X, y, n_train, n_scrambles=n_scrambles, seed=int(rng.integers(0, 2 ** 31 - 1)))
     return {"passed": bool(r["passed"]), "leak_detected": bool(r["status"] == "leak_detected"), "inconclusive": bool(r["status"] == "inconclusive")}

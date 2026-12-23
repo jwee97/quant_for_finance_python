@@ -215,7 +215,6 @@ def test_sign_convention_positive_means_a_has_larger_loss():
     assert D.diebold_mariano(lb, la)["statistic"] == pytest.approx(-r["statistic"])
 
 
-@pytest.mark.xfail(strict=True, reason="D1: kernel='qs' with h=1 and the default horizon rule gives bandwidth 0 -> 0/0 weights -> the result is labelled degenerate 'constant loss differential' for ordinary data")
 def test_pin_qs_kernel_default_lag_is_not_misreported_as_degenerate():
     rng = np.random.default_rng(12)
     a, b = rng.standard_normal(100) ** 2, rng.standard_normal(100) ** 2
@@ -226,7 +225,6 @@ def test_pin_qs_kernel_default_lag_is_not_misreported_as_degenerate():
     assert np.isfinite(r["statistic"]) and not r["degenerate"]
 
 
-@pytest.mark.xfail(strict=True, reason="D1: the same qs/h=1 defect in Clark-West")
 def test_pin_qs_kernel_clark_west_default_lag():
     rng = np.random.default_rng(13)
     y = rng.standard_normal(100)
@@ -271,7 +269,6 @@ def test_mcs_pvalue_monotone_deterministic_and_equivariant():
     assert sorted(perm[int(k.split("_")[1])] for k in pr["members"]) == sorted(int(k.split("_")[1]) for k in base["members"])
 
 
-@pytest.mark.xfail(strict=True, reason="D2: identical (tied) models: every variance is zero, t = t* = 0 and the strict inequality gives p = 0, so the MCS eliminates a model it cannot distinguish")
 def test_pin_mcs_keeps_identical_models():
     r = M.model_confidence_set(np.ones((30, 2)), 0.1, "T_R", 199, seed=1)
     assert len(r["members"]) == 2
@@ -504,13 +501,11 @@ def test_front_door_stated_dependence_assumptions_match_theory():
     assert any("cannot verify" in n for n in r.notes)                                # honest pass-through label
 
 
-@pytest.mark.xfail(strict=True, reason="D3: Storey with lam=1 divides by zero -> pi0 NaN -> every q-value NaN with no refusal")
 def test_pin_storey_lambda_one_is_refused():
     with pytest.raises(D.InferenceError):
         tf.multiple_testing("storey", p=[0.1, 0.9], lam=1.0)
 
 
-@pytest.mark.xfail(strict=True, reason="D5: the registry attributes BH, e-LOND and online e-BH to papers that are not their source (Wang-Ramdas 2022 is the e-BH paper; BH is Benjamini-Hochberg 1995, e-LOND is Xu-Ramdas)")
 def test_pin_registry_references_name_the_source_of_the_method():
     bh = " ".join(r["citation"] for r in reg.REGISTRY["mt_bh"]["references"])
     elond = " ".join(r["citation"] for r in reg.REGISTRY["mt_e_lond"]["references"])
@@ -591,7 +586,6 @@ def test_public_count_parameters_refuse_bad_values(call, bad):
         calls[call]()
 
 
-@pytest.mark.xfail(strict=True, reason="D6: seed=None and seed=True are accepted by the seeded entry points (None draws OS entropy, so 'deterministic given the seed' silently fails)")
 def test_pin_seed_none_is_refused():
     L = np.random.default_rng(0).standard_normal((60, 3)) ** 2
     with pytest.raises((D.InferenceError, ValueError)):

@@ -112,6 +112,10 @@ def multiple_testing(method: str, p: Any = None, e: Any = None, returns: Any = N
     extra = set(options) - allowed
     if extra:
         raise InferenceError(f"{method} has no option {sorted(extra)[0]!r}")
+    if "lam" in options:
+        lam = options["lam"]
+        if lam is None or isinstance(lam, (bool, np.bool_, str, bytes)) or not np.isfinite(float(lam)) or not 0.0 <= float(lam) < 1.0:
+            raise InferenceError(f"lam must be a number in [0, 1) (the Storey estimate divides by 1 - lam), got {lam!r}")
     meta = dict(method=method, error_rate=spec["error_rate"], alpha=float(alpha), dependence_assumption=spec["dependence"], valid_regimes=spec["valid"], invalid_regimes=spec["invalid"], delegated_to=spec["delegate"])
     if need == "p":
         pv = _vector(p, "p", 0.0, 1.0)

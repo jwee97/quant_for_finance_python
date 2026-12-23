@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -98,9 +99,17 @@ def test_references_are_not_invented_they_match_the_requirements_table():
     rows = (Path(__file__).resolve().parents[1] / "tracking" / "phase_ii_requirements.csv").read_text(encoding="utf-8")
     for e in reg.REGISTRY.values():
         for r in e["references"]:
-            assert r["citation"] in rows, r["citation"]
-            tail = rows[rows.index(r["citation"]):][:len(r["citation"]) + 40]
-            assert ("UNVERIFIED REFERENCE" in tail) == (r["verification_level"] == "unverified"), r["citation"]
+            if r["source"] == "requirements_table":                      # the table cites by 'authors (year)' or 'authors year', not by the full string: match those two tokens and the flag beside them
+                authors, year = r["citation"].split(" (")[0], r["citation"].split(" (")[1][:4]
+                windows = [re.split(r"[;\n]", rows[i.start():i.start() + len(authors) + 80])[0] for i in re.finditer(re.escape(authors), rows)]
+                windows = [w for w in windows if year in w]
+                assert windows, r["citation"]
+                assert any("UNVERIFIED REFERENCE" in w for w in windows) == (r["verification_level"] == "unverified"), r["citation"]
+            elif r["source"] == "unlisted_unverified":                   # not in the table and not found on Crossref: must say so
+                assert r["verification_level"] == "unverified" and r["label"] == "UNVERIFIED REFERENCE" and r["note"], r["citation"]
+            else:                                                        # looked up on Crossref by DOI: needs the DOI, is bibliographic at most, is never 'unverified'
+                assert r["source"] == "crossref" and r["doi"] and r["doi"].startswith("10."), r["citation"]
+                assert r["verification_level"] == "bibliographic", r["citation"]
 
 
 def test_catalogue_merges_live_numbers_from_the_report_and_the_sequential_entries(tmp_path, monkeypatch):
