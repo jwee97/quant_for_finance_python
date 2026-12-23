@@ -82,13 +82,58 @@ def _summaries(studies: dict) -> None:
         studies["mean_interval_ar1"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in ("iid_t", "hac", "stationary")} for k, c in studies["mean_interval_ar1"]["cells"].items()}
 
 
+DOC = ROOT / "docs" / "inference_foundations.md"
+BEGIN, END = "<!-- sim-tables:begin -->", "<!-- sim-tables:end -->"
+
+
+def render_markdown(rep: dict) -> str:
+    """The tables of docs/inference_foundations.md, rendered from the report (no number is typed by hand)."""
+    out = [f"Generated from `reports/phase2_inference_simulations.json` (seed {rep['seed']}, scale {rep['scale']}, runtime {rep['runtime_seconds']} s on one core, Python {rep['python']}, NumPy {rep['numpy']}). "
+           f"{rep['label']}. Each entry is a rate with its Monte Carlo standard error.", ""]
+    for key, st_ in rep["studies"].items():
+        if "summary" not in st_:
+            continue
+        cols = sorted({m for v in st_["summary"].values() for m in v})
+        reps = sorted({c["n_reps"] for c in st_["cells"].values()})
+        out += [f"**{key}** (replications per cell: {', '.join(map(str, reps))}; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)", "", "| cell | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
+        for cell, v in st_["summary"].items():
+            out.append(f"| `{cell}` | " + " | ".join(v.get(c, "") for c in cols) + " |")
+        out.append("")
+    extra = rep["studies"].get("block_length_ar1")
+    if extra:
+        from src.validation.dependent_resampling import politis_white_ar1
+        out += ["**block_length_ar1** (mean estimated Politis-White length over replications vs the closed-form AR(1) value)", "", "| rho | n | stationary (estimate) | stationary (analytic) | circular (estimate) | circular (analytic) |", "|---|---|---|---|---|---|"]
+        for c in extra["cells"].values():
+            r, n = c["params"]["rho"], c["params"]["n"]
+            out.append(f"| {r} | {n} | {c['results']['stationary_estimate']['mean']:.2f} | {politis_white_ar1(r, n, 'stationary'):.2f} | {c['results']['circular_estimate']['mean']:.2f} | {politis_white_ar1(r, n, 'circular'):.2f} |")
+        out.append("")
+    lk = rep["studies"].get("selection_leakage_controls")
+    if lk:
+        out += ["**selection_leakage_controls** (share of replications with each outcome)", "", "| control | passed | leak_detected | inconclusive |", "|---|---|---|---|"]
+        for c in lk["cells"].values():
+            r = c["results"]
+            out.append(f"| {c['params']['control']} | {r['passed']['rate']:.3f} | {r['leak_detected']['rate']:.3f} | {r['inconclusive']['rate']:.3f} |")
+        out.append("")
+    return "\n".join(out)
+
+
+def write_docs(rep: dict, path: Path = DOC) -> None:
+    text = path.read_text(encoding="utf-8")
+    a, b = text.index(BEGIN) + len(BEGIN), text.index(END)
+    path.write_text(text[:a] + "\n" + render_markdown(rep) + "\n" + text[b:], encoding="utf-8")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--out", default=str(ROOT / "reports" / "phase2_inference_simulations.json"))
     ap.add_argument("--only", default="")
     ap.add_argument("--jobs", type=int, default=1)
+    ap.add_argument("--write-docs", action="store_true", help="re-render the tables of docs/inference_foundations.md from the saved report (no simulation)")
     a = ap.parse_args(argv)
+    if a.write_docs:
+        write_docs(json.loads(Path(a.out).read_text(encoding="utf-8")))
+        return 0
     t0 = time.perf_counter()
     only = {s for s in a.only.split(",") if s} or None
     studies = build(a.scale, a.jobs, only)

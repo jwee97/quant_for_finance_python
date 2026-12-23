@@ -4,7 +4,7 @@
  "note": "Every rate carries its Monte Carlo standard error sqrt(p(1-p)/R) and a Wilson 95% interval. Coverage and size are for the stated synthetic generators only.",
  "numpy": "2.5.3",
  "python": "3.13.18",
- "runtime_seconds": 160.0,
+ "runtime_seconds": 151.6,
  "scale": 1.0,
  "seed": 20261223,
  "studies": {
@@ -32,7 +32,7 @@
        "n": 200
       }
      },
-     "runtime_seconds": 0.043
+     "runtime_seconds": 0.069
     },
     "{\"n\": 500, \"rho\": 0.5}": {
      "n_reps": 200,
@@ -56,7 +56,7 @@
        "n": 200
       }
      },
-     "runtime_seconds": 0.045
+     "runtime_seconds": 0.055
     },
     "{\"n\": 500, \"rho\": 0.9}": {
      "n_reps": 200,
@@ -80,12 +80,12 @@
        "n": 200
       }
      },
-     "runtime_seconds": 0.053
+     "runtime_seconds": 0.059
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 0.14
+   "runtime_seconds": 0.19
   },
   "bootstrap_coverage_ar1": {
    "cells": {
@@ -382,7 +382,7 @@
        "n": 400
       }
      },
-     "runtime_seconds": 16.775
+     "runtime_seconds": 14.364
     },
     "{\"n\": 100, \"rho\": 0.5}": {
      "n_reps": 400,
@@ -677,7 +677,7 @@
        "n": 400
       }
      },
-     "runtime_seconds": 16.693
+     "runtime_seconds": 17.111
     },
     "{\"n\": 100, \"rho\": 0.9}": {
      "n_reps": 400,
@@ -972,7 +972,7 @@
        "n": 400
       }
      },
-     "runtime_seconds": 20.546
+     "runtime_seconds": 15.97
     },
     "{\"n\": 500, \"rho\": 0.0}": {
      "n_reps": 400,
@@ -1267,7 +1267,7 @@
        "n": 400
       }
      },
-     "runtime_seconds": 23.806
+     "runtime_seconds": 23.892
     },
     "{\"n\": 500, \"rho\": 0.5}": {
      "n_reps": 400,
@@ -1562,7 +1562,7 @@
        "n": 400
       }
      },
-     "runtime_seconds": 26.365
+     "runtime_seconds": 25.732
     },
     "{\"n\": 500, \"rho\": 0.9}": {
      "n_reps": 400,
@@ -1857,12 +1857,12 @@
        "n": 400
       }
      },
-     "runtime_seconds": 24.834
+     "runtime_seconds": 22.542
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 129.05,
+   "runtime_seconds": 119.64,
    "summary": {
     "{\"n\": 100, \"rho\": 0.0}": {
      "circular.mean": "0.950 (MC SE 0.011)",
@@ -1978,7 +1978,7 @@
        ]
       }
      },
-     "runtime_seconds": 3.894
+     "runtime_seconds": 3.642
     },
     "{\"generator\": \"long_memory\", \"n\": 250}": {
      "n_reps": 400,
@@ -2048,7 +2048,7 @@
        ]
       }
      },
-     "runtime_seconds": 4.244
+     "runtime_seconds": 3.545
     },
     "{\"generator\": \"regime_switching\", \"n\": 250}": {
      "n_reps": 400,
@@ -2118,12 +2118,12 @@
        ]
       }
      },
-     "runtime_seconds": 3.728
+     "runtime_seconds": 3.565
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 11.87,
+   "runtime_seconds": 10.76,
    "summary": {
     "{\"generator\": \"garch\", \"n\": 250}": {
      "circular": "0.948 (MC SE 0.011)",
@@ -2181,7 +2181,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.555
+     "runtime_seconds": 0.493
     },
     "{\"beta\": 0.15}": {
      "n_reps": 2000,
@@ -2214,7 +2214,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.481
+     "runtime_seconds": 0.496
     },
     "{\"beta\": 0.3}": {
      "n_reps": 2000,
@@ -2247,12 +2247,12 @@
        ]
       }
      },
-     "runtime_seconds": 0.454
+     "runtime_seconds": 0.583
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 1.51,
+   "runtime_seconds": 1.6,
    "summary": {
     "{\"beta\": 0.0}": {
      "reject_clark_west": "0.035 (MC SE 0.004)",
@@ -2301,7 +2301,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.347
+     "runtime_seconds": 0.491
     },
     "{\"n\": 250}": {
      "n_reps": 2000,
@@ -2334,7 +2334,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.307
+     "runtime_seconds": 0.302
     },
     "{\"n\": 50}": {
      "n_reps": 2000,
@@ -2367,12 +2367,12 @@
        ]
       }
      },
-     "runtime_seconds": 0.281
+     "runtime_seconds": 0.51
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 0.96
+   "runtime_seconds": 1.33
   },
   "dm_size_horizon": {
    "cells": {
@@ -2420,7 +2420,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.443
+     "runtime_seconds": 0.644
     },
     "{\"h\": 1, \"n\": 250}": {
      "n_reps": 2000,
@@ -2466,7 +2466,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.399
+     "runtime_seconds": 0.671
     },
     "{\"h\": 1, \"n\": 50}": {
      "n_reps": 2000,
@@ -2512,7 +2512,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.464
+     "runtime_seconds": 0.516
     },
     "{\"h\": 4, \"n\": 100}": {
      "n_reps": 2000,
@@ -2558,7 +2558,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.413
+     "runtime_seconds": 0.732
     },
     "{\"h\": 4, \"n\": 250}": {
      "n_reps": 2000,
@@ -2604,7 +2604,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.446
+     "runtime_seconds": 0.663
     },
     "{\"h\": 4, \"n\": 50}": {
      "n_reps": 2000,
@@ -2650,12 +2650,12 @@
        ]
       }
      },
-     "runtime_seconds": 0.438
+     "runtime_seconds": 0.681
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 2.65,
+   "runtime_seconds": 3.99,
    "summary": {
     "{\"h\": 1, \"n\": 100}": {
      "reject_dm_hln": "0.051 (MC SE 0.005)",
@@ -2729,7 +2729,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.425
+     "runtime_seconds": 0.319
     },
     "{\"delta\": 0.2, \"n\": 250}": {
      "n_reps": 1000,
@@ -2775,7 +2775,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.347
+     "runtime_seconds": 0.337
     },
     "{\"delta\": 0.4, \"n\": 250}": {
      "n_reps": 1000,
@@ -2821,12 +2821,12 @@
        ]
       }
      },
-     "runtime_seconds": 0.312
+     "runtime_seconds": 0.306
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 1.1,
+   "runtime_seconds": 0.97,
    "summary": {
     "{\"delta\": 0.0, \"n\": 250}": {
      "reject_dm": "0.059 (MC SE 0.007)",
@@ -2885,7 +2885,7 @@
        "n": 500
       }
      },
-     "runtime_seconds": 2.25
+     "runtime_seconds": 2.32
     },
     "{\"m\": 5, \"n\": 250, \"shift\": 0.0, \"statistic\": \"T_max\"}": {
      "n_reps": 500,
@@ -2928,7 +2928,7 @@
        "n": 500
       }
      },
-     "runtime_seconds": 2.184
+     "runtime_seconds": 2.225
     },
     "{\"m\": 5, \"n\": 250, \"shift\": 0.5, \"statistic\": \"T_R\"}": {
      "n_reps": 500,
@@ -2971,7 +2971,7 @@
        "n": 500
       }
      },
-     "runtime_seconds": 2.177
+     "runtime_seconds": 2.308
     },
     "{\"m\": 5, \"n\": 250, \"shift\": 0.5, \"statistic\": \"T_max\"}": {
      "n_reps": 500,
@@ -3014,12 +3014,12 @@
        "n": 500
       }
      },
-     "runtime_seconds": 2.144
+     "runtime_seconds": 2.273
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 8.76,
+   "runtime_seconds": 9.13,
    "summary": {
     "{\"m\": 5, \"n\": 250, \"shift\": 0.0, \"statistic\": \"T_R\"}": {
      "all_best_inside": "0.874 (MC SE 0.015)",
@@ -3085,7 +3085,7 @@
        ]
       }
      },
-     "runtime_seconds": 1.735
+     "runtime_seconds": 1.766
     },
     "{\"n\": 250, \"rho\": 0.5}": {
      "n_reps": 500,
@@ -3131,12 +3131,12 @@
        ]
       }
      },
-     "runtime_seconds": 1.735
+     "runtime_seconds": 1.711
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 3.47,
+   "runtime_seconds": 3.48,
    "summary": {
     "{\"n\": 250, \"rho\": 0.0}": {
      "hac": "0.956 (MC SE 0.009)",
@@ -3195,7 +3195,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.092
+     "runtime_seconds": 0.107
     },
     "{\"control\": \"clean_tuning\"}": {
      "n_reps": 200,
@@ -3204,15 +3204,15 @@
      },
      "results": {
       "inconclusive": {
-       "k": 79,
+       "k": 0,
        "kind": "rate",
-       "mc_se": 0.03456696399743547,
+       "mc_se": 0.0,
        "missing": 0,
        "n": 200,
-       "rate": 0.395,
+       "rate": 0.0,
        "wilson95": [
-        0.3298398699878317,
-        0.4641177912550158
+        0.0,
+        0.018846005918320894
        ]
       },
       "leak_detected": {
@@ -3228,19 +3228,19 @@
        ]
       },
       "passed": {
-       "k": 121,
+       "k": 200,
        "kind": "rate",
-       "mc_se": 0.03456696399743547,
+       "mc_se": 0.0,
        "missing": 0,
        "n": 200,
-       "rate": 0.605,
+       "rate": 1.0,
        "wilson95": [
-        0.5358822087449843,
-        0.6701601300121683
+        0.9811539940816791,
+        1.0
        ]
       }
      },
-     "runtime_seconds": 0.135
+     "runtime_seconds": 0.137
     },
     "{\"control\": \"leaky_screen\"}": {
      "n_reps": 200,
@@ -3285,7 +3285,7 @@
        ]
       }
      },
-     "runtime_seconds": 0.09
+     "runtime_seconds": 0.085
     },
     "{\"control\": \"leaky_tuning\"}": {
      "n_reps": 200,
@@ -3294,48 +3294,48 @@
      },
      "results": {
       "inconclusive": {
-       "k": 145,
+       "k": 0,
        "kind": "rate",
-       "mc_se": 0.031573327350787724,
+       "mc_se": 0.0,
        "missing": 0,
        "n": 200,
-       "rate": 0.725,
+       "rate": 0.0,
        "wilson95": [
-        0.6593153404748534,
-        0.7822039568619022
+        0.0,
+        0.018846005918320894
        ]
       },
       "leak_detected": {
-       "k": 36,
+       "k": 200,
        "kind": "rate",
-       "mc_se": 0.027166155414412252,
+       "mc_se": 0.0,
        "missing": 0,
        "n": 200,
-       "rate": 0.18,
+       "rate": 1.0,
        "wilson95": [
-        0.13294550662534108,
-        0.2391159371623843
+        0.9811539940816791,
+        1.0
        ]
       },
       "passed": {
-       "k": 19,
+       "k": 0,
        "kind": "rate",
-       "mc_se": 0.020733427116615334,
+       "mc_se": 0.0,
        "missing": 0,
        "n": 200,
-       "rate": 0.095,
+       "rate": 0.0,
        "wilson95": [
-        0.06166261364986359,
-        0.14360265114397636
+        0.0,
+        0.018846005918320894
        ]
       }
      },
-     "runtime_seconds": 0.133
+     "runtime_seconds": 0.142
     }
    },
    "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
    "nominal": 0.05,
-   "runtime_seconds": 0.45
+   "runtime_seconds": 0.47
   }
  }
 }

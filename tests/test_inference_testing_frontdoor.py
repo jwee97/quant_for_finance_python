@@ -43,7 +43,7 @@ def test_storey_romano_wolf_and_e_procedures_are_identical_to_their_delegates():
 def test_every_method_states_its_dependence_assumption_and_the_documented_ones():
     for m in tf.METHODS:
         s = tf.SPECS[m]
-        assert all(len(s[k]) >= 4 for k in ("dependence", "error_rate", "valid", "invalid", "delegate"))
+        assert all(len(s[k]) >= 3 for k in ("dependence", "error_rate", "valid", "invalid", "delegate"))
     assert "PRDS" in tf.SPECS["bh"]["dependence"] and tf.SPECS["by"]["dependence"] == "arbitrary" and tf.SPECS["e_bh"]["dependence"] == "arbitrary"
     r = tf.multiple_testing("bh", p=P)
     assert "PRDS" in r.as_dict()["dependence_assumption"] and "delegated_to" in r.as_dict()

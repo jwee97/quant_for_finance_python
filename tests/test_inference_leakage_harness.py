@@ -129,3 +129,30 @@ def test_ar1_phi_half_iid_interval_undercovers_and_hac_is_closer(tmp_path):
     """The P26.00.04 criterion in miniature (the full table is in the report): iid t interval undercovers at phi = 0.5, HAC covers closer to nominal."""
     r = sh.run_study("m", stud.mean_interval_task, 300, 3, params={"n": 250, "rho": 0.5, "n_boot": 99})["results"]
     assert r["iid_t.covered"]["rate"] < 0.93 and r["hac.covered"]["rate"] > r["iid_t.covered"]["rate"]
+
+
+# ---------------------------------------------------------------------------------------------------------- the report and the docs
+def test_docs_tables_are_rendered_from_the_saved_report_not_typed():
+    import json
+    from pathlib import Path
+
+    from scripts import run_inference_simulations as rsim
+
+    root = Path(__file__).resolve().parents[1]
+    rep = json.loads((root / "reports" / "phase2_inference_simulations.json").read_text(encoding="utf-8"))
+    text = rsim.DOC.read_text(encoding="utf-8")
+    a, b = text.index(rsim.BEGIN) + len(rsim.BEGIN), text.index(rsim.END)
+    assert text[a:b].strip() == rsim.render_markdown(rep).strip(), "run: python scripts/run_inference_simulations.py --write-docs"
+    assert rep["label"].startswith("simulation recovery under assumed generator") and all("runtime_seconds" in s for s in rep["studies"].values())
+
+
+def test_the_report_carries_monte_carlo_errors_and_the_negative_control_visibly_fails():
+    import json
+    from pathlib import Path
+
+    rep = json.loads((Path(__file__).resolve().parents[1] / "reports" / "phase2_inference_simulations.json").read_text(encoding="utf-8"))
+    cells = rep["studies"]["bootstrap_coverage_ar1"]["cells"]
+    hi = next(c for c in cells.values() if c["params"] == {"n": 500, "rho": 0.9})["results"]
+    assert all("mc_se" in v for v in hi.values() if v.get("kind") == "rate")
+    iid, stat = hi["iid.mean.covered"], hi["stationary.mean.covered"]
+    assert iid["rate"] < 0.6 < stat["rate"] and iid["wilson95"][1] < stat["wilson95"][0]         # the i.i.d. bootstrap visibly fails on dependent data; blocks are clearly better (still below nominal)
