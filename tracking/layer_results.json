@@ -2,22 +2,52 @@
  "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.",
  "rows": {
   "S05.1.03": {
-   "evidence_commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
-   "evidence_commit_source": "apply_head",
+   "evidence_commit": "535f54470e2a55fbafcf8b4c49e7033819a7a578",
+   "evidence_commit_source": "explicit",
    "evidence_date": "2026-12-23",
-   "evidence_tree_dirty": true
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "failed",
+    "docs": "failed",
+    "empirical": "not_applicable",
+    "integration_test": "failed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
   },
   "S05.1.05": {
-   "evidence_commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
-   "evidence_commit_source": "apply_head",
+   "evidence_commit": "535f54470e2a55fbafcf8b4c49e7033819a7a578",
+   "evidence_commit_source": "explicit",
    "evidence_date": "2026-12-23",
-   "evidence_tree_dirty": true
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "failed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "failed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
   },
   "S05.1.07": {
-   "evidence_commit": "67bc2d0107f5bc6b09aa8cc92607a698b24d2e64",
-   "evidence_commit_source": "apply_head",
+   "evidence_commit": "535f54470e2a55fbafcf8b4c49e7033819a7a578",
+   "evidence_commit_source": "explicit",
    "evidence_date": "2026-12-23",
-   "evidence_tree_dirty": true
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "failed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "failed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
   },
   "S07.0.23": {
    "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
