@@ -27,7 +27,7 @@ from .config import BOOL, CHOICE, DATE, FLOAT, INT, ML_PARAMS, TEXT, TICKERS, Fi
 CONTRACT_TYPES = tuple(n for n in C.CONTRACTS if n != "Provenance")
 RECORD_TYPES = ("ExperimentReport",)                     # the ML experiment ``report.json`` (``ml.registry``) that ``research.adapters.artifact_from_report`` and ``manifest_from_experiment`` consume
 PORT_TYPES = CONTRACT_TYPES + RECORD_TYPES
-KINDS = ("data", "features", "forecaster", "risk", "portfolio", "execution", "adapter")
+KINDS = ("data", "features", "forecaster", "baseline", "risk", "portfolio", "execution", "adapter")
 TIERS = bp.TIERS                                         # library, exploratory, formal, promotion: the registry's own vocabulary
 MODES = bp.RESEARCH_MODES                                # formal, exploratory
 MIN_REASON = 20                                          # a library reason is a sentence, not a flag
@@ -213,6 +213,16 @@ REGISTRY.register(Component(
     "execution.simulate", "execution", "Execution simulation (no orders)", (Port("decision", "PortfolioDecision"),), (Port("plan", "ExecutionPlan"),),
     (Field("fill_convention", CHOICE, "next_close", choices=tuple(C.FILL_CONVENTIONS)),),
     library_reason="a simulator of fills under stated assumptions: it submits no order, holds no credential, and its output tier is inherited from the decision"))
+# Reference baselines (owner directive Part B item 10): forecasters that PRODUCE SCORES and serve as the comparison rungs of benchmark ladders. They are declared with their own role (reference_baseline, see
+# experiment.inheritance.ROLE_TABLE), not as "no signal". Their task-specific benchmark-policy entries are a later serialised task (proposal: docs/adr/ADR-0009-baseline-policies.md); until those entries exist
+# the declaration below is a library reason and ``experiment.inheritance`` caps their outputs at the exploratory tier (fail closed: no portfolio can be formal-lineage on a baseline whose policy is pending).
+_BASELINE_REASON = ("reference baseline forecaster: it produces scores and is a comparison rung of benchmark ladders, never a candidate for promotion; its benchmark-policy entry is proposed in ADR-0009 and is pending")
+for _bid, _title, _extra in (("naive", "Naive forecast (last value)", ()), ("historical_mean", "Historical-mean forecast", (Field("window", INT, 252, 2, 5000),)),
+                             ("persistence", "Persistence forecast", ()), ("random_walk", "Random walk (zero-change) forecast", ()),
+                             ("seasonal_naive", "Seasonal naive forecast", (Field("season", INT, 5, 2, 400, doc="period in observations; the value one season ago is the forecast"),)),
+                             ("ridge", "Ridge-regression forecast on trailing returns", (Field("alpha", FLOAT, 1.0, 0.0, 1e6, low_open=True), Field("lookback", INT, 21, 1, 1000)))):
+    REGISTRY.register(Component(f"baseline.{_bid}", "baseline", _title, (Port("snapshot", "DataSnapshot"),), (Port("forecast", "AlphaForecast"),), (Field("horizon", INT, 21, 1, 252), *_extra),
+                                library_reason=_BASELINE_REASON, doc="Reference baseline component (role reference_baseline)."))
 REGISTRY.register(Component(
     "adapter.artifact_from_report", "adapter", "ModelArtifact from an experiment report", (Port("report", "ExperimentReport"),), (Port("artifact", "ModelArtifact"),), (),
     library_reason="converts a stored record to a typed contract through the existing adapter and computes nothing new", adapter="artifact_from_report"))

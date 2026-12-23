@@ -571,7 +571,7 @@ The records are in `docs/adr/` (index `docs/adr/README.md`). Each states the own
 **Layering result.** `experiment: 6` and `dataplatform: 2` are already in `LAYERS`. The block below re-derives, from the import graph, whether each package joins the existing module-level cycle, and prints the exact diff still needed (`rates`). `dataplatform` imports `marketdata` and `instruments` lazily inside functions; that keeps the module-level cycle unchanged, as the simulation shows, and the negative control shows what a module-level `marketdata` import would do.
 
 <!-- BEGIN GENERATED:layers -->
-Baseline (current tree, `python scripts/check_architecture.py`): 1769 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
+Baseline (current tree, `python scripts/check_architecture.py`): 1777 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
 
 Packages that can reach that cycle by module-level imports (30): __main__, algo, alphalab, assets, cli, derivatives, distributional, engine, equity, execution_sim, experiment, finml, forecast, framework, fundamentals, marketdata, mathlib, microstructure, ml, mllab, models, portfolio, research, risk, signals, strategies, swaps, systemic, universelab, webapp. A new package P joins the cycle only if it can reach the cycle AND the cycle can reach it; every package at a higher layer may legally import P, so the cycle reaches P as soon as one cycle member does. The safe rule is therefore: **a new package may import at module level only packages outside this set.**
 

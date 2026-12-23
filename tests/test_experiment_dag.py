@@ -115,7 +115,7 @@ def test_no_node_type_can_submit_orders_or_name_a_broker():
         text = json.dumps(c.as_dict()).lower()
         for banned in ("broker", "submit_order", "place_order", "live_trading", "send_order"):
             assert banned not in text, (c.id, banned)
-    assert {c.kind for c in REGISTRY} <= {"data", "features", "forecaster", "risk", "portfolio", "execution", "adapter"}
+    assert {c.kind for c in REGISTRY} <= {"data", "features", "forecaster", "baseline", "risk", "portfolio", "execution", "adapter"}
 
 
 def test_adapter_components_wrap_existing_adapters_and_their_output_passes_the_contract():

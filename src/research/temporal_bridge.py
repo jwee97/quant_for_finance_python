@@ -111,3 +111,16 @@ def bitemporal_records(store, series: str, entity: str | None, known_at, point_o
     :func:`src.dataplatform.temporal.as_of` (``key`` = ``valid_time``) to reproduce ``BitemporalStore.as_of`` through the contract."""
     frame = store.all_revisions(series, entity, known_at)
     return [from_bitemporal_row(r, point_observation) for r in frame.to_dict("records")]
+
+
+# ------------------------------------------------------------------------------------------------------------------ strict boundary for the revision store (owner directive Part B item 6)
+def strict_append(store, series: str, valid_time, known_time, value, *, source: str = "", received_at=None, tz_policy=None):
+    """``RevisionStore.append`` for a STRICT research boundary: every time is first made an aware UTC nanosecond instant by :func:`src.dataplatform.temporal_v2.to_utc_ns`, which REJECTS a naive time
+    (the store itself still reads a naive clock time as UTC, its legacy behaviour, unchanged) unless the provider declared a :class:`~src.dataplatform.temporal_v2.TimezonePolicy` (DST fold and gap are
+    rejected unless the policy disambiguates). A time that is not an instant is a ``TemporalError`` before the store is touched; the store's own refusals (sub-millisecond, order) still apply."""
+    from ..dataplatform.temporal_v2 import to_utc_ns
+
+    def z(x, name):
+        return to_utc_ns(x, name, policy=tz_policy).isoformat()
+
+    return store.append(series, z(valid_time, "valid_time"), z(known_time, "known_time"), value, source=source, received_at=None if received_at is None else z(received_at, "received_at"))

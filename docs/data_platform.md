@@ -90,3 +90,6 @@ Deliberate differences from the prototype `ml.provenance.frame_hash` (layer 5, n
 
 ## Wave 1b fixer notes
 Gate scan widened and four inventory entries added (operation mapping a proposal, `owner_decision_open`); `data/metadata/*.json` carry `licence.status = UNKNOWN` (denied) with registry dataset ids and no asserted terms; `RevisionStore.to_frame` prefixes value keys that collide with metadata columns (`value.<key>`); Arrow-backed timestamp/duration columns hash like numpy-backed ones. See `KNOWN_LIMITATIONS.md` ("Phase II wave 1b fixer round") for what remains open (R2, regenerated manifests dropping the licence field, textual-scan limits).
+
+## Temporal v2, latency policy and identity v2 (owner directive Part B; implemented, unverified)
+`dataplatform.temporal_v2` / `dataplatform.latency` extend the temporal contract (see `docs/temporal_contract.md` section 7); the experiment-side identities, run manifest, cache and tier inheritance are in `src/experiment/identity_v2.py`, `run_manifest.py`, `cache.py`, `inheritance.py`, `verdict.py` (ADR-0009, ADR-0010). The registry rows carry no latency policy field; `pit_capability` is unchanged.

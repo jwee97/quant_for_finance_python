@@ -168,6 +168,8 @@ PATHS += (
     # --- found by the AST scan and the widened route/client verbs (wave 1c fix). Each is a PROPOSAL (owner_decision_open, no datasets declared, so denied if enforced); no grant is implied.
     _P("writer.signalroute_user_records", "state", "signal route: user records written through an atomic temporary file and os.replace", ("file:src/webapp/signalroute.py",), ("storage",),
        note="a user-record store (the user's own signal definitions); local working state; found by the AST scan (Z.open_private + os.replace), which the textual scan cannot see"),
+    _P("writer.experiment_cache", "state", "experiment artifact cache: JSON entries written through a temporary file and os.replace under a caller-given root", ("file:src/experiment/cache.py",), ("storage",),
+       note="local working state of the experiment layer (a cached node payload with its label and hash); it stores no provider response and exports nothing; a PROPOSAL, no grant is implied"),
     _P("route.health_snapshots", "route", "list of data-health snapshots", ("route:/api/health/snapshots",), ("research",), open_=False,
        note="read for DISPLAY by the data-health page (owner operation internal_display): a listing, not an export, so the shadow hook does not record it (W1E-B1)"),
     _P("route.options_snapshot", "route", "keep today's option chain of an underlying (one file per date)", ("route:/api/options/snapshot",), ("storage",), note="writes a local file per date; the chain's provider is the caller's"),
