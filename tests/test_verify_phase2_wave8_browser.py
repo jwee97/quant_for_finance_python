@@ -592,7 +592,7 @@ def test_census_of_chart_cards_at_rest_on_every_workspace_page(browser, live):  
 CENSUS: dict = {}
 
 
-@pytest.mark.xfail(strict=True, reason="DEFECT W8-V14 (P31.1.02 'every chart card on every workspace page ... asserts a badge exists'): the crypto page draws a chart card at rest with no origin badge (and 340+ other chartCard call sites in 39 scripts, none passing an origin, draw cards after a user action); only viz.js figures and blocks.js blocks are badged")
+@pytest.mark.xfail(strict=True, reason="DEFECT W8-V14 (P31.1.02 'every chart card on every workspace page ... asserts a badge exists'): the options and crypto pages draw chart cards at rest with no origin badge (and 340+ other chartCard call sites in 39 scripts, none passing an origin, draw cards after a user action); only viz.js figures and blocks.js blocks are badged")
 def test_every_chart_card_on_every_page_has_an_origin_badge(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     bad = []
