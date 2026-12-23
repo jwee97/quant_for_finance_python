@@ -781,24 +781,6 @@
    706,
    759
   ],
-  "src/assets/options_analytics.py": [
-   38,
-   67,
-   79,
-   107,
-   113,
-   115,
-   121,
-   124,
-   125,
-   126,
-   127,
-   128,
-   196,
-   635,
-   692,
-   700
-  ],
   "src/assets/provenance.py": [
    700
   ],
@@ -46557,9 +46539,9 @@
   ]
  },
  "generated_against": {
-  "commit": "80ea87bd9a50ed261aa2d9caf22cf23da7655019",
+  "commit": "5d4b497f6cdd802731706ac3f4deae7732a7f059",
   "rows": 474,
-  "tracker_sha256": "e57c7abcd1c255c38d7cb4da1eaa6385c4414567ab9b86eac72ea751876f572b",
+  "tracker_sha256": "cfcbd728fdfd4b4c6773cb7b25342fb85ef62ec1b9ac202be4a7207b7f4d6fe9",
   "working_tree_dirty": true
  },
  "handoffs": [
@@ -48827,7 +48809,7 @@
      "tests/test_verify_section5_units.py",
      "tests/test_verify_section5_universe.py"
     ],
-    "row_last_changed_commit": "50048de520dc68840e0f988ec33cb6791d741d34",
+    "row_last_changed_commit": "dbe4533abbef794e384fc8566ac3de5c731e1686",
     "tests_listed": 41,
     "tests_missing": []
    },
@@ -49355,7 +49337,7 @@
      "tests/test_verify_section5_units.py",
      "tests/test_verify_section5_universe.py"
     ],
-    "row_last_changed_commit": "50048de520dc68840e0f988ec33cb6791d741d34",
+    "row_last_changed_commit": "dbe4533abbef794e384fc8566ac3de5c731e1686",
     "tests_listed": 42,
     "tests_missing": []
    },
@@ -49877,7 +49859,7 @@
      "tests/test_verify_section5_units.py",
      "tests/test_verify_section5_universe.py"
     ],
-    "row_last_changed_commit": "50048de520dc68840e0f988ec33cb6791d741d34",
+    "row_last_changed_commit": "dbe4533abbef794e384fc8566ac3de5c731e1686",
     "tests_listed": 43,
     "tests_missing": []
    },
@@ -88257,23 +88239,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_arbfree.py",
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_surface.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -88322,16 +88308,25 @@
    "status": "Implemented — unverified",
    "test_imports": [
     106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    116,
     118,
+    119,
     121,
+    122,
     123,
     126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.02": {
@@ -88438,23 +88433,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_arbfree.py",
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_surface.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -88500,19 +88499,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
     106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    116,
     118,
+    119,
     121,
+    122,
     123,
     126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.03": {
@@ -88613,43 +88621,35 @@
     ],
     "src": [
      "src/derivatives/arbfree.py",
-     "src/derivatives/modelrisk.py",
-     "src/derivatives/pricing_validation.py",
-     "src/derivatives/volstrat.py",
      "src/webapp/api.py",
      "src/webapp/options_lab_api.py",
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_arbfree.py",
-     "tests/test_options_docs.py",
-     "tests/test_options_fixes.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_verify_options_api.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
      "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 12,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -88673,12 +88673,8 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 724,
-   "inference_methods": [
-    "Diebold-Mariano / paired loss test",
-    "HAC / Newey-West",
-    "bootstrap / resampling"
-   ],
+   "import_closure_size": 727,
+   "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
     "src/fundamentals/lineage.py": "closure",
@@ -88696,15 +88692,16 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
-    63,
     106,
     107,
+    108,
     109,
     110,
     111,
     112,
+    113,
     114,
     116,
     118,
@@ -88716,11 +88713,7 @@
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.04": {
@@ -88826,23 +88819,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_arbfree.py",
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_surface.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -88888,19 +88885,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
     106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    116,
     118,
+    119,
     121,
+    122,
     123,
     126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.05": {
@@ -89007,23 +89013,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_arbfree.py",
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_surface.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -89069,19 +89079,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
     106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    116,
     118,
+    119,
     121,
+    122,
     123,
     126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.06": {
@@ -89189,27 +89208,30 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_modelrisk.py",
-     "tests/test_options_roughvol.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
      "tests/test_verify_options_rough.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_rough.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 8,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -89255,24 +89277,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Failed verification",
    "test_imports": [
+    106,
+    107,
     108,
+    109,
+    110,
+    111,
     112,
     113,
+    114,
     116,
     118,
+    119,
     121,
     122,
     123,
     126,
     127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.07": {
@@ -89378,23 +89404,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_roughvol.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
      "tests/test_verify_options_rough.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_rough.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -89443,20 +89473,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
     112,
+    113,
+    114,
     116,
     118,
+    119,
     121,
+    122,
     123,
     126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.08": {
@@ -89562,23 +89600,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_roughvol.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
      "tests/test_verify_options_rough.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_rough.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -89627,20 +89669,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
     112,
+    113,
+    114,
     116,
     118,
+    119,
     121,
+    122,
     123,
     126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.09": {
@@ -89746,28 +89796,30 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_roughvol.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
      "tests/test_verify_options_rough.py",
-     "tests/test_verify_options_surface.py"
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 8,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -89813,21 +89865,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
     106,
+    107,
+    108,
+    109,
+    110,
+    111,
     112,
+    113,
+    114,
     116,
     118,
+    119,
     121,
+    122,
     123,
     126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.10": {
@@ -89933,23 +89992,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_roughvol.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
      "tests/test_verify_options_rough.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_rough.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -89998,20 +90061,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
     112,
+    113,
+    114,
     116,
     118,
+    119,
     121,
+    122,
     123,
     126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.11": {
@@ -90118,23 +90189,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_arbfree.py",
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_surface.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -90180,19 +90255,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
     106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    116,
     118,
+    119,
     121,
+    122,
     123,
     126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.12": {
@@ -90299,22 +90383,26 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_volstrat.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
      "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
@@ -90365,24 +90453,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
+    106,
     107,
+    108,
+    109,
+    110,
+    111,
     112,
+    113,
+    114,
     116,
     118,
+    119,
     121,
+    122,
     123,
-    125,
     126,
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.13": {
@@ -90489,22 +90581,26 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_volstrat.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
      "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
@@ -90557,22 +90653,26 @@
    "section": "S16",
    "status": "Implemented — unverified",
    "test_imports": [
+    106,
     107,
+    108,
+    109,
+    110,
+    111,
     112,
+    113,
+    114,
     116,
     118,
+    119,
     121,
+    122,
     123,
-    125,
     126,
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.14": {
@@ -90672,43 +90772,36 @@
      "src/webapp/static/options_lab.js"
     ],
     "src": [
-     "src/derivatives/modelrisk.py",
-     "src/derivatives/pricing_validation.py",
      "src/derivatives/volstrat.py",
      "src/webapp/api.py",
      "src/webapp/options_lab_api.py",
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_fixes.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_volstrat.py",
-     "tests/test_verify_options_api.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
      "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 12,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -90732,7 +90825,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 725,
+   "import_closure_size": 727,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -90755,15 +90848,16 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
-    63,
     106,
     107,
+    108,
     109,
     110,
     111,
     112,
+    113,
     114,
     116,
     118,
@@ -90771,16 +90865,11 @@
     121,
     122,
     123,
-    125,
     126,
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.15": {
@@ -90887,22 +90976,26 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_volstrat.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
      "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
@@ -90955,22 +91048,26 @@
    "section": "S16",
    "status": "Implemented — unverified",
    "test_imports": [
+    106,
     107,
+    108,
+    109,
+    110,
+    111,
     112,
+    113,
+    114,
     116,
     118,
+    119,
     121,
+    122,
     123,
-    125,
     126,
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.16": {
@@ -91077,22 +91174,26 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_volstrat.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
      "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
@@ -91145,22 +91246,26 @@
    "section": "S16",
    "status": "Implemented — unverified",
    "test_imports": [
+    106,
     107,
+    108,
+    109,
+    110,
+    111,
     112,
+    113,
+    114,
     116,
     118,
+    119,
     121,
+    122,
     123,
-    125,
     126,
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.17": {
@@ -91267,22 +91372,26 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_volstrat.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
      "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
@@ -91335,22 +91444,26 @@
    "section": "S16",
    "status": "Implemented — unverified",
    "test_imports": [
+    106,
     107,
+    108,
+    109,
+    110,
+    111,
     112,
+    113,
+    114,
     116,
     118,
+    119,
     121,
+    122,
     123,
-    125,
     126,
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.18": {
@@ -91450,43 +91563,36 @@
      "src/webapp/static/options_lab.js"
     ],
     "src": [
-     "src/derivatives/modelrisk.py",
-     "src/derivatives/pricing_validation.py",
      "src/derivatives/volstrat.py",
      "src/webapp/api.py",
      "src/webapp/options_lab_api.py",
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_fixes.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_volstrat.py",
-     "tests/test_verify_options_api.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
      "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 12,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -91510,7 +91616,7 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 725,
+   "import_closure_size": 727,
    "inference_methods": [
     "Diebold-Mariano / paired loss test",
     "HAC / Newey-West",
@@ -91535,13 +91641,14 @@
    "section": "S16",
    "status": "Implemented — unverified",
    "test_imports": [
-    63,
     106,
     107,
+    108,
     109,
     110,
     111,
     112,
+    113,
     114,
     116,
     118,
@@ -91549,16 +91656,11 @@
     121,
     122,
     123,
-    125,
     126,
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.19": {
@@ -91664,23 +91766,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_hedging.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
      "tests/test_verify_options_hedging.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_hedging.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -91728,19 +91834,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
+    106,
+    107,
+    108,
     109,
     110,
+    111,
+    112,
     113,
     114,
+    116,
     118,
+    119,
+    121,
+    122,
+    123,
+    126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.20": {
@@ -91847,27 +91962,30 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_costs.py",
-     "tests/test_options_docs.py",
-     "tests/test_options_hedging.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
      "tests/test_verify_options_hedging.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_hedging.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 8,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -91912,93 +92030,51 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
+    106,
+    107,
+    108,
     109,
     110,
+    111,
+    112,
     113,
     114,
     116,
     118,
+    119,
     121,
+    122,
+    123,
+    126,
+    127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.21": {
    "api": {
     "declared_modules": [
-     "src/webapp/ml_api.py",
-     "src/webapp/ml_strategy_api.py",
-     "src/webapp/options_lab_api.py"
+     "src/webapp/api.py",
+     "src/webapp/options_lab_api.py",
+     "src/webapp/options_lab_api.py",
+     "src/webapp/server.py"
     ],
     "declared_routes": [
-     "/api/ml/allocation/calibration",
-     "/api/ml/allocation/catalog",
-     "/api/ml/allocation/compare",
-     "/api/ml/allocation/readiness",
-     "/api/ml/alpha-diagnostics",
-     "/api/ml/benchmark-gate",
-     "/api/ml/benchmark-policies",
-     "/api/ml/catalog",
-     "/api/ml/combine",
-     "/api/ml/compare",
-     "/api/ml/dataset/build",
-     "/api/ml/delay-report",
-     "/api/ml/delete",
-     "/api/ml/evaluate",
-     "/api/ml/evaluation-plan",
-     "/api/ml/evaluation-plan/freeze",
-     "/api/ml/experiment",
-     "/api/ml/experiments",
-     "/api/ml/explain",
-     "/api/ml/feature-sets",
-     "/api/ml/forward",
-     "/api/ml/forward/step",
-     "/api/ml/governance",
-     "/api/ml/governance/action",
-     "/api/ml/governance/version",
-     "/api/ml/holdout",
-     "/api/ml/improvement-experiment",
-     "/api/ml/lineage",
-     "/api/ml/meta-label",
-     "/api/ml/models",
-     "/api/ml/multiseed/run",
-     "/api/ml/null-controls",
-     "/api/ml/null-controls/run",
-     "/api/ml/plan-readiness",
-     "/api/ml/portfolio-diagnostics",
-     "/api/ml/promote",
-     "/api/ml/promotion-status",
-     "/api/ml/prospective-readiness",
-     "/api/ml/rebacktest",
-     "/api/ml/report-html",
-     "/api/ml/search",
-     "/api/ml/selection-tests/run",
-     "/api/ml/statistical-diagnostics",
-     "/api/ml/statistical-diagnostics/run",
-     "/api/ml/strategy",
-     "/api/ml/strategy/controls",
-     "/api/ml/strategy/decisions",
-     "/api/ml/strategy/how",
-     "/api/ml/strategy/replay",
-     "/api/ml/strategy/runs",
-     "/api/ml/strategy/trades",
-     "/api/ml/strategy/window",
-     "/api/ml/trading-diagnostics",
-     "/api/ml/train",
-     "/api/ml/trials",
-     "/api/ml/tune",
-     "/api/ml/tune/stop",
-     "/api/ml/validation-policy",
-     "/api/ml/verification",
-     "/api/ml/verification/history",
-     "/api/ml/verification/run",
-     "/api/ml/verification/status",
+     "/api/backtest",
+     "/api/cash",
+     "/api/catalog",
+     "/api/docs",
+     "/api/docs/",
+     "/api/exec",
+     "/api/formula",
+     "/api/job/",
+     "/api/jobs",
+     "/api/jobs/cancel",
+     "/api/jobs/clear",
+     "/api/jobs/retry",
      "/api/optionslab/",
      "/api/optionslab/catalog",
      "/api/optionslab/hedging",
@@ -92006,117 +92082,123 @@
      "/api/optionslab/rough",
      "/api/optionslab/surface",
      "/api/optionslab/validation",
-     "/api/optionslab/volstrat"
+     "/api/optionslab/volstrat",
+     "/api/reload",
+     "/api/requirements",
+     "/api/source/test",
+     "/api/tickers",
+     "/api/trials/reset"
     ],
     "importing_modules": [
-     "src/webapp/api.py",
+     "src/webapp/asset_api.py",
+     "src/webapp/covariance_api.py",
+     "src/webapp/crypto_research_api.py",
+     "src/webapp/data_api.py",
+     "src/webapp/datacontracts_api.py",
+     "src/webapp/datalayer_api.py",
+     "src/webapp/dataplatform_api.py",
      "src/webapp/distributional_api.py",
+     "src/webapp/execution_api.py",
+     "src/webapp/experiment_api.py",
+     "src/webapp/finml_api.py",
+     "src/webapp/forecast_api.py",
+     "src/webapp/fundamentals_api.py",
+     "src/webapp/fundamentals_import_api.py",
+     "src/webapp/fundlab_api.py",
+     "src/webapp/health_api.py",
+     "src/webapp/integration_api.py",
+     "src/webapp/lab_api.py",
+     "src/webapp/mathlib_api.py",
+     "src/webapp/microstructure_api.py",
      "src/webapp/ml_advanced_api.py",
+     "src/webapp/ml_api.py",
      "src/webapp/ml_research_api.py",
      "src/webapp/ml_selection_api.py",
+     "src/webapp/ml_strategy_api.py",
      "src/webapp/models_api.py",
      "src/webapp/network_api.py",
+     "src/webapp/observatory_api.py",
+     "src/webapp/options_studio_api.py",
+     "src/webapp/prereg_api.py",
+     "src/webapp/rates_api.py",
      "src/webapp/regimes_api.py",
+     "src/webapp/research_api.py",
      "src/webapp/route_schemas.py",
      "src/webapp/scenarios_api.py",
      "src/webapp/sequential_api.py",
-     "src/webapp/training_api.py"
+     "src/webapp/signalroute.py",
+     "src/webapp/signals_api.py",
+     "src/webapp/store_api.py",
+     "src/webapp/systemic_api.py",
+     "src/webapp/training_api.py",
+     "src/webapp/tune_api.py",
+     "src/webapp/universe_api.py"
     ],
-    "importing_route_count": 122
+    "importing_route_count": 475
    },
    "benchmark": {
     "modules": {
-     "src/benchmarks/policy.py": "declared",
-     "src/benchmarks/runners.py": "declared",
-     "src/mllab/gate.py": "declared"
+     "src/benchmarks/policy.py": "direct",
+     "src/benchmarks/runners.py": "direct",
+     "src/mllab/gate.py": "direct"
     },
     "policy_ids": [
-     "dist.mdn_pnn",
-     "graph.forecast",
-     "hedging.deep",
-     "ml.factor_mlp",
-     "ml.forward_return.neural",
-     "network.gnn",
-     "pinn",
-     "rl.deep",
-     "scenario.generative",
-     "sde.neural",
-     "tsfm.zero_shot"
+     "hedging.deep"
     ]
    },
    "declared": {
     "js": [
-     "src/webapp/static/app.js",
+     "src/webapp/static/options.js",
      "src/webapp/static/options_lab.js"
     ],
     "src": [
-     "src/assets/option_models.py",
-     "src/benchmarks/__init__.py",
-     "src/benchmarks/policy.py",
-     "src/benchmarks/runners.py",
-     "src/data/clean.py",
-     "src/framework/forecasting.py",
-     "src/framework/types.py",
-     "src/framework/validate.py",
-     "src/mathlib/demo_nsde.py",
-     "src/ml/gates.py",
-     "src/ml/registry.py",
-     "src/mllab/core.py",
-     "src/mllab/gate.py",
-     "src/mllab/targets_eval.py",
-     "src/strategies/deep.py",
-     "src/strategies/factor_models.py",
-     "src/strategies/representation.py",
-     "src/webapp/ml_api.py",
-     "src/webapp/ml_strategy_api.py",
-     "src/webapp/options_lab_api.py"
+     "src/derivatives/deep_hedging.py",
+     "src/webapp/api.py",
+     "src/webapp/options_lab_api.py",
+     "src/webapp/options_lab_api.py",
+     "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_benchmark_policy.py",
-     "tests/test_benchmark_policy_browser.py",
-     "tests/test_benchmark_policy_routes.py",
-     "tests/test_benchmark_targets_gate.py",
-     "tests/test_models_api.py",
-     "tests/test_option_models.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_strategies.py",
-     "tests/test_targets_eval.py",
-     "tests/test_time_parse_sweep.py",
-     "tests/test_verify_benchmark_policy_policy.py",
-     "tests/test_verify_benchmark_policy_targets.py",
-     "tests/test_verify_mllab_gate_round8_api.py",
-     "tests/test_verify_mllab_gate_round9_api.py"
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
-    "evidence_commit_source": "apply_head",
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_benchmark_policy_policy.py",
-     "tests/test_verify_benchmark_policy_targets.py",
-     "tests/test_verify_mllab_gate_round8_api.py",
-     "tests/test_verify_mllab_gate_round9_api.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "214d6aad5179d7941dafa6528c1a417bbcc251c4",
-    "tests_listed": 14,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
     "consuming_js_declared_routes": [
      "src/webapp/static/alpha_ml.js",
-     "src/webapp/static/evidence.js",
-     "src/webapp/static/evidence_sequential.js",
-     "src/webapp/static/gates.js",
+     "src/webapp/static/app.js",
+     "src/webapp/static/forecast.js",
      "src/webapp/static/ml.js",
      "src/webapp/static/pages.js",
-     "src/webapp/static/regime_bayes.js",
-     "src/webapp/static/strategy.js",
-     "src/webapp/static/tradechart.js"
+     "src/webapp/static/regime.js",
+     "src/webapp/static/tune.js",
+     "src/webapp/static/workspace.js"
     ],
-    "consuming_js_importer_routes_count": 22,
+    "consuming_js_importer_routes_count": 44,
     "declared_js": [
-     "src/webapp/static/app.js",
+     "src/webapp/static/options.js",
      "src/webapp/static/options_lab.js"
     ]
    },
@@ -92124,17 +92206,8 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 719,
-   "inference_methods": [
-    "Diebold-Mariano / paired loss test",
-    "HAC / Newey-West",
-    "bootstrap / resampling",
-    "conformal prediction",
-    "deflated Sharpe / selection bias",
-    "e-process / confidence sequence",
-    "likelihood ratio / information criteria",
-    "multiple testing / FDR"
-   ],
+   "import_closure_size": 727,
+   "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
     "src/fundamentals/lineage.py": "closure",
@@ -92154,78 +92227,26 @@
    "section": "S16",
    "status": "Implemented — unverified",
    "test_imports": [
-    0,
-    63,
-    64,
-    67,
-    80,
-    81,
-    92,
-    95,
-    96,
-    99,
-    100,
-    101,
-    102,
-    103,
-    104,
-    105,
+    106,
+    107,
     108,
+    109,
     110,
+    111,
     112,
+    113,
+    114,
     116,
+    118,
     119,
-    185,
-    223,
-    237,
-    251,
-    345,
-    351,
-    362,
-    393,
-    402,
-    438,
-    439,
-    441,
-    461,
-    470,
-    477,
-    486,
-    489,
-    494,
-    498,
-    524,
-    527,
-    532,
-    549,
-    554,
-    558,
-    585,
-    615,
-    618,
-    619,
-    620,
-    621,
-    622,
-    625,
-    626,
-    628,
-    629,
-    630,
-    646,
-    658,
-    660,
-    662,
-    664,
-    665,
-    666,
-    685,
-    691,
-    692,
-    715,
-    757,
-    773,
-    782
+    121,
+    122,
+    123,
+    126,
+    127,
+    129,
+    130,
+    757
    ]
   },
   "S16.0.22": {
@@ -92326,43 +92347,35 @@
     ],
     "src": [
      "src/derivatives/hedging.py",
-     "src/derivatives/modelrisk.py",
-     "src/derivatives/pricing_validation.py",
-     "src/derivatives/volstrat.py",
      "src/webapp/api.py",
      "src/webapp/options_lab_api.py",
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_fixes.py",
-     "tests/test_options_hedging.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_verify_options_api.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
      "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 12,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -92386,11 +92399,8 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 724,
+   "import_closure_size": 727,
    "inference_methods": [
-    "Diebold-Mariano / paired loss test",
-    "HAC / Newey-West",
-    "bootstrap / resampling",
     "e-process / confidence sequence"
    ],
    "provenance_availability": {
@@ -92410,11 +92420,11 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
-    63,
     106,
     107,
+    108,
     109,
     110,
     111,
@@ -92431,11 +92441,7 @@
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.23": {
@@ -92541,23 +92547,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_modelrisk.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_modelrisk.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -92605,21 +92615,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
+    106,
+    107,
     108,
+    109,
+    110,
+    111,
+    112,
     113,
+    114,
     116,
     118,
+    119,
     121,
     122,
+    123,
+    126,
     127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.24": {
@@ -92721,42 +92738,35 @@
     "src": [
      "src/assets/option_models.py",
      "src/derivatives/modelrisk.py",
-     "src/derivatives/pricing_validation.py",
-     "src/derivatives/volstrat.py",
      "src/webapp/api.py",
      "src/webapp/options_lab_api.py",
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_fixes.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_modelrisk.py",
-     "tests/test_verify_options_api.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
      "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 12,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -92780,10 +92790,8 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 724,
+   "import_closure_size": 726,
    "inference_methods": [
-    "Diebold-Mariano / paired loss test",
-    "HAC / Newey-West",
     "bootstrap / resampling",
     "likelihood ratio / information criteria"
    ],
@@ -92804,9 +92812,8 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "In progress",
    "test_imports": [
-    63,
     106,
     107,
     108,
@@ -92826,11 +92833,7 @@
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.25": {
@@ -92936,23 +92939,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_modelrisk.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_modelrisk.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -93000,21 +93007,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
+    106,
+    107,
     108,
+    109,
+    110,
+    111,
+    112,
     113,
+    114,
     116,
     118,
+    119,
     121,
     122,
+    123,
+    126,
     127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.26": {
@@ -93120,23 +93134,27 @@
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_modelrisk.py",
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
+     "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 1,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "commits_quoted_in_evidence_text": 0,
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
-     "tests/test_verify_options_browser.py",
-     "tests/test_verify_options_modelrisk.py"
+     "tests/test_verify_options_hedging.py",
+     "tests/test_verify_options_modelrisk.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_validation.py",
+     "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
     "tests_listed": 7,
@@ -93184,21 +93202,28 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
+    106,
+    107,
     108,
+    109,
+    110,
+    111,
+    112,
     113,
+    114,
     116,
     118,
+    119,
     121,
     122,
+    123,
+    126,
     127,
+    129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.27": {
@@ -93300,42 +93325,35 @@
     "src": [
      "src/derivatives/greeks.py",
      "src/derivatives/modelrisk.py",
-     "src/derivatives/pricing_validation.py",
-     "src/derivatives/volstrat.py",
      "src/webapp/api.py",
      "src/webapp/options_lab_api.py",
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_fixes.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_modelrisk.py",
-     "tests/test_verify_options_api.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
      "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 12,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -93359,10 +93377,8 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 724,
+   "import_closure_size": 726,
    "inference_methods": [
-    "Diebold-Mariano / paired loss test",
-    "HAC / Newey-West",
     "bootstrap / resampling"
    ],
    "provenance_availability": {
@@ -93382,9 +93398,8 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
-    63,
     106,
     107,
     108,
@@ -93404,11 +93419,7 @@
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S16.0.28": {
@@ -93508,43 +93519,36 @@
      "src/webapp/static/options_lab.js"
     ],
     "src": [
-     "src/derivatives/modelrisk.py",
      "src/derivatives/pricing_validation.py",
-     "src/derivatives/volstrat.py",
      "src/webapp/api.py",
      "src/webapp/options_lab_api.py",
      "src/webapp/server.py"
     ],
     "tests": [
-     "tests/test_options_docs.py",
-     "tests/test_options_fixes.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_options_modelrisk.py",
-     "tests/test_verify_options_api.py",
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_verify_options_surface.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_volstrat.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
-     "tests/test_verify_options_surface.py",
-     "tests/test_verify_options_validation.py",
-     "tests/test_verify_options_volstrat.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_validation.py"
     ]
    },
    "evidence": {
     "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "",
-    "evidence_commit_source": "",
+    "evidence_commit": "535f544",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
-     "tests/test_verify_options_api.py",
      "tests/test_verify_options_hedging.py",
      "tests/test_verify_options_modelrisk.py",
-     "tests/test_verify_options_round2.py",
+     "tests/test_verify_options_rough.py",
+     "tests/test_verify_options_round2_math.py",
      "tests/test_verify_options_surface.py",
      "tests/test_verify_options_validation.py",
      "tests/test_verify_options_volstrat.py"
     ],
     "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
-    "tests_listed": 12,
+    "tests_listed": 7,
     "tests_missing": []
    },
    "frontend": {
@@ -93568,12 +93572,8 @@
     "basis": [],
     "ids": []
    },
-   "import_closure_size": 725,
-   "inference_methods": [
-    "Diebold-Mariano / paired loss test",
-    "HAC / Newey-West",
-    "bootstrap / resampling"
-   ],
+   "import_closure_size": 727,
+   "inference_methods": [],
    "provenance_availability": {
     "src/assets/provenance.py": "closure",
     "src/fundamentals/lineage.py": "closure",
@@ -93591,9 +93591,8 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
-    63,
     106,
     107,
     108,
@@ -93613,11 +93612,7 @@
     127,
     129,
     130,
-    691,
-    715,
-    757,
-    773,
-    782
+    757
    ]
   },
   "S17.1.01": {

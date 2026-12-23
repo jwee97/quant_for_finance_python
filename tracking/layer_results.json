@@ -85,11 +85,453 @@
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": true
   },
-  "S16.0.21": {
-   "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
-   "evidence_commit_source": "apply_head",
+  "S16.0.01": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
    "evidence_date": "2026-12-23",
-   "evidence_tree_dirty": true
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "failed",
+    "empirical": "not_assessed",
+    "integration_test": "failed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.02": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.03": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.04": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.05": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.06": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "failed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "not_assessed",
+    "numerical": "failed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.07": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.08": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.09": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.10": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.11": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.12": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.13": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "not_assessed",
+    "empirical": "not_assessed",
+    "integration_test": "not_assessed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.14": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.15": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "not_assessed",
+    "empirical": "not_assessed",
+    "integration_test": "not_assessed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.16": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "not_assessed",
+    "empirical": "not_assessed",
+    "integration_test": "not_assessed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.17": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "not_assessed",
+    "empirical": "not_assessed",
+    "integration_test": "not_assessed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.18": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "not_assessed",
+    "empirical": "not_assessed",
+    "integration_test": "failed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.19": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.20": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.21": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "not_assessed",
+    "empirical": "not_assessed",
+    "integration_test": "not_assessed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.22": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.23": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.24": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "failed",
+    "empirical": "not_applicable",
+    "integration_test": "not_assessed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.25": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.26": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.27": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
+  },
+  "S16.0.28": {
+   "evidence_commit": "535f544",
+   "evidence_commit_source": "explicit",
+   "evidence_date": "2026-12-23",
+   "evidence_tree_dirty": false,
+   "layer_results": {
+    "api": "not_assessed",
+    "backend": "passed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
+    "numerical": "passed",
+    "ui": "not_assessed",
+    "unit_test": "passed"
+   }
   },
   "S17.1.05": {
    "evidence_commit": "e79bca0b7bf220bf61e41811e32d9a6b089de94d",
