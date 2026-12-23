@@ -1,0 +1,59 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/instruments/master.py",
+   "docs/instrument_master.md"
+  ],
+  "tests": [
+   "tests/test_instruments_master.py",
+   "tests/test_time_parse_guard.py",
+   "tests/test_architecture.py",
+   "tests/test_fund_security_master.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_instruments_master.py -q -o addopts='': 17 passed; tests/test_time_parse_guard.py + tests/test_architecture.py: 132 passed. Independent verification NOT done.",
+  "limitations": "Synthetic fixtures only; no external lookup (OpenFIGI not called); no CUSIP/ISIN check digits; issuer fixed per instrument; JSON+SHA-256 persistence, no Parquet; no API/UI (api/ui n/a: library layer); security_master not migrated, adapter takes plain rows and needs an explicit known time (hindsight import labelled). Futures symbol codec returns a two-digit year (century not recoverable). Futures root+expiry and OCC symbols round-trip via local codecs, not the src/instruments contract classes.",
+  "references": "PHASE_II_MASTER_SPEC.md S24; Fellegi & Sunter 1969 UNVERIFIED (no result depends on it)",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/instruments/master.py",
+   "docs/instrument_master.md"
+  ],
+  "tests": [
+   "tests/test_instruments_master.py",
+   "tests/test_time_parse_guard.py",
+   "tests/test_architecture.py",
+   "tests/test_datalayer.py",
+   "tests/test_universe_pit.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_instruments_master.py -q -o addopts='': 17 passed; tests/test_time_parse_guard.py + tests/test_architecture.py: 132 passed. Independent verification NOT done.",
+  "limitations": "Typed synthetic events only; no real delisting history ships; manifest entries are returned by manifest_entries() but not yet wired into the dataset manifest (needs P24.05.01); delisting returns are never invented (missing is flagged). Shumway 1997 convention is inherited from apply_delisting and stays an ASSUMPTION.",
+  "references": "Shumway 1997 J. Finance 52(1) [RESEARCH_REGISTRY DL1], paper table not re-read",
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
