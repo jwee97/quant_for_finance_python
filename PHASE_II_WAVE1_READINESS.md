@@ -108,9 +108,9 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 <!-- BEGIN GENERATED:counts -->
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
-| P0 | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 79 | 63 | 0 | 0 | 10 | 3 | 3 | 0 | 0 |
-| **P0+P1** | 94 | 78 | 0 | 0 | 10 | 3 | 3 | 0 | 0 |
+| P0 | 15 | 14 | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
+| P1 | 79 | 57 | 0 | 0 | 13 | 6 | 3 | 0 | 0 |
+| **P0+P1** | 94 | 71 | 0 | 0 | 14 | 6 | 3 | 0 | 0 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -194,15 +194,15 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 
 | Id | Pri | Status | Workstream | depends_on | Requirement (abridged) |
 |---|---|---|---|---|---|
-| P28.3.08 | P1 | Not started | WS-SL-C hd-inference | P28.3.03 | Single multiple-testing front door: one result type unifying p_adjust (Bonfer… |
-| P28.4.01 | P1 | Not started | WS-SL-D comparison | P28.5.01 | Model confidence set (Hansen-Lunde-Nason) with T_R and T_max statistics and b… |
-| P28.4.03 | P1 | Not started | WS-SL-D comparison | none | Independent verification of Diebold-Mariano and Clark-West tests, with Harvey… |
-| P28.5.02 | P1 | Not started | WS-SL-E bootstrap | P28.5.01 | Independent verification of dependent-bootstrap coverage: mean/variance/Sharp… |
+| P28.3.08 | P1 | In progress | WS-SL-C hd-inference | P28.3.03 | Single multiple-testing front door: one result type unifying p_adjust (Bonfer… |
+| P28.4.01 | P1 | Implemented — unverified | WS-SL-D comparison | P28.5.01 | Model confidence set (Hansen-Lunde-Nason) with T_R and T_max statistics and b… |
+| P28.4.03 | P1 | Implemented — unverified | WS-SL-D comparison | none | Independent verification of Diebold-Mariano and Clark-West tests, with Harvey… |
+| P28.5.02 | P1 | Implemented — unverified | WS-SL-E bootstrap | P28.5.01 | Independent verification of dependent-bootstrap coverage: mean/variance/Sharp… |
 | P28.6.01 | P1 | Not started | WS-SL-F online | none | Online convex optimisation toolkit: projected online gradient descent, expone… |
 | P28.6.02 | P1 | Not started | WS-SL-F online | P28.6.01 | Verify and consolidate expert aggregation (Hedge / exponentially weighted ave… |
-| P28.8.01 | P1 | Not started | WS-SL-H integration | none | Assumption-and-guarantee registry for every Phase II statistical method: cond… |
-| P28.8.03 | P1 | Not started | WS-SL-H integration | none | Shared simulation harness for size/power/coverage studies of Phase II procedu… |
-| P28.8.04 | P0 | Not started | WS-SL-H integration | P28.3.03 | Leakage test for any selection pipeline in S28 (knockoffs, lasso selection, b… |
+| P28.8.01 | P1 | In progress | WS-SL-H integration | none | Assumption-and-guarantee registry for every Phase II statistical method: cond… |
+| P28.8.03 | P1 | In progress | WS-SL-H integration | none | Shared simulation harness for size/power/coverage studies of Phase II procedu… |
+| P28.8.04 | P0 | In progress | WS-SL-H integration | P28.3.03 | Leakage test for any selection pipeline in S28 (knockoffs, lasso selection, b… |
 
 **Section 29. Advanced Time-Series Modelling** (12 rows: P0 3, P1 9)
 
@@ -571,7 +571,7 @@ The records are in `docs/adr/` (index `docs/adr/README.md`). Each states the own
 **Layering result.** `experiment: 6` and `dataplatform: 2` are already in `LAYERS`. The block below re-derives, from the import graph, whether each package joins the existing module-level cycle, and prints the exact diff still needed (`rates`). `dataplatform` imports `marketdata` and `instruments` lazily inside functions; that keeps the module-level cycle unchanged, as the simulation shows, and the negative control shows what a module-level `marketdata` import would do.
 
 <!-- BEGIN GENERATED:layers -->
-Baseline (current tree, `python scripts/check_architecture.py`): 1777 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
+Baseline (current tree, `python scripts/check_architecture.py`): 1794 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
 
 Packages that can reach that cycle by module-level imports (30): __main__, algo, alphalab, assets, cli, derivatives, distributional, engine, equity, execution_sim, experiment, finml, forecast, framework, fundamentals, marketdata, mathlib, microstructure, ml, mllab, models, portfolio, research, risk, signals, strategies, swaps, systemic, universelab, webapp. A new package P joins the cycle only if it can reach the cycle AND the cycle can reach it; every package at a higher layer may legally import P, so the cycle reaches P as soon as one cycle member does. The safe rule is therefore: **a new package may import at module level only packages outside this set.**
 
@@ -771,7 +771,7 @@ Method. Each citation attached to a P0 or P1 row (the `references` column of the
 | white2000 | White, A reality check for data snooping, Econometrica 68(5) (2000) | journal article | implemented | 10.1111/1468-0262.00152 | Crossref record 10.1111/1468-0262.00152: White et al., Econometrica, vol 68(5), pages 1097-1126, year 2000; pages not stated by the row; record gives 1097-1126; implemented in src/validation/multiple_testing.py::white_reality_check (existing code, Implemented - unverified; the paper was not read in full by this work, so methodological review is NOT claimed) | P25.05.01 |
 | hansen2005 | Hansen, A test for superior predictive ability, JBES 23(4) (2005) | journal article | bibliographically verified | 10.1198/073500105000000063 | Crossref record 10.1198/073500105000000063: Hansen et al., Journal of Business &amp; Economic Statistics, vol 23(4), pages 365-380, year 2005; pages not stated by the row; not read in full: methodological review NOT performed | P25.05.01 |
 | hou2020 | Hou, Xue & Zhang, Replicating anomalies, Rev. Financial Studies 33(5):2019-2133 (2020) | journal article | bibliographically verified | 10.1093/rfs/hhy131 | Crossref record 10.1093/rfs/hhy131: Hou et al., The Review of Financial Studies, vol 33(5), pages 2019-2133, year 2018; differences from the citation: year 2018; not read in full: methodological review NOT performed | P26.00.01, P26.00.03, P26.05.01 |
-| wangramdas2022 | Wang & Ramdas, False discovery rate control with e-values, JRSSB 84(3):822-852 (2022) | journal article | implemented | 10.1111/rssb.12489 | Crossref record 10.1111/rssb.12489: Wang et al., Journal of the Royal Statistical Society Series B: Statistical Methodology, vol 84(3), pages 822-852, year 2022; implemented in src/validation/sequential.py::e_bh (RESEARCH_REGISTRY R4; FDR checked by simulation, not a replication of the paper's numbers) (existing code, Implemented - unverified; the paper was not read in full by this work, so methodological review is NOT claimed) | P26.00.03, P26.08.01, P28.3.08, P28.8.03 |
+| wangramdas2022 | Wang & Ramdas, False discovery rate control with e-values, JRSSB 84(3):822-852 (2022) | journal article | implemented | 10.1111/rssb.12489 | Crossref record 10.1111/rssb.12489: Wang et al., Journal of the Royal Statistical Society Series B: Statistical Methodology, vol 84(3), pages 822-852, year 2022; implemented in src/validation/sequential.py::e_bh (RESEARCH_REGISTRY R4; FDR checked by simulation, not a replication of the paper's numbers) (existing code, Implemented - unverified; the paper was not read in full by this work, so methodological review is NOT claimed) | P26.00.03, P26.08.01 |
 | avellaneda2010 | Avellaneda & Lee, Statistical arbitrage in the US equities market, Quantitative Finance 10(7):761-782 (2010) | journal article | bibliographically verified | 10.1080/14697680903124632 | Crossref record 10.1080/14697680903124632: Avellaneda et al., Quantitative Finance, vol 10(7), pages 761-782, year 2010; not read in full: methodological review NOT performed | P26.01.01 |
 | kipf2017 | Kipf & Welling, ICLR 2017, arXiv:1609.02907 | arXiv preprint / conference | bibliographically verified | arXiv:1609.02907 | arXiv API record: 'Semi-Supervised Classification with Graph Convolutional Networks', Thomas N. Kipf, Max Welling, first submitted 2016-09-09; the ICLR 2017 venue is not confirmed by this work; not read in full | P26.01.01 |
 | lw2004 | Ledoit & Wolf, A well-conditioned estimator for large-dimensional covariance matrices, JMVA 88(2):365-411 (2004) | journal article | bibliographically verified | 10.1016/s0047-259x(03)00096-4 | Crossref record 10.1016/s0047-259x(03)00096-4: Ledoit et al., Journal of Multivariate Analysis, vol 88(2), pages 365-411, year 2004; not read in full: methodological review NOT performed | P26.02.01 |
@@ -818,7 +818,7 @@ Method. Each citation attached to a P0 or P1 row (the `references` column of the
 | rw2005 | Romano & Wolf, Stepwise multiple testing as formalized data snooping, Econometrica 73(4):1237-1282 (2005) | journal article | bibliographically verified | 10.1111/j.1468-0262.2005.00615.x | Crossref record 10.1111/j.1468-0262.2005.00615.x: Econometrica, vol 73(4), pages 1237-1282, 2005; not read in full | P28.3.08 |
 | vw2021 | Vovk & Wang, E-values: calibration, combination and applications, Ann. Stat. 49(3):1736-1754 (2021) | journal article | bibliographically verified | 10.1214/20-aos2020 | Crossref record 10.1214/20-aos2020: Vovk et al., The Annals of Statistics, vol 49(3), pages 1736-1754, year 2021; not read in full: methodological review NOT performed | P28.3.08, P28.8.01 |
 | hln2011 | Hansen, Lunde & Nason, The model confidence set, Econometrica 79(2):453-497 (2011) | journal article | bibliographically verified | 10.3982/ecta5771 | Crossref record 10.3982/ecta5771: Econometrica, vol 79(2), pages 453-497, 2011; no implementation in the repository (P28.4.01 MISSING); not read in full | P28.4.01, P29.1.02, P29.1.03 |
-| hln1997 | Harvey, Leybourne & Newbold, Testing the equality of prediction mean squared errors, Int. J. Forecasting 13(2):281-291 (1997) | journal article | bibliographically verified | 10.1016/s0169-2070(96)00719-4 | Crossref record 10.1016/s0169-2070(96)00719-4: Harvey et al., International Journal of Forecasting, vol 13(2), pages 281-291, year 1997; not read in full: methodological review NOT performed | P28.4.03 |
+| hln1997 | Harvey, Leybourne & Newbold, Testing the equality of prediction mean squared errors, Int. J. Forecasting 13(2):281-291 (1997) | journal article | bibliographically verified | 10.1016/s0169-2070(96)00719-4 | Crossref record 10.1016/s0169-2070(96)00719-4: Harvey et al., International Journal of Forecasting, vol 13(2), pages 281-291, year 1997; not read in full: methodological review NOT performed | (none of P0/P1) |
 | cw2007 | Clark & West, Approximately normal tests for equal predictive accuracy in nested models, J. Econometrics 138(1):291-311 (2007) | journal article | implemented | 10.1016/j.jeconom.2006.05.023 | Crossref record 10.1016/j.jeconom.2006.05.023: Journal of Econometrics, vol 138(1), pages 291-311, 2007; implemented in src/validation/forecast_tests.py::clark_west (existing code); not read in full | P28.4.03 |
 | pr1994 | Politis & Romano, The stationary bootstrap, JASA 89(428):1303-1313 (1994) | journal article | implemented | 10.1080/01621459.1994.10476870 | Crossref record 10.1080/01621459.1994.10476870: Politis et al., Journal of the American Statistical Association, vol 89(428), pages 1303-1313, year 1994; implemented in src/probability/resampling.py (stationary_indices, optimal_block_length) (existing code, Implemented - unverified; the paper was not read in full by this work, so methodological review is NOT claimed) | P28.5.02 |
 | pw2004 | Politis & White, Automatic block-length selection for the dependent bootstrap, Econometric Reviews 23(1):53-70 (2004) | journal article | bibliographically verified | 10.1081/etc-120028836 | Crossref record 10.1081/etc-120028836: Politis et al., Econometric Reviews, vol 23(1), pages 53-70, year 2004; not read in full: methodological review NOT performed | P28.5.02 |

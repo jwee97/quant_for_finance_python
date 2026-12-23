@@ -106,6 +106,7 @@ FILES.update({"integration_handoffs.js": JS})  # slot:integration
 FILES.update({"prereg.js": JS})  # slot:prereg
 
 FILES.update({"dataplatform.js": JS})  # slot:dataplatform
+FILES.update({"inference_foundations.js": JS})  # slot:inference
 
 SPEC_ROUTE_MAX_BODY = 6 * MAX_SPEC_BYTES + 4096              # POST /api/experiment/validate only: a JSON string escapes one byte of text into up to 6 ('\\u0001'), so the decoded spec text (MAX_SPEC_BYTES, the library's cap) is what is capped, not the envelope (W1E-S1b)
 MAX_BODY = 200_000                                            # the HTTP cap on a request body (413 above it); the experiment validator's own cap is 1 000 000 characters of spec TEXT, so a spec between the two is judged by the library and the CLI but refused here with 413 (documented, tested)

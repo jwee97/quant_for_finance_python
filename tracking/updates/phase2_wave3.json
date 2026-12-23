@@ -1,0 +1,316 @@
+[
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.03$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dm_tests.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_dm.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. Hand-computed worked example (n=10) equals the statistic; HLN applied once (equals fundamentals.lab.surprise.diebold_mariano and benchmarks.policy.paired_loss_test to 1e-10); kernels equal arch.covariance.kernel and statsmodels S_hac_simple to 1e-10; mutation controls (HLN removed / applied twice) are caught; size tables for h in {1,4}, n in {50,100,250} with and without HLN and t3 loss differentials are in the report.",
+  "limitations": "empirical = n/a because the row's criteria are simulation and analytic checks under assumed generators (OD-18: not a substitute for an empirical criterion; no empirical claim is made). Asymptotic tests. At h=4, n=50 the HLN size is still above nominal (see the report table: HLN improves on the uncorrected test but does not reach 0.05). HLN factor is exact-order for the rectangular kernel at lag h-1 only. Legacy entry points (forecast_tests, distributional.scoring.skill_test, policy.paired_loss_test, surprise) were not rewritten: equivalence tests only (row P28.4.04 consolidates). Harvey-Leybourne-Newbold 1997 and Clark-West 2007 citations are UNVERIFIED REFERENCE (no network); no paper read in full.",
+  "references": "Diebold & Mariano (1995) [bibliographic]; HLN (1997) UNVERIFIED REFERENCE; Clark & West (2007) UNVERIFIED REFERENCE",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.5\\.01$",
+  "status": "Excluded — consolidation",
+  "files": [
+   "src/validation/dependent_resampling.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_resampling.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. Interface delegates to probability.resampling, stats.inference.bootstrap_ci and validation.multiple_testing.bootstrap_means: identical outputs for the same seed (tests); stationary run lengths geometric with the requested mean (distribution test).",
+  "limitations": "Row stays out of the denominator (consolidation, decision CP-01). The interface is built and no second bootstrap kernel was written; the two stationary-bootstrap generators (probability.resampling.stationary_indices and validation.robustness.stationary_bootstrap_indices) were NOT merged because that would change every seeded Generation-1 result (different draw order): the interface labels which one each path uses. Tapered block and AR-sieve bootstraps are refused by name (not implemented).",
+  "references": "Politis & Romano (1994) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.5\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dependent_resampling.py",
+   "src/validation/inference_studies.py",
+   "src/validation/simulation_harness.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_resampling.py",
+   "tests/test_inference_leakage_harness.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. Coverage table rho in {0,0.5,0.9} x n in {100,500} x {iid, moving, circular, stationary, subsampling} for mean, variance and Sharpe (400 replications per cell, MC SE reported) plus GARCH(1,1), ARFIMA(0,0.3,0) and Markov regime-switching generators; the i.i.d. bootstrap visibly fails (coverage near 0.35 at rho=0.9) and a test pins that. Politis-White length compared with the closed-form AR(1) optimum.",
+  "limitations": "empirical = n/a because the row's criteria are simulation and analytic checks under assumed generators (OD-18: not a substitute for an empirical criterion; no empirical claim is made). Simulation results under assumed generators, not theorems. Block methods under-cover at strong persistence, long memory and regime switching; subsampling at rate 1/2 is poor at these n. The docs table shows the mean statistic; variance and Sharpe coverage are in the JSON report. Politis & White (2004) citation UNVERIFIED REFERENCE.",
+  "references": "Politis & Romano (1994) [bibliographic]; Politis & White (2004) UNVERIFIED REFERENCE",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/model_confidence_set.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_mcs.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. T_R and T_max, bootstrap p-values from the shared stationary bootstrap, deterministic elimination order given the seed; planted-margin elimination frequency and equal-model size reported (500 replications per cell).",
+  "limitations": "empirical = n/a because the row's criteria are simulation and analytic checks under assumed generators (OD-18: not a substitute for an empirical criterion; no empirical claim is made). Equations written from the published algorithm; the paper was NOT read in full or reproduced, so no match with the paper's tables is claimed. In the simulation the T_R size (share of replications in which all five equal models stay inside at alpha=0.10) is below its 0.90 nominal by roughly two Monte Carlo standard errors (see the report); T_max is above. Finite-sample size is only approximate.",
+  "references": "Hansen, Lunde & Nason (2011) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dm_tests.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_dm.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. Constant instrument with centring equals DM^2 exactly; planted state-dependent difference detected by GW (power in the report) while unconditional DM stays near its size; size over 1000 replications (q=2) in the report.",
+  "limitations": "empirical = n/a because the row's criteria are simulation and analytic checks under assumed generators (OD-18: not a substitute for an empirical criterion; no empirical claim is made). Instrument alignment (known at the forecast origin) is the caller's responsibility; expanding-window forecasts are refused; asymptotic chi-square reference only; Giacomini & White (2006) bibliographic detail only, not read.",
+  "references": "Giacomini & White (2006) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "status": "In progress",
+  "files": [
+   "src/validation/testing_frontdoor.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_testing_frontdoor.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. Same inputs through p_adjust / storey_qvalues / romano_wolf / e_bh / e_bonferroni / e_lond / online_e_bh / lord_plus_plus / saffron and the front door give identical adjusted p-values and rejections; every result states the dependence assumption; the module contains no sorting or cumulative-extremum code (test).",
+  "limitations": "Knockoff selections are a labelled pass-through only: there is no knockoff construction in the repository (P28.3.03 not implemented), so the 'knockoff selections' part of the criterion is not met and the front door cannot verify a selection. Romano-Wolf is Python-API only (not offered over HTTP).",
+  "references": "Wang & Ramdas (2022); Romano & Wolf (2005); Vovk & Wang (2021) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/validation/assumption_registry.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_testing_frontdoor.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. Registry has the required fields for every Wave 3 method and every front-door method; a test fails if a front-door or Wave 3 method lacks an entry; references match the requirements table strings and unverified ones are labelled; the UI shows theorem/simulation/empirical badges and the assumptions panel; the API merges live numbers from the simulation report.",
+  "limitations": "Covers only methods implemented so far (no entry yet for knockoffs, debiased lasso, bandits, PAC-Bayes: those rows are not implemented). No reference is above 'bibliographic'; none read in full.",
+  "references": "Vovk & Wang (2021) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.03$",
+  "status": "In progress",
+  "files": [
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_leakage_harness.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. Per-replication SeedSequence streams: identical results for n_jobs=1 and 2 (joblib, tested); Wilson intervals and MC SE reported; docs tables rendered from the report and a test fails on drift.",
+  "limitations": "Reused by P28.4.x and P28.5.x only (P28.3.x rows are not implemented). Runs one process by default; parallel determinism shown for 1 vs 2 workers only.",
+  "references": "Wang & Ramdas (2022) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.04$",
+  "status": "In progress",
+  "files": [
+   "src/validation/selection_leakage.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_leakage_harness.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. Future-scramble test: planted-leak positive controls (whole-sample screening, tuning on the evaluation window, whole-sample label statistic) are detected in 200/200 replications each and the clean negative controls pass in 200/200 (report); vacuity and determinism guards give 'inconclusive'.",
+  "limitations": "Generic test applicable to any (X, y, n_train) pipeline, but it has not yet been run against src/ml/featsel.py or any knockoff/bandit pipeline (knockoffs and bandits are not implemented). Detects dependence on rows after the training end only.",
+  "references": "Barber & Candes (2015) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P26",
+  "match": "^P26\\.00\\.04$",
+  "status": "In progress",
+  "files": [
+   "src/validation/inference_adapter.py",
+   "docs/inference_foundations.md",
+   "reports/phase2_inference_simulations.json",
+   "scripts/run_inference_simulations.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "tests/test_inference_api.py",
+   "tests/test_inference_browser.py"
+  ],
+  "tests": [
+   "tests/test_inference_leakage_harness.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py -q -o addopts='' -n 2: 159 passed (api 24, browser 3, dm 44, leakage/harness/adapter/docs 18, mcs 9, resampling 12, front door/registry 14, sweep 35). Simulations: python scripts/run_inference_simulations.py (seed 20261223, one core, 151.6 s) -> reports/phase2_inference_simulations.json, tables in docs/inference_foundations.md rendered from it. Independent verification NOT done. Adapter: HAC or block/stationary interval, i.i.d. refused for serially correlated series (Ljung-Box), DM with a stated horizon; AR(1) phi=0.5 simulation: the i.i.d. interval under-covers and HAC/stationary are closer to nominal (report mean_interval_ar1).",
+  "limitations": "Not a DAG node: the experiment component registry takes only research-contract port types and none carries a loss series or interval, so registering needs a new contract/port type (src/experiment and research.contracts untouched). Cluster/time-aware panel intervals not implemented. HAC at phi=0.5 still under-covers somewhat in the simulation.",
+  "references": "Diebold & Mariano (1995) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

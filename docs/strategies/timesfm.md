@@ -11,7 +11,7 @@ Same protocol and same caveat as ``chronos``: nothing is fitted, and the pre-tra
 ## Inputs
 
 - Macro or alternative series required: none (prices only)
-- Parameters: `model` = 'google/timesfm-2.5-200m-pytorch', `batch` = 64, `min_history` = 315
+- Parameters: `model` = 'google/timesfm-2.5-200m-pytorch', `batch` = 64, `min_history` = 315, `allow_weight_download` = False, `weights_manifest` = None
 
 ## Run it
 

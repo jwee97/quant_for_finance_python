@@ -12,7 +12,7 @@ so a good result here is weaker evidence than a good result from a model trained
 ## Inputs
 
 - Macro or alternative series required: none (prices only)
-- Parameters: `model` = 'amazon/chronos-bolt-small', `batch` = 256, `min_history` = 315
+- Parameters: `model` = 'amazon/chronos-bolt-small', `batch` = 256, `min_history` = 315, `allow_weight_download` = False, `weights_manifest` = None
 
 ## Run it
 

@@ -13,14 +13,14 @@
    "version": "2.5.3",
    "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
    "installed_mb": 67.7,
-   "import_seconds": 0.15,
+   "import_seconds": 0.12,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
    ],
    "used_by": {
     "src": {
-     "module_level": 643,
+     "module_level": 652,
      "deferred_or_guarded": 5,
      "examples": [
       "src/algo/algos.py",
@@ -30,7 +30,7 @@
      ]
     },
     "scripts": {
-     "module_level": 21,
+     "module_level": 22,
      "deferred_or_guarded": 4,
      "examples": [
       "scripts/allocator_robustness_study.py",
@@ -40,7 +40,7 @@
      ]
     },
     "tests": {
-     "module_level": 675,
+     "module_level": 682,
      "deferred_or_guarded": 12,
      "examples": [
       "tests/conftest.py",
@@ -65,14 +65,14 @@
    "version": "1.18.1",
    "licence": "BSD License",
    "installed_mb": 111.9,
-   "import_seconds": 0.18,
+   "import_seconds": 0.14,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
    ],
    "used_by": {
     "src": {
-     "module_level": 166,
+     "module_level": 170,
      "deferred_or_guarded": 18,
      "examples": [
       "src/algo/basket.py",
@@ -92,7 +92,7 @@
      ]
     },
     "tests": {
-     "module_level": 150,
+     "module_level": 151,
      "deferred_or_guarded": 18,
      "examples": [
       "tests/test_algo.py",
@@ -199,7 +199,7 @@
    "version": "2.0.1",
    "licence": "MIT License",
    "installed_mb": 70.0,
-   "import_seconds": 0.08,
+   "import_seconds": 0.09,
    "declared_in": [
     "pyproject extra 'fundamentals-extras'",
     "requirements-fundamentals-extras.txt"
@@ -238,7 +238,7 @@
    "version": "27.0.0",
    "licence": "Apache-2.0",
    "installed_mb": 192.6,
-   "import_seconds": 0.16,
+   "import_seconds": 0.13,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -283,7 +283,7 @@
    "version": "0.68.1",
    "licence": "BSD",
    "installed_mb": 15.6,
-   "import_seconds": 0.31,
+   "import_seconds": 0.28,
    "declared_in": [
     "pyproject extra 'hpc'",
     "requirements-hpc.txt"
@@ -320,7 +320,7 @@
    "version": "0.12.2",
    "licence": "Apache-2.0",
    "installed_mb": 14.7,
-   "import_seconds": 0.53,
+   "import_seconds": 0.56,
    "declared_in": [
     "pyproject extra 'hpc'",
     "requirements-hpc.txt"
@@ -357,7 +357,7 @@
    "version": "2.16.0",
    "licence": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
    "installed_mb": 1180.1,
-   "import_seconds": 1.4,
+   "import_seconds": 1.47,
    "declared_in": [
     "pyproject extra 'deep'",
     "pyproject extra 'deep-learning'",
@@ -413,7 +413,7 @@
    "version": "1.10.0",
    "licence": "Apache-2.0",
    "installed_mb": 17.3,
-   "import_seconds": 0.54,
+   "import_seconds": 0.39,
    "declared_in": [
     "pyproject extra 'optimisation'",
     "pyproject extra 'reference-verification'",
@@ -491,7 +491,7 @@
    "version": "1.1.3",
    "licence": "Apache-2.0",
    "installed_mb": 1.0,
-   "import_seconds": 0.32,
+   "import_seconds": 0.23,
    "declared_in": [
     "pyproject extra 'optimisation'",
     "pyproject extra 'reference-verification'",
@@ -564,7 +564,7 @@
    "version": "6.5.1",
    "licence": "Apache-2.0",
    "installed_mb": 2.2,
-   "import_seconds": 0.8,
+   "import_seconds": 0.78,
    "declared_in": [
     "pyproject extra 'bayesian'",
     "requirements-bayesian.txt"
@@ -601,7 +601,7 @@
    "version": "0.23.0",
    "licence": "Apache Software License",
    "installed_mb": 2.0,
-   "import_seconds": 0.98,
+   "import_seconds": 0.99,
    "declared_in": [
     "pyproject extra 'bayesian'",
     "requirements-bayesian.txt"
@@ -706,7 +706,7 @@
    "version": "2.13.5",
    "licence": "MIT",
    "installed_mb": 1.9,
-   "import_seconds": 0.04,
+   "import_seconds": 0.06,
    "declared_in": [
     "pyproject extra 'research-infra'",
     "requirements-research-infra.txt"
@@ -743,7 +743,7 @@
    "version": "6.177.1",
    "licence": "MPL-2.0",
    "installed_mb": 5.0,
-   "import_seconds": 0.18,
+   "import_seconds": 0.19,
    "declared_in": [
     "pyproject extra 'dev'",
     "pyproject extra 'testing'",
@@ -761,7 +761,7 @@
      "examples": []
     },
     "tests": {
-     "module_level": 20,
+     "module_level": 21,
      "deferred_or_guarded": 0,
      "examples": [
       "tests/test_dataplatform_identity.py",
@@ -786,7 +786,7 @@
    "version": "2.61.0",
    "licence": "Apache 2.0",
    "installed_mb": 205.7,
-   "import_seconds": 0.27,
+   "import_seconds": 0.3,
    "declared_in": [
     "pyproject extra 'distributed'",
     "pyproject extra 'hpc'",
@@ -969,14 +969,14 @@
    "version": "3.0.5",
    "licence": "BSD License",
    "installed_mb": 39.8,
-   "import_seconds": 0.36,
+   "import_seconds": 0.41,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
    ],
    "used_by": {
     "src": {
-     "module_level": 562,
+     "module_level": 563,
      "deferred_or_guarded": 11,
      "examples": [
       "src/algo/hft.py",
@@ -996,7 +996,7 @@
      ]
     },
     "tests": {
-     "module_level": 519,
+     "module_level": 520,
      "deferred_or_guarded": 24,
      "examples": [
       "tests/conftest.py",
@@ -1017,7 +1017,7 @@
    "version": "1.6.0",
    "licence": "BSD-3-Clause",
    "installed_mb": 0.9,
-   "import_seconds": 0.18,
+   "import_seconds": 0.2,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -1025,10 +1025,11 @@
    "used_by": {
     "src": {
      "module_level": 1,
-     "deferred_or_guarded": 1,
+     "deferred_or_guarded": 2,
      "examples": [
       "src/ml/models.py",
-      "src/distributed/executor.py"
+      "src/distributed/executor.py",
+      "src/validation/simulation_harness.py"
      ]
     },
     "scripts": {
@@ -1098,7 +1099,7 @@
    "version": "0.15.0",
    "licence": "BSD-3-Clause",
    "installed_mb": 41.8,
-   "import_seconds": 0.02,
+   "import_seconds": 0.01,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -1121,7 +1122,7 @@
     },
     "tests": {
      "module_level": 21,
-     "deferred_or_guarded": 13,
+     "deferred_or_guarded": 14,
      "examples": [
       "tests/test_alpha_ml_discover.py",
       "tests/test_distributional_quantile.py",
@@ -1141,7 +1142,7 @@
    "version": "5.1.0",
    "licence": "MIT License",
    "installed_mb": 1.6,
-   "import_seconds": 0.25,
+   "import_seconds": 0.22,
    "declared_in": [
     "pyproject extra 'econometrics'",
     "pyproject extra 'ml-extras'",
@@ -1279,7 +1280,7 @@
    "version": "2.3.1",
    "licence": "MIT",
    "installed_mb": 50.5,
-   "import_seconds": 0.02,
+   "import_seconds": 0.03,
    "declared_in": [],
    "used_by": {
     "src": {

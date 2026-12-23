@@ -1,0 +1,114 @@
+"""Machine-readable assumption-and-guarantee registry for the Phase II statistical methods (PHASE II P28.8.01).
+
+Each entry states, for one method: the guarantee the THEOREM gives, the conditions that guarantee needs, what has been OBSERVED in this repository (a pointer into the simulation report, never a typed number),
+the known failure modes, the regimes where the method is and is not valid, its implementation, and its references with a verification level (decision OD-17):
+
+    unverified < bibliographic < full_text < sections_read < assumptions_checked < reproduced
+
+``bibliographic`` means the citation was confirmed against a source by an earlier session (the requirements table marks it ``[web-verified]``); NO reference here has been read in full or reproduced, and a reference the
+table marks UNVERIFIED stays ``unverified`` and is displayed as ``UNVERIFIED REFERENCE``. No citation is invented: the strings are those of ``tracking/phase_ii_requirements.csv``.
+
+``evidence_class``: ``theorem`` (a proved finite-sample or asymptotic guarantee), ``simulation`` (support is a Monte Carlo under an assumed generator), ``empirical`` (observed on real data: none yet).
+It extends ``validation.evidence_engine.all_assumptions`` (the sequential-evidence methods keep their entries there; :func:`catalogue` returns both).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from .testing_frontdoor import SPECS as TESTING_SPECS
+
+LADDER = ("unverified", "bibliographic", "full_text", "sections_read", "assumptions_checked", "reproduced")
+EVIDENCE_CLASSES = ("theorem", "simulation", "empirical")
+FIELDS = ("method_id", "title", "theorem_guarantee", "conditions", "empirical_observation", "failure_modes", "valid_regimes", "invalid_regimes", "evidence_class", "references", "implementation", "simulation_studies")
+REPORT = Path(__file__).resolve().parents[2] / "reports" / "phase2_inference_simulations.json"
+
+
+def _ref(citation: str, level: str) -> dict:
+    return {"citation": citation, "verification_level": level, "label": "UNVERIFIED REFERENCE" if level == "unverified" else level}
+
+
+DM95 = _ref("Diebold & Mariano (1995) Comparing predictive accuracy, J. Business & Economic Statistics 13(3):253-263", "bibliographic")
+HLN97 = _ref("Harvey, Leybourne & Newbold (1997) Testing the equality of prediction mean squared errors, Int. J. Forecasting 13(2):281-291", "unverified")
+CW07 = _ref("Clark & West (2007) Approximately normal tests for equal predictive accuracy in nested models, J. Econometrics 138(1):291-311", "unverified")
+GW06 = _ref("Giacomini & White (2006) Tests of conditional predictive ability, Econometrica 74(6):1545-1578", "bibliographic")
+HLN11 = _ref("Hansen, Lunde & Nason (2011) The model confidence set, Econometrica 79(2):453-497", "bibliographic")
+PR94 = _ref("Politis & Romano (1994) The stationary bootstrap, JASA 89(428):1303-1313", "bibliographic")
+PW04 = _ref("Politis & White (2004) Automatic block-length selection for the dependent bootstrap, Econometric Reviews 23(1):53-70", "unverified")
+WR22 = _ref("Wang & Ramdas (2022) False discovery rate control with e-values, JRSS-B 84(3):822-852", "bibliographic")
+RW05 = _ref("Romano & Wolf (2005) Stepwise multiple testing as formalized data snooping, Econometrica 73(4):1237-1282", "bibliographic")
+VW21 = _ref("Vovk & Wang (2021) E-values: calibration, combination and applications, Annals of Statistics 49(3):1736-1754", "bibliographic")
+BC15 = _ref("Barber & Candes (2015) Controlling the false discovery rate via knockoffs, Annals of Statistics 43(5):2055-2085", "bibliographic")
+
+
+def _e(method_id, title, theorem, conditions, empirical, failures, valid, invalid, cls, refs, impl, studies=()) -> dict:
+    return {"method_id": method_id, "title": title, "theorem_guarantee": theorem, "conditions": conditions, "empirical_observation": empirical, "failure_modes": failures, "valid_regimes": valid,
+            "invalid_regimes": invalid, "evidence_class": cls, "references": list(refs), "implementation": impl, "simulation_studies": list(studies)}
+
+
+SEE = "Monte Carlo size/power/coverage with Monte Carlo standard errors: reports/phase2_inference_simulations.json (synthetic generators, 'simulation recovery under assumed generator'); none on real data."
+
+REGISTRY: dict[str, dict] = {
+    "diebold_mariano": _e("diebold_mariano", "Diebold-Mariano test of equal predictive accuracy (HAC)", "Asymptotically standard normal under equal expected loss (covariance-stationary loss differential, consistent long-run variance).",
+                          ["covariance-stationary loss differential", "forecasts treated as given (known model or finite estimation window)", "long-run variance consistent at the stated lag (h - 1 for h-step forecasts)"], SEE,
+                          ["over-rejects in small samples (HLN correction reduces, not removes, this)", "heavy tails (t3) distort size", "a lag below h - 1 under-estimates the variance", "nested models: undersized (use Clark-West)"],
+                          "non-nested comparisons, n of a few hundred, light tails", "nested models; very short samples; expanding-window forecasts with estimated parameters of non-negligible noise", "theorem", [DM95, HLN97], "validation.dm_tests.diebold_mariano", ("dm_size_horizon", "dm_heavy_tail")),
+    "harvey_leybourne_newbold": _e("harvey_leybourne_newbold", "Small-sample correction of the Diebold-Mariano statistic", "None as a theorem: a finite-sample correction of the variance bias of the DM statistic for h-step forecasts, referred to Student t(n-1).",
+                                   ["rectangular kernel at lag h - 1 and the 1/n autocovariance divisor (the factor's derivation)"], SEE, ["approximate for other kernels", "not defined when n is too small for h"], "n <= 100 with horizons up to a few steps", "other kernels (approximation only), n close to 2h", "simulation", [HLN97], "validation.dm_tests.diebold_mariano(hln=True)", ("dm_size_horizon",)),
+    "clark_west": _e("clark_west", "Clark-West MSPE-adjusted test for nested models", "Approximately standard normal under the null that the restricted model is the truth (the normal reference is an approximation: size is near, not exactly, nominal).",
+                     ["nested models", "H0 the restricted model is the data-generating process", "rolling or recursive window with finite relative size"], SEE, ["not valid for non-nested models", "size can differ from nominal with long estimation windows"], "nested forecasting models, one-sided", "non-nested comparisons (use DM), non-nested via the adjustment alone", "simulation", [CW07], "validation.dm_tests.clark_west", ("clark_west_nested",)),
+    "giacomini_white": _e("giacomini_white", "Giacomini-White test of conditional predictive ability", "chi-square(q) asymptotically for the Wald statistic of E[h_t d_t] = 0, with forecasts from a finite estimation window.",
+                          ["finite (rolling or fixed) estimation window", "instruments known at the forecast origin", "mixing and moment conditions"], SEE, ["expanding windows are outside the theory (refused)", "many instruments relative to n inflate size", "collinear instruments: singular covariance"], "state-dependent accuracy with a few instruments and a few hundred observations",
+                          "expanding-window forecasts, q large relative to n", "theorem", [GW06], "validation.dm_tests.giacomini_white", ("gw_size_power",)),
+    "model_confidence_set": _e("model_confidence_set", "Model Confidence Set (T_R, T_max)", "Asymptotically P(M0 in MCS) >= 1 - alpha for the set M0 of best models (fixed m, n -> infinity, stationary weakly dependent loss differentials).",
+                               ["stationary weakly dependent loss differentials", "fixed number of models", "valid block bootstrap"], SEE, ["finite-sample size only approximate", "weak power with small n or many near-equal models", "equations implemented from the published algorithm, paper not read in full"],
+                               "tens of models, a few hundred observations", "very short samples, non-stationary losses, models that differ by less than the noise", "theorem", [HLN11], "validation.model_confidence_set.model_confidence_set", ("mcs_size_power",)),
+    "dependent_bootstrap": _e("dependent_bootstrap", "Moving, circular and stationary block bootstrap; subsampling", "Consistency of the bootstrap distribution of smooth functions of the mean for stationary weakly dependent data (asymptotic, no finite-sample coverage guarantee).",
+                              ["stationarity", "weak dependence (mixing) and moment conditions", "block length growing slowly with n"], SEE, ["coverage below nominal at strong persistence and small n", "an iid bootstrap on dependent data under-covers (negative control)", "heavy tails / long memory break the rate"],
+                              "short-memory stationary series with n of several hundred", "long memory, unit roots, heavy tails with infinite variance, structural breaks", "simulation", [PR94, PW04], "validation.dependent_resampling (delegating to probability.resampling)", ("bootstrap_coverage_ar1", "bootstrap_coverage_other")),
+    "politis_white_block_length": _e("politis_white_block_length", "Automatic block-length selection (Politis-White with Patton-Politis-White correction)", "Asymptotic MSE-optimal block length; a rate result (b ~ n^(1/3)), not a coverage guarantee.", ["stationary, weakly dependent series"],
+                                     "Compared with the closed-form AR(1) value in the tests (analytic).", ["noisy for short series", "flat-top lag selection can pick a short lag under strong persistence"], "n of a few hundred or more", "n < 30, non-stationary series", "theorem", [PW04], "probability.resampling.optimal_block_length", ()),
+    "ljung_box_guard": _e("ljung_box_guard", "Serial-correlation guard refusing i.i.d. intervals", "None: a diagnostic. Q is asymptotically chi-square(m) under no serial correlation.", ["linear serial correlation only"], "Refuses i.i.d. intervals in the negative-control AR(1) tests.", ["no power against volatility clustering or nonlinear dependence: a pass is not evidence of independence"], "levels of returns", "volatility clustering alone", "theorem", [], "validation.dependent_resampling.require_dependence_aware", ()),
+    "selection_leakage_test": _e("selection_leakage_test", "Future-scramble test for selection and tuning leakage", "None: a property test. If selection/tuning/feature standardisation uses only rows up to the training end, scrambling later rows leaves its output identical.",
+                                 ["the pipeline is deterministic given its inputs", "the scramble changes the data after the training end (checked: otherwise the result is inconclusive)"], "Planted-leak positive controls are detected and clean pipelines pass (tests/test_inference_selection_leakage.py).",
+                                 ["cannot detect leakage through channels other than the rows it scrambles (labels leaking through features' definitions)", "a nondeterministic pipeline gives an inconclusive result"], "any callable that maps (X, y, n_train) to a selection and settings", "pipelines with unseeded randomness", "simulation", [], "validation.selection_leakage", ()),
+    "simulation_harness": _e("simulation_harness", "Deterministic Monte Carlo harness (seed per replication)", "None: infrastructure. Replication r uses SeedSequence(seed).spawn child r, so results do not depend on the number of workers.", ["generator and procedure are deterministic given their seed"],
+                             "Determinism checked for 1 and 2 workers (tests).", ["Monte Carlo error: a rate over R replications has standard error sqrt(p(1-p)/R)"], "size/power/coverage studies", "none", "simulation", [], "validation.simulation_harness", ()),
+}
+for _m, _s in TESTING_SPECS.items():
+    _refs = {"bh": [WR22], "by": [], "e_bh": [WR22], "e_bonferroni": [VW21], "e_lond": [WR22], "online_e_bh": [VW21], "romano_wolf": [RW05], "knockoff_selection": [BC15]}.get(_m, [])
+    REGISTRY[f"mt_{_m}"] = _e(f"mt_{_m}", f"Multiple testing: {_m}", f"{_s['error_rate']} control; dependence needed: {_s['dependence']}.", [_s["dependence"], "valid p-values (super-uniform under nulls)" if _s["input"] == "p" else "valid inputs of the stated kind"],
+                              "Equivalence with the delegate checked in tests; no new simulation for existing procedures." if _m != "knockoff_selection" else "None: pass-through only.", [f"guarantee void in: {_s['invalid']}"], _s["valid"], _s["invalid"],
+                              "simulation" if _m in ("storey", "romano_wolf") else "theorem", _refs, "validation.testing_frontdoor (" + _s["delegate"] + ")", ())
+
+
+def entry(method_id: str) -> dict:
+    if method_id not in REGISTRY:
+        raise KeyError(f"no assumption entry for {method_id!r}: every registered method needs one")
+    return REGISTRY[method_id]
+
+
+def simulation_report(path: Path | None = None) -> dict | None:
+    p = path or REPORT
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def catalogue(with_observed: bool = True) -> dict:
+    """Every entry, with ``observed`` filled from the saved simulation report (live numbers, none typed here), plus the sequential-evidence entries of ``evidence_engine.all_assumptions`` under ``sequential``."""
+    rep = simulation_report() if with_observed else None
+    out = []
+    for e in REGISTRY.values():
+        e = dict(e)
+        e["observed"] = {k: rep["studies"][k]["summary"] for k in e["simulation_studies"] if rep and k in rep.get("studies", {}) and "summary" in rep["studies"][k]} if rep else {}
+        out.append(e)
+    try:
+        from .evidence_engine import all_assumptions
+
+        seq = {k: {"guarantee": v.get("guarantee"), "dependence": v.get("dependence"), "reference": v.get("reference")} for k, v in all_assumptions().items()}
+    except Exception:                                                                    # pragma: no cover - the sequential engine is optional here
+        seq = {}
+    return {"methods": out, "sequential": seq, "ladder": list(LADDER), "evidence_classes": list(EVIDENCE_CLASSES), "report_available": rep is not None}
