@@ -1,0 +1,352 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.01$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave1e_redaction.py",
+   "tests/test_verify_phase2_wave1e_audit.py",
+   "tests/test_verify_phase2_wave1d_redaction.py",
+   "tests/test_verify_phase2_wave1d_audit.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). R1-R4 and D1 are fixed and hold: 44 pins flipped; the criterion 'metadata never contains a CONFIGURED secret' is met (exact-value redaction plus the pre-write check); the name-based redaction is defence in depth and has 13 new strict-pin cases (21 cases): Cookie/Set-Cookie named parameters, 'pwd' (ODBC), 'password = x' with spaces, 'curl -H X-API-Key: x', percent-encoded JSON in a query value, zero-width characters inside a credential word, digit-suffixed names (password2, token2, apikey1). Over-redaction measured on 300 names drawn (seed 20261224) from the repo's provider/adapter/API code: 2 masked (0.7 %: key_id, MASSIVE_API_KEY); population 26/3031 = 0.9 %; non-credential names that lose their value: EntityCentralIndexKey (a CIK), dataset_key, idempotency_key, key_id, obs_key, signal_key, commit_key; two requests differing only in such a value store identical parameters (not replayable). Prose lines 'Key takeaways: x', 'Reset your password at: https://..' lose everything after the colon. Hash stability: 500 scalar dicts identical to 359ef15 (differences only for userinfo-looking text, intended); 500 URL fuzz: a URL without a secret is byte-identical; 500 URLs with a secret lose only the secret. Audit: depth cap, entry cap (patched), 5000-deep tree (ENAMETOOLONG finding), symlink loops, vanishing files, non-UTF-8 names, CLI and API (200): never raises, no recursion; the report list is NOT capped (about 0.44 KB JSON and 0.17 ms per stray file; 2 000 000 entries is about 900 MB and 5 minutes).",
+  "limitations": "Not Verified: 13 pin groups (W1E-R5..R11) on the name heuristics; Failed verification is NOT used because the row criterion (configured secrets) holds and the earlier failures are fixed. Documented non-coverage: base64/hex/JWT values under an innocuous name, 'curl -u user:pass', unquoted flow keys, 3-item header tuples, abbreviations (tkn, sess), leetspeak, concatenated lower-case names (clientsecret, apisecret), homoglyphs outside Cyrillic/Greek, bind-mount loops (only the depth cap ends them). Tamper-evident only.",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.01$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave1e_misc.py",
+   "tests/test_verify_phase2_wave1d_spec.py",
+   "tests/test_verify_phase2_wave1d_server.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). S1 decision: the old pin (a valid 301 KB padded spec is ok everywhere) is OBSOLETE because it contradicts the committed 413 test and a size cap is by definition a refusal of valid-but-too-large input; the fixer's rule (one constant MAX_SPEC_BYTES = MAX_BODY = 200000; library/CLI give a structured 'size' verdict, HTTP a 413) is coherent in kind. New tests: one constant; up to 90 KB newline-heavy text gets the same verdict over HTTP; over the cap library 'size' vs HTTP 413. Residual defect W1E-S1b (strict pin): the cap is applied to the spec TEXT in the library and to the whole request BODY over HTTP, so a valid newline-padded 199 900-byte spec is ok in library/CLI and a 413 over HTTP (body 398 KB). Fix: cap the decoded text on the route or give the route 2 x MAX_SPEC_BYTES + overhead. 500 hostile specs give one verdict (wave1d suite passes).",
+  "limitations": "Equivalence criterion fails in the band between about 100 KB and 200 KB for escape-heavy text (low practical severity). pydantic is installed and unused: strict validation remains hand written.",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.02$",
+  "status": "Implemented — unverified",
+  "tests": [
+   "tests/test_verify_phase2_wave1e_misc.py",
+   "tests/test_verify_phase2_wave1d_quality_licence.py",
+   "tests/test_verify_phase2_wave1c_licence.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). Criterion 'a row with redistribution != yes is refused by any export/bundle writer (test)': MET only for RawStore.export_bundle (registry.licence_gate('redistribution'), enforced). The 13 web export/backup/report routes call gate.shadow_route: evaluated, logged, never refused, so 'refused' is NOT met on any route (shadow is stage 1 of 5 by owner directive; QL_DATAPLATFORM_GATE_MODE=enforce does nothing on routes, which is the right behaviour for the staged rollout and is tested: same status/body, log mode 'shadow'). Criterion text that shadow WOULD meet: 'a row with redistribution != yes is FLAGGED (would_refuse, quarantined) by the gate on every inventoried export route and the decision is recorded in the shadow log'. Mapping (stage 2) is not verified: W1E-G2 (strict pin) raw_data_export routes route.fund_pit_export and route.options_snapshot never evaluate 'redistribution'; the registry has 7 operations, the owner list 11: transformation, internal display, raw-data export, repository bundling and publication have no operation of their own; every route has no declared datasets so every shadow decision is 'unknown is denied'. Inventory: 13 shadowed route strings (11 entries) plus 2 documented non-export routes; unrouted()/stale() empty; no unwired export route found in src/webapp (enumerated by name and by handler scan).",
+  "limitations": "Not Verified: refusal on routes awaits stages 2-5 (mapping verification, remediation, independent gate verification, activation). Shadow hook runs before body parsing, so a request that fails validation is logged as an export attempt; the process-wide shadow log (500) makes tests order-dependent; W1E-B1 browser test regression; the committed ETF/macro CSVs remain 'redistribution unknown'.",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "failed",
+   "ui": "failed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.06\\.01$",
+  "status": "Verified",
+  "tests": [
+   "tests/test_verify_phase2_wave1e_misc.py",
+   "tests/test_verify_phase2_wave1d_quality_licence.py",
+   "tests/test_verify_phase2_wave1c_quality.py",
+   "tests/test_verify_phase2_dataplatform_quality.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). W1D-Q1 flipped (string and arrow-timestamp price columns give QualityError; pre-fix ValueError/TypeError); Arrow/string/extension dtype matrix, 100 random frames identical to the pre-fix module, label 'uncalibrated heuristic' and composite_score None on every report (also under str/object dtypes), input frame never modified, no repair. The pandas 3 default 'str' dtype keeps the OLD path: numeric text is coerced to numbers silently (documented limitation test) and non-numeric text is a validity finding, never coerced to zero.",
+  "limitations": "Limitation: the same numeric text is REFUSED in dtype 'string' and ACCEPTED in 'str'/object (verdict depends on the dtype spelling; no message says a coercion happened).",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.01$",
+  "status": "Verified",
+  "tests": [
+   "tests/test_verify_phase2_wave1e_master.py",
+   "tests/test_verify_phase2_wave1d_master.py",
+   "tests/test_verify_phase2_wave1c_master.py",
+   "tests/test_verify_phase2_wave1b_master.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). M1 and M3 flipped and hold. security_key terminates and stays unique after upper-casing on 400 random masters drawn from a pool of tilde ids (A, A~, A~~, A~1, a~1~ ...); every Unicode Default_Ignorable_Code_Point (regex package, Unicode 15.1: no holes), every category C/Z code point and every regex-whitespace code point is refused in an explicit id. Documented: a generated key changes when a later explicit id takes its spelling; blank-rendering code points outside the deny-list (U+1D159, U+13441/2, U+16FE4, U+2D7F, U+303F) and visible homoglyph ids (Cyrillic/Greek capitals, fullwidth) are accepted as separate instruments (a deny-list is not complete; the fixer kept non-ASCII ids on purpose).",
+  "limitations": "Residual look-alike ids (blank-rendering non-DICP characters, homoglyphs) are accepted; key instability when ids are added later.",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.02$",
+  "status": "Verified",
+  "tests": [
+   "tests/test_verify_phase2_wave1e_master.py",
+   "tests/test_verify_phase2_wave1d_master.py",
+   "tests/test_verify_phase2_wave1c_master.py",
+   "tests/test_verify_phase2_wave1b_master.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). M2 and M4 flipped and hold. universe_on equals the real PitUniverse for 400 random masters (case collisions, tilde ids, two listings, announcements ahead of effect, delistings) at 6 dates, and for known_at slices up to the slice date (for a date AFTER known_at the master also uses announced future events, by design). The refusal of a delisting between two listings and of a listing at/after a terminal event is shown to be the coherent rule: PitUniverse itself re-admits such an instrument (latest event wins) while the master ends it for good. DelistingPolicy: KeyError for a missing key on every construction path (kw, empty, |, copy, deepcopy, pickle); read-through to .info survives copy and is not a key.",
+  "limitations": "Stated: a re-listing is a NEW instrument; the master cannot represent a relisted security.",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_verify_phase2_wave1e_misc.py",
+   "tests/test_dataplatform_gate.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). Re-checked, status unchanged: stage 1 of 5 only (inventory + shadow): no refusal on any route; the P24.14.01 override clause is not yet amended; W1E-G2 mapping defect; W1E-B1 browser test broken by the shadow log; committed data/raw files stay 'redistribution unknown'.",
+  "limitations": "stage 1 of 5 only (inventory + shadow): no refusal on any route; the P24.14.01 override clause is not yet amended; W1E-G2 mapping defect; W1E-B1 browser test broken by the shadow log; committed data/raw files stay 'redistribution unknown'.",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_dataplatform_gate.py",
+   "tests/test_dataplatform_revisions.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). Re-checked, status unchanged: not touched by wave 1d: revisions suites pass at the tip; stays In progress (known-time vintages are library only; no model manifest labelling at the route level re-verified here).",
+  "limitations": "not touched by wave 1d: revisions suites pass at the tip; stays In progress (known-time vintages are library only; no model manifest labelling at the route level re-verified here).",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.02$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_dataplatform_gate.py",
+   "tests/test_dataplatform_revisions.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). Re-checked, status unchanged: not touched by wave 1d: MarketStore bar-revision append path and the removal/gating of the bars UPDATE path are not part of this fix round; stays In progress.",
+  "limitations": "not touched by wave 1d: MarketStore bar-revision append path and the removal/gating of the bars UPDATE path are not part of this fix round; stays In progress.",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.05\\.01$",
+  "status": "In progress",
+  "tests": [
+   "tests/test_dataplatform_gate.py",
+   "tests/test_dataplatform_revisions.py"
+  ],
+  "evidence": "Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pydantic 2.13.5, polars 2.2.0, ray 2.61.0, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network). Pin audit: AST/text diff of the 8 wave1d test files vs 39bd570: ONLY the 44 strict decorators were removed (plus the parametrize change in wave1d_gate that keeps os.rename strict-xfail and un-marks ExcelWriter): faithful. Pre-fix run at d2dc44b with --runxfail: 47 failed (46 pin cases + test_unprivileged_user_over_unreadable_dirs, which also failed through the recursion); at the tip 316 passed, 2 xfailed (S1, os.rename), 0 failed, so all 44 flipped cases failed before and pass now. Edits to older tests judged: test_dataplatform_gate.py and wave1b_gate 'who imports the gate' now allow src/webapp/server.py and add assertions that the server only calls shadow_route and never guard/current_mode/MODE_ENV: faithful; wave1c_regex count bound 40->20: the review converted 28 sites (measured count now 25) so the old bound is stale, but a lower bound of 20 loosens the sentinel (it should be re-pinned at the measured value): weak, not hiding a defect. Earlier suites at the tip (test_verify_phase2_*, test_phase2_*, test_dataplatform_*, test_instruments*, test_experiment_*, test_baseline_tools/fix_guards, test_webapp_dataplatform_gate_browser, test_engineering_docs, test_architecture): 3298 passed, 30 xfailed, 1 skipped, 2 failed (one is a test-bug of mine fixed afterwards, the other is the committed browser test tests/test_webapp_dataplatform_gate_browser.py::test_gate_card_shows_mode_paths_rights_and_provenance, which passes at d2dc44b and FAILS at the tip: W1E-B1). New tests tests/test_verify_phase2_wave1e_*.py (4 files): 207 passed, 27 strict xfail pin cases (13 defect pins). Re-checked, status unchanged: not touched by wave 1d: catalogue/DatasetVersions atomic registration is not part of this fix round; stays In progress.",
+  "limitations": "not touched by wave 1d: catalogue/DatasetVersions atomic registration is not part of this fix round; stays In progress.",
+  "files": [],
+  "evidence_commit": "ec7347ac62e7977d0b994a65c5d528ad871bb2a3",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "not_assessed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ }
+]
