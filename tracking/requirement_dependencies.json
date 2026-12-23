@@ -46543,9 +46543,9 @@
   ]
  },
  "generated_against": {
-  "commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
+  "commit": "0541fe7c723620508c5721ab83cf100b6a1559ce",
   "rows": 474,
-  "tracker_sha256": "86f606732a80aeccbca1460ad6a0721283a924679eb9070c83fb6a268538b08d",
+  "tracker_sha256": "e0a3dd3928b5d0da15a08c4d939b9fef27180ea05462dd78553a80f341037d46",
   "working_tree_dirty": true
  },
  "handoffs": [
@@ -88155,16 +88155,19 @@
     "js": [],
     "src": [],
     "tests": [
+     "tests/test_verify_options_round2_math.py",
      "tests/test_options_docs.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-    "evidence_commit_source": "apply_head",
-    "independent_verify_tests": [],
-    "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 1,
+    "commits_quoted_in_evidence_text": 1,
+    "evidence_commit": "7cc3afe",
+    "evidence_commit_source": "explicit",
+    "independent_verify_tests": [
+     "tests/test_verify_options_round2_math.py"
+    ],
+    "row_last_changed_commit": "7cc3afeaa9f8382debf6818588c1ad1d1d1641ea",
+    "tests_listed": 2,
     "tests_missing": []
    },
    "frontend": {
@@ -88181,8 +88184,26 @@
    "provenance_availability": {},
    "research_contracts": {},
    "section": "S16",
-   "status": "Implemented — unverified",
-   "test_imports": []
+   "status": "Verified",
+   "test_imports": [
+    106,
+    108,
+    109,
+    110,
+    112,
+    113,
+    114,
+    115,
+    116,
+    118,
+    121,
+    122,
+    123,
+    126,
+    127,
+    129,
+    130
+   ]
   },
   "S16.0.02": {
    "api": {
@@ -88365,6 +88386,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -88558,6 +88580,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -88751,6 +88774,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -88945,6 +88969,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -88977,20 +89002,19 @@
      "src/derivatives/pricing.py"
     ],
     "tests": [
-     "tests/test_options_round3_fixes.py",
      "tests/test_verify_options_round2_math.py",
-     "tests/test_options_modelrisk.py"
+     "tests/test_options_round3_fixes.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-    "evidence_commit_source": "apply_head",
+    "commits_quoted_in_evidence_text": 1,
+    "evidence_commit": "7cc3afe",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
      "tests/test_verify_options_round2_math.py"
     ],
-    "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 3,
+    "row_last_changed_commit": "7cc3afeaa9f8382debf6818588c1ad1d1d1641ea",
+    "tests_listed": 2,
     "tests_missing": []
    },
    "frontend": {
@@ -89009,7 +89033,7 @@
    "provenance_availability": {},
    "research_contracts": {},
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
     106,
     108,
@@ -89213,6 +89237,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -89409,6 +89434,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -89605,6 +89631,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -89801,6 +89828,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -89995,6 +90023,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -90193,6 +90222,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -90391,6 +90421,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -90588,6 +90619,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -90786,6 +90818,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -90984,6 +91017,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -91182,6 +91216,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -91232,19 +91267,18 @@
     ],
     "tests": [
      "tests/test_verify_options_round2.py",
-     "tests/test_options_fixes.py",
      "tests/test_options_lab_api.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-    "evidence_commit_source": "apply_head",
+    "commits_quoted_in_evidence_text": 1,
+    "evidence_commit": "7cc3afe",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
      "tests/test_verify_options_round2.py"
     ],
-    "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 3,
+    "row_last_changed_commit": "7cc3afeaa9f8382debf6818588c1ad1d1d1641ea",
+    "tests_listed": 2,
     "tests_missing": []
    },
    "frontend": {
@@ -91473,6 +91507,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -91669,6 +91704,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -91721,17 +91757,18 @@
     ],
     "tests": [
      "tests/test_options_round3_fixes.py",
-     "tests/test_options_lab_api.py",
-     "tests/test_webapp_options_lab_browser.py"
+     "tests/test_verify_options_round2_math.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-    "evidence_commit_source": "apply_head",
-    "independent_verify_tests": [],
-    "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 3,
+    "commits_quoted_in_evidence_text": 1,
+    "evidence_commit": "7cc3afe",
+    "evidence_commit_source": "explicit",
+    "independent_verify_tests": [
+     "tests/test_verify_options_round2_math.py"
+    ],
+    "row_last_changed_commit": "7cc3afeaa9f8382debf6818588c1ad1d1d1641ea",
+    "tests_listed": 2,
     "tests_missing": []
    },
    "frontend": {
@@ -91768,17 +91805,23 @@
    "section": "S16",
    "status": "Implemented — unverified",
    "test_imports": [
+    106,
+    108,
+    109,
+    110,
     112,
+    113,
+    114,
     115,
     116,
     118,
     121,
+    122,
+    123,
+    126,
     127,
-    691,
-    715,
-    757,
-    773,
-    782
+    129,
+    130
    ]
   },
   "S16.0.22": {
@@ -91963,6 +92006,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -92158,6 +92202,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -92201,20 +92246,19 @@
      "src/derivatives/modelrisk.py"
     ],
     "tests": [
-     "tests/test_options_round3_fixes.py",
-     "tests/test_options_modelrisk.py",
-     "tests/test_verify_options_round2_math.py"
+     "tests/test_verify_options_round2_math.py",
+     "tests/test_options_round3_fixes.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 0,
-    "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-    "evidence_commit_source": "apply_head",
+    "commits_quoted_in_evidence_text": 1,
+    "evidence_commit": "7cc3afe",
+    "evidence_commit_source": "explicit",
     "independent_verify_tests": [
      "tests/test_verify_options_round2_math.py"
     ],
-    "row_last_changed_commit": "c2321d85107925e4577e9b0c3fbb851224b76e2c",
-    "tests_listed": 3,
+    "row_last_changed_commit": "7cc3afeaa9f8382debf6818588c1ad1d1d1641ea",
+    "tests_listed": 2,
     "tests_missing": []
    },
    "frontend": {
@@ -92241,7 +92285,7 @@
    },
    "research_contracts": {},
    "section": "S16",
-   "status": "Implemented — unverified",
+   "status": "Verified",
    "test_imports": [
     106,
     108,
@@ -92444,6 +92488,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -92639,6 +92684,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -92835,6 +92881,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,
@@ -93028,6 +93075,7 @@
     112,
     113,
     114,
+    115,
     116,
     118,
     119,

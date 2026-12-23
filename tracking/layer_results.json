@@ -86,16 +86,16 @@
    "evidence_tree_dirty": true
   },
   "S16.0.01": {
-   "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-   "evidence_commit_source": "apply_head",
+   "evidence_commit": "7cc3afe",
+   "evidence_commit_source": "explicit",
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": false,
    "layer_results": {
     "api": "not_assessed",
     "backend": "passed",
-    "docs": "failed",
-    "empirical": "not_assessed",
-    "integration_test": "failed",
+    "docs": "passed",
+    "empirical": "not_applicable",
+    "integration_test": "passed",
     "numerical": "passed",
     "ui": "not_assessed",
     "unit_test": "passed"
@@ -166,17 +166,17 @@
    }
   },
   "S16.0.06": {
-   "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-   "evidence_commit_source": "apply_head",
+   "evidence_commit": "7cc3afe",
+   "evidence_commit_source": "explicit",
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": false,
    "layer_results": {
     "api": "not_assessed",
-    "backend": "failed",
+    "backend": "passed",
     "docs": "passed",
     "empirical": "not_applicable",
-    "integration_test": "not_assessed",
-    "numerical": "failed",
+    "integration_test": "passed",
+    "numerical": "passed",
     "ui": "not_assessed",
     "unit_test": "passed"
    }
@@ -358,8 +358,8 @@
    }
   },
   "S16.0.18": {
-   "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-   "evidence_commit_source": "apply_head",
+   "evidence_commit": "7cc3afe",
+   "evidence_commit_source": "explicit",
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": false,
    "layer_results": {
@@ -367,7 +367,7 @@
     "backend": "passed",
     "docs": "not_assessed",
     "empirical": "not_assessed",
-    "integration_test": "failed",
+    "integration_test": "passed",
     "numerical": "passed",
     "ui": "not_assessed",
     "unit_test": "passed"
@@ -406,8 +406,8 @@
    }
   },
   "S16.0.21": {
-   "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-   "evidence_commit_source": "apply_head",
+   "evidence_commit": "7cc3afe",
+   "evidence_commit_source": "explicit",
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": false,
    "layer_results": {
@@ -454,16 +454,16 @@
    }
   },
   "S16.0.24": {
-   "evidence_commit": "069cab28f232af83fe4c91a55c9e76fd976f73b7",
-   "evidence_commit_source": "apply_head",
+   "evidence_commit": "7cc3afe",
+   "evidence_commit_source": "explicit",
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": false,
    "layer_results": {
     "api": "not_assessed",
     "backend": "passed",
-    "docs": "failed",
+    "docs": "passed",
     "empirical": "not_applicable",
-    "integration_test": "not_assessed",
+    "integration_test": "passed",
     "numerical": "passed",
     "ui": "not_assessed",
     "unit_test": "passed"
