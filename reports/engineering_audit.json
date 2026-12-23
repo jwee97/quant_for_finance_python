@@ -1,9 +1,9 @@
 {
- "files": 946,
+ "files": 953,
  "annotation": {
-  "fully_annotated_public_functions": 5176,
-  "public_functions": 8913,
-  "fraction": 0.5807,
+  "fully_annotated_public_functions": 5221,
+  "public_functions": 8959,
+  "fraction": 0.5828,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -64,6 +64,11 @@
     "annotated": 86,
     "public": 105,
     "fraction": 0.819
+   },
+   "dataplatform": {
+    "annotated": 37,
+    "public": 38,
+    "fraction": 0.974
    },
    "derivatives": {
     "annotated": 121,
@@ -201,9 +206,9 @@
     "fraction": 1.0
    },
    "research": {
-    "annotated": 143,
-    "public": 223,
-    "fraction": 0.641
+    "annotated": 145,
+    "public": 225,
+    "fraction": 0.644
    },
    "research_db": {
     "annotated": 6,
@@ -281,9 +286,9 @@
     "fraction": 0.644
    },
    "webapp": {
-    "annotated": 737,
-    "public": 1026,
-    "fraction": 0.718
+    "annotated": 743,
+    "public": 1032,
+    "fraction": 0.72
    }
   }
  },

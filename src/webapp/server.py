@@ -103,6 +103,8 @@ FILES.update({"integration_handoffs.js": JS})  # slot:integration
 
 FILES.update({"prereg.js": JS})  # slot:prereg
 
+FILES.update({"dataplatform.js": JS})  # slot:dataplatform
+
 MAX_BODY = 200_000
 MAX_QUERY_FIELDS = 40
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}

@@ -332,6 +332,8 @@ class App:
 
         from .integration_api import IntegrationApi; extra_parts.append(IntegrationApi(self, ml))  # slot:integration
 
+        from .dataplatform_api import DataPlatformApi; extra_parts.append(DataPlatformApi(self, ml))  # slot:dataplatform
+
         from .signalroute import SignalRouteApi; extra_parts.append(SignalRouteApi(self, ml))  # slot:signedtoken
         from .prereg_api import PreregApi; extra_parts.append(PreregApi(self, ml))  # slot:prereg
         from .experiment_api import ExperimentApi; extra_parts.append(ExperimentApi(self, ml))  # slot:experiment

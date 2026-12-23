@@ -52,7 +52,7 @@ BASELINE = ROOT / "config" / "architecture_baseline.json"
 LAYERS: dict[str, int] = {
     "utils": 0, "references": 0, "numerics": 0,
     "probability": 1, "stats": 1, "econometrics": 1, "causal": 1, "control": 1, "distributed": 1,
-    "data": 2, "marketdata": 2, "instruments": 2, "ledger": 2, "features": 2, "store": 2, "cashflow": 2,
+    "data": 2, "marketdata": 2, "dataplatform": 2, "instruments": 2, "ledger": 2, "features": 2, "store": 2, "cashflow": 2,
     "models": 3, "derivatives": 3, "signals": 3, "signalbook": 3, "forecast": 3, "equity": 3, "finml": 3, "rl": 3,
     "microstructure": 3, "scenarios": 3, "network": 3, "mathlib": 3, "systemic": 3, "books": 3, "algo": 3,
     "backtest": 4, "engine": 4, "swaps": 4, "portfolio": 4, "risk": 4, "riskengine": 4, "execution_sim": 4,
