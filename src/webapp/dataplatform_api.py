@@ -2,6 +2,8 @@
 
 ``GET  /api/dataplatform/registry``   the provider registry: one row per (provider, dataset) with licence record, rights registry (access / storage / research / redistribution / derived outputs / retention /
                                       attribution; ``unknown`` is denied), origin class, quarantine flag and capability evidence (``as_of`` optional: the clock of the 30-day staleness rule). No network request is made.
+``GET  /api/dataplatform/gate``       the licence-gate report (P24.14.01): mode (shadow by default; enforce only by explicit configuration), every export and writer path with the operation it performs and what the gate
+                                      would refuse (evaluated, not observed), the row x operation matrix with reviewer and clause, the shadow log (observed calls to ``guard``), the scan for unrouted paths. Read-only.
 ``GET  /api/dataplatform/rawstore``   the integrity audit of the raw store under ``data/user/rawstore`` (read-only; an absent store is an empty one)
 ``GET  /api/dataplatform/quality``    ``dataset=platform|market`` (+ ``series``): the data-quality dimension x check matrix of a dataset, or the full report of one series. No composite score.
 ``POST /api/dataplatform/quality``    ``{dates, close, [high, low, open, volume], asset_class, as_of, max_age_days, jump, stale_run}``: the dimension report of posted data, plus the legacy quality_score labelled
@@ -16,6 +18,7 @@ import math
 
 import pandas as pd
 
+from ..dataplatform import gate
 from ..dataplatform import quality as q
 from ..dataplatform import registry
 from ..dataplatform.rawstore import RawStore
@@ -64,7 +67,7 @@ class DataPlatformApi:
         self.app = app
 
     def get_routes(self) -> dict:
-        return {"/api/dataplatform/registry": self.registry, "/api/dataplatform/rawstore": self.rawstore, "/api/dataplatform/quality": self.quality_get}
+        return {"/api/dataplatform/registry": self.registry, "/api/dataplatform/gate": self.gate_report, "/api/dataplatform/rawstore": self.rawstore, "/api/dataplatform/quality": self.quality_get}
 
     def post_routes(self) -> dict:
         return {"/api/dataplatform/quality": self.quality_post}
@@ -74,6 +77,13 @@ class DataPlatformApi:
         try:
             return clean(registry.build(self.app.root if self.app else None, as_of))
         except registry.RegistryError as error:
+            raise ApiError(str(error)) from None
+
+    def gate_report(self, q_: dict | None = None) -> dict:
+        only(q_ or {}, set(), "/api/dataplatform/gate")
+        try:
+            return clean(gate.report())          # scans the repository this code runs from, not the user data root
+        except gate.GateError as error:
             raise ApiError(str(error)) from None
 
     def rawstore(self, q_: dict | None = None) -> dict:

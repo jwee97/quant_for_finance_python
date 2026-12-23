@@ -1,0 +1,64 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/dataplatform/registry.py",
+   "src/dataplatform/gate.py",
+   "src/webapp/dataplatform_api.py",
+   "src/webapp/static/dataplatform.js",
+   "docs/data_platform.md"
+  ],
+  "tests": [
+   "tests/test_dataplatform_gate.py",
+   "tests/test_dataplatform_registry.py",
+   "tests/test_dataplatform_api.py",
+   "tests/test_webapp_dataplatform_gate_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_{registry,rawstore,api,architecture,quality,gate}.py tests/test_webapp_dataplatform_browser.py tests/test_webapp_dataplatform_gate_browser.py tests/test_time_parse_guard.py tests/test_architecture.py -o addopts='': 289 passed (22 in test_dataplatform_gate.py, 2 browser). Independent verification NOT done.",
+  "limitations": "reviewer, reviewed_on, clause_ref and a 300-character quotation added to Licence (backward compatible); the six verified rows name the Phase II part-A audit as reviewer and the clause as the audit summarised it (pages not re-read). 27 rows remain unread (UNKNOWN = denied). Licence record is an engineering record, not legal advice.",
+  "references": "PHASE_II_WAVE1_READINESS.md 9; ADR-0005; OD-09",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/registry.py",
+   "src/dataplatform/gate.py",
+   "src/webapp/dataplatform_api.py",
+   "src/webapp/static/dataplatform.js",
+   "docs/data_platform.md"
+  ],
+  "tests": [
+   "tests/test_dataplatform_gate.py",
+   "tests/test_dataplatform_registry.py",
+   "tests/test_dataplatform_api.py",
+   "tests/test_webapp_dataplatform_gate_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_dataplatform_{registry,rawstore,api,architecture,quality,gate}.py tests/test_webapp_dataplatform_browser.py tests/test_webapp_dataplatform_gate_browser.py tests/test_time_parse_guard.py tests/test_architecture.py -o addopts='': 289 passed (22 in test_dataplatform_gate.py, 2 browser). Independent verification NOT done.",
+  "limitations": "Inventory of 28 path entries (writer/export scan finds 165 locators, none unrouted, none stale) with the operation each performs (a PROPOSAL; owner decision open); SHADOW mode default records what would be refused and changes no response; ENFORCE only by QL_DATAPLATFORM_GATE_MODE or explicit argument; read-only GET /api/dataplatform/gate and a card. NOT done: no existing route calls guard (only RawStore.export_bundle already enforces), so the row's 'checks the licence record before export/bundling/publication' is not met for any route except the raw store; bundled data/raw files carry no per-file source/retrieval date/hash/licence text; the 'export with an explicit override logged' clause is NOT implemented (conflicts with OD-09; needs an owner-approved row amendment); shadow-to-enforce date is an owner decision. Scan is textual (classification by path, not line-by-line). Committed-data dataset mappings are candidates, not verified; FOMC texts have no registry row.",
+  "references": "PHASE_II_WAVE1_READINESS.md 9.3-9.4; ADR-0005; OD-09",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
