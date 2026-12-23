@@ -2,8 +2,8 @@
  "note": "Additive evidence metadata; the csv layer columns are not reinterpreted. See docs/tracker_evidence_semantics.md.",
  "rows": {
   "S05.1.03": {
-   "evidence_commit": "782492511777592e0454a3c8b693d4b7fe360ecc",
-   "evidence_commit_source": "explicit",
+   "evidence_commit": "c109484033998378ea1d11454342865b5f165c8c",
+   "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": false,
    "layer_results": {
@@ -18,8 +18,8 @@
    }
   },
   "S05.1.05": {
-   "evidence_commit": "782492511777592e0454a3c8b693d4b7fe360ecc",
-   "evidence_commit_source": "explicit",
+   "evidence_commit": "c109484033998378ea1d11454342865b5f165c8c",
+   "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": false,
    "layer_results": {
@@ -34,8 +34,8 @@
    }
   },
   "S05.1.07": {
-   "evidence_commit": "782492511777592e0454a3c8b693d4b7fe360ecc",
-   "evidence_commit_source": "explicit",
+   "evidence_commit": "c109484033998378ea1d11454342865b5f165c8c",
+   "evidence_commit_source": "apply_head",
    "evidence_date": "2026-12-23",
    "evidence_tree_dirty": false,
    "layer_results": {
