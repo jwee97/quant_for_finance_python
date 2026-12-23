@@ -1,9 +1,9 @@
 {
- "files": 962,
+ "files": 969,
  "annotation": {
-  "fully_annotated_public_functions": 5285,
-  "public_functions": 9094,
-  "fraction": 0.5812,
+  "fully_annotated_public_functions": 5342,
+  "public_functions": 9169,
+  "fraction": 0.5826,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -66,9 +66,9 @@
     "fraction": 0.804
    },
    "dataplatform": {
-    "annotated": 79,
-    "public": 114,
-    "fraction": 0.693
+    "annotated": 109,
+    "public": 151,
+    "fraction": 0.722
    },
    "derivatives": {
     "annotated": 121,
@@ -106,9 +106,9 @@
     "fraction": 0.698
    },
    "experiment": {
-    "annotated": 34,
-    "public": 39,
-    "fraction": 0.872
+    "annotated": 61,
+    "public": 75,
+    "fraction": 0.813
    },
    "features": {
     "annotated": 72,
@@ -207,8 +207,8 @@
    },
    "research": {
     "annotated": 150,
-    "public": 232,
-    "fraction": 0.647
+    "public": 234,
+    "fraction": 0.641
    },
    "research_db": {
     "annotated": 6,
@@ -355,8 +355,8 @@
   "examples": [
    "src/assets/free_data/finzdata_catalog.py:57 bundled",
    "src/assets/free_data/yahoo_futures.py:106 bundled",
-   "src/dataplatform/gate.py:339 _route_index",
-   "src/dataplatform/gate.py:409 ast_writes",
+   "src/dataplatform/gate.py:341 _route_index",
+   "src/dataplatform/gate.py:411 ast_writes",
    "src/execution_sim/settlement.py:44 _us_settlement_calendar",
    "src/instruments/calendars.py:236 get_calendar",
    "src/ml/param_schema.py:331 schema",

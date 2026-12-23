@@ -109,8 +109,8 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
 | P0 | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| P1 | 79 | 67 | 0 | 0 | 6 | 3 | 3 | 0 | 0 |
-| **P0+P1** | 94 | 82 | 0 | 0 | 6 | 3 | 3 | 0 | 0 |
+| P1 | 79 | 63 | 0 | 0 | 10 | 3 | 3 | 0 | 0 |
+| **P0+P1** | 94 | 78 | 0 | 0 | 10 | 3 | 3 | 0 | 0 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -142,12 +142,12 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 | P25.01.02 | P1 | In progress | WS-O1 | P25.01.01 | Dependency resolution produces a deterministic topological schedule with expl… |
 | P25.01.03 | P1 | In progress | WS-O1 | P25.01.01 | Typed component contracts: every node declares input and output types drawn f… |
 | P25.02.01 | P1 | Implemented — unverified | WS-O1 | P25.01.01 | Strict configuration validation for DAG specs and node configs: unknown keys… |
-| P25.02.03 | P1 | Not started | WS-O2 | P25.01.03, P24.05.02 | One run manifest unifies what is now three formats: dataset versions (Dataset… |
-| P25.03.02 | P1 | Not started | WS-O2 | P25.03.01, P25.07.01 | The cache key includes the research tier (library/exploratory/formal/promotio… |
+| P25.02.03 | P1 | In progress | WS-O2 | P25.01.03, P24.05.02 | One run manifest unifies what is now three formats: dataset versions (Dataset… |
+| P25.03.02 | P1 | In progress | WS-O2 | P25.03.01, P25.07.01 | The cache key includes the research tier (library/exploratory/formal/promotio… |
 | P25.05.01 | P1 | Not started | WS-O3 | P25.01.01, P25.04.01 | A sweep node expands a declared grid, random or low-discrepancy design into c… |
 | P25.05.02 | P1 | Not started | WS-O3 | P25.07.01 | Selection inside a sweep uses only validation segments; the evaluation segmen… |
-| P25.06.01 | P1 | Not started | WS-O3 | P25.01.04 | Every node that trains or evaluates an architecture covered by the benchmark… |
-| P25.06.02 | P1 | Not started | WS-O3 | P25.06.01, P25.01.03 | Exploratory taint propagates: any artifact derived from an exploratory (unval… |
+| P25.06.01 | P1 | In progress | WS-O3 | P25.01.04 | Every node that trains or evaluates an architecture covered by the benchmark… |
+| P25.06.02 | P1 | In progress | WS-O3 | P25.06.01, P25.01.03 | Exploratory taint propagates: any artifact derived from an exploratory (unval… |
 
 **Section 26. End-to-End Empirical Research** (13 rows: P0 0, P1 13)
 
