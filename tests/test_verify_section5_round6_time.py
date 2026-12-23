@@ -95,7 +95,10 @@ def test_guard_flags_this_evasion(name):
 
 def test_the_guard_walks_all_of_src_and_the_allowlist_has_the_five_entries():
     allowed = _allowed()
-    assert len(allowed) == 5 and sorted({k.split("::")[0] for k in allowed}) == ["src/data/health.py", "src/fundamentals/providers/simulated.py", "src/marketdata/schema.py", "src/marketdata/store.py"]
+    # Recorded update (lead, Dec 23): the allowlist grew from 5 to 8 entries through later rounds (Wave 1b identity.py duration cast,
+    # fundamentals/pit.py merge_asof, strategies/factor_timing.py centred rolling). The round-13 independent verifier reviewed each of the 8 as a legitimate
+    # non-parsing use; the pin now names the exact files and the exact count instead of the old five-entry figure.
+    assert len(allowed) == 8 and sorted({k.split("::")[0] for k in allowed}) == ["src/data/health.py", "src/dataplatform/identity.py", "src/fundamentals/pit.py", "src/fundamentals/providers/simulated.py", "src/marketdata/schema.py", "src/marketdata/store.py", "src/strategies/factor_timing.py"]
     assert not [k for k in _found() if k not in allowed], "an unlisted call exists"
     assert len(list((ROOT / "src").rglob("*.py"))) > 400
 
