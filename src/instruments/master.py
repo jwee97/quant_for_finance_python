@@ -31,10 +31,9 @@ import json
 import math
 import re
 from dataclasses import asdict, dataclass
-from datetime import datetime
 from pathlib import Path
 
-from ..utils.timeparse import parse_time
+from ..utils.timeparse import as_timestamp, parse_time, refuse_naive_clock_time
 
 ASSET_CLASSES = ("equity", "etf", "future", "option", "crypto", "rate", "fx", "index")
 SCHEMES = ("ticker", "cusip", "isin", "figi", "exchange_code", "contract_symbol", "occ_symbol")
@@ -45,7 +44,6 @@ UNIVERSE_KEY = "universe"
 FORMAT = "instrument_master/1"
 
 _PATTERNS = {"cusip": re.compile(r"^[A-Z0-9]{9}$"), "isin": re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$"), "figi": re.compile(r"^BBG[A-Z0-9]{9}$"), "occ_symbol": re.compile(r"^[A-Z0-9 ]{6}\d{6}[CP]\d{8}$")}
-_TZ_TAIL = re.compile(r"(Z|UTC|[+-]\d{2}:?\d{2})$", re.I)
 _MONTHS = "FGHJKMNQUVXZ"
 
 
@@ -76,13 +74,7 @@ class CoverageError(InstrumentMasterError):
 # ------------------------------------------------------------------------------------------------------------------------------------ time
 def _t(x, name: str):
     """A UTC instant. Date-only text and tz-aware values are accepted; a naive timestamp WITH a clock time is refused (its zone is unknown); all other refusals come from the shared parser."""
-    if isinstance(x, str):
-        s = x.strip()
-        if (":" in s or "T" in s.upper().replace("UTC", "")) and not _TZ_TAIL.search(s):
-            raise InstrumentMasterError(f"{name}: a clock time needs an explicit zone (got {x!r})")
-        x = s
-    elif isinstance(x, datetime) and x.tzinfo is None and (x.hour or x.minute or x.second or x.microsecond):
-        raise InstrumentMasterError(f"{name}: a naive datetime with a clock time has no zone (got {x!r})")
+    x = refuse_naive_clock_time(x, name, InstrumentMasterError)
     try:
         return parse_time(x, name, InstrumentMasterError)
     except InstrumentMasterError:
@@ -108,6 +100,9 @@ class Instrument:
     known_at: str
     seq: int
 
+    def __post_init__(self) -> None:                                  # a record is rebuilt from a stored payload: a stored time that is not an instant is refused here
+        _t(self.known_at, "known_at")
+
 
 @dataclass(frozen=True)
 class IdentifierAssertion:
@@ -125,6 +120,9 @@ class IdentifierAssertion:
     def key(self) -> tuple:
         return (self.instrument_id, self.scheme, self.value, self.exchange, self.valid_from)
 
+    def __post_init__(self) -> None:                                  # a record is rebuilt from a stored payload: a stored time that is not an instant is refused here
+        _t(self.valid_from, "valid_from"), _opt(self.valid_to, "valid_to"), _t(self.known_at, "known_at")
+
 
 @dataclass(frozen=True)
 class LifecycleEvent:
@@ -139,6 +137,9 @@ class LifecycleEvent:
     policy_source: str = ""
     note: str = ""
 
+    def __post_init__(self) -> None:                                  # a record is rebuilt from a stored payload: a stored time that is not an instant is refused here
+        _t(self.effective, "effective"), _t(self.known_at, "known_at")
+
 
 @dataclass(frozen=True)
 class CoverageDeclaration:
@@ -148,6 +149,9 @@ class CoverageDeclaration:
     effective: str
     known_at: str
     note: str = ""
+
+    def __post_init__(self) -> None:                                  # a record is rebuilt from a stored payload: a stored time that is not an instant is refused here
+        _t(self.effective, "effective"), _t(self.known_at, "known_at")
 
 
 @dataclass(frozen=True)
@@ -160,6 +164,9 @@ class Resolution:
     coverage: str
     hindsight: bool
 
+    def __post_init__(self) -> None:                                  # a record is rebuilt from a stored payload: a stored time that is not an instant is refused here
+        _t(self.as_of, "as_of"), _t(self.known_at, "known_at")
+
 
 @dataclass(frozen=True)
 class UniverseResult:
@@ -169,6 +176,9 @@ class UniverseResult:
     excluded_no_listing: tuple
     coverage: str
     hindsight: bool
+
+    def __post_init__(self) -> None:                                  # a record is rebuilt from a stored payload: a stored time that is not an instant is refused here
+        _t(self.as_of, "as_of"), _t(self.known_at, "known_at")
 
 
 def _norm_value(scheme: str, value) -> str:
@@ -517,7 +527,8 @@ def occ_symbol(root: str, expiry, right: str, strike: float) -> str:
     s = float(strike) * 1000
     if not math.isfinite(s) or s <= 0 or abs(s - round(s)) > 1e-6 or s >= 1e8:
         raise InstrumentMasterError("strike must be positive with at most 3 decimals and below 100000")
-    d = _t(expiry, "expiry")
+    _t(expiry, "expiry")                                                                         # every refusal of the shared parser, naive clock times included
+    d = as_timestamp(expiry.strip() if isinstance(expiry, str) else expiry, name="expiry", error=InstrumentMasterError)   # the calendar date AS WRITTEN, in its own zone: an expiry is a date, and converting 23:00-05:00 to UTC would move it to the next day
     return f"{r:<6}{d:%y%m%d}{'C' if right in ('C', 'call') else 'P'}{int(round(s)):08d}"
 
 

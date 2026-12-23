@@ -53,7 +53,8 @@ MODULES = (["src.research." + m.name for m in pkgutil.iter_modules(importlib.imp
 EXTRA_MODULES = {
     "src.instruments.calendars": None, "src.execution_sim.settlement": None, "src.assets.provenance": None, "src.universelab.membership": None, "src.ml.pit": None, "src.fundamentals.screen": None, "src.network.pit": None,
     "src.validation.leakage": ("scramble_future", "check_no_lookahead", "check_signal_causality"), "src.framework.data": ("MarketBundle.perturbed_after",), "src.ml.realism": ("CorporateAction", "Membership"),
-    "src.dataplatform.registry": None, "src.dataplatform.rawstore": None, "src.dataplatform.quality": None,
+    "src.dataplatform.registry": None, "src.dataplatform.rawstore": None, "src.dataplatform.quality": None, "src.dataplatform.temporal": None, "src.dataplatform.revisions": None, "src.dataplatform.gate": None,
+    "src.instruments.master": None,
     "src.webapp.authz": ("AuditLog.append",), "src.ledger.ledger": ("Ledger.__init__", "Ledger.deposit", "Ledger.split"), "src.mllab.gate": ("price_hashes", "diagnostic_scope"), "src.ml.alloc_distribution": ("DistributionPanel.__init__", "DistributionPanel.from_margins"),
 }
 
@@ -68,6 +69,9 @@ NOT_A_TIME = {
 }
 NOT_A_TIME_KEYS = {"src.dataplatform.rawstore:FetchRecord.__init__": "a dataclass of an already-validated, stored record (put() parses retrieved_at through timeparse; probed in RawStore.put)",
                    "src.dataplatform.quality:QualityReport.__init__": "first / last are date labels already formatted by assess(), which parses the index through timeparse","src.instruments.calendars:observed": "holiday-rule arithmetic on a python datetime.date, never a caller-supplied time",
+                   "src.dataplatform.gate:ExportPath.__init__": "owner_decision_open is a bool flag ('the owner has not decided yet'), not a time; the other fields are ids and locators",
+                   "src.dataplatform.gate:GateDecision.__init__": "effective_allowed is a bool ('the call is allowed in this mode'), not a time",
+                   "src.dataplatform.gate:ShadowLog.record": "decision is a GateDecision object (the licence gate's verdict), not a time; the log stamps its own UTC clock (it is not an input)",
                    "src.utils.timeparse:read_csv_times": "time_columns NAMES the columns to convert (it is not a time); the CELLS are refused when they are numbers-as-nanoseconds or wall-clock words: tests/test_section5_round6_fixes.py::test_read_csv_times_*"}
 NOT_A_TIME_FUNCTIONS = {"src.research.observatory": "paper registry: 'reference' is a citation string, not a time", "src.research.observatory_data": "paper registry data"}
 
@@ -384,6 +388,63 @@ def P():
     t["src.ledger.ledger:Ledger.__init__"] = lambda p, v: __import__("src.ledger.ledger", fromlist=["x"]).Ledger(registry=None, start=v)
     t["src.ledger.ledger:Ledger.deposit"] = lambda p, v: __import__("src.ledger.ledger", fromlist=["x"]).Ledger(registry=None).deposit(v, "USD", 1.0)
     t["src.ledger.ledger:Ledger.split"] = lambda p, v: _ledger_with_position().split(v, "STK", 2.0)
+    # --- dataplatform.temporal / revisions (P24.02.02, P24.08.01) and instruments.master (P24.04.01/02)
+    from src.dataplatform import revisions as drv, temporal as tmp
+
+    def _rev(tail=()):
+        store = drv.RevisionStore(__import__("tempfile").mkdtemp() + "/raw", "ecb", "euro_fx_reference_rates")
+        store.append("EURUSD", "2030-01-02", "2030-01-03", 1.1)
+        return store
+
+    t["src.dataplatform.temporal:TemporalRecord.__init__"] = lambda p, v: tmp.TemporalRecord(**{"event_time": "2030-01-01T00:00:00Z", p: v})
+    t["src.dataplatform.revisions:RevisionStore.append"] = lambda p, v: _rev().append(**{"series": "EURUSD", "valid_time": "2030-01-04", "known_time": "2030-01-05", "value": 1.2, "received_at": None, **{p: v}})
+    t["src.dataplatform.revisions:RevisionStore.append_many"] = lambda p, v: _rev().append_many([("EURUSD", "2030-01-04", "2030-01-05", 1.2)], **{"received_at": None, p: v})
+    t["src.dataplatform.revisions:RevisionStore.as_of"] = lambda p, v: _rev().as_of(**{"known_at": "2030-01-10", "valid_from": None, "valid_to": None, p: v})
+    t["src.dataplatform.revisions:RevisionStore.first_release"] = lambda p, v: _rev().first_release(**{"known_at": None, p: v})
+    t["src.dataplatform.revisions:RevisionStore.history"] = lambda p, v: _rev().history(**{"series": "EURUSD", "valid_time": "2030-01-02", p: v})
+
+    from src.instruments import master as im
+
+    def _im():
+        m = im.InstrumentMaster()
+        for k in ("ticker", "cusip", "universe"):
+            m.declare_coverage(k, "complete", "1990-01-01")
+        a = m.add_instrument("equity", "ISS-A", "2000-01-01")
+        m.add_identifier(a, "ticker", "AAA", "2000-01-01", exchange="NYSE")
+        return m, a
+
+    def _imcall(name, **kw):
+        def go(p, v):
+            m, a = _im()
+            sub = lambda x: [sub(i) for i in x] if isinstance(x, list) else (a if x == "@a" else x)                      # noqa: E731
+            return getattr(m, name)(**{k: sub(x) for k, x in {**kw, p: v}.items()})
+        return go
+
+    t["src.instruments.master:InstrumentMaster.add_instrument"] = lambda p, v: _im()[0].add_instrument(**{"asset_class": "equity", "issuer_id": "ISS-B", "known_at": "2001-01-01", p: v})
+    t["src.instruments.master:InstrumentMaster.add_identifier"] = _imcall("add_identifier", instrument_id="@a", scheme="cusip", value="037833100", valid_from="2001-01-01", valid_to=None, known_at=None)
+    t["src.instruments.master:InstrumentMaster.change_identifier"] = _imcall("change_identifier", instrument_id="@a", scheme="ticker", new_value="BBB", effective="2010-01-01", known_at="2009-12-01", exchange="NYSE")
+    t["src.instruments.master:InstrumentMaster.record_event"] = _imcall("record_event", instrument_id="@a", kind="listing", effective="2000-01-01", known_at=None)
+    t["src.instruments.master:InstrumentMaster.delist"] = _imcall("delist", instrument_id="@a", effective="2010-01-01", known_at=None)
+    t["src.instruments.master:InstrumentMaster.declare_coverage"] = _imcall("declare_coverage", key="ticker", status="complete", effective="1995-01-01", known_at=None)
+    t["src.instruments.master:InstrumentMaster.coverage"] = _imcall("coverage", key="ticker", as_of="2005-01-01", known_at=None)
+    t["src.instruments.master:InstrumentMaster.resolve"] = _imcall("resolve", scheme="ticker", value="AAA", as_of="2005-01-01", exchange="NYSE", known_at=None)
+    t["src.instruments.master:InstrumentMaster.identifiers"] = _imcall("identifiers", instrument_id="@a", as_of="2005-01-01", known_at=None)
+    t["src.instruments.master:InstrumentMaster.history"] = _imcall("history", instrument_id="@a", scheme="ticker", known_at=None, exchange="NYSE")
+    t["src.instruments.master:InstrumentMaster.terminal_policy"] = _imcall("terminal_policy", instrument_id="@a", known_at=None)
+    t["src.instruments.master:InstrumentMaster.universe_on"] = _imcall("universe_on", as_of="2005-01-01", known_at=None)
+    t["src.instruments.master:InstrumentMaster.manifest_entries"] = _imcall("manifest_entries", instrument_ids=["@a"], known_at=None)
+    Z = "2030-01-02T00:00:00Z"
+    t["src.dataplatform.revisions:Revision.__init__"] = _contract(drv.Revision, provider="ecb", dataset="euro_fx_reference_rates", series="x", valid_time=Z, known_time=Z, seq=0, prev=None, value=1.0, source="", body_sha256="0" * 64, fetch_id="f")
+    t["src.instruments.master:Instrument.__init__"] = _contract(im.Instrument, instrument_id="INS-00000001", asset_class="equity", issuer_id="I", known_at=Z, seq=0)
+    t["src.instruments.master:IdentifierAssertion.__init__"] = _contract(im.IdentifierAssertion, seq=0, instrument_id="INS-00000001", scheme="ticker", value="AAA", exchange="", valid_from=Z, valid_to=None, known_at=Z)
+    t["src.instruments.master:LifecycleEvent.__init__"] = _contract(im.LifecycleEvent, seq=0, instrument_id="INS-00000001", kind="listing", effective=Z, known_at=Z)
+    t["src.instruments.master:CoverageDeclaration.__init__"] = _contract(im.CoverageDeclaration, seq=0, key="ticker", status="complete", effective=Z, known_at=Z)
+    t["src.instruments.master:Resolution.__init__"] = _contract(im.Resolution, instrument_id="INS-00000001", scheme="ticker", value="AAA", as_of=Z, known_at=Z, coverage="complete", hindsight=False)
+    t["src.instruments.master:UniverseResult.__init__"] = _contract(im.UniverseResult, as_of=Z, known_at=Z, ids=(), excluded_no_listing=(), coverage="complete", hindsight=False)
+    t["src.instruments.master:occ_symbol"] = lambda p, v: im.occ_symbol("AAPL", v, "C", 150.0)
+    t["src.instruments.master:universe_events"] = lambda p, v: im.universe_events(_im()[0], **{"known_at": None, p: v})
+    t["src.instruments.master:delisting_policy"] = lambda p, v: (lambda m, a: (m.delist(a, "2010-01-01"), im.delisting_policy(m, a, **{"known_at": None, p: v}))[1])(*_im())
+    t["src.instruments.master:import_security_master_rows"] = lambda p, v: im.import_security_master_rows(im.InstrumentMaster(), [{"security_id": 1, "ticker": "AAA", "exchange": "NYSE"}], [], **{"known_at": "2000-01-01", p: v})
     return t
 
 

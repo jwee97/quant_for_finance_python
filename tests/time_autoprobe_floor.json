@@ -1,8 +1,8 @@
 {
- "probed": 471,
- "targets": 1513,
- "skipped_max": 1047,
- "unreached_max": 155,
+ "probed": 506,
+ "targets": 1548,
+ "skipped_max": 1042,
+ "unreached_max": 154,
  "unimportable_max": 2,
  "unimportable_allowed": [
   "src.fundamentals.streamlit_app"

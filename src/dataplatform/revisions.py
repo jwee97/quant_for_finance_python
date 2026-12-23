@@ -113,6 +113,10 @@ class Revision:
     body_sha256: str
     fetch_id: str
 
+    def __post_init__(self) -> None:                                      # built from a stored body: a stored time that is not an instant is refused here (RevisionError; _check_body reports it as corruption)
+        _stamp(self.valid_time, "valid_time")
+        _stamp(self.known_time, "known_time")
+
     @property
     def revision(self) -> int:
         """0 = first release."""
@@ -190,7 +194,12 @@ class RevisionStore:
             raise RevisionCorruption(f"fetch record {fetch_id} disagrees with its revision body")
         if temporal.get("valid_time") != body["valid_time"] or temporal.get("known_time") != body["known_time"] or temporal.get("revision") != body["seq"]:
             raise RevisionCorruption(f"fetch record {fetch_id} carries other times than its revision body")
-        return Revision(body["provider"], body["dataset"], body["series"], body["valid_time"], body["known_time"], body["seq"], body["prev"], body["value"], body["source"], sha, fetch_id)
+        try:
+            return Revision(body["provider"], body["dataset"], body["series"], body["valid_time"], body["known_time"], body["seq"], body["prev"], body["value"], body["source"], sha, fetch_id)
+        except RevisionCorruption:
+            raise
+        except RevisionError as error:
+            raise RevisionCorruption(f"object {sha} carries a time that is not an instant: {error}") from error
 
     @staticmethod
     def _check_chain(key: tuple, revs: list[Revision]) -> None:
