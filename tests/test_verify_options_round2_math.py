@@ -347,7 +347,6 @@ def test_g2_heston_fourier_paths_agree_with_independent_cos_pricer(pr, T):
     assert abs(callp - heston_cos_call(fwd, 95.0, T, *pr, df=math.exp(-r * T))) < 5e-6
 
 
-@pytest.mark.xfail(strict=True, reason="D1: pricing.heston_price default upper=200 truncation returns a negative price (-0.00216) at T=0.02, xi=1, rho=-0.9, K=110")
 def test_g2_heston_gil_pelaez_default_truncation_defect_negative_price_at_short_expiry_high_volvol():
     """Defect D1 (pricing.heston_price, ``upper=200`` default): at xi = 1, rho = -0.9, T = 0.02 the oscillatory tail beyond u = 200 is not negligible; the returned deep-OTM call is NEGATIVE and the ATM price
     is wrong in the 3rd digit, with no warning. The Lewis path in ``fourier`` (adaptive truncation) and my COS pricer agree with each other to 1e-9."""

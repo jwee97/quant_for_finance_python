@@ -133,8 +133,10 @@ def pricing_disagreement(chain, product: str = "barrier", models=("merton", "kou
     excess = None
     if summ.get("vanilla_range_share") is not None and summ.get("range_share") is not None:
         excess = float(summ["range_share"] - summ["vanilla_range_share"])
-    return {"product": product, "spec": data["spec"], "prices": {r["id"]: r["price"] for r in priced}, "se": {r["id"]: r["se"] for r in priced}, "fit_error": {r["id"]: r["fit_error"] for r in priced},
-            "range": float(prices.max() - prices.min()) if len(prices) else None, "reserve_half_range": reserve, "range_share_of_bs": summ.get("range_share"), "vanilla_range_share": summ.get("vanilla_range_share"),
+    prices_by_id = {r["id"]: r["price"] for r in priced}
+    se_range, ratio, significant = summ.get("mc_se_of_range"), summ.get("range_over_mc_se"), summ.get("range_distinguishable_from_mc_noise")
+    return {"product": product, "spec": data["spec"], "prices": prices_by_id, "se": {r["id"]: r["se"] for r in priced}, "fit_error": {r["id"]: r["fit_error"] for r in priced},
+            "range": float(prices.max() - prices.min()) if len(prices) else None, "reserve_half_range": reserve, "mc_se_of_range": se_range, "range_over_mc_se": ratio, "range_distinguishable_from_mc_noise": significant, "range_share_of_bs": summ.get("range_share"), "vanilla_range_share": summ.get("vanilla_range_share"),
             "excess_over_vanilla": excess, "bs_price": summ.get("bs_price"), "failed": failed, "warnings": warnings, "notes": notes, "n_models": len(priced)}
 
 

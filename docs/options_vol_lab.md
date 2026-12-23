@@ -54,7 +54,7 @@ Total implied variance `w(k, T) = sigma^2 T` against `k = ln(K/F)`.
 ### Model risk and attribution (S16.0.23 - S16.0.27)
 
 * **Calibration stability** (`modelrisk.calibration_stability`): parametric bootstrap of simulated quotes, dispersion of parameters and of a price outside the quoted range, Jacobian condition number, least-squares standard errors beside the bootstrap, and multi-start dispersion.
-* **Pricing model disagreement** reuses the platform's pricing rows (`assets.option_models`): range, half-range reserve, and the excess over the same models' range on the vanilla.
+* **Pricing model disagreement** reuses the platform's pricing rows (`assets.option_models`): range, half-range reserve, and the excess over the same models' range on the vanilla. The output also carries the Monte Carlo standard error of the range (root sum of squares of the two extreme models' standard errors), the range over that error and a flag `range_distinguishable_from_mc_noise` (range > 2 standard errors); when it is false a warning says the range is simulation noise at that path count. Pricing every model on the same seed does NOT make a difference less noisy than a level (measured over 8 seeds at 6000 paths: sd of the difference 0.0493, sd of the level 0.0484, ratio 1.02); an earlier version of this note claimed the opposite and was removed.
 * **Joint scenarios**: full revaluation cube over spot, parallel volatility and rate shocks with sticky-strike or sticky-delta volatility, and a correlated Monte Carlo (Gaussian or Student) against the delta-gamma-vega-rho-theta Taylor line and the delta-normal figure. All shock parameters are HYPOTHETICAL unless the request says where they were estimated.
 * **Martingale optimal transport bounds** (`mot_bounds`): the two-date linear programme over martingale couplings of two discretised marginals (the construction preserves convex order by working with call functions and their convex minorant), the dual super-hedge read from the multipliers, and strong duality as a test. Identities that must hold hold: `E(Y - X)^2 = Var Y - Var X` for every coupling, the bounds of a payoff of one date collapse to its value, and an explicit martingale model lies inside.
 * **P&L attribution** (`pnl_attribution`): delta, gamma, vega, volga, vanna, theta, rho, carry, costs and an unexplained residual (never forced to zero).
@@ -72,7 +72,7 @@ Total implied variance `w(k, T) = sigma^2 T` against `k = ln(K/F)`.
 |---|---|
 | minimum of g(k) of the true slice | -0.03286 at k = 0.88 |
 | penalty fit (`surface.fit_svi_slice`): rmse in vol, minimum g on a dense grid | 0.004454, -0.01415 |
-| hard-constrained fit: rmse in vol, minimum g on a dense grid | 0.006289, 5.299e-07 |
+| hard-constrained fit: rmse in vol, minimum g on a dense grid | 0.006289, 5.2e-07 |
 | constraints met; active | yes; butterfly g(k) >= 0 |
 
 **eSSVI pairwise calendar conditions against brute force (4000 random slice pairs, seed 0)**
@@ -236,11 +236,11 @@ Relative regret is (V_dp - V_policy) / |V_dp| at the start state with the learne
 | parameter | true | fitted | least-squares s.e. | bootstrap sd | ratio |
 |---|---|---|---|---|---|
 | sigma | 0.15 | 0.1506 | 0.00116 | 0.00117 | 1.01 |
-| lam | 0.6 | 0.5857 | 0.0359 | 0.0364 | 1.02 |
+| lam | 0.6 | 0.5857 | 0.036 | 0.0364 | 1.01 |
 | mu_j | -0.08 | -0.07987 | 0.00227 | 0.00211 | 0.929 |
-| sigma_j | 0.12 | 0.1207 | 0.00178 | 0.00198 | 1.11 |
+| sigma_j | 0.12 | 0.1207 | 0.00179 | 0.00198 | 1.11 |
 
-Jacobian condition number 97.49; relative s.d. of a price at k = 0.45 (outside the quoted range) 0.0239; of 8 random starts 0.625 reached the best fit (rmse 0.001886), the worst ended at 0.01559.
+Jacobian condition number 97.72; relative s.d. of a price at k = 0.45 (outside the quoted range) 0.0239; of 8 random starts 0.5 reached the best fit (rmse 0.001886), the worst ended at 0.01559.
 
 **Short 10-lot straddle, 20 days, hypothetical joint distribution (spot vol 0.2, vol of vol 0.5, correlation -0.7; 20,000 draws): loss measures (positive = loss)**
 
@@ -265,6 +265,8 @@ Residual ratios on halving: 6.77, 5.65 (8 would be a pure third-order remainder;
 
 ## Findings that disagree with a first expectation (kept)
 
+* `pricing.heston_price` with the old fixed Gil-Pelaez cut-off `upper = 200` returned a NEGATIVE call (-0.00216 against a true 5.8e-11 at T = 0.02, xi = 1, rho = -0.9, K = 110; wrong by 0.7% at xi = 2, T = 1) with no warning, and `heston_calibrate` inherited it. Fixed: the default is now adaptive (windows of doubling length until two successive windows add less than 1e-11 S), a non-converged integral or a price outside the static no-arbitrage bounds raises `ValueError`, and an explicit `upper` keeps the legacy fixed cut-off with the bounds check. Checked against an independent COS pricer (`tests/test_options_round3_fixes.py`) and the adaptive Lewis path to 1e-8; legitimate parameters changed by less than 5e-8 against the old function.
+* The deep-hedging training objective did not improve over 60 iterations (certainty equivalent -0.572 -> -0.587, batch noise): the network stays near its starting band/delta rule. The response now reports `training` (first and last window means, change, `improved`) and a warning when it did not improve, and carries the benchmark-policy label (`hedging.deep`, `validation_status`) that the page shows as a banner. This is a preserved negative result, not a fix.
 * The penalty fit of the existing code does **not** remove the butterfly arbitrage of the Gatheral-Jacquier smile (minimum g about -0.014 on a dense grid); the hard-constrained fit does, at a cost of two tenths of a volatility point.
 * `surface.ssvi_arbitrage_free` omits the upper bound of the calendar theorem; a surface exists that passes it and is calendar-arbitrageable (tested). Not changed, for compatibility.
 * Gamma hedging alone can *raise* the hedging error when volatility moves (long-dated hedge option adds vega); delta-gamma-vega cuts it by about 90%.

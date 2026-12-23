@@ -145,25 +145,62 @@ def heston_characteristic(u, T, r, q, v0, kappa, theta, xi, rho, S=1.0):
     return np.exp(C + D * v0 + 1j * u * np.log(S))
 
 
-def heston_price(S, K, T, r, q, v0, kappa, theta, xi, rho, call=True, upper=200.0):
+def heston_price(S, K, T, r, q, v0, kappa, theta, xi, rho, call=True, upper=None, tol=1e-11, max_upper=2.0e5):
     """Heston (1993) European price by numerical integration of ``P1`` and ``P2`` (Gil-Pelaez). ``v0`` initial variance, ``theta`` long-run variance, ``kappa`` mean
-    reversion, ``xi`` volatility of variance, ``rho`` spot-variance correlation. Feller condition ``2 kappa theta >= xi^2`` keeps variance positive."""
+    reversion, ``xi`` volatility of variance, ``rho`` spot-variance correlation. Feller condition ``2 kappa theta >= xi^2`` keeps variance positive.
+
+    Truncation. The Gil-Pelaez integrals run over ``(0, infinity)``. A fixed cut-off is not safe: the integrand decays slowly for short expiries and large volatility of variance
+    (a fixed ``upper = 200`` returned a NEGATIVE call, -0.00216 against a true 5.8e-11, at ``T = 1, xi = 2, rho = -0.9``). The default ``upper=None`` is therefore adaptive: the
+    integral is accumulated over consecutive windows of doubling length (the first is ``[0, 200]``) until the price contribution of two successive windows is below ``tol * S``
+    (absolute, in price units) or ``max_upper`` is reached. Not converged by ``max_upper``, or a price that violates the static no-arbitrage bounds
+    ``max(S e^{-qT} - K e^{-rT}, 0) <= C <= S e^{-qT}`` by more than ``1e-8 S`` (numerical noise inside that band is clipped to the bound), raises ``ValueError``: the function
+    never returns an unconverged or arbitrage-violating price silently. An explicit ``upper`` keeps the legacy fixed truncation (no adaptation) but the bounds check still applies."""
     K = np.atleast_1d(np.asarray(K, dtype=float))
     out = np.empty(len(K))
+    fwd_disc = S * np.exp(-q * T)
     for i, k in enumerate(K):
         lk = np.log(k)
         cf = lambda u: heston_characteristic(u, T, r, q, v0, kappa, theta, xi, rho, S)       # noqa: E731
+        cf_m = cf(-1j)
 
         def integrand1(u):
-            return np.real(np.exp(-1j * u * lk) * cf(u - 1j) / (1j * u * cf(-1j))) if u > 1e-12 else 0.0
+            return np.real(np.exp(-1j * u * lk) * cf(u - 1j) / (1j * u * cf_m)) if u > 1e-12 else 0.0
 
         def integrand2(u):
             return np.real(np.exp(-1j * u * lk) * cf(u) / (1j * u)) if u > 1e-12 else 0.0
 
-        p1 = 0.5 + integrate.quad(integrand1, 1e-10, upper, limit=400)[0] / np.pi
-        p2 = 0.5 + integrate.quad(integrand2, 1e-10, upper, limit=400)[0] / np.pi
-        call_price = S * np.exp(-q * T) * p1 - k * np.exp(-r * T) * p2
-        out[i] = call_price if call else call_price - S * np.exp(-q * T) + k * np.exp(-r * T)
+        disc_k = k * np.exp(-r * T)
+
+        def window(lo, hi):
+            i1 = integrate.quad(integrand1, lo, hi, limit=400)[0]
+            i2 = integrate.quad(integrand2, lo, hi, limit=400)[0]
+            return i1, i2
+
+        if upper is not None:
+            i1, i2 = window(1e-10, float(upper))
+        else:
+            lo, hi, step = 1e-10, 200.0, 200.0
+            i1 = i2 = 0.0
+            quiet = 0
+            while True:
+                w1, w2 = window(lo, hi)
+                i1, i2 = i1 + w1, i2 + w2
+                contribution = abs(fwd_disc * w1 - disc_k * w2) / np.pi
+                quiet = quiet + 1 if (lo > 1e-9 and contribution < tol * S) else 0
+                if quiet >= 2:
+                    break
+                if hi >= max_upper:
+                    raise ValueError(f"heston_price: Gil-Pelaez integral not converged by u={max_upper:g} (K={k:g}, T={T:g}, xi={xi:g}); refusing to return an unconverged price")
+                lo, step = hi, step * 2.0
+                hi = min(lo + step, max_upper)
+        p1, p2 = 0.5 + i1 / np.pi, 0.5 + i2 / np.pi
+        call_price = fwd_disc * p1 - disc_k * p2
+        lower, top, slack = max(fwd_disc - disc_k, 0.0), fwd_disc, 1e-8 * S
+        if not (lower - slack <= call_price <= top + slack):
+            raise ValueError(f"heston_price: price {call_price:.6g} violates the no-arbitrage bounds [{lower:.6g}, {top:.6g}] (K={k:g}, T={T:g}, xi={xi:g}); "
+                             "the Gil-Pelaez integral is not converged (try a larger upper)")
+        call_price = min(max(call_price, lower), top)
+        out[i] = call_price if call else call_price - fwd_disc + disc_k
     return out if out.size > 1 else float(out[0])
 
 
