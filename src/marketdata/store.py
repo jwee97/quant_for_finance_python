@@ -52,7 +52,7 @@ class Obs:
         return f"Obs({self.instrument_id} {self.event_type} @{as_timestamp(self.timestamp)} avail {as_timestamp(self.available_at)})"
 
 
-@time_fields(instants=('timestamp',), optional=('available_at',), durations=('age',), order=('timestamp', 'available_at'))
+@time_fields(instants=('timestamp',), optional=('available_at',), durations=('age',))
 @dataclass(frozen=True)
 class PriceSnapshot:
     instrument_id: str
