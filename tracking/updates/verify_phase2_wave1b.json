@@ -1,0 +1,170 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_temporal.py",
+   "tests/test_verify_phase2_wave1b_revisions.py"
+  ],
+  "evidence": "Independent verification at 359ef15e02413dc073cf103f4ed42a47553034b6 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1 (bounded deterministic profile: 60 examples, derandomize), pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_wave1b_*.py -q -o addopts='' -p no:cacheprovider: 232 passed + 24 xfailed (strict pins), 278 s, plus 17 revision tests added afterwards (revisions file alone: 45 passed in 24 s; total 249 passed + 24 xfailed). Regression: implementers' tests of the same components (test_dataplatform_{temporal,revisions,identity,gate,registry,rawstore,api,architecture}, test_research_temporal_bridge, test_instruments_master, test_time_parse_guard, test_architecture, test_datalayer, test_universe_pit, test_fund_security_master): 429 passed in 118 s. scripts/check_architecture.py: dataplatform/instruments layer 2, unchanged cycle report. P24.08.01 (as_of equals the latest vintage with known_time <= t at every t; first release and latest retrievable): own dict-of-lists reference vs RevisionStore.as_of/first_release/latest/history at every known time and midpoints on 4 seeded 60-op histories (plus a hypothesis property), own reference vs temporal.as_of on 40 random 40-record streams x 25 times, BitemporalStore.as_of parity through the bridge on 8 seeded random grids (back-dated and equal known_time ties), delayed publication invisible until available_time, revision visible only from its own time, replay_views equals batch prefix view at every step.",
+  "limitations": "NOT MET: the third clause, 'a model trained with latest-vintage data is labelled revised-data in its manifest', does not exist (no manifest, no label; RevisionStore.latest only has a docstring). No real vintage data (P24.08.02 Blocked). Revisions store timestamps as plain strings parsed with timeparse (a naive time is read as UTC; the temporal contract is not adopted by RevisionStore). Observations: replay_views yields one view per record, so among records with an identical receipt_time the intermediate views differ from the 'view over all records' (the documented equality holds after the last record of each receipt time). STRICT has no event<=available invariant, so an engine row with available_at before its timestamp is accepted. The row stays In progress until the label exists.",
+  "evidence_commit": "359ef15e02413dc073cf103f4ed42a47553034b6",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.02$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_revisions.py",
+   "tests/test_verify_phase2_wave1b_pins.py"
+  ],
+  "evidence": "Independent verification at 359ef15e02413dc073cf103f4ed42a47553034b6 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1 (bounded deterministic profile: 60 examples, derandomize), pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_wave1b_*.py -q -o addopts='' -p no:cacheprovider: 232 passed + 24 xfailed (strict pins), 278 s, plus 17 revision tests added afterwards (revisions file alone: 45 passed in 24 s; total 249 passed + 24 xfailed). Regression: implementers' tests of the same components (test_dataplatform_{temporal,revisions,identity,gate,registry,rawstore,api,architecture}, test_research_temporal_bridge, test_instruments_master, test_time_parse_guard, test_architecture, test_datalayer, test_universe_pit, test_fund_security_master): 429 passed in 118 s. scripts/check_architecture.py: dataplatform/instruments layer 2, unchanged cycle report. P24.02.02 on the parallel store: after a re-download whose close differs both values exist and as_of(known before) returns the old value, as_of(after) the new (MarketStore.upsert_bars driven on a real MarketStore with a patched clock, MarketStore db bytes unchanged by sync, read-only connection); earlier files byte- and inode-identical after later appends; 8 threads x 20 appends on one chain and 4 processes x 24 appends: contiguous seq 0..n-1, no loss or duplicate, audit ok; 8 real kill -9 trials mid-append (and a 40-trial side run): only temporary_file / revision_record_missing / orphan_object ever reported, readers see exactly the committed records, the store accepts further appends; a simulated crash between the object and its fetch record is reported (revision_record_missing) and a retry completes it; body tamper, fetch-record edit, deleted middle/first record, deleted object, swapped fetch records and a forged uncommitted body are all detected by audit(); truncation of the newest records together with their fetch records is self-consistent and caught only by audit(expected_head=...) (the documented limit, also tested for a complete consistent rewrite); Parquet export: checksum mismatch and missing manifest refused on read, additive schema evolution, redistribution gate refuses a quarantined dataset and writes nothing. Series names with secrets-like text, newlines, '|', 300 characters, unicode round-trip.",
+  "limitations": "NOT MET (documented by the implementers, confirmed by pin W1B-R2): MarketStore.upsert_bars still UPDATEs bars in place (OD-02), so 'the existing bars UPDATE path is removed or gated' and the 'migration test of an existing db' are not met; only capture_market_bars records the overwrite in the parallel store, and only for callers that use it. DEFECT pin W1B-R1: RevisionStore.to_frame lets a dict value key named series/valid_time/known_time/revision overwrite the metadata column or crash. Operational: after kill -9 a left-over .tmp- file or an orphan body makes audit() red permanently (the write-once store has no repair path); capture reads fetched_at at one-second resolution. Not verified: behaviour on non-POSIX file locking.",
+  "evidence_commit": "359ef15e02413dc073cf103f4ed42a47553034b6",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.05\\.01$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_identity.py"
+  ],
+  "evidence": "Independent verification at 359ef15e02413dc073cf103f4ed42a47553034b6 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1 (bounded deterministic profile: 60 examples, derandomize), pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_wave1b_*.py -q -o addopts='' -p no:cacheprovider: 232 passed + 24 xfailed (strict pins), 278 s, plus 17 revision tests added afterwards (revisions file alone: 45 passed in 24 s; total 249 passed + 24 xfailed). Regression: implementers' tests of the same components (test_dataplatform_{temporal,revisions,identity,gate,registry,rawstore,api,architecture}, test_research_temporal_bridge, test_instruments_master, test_time_parse_guard, test_architecture, test_datalayer, test_universe_pit, test_fund_security_master): 429 passed in 118 s. scripts/check_architecture.py: dataplatform/instruments layer 2, unchanged cycle report. Only the content-identity prerequisite exists and was verified: frame_hash/dataset_hash/schema_hash/artifact_hash. Own reference canonicaliser (different encoding) vs the module on 100,000 mutated frames: no collision (two reference-different frames sharing a hash), no split (two reference-equal frames hashing differently); every mutation class (cell, row add/drop/swap, column rename/reorder, index value/name, float32/int32/int->float casts, naive vs aware, NaN->0, missing->empty text, 1-ulp) changes the hash; -0.0, NaN payloads, storage unit (s/ms/us/ns), time zone, categorical/string/object text and nullable integers do not; int64 above 2**53 and uint64 extremes exact; float16/32/64 differ; Unicode hashed as UTF-8 with no normal form (NFC != NFD, documented) and lone surrogates refused; fail closed on complex, mixed object, bytes, period, sparse, non-text names, MultiIndex columns; identical across processes, PYTHONHASHSEED 0/1/12345/random and pandas units; dataset_hash changes for 11 bundle edits and ignores bundle name and the market object; artifact_hash equals sha256sum, flip/truncation/extension detected; spec_hash: src/framework/experiments.py, pipeline.py and data.py byte-identical to the pre-Wave-1 commit 16d55c5 and nothing in src imports dataplatform.identity (the 'nothing consumes the hashes' claim holds); the demo script reproduces its table (7 rows, legacy key unchanged for all six edits).",
+  "limitations": "NOT MET: the catalogue itself (persistent list of dataset versions, atomic registration through DatasetVersions, rebuild-equals-live, query by provider/asset class/date range, non-exportable flag, API, browser page): not built; this row is only the identity foundation. DEFECT pin W1B-I1 (minor): an Arrow-backed timestamp column raises AttributeError instead of hashing like the numpy column or raising the documented TypeError. Known and documented: the identity proves recorded inputs, not their correctness; the bundle's MarketData object is not an input; a naive datetime is accepted in a frame but refused as a scalar; frame/dataset golden values are regression pins recorded from the module, not an independent derivation (the canonical_hash vector is derived independently).",
+  "evidence_commit": "359ef15e02413dc073cf103f4ed42a47553034b6",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "failed",
+   "ui": "failed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_gate.py",
+   "tests/test_verify_phase2_wave1b_browser.py",
+   "tests/test_verify_phase2_wave1b_pins.py"
+  ],
+  "evidence": "Independent verification at 359ef15e02413dc073cf103f4ed42a47553034b6 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1 (bounded deterministic profile: 60 examples, derandomize), pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_wave1b_*.py -q -o addopts='' -p no:cacheprovider: 232 passed + 24 xfailed (strict pins), 278 s, plus 17 revision tests added afterwards (revisions file alone: 45 passed in 24 s; total 249 passed + 24 xfailed). Regression: implementers' tests of the same components (test_dataplatform_{temporal,revisions,identity,gate,registry,rawstore,api,architecture}, test_research_temporal_bridge, test_instruments_master, test_time_parse_guard, test_architecture, test_datalayer, test_universe_pit, test_fund_security_master): 429 passed in 118 s. scripts/check_architecture.py: dataplatform/instruments layer 2, unchanged cycle report. Gate: UNKNOWN denied for every registry row x every operation against an independent oracle (33 rows x 7 operations; 3 allowed rows only); every row as a one-dataset bundle and every quarantined row mixed into a good bundle at 3 positions blocks the whole bundle (empty, None and unregistered bundles refused); RawStore.export_bundle refuses a mixed bundle with nothing written; guard() fuzz (600 random path/dataset combinations x shadow/enforce): shadow never raises or blocks and logs observed_call, enforce raises exactly when check_path would refuse; invalid mode values are errors; no src module other than dataplatform_api imports the gate, no route calls guard, and over real HTTP no query, body, method or header selects enforce (only QL_DATAPLATFORM_GATE_MODE does; an invalid value is an error); inventoried read routes answer byte-identically in unset/shadow/enforce; the 'override logged' clause is NOT implemented (no override/force/reason parameter anywhere, no override mode word; the report says so); mutation controls on a copy of the tree: a planted writer (to_csv, write_text, positional open('w'), zipfile, sqlite3), script, double-quoted export route (6 name forms), new route in an existing module, client a.download / createObjectURL, new data dir, new data file and two new package-data entries each make unrouted() non-empty and removal restores it; deleting an inventoried file shows in stale(); inventory accuracy: 168 locators, every file locator contains a writer pattern, 30 sampled entries read against the code (routes /api/fund/pit/export, /api/storage/backup, /api/health/verify-backup and ml report routes match their operations; over-inclusion found: scripts/vendor_libs.py, tracker/readiness scripts and framework/dashboard.py are mapped to redistribution/derived_outputs although they write UI libraries, tracking files or read-only in-memory JSON: conservative, not a hole). Browser (real server, intercepted answer): error and network-failure states ('Could not be read', no tables, other cards intact, no JS error), held-open request (heading and description only, no numbers), empty log, enforce label, unrouted count from the answer, populated log with reasons, hostile markup rendered as text, exactly one GET.",
+  "limitations": "NOT MET: (1) 'the bundled data/raw files each have a licence record in the catalogue': no catalogue, data/metadata/*.json carry no licence field (pin W1B-G6), and bundled data carries source, retrieval date and hash but no licence text; (2) 'export of a flagged dataset needs explicit override logged' is deliberately not implemented (conflicts with OD-09; needs an owner-approved amendment of the row); (3) no existing route calls the gate (shadow only; the enforce date is an owner decision), only RawStore.export_bundle and RevisionStore.export_parquet are wired; (4) KNOWN_LIMITATIONS.md lists the registry-level quarantine, not the bundled files individually. DEFECT pins in the scan (a textual heuristic, documented as such): W1B-G1 open(path, mode='w') and Path.open('w'); W1B-G2 to_pickle/to_feather/to_hdf/to_markdown/to_latex/pq.write_table/joblib.dump/torch.save; W1B-G3 single-quoted routes; W1B-G4 routes in a webapp sub-package; W1B-G5 saveAs, setAttribute('download') and static sub-directories: a new writer or export using any of these is NOT found, so 'the scan fails when a writer is planted' holds only for the idioms listed in the mutation controls. Browser: the card has no loading indicator and does not list the unrouted paths (count only). PIN4 not examined (tracked elsewhere).",
+  "evidence_commit": "359ef15e02413dc073cf103f4ed42a47553034b6",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.02$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_gate.py",
+   "tests/test_verify_phase2_wave1b_pins.py"
+  ],
+  "evidence": "Independent verification at 359ef15e02413dc073cf103f4ed42a47553034b6 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1 (bounded deterministic profile: 60 examples, derandomize), pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_wave1b_*.py -q -o addopts='' -p no:cacheprovider: 232 passed + 24 xfailed (strict pins), 278 s, plus 17 revision tests added afterwards (revisions file alone: 45 passed in 24 s; total 249 passed + 24 xfailed). Regression: implementers' tests of the same components (test_dataplatform_{temporal,revisions,identity,gate,registry,rawstore,api,architecture}, test_research_temporal_bridge, test_instruments_master, test_time_parse_guard, test_architecture, test_datalayer, test_universe_pit, test_fund_security_master): 429 passed in 118 s. scripts/check_architecture.py: dataplatform/instruments layer 2, unchanged cycle report. Wave-1b re-check of the licence record on top of the first verification: independent oracle (verified AND explicit yes; attribution is a duty) agrees with licence_gate for every one of 33 rows x 7 operations and rejects an unknown operation; no unverified row says yes to any right; every yes on provider terms carries URL, read date, reviewer and clause; construction refuses yes on unread terms, a verified licence without reviewer/URL, an empty record and an invalid value; Finzdata raw-form restriction, FRED third-party series plus attribution and Yahoo output ownership are encoded and refused for redistribution; RawStore.export_bundle and RevisionStore.export_parquet refuse non-redistributable data and write nothing.",
+  "limitations": "Not set to Verified: PIN4 (Licence.permits('attribution') ignores the verified flag) is open and handled elsewhere; this pass found no further defect on the licence record itself. Not every export route is gated (the other routes are shadow-only by owner decision); the row's 'any export/bundle writer' is evidenced for the two dataplatform writers only. Whether the seven verified licence statements match the terms pages is not independently checked (pages not re-read; not legal advice). Flip to Verified after the PIN4 fix, removal of its pin and a re-run of the registry tests.",
+  "evidence_commit": "359ef15e02413dc073cf103f4ed42a47553034b6",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.01$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_master.py",
+   "tests/test_verify_phase2_wave1b_pins.py"
+  ],
+  "evidence": "Independent verification at 359ef15e02413dc073cf103f4ed42a47553034b6 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1 (bounded deterministic profile: 60 examples, derandomize), pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_wave1b_*.py -q -o addopts='' -p no:cacheprovider: 232 passed + 24 xfailed (strict pins), 278 s, plus 17 revision tests added afterwards (revisions file alone: 45 passed in 24 s; total 249 passed + 24 xfailed). Regression: implementers' tests of the same components (test_dataplatform_{temporal,revisions,identity,gate,registry,rawstore,api,architecture}, test_research_temporal_bridge, test_instruments_master, test_time_parse_guard, test_architecture, test_datalayer, test_universe_pit, test_fund_security_master): 429 passed in 118 s. scripts/check_architecture.py: dataplatform/instruments layer 2, unchanged cycle report. P24.04.01: resolve() equals a brute-force reference taken straight from the assertion list on 1,500 lookups over 25 random write histories (and never raises ambiguity except across exchanges, naming exactly the candidates); a hypothesis property that accepted writes never create an ambiguous per-exchange view; rename and CUSIP change keep the instrument id with full history; a ticker reused by another issuer resolves to different ids on different dates, with same-day handover at the half-open boundary; overlaps refused both ways and two tickers for one instrument/exchange refused; a late-announced rename is invisible before its known time and a later known_at is labelled hindsight; future-mutation test: 15 histories, 40 later-known mutations each (renames, delistings, new instruments, coverage), every earlier answer unchanged; DST (both 01:30 of a fall-back night) and zone-offset forms exact, naive clock times, numbers and words refused; save/load replay and 6 tamper classes (value, event removal, digest, format, issuer, coverage), truncation and a forged payload with a recomputed digest all refused; OCC symbol (5 round trips, 9 refusals) and futures root+month+year (4 round trips, 5 bad parses, 5 bad builds) round-trip with the century never invented; differential against the EXISTING fundamentals security master (4 securities, 3 renames): 56 (ticker, day) lookups agree with fundamentals.security_master.resolve including ambiguity and not-found; import adapter is read-only, demands a known time and labels a blanket import as hindsight; no import of fundamentals/research in the module.",
+  "limitations": "Two minor DEFECT pins keep this row from Verified: W1B-M3 add_instrument(instrument_id='') (and ids with spaces) is accepted; W1B-M4 identifier values are folded with str.upper() ('ß' -> 'SS', 'ı' -> 'I'), a silent alteration of an asserted value. Observations: add_identifier defaults known_at to valid_from, so a retroactive load through the direct API without known_at fabricates point-in-time knowledge (the fundamentals importer correctly requires one); no CUSIP/ISIN check digits (documented); issuer fixed per instrument; a delisting or merger cannot be corrected once recorded; synthetic fixtures only, OpenFIGI not called; no API or UI. Depends on S05.1.07 (Failed verification) staying under its own id.",
+  "evidence_commit": "359ef15e02413dc073cf103f4ed42a47553034b6",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.02$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_master.py",
+   "tests/test_verify_phase2_wave1b_pins.py"
+  ],
+  "evidence": "Independent verification at 359ef15e02413dc073cf103f4ed42a47553034b6 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1 (bounded deterministic profile: 60 examples, derandomize), pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_wave1b_*.py -q -o addopts='' -p no:cacheprovider: 232 passed + 24 xfailed (strict pins), 278 s, plus 17 revision tests added afterwards (revisions file alone: 45 passed in 24 s; total 249 passed + 24 xfailed). Regression: implementers' tests of the same components (test_dataplatform_{temporal,revisions,identity,gate,registry,rawstore,api,architecture}, test_research_temporal_bridge, test_instruments_master, test_time_parse_guard, test_architecture, test_datalayer, test_universe_pit, test_fund_security_master): 429 passed in 118 s. scripts/check_architecture.py: dataplatform/instruments layer 2, unchanged cycle report. P24.04.02: universe_on respects listing <= as_of < delisting/merger with planted delistings (A day 100, C day 150, merger day 200, B day 300): excluded on and after the effective date, included before, per day boundaries; asset-class filter; a delisting announced after the lookup is invisible and a later known_at is labelled hindsight; no-listing instruments are reported not included; coverage defaults to unavailable, incomplete raises unless allowed and is labelled; terminal policy and its source are attached to the instrument and returned by terminal_policy/manifest_entries; policy 'missing' returns policy=None and missing_return=True and apply_delisting refuses it (never read as zero); refusals for supplied without return/source, return <= -1, NaN, assumed policies without source, a terminal event before the listing and a second terminal event.",
+  "limitations": "NOT MET: 'the terminal return policy and its source are in the dataset manifest': manifest_entries() exists but no dataset manifest or catalogue consumes it (needs P24.05.01). DEFECT pins: W1B-M1 universe_events() yields (id, 'delist', effective, known) rows with known < effective for an advance-announced delisting, which PitUniverse.record refuses (known < effective), so the documented adapter cannot feed the existing universe for the normal case; W1B-M2 delisting_policy() is documented as the keywords of apply_delisting but returns two extra keys and apply_delisting(r, **policy) raises TypeError. No real delisting history ships; synthetic data only; the Shumway convention is inherited from apply_delisting (paper not re-read).",
+  "evidence_commit": "359ef15e02413dc073cf103f4ed42a47553034b6",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ }
+]
