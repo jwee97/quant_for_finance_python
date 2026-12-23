@@ -282,11 +282,22 @@ class RevisionStore:
 
     @staticmethod
     def to_frame(revisions: list[Revision]) -> pd.DataFrame:
-        """Columns ``series, valid_time, known_time, revision`` and ``value`` (scalar values) or one column per key (flat dict values)."""
+        """Columns ``series, valid_time, known_time, revision`` and ``value`` (scalar values) or one column per key (flat dict values).
+        A value key that equals a metadata column name (``series``, ``valid_time``, ``known_time``, ``revision``) is NEVER allowed to overwrite the metadata: its column is named ``value.<key>`` instead
+        (stored data stays readable and nothing is refused at append; the metadata columns keep their meaning)."""
         rows = []
         for r in revisions:
             base = {"series": r.series, "valid_time": r.valid_time, "known_time": r.known_time, "revision": r.seq}
-            rows.append({**base, **r.value} if isinstance(r.value, dict) else {**base, "value": r.value})
+            if isinstance(r.value, dict):
+                row = dict(base)
+                for k, v in r.value.items():
+                    name = f"value.{k}" if k in base else k
+                    if name in row:
+                        raise ValueError(f"value key {k!r} collides with the column {name!r}")
+                    row[name] = v
+                rows.append(row)
+            else:
+                rows.append({**base, "value": r.value})
         df = pd.DataFrame(rows, columns=None if rows else ["series", "valid_time", "known_time", "revision", "value"])
         for c in ("valid_time", "known_time"):
             if c in df:

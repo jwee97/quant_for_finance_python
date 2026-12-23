@@ -112,6 +112,14 @@
       "sha256": "bc9377665f7b8980f3f5a70e1eca8ce0867604522d1eed0a06604a3305b3098f"
     }
   },
+  "licence": {
+    "dataset_registry_ids": [
+      "cftc/commitments_of_traders"
+    ],
+    "effect": "denied (OD-09: unknown = denied)",
+    "note": "No licence terms are asserted here. Source, retrieval time and hashes above are provenance, not rights. See src/dataplatform/registry.py for the per-dataset record.",
+    "status": "UNKNOWN"
+  },
   "manifest_time": "2026-10-05T15:27:40+00:00",
   "source": "https://www.cftc.gov/files/dea/history/"
 }

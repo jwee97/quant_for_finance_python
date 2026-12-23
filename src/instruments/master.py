@@ -171,10 +171,23 @@ class UniverseResult:
     hindsight: bool
 
 
+def _ascii_upper(x, what: str, strip: bool = True) -> str:
+    """Upper-case an identifier WITHOUT Unicode case folding. ``str.upper()`` is not an identity-preserving normalisation ('ß' -> 'SS', 'ı' -> 'I'): the asserted value would be silently changed, and two different
+    values could collapse into one. Rule: identifier text must be ASCII (every scheme here is ASCII-only); anything else is refused, never altered."""
+    s = str(x)
+    if not s.isascii():
+        raise InstrumentMasterError(f"{what} {s!r} contains non-ASCII characters: identifiers are ASCII only and are never case-folded")
+    return s.strip().upper() if strip else s.upper()
+
+
+def _exch(x) -> str:
+    return _ascii_upper(x, "exchange")
+
+
 def _norm_value(scheme: str, value) -> str:
-    v = str(value).strip().upper()
+    v = _ascii_upper(value, "identifier value")
     if scheme == "occ_symbol":
-        v = str(value).upper()
+        v = _ascii_upper(value, "identifier value", strip=False)
     if not v:
         raise InstrumentMasterError("an identifier value is required")
     pat = _PATTERNS.get(scheme)
@@ -208,6 +221,8 @@ class InstrumentMaster:
             while f"INS-{self._counter:08d}" in self._instruments:
                 self._counter += 1
             instrument_id = f"INS-{self._counter:08d}"
+        elif not isinstance(instrument_id, str) or not instrument_id or not re.fullmatch(r"\S+", instrument_id):
+            raise InstrumentMasterError("an explicit instrument id must be a non-empty string without whitespace (it is the stable key every consumer uses)")
         elif instrument_id in self._instruments:
             raise InstrumentMasterError(f"instrument {instrument_id} already exists")
         self._instruments[instrument_id] = Instrument(instrument_id, asset_class, str(issuer_id).strip(), _s(k), len(self._instruments))
@@ -224,7 +239,7 @@ class InstrumentMaster:
         k = vf if known_at is None else _t(known_at, "known_at")
         if k < _t(inst.known_at, "known_at"):
             raise InstrumentMasterError("an identifier cannot be known before its instrument is")
-        cand = IdentifierAssertion(len(self._assertions), instrument_id, scheme, _norm_value(scheme, value), str(exchange).strip().upper(), _s(vf), _s(vt), _s(k), str(source))
+        cand = IdentifierAssertion(len(self._assertions), instrument_id, scheme, _norm_value(scheme, value), _exch(exchange), _s(vf), _s(vt), _s(k), str(source))
         prior = [a for a in self._assertions if a.key == cand.key]
         if prior and k < max(_t(a.known_at, "k") for a in prior):
             raise InstrumentMasterError("a revision cannot be known before the assertion it revises")
@@ -235,7 +250,7 @@ class InstrumentMaster:
     def change_identifier(self, instrument_id: str, scheme: str, new_value, effective, known_at, exchange: str = "", source: str = "") -> IdentifierAssertion:
         """A rename / CUSIP change: close the open interval of the current value at ``effective`` (a revision known at ``known_at``) and open the new one. The instrument id does not change."""
         eff, k = _t(effective, "effective"), _t(known_at, "known_at")
-        exch = str(exchange).strip().upper()
+        exch = _exch(exchange)
         cur = [a for a in self._view(k).values() if a.instrument_id == instrument_id and a.scheme == scheme and a.exchange == exch and a.valid_to is None]
         if len(cur) != 1:
             raise InstrumentMasterError(f"expected exactly one open {scheme} for {instrument_id} at the known time, found {len(cur)}")
@@ -378,7 +393,7 @@ class InstrumentMaster:
         a = _t(as_of, "as_of")
         k = a if known_at is None else _t(known_at, "known_at")
         v = _norm_value(scheme, value)
-        exch = None if exchange is None else str(exchange).strip().upper()
+        exch = None if exchange is None else _exch(exchange)
         hits = []
         for x in self._view(k).values():
             if x.scheme != scheme or x.value != v or (exch is not None and x.exchange != exch):
@@ -405,7 +420,7 @@ class InstrumentMaster:
         """The identifier intervals of one scheme as known at ``known_at`` (default: everything recorded)."""
         self._instrument(instrument_id)
         view = self._view(_t("2262-01-01", "k") if known_at is None else _t(known_at, "known_at"))
-        rows = [x for x in view.values() if x.instrument_id == instrument_id and x.scheme == scheme and x.exchange == str(exchange).upper()]
+        rows = [x for x in view.values() if x.instrument_id == instrument_id and x.scheme == scheme and x.exchange == _exch(exchange)]
         return [asdict(x) for x in sorted(rows, key=lambda x: _t(x.valid_from, "f"))]
 
     def issuer(self, instrument_id: str) -> str:
@@ -509,7 +524,7 @@ def _digest(payload: dict) -> str:
 # ------------------------------------------------------------------------------------------------------------------------------------ symbols
 def occ_symbol(root: str, expiry, right: str, strike: float) -> str:
     """OCC option symbol: root padded to 6, YYMMDD, C/P, strike x 1000 in 8 digits. Round-trips with ``parse_occ_symbol``."""
-    r = str(root).strip().upper()
+    r = _ascii_upper(root, "root")
     if not r or len(r) > 6 or not r.isalnum():
         raise InstrumentMasterError("OCC root is 1-6 alphanumerics")
     if right not in ("C", "P", "call", "put"):
@@ -530,7 +545,7 @@ def parse_occ_symbol(sym: str) -> dict:
 
 def futures_symbol(root: str, delivery_year: int, delivery_month: int) -> str:
     """Exchange-style contract symbol: root + month code (F G H J K M N Q U V X Z) + two-digit year. ``parse_futures_symbol`` inverts it (the century is NOT recoverable: it is returned as a two-digit year)."""
-    r = str(root).strip().upper()
+    r = _ascii_upper(root, "root")
     if not r.isalpha() or not (1 <= int(delivery_month) <= 12) or not (0 <= int(delivery_year) <= 9999):
         raise InstrumentMasterError("bad futures root, month or year")
     return f"{r}{_MONTHS[int(delivery_month) - 1]}{int(delivery_year) % 100:02d}"
@@ -569,16 +584,50 @@ def import_security_master_rows(master: InstrumentMaster, securities: list[dict]
 
 
 def universe_events(master: InstrumentMaster, known_at=None) -> list[tuple]:
-    """``(security, kind, effective, known)`` rows for ``research.universe_pit.PitUniverse.record`` (``add`` for listing, ``delist`` for delisting/merger), from events known at ``known_at`` (default all)."""
+    """``(security, kind, effective, known)`` rows for ``research.universe_pit.PitUniverse.record`` (``add`` for listing, ``delist`` for delisting/merger), from events known at ``known_at`` (default all).
+
+    ``PitUniverse.record`` refuses ``known < effective`` (a membership change is not an event of the universe before it takes effect). An event ANNOUNCED ahead of its effective date therefore enters the
+    universe at ``known = max(announced, effective)``: the announcement stays in the master (see :func:`universe_announcements`) but the universe sees the change only when it takes effect, which is the
+    conservative point-in-time reading. Consequently an event announced but not yet effective at ``known_at`` is not yet in the rows."""
     k = _t("2262-01-01", "k") if known_at is None else _t(known_at, "known_at")
     kind = {"listing": "add", "delisting": "delist", "merger": "delist"}
-    return sorted(((e.instrument_id, kind[e.kind], e.effective, e.known_at) for e in master._events_known(k, tuple(kind))), key=lambda r: (r[2], r[3], r[0]))
+    rows = []
+    for e in master._events_known(_t("2262-01-01", "k"), tuple(kind)):
+        eff, ann = _t(e.effective, "e"), _t(e.known_at, "k")
+        seen = max(eff, ann)
+        if seen <= k:
+            rows.append((e.instrument_id, kind[e.kind], e.effective, _s(seen)))
+    return sorted(rows, key=lambda r: (r[2], r[3], r[0]))
+
+
+def universe_announcements(master: InstrumentMaster, known_at=None) -> list[tuple]:
+    """``(security, kind, effective, announced)`` for events announced strictly BEFORE they take effect and known at ``known_at`` (default all): the information :func:`universe_events` withholds from the universe
+    until the effective date. For a decision-time consumer that may legitimately act on an announcement; ``PitUniverse`` itself cannot store it."""
+    k = _t("2262-01-01", "k") if known_at is None else _t(known_at, "known_at")
+    kind = {"listing": "add", "delisting": "delist", "merger": "delist"}
+    return sorted(((e.instrument_id, kind[e.kind], e.effective, e.known_at) for e in master._events_known(k, tuple(kind)) if _t(e.known_at, "k") < _t(e.effective, "e")),
+                  key=lambda r: (r[3], r[2], r[0]))
+
+
+class DelistingPolicy(dict):
+    """The keyword arguments of ``research.datalayer.apply_delisting`` (``delist_date``, ``policy``, ``delist_return``) as a plain dict, so ``apply_delisting(r, **delisting_policy(...))`` works.
+    The extra facts (``missing_return``, ``policy_source``) live in :attr:`info`. For backward compatibility ``p['missing_return']`` and ``p['policy_source']`` still READ through to ``info``, but they are not keys
+    (not iterated, not splatted, not serialised): use ``.info``."""
+
+    info: dict
+
+    def __missing__(self, key):
+        if key in self.info:
+            return self.info[key]
+        raise KeyError(key)
 
 
 def delisting_policy(master: InstrumentMaster, instrument_id: str, known_at=None) -> dict:
-    """Keywords for ``research.datalayer.apply_delisting`` (``delist_date``, ``policy``, ``delist_return``). A ``missing`` policy returns ``policy=None`` and ``missing_return=True``: the caller must choose
-    explicitly; it is never read as zero."""
+    """Keywords for ``research.datalayer.apply_delisting`` (``delist_date``, ``policy``, ``delist_return``; exactly those keys, so ``**`` works). A ``missing`` policy returns ``policy=None`` and
+    ``.info['missing_return']`` True: the caller must choose explicitly; it is never read as zero. ``.info`` also carries ``policy_source``."""
     p = master.terminal_policy(instrument_id, known_at)
     if p is None:
         raise InstrumentMasterError(f"{instrument_id} has no terminal event")
-    return {"delist_date": p["effective"], "policy": None if p["missing_return"] else p["policy"], "delist_return": p["terminal_return"], "missing_return": p["missing_return"], "policy_source": p["policy_source"]}
+    out = DelistingPolicy(delist_date=p["effective"], policy=None if p["missing_return"] else p["policy"], delist_return=p["terminal_return"])
+    out.info = {"missing_return": p["missing_return"], "policy_source": p["policy_source"]}
+    return out

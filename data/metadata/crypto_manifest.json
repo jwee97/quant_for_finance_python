@@ -11,5 +11,14 @@
   "ETH_perp_daily.csv": "e4e4515abea984f22266a654879f04c324758ebca8483d71e0d24e093c20b5c8",
   "stablecoin_supply.csv": "ad58a42b291918008bcdda7da8c9b1fb73aa39697030c1014492f7e205130a12"
  },
- "data_version": "0d69950db703"
+ "data_version": "0d69950db703",
+ "licence": {
+  "status": "UNKNOWN",
+  "effect": "denied (OD-09: unknown = denied)",
+  "dataset_registry_ids": [
+   "deribit/perpetual_daily_funding",
+   "defillama/stablecoin_supply"
+  ],
+  "note": "No licence terms are asserted here. Source, retrieval time and hashes above are provenance, not rights. See src/dataplatform/registry.py for the per-dataset record."
+ }
 }

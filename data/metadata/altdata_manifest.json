@@ -1,5 +1,14 @@
 {
   "data_version": "d416cae26f99",
+  "licence": {
+    "dataset_registry_ids": [
+      "fred/macro_series_csv",
+      "yahoo/equity_etf_daily"
+    ],
+    "effect": "denied (OD-09: unknown = denied)",
+    "note": "No licence terms are asserted here. Source, retrieval time and hashes above are provenance, not rights. See src/dataplatform/registry.py for the per-dataset record.",
+    "status": "UNKNOWN"
+  },
   "manifest_time": "2026-10-05T15:27:33+00:00",
   "note": "FRED serves the latest vintage, not the as-first-published value. Seasonally adjusted series therefore carry a small revision look-ahead that publication lags do not remove.",
   "series": {
