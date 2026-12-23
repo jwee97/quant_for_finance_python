@@ -48,8 +48,8 @@ MAX_EDGES = 5000
 MAX_PORTS = 16
 MAX_ISSUES = 100
 MAX_NODE_CONFIG_CHARS = 20_000
-NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
-REF = re.compile(r"^([a-z][a-z0-9_]{0,39})\.([a-z][a-z0-9_]{0,39})$")
+NAME = re.compile(r"[a-z][a-z0-9_]{0,39}")
+REF = re.compile(r"([a-z][a-z0-9_]{0,39})\.([a-z][a-z0-9_]{0,39})")
 TOP_KEYS = ("spec_version", "name", "root_seed", "notes", "nodes", "edges")
 NODE_KEYS = ("id", "kind", "component", "config", "gate", "inputs", "outputs")
 EDGE_KEYS = ("from", "to")
@@ -232,10 +232,10 @@ def _node(n: Any, i: int, reg: Registry, bad: _Collector, nodes: dict, comps: di
         bad.add("type", f"{where} must be an object", key=where)
         return
     nid = n.get("id")
-    label = nid if isinstance(nid, str) and NAME.match(nid) else where
+    label = nid if isinstance(nid, str) and NAME.fullmatch(nid) else where
     for k in sorted(set(n) - set(NODE_KEYS)):
         bad.add("unknown_key", f"node {label}: {k!r} is not a key of a node; the keys are {list(NODE_KEYS)}", label, f"{where}.{k}")
-    if not isinstance(nid, str) or not NAME.match(nid):
+    if not isinstance(nid, str) or not NAME.fullmatch(nid):
         bad.add("type" if "id" in n else "missing_key", f"{where}: id must be lower-case text of letters, digits and _ starting with a letter (at most 40 characters)", where, f"{where}.id")
         return
     if nid in nodes:
@@ -308,7 +308,7 @@ def _edge(e: Any, i: int, nodes: dict, comps: dict, bad: _Collector, edges: list
     ends = []
     for side in EDGE_KEYS:
         ref = e[side]
-        m = REF.match(ref) if isinstance(ref, str) else None
+        m = REF.fullmatch(ref) if isinstance(ref, str) else None
         if not m:
             bad.add("type", f"{where}.{side} must be written node.port (got {ref!r})", key=f"{where}.{side}")
             return

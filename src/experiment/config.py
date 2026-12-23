@@ -36,7 +36,7 @@ MAX_DEPTH = 8
 MAX_STRING = 4000
 MAX_INT = 2 ** 63 - 1
 REQUIRED = object()                                           # sentinel: a field without a default
-IDENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$")
+IDENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,79}")
 
 CANONICAL_VERSION = 1                                         # bump only with a documented migration: stored hashes would change
 
@@ -118,6 +118,10 @@ def loads_strict(text: str) -> Any:
         raise ConfigError(f"the spec is not valid JSON: {exc.msg} (line {exc.lineno}, column {exc.colno})", "", "type") from None
     except RecursionError:
         raise ConfigError("the spec is nested too deeply", "", "size") from None
+    except ConfigError:
+        raise
+    except ValueError:                                                                # e.g. an integer literal over the interpreter's digit limit (int-string conversion limit)
+        raise ConfigError("the spec holds a number that is too large to read (integer literal over the digit limit)", "", "size") from None
 
 
 # ------------------------------------------------------------------------------------------------------------------ fields
@@ -199,7 +203,7 @@ class Field:
             raise ConfigError(f"{path} must be non-empty text without leading or trailing blanks", path, "type")
         if len(value) > ps.MAX_TEXT or any(ord(c) < 32 or ord(c) == 127 for c in value):
             raise ConfigError(f"{path} must be at most {ps.MAX_TEXT} characters without control characters", path, "range")
-        if not IDENT.match(value):
+        if not IDENT.fullmatch(value):
             raise ConfigError(f"{path} must be an identifier of letters, digits and . _ : - (at most 80 characters)", path, "type")
         return value
 
@@ -223,7 +227,7 @@ class Field:
             raise ConfigError(f"{path} names at most {MAX_ASSETS} tickers", path, "range")
         out = []
         for i, t in enumerate(value):
-            if not isinstance(t, str) or not TICKER.match(t):
+            if not isinstance(t, str) or not TICKER.fullmatch(t):
                 raise ConfigError(f"{path}[{i}] is not a ticker (upper-case letters, digits and . ^ = -, at most 12 characters): {ps._short(t)}", f"{path}[{i}]", "type")
             if t in out:
                 raise ConfigError(f"{path}[{i}] repeats the ticker {t}", f"{path}[{i}]", "type")

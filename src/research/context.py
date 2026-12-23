@@ -13,7 +13,7 @@ import datetime as dt
 import math
 import re
 
-TICKER = re.compile(r"^[A-Z0-9^][A-Z0-9.^=\-]{0,11}$")
+TICKER = re.compile(r"[A-Z0-9^][A-Z0-9.^=\-]{0,11}")
 MAX_ASSETS = 40
 ASSET_CLASSES = ("equity", "rates", "fixed_income", "credit", "commodity", "real_estate", "crypto", "futures", "options", "mixed", "unknown")
 FREQUENCIES = ("daily",)                                                  # the engines work on daily bars; weekly and monthly data are not offered because nothing would honour them
@@ -89,7 +89,7 @@ def validate_context(raw, *, sources=None, classes=ASSET_CLASSES) -> dict:
             ticker = str(item).strip().upper()
             if not ticker:
                 continue
-            if not TICKER.match(ticker):
+            if not TICKER.fullmatch(ticker):
                 raise ContextError(f"{item!r} is not a valid ticker")
             if ticker not in clean:
                 clean.append(ticker)
@@ -123,7 +123,7 @@ def validate_context(raw, *, sources=None, classes=ASSET_CLASSES) -> dict:
         out["risk_free"] = _number(raw["risk_free"], "the risk-free rate", -0.02, 0.25)
     if "benchmark" in raw:
         bench = str(raw["benchmark"] or "").strip().upper()
-        if bench and not TICKER.match(bench):
+        if bench and not TICKER.fullmatch(bench):
             raise ContextError(f"{raw['benchmark']!r} is not a valid benchmark ticker")
         out["benchmark"] = bench
     if "costs" in raw:

@@ -123,7 +123,7 @@ class Licence:
         if operation not in OPERATIONS:
             raise RegistryError(f"operation must be one of {OPERATIONS}")
         if operation == "attribution":
-            return self.attribution_required != "unknown"
+            return self.verified and self.attribution_required != "unknown"          # terms not read grants nothing, attribution included
         return self.verified and getattr(self, operation if operation != "redistribution" else "redistribution") == "yes"
 
     def as_dict(self) -> dict:

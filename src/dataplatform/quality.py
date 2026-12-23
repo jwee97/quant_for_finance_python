@@ -163,6 +163,10 @@ def assess(frame: pd.DataFrame, name: str = "series", *, asset_class: str = "equ
         raise QualityError("outlier_z must be a positive number")
     if max_age_days is not None and (isinstance(max_age_days, bool) or not isinstance(max_age_days, (int, float)) or not np.isfinite(max_age_days) or max_age_days < 0):
         raise QualityError("max_age_days must be a non-negative number")
+    if df_cols_dup := [c for c in pd.Index(frame.columns)[pd.Index(frame.columns).duplicated()].unique()]:
+        raise QualityError(f"duplicate column names {[str(c) for c in df_cols_dup][:5]}: each column must be named once")
+    if len(frame) and frame.shape[1] == 0:
+        raise QualityError("the frame has a time index but no columns (a price column is required)")
     now = None if as_of is None else parse_time(as_of, "as_of", QualityError)
     exp = None if expiry is None else parse_time(expiry, "expiry", QualityError)
     panel = None if expected_index is None else time_index(expected_index, "expected_index", QualityError).normalize().unique()

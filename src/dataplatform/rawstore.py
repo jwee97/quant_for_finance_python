@@ -39,7 +39,7 @@ from .temporal import TemporalRecord, iso_ms, normalise_utc
 SCHEMA = 1
 SECRET_PARAMS = re.compile(r"(?i)(^|[_-])(api[_-]?key|key|token|secret|password|passwd|signature|sig|auth|authorization|access[_-]?token|bearer)($|[_-])")
 TEMPORAL_FIELDS = ("event_time", "valid_time", "publication_time", "known_time", "available_at", "revision", "ingestion_time")
-SHA = re.compile(r"^[0-9a-f]{64}$")
+SHA = re.compile(r"[0-9a-f]{64}")
 
 
 class RawStoreError(ValueError):
@@ -88,12 +88,12 @@ class RawStore:
 
     # ------------------------------------------------------------------------------------------------------------------ paths
     def _obj(self, sha: str) -> Path:
-        if not SHA.match(str(sha)):
+        if not SHA.fullmatch(str(sha)):
             raise RawStoreError("a content address is 64 lowercase hex characters (sha256)")
         return self.root / "objects" / sha[:2] / sha
 
     def _fetch(self, fid: str) -> Path:
-        if not SHA.match(str(fid)):
+        if not SHA.fullmatch(str(fid)):
             raise RawStoreError("a fetch id is 64 lowercase hex characters")
         return self.root / "fetches" / f"{fid}.json"
 
@@ -194,11 +194,21 @@ class RawStore:
         netloc = userinfo[-1] if len(userinfo) == 2 else split.netloc                              # credentials in the URL (user:pass@host) are dropped
         ep = parse.urlunsplit((split.scheme, netloc, split.path, parse.urlencode(clean_q, safe="*"), ""))
         ep = redact(ep, *secrets)
-        out = {}
-        for k, v in params.items():
-            val = "***" if SECRET_PARAMS.search(str(k)) else (v if isinstance(v, (int, float, bool)) or v is None else redact(str(v), *secrets))
-            out[redact(str(k), *secrets)] = val
-        return ep, out
+        return ep, RawStore._redact_params(params, secrets)
+
+    @staticmethod
+    def _redact_params(params: dict, secrets, depth: int = 0) -> dict:
+        """Credential-named keys at ANY depth (dicts, lists, tuples) are masked; other scalars keep the historical encoding (numbers/None as they are, anything else ``redact(str(v))``), so hashes of non-secret params are unchanged."""
+        if depth > 20:
+            raise RawStoreError("params are nested too deeply")
+
+        def value(v):
+            if isinstance(v, dict):
+                return RawStore._redact_params(v, secrets, depth + 1)
+            if isinstance(v, (list, tuple)):
+                return [value(x) for x in v]
+            return v if isinstance(v, (int, float, bool)) or v is None else redact(str(v), *secrets)
+        return {redact(str(k), *secrets): ("***" if SECRET_PARAMS.search(str(k)) else value(v)) for k, v in params.items()}
 
     # ------------------------------------------------------------------------------------------------------------------ read
     def get(self, sha256: str) -> bytes:
@@ -254,20 +264,26 @@ class RawStore:
                 rel = p.relative_to(self.root).parts
                 if p.name.startswith(".tmp-"):
                     bad("temporary_file", p, "a left-over temporary file (an interrupted write)")
-                elif rel[0] == "objects" and len(rel) == 3 and SHA.match(p.name) and rel[1] == p.name[:2]:
+                elif rel[0] == "objects" and len(rel) == 3 and SHA.fullmatch(p.name) and rel[1] == p.name[:2]:
                     objects += 1
                     if sha256_hex(p.read_bytes()) != p.name:
                         bad("object_corrupt", p, "the bytes no longer hash to the object's name")
-                elif rel[0] == "fetches" and len(rel) == 2 and p.suffix == ".json" and SHA.match(p.stem):
+                elif rel[0] == "fetches" and len(rel) == 2 and p.suffix == ".json" and SHA.fullmatch(p.stem):
                     fetches += 1
                     try:
                         data = json.loads(p.read_text(encoding="utf-8"))
+                        if not isinstance(data, dict):
+                            bad("record_malformed", p, f"valid JSON but a {type(data).__name__}, not a fetch record (an object)")
+                            continue
                         self._verify_record(data, p.stem)
                     except RawStoreCorruption as error:
                         bad("record_corrupt", p, str(error))
                         continue
                     except (ValueError, OSError) as error:
                         bad("record_unreadable", p, str(error))
+                        continue
+                    if not isinstance(data, dict) or not isinstance(data.get("sha256"), str) or not SHA.fullmatch(data["sha256"]) or isinstance(data.get("size"), bool) or not isinstance(data.get("size"), int):
+                        bad("record_malformed", p, "valid JSON but not a fetch record (an object with a hex sha256 and an integer size)")
                         continue
                     referenced.add(data["sha256"])
                     obj = self._obj(data["sha256"])
@@ -279,7 +295,7 @@ class RawStore:
                         bad("unknown_provider", p, f"{data['provider']}/{data['dataset']} is not a registry row")
                 else:
                     bad("stray_file", p, "not an object, a fetch record or a temporary file of this store")
-            for sha in sorted({p.name for p in (self.root / "objects").rglob("*") if p.is_file() and SHA.match(p.name)} - referenced):
+            for sha in sorted({p.name for p in (self.root / "objects").rglob("*") if p.is_file() and SHA.fullmatch(p.name)} - referenced):
                 problems.append({"kind": "orphan_object", "path": f"objects/{sha[:2]}/{sha}", "detail": "no fetch record refers to this object (not an error by itself: a put writes the object first)"})
         errors = [p for p in problems if p["kind"] != "orphan_object"]
         return {"root": str(self.root), "objects": objects, "fetch_records": fetches, "problems": problems, "ok": not errors, "errors": len(errors)}

@@ -1,0 +1,36 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/dataplatform/quality.py",
+   "src/dataplatform/rawstore.py",
+   "src/experiment/config.py",
+   "src/experiment/validate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_pins.py",
+   "tests/test_phase2_wave1_fixes.py",
+   "tests/test_verify_phase2_dataplatform_quality.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 359ef15: all 9 pins of tests/test_verify_phase2_pins.py now pass with decorators removed and assertions unchanged (PIN1 1b 2 3 4 5 6 7 7b 8 9 = 14 test cases); regexes NAME/REF/IDENT/SHA/TICKER made newline-safe (no '$', fullmatch); loads_strict maps the int-digit-limit ValueError to ConfigError(size); Licence.permits('attribution') requires verified; RawStore redacts credential-named keys at any depth; audit reports record_malformed; quality.assess raises QualityError on duplicate columns / index without columns. Command: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_phase2_wave1_fixes.py tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_experiment_*.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_time_parse_sweep.py -q -o addopts='' -> 3 failed, all pre-existing at HEAD 359ef15 (2 test_time_parse_sweep ratchet probes for new modules, 1 verify_phase2_dataplatform_registry pd.to_datetime in revisions.py), rest passed. Needs independent re-verification before Verified."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/dataplatform/quality.py",
+   "src/dataplatform/rawstore.py",
+   "src/experiment/config.py",
+   "src/experiment/validate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_pins.py",
+   "tests/test_phase2_wave1_fixes.py",
+   "tests/test_verify_phase2_experiment_config.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 359ef15: all 9 pins of tests/test_verify_phase2_pins.py now pass with decorators removed and assertions unchanged (PIN1 1b 2 3 4 5 6 7 7b 8 9 = 14 test cases); regexes NAME/REF/IDENT/SHA/TICKER made newline-safe (no '$', fullmatch); loads_strict maps the int-digit-limit ValueError to ConfigError(size); Licence.permits('attribution') requires verified; RawStore redacts credential-named keys at any depth; audit reports record_malformed; quality.assess raises QualityError on duplicate columns / index without columns. Command: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_phase2_wave1_fixes.py tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_experiment_*.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_time_parse_sweep.py -q -o addopts='' -> 3 failed, all pre-existing at HEAD 359ef15 (2 test_time_parse_sweep ratchet probes for new modules, 1 verify_phase2_dataplatform_registry pd.to_datetime in revisions.py), rest passed. Needs independent re-verification before Verified."
+ }
+]
