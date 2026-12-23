@@ -44,7 +44,7 @@ from urllib import parse
 
 import pandas as pd
 
-from ..utils.timeparse import parse_time
+from ..utils.timeparse import as_datetime_index, parse_time
 from . import registry
 from .rawstore import RawStore, RawStoreError, sha256_hex
 
@@ -290,7 +290,7 @@ class RevisionStore:
         df = pd.DataFrame(rows, columns=None if rows else ["series", "valid_time", "known_time", "revision", "value"])
         for c in ("valid_time", "known_time"):
             if c in df:
-                df[c] = pd.to_datetime(df[c].str.replace("Z", "", regex=False), format="%Y-%m-%dT%H:%M:%S.%f")
+                df[c] = as_datetime_index(df[c], what=c, naive=True)
         return df
 
     # ------------------------------------------------------------------------------------------------------------------ integrity

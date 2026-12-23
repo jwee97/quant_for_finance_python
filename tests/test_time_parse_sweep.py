@@ -298,6 +298,15 @@ def P():
     _row = dreg.get("ecb", "euro_fx_reference_rates")
     t["src.dataplatform.registry:capability_evidence"] = K(dreg.capability_evidence, dict(row=_row, as_of="2026-12-23", probes=[], matrix=[]))
     t["src.dataplatform.registry:build"] = K(dreg.build, dict())
+    # --- research.temporal_bridge (ADR-0001): reads revisions known at a caller-supplied time
+    from src.research import datalayer as _dl, temporal_bridge as _tb
+
+    def _bitemporal_store():
+        st = _dl.BitemporalStore()
+        st.append("x", "A", "2020-01-01", "2020-01-02", 1.0)
+        return st
+
+    t["src.research.temporal_bridge:bitemporal_records"] = lambda p, v: _tb.bitemporal_records(**{"store": _bitemporal_store(), "series": "x", "entity": "A", "known_at": "2020-06-01", p: v})
     t["src.dataplatform.registry:record_probe"] = lambda p, v: dreg.record_probe(**{**dict(provider="ecb", dataset="euro_fx_reference_rates", kind="reachability", outcome="answered", probed_at="2026-12-23", root=__import__("tempfile").mkdtemp()), p: v})
     t["src.dataplatform.rawstore:RawStore.put"] = lambda p, v: drs.RawStore(__import__("tempfile").mkdtemp()).put(b"x", **{**dict(provider="simulated", dataset="fundamentals", endpoint="sim://x", retrieved_at="2026-12-23"), p: v})
     t["src.dataplatform.quality:assess"] = lambda p, v: dq.assess(FRAME, "t", **{p: v})
