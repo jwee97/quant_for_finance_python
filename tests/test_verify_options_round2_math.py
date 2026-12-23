@@ -357,13 +357,95 @@ def test_g2_heston_gil_pelaez_default_truncation_defect_negative_price_at_short_
     assert got >= 0.0 and abs(got - ref) < 1e-5, (got, ref)                                            # FAILS today: got = -0.00216
 
 
-def test_g2_heston_gil_pelaez_error_at_extreme_volvol_one_year_is_visible_and_upper_bound_cures_it():
+def test_g2_heston_gil_pelaez_extreme_volvol_one_year_is_now_correct_by_default_and_legacy_upper_still_wrong():
+    """ROUND 3 REPLACEMENT (re-verifier). The round-2 test of this name asserted the DEFECT (default price off by > 5e-3 at this case, ``upper=200`` truncation) and failed by design once
+    the fixer made the default truncation adaptive. It now asserts the CORRECTED behaviour at the same case, against two independent references (own COS and own Lewis quadrature); the explicit
+    legacy ``upper=200`` still has the old truncation error (kept as a pin that the legacy path is unchanged and that ``upper=3000`` still cures it)."""
     pr = (0.02, 0.3, 0.03, 2.0, -0.8)                                                                   # Feller violated by a factor 220 (2 kappa theta = 0.018 vs xi^2 = 4)
-    ref = float(__import__("src.derivatives.fourier", fromlist=["x"]).price(levy.Heston(**dict(zip(("v0", "kappa", "theta", "xi", "rho"), pr))), 100.0, 100.0, 1.0, 0.0, 0.0, True))
-    cured = pricing.heston_price(100.0, 100.0, 1.0, 0.0, 0.0, *pr, upper=3000.0)
-    assert abs(cured - ref) < 1e-6
+    ref_cos = heston_cos_call(100.0, 100.0, 1.0, *pr, Nn=16384, L=25.0)
+    ref_lewis = lewis_call(100.0, 100.0, 1.0, *pr)
+    assert abs(ref_lewis - ref_cos) < 1e-5                                                              # two independent references (COS carries ~3e-6 truncation here)
     default = pricing.heston_price(100.0, 100.0, 1.0, 0.0, 0.0, *pr)
-    assert abs(default - ref) > 5e-3                                                                    # pinned as observed: the default truncation is wrong by ~0.7 % here (part of defect D1)
+    assert abs(default - ref_lewis) < 1e-8 and abs(default - ref_cos) < 1e-5
+    assert abs(pricing.heston_price(100.0, 100.0, 1.0, 0.0, 0.0, *pr, upper=3000.0) - ref_lewis) < 1e-8
+    assert abs(pricing.heston_price(100.0, 100.0, 1.0, 0.0, 0.0, *pr, upper=200.0) - ref_lewis) > 5e-3   # legacy fixed truncation unchanged (explicit opt-in)
+
+
+def lewis_call(F, K, T, v0, kappa, theta, xi, rho):
+    """Lewis (2000) single-integral call price by adaptive quadrature over [0, 2e5] in 6 windows (own; independent of both the COS pricer and the Gil-Pelaez code)."""
+    X = math.log(F / K)
+    f = lambda u: np.real(np.exp(1j * u * X) * heston_cf_1993(u - 0.5j, T, v0, kappa, theta, xi, rho)) / (u * u + 0.25)
+    tot, lo = 0.0, 0.0
+    for hi in (50, 200, 1000, 5000, 2e4, 2e5):
+        tot += integrate.quad(f, lo, hi, limit=1000, epsabs=1e-14, epsrel=1e-13)[0]
+        lo = hi
+    return F - math.sqrt(F * K) / math.pi * tot
+
+
+def test_g2_round3_adaptive_heston_gil_pelaez_against_own_cos_and_lewis_on_a_grid_of_over_200_parameter_sets():
+    """Re-verification of D1. 520 random parameter sets (about half survive the reference-agreement filter, >= 200 priced or refused) (T 0.02-5, strikes 30-250 % of spot depending on T, v0 1e-4-0.2, kappa 0.1-10, theta 3e-3-0.2, xi 0.1-2.8, rho incl. -0.99/-0.9/0.9 extremes,
+    Feller-violating included) plus the known failing case and extreme vol-of-vol at T = 0.02..5. Reference = COS (two truncation settings) AND Lewis quadrature that agree to 1e-7 (sets where my
+    own references disagree are skipped and counted). Contract: every set either prices within 2e-6 absolute of the reference, never negative, or raises ValueError (never a silent wrong value)."""
+    import warnings
+    rng = np.random.default_rng(11)
+    sets = [(100.0, 110.0, 0.02, 0.04, 2.0, 0.04, 1.0, -0.9), (100.0, 100.0, 1.0, 0.02, 0.3, 0.03, 2.0, -0.8)]
+    for _ in range(520):
+        T = 10 ** rng.uniform(-1.7, 0.7)
+        K = 100 * math.exp(rng.uniform(-1.0, 0.8) * (0.3 + math.sqrt(T)))
+        sets.append((100.0, K, T, 10 ** rng.uniform(-4, -0.7), 10 ** rng.uniform(-1, 1.0), 10 ** rng.uniform(-2.5, -0.7), 10 ** rng.uniform(-1, 0.45),
+                     float(rng.choice([rng.uniform(-0.99, 0.99), -0.99, -0.9, 0.9]))))
+    for xi in (2.0, 3.0):
+        for T in (0.02, 0.25, 1.0, 5.0):
+            sets.append((100.0, 100.0, T, 0.04, 2.0, 0.04, xi, -0.9))
+    priced = raised = skipped = 0
+    worst = 0.0
+    errs = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for S, K, T, v0, kappa, theta, xi, rho in sets:
+            c1 = heston_cos_call(S, K, T, v0, kappa, theta, xi, rho, Nn=8192, L=12.0)
+            c2 = heston_cos_call(S, K, T, v0, kappa, theta, xi, rho, Nn=16384, L=25.0)
+            lw = lewis_call(S, K, T, v0, kappa, theta, xi, rho)
+            if not (abs(c1 - c2) < 1e-8 and abs(c2 - lw) < 1e-7 and -1e-9 < c2 < S + 1e-9):
+                skipped += 1
+                continue
+            try:
+                p = pricing.heston_price(S, K, T, 0.0, 0.0, v0, kappa, theta, xi, rho)
+            except ValueError:
+                raised += 1
+                continue
+            assert p >= 0.0
+            worst = max(worst, abs(p - lw))
+            errs.append(abs(p - lw))
+            priced += 1
+    assert priced + raised >= 200, (priced, raised, skipped)
+    assert worst < 2e-6, worst                                                                           # measured worst 1.43e-6 (= 1.4e-8 S) on a far-OTM call whose true price is 1e-14; median 3e-10, 99th pct 1.6e-7 (KNOWN LIMITATION: absolute, not relative, accuracy)
+    assert np.percentile(errs, 99) < 5e-7 and np.median(errs) < 1e-8
+    assert raised <= 0.15 * (priced + raised)                                                            # measured 21 of 236: short expiry with rho = +0.9 where the integrand decays too slowly
+
+
+def test_g2_round3_heston_nonconvergence_and_arbitrage_guards_raise_valueerror_and_calibrate_behaviour():
+    with pytest.raises(ValueError, match="not converged"):
+        pricing.heston_price(100.0, 85.1365, 0.02426, 0.0, 0.0, 0.000345, 0.194, 0.1985, 0.226, 0.9)       # genuinely slow tail (rho = +0.9, T = 0.024): the explicit upper = 2e5 is not accurate either
+    with pytest.raises(ValueError, match="no-arbitrage"):
+        pricing.heston_price(100.0, 110.0, 0.02, 0.0, 0.0, 0.04, 2.0, 0.04, 1.0, -0.9, upper=200.0)       # legacy truncation: the old negative price is now refused instead of returned
+    assert 0.0 <= pricing.heston_price(100.0, 110.0, 0.02, 0.0, 0.0, 0.04, 2.0, 0.04, 1.0, -0.9) < 1e-9     # true value 5.83e-11
+    px = pricing.heston_price(100.0, [80.0, 100.0, 120.0], 0.5, 0.0, 0.0, 0.04, 2.0, 0.04, 0.5, -0.7)
+    assert np.all(np.diff(px) < 0) and px[0] > 20.0                                                      # vector strikes: monotone decreasing
+    # differential test against the old fixed upper=200 function on well-behaved parameters
+    for T in (0.25, 1.0, 2.0):
+        for K in (80.0, 100.0, 125.0):
+            for pr in HESTON_SETS:
+                assert abs(pricing.heston_price(100.0, K, T, 0.01, 0.0, *pr) - pricing.heston_price(100.0, K, T, 0.01, 0.0, *pr, upper=200.0)) < 5e-8
+    # calibration still recovers a known parameter set (the adaptive windows cost ~1.3x: 5.4 s against 4.1 s on this 3x5 grid)
+    from src.derivatives.iv import implied_vol
+    strikes, exps, truth = np.array([80.0, 90.0, 100.0, 110.0, 120.0]), np.array([0.25, 0.5, 1.0]), (0.04, 1.5, 0.05, 0.6, -0.6)
+    mk = np.array([implied_vol(pricing.heston_price(100.0, strikes, T, 0.0, 0.0, *truth), 100.0, strikes, T, 0.0, 0.0, True) for T in exps])
+    c = pricing.heston_calibrate(100.0, strikes, exps, mk)
+    assert c["rmse_vol"] < 1e-8 and abs(c["rho"] + 0.6) < 1e-4 and abs(c["xi"] - 0.6) < 1e-4
+    # KNOWN LIMITATION pinned (D3, minor): from an extreme start on a very short-dated smile calibrate propagates the ValueError (the old code returned a garbage fit with rmse 1.0 silently)
+    with pytest.raises(ValueError):
+        pricing.heston_calibrate(100.0, np.array([85.0, 92.0, 100.0, 108.0, 115.0]), np.array([0.02, 0.05]), np.full((2, 5), 0.25) + np.array([0.03, 0.01, 0.0, -0.01, -0.02]), x0=(0.04, 2.0, 0.04, 3.0, 0.99))
 
 
 def test_g2_heston_monte_carlo_martingale_price_and_euler_weak_convergence_against_cos_and_exact_moments():
@@ -1157,10 +1239,30 @@ def test_r_pricing_disagreement_is_reproducible_reports_standard_errors_and_rese
     assert o["range"] < 2 * se.mean()
 
 
-@pytest.mark.xfail(strict=True, reason="D2: the model-disagreement note says that pricing every model on the same seed makes the differences less noisy than the levels; measured over 8 seeds the sd of the difference (0.049) equals the sd of the level (0.048)")
-def test_r_pricing_disagreement_common_seed_claim_that_differences_are_less_noisy_than_levels():
+def test_r_pricing_disagreement_common_seed_does_not_make_differences_less_noisy_and_the_range_se_is_correct_and_flagged():
+    """ROUND 3 REPLACEMENT (re-verifier) of the strict xfail that asserted the false claim ``same seed => differences less noisy than levels``. The claim is gone from the code/UI/docs, so the pin is now
+    a positive test of the NEW statement: measured over 8 seeds sd(diff)/sd(level) = 1.02 (not < 0.7), and mc_se_of_range = sqrt(se_hi^2 + se_lo^2) is an upper bound of the seed-to-seed sd of the
+    difference, with range_over_mc_se and the 2-SE flag computed from it (rederived here from prices and SEs)."""
+    from src.derivatives import synthetic as sy
     _, diff, lev, _ = _disagreement_over_seeds()
-    assert np.std(diff, ddof=1) < 0.7 * np.std(lev, ddof=1)
+    assert np.std(diff, ddof=1) >= 0.7 * np.std(lev, ddof=1)
+    m = sy.generate_market(sy.SyntheticMarketSpec(quote_noise=0.001), n_days=6, seed=0)
+    ch = m.chain(m.dates()[-1])
+    flags = []
+    for sd in (1, 2, 3):
+        o = modelrisk.pricing_disagreement(ch, "barrier", models=("merton", "heston"), paths=6000, seed=sd)
+        ps, se = o["prices"], o["se"]
+        hi, lo = max(ps, key=ps.get), min(ps, key=ps.get)
+        se2 = math.hypot(se[hi], se[lo])
+        assert abs(o["mc_se_of_range"] - se2) < 1e-12 and abs(o["range_over_mc_se"] - o["range"] / se2) < 1e-9
+        assert o["range_distinguishable_from_mc_noise"] == (o["range"] > 2.0 * se2)
+        flags.append(o["range_distinguishable_from_mc_noise"])
+        assert not o["range_distinguishable_from_mc_noise"] and any("simulation noise" in w for w in o["warnings"])       # 6000 paths: range ~0.03-0.05 vs SE 0.09
+        assert any("does not make a difference between two models less noisy" in n for n in o["notes"])
+        assert not any("less noisy than their levels" in n and "does not" not in n for n in o["notes"])
+    assert np.std(diff, ddof=1) < 1.1 * 0.0924                                                  # mc_se_of_range (mean 0.092 at 6000 paths over 12 seeds, own measurement) bounds sd(diff) = 0.049
+    v = modelrisk.pricing_disagreement(ch, "vanilla", models=("merton", "heston"), paths=6000, seed=1)
+    assert v["mc_se_of_range"] == 0.0 and v["range_over_mc_se"] is None                                    # deterministic rows: no noise to test against
 
 
 def test_r_deep_hedging_certainty_equivalent_formula_training_determinism_and_simulated_only_comparison():
