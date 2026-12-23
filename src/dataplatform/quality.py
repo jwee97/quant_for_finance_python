@@ -146,6 +146,21 @@ def _holidays(calendar: str | None, index: pd.DatetimeIndex) -> np.ndarray:
     return np.array([bool(d.dayofweek < 5 and not cal.is_business_day(d)) for d in index.normalize()])
 
 
+def _numpy_backed(df: pd.DataFrame) -> pd.DataFrame:
+    """Numeric extension columns (nullable ``Int64`` / ``Float64``, pyarrow-backed floats and integers) are read as float64 with ``NaN`` for a missing value, so every check sees what a numpy-backed column would give
+    (a numpy-backed frame is returned unchanged: identical results). A boolean column is refused: ``True``/``False`` are not prices or volumes and would be read as 1.0/0.0 only by accident (W1C-Q1/Q3/Q4)."""
+    for i in range(df.shape[1]):
+        dt = df.dtypes.iloc[i]
+        if pd.api.types.is_bool_dtype(dt):
+            raise QualityError(f"column {str(df.columns[i])[:40]!r} holds booleans: a series to assess is numeric (booleans are not read as 0/1)")
+        if pd.api.types.is_extension_array_dtype(dt) and pd.api.types.is_numeric_dtype(dt) and not pd.api.types.is_complex_dtype(dt):
+            try:
+                df.isetitem(i, df.iloc[:, i].astype("float64"))
+            except (TypeError, ValueError, OverflowError) as error:
+                raise QualityError(f"column {str(df.columns[i])[:40]!r} ({dt}) cannot be read as float64: {error}") from None
+    return df
+
+
 def assess(frame: pd.DataFrame, name: str = "series", *, asset_class: str = "equity", as_of: object = None, max_age_days: float | None = None, jump: float = 0.4, stale_run: int = 5, expected_index: object = None,
            calendar: str | None = None, expiry: object = None, outlier_z: float = 10.0, availability_column: str | None = "available_at") -> QualityReport:
     """The dimension x check report of one dated series. ``frame`` has a time index and columns (``close``, or the first column, is the price). Nothing is modified (a copy is read).
@@ -170,7 +185,7 @@ def assess(frame: pd.DataFrame, name: str = "series", *, asset_class: str = "equ
     now = None if as_of is None else parse_time(as_of, "as_of", QualityError)
     exp = None if expiry is None else parse_time(expiry, "expiry", QualityError)
     panel = None if expected_index is None else time_index(expected_index, "expected_index", QualityError).normalize().unique()
-    df = frame.copy()
+    df = _numpy_backed(frame.copy())
     n = len(df)
     results: list[CheckResult] = []
     params = {"as_of": None if now is None else str(now), "max_age_days": max_age_days, "jump": jump, "stale_run": stale_run, "calendar": calendar, "outlier_z": outlier_z, "expiry": None if exp is None else str(exp)}
@@ -187,6 +202,8 @@ def assess(frame: pd.DataFrame, name: str = "series", *, asset_class: str = "equ
         return finish()
     try:
         idx = time_index(df.index, f"{name}: index", QualityError)
+        if idx.isna().any():
+            raise QualityError("the index holds NaT (a missing time): an observation without a date cannot be placed")
     except (TimeInputError, QualityError) as error:
         results.append(_res("index_parseable", name, n, n_flagged=n, examples=[{"detail": str(error)[:160]}], detail="the index is not a valid time index"))
         for chk in CHECKS:

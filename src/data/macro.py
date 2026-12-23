@@ -33,6 +33,7 @@ import pandas as pd
 
 from ..utils.logging import get_logger
 from ..utils.timeparse import from_epoch, read_csv_times, time_index
+from .licence import licence_block
 
 LOGGER = get_logger(__name__)
 
@@ -87,6 +88,7 @@ class MacroDownloader:
     """
 
     manifest_name = "macro_manifest.json"
+    licence_datasets = ("fred/macro_series_csv",)                              # registry rows named by the licence block of the manifest (UNKNOWN: denied)
 
     def __init__(self, raw_dir: str | Path, metadata_dir: str | Path,
                  max_retries: int = 4, backoff_seconds: float = 2.0):
@@ -167,6 +169,7 @@ class MacroDownloader:
                      "Seasonally adjusted series therefore carry a small revision look-ahead "
                      "that publication lags do not remove."),
             "series": records,
+            "licence": licence_block(self.metadata_dir / self.manifest_name, self.licence_datasets),
         }
         (self.metadata_dir / self.manifest_name).write_text(
             json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")

@@ -13,7 +13,7 @@ import types
 from pathlib import Path
 
 FOLDER = "user_strategies"
-NAME = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
+NAME = re.compile(r"^[a-z][a-z0-9_]{2,40}\Z")
 
 TEMPLATE = '''"""{title}: replace this sentence with what the strategy bets on and why it might work."""
 

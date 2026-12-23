@@ -22,7 +22,7 @@ from .free_data.http import FetchError, Http
 from src.utils.timeparse import as_timestamp
 
 OKX = "https://www.okx.com/api/v5"
-NAME = re.compile(r"^[A-Z0-9_-]{2,40}$")
+NAME = re.compile(r"^[A-Z0-9_-]{2,40}\Z")
 SOURCE_DOC = {"OKX": "https://www.okx.com/docs-v5/en/#public-data-rest-api-get-position-tiers"}
 
 HYPOTHETICAL_TIERS = {                                                                         # shapes only: NOT any exchange's schedule

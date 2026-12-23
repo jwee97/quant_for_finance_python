@@ -121,7 +121,6 @@ def test_audit_selfconsistent_record_with_one_changed_field_is_flagged_for_the_p
     test_audit_selfconsistent_record_with_one_changed_field_is_flagged_for_the_provenance_fields.undetected = undetected
 
 
-@strict("W1C-A1: a self-consistent record without 'dataset' (provider present) raises KeyError inside audit(): data['dataset'] is read when data.get('provider') is truthy")
 def test_pin_audit_record_with_provider_but_no_dataset_does_not_raise(tmp_path):
     s, rec, root = fresh(tmp_path)
     base = json.loads((root / "fetches" / f"{rec.fetch_id}.json").read_text())
@@ -139,7 +138,6 @@ def test_audit_flags_a_record_whose_provider_is_not_a_string(tmp_path):
     assert s.audit()["ok"] is False
 
 
-@strict("W1C-A3: a fetch record file holding deeply nested JSON raises RecursionError out of audit() (json.loads); only ValueError/OSError are caught")
 @pytest.mark.parametrize("depth", [100000])
 def test_pin_audit_deeply_nested_json_record_does_not_raise(tmp_path, depth):
     s, rec, root = fresh(tmp_path)
@@ -267,7 +265,6 @@ def test_audit_hostile_trees_never_raise(tmp_path):
     assert all(v is False or v is True for k, v in results.items() if k in ("object_is_directory", "extra_top_file", "tmp_files", "symlink_object_to_file")), results
 
 
-@strict("W1C-A4: audit() reads an object with p.read_bytes() outside any try: a dangling symlink named like a sha under objects/ (or a symlink whose target is unreadable) raises FileNotFoundError/OSError instead of an audit problem")
 def test_pin_audit_dangling_symlink_object_is_a_problem_not_an_exception(tmp_path):
     s, rec, root = fresh(tmp_path)
     d = root / "objects" / "cc"
@@ -276,7 +273,6 @@ def test_pin_audit_dangling_symlink_object_is_a_problem_not_an_exception(tmp_pat
     assert s.audit()["ok"] is False
 
 
-@strict("W1C-A5: audit() as an unprivileged user over a store it cannot read raises PermissionError (traceback) instead of reporting; the real CLI exits with a traceback")
 def test_pin_audit_unreadable_store_is_reported_not_raised(tmp_path):
     if os.getuid() != 0:
         pytest.skip("needs root to drop privileges")
@@ -345,34 +341,29 @@ def test_credential_named_keys_are_masked_in_every_container_shape(tmp_path, key
     assert leak not in text and leak not in json.dumps(rec.as_dict())
 
 
-@strict("W1C-R1: SECRET_PARAMS needs a separator boundary: camelCase credential names (clientSecret, authToken, secretKey, privateKey) are stored in clear")
 def test_pin_camel_case_credential_names_never_reach_the_record(tmp_path):
     leaks = {"clientSecret": "LEAK-CS-1234", "authToken": "LEAK-AT-1234", "secretKey": "LEAK-SK-1234", "privateKey": "LEAK-PK-1234"}
     rec, text = stored_text(tmp_path, dict(leaks))
     assert not any(v in text for v in leaks.values())
 
 
-@strict("W1C-R2: a header list of PAIRS ([['Authorization', 'Bearer X']] or [('x-api-key', 'X')]) is stored in clear: only mapping keys are tested against the credential-name pattern")
 @pytest.mark.parametrize("pairs", [[["Authorization", "Bearer LEAKPAIR-12345"]], [("x-api-key", "LEAKPAIR-12345")], [["X-Auth-Token", "LEAKPAIR-12345"], ["Accept", "json"]]])
 def test_pin_header_pairs_are_masked(tmp_path, pairs):
     rec, text = stored_text(tmp_path, {"headers": pairs})
     assert "LEAKPAIR-12345" not in text
 
 
-@strict("W1C-R3: a URL held in a parameter VALUE keeps its userinfo and credential query string (only the endpoint argument is cleaned)")
 @pytest.mark.parametrize("url", ["https://user:LEAKURL-pw99@host/x", "https://host/x?api_key=LEAKURL-pw99", "https://host/x?a=1&token=LEAKURL-pw99&b=2"])
 def test_pin_url_valued_params_are_cleaned_like_the_endpoint(tmp_path, url):
     rec, text = stored_text(tmp_path, {"callback": url})
     assert "LEAKURL-pw99" not in text
 
 
-@strict("W1C-R4: a JSON string / text body held in a parameter value that contains credential-named fields is stored verbatim")
 def test_pin_json_string_values_with_credentials_are_masked(tmp_path):
     rec, text = stored_text(tmp_path, {"body": json.dumps({"api_key": "LEAKJSON-5555", "q": 1})})
     assert "LEAKJSON-5555" not in text
 
 
-@strict("W1C-R5: a value of the form 'Bearer <token>' / 'Basic <b64>' under a non-credential key is stored verbatim")
 @pytest.mark.parametrize("v", ["Bearer LEAKBEARER-abcdef12", "Basic TEAKBASIC-abcdef12=="])
 def test_pin_bearer_or_basic_valued_params_are_masked(tmp_path, v):
     rec, text = stored_text(tmp_path, {"h": v})
@@ -418,19 +409,16 @@ def test_endpoint_credentials_are_dropped_or_masked(tmp_path, ep):
     assert "LEAKEP-pw99" not in text
 
 
-@strict("W1C-R6: urllib parse_qsl (Python >= 3.10) does not treat ';' as a separator, so '?x=1;token=SECRET' is one parameter named 'x' and the secret is stored in the endpoint")
 def test_pin_semicolon_query_credential_masked(tmp_path):
     rec, text = stored_text(tmp_path, endpoint="https://h/p?x=1;token=LEAKEP-pw99")
     assert "LEAKEP-pw99" not in text
 
 
-@strict("W1C-R7: credentials in the URL PATH (e.g. https://api.telegram.org/bot<TOKEN>/getMe, /v1/<key>/data) are stored; only a configured secret would be masked")
 def test_pin_path_embedded_token_pattern_masked(tmp_path):
     rec, text = stored_text(tmp_path, endpoint="https://api.example.org/bot123456:LEAKPATH-abcdef/getMe")
     assert "LEAKPATH-abcdef" not in text
 
 
-@strict("W1C-R8: params keys 1 and '1' (or 'a' and b'a' ...) collapse into one key after str(): one value is silently lost from the record (the record no longer describes the request)")
 def test_pin_distinct_param_keys_do_not_collapse(tmp_path):
     rec, text = stored_text(tmp_path, {1: "one", "1": "text-one"})
     assert "one" in rec.params.values() and "text-one" in rec.params.values()
@@ -512,7 +500,6 @@ def test_differential_vs_prefix_redaction_on_260_param_dicts(tmp_path):
     test_differential_vs_prefix_redaction_on_260_param_dicts.counts = (len(corpus), scalar_only, same)
 
 
-@strict("W1C-A6: audit() opens every file named like an object with read_bytes(): a FIFO (named pipe) named like a fetch/object blocks forever (no timeout); here a FIFO named <sha> under objects/ makes the audit hang (killed by the harness after 8 s)")
 def test_pin_audit_does_not_hang_on_a_fifo_named_like_an_object(tmp_path):
     s, rec, root = fresh(tmp_path, "fifo")
     d = root / "objects" / "dd"
@@ -525,7 +512,6 @@ def test_pin_audit_does_not_hang_on_a_fifo_named_like_an_object(tmp_path):
         pytest.fail("audit hung on a FIFO")
 
 
-@strict("W1C-A1/A3 over HTTP: GET /api/dataplatform/rawstore must answer 200 with ok=false for a tampered-but-self-consistent record that lacks 'dataset' or a record with 100000-deep JSON; it does not (the audit raises)")
 @pytest.mark.parametrize("kind", ["no_dataset", "deep_json"])
 def test_pin_api_rawstore_route_is_200_for_hostile_records(kind, app):  # noqa: F811
     root = app.root / "data" / "user" / "rawstore"

@@ -131,7 +131,6 @@ def test_origin_class_synthetic_cannot_be_stored_as_historical(tmp_path):
 strict = lambda reason: pytest.mark.xfail(strict=True, reason=reason)
 
 
-@strict("W1C-P1: a VERIFIED provider licence may say its terms were read (terms_read_on) or reviewed (reviewed_on) on a date in the future (2099-01-01 is accepted): the evidence date of a licence record cannot post-date the record")
 @pytest.mark.parametrize("field", ["terms_read_on", "reviewed_on"])
 def test_pin_licence_evidence_dates_cannot_be_in_the_future(field):
     kw = dict(note="n", verified=True, terms_url="https://t/x", terms_read_on="2026-12-01", reviewer="role", reviewed_on="2026-12-01")
@@ -140,7 +139,6 @@ def test_pin_licence_evidence_dates_cannot_be_in_the_future(field):
         R.Licence(**kw)
 
 
-@strict("W1C-P2: reviewed_on earlier than terms_read_on (the review happened before the terms were read) is accepted")
 def test_pin_review_cannot_precede_reading():
     with pytest.raises(R.RegistryError):
         R.Licence(note="n", verified=True, terms_url="https://t/x", terms_read_on="2026-12-01", reviewer="role", reviewed_on="2026-01-01")

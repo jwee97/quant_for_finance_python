@@ -18,8 +18,8 @@ from pathlib import Path
 
 import numpy as np
 
-ID = re.compile(r"^[A-Za-z0-9_.-]{3,80}$")
-FIT = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
+ID = re.compile(r"^[A-Za-z0-9_.-]{3,80}\Z")
+FIT = re.compile(r"^[A-Za-z0-9_.-]{1,80}\Z")
 STALE_FLOOR = 180.0                      # seconds without a new row before a run with no end marker counts as orphaned
 MAX_ROWS = 4000
 

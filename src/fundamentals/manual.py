@@ -460,12 +460,15 @@ def _iso(value, what: str, issues: list, label: str | None, column: int | None) 
         return None
 
 
+_ASCII_UPPER = {c: c - 32 for c in range(ord("a"), ord("z") + 1)}                 # upper-case ASCII letters ONLY: str.upper() folds 'ß' -> 'SS', 'ı' -> 'I', 'ﬁ' -> 'FI' and would turn a non-ASCII spelling into a different, valid ticker; here it stays non-ASCII and the ASCII pattern refuses it (W1C-X2)
+
+
 def clean_company(raw) -> dict:
     """The identity of a company to create: a ticker and, if known, a name, exchange, country, currency, sector, industry and the symbol Yahoo knows it by (for prices)."""
     if not isinstance(raw, dict):
         raise FundamentalsError("company must be a dictionary with at least a ticker")
     out: dict = {}
-    ticker = str(raw.get("ticker") or "").strip().upper()
+    ticker = str(raw.get("ticker") or "").strip().translate(_ASCII_UPPER)
     if not TICKER.match(ticker):
         raise FundamentalsError("a ticker is letters, digits and . : - ^ = only, up to 24 characters (for example NVDA or 7203.T)")
     out["ticker"] = ticker
@@ -474,19 +477,19 @@ def clean_company(raw) -> dict:
         if len(value) > limit:
             raise FundamentalsError(f"the company's {key} is longer than {limit} characters")
         out[key] = value or None
-    exchange = str(raw.get("exchange") or "").strip().upper()
+    exchange = str(raw.get("exchange") or "").strip().translate(_ASCII_UPPER)
     if exchange and not re.match(r"^[A-Z0-9.\-]{1,12}$", exchange):
         raise FundamentalsError("an exchange code is letters and digits, up to 12 characters (for example XNAS)")
     out["exchange"] = exchange
-    country = str(raw.get("country") or "").strip().upper()
+    country = str(raw.get("country") or "").strip().translate(_ASCII_UPPER)
     if country and not re.match(r"^[A-Z]{2}$", country):
         raise FundamentalsError("country is a two-letter ISO code such as US, JP or GB")
     out["country"] = country or None
-    currency = str(raw.get("currency") or "").strip().upper()
+    currency = str(raw.get("currency") or "").strip().translate(_ASCII_UPPER)
     if currency and not CURRENCY.match(currency):
         raise FundamentalsError("currency is a three-letter code such as USD, EUR or JPY")
     out["currency"] = currency or None
-    symbol = str(raw.get("price_symbol") or "").strip().upper()
+    symbol = str(raw.get("price_symbol") or "").strip().translate(_ASCII_UPPER)
     if symbol and (len(symbol) > 24 or not all(c.isalnum() or c in ".-^=" for c in symbol)):
         raise FundamentalsError("a price symbol is letters, digits and . - ^ = only, up to 24 characters")
     out["price_symbol"] = symbol or None

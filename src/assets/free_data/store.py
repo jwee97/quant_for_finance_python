@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 KINDS = ("options", "futures", "crypto")
-SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$")
+SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}\Z")
 
 
 def utc_now() -> datetime:

@@ -25,12 +25,14 @@ owner-approved amendment of that row; no override exists here. Candidate dataset
 
 from __future__ import annotations
 
+import ast
 import os
 import re
 import tomllib
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 from . import registry
@@ -155,10 +157,21 @@ PATHS: tuple = (
     _P("data.committed_factors", "committed_data", "Fama-French factor files under data/raw/factors", ("data:data/raw/factors",), ("redistribution",), ("fama_french/factors_daily",), note=_CAND),
     _P("data.committed_fomc_text", "committed_data", "172 FOMC statement texts under data/raw/text", ("data:data/raw/text",), ("redistribution",), ("federal_reserve/fomc_statements",),
        note="no registry row exists for this dataset: unregistered, so unknown, so denied"),
-    _P("data.committed_manifests", "committed_data", "provenance manifests under data/metadata (no licence field)", ("data:data/metadata",), ("redistribution",), note="metadata about provider data; carries no licence field today"),
+    _P("data.committed_manifests", "committed_data", "provenance manifests under data/metadata (each carries a licence block with status UNKNOWN: denied)", ("data:data/metadata",), ("redistribution",), note="metadata about provider data; every committed manifest carries a licence block (status UNKNOWN, effect denied) naming the registry rows its data may come from"),
     _P("package.free_data_csv", "package_data", "src/assets/free_data/*.csv shipped inside the wheel", ("package:src.assets.free_data=*.csv",), ("redistribution",), note="which provider the catalogue CSVs derive from is not established here"),
     _P("package.webapp_static", "package_data", "src/webapp static files shipped inside the wheel", ("package:src.webapp=static/*", "package:src.webapp=static/vendor/*"), ("redistribution",), open_=False,
        note="user-interface code and vendored libraries, not provider data (their own licences are outside this registry)"),
+)
+PATHS += (
+    # --- found by the AST scan and the widened route/client verbs (wave 1c fix). Each is a PROPOSAL (owner_decision_open, no datasets declared, so denied if enforced); no grant is implied.
+    _P("writer.signalroute_user_records", "state", "signal route: user records written through an atomic temporary file and os.replace", ("file:src/webapp/signalroute.py",), ("storage",),
+       note="a user-record store (the user's own signal definitions); local working state; found by the AST scan (Z.open_private + os.replace), which the textual scan cannot see"),
+    _P("route.health_snapshots", "route", "list of data-health snapshots", ("route:/api/health/snapshots",), ("derived_outputs",), note="matched by the 'snapshot' verb; whether it only lists is not established by the scan"),
+    _P("route.options_snapshot", "route", "keep today's option chain of an underlying (one file per date)", ("route:/api/options/snapshot",), ("storage",), note="writes a local file per date; the chain's provider is the caller's"),
+    _P("route.training_archive", "route", "training archive", ("route:/api/training/archive",), ("storage", "derived_outputs"), note="matched by the 'archive' verb; what it archives is not established by the scan"),
+    _P("route.lab_dynamic", "route", "lab routes composed by concatenation ('/api/<lab>/' + name) in the execution, fundamentals, options and systemic lab modules",
+       tuple("route:dynamic:src/webapp/" + f for f in ("execution_api.py", "fundlab_api.py", "options_lab_api.py", "systemic_api.py")), ("derived_outputs",),
+       note="computed results returned to the caller; the route names are built at run time, so the scan can say only that the module composes routes"),
 )
 _BY_ID = {p.id: p for p in PATHS}
 if len(_BY_ID) != len(PATHS):
@@ -281,14 +294,102 @@ def guard(path_id: str, datasets=None, mode: str | None = None, log: ShadowLog |
 
 # ------------------------------------------------------------------------------------------------------------------------ scan
 _ARG = r"(?:[^()\n]|\([^()\n]*\))*"       # call arguments on one line, one level of nested parentheses
-_WRITER = re.compile(r"\.to_csv\(|\.to_parquet\(|\.write_text\(|\.write_bytes\(|zipfile|\.to_html\(|\.to_json\(|\.savefig\(|\.write_html\(|to_excel\(|shutil\.(copy|make_archive)|json\.dump\(|pickle\.dump|np\.save"
+_WRITER_RE = re.compile(r"\.to_csv\(|\.to_parquet\(|\.write_text\(|\.write_bytes\(|zipfile|\.to_html\(|\.to_json\(|\.savefig\(|\.write_html\(|to_excel\(|shutil\.(copy|make_archive)|json\.dump\(|pickle\.dump|np\.save"
                      r"|sqlite3\.connect"
                      r"|\.to_pickle\(|\.to_feather\(|\.to_hdf\(|\.to_markdown\(|\.to_latex\(|\.to_sql\(|\.to_stata\(|\.to_xml\(|write_table\(|write_feather\(|joblib\.dump\(|torch\.save\("
                      r"|open\(" + _ARG + r"(?:,\s*|\bmode\s*=\s*)[\"'][wax][bt+]*[\"']"       # open(p, 'w'), open(p, mode='wb')
                      r"|\.open\(\s*[\"'][wax][bt+]*[\"']")                                          # Path(p).open('w')
-_ROUTE = re.compile(r"[\"'](/api/[A-Za-z0-9_/\-]*(?:export|download|backup|bundle|publish|zip|report)[A-Za-z0-9_/\-]*)[\"']")
-_CLIENT = re.compile(r"download\(|\.download\s*=|createObjectURL|\bsaveAs\(|setAttribute\(\s*[\"']download[\"']")
+# W1C-G10: the verbs that name an export (case-insensitive: Export, EXPORT) plus dump / archive / share / csv / snapshot; a path built by concatenation ("/api/execsim/" + name) is found as a dynamic route of its file
+_ROUTE = re.compile(r"(?i)[\"'](/api/[A-Za-z0-9_/\-]*(?:export|download|backup|bundle|publish|zip|report|dump|archive|share|csv|snapshot)[A-Za-z0-9_/\-]*)[\"']")
+_ROUTE_DYNAMIC = re.compile(r"[\"']/api/[A-Za-z0-9_/\-]*[\"']\s*\+")
+# W1C-G11: besides download(): the File System Access picker, a clipboard write, and a data: URI of a text or document type
+_CLIENT = re.compile(r"download\(|\.download\s*=|createObjectURL|\bsaveAs\(|setAttribute\(\s*[\"']download[\"']|showSaveFilePicker|clipboard\.writeText|[\"']data:(?:text|application)/[A-Za-z0-9+.\-]+")
 _DATA_DIRS = (("data/raw", "data"), ("data/metadata", "data"))
+
+
+# ------------------------------------------------------------------------------------------------------------------------ AST writer scan (W1C-G7..G9)
+_MODE = re.compile(r"[rwaxbtU+]{1,5}(?::[A-Za-z0-9]+)?")
+_OPEN_FUNCS = {"open", "io.open", "gzip.open", "bz2.open", "lzma.open", "codecs.open", "builtins.open", "_open", "os.fdopen", "tarfile.open"}
+_WRITE_FLAGS = {"O_WRONLY", "O_RDWR", "O_CREAT", "O_APPEND", "O_TRUNC", "O_EXCL"}
+_MOVERS = {"shutil.move", "os.replace", "urllib.request.urlretrieve", "urlretrieve", "request.urlretrieve"}
+_YAML = {"yaml.dump", "yaml.safe_dump", "yaml.dump_all", "yaml.safe_dump_all"}                         # write to a stream only when one is given (without it they return a string)
+_OFFICE = (".xlsx", ".xlsm", ".xls", ".docx", ".pptx")
+
+
+def _dotted(node: ast.AST) -> str:
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if isinstance(node, ast.Name):
+        parts.append(node.id)
+        return ".".join(reversed(parts))
+    return ""
+
+
+def _mode_literals(node: ast.AST):
+    """Every string constant the node can evaluate to (a conditional expression gives both branches)."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        yield node.value
+    elif isinstance(node, ast.IfExp):
+        yield from _mode_literals(node.body)
+        yield from _mode_literals(node.orelse)
+
+
+def _writes_mode(value: str) -> bool:
+    return bool(_MODE.fullmatch(value)) and any(c in value.split(":")[0] for c in "wax+")
+
+
+_CANDIDATE = re.compile(r"open|replace|move|urlretrieve|\.save|yaml")
+
+
+@lru_cache(maxsize=4096)
+def ast_writes(text: str) -> bool:
+    """True when the module CALLS something that writes: ``open``-like with a writing mode on any line layout (``'r+'`` included), ``os.open`` with a writing flag, ``shutil.move`` / ``os.replace`` / ``urlretrieve``,
+    ``tarfile.open(p, 'w:gz')``, ``numpy.save*`` under any alias, ``yaml.dump``, ``<workbook>.save('x.xlsx')``. A module that does not parse is not decided here (the textual scan still sees it)."""
+    if not _CANDIDATE.search(text):
+        return False                                                                                  # no call name that could write: skip the parse
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError):
+        return False
+    numpy_names = {"numpy", "np"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            numpy_names |= {a.asname for a in node.names if a.name == "numpy" and a.asname}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = _dotted(node.func)
+        attr = node.func.attr if isinstance(node.func, ast.Attribute) else name
+        if name in _OPEN_FUNCS or attr == "open":
+            modes = list(node.args[1:2]) + [k.value for k in node.keywords if k.arg == "mode"]
+            if attr == "open" and name not in _OPEN_FUNCS:                                            # Path(p).open('w') takes the mode first
+                modes += list(node.args[:1])
+            if any(_writes_mode(v) for m in modes for v in _mode_literals(m)):
+                return True
+        if name == "os.open" and any(isinstance(n, ast.Attribute) and n.attr in _WRITE_FLAGS or isinstance(n, ast.Name) and n.id in _WRITE_FLAGS for a in node.args[1:2] for n in ast.walk(a)):
+            return True
+        if name in _MOVERS or name.endswith(".urlretrieve"):
+            return True
+        if name in _YAML and (len(node.args) >= 2 or any(k.arg == "stream" for k in node.keywords)):
+            return True
+        if isinstance(node.func, ast.Attribute) and node.func.attr in ("save", "savez", "savez_compressed", "savetxt") and _dotted(node.func.value) in numpy_names:
+            return True
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "save" and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str) and node.args[0].value.lower().endswith(_OFFICE):
+            return True
+    return False
+
+
+class _WriterScan:
+    """``search(text)`` is truthy when the module text has a writer by the textual pattern OR by the AST pass (one place that decides what a writer is)."""
+
+    @staticmethod
+    def search(text: str):
+        return _WRITER_RE.search(text) or ast_writes(text) or None
+
+
+_WRITER = _WriterScan()
 
 
 def scan(root: str | Path | None = None) -> set:
@@ -306,8 +407,11 @@ def scan(root: str | Path | None = None) -> set:
     for p in sorted((root / "src" / "webapp").rglob("*.py")):
         if "__pycache__" in p.parts:
             continue
-        for m in _ROUTE.finditer(p.read_text(encoding="utf-8", errors="ignore")):
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in _ROUTE.finditer(text):
             out.add("route:" + m.group(1))
+        if _ROUTE_DYNAMIC.search(text):
+            out.add("route:dynamic:" + p.relative_to(root).as_posix())
     for p in sorted((root / "src" / "webapp" / "static").rglob("*.js")):
         if _CLIENT.search(p.read_text(encoding="utf-8", errors="ignore")):
             out.add("client:" + p.relative_to(root).as_posix())

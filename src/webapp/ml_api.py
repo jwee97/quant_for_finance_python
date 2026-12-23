@@ -71,7 +71,7 @@ from .training_api import TrainingApi, prepare as prepare_training
 from .universe import MAX_TICKERS, UniverseError, normalise
 from src.utils.timeparse import as_timestamp
 
-ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}$")
+ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}\Z")
 KEY = re.compile(r"^[a-z_]{1,20}\.[a-z_0-9]{1,30}$")
 PARAM = re.compile(r"^[a-z_][a-z_0-9]{0,30}$")
 LIMITS = {"null_replications": 1000, "null_trials": 12, "plan_candidates": 6, "search_random": 30, "search_bayes": 30, "search_generations": 4, "search_population": 10, "search_top_k": 4, "search_kinds": 8, "tune_trials": 40, "compare": 8, "combine": 12}
