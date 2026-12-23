@@ -64,10 +64,15 @@ def _strip_comment(line: str) -> str:
     return re.sub(r"(?<!:)//.*$", "", line)
 
 
+def _blank_block_comments(text: str) -> str:
+    return re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+
+
 def scan_js(text: str, name: str) -> list[dict]:
     hits = []
-    for i, raw in enumerate(text.splitlines(), 1):
-        line = _strip_comment(raw)
+    lines = text.splitlines()
+    for i, (raw, blank) in enumerate(zip(lines, _blank_block_comments(text).splitlines()), 1):
+        line = _strip_comment(blank)
         for rx, why in ((ARRAY, "array of numeric literals"), (KEYED, "numeric array under a data-bearing key")):
             m = rx.search(line)
             if m:

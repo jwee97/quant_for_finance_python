@@ -27,6 +27,13 @@ SEED_MAX = 2 ** 31 - 1
 COUNTS = dict(positive=("steps", "n_paths", "n_display", "n", "bins"), non_negative=("seed",), whole=("steps", "n_paths", "n_display", "n", "bins", "seed"), error=VizError)
 
 
+def _seed(seed) -> int:
+    """A reproducible figure needs an explicit seed: an integer in [0, 2**63); None (fresh entropy), booleans, floats and lists are refused."""
+    if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)) or not 0 <= seed < 2 ** 63:
+        raise VizError("seed must be an integer in [0, 2**63): a figure drawn from fresh entropy could not be reproduced")
+    return int(seed)
+
+
 def _f(a) -> list:
     return [float(v) for v in np.asarray(a, float).ravel()]
 
@@ -38,6 +45,9 @@ def _series(sid: str, name: str, role: str, origin: str, x, y, lo=None, hi=None)
 # ------------------------------------------------------------------------------------------------------------------------------------ OU sample paths
 @checked_counts(**{**COUNTS, "positive": ("steps", "n_paths", "n_display")})
 def ou_paths(*, x0: float, theta: float, mu: float, sigma: float, horizon: float, steps: int, n_paths: int, n_display: int, band_sd: float, seed: int) -> dict:
+    seed = _seed(seed)
+    if n_display > 1000:
+        raise VizError("at most 1000 paths can be drawn")
     n_display = min(n_display, n_paths)
     t = np.linspace(0.0, horizon, steps + 1)
     paths = simulate_ou(x0, theta, mu, sigma, horizon, steps, n_paths, seed=seed)
@@ -77,6 +87,7 @@ def ou_paths(*, x0: float, theta: float, mu: float, sigma: float, horizon: float
 # ------------------------------------------------------------------------------------------------------------------------------------ normal density and CDF
 @checked_counts(**{**COUNTS, "positive": ("n", "bins")})
 def normal_density(*, mu: float, sigma: float, n: int, bins: int, seed: int) -> dict:
+    seed = _seed(seed)
     sample = mu + sigma * np.random.default_rng(seed).standard_normal(n)
     edges = np.linspace(mu - 4.0 * sigma, mu + 4.0 * sigma, bins + 1)
     counts, _ = np.histogram(sample, bins=edges)
@@ -107,6 +118,7 @@ def normal_density(*, mu: float, sigma: float, n: int, bins: int, seed: int) -> 
 
 @checked_counts(**{**COUNTS, "positive": ("n", "bins")})
 def normal_cdf(*, mu: float, sigma: float, n: int, bins: int, seed: int) -> dict:
+    seed = _seed(seed)
     sample = np.sort(mu + sigma * np.random.default_rng(seed).standard_normal(n))
     grid = np.linspace(mu - 4.0 * sigma, mu + 4.0 * sigma, bins + 1)
     ecdf = np.searchsorted(sample, grid, side="right") / n
@@ -135,6 +147,7 @@ def normal_cdf(*, mu: float, sigma: float, n: int, bins: int, seed: int) -> dict
 # ------------------------------------------------------------------------------------------------------------------------------------ sequential evidence
 @checked_counts(**{**COUNTS, "positive": ("n",)})
 def sequential_eprocess(*, n: int, true_mean: float, sd: float, bound: float, alpha: float, seed: int) -> dict:
+    seed = _seed(seed)
     x = np.clip(true_mean + sd * np.random.default_rng(seed).standard_normal(n), -bound, bound)
     ep = sq.betting_e_process(x, 0.0, -bound, bound, side="greater", bet="agrapa", cap=0.75)
     y = ep.log_e / math.log(10.0)
