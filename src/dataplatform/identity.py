@@ -125,6 +125,14 @@ def _column(values) -> tuple[str, bytes]:
     if isinstance(dt, pd.CategoricalDtype):
         s = s.astype(object)
         dt = s.dtype
+    if isinstance(dt, pd.ArrowDtype) and getattr(dt, "kind", "") in ("M", "m"):
+        # an Arrow-backed timestamp/duration has the same logical content as the numpy-backed one and must hash identically (any unit is normalised to ns below)
+        tz = getattr(dt.pyarrow_dtype, "tz", None)
+        if dt.kind == "M":
+            s = s.astype(pd.DatetimeTZDtype("ns", tz) if tz else np.dtype("datetime64[ns]"))
+        else:
+            s = s.astype(np.dtype("timedelta64[ns]"))
+        dt = s.dtype
     if isinstance(dt, pd.DatetimeTZDtype) or (getattr(dt, "kind", "") == "M"):
         tag = "datetime64[ns,UTC]" if isinstance(dt, pd.DatetimeTZDtype) else "datetime64[ns]"
         mask = s.isna().to_numpy()

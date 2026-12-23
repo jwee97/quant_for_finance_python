@@ -8,5 +8,13 @@
   "F-F_Momentum_Factor_daily.csv": "d4b3e98cb5afb1533af0d4568aa816de2aadac5bbff9a590c1c65e3392d7b05b",
   "F-F_Research_Data_5_Factors_2x3_daily.csv": "323ee3426ffa429ea2e3dacaac85a581e3968d319817efe0b4614c5e5adfddc1"
  },
- "note": "Kenneth French data library; values are percent per day. Raw, never edited."
+ "note": "Kenneth French data library; values are percent per day. Raw, never edited.",
+ "licence": {
+  "status": "UNKNOWN",
+  "effect": "denied (OD-09: unknown = denied)",
+  "dataset_registry_ids": [
+   "fama_french/factors_daily"
+  ],
+  "note": "No licence terms are asserted here. Source, retrieval time and hashes above are provenance, not rights. See src/dataplatform/registry.py for the per-dataset record."
+ }
 }

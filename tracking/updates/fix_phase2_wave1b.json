@@ -1,0 +1,83 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/gate.py",
+   "data/metadata/altdata_manifest.json",
+   "data/metadata/cftc_manifest.json",
+   "data/metadata/crypto_manifest.json",
+   "data/metadata/factors_manifest.json",
+   "data/metadata/framework_manifest.json",
+   "data/metadata/macro_manifest.json",
+   "data/metadata/manifest.json",
+   "tests/time_parse_allowlist.txt"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_pins.py",
+   "tests/test_phase2_wave1b_fixes.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 0bf94fe, 2026-12-23, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1b_pins.py: 12 strict-xfail decorators removed (24 pin cases less R2), assertions unchanged: 23 passed + 1 xfailed (R2, out of scope by OD-02). New tests/test_phase2_wave1b_fixes.py: 49 passed (mutation controls for each scan idiom, readers not flagged, real-repo unrouted == [] and stale == [], licence records, M1 against the real PitUniverse, M2-M4, I1 incl. changed-instant/naive-vs-aware/null-position mutations). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_instruments_master.py tests/test_research_temporal_bridge.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_phase2_wave1b_fixes.py tests/test_webapp_dataplatform_gate_browser.py tests/test_universe_pit.py tests/test_research_integrity.py: 1293 passed, 1 xfailed; the one failure (time_parse_guard on the new Arrow duration cast) fixed with an allow-list line and the guard re-run green (171 passed with the new tests). ",
+  "limitations": "Licence criterion only partly met: every bundled manifest now carries a licence record, but it is UNKNOWN (denied) with dataset registry ids, not verified terms; regenerating manifests drops the field (downloaders unchanged). Scan remains textual; 10 newly found locators are routed with a proposed (owner_decision_open) operation mapping, no grant implied. Gate still shadow by default; no existing route calls guard()."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/instruments/master.py",
+   "docs/instrument_master.md"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_pins.py",
+   "tests/test_phase2_wave1b_fixes.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 0bf94fe, 2026-12-23, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1b_pins.py: 12 strict-xfail decorators removed (24 pin cases less R2), assertions unchanged: 23 passed + 1 xfailed (R2, out of scope by OD-02). New tests/test_phase2_wave1b_fixes.py: 49 passed (mutation controls for each scan idiom, readers not flagged, real-repo unrouted == [] and stale == [], licence records, M1 against the real PitUniverse, M2-M4, I1 incl. changed-instant/naive-vs-aware/null-position mutations). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_instruments_master.py tests/test_research_temporal_bridge.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_phase2_wave1b_fixes.py tests/test_webapp_dataplatform_gate_browser.py tests/test_universe_pit.py tests/test_research_integrity.py: 1293 passed, 1 xfailed; the one failure (time_parse_guard on the new Arrow duration cast) fixed with an allow-list line and the guard re-run green (171 passed with the new tests). ",
+  "limitations": "M3/M4 fixed (explicit id rule, ASCII-only identifiers, refused not folded); needs independent re-verification."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/instruments/master.py",
+   "docs/instrument_master.md"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_pins.py",
+   "tests/test_phase2_wave1b_fixes.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 0bf94fe, 2026-12-23, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1b_pins.py: 12 strict-xfail decorators removed (24 pin cases less R2), assertions unchanged: 23 passed + 1 xfailed (R2, out of scope by OD-02). New tests/test_phase2_wave1b_fixes.py: 49 passed (mutation controls for each scan idiom, readers not flagged, real-repo unrouted == [] and stale == [], licence records, M1 against the real PitUniverse, M2-M4, I1 incl. changed-instant/naive-vs-aware/null-position mutations). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_instruments_master.py tests/test_research_temporal_bridge.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_phase2_wave1b_fixes.py tests/test_webapp_dataplatform_gate_browser.py tests/test_universe_pit.py tests/test_research_integrity.py: 1293 passed, 1 xfailed; the one failure (time_parse_guard on the new Arrow duration cast) fixed with an allow-list line and the guard re-run green (171 passed with the new tests). ",
+  "limitations": "M1/M2 fixed: announced events enter the universe at max(announced, effective); announcements via universe_announcements (new public time-taking function); delisting_policy keys equal apply_delisting kwargs with info and read-through. Needs independent re-verification."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.05\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/identity.py",
+   "tests/time_parse_allowlist.txt"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_pins.py",
+   "tests/test_phase2_wave1b_fixes.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 0bf94fe, 2026-12-23, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1b_pins.py: 12 strict-xfail decorators removed (24 pin cases less R2), assertions unchanged: 23 passed + 1 xfailed (R2, out of scope by OD-02). New tests/test_phase2_wave1b_fixes.py: 49 passed (mutation controls for each scan idiom, readers not flagged, real-repo unrouted == [] and stale == [], licence records, M1 against the real PitUniverse, M2-M4, I1 incl. changed-instant/naive-vs-aware/null-position mutations). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_instruments_master.py tests/test_research_temporal_bridge.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_phase2_wave1b_fixes.py tests/test_webapp_dataplatform_gate_browser.py tests/test_universe_pit.py tests/test_research_integrity.py: 1293 passed, 1 xfailed; the one failure (time_parse_guard on the new Arrow duration cast) fixed with an allow-list line and the guard re-run green (171 passed with the new tests). ",
+  "limitations": "I1 fixed (Arrow timestamp/duration hash like numpy). Other Arrow dtypes (int, float, string) were spot-checked equal, not exhaustively tested. Row stays In progress as set by the verifier."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/revisions.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_pins.py",
+   "tests/test_phase2_wave1b_fixes.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 0bf94fe, 2026-12-23, Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1b_pins.py: 12 strict-xfail decorators removed (24 pin cases less R2), assertions unchanged: 23 passed + 1 xfailed (R2, out of scope by OD-02). New tests/test_phase2_wave1b_fixes.py: 49 passed (mutation controls for each scan idiom, readers not flagged, real-repo unrouted == [] and stale == [], licence records, M1 against the real PitUniverse, M2-M4, I1 incl. changed-instant/naive-vs-aware/null-position mutations). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_instruments_master.py tests/test_research_temporal_bridge.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_phase2_wave1b_fixes.py tests/test_webapp_dataplatform_gate_browser.py tests/test_universe_pit.py tests/test_research_integrity.py: 1293 passed, 1 xfailed; the one failure (time_parse_guard on the new Arrow duration cast) fixed with an allow-list line and the guard re-run green (171 passed with the new tests). ",
+  "limitations": "R1 fixed (value.<key> prefix at read). The verifier's unmet third clause (manifest label revised-data) is NOT addressed here."
+ }
+]

@@ -135,6 +135,15 @@ PATHS: tuple = (
     _P("writer.ingest", "ingest", "downloaders, adapters and stores that write provider data to disk (local working copies)", _files("", _INGEST_FILES), ("storage",)),
     _P("writer.state", "state", "stores, registries, caches and run records that write local working state", _files("", _STATE_FILES), ("storage",), note="may embed provider-derived values; local only"),
     _P("writer.scripts", "script", "scripts under scripts/ that write reports, logs and tracking files that may be committed", _files("", _SCRIPT_FILES), ("derived_outputs", "redistribution")),
+    # --- found by the widened scan (wave 1b fix: keyword-mode and Path.open writers, more table/object writers, vendored client code). The operation mapping is a PROPOSAL (owner_decision_open); no grant is implied.
+    _P("writer.append_logs", "state", "append-only logs and ledgers opened with Path.open('a'/'a+b') (extraction log, benchmark ledger, data-health log, ML-lab gate ledger, web observability log)",
+       tuple("file:" + f for f in ("src/assistant/extraction.py", "src/benchmarks/policy.py", "src/data/health.py", "src/mllab/gate.py", "src/webapp/obs.py")), ("storage",), note="local working state; what a record embeds is not established"),
+    _P("writer.model_serialisation", "state", "model serialisation to an in-memory buffer (joblib.dump, torch.save) for the model bundle", tuple("file:" + f for f in ("src/ml/graph.py", "src/ml/models.py")), ("storage",),
+       note="a buffer, not a file at this call; may embed provider-derived training state"),
+    _P("writer.markdown_renderers", "report", "Markdown renderers (to_markdown) in the advanced ML CLI and API; return strings", tuple("file:" + f for f in ("src/ml/advanced_cli.py", "src/webapp/ml_advanced_api.py")), ("derived_outputs",),
+       note="textual scan finds the call, not a file write; classified conservatively as a possible export"),
+    _P("client.vendor_echarts", "client", "vendored ECharts library (contains a built-in image/download feature)", ("client:src/webapp/static/vendor/echarts.min.js",), ("derived_outputs",),
+       note="third-party library code, not provider data; listed because the client scan matches its download idiom"),
     _P("data.committed_etf_csv", "committed_data", "15 ETF daily CSVs under data/raw (committed and in the Docker image)", tuple("data:data/raw/" + t + ".csv" for t in _ETF), ("redistribution",),
        ("yahoo/equity_etf_daily",), note=_CAND + "; data/metadata/manifest.json names yahoo"),
     _P("data.committed_macro", "committed_data", "macro series under data/raw/macro", ("data:data/raw/macro",), ("redistribution",), ("fred/macro_series_csv", "yahoo/equity_etf_daily"), note=_CAND + "; the manifest names fred and yahoo"),
@@ -271,10 +280,14 @@ def guard(path_id: str, datasets=None, mode: str | None = None, log: ShadowLog |
 
 
 # ------------------------------------------------------------------------------------------------------------------------ scan
+_ARG = r"(?:[^()\n]|\([^()\n]*\))*"       # call arguments on one line, one level of nested parentheses
 _WRITER = re.compile(r"\.to_csv\(|\.to_parquet\(|\.write_text\(|\.write_bytes\(|zipfile|\.to_html\(|\.to_json\(|\.savefig\(|\.write_html\(|to_excel\(|shutil\.(copy|make_archive)|json\.dump\(|pickle\.dump|np\.save"
-                     r"|sqlite3\.connect|open\([^)]*,\s*[\"'][wa]b?[\"']")
-_ROUTE = re.compile(r"\"(/api/[A-Za-z0-9_/\-]*(?:export|download|backup|bundle|publish|zip|report)[A-Za-z0-9_/\-]*)\"")
-_CLIENT = re.compile(r"download\(|\.download\s*=|createObjectURL")
+                     r"|sqlite3\.connect"
+                     r"|\.to_pickle\(|\.to_feather\(|\.to_hdf\(|\.to_markdown\(|\.to_latex\(|\.to_sql\(|\.to_stata\(|\.to_xml\(|write_table\(|write_feather\(|joblib\.dump\(|torch\.save\("
+                     r"|open\(" + _ARG + r"(?:,\s*|\bmode\s*=\s*)[\"'][wax][bt+]*[\"']"       # open(p, 'w'), open(p, mode='wb')
+                     r"|\.open\(\s*[\"'][wax][bt+]*[\"']")                                          # Path(p).open('w')
+_ROUTE = re.compile(r"[\"'](/api/[A-Za-z0-9_/\-]*(?:export|download|backup|bundle|publish|zip|report)[A-Za-z0-9_/\-]*)[\"']")
+_CLIENT = re.compile(r"download\(|\.download\s*=|createObjectURL|\bsaveAs\(|setAttribute\(\s*[\"']download[\"']")
 _DATA_DIRS = (("data/raw", "data"), ("data/metadata", "data"))
 
 
@@ -290,10 +303,12 @@ def scan(root: str | Path | None = None) -> set:
             text = p.read_text(encoding="utf-8", errors="ignore")
             if _WRITER.search(text):
                 out.add("file:" + rel)
-    for p in sorted((root / "src" / "webapp").glob("*.py")):
+    for p in sorted((root / "src" / "webapp").rglob("*.py")):
+        if "__pycache__" in p.parts:
+            continue
         for m in _ROUTE.finditer(p.read_text(encoding="utf-8", errors="ignore")):
             out.add("route:" + m.group(1))
-    for p in sorted((root / "src" / "webapp" / "static").glob("*.js")):
+    for p in sorted((root / "src" / "webapp" / "static").rglob("*.js")):
         if _CLIENT.search(p.read_text(encoding="utf-8", errors="ignore")):
             out.add("client:" + p.relative_to(root).as_posix())
     raw = root / "data" / "raw"

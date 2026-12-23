@@ -1,5 +1,13 @@
 {
   "data_version": "f13af1fed1f7",
+  "licence": {
+    "dataset_registry_ids": [
+      "yahoo/equity_etf_daily"
+    ],
+    "effect": "denied (OD-09: unknown = denied)",
+    "note": "No licence terms are asserted here. Source, retrieval time and hashes above are provenance, not rights. See src/dataplatform/registry.py for the per-dataset record.",
+    "status": "UNKNOWN"
+  },
   "manifest_time": "2026-09-22T12:34:40+00:00",
   "provider": "yahoo",
   "provider_notes": "Yahoo Finance via yfinance. 'close' is the exchange closing price; 'adj_close' is back-adjusted for splits and cash distributions (dividends reinvested at the ex-date close). Splits affect both series; distributions affect only adj_close. Adjustment is applied retroactively, so the adjusted history for a given date can change after a future distribution -- which is why the download date is part of the data version.",
