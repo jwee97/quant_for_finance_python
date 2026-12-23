@@ -49,6 +49,8 @@ def rt(live, env, tmp_path):
     clock = FakeClock()
     app.signalroute.clock = clock
     app.signalroute.dir = tmp_path / "authz"                                          # one registry, store and audit log per test
+    app.signalroute.source_limiter = Z.Limiter(threshold=10)                          # and clean rate-limit state
+    app.signalroute.operator_limiter = Z.Limiter(threshold=60)
     http = Http(running)
     yield http, app, env, clock
     app.signalroute.clock = SR.SignalRoute(app).clock
@@ -568,7 +570,7 @@ def test_status_never_needs_a_credential_and_names_what_is_not_implemented(rt):
     c, s = http.get(S)
     assert c == 200 and s["configured"] and "operator" not in s and "not implemented" in s["ml_consumption"]
     c, s = http.get(S, env["keys"]["alice"])
-    assert s["operator"] == "alice" and s["role"] == "operator" and s["audit"]["chain_ok"] is True
+    assert s["operator"] == "alice" and s["role"] == "operator" and len(s["audit"]["head"]) == 64
     c, s = http.get(S, "n" * 30)
     assert s["credential"] == "not valid"
 

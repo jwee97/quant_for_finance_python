@@ -93,7 +93,7 @@
     const check = async () => {
       card.dataset.operatorKey = key.value;
       try { const s = await api("/api/signalroute/status", null, key.value ? { Authorization: "Bearer " + key.value } : {});
-        st.textContent = !s.configured ? "The route is CLOSED: " + (s.problems || []).join("; ") : (s.operator ? `Signed in as ${s.operator} (${s.role}). Audit log: ${s.audit.entries} entries, chain ${s.audit.chain_ok ? "intact" : "BROKEN"}.` : "The route is configured; enter a valid operator key.");
+        st.textContent = !s.configured ? "The route is CLOSED: " + (s.problems || []).join("; ") : (s.operator ? `Signed in as ${s.operator} (${s.role}). Audit log: ${s.audit.entries} entries, head ${String(s.audit.head).slice(0, 12)} (startup check ${s.audit.startup_chain_ok === false ? "FAILED" : "ok or not yet run"}).` : "The route is configured; enter a valid operator key.");
       } catch (e) { st.textContent = "Status unavailable: " + e.message; }
     };
     key.onchange = check; key.oninput = () => { card.dataset.operatorKey = key.value; }; check();

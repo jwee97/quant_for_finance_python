@@ -217,7 +217,6 @@ def test_store_and_audit_file_modes(tmp_path):
     assert jti
 
 
-@pytest.mark.xfail(strict=True, reason="defect L1: authz.sqlite (operator names, parameter and state hashes, token ids) is created with the process umask (0644), readable by every local user; the audit log is 0600")
 def test_token_store_is_owner_only(tmp_path):
     _seed(tmp_path)
     assert stat.S_IMODE(Z.Store(tmp_path).path.stat().st_mode) & 0o077 == 0
@@ -277,8 +276,6 @@ def test_audit_edit_delete_reorder_insert_and_garbage_are_detected(tmp_path):
     assert not log.verify(ring)["ok"]
 
 
-@pytest.mark.xfail(strict=True, reason="defect A1 (medium): verify() skips the HMAC check for an entry whose kid is null, so someone who can write the file but holds no key can rewrite the whole history as unsigned entries "
-                                       "(kid=null, mac=null) with a recomputed hash chain and verify() reports ok")
 def test_audit_history_rewritten_as_unsigned_entries_is_detected(tmp_path):
     ring = kr()
     log = _populate(tmp_path, ring)

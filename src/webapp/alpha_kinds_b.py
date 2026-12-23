@@ -226,6 +226,14 @@ def _ledger_demo(p) -> Result:
     return Result(blocks, "simulated", "SIMULATED ledger in a temporary registry (discarded after the request), with a simulated clock.", f"{summ['prospective_decisions']} prospective decisions counted, {out['counts']['replay']['settled']} replays set aside.")
 
 
+def _ledger_guard(app, strategy_version: str, actor: str, detail: str):
+    """The signed-authorisation route's exclusive lock on this strategy version's ledger (so a route execution that revalidated the ledger is serialised with this commit) and an audit entry; a no-op when the app has no route."""
+    import contextlib
+
+    route = getattr(app, "signalroute", None)
+    return route.ledger_write(strategy_version, actor, detail) if route is not None else contextlib.nullcontext()
+
+
 def run_prospective(app, p) -> Result:
     if p["action"] == "demo":
         return _ledger_demo(p)
@@ -241,7 +249,8 @@ def run_prospective(app, p) -> Result:
     if p["action"] == "commit":
         _, sig = ctx.pick(p["signal"])
         last = sig.dropna(how="all").index[-1]
-        res = lc.commit_signal(reg, name, p["version"], last, sig.loc[last], p["horizon"], "platform-default", data_cutoff=last, fit_cutoff=last, model_created=None, actor="alpha_lab_ui")
+        with _ledger_guard(app, sg, "alpha_lab_ui", f"decision {last.date()} horizon {p['horizon']}"):                       # the route's lock for this strategy version + a signed audit entry (no operator: page token only)
+            res = lc.commit_signal(reg, name, p["version"], last, sig.loc[last], p["horizon"], "platform-default", data_cutoff=last, fit_cutoff=last, model_created=None, actor="alpha_lab_ui")
         blocks = [kv("Commitment written to the platform's immutable ledger", res), text("A commitment is prospective only if it was made before the outcome could be observed AND a model artifact existed before it. Committing a signal built from bundled history is classified a replay: it will never count as prospective evidence.", "warn")]
         return Result(blocks, "platform", ctx.description, f"Committed {sg} for decision date {last.date()}: classified {res.get('classification', res.get('status'))}.")
     if p["action"] == "settle_due":
