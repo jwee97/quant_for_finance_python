@@ -1,0 +1,194 @@
+[
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.01$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave8_recompute.py tests/test_verify_phase2_wave8_contracts.py tests/test_verify_phase2_wave8_browser.py -q -o addopts='' (one worker) at e82262b (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pandas 3.0.5, pytest 9.1.1, playwright 1.66.1, Chromium 159): 188 passed, 39 xfailed (strict pins; each fails for its stated reason under --runxfail) in 226 s. Regression at the same commit: tests/test_viz_browser.py 45 passed (73 s); tests/test_viz_spec+proof+lint, test_blocks, test_architecture, test_time_parse_sweep_wave8, test_route_schemas: 195 passed, 1 FAILED (tests/test_viz_lint.py::test_every_static_script_is_clean_or_allowlisted_with_a_reason: inference_foundations.js:25 not allowlisted); touch/interactive/sequential/lab_trades browser tests 23 passed. ",
+  "evidence_commit": "e82262b",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction) and validate_palette.js (light/dark PASS, light green 2.74:1 WARN relieved by the Table view)",
+  "limitations": "Layer 1 (own OU convolution, erf normal pdf/cdf, own betting e-process and Ville threshold): defaults, 20 random sets and edge values per builder agree to 1e-9; 14 verifier mutants caught by the shipped proof; import graph clean. NOT met: acceptance text 'added to ... the server-side block builders' and 'legacy blocks are served with origin unlabelled': the four server block builders (alpha_ml_common df_heatmap/scatter/histogram/ranges) emit no origin (pin W8-V2); three mutually exclusive kinds replaced by eight classes (owner directive, not a row amendment).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "1_recomputation": "yes (verifier's own formulas, 1e-9)",
+   "2_browser_vs_payload": "yes (ECharts option + drawn geometry + table)",
+   "3_static_lint": "partial (positive controls pass; 5 planted forms, 6 Math functions and 3 python forms missed; suite red at tip)",
+   "4_transform_unit_axis": "partial (numbers yes; labels/units not covered: W8-V1, V5, V17)",
+   "5_export_vs_display": "yes for equality and provenance fields; tamper and rehash gaps W8-V3, V4, V16"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.02$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave8_recompute.py tests/test_verify_phase2_wave8_contracts.py tests/test_verify_phase2_wave8_browser.py -q -o addopts='' (one worker) at e82262b (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pandas 3.0.5, pytest 9.1.1, playwright 1.66.1, Chromium 159): 188 passed, 39 xfailed (strict pins; each fails for its stated reason under --runxfail) in 226 s. Regression at the same commit: tests/test_viz_browser.py 45 passed (73 s); tests/test_viz_spec+proof+lint, test_blocks, test_architecture, test_time_parse_sweep_wave8, test_route_schemas: 195 passed, 1 FAILED (tests/test_viz_lint.py::test_every_static_script_is_clean_or_allowlisted_with_a_reason: inference_foundations.js:25 not allowlisted); touch/interactive/sequential/lab_trades browser tests 23 passed. ",
+  "evidence_commit": "e82262b",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction) and validate_palette.js (light/dark PASS, light green 2.74:1 WARN relieved by the Table view)",
+  "limitations": "Fail-closed origin verified for viz figures, blocks.js blocks (4 types, 6 contradictions) and the API (17 contradiction mutants refused; lying builders refused at render). NOT met, text quoted: 'asserts a badge exists on every chart card on every workspace page' (options and crypto pages draw unbadged cards at rest; 341 chartCard( call sites in 39 scripts, 0 pass an origin: W8-V14) and 'the badge text is the exact word analytical, synthetic or empirical' (badge is synthetic_simulation: W8-V15). Also W8-V13 (client-side spec check lacks series/figure class consistency). SVG, PNG (tEXt, CRC checked) and CSV carry the origin class: verified.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "1_recomputation": "yes (verifier's own formulas, 1e-9)",
+   "2_browser_vs_payload": "yes (ECharts option + drawn geometry + table)",
+   "3_static_lint": "partial (positive controls pass; 5 planted forms, 6 Math functions and 3 python forms missed; suite red at tip)",
+   "4_transform_unit_axis": "partial (numbers yes; labels/units not covered: W8-V1, V5, V17)",
+   "5_export_vs_display": "yes for equality and provenance fields; tamper and rehash gaps W8-V3, V4, V16"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.03$",
+  "status": "Failed verification",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave8_recompute.py tests/test_verify_phase2_wave8_contracts.py tests/test_verify_phase2_wave8_browser.py -q -o addopts='' (one worker) at e82262b (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pandas 3.0.5, pytest 9.1.1, playwright 1.66.1, Chromium 159): 188 passed, 39 xfailed (strict pins; each fails for its stated reason under --runxfail) in 226 s. Regression at the same commit: tests/test_viz_browser.py 45 passed (73 s); tests/test_viz_spec+proof+lint, test_blocks, test_architecture, test_time_parse_sweep_wave8, test_route_schemas: 195 passed, 1 FAILED (tests/test_viz_lint.py::test_every_static_script_is_clean_or_allowlisted_with_a_reason: inference_foundations.js:25 not allowlisted); touch/interactive/sequential/lab_trades browser tests 23 passed. ",
+  "evidence_commit": "e82262b",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction) and validate_palette.js (light/dark PASS, light green 2.74:1 WARN relieved by the Table view)",
+  "limitations": "Recompute (<1e-9), browser option data and drawn geometry (0.02 px of data, ECharts inverse axis) and Table cells all equal the payload; 18 in-flight mutants + 1 mutated viz.js caught; the single-line seeded-array lint case is flagged. FAILS: tests/test_viz_lint.py::test_every_static_script_is_clean_or_allowlisted_with_a_reason is RED at the merge tip (W8-V11, inference_foundations.js:25, a client-side seeded generator of 200x4 demo rows); the lint misses 5 planted forms (W8-V9), 6 other Math functions (W8-V10) and python variants (W8-V12); layer 1 does not cover axis units, uncertainty type, echoed parameters or annotation labels (W8-V1: 6 label mutants pass the proof).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "1_recomputation": "yes (verifier's own formulas, 1e-9)",
+   "2_browser_vs_payload": "yes (ECharts option + drawn geometry + table)",
+   "3_static_lint": "partial (positive controls pass; 5 planted forms, 6 Math functions and 3 python forms missed; suite red at tip)",
+   "4_transform_unit_axis": "partial (numbers yes; labels/units not covered: W8-V1, V5, V17)",
+   "5_export_vs_display": "yes for equality and provenance fields; tamper and rehash gaps W8-V3, V4, V16"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.04$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave8_recompute.py tests/test_verify_phase2_wave8_contracts.py tests/test_verify_phase2_wave8_browser.py -q -o addopts='' (one worker) at e82262b (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pandas 3.0.5, pytest 9.1.1, playwright 1.66.1, Chromium 159): 188 passed, 39 xfailed (strict pins; each fails for its stated reason under --runxfail) in 226 s. Regression at the same commit: tests/test_viz_browser.py 45 passed (73 s); tests/test_viz_spec+proof+lint, test_blocks, test_architecture, test_time_parse_sweep_wave8, test_route_schemas: 195 passed, 1 FAILED (tests/test_viz_lint.py::test_every_static_script_is_clean_or_allowlisted_with_a_reason: inference_foundations.js:25 not allowlisted); touch/interactive/sequential/lab_trades browser tests 23 passed. ",
+  "evidence_commit": "e82262b",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction) and validate_palette.js (light/dark PASS, light green 2.74:1 WARN relieved by the Table view)",
+  "limitations": "Round trip verified: SVG (XML parse; title, desc, metadata), PNG (tEXt chunks with CRC, caption), CSV (comment lines; equals the Table view cell for cell) and JSON from the page carry origin, request hash (recomputed independently), seed, code identity, parameters and uncertainty semantics, all true. Defects pinned: W8-V16 page-saved JSON does not rehash to its spec_hash (int/float lost); W8-V4 exported parameters clamp n_display so the request hash cannot be recomputed; W8-V3 no endpoint flags an edited export (validate says valid); W8-V5 no axis units in CSV/header; W8-V6 code identity covers the builder source only.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "1_recomputation": "yes (verifier's own formulas, 1e-9)",
+   "2_browser_vs_payload": "yes (ECharts option + drawn geometry + table)",
+   "3_static_lint": "partial (positive controls pass; 5 planted forms, 6 Math functions and 3 python forms missed; suite red at tip)",
+   "4_transform_unit_axis": "partial (numbers yes; labels/units not covered: W8-V1, V5, V17)",
+   "5_export_vs_display": "yes for equality and provenance fields; tamper and rehash gaps W8-V3, V4, V16"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.05$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave8_recompute.py tests/test_verify_phase2_wave8_contracts.py tests/test_verify_phase2_wave8_browser.py -q -o addopts='' (one worker) at e82262b (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pandas 3.0.5, pytest 9.1.1, playwright 1.66.1, Chromium 159): 188 passed, 39 xfailed (strict pins; each fails for its stated reason under --runxfail) in 226 s. Regression at the same commit: tests/test_viz_browser.py 45 passed (73 s); tests/test_viz_spec+proof+lint, test_blocks, test_architecture, test_time_parse_sweep_wave8, test_route_schemas: 195 passed, 1 FAILED (tests/test_viz_lint.py::test_every_static_script_is_clean_or_allowlisted_with_a_reason: inference_foundations.js:25 not allowlisted); touch/interactive/sequential/lab_trades browser tests 23 passed. ",
+  "evidence_commit": "e82262b",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction) and validate_palette.js (light/dark PASS, light green 2.74:1 WARN relieved by the Table view)",
+  "limitations": "Table equals plotted numbers (all builders, both themes, phone, resize, theme switch); keyboard order, aria-labels and aria-live verified; palette passes validate_palette.js in light and dark; band polygon correct for crossing, all-negative and all-positive bands; the original stackStrategy defect reproduced on the ed7136e file and the fix verified; no other stacked-band chart in the repo (other stacks are intentionally sign-wise). dataviz review defects pinned: W8-V17 y axis title and unit never drawn; W8-V18 clipped extreme tick label ('3.86666(') on the density figure.",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "1_recomputation": "yes (verifier's own formulas, 1e-9)",
+   "2_browser_vs_payload": "yes (ECharts option + drawn geometry + table)",
+   "3_static_lint": "partial (positive controls pass; 5 planted forms, 6 Math functions and 3 python forms missed; suite red at tip)",
+   "4_transform_unit_axis": "partial (numbers yes; labels/units not covered: W8-V1, V5, V17)",
+   "5_export_vs_display": "yes for equality and provenance fields; tamper and rehash gaps W8-V3, V4, V16"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.06$",
+  "status": "Verified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave8_recompute.py tests/test_verify_phase2_wave8_contracts.py tests/test_verify_phase2_wave8_browser.py -q -o addopts='' (one worker) at e82262b (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pandas 3.0.5, pytest 9.1.1, playwright 1.66.1, Chromium 159): 188 passed, 39 xfailed (strict pins; each fails for its stated reason under --runxfail) in 226 s. Regression at the same commit: tests/test_viz_browser.py 45 passed (73 s); tests/test_viz_spec+proof+lint, test_blocks, test_architecture, test_time_parse_sweep_wave8, test_route_schemas: 195 passed, 1 FAILED (tests/test_viz_lint.py::test_every_static_script_is_clean_or_allowlisted_with_a_reason: inference_foundations.js:25 not allowlisted); touch/interactive/sequential/lab_trades browser tests 23 passed. ",
+  "evidence_commit": "e82262b",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction) and validate_palette.js (light/dark PASS, light green 2.74:1 WARN relieved by the Table view)",
+  "limitations": "Verifier tests: one request per keystroke burst after the 300 ms debounce (number box and keyboard slider), superseded request aborted and a held stale answer never overwrites the newer figure, out-of-range, NaN, inf, bool, None, huge counts and unknown or duplicate keys refused by the server (27 bad-parameter cases, duplicate keys over HTTP), catalog bounds enforced exactly at min/max, same seed same hash in two processes with different hash seeds, different seed different data, plotted values equal a direct API call, loading, empty, 500, malformed and partial states. Low-severity pins not blocking this row: W8-V7 (huge int gives a generic OverflowError 400 text), W8-V8 (0.0 and -0.0 hash differently).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "1_recomputation": "yes (verifier's own formulas, 1e-9)",
+   "2_browser_vs_payload": "yes (ECharts option + drawn geometry + table)",
+   "3_static_lint": "partial (positive controls pass; 5 planted forms, 6 Math functions and 3 python forms missed; suite red at tip)",
+   "4_transform_unit_axis": "partial (numbers yes; labels/units not covered: W8-V1, V5, V17)",
+   "5_export_vs_display": "yes for equality and provenance fields; tamper and rehash gaps W8-V3, V4, V16"
+  }
+ }
+]
