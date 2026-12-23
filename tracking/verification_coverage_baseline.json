@@ -1185,7 +1185,7 @@
     "convergence": 0,
     "dimensional_consistency": 4,
     "extreme_values": 21,
-    "invalid_inputs": 327,
+    "invalid_inputs": 328,
     "known_solutions": 9,
     "limiting_cases": 8,
     "parameter_recovery": 11,
@@ -1215,13 +1215,13 @@
     "leakage_detection": 43,
     "monte_carlo_ci": 3,
     "no_arbitrage": 0,
-    "property_based": 0,
+    "property_based": 1,
     "psd_checks": 0,
     "simulation_based_calibration": 0,
     "solver_feasibility": 0,
     "timestamp_integrity": 11
    },
-   "tests_direct": 1068
+   "tests_direct": 1069
   },
   "instruments": {
    "categories": {
@@ -1232,13 +1232,13 @@
     "convergence": 0,
     "dimensional_consistency": 0,
     "extreme_values": 2,
-    "invalid_inputs": 40,
+    "invalid_inputs": 55,
     "known_solutions": 1,
     "limiting_cases": 0,
-    "parameter_recovery": 1,
+    "parameter_recovery": 2,
     "reproducibility": 1,
     "stability": 0,
-    "statistical_calibration": 1,
+    "statistical_calibration": 3,
     "synthetic_recovery": 0
    },
    "empirical": {
@@ -1259,16 +1259,16 @@
     "conservation_accounting": 13,
     "finite_difference": 0,
     "gradient_verification": 0,
-    "leakage_detection": 12,
+    "leakage_detection": 15,
     "monte_carlo_ci": 0,
     "no_arbitrage": 1,
-    "property_based": 0,
+    "property_based": 17,
     "psd_checks": 0,
     "simulation_based_calibration": 0,
     "solver_feasibility": 0,
-    "timestamp_integrity": 14
+    "timestamp_integrity": 15
    },
-   "tests_direct": 205
+   "tests_direct": 222
   },
   "ledger": {
    "categories": {
@@ -1849,7 +1849,7 @@
     "parameter_recovery": 16,
     "reproducibility": 8,
     "stability": 2,
-    "statistical_calibration": 25,
+    "statistical_calibration": 26,
     "synthetic_recovery": 5
    },
    "empirical": {
@@ -1873,13 +1873,13 @@
     "leakage_detection": 51,
     "monte_carlo_ci": 1,
     "no_arbitrage": 0,
-    "property_based": 11,
+    "property_based": 12,
     "psd_checks": 0,
     "simulation_based_calibration": 0,
     "solver_feasibility": 2,
     "timestamp_integrity": 25
    },
-   "tests_direct": 630
+   "tests_direct": 631
   },
   "research_db": {
    "categories": {
@@ -2699,10 +2699,10 @@
   "model_cells_total": 615,
   "model_cells_with_a_tagged_test": 367,
   "model_families": 41,
-  "property_based_tests": 119,
-  "test_files": 937,
-  "tests_scanned": 12696,
-  "tests_with_any_family": 11415,
-  "tests_with_no_category_tag": 7171
+  "property_based_tests": 136,
+  "test_files": 938,
+  "tests_scanned": 12713,
+  "tests_with_any_family": 11432,
+  "tests_with_no_category_tag": 7172
  }
 }
