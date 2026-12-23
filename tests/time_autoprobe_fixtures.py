@@ -63,4 +63,74 @@ FIXTURES = {
     "alphalab.registry:pit_violations": lambda: {"panel": _frame(), "info_times": pd.DataFrame(_frame().index.to_numpy()[:, None].repeat(6, 1), index=IDX, columns=list("ABCDEF"))},
     "marketdata.contracts:stale_flags": lambda: {"events": _events()},
     "portfolio.dynamic_covariance:walk_forward_dynamic_covariance": lambda: {"returns": _frame(n=300), "origins": IDX[250:260], "min_train": 200, "models": ("ogarch",)},
+    # --- Phase II: instruments.master / dataplatform.revisions / dataplatform.temporal (receivers below; INS-00000001 has ticker AAA, INS-00000002 has a delisting known 2030-12-01)
+    "instruments.master:InstrumentMaster.add_instrument": lambda: {"asset_class": "equity", "issuer_id": "ISS-B"},
+    "instruments.master:InstrumentMaster.add_identifier": lambda: {"instrument_id": "INS-00000001", "scheme": "cusip", "value": "037833100"},
+    "instruments.master:InstrumentMaster.change_identifier": lambda: {"instrument_id": "INS-00000001", "scheme": "ticker", "new_value": "BBB", "exchange": "NYSE"},
+    "instruments.master:InstrumentMaster.record_event": lambda: {"instrument_id": "INS-00000001", "kind": "listing"},
+    "instruments.master:InstrumentMaster.delist": lambda: {"instrument_id": "INS-00000001"},
+    "instruments.master:InstrumentMaster.declare_coverage": lambda: {"key": "ticker", "status": "complete"},
+    "instruments.master:InstrumentMaster.coverage": lambda: {"key": "ticker"},
+    "instruments.master:InstrumentMaster.resolve": lambda: {"scheme": "ticker", "value": "AAA", "exchange": "NYSE"},
+    "instruments.master:InstrumentMaster.identifiers": lambda: {"instrument_id": "INS-00000001"},
+    "instruments.master:InstrumentMaster.history": lambda: {"instrument_id": "INS-00000001", "scheme": "isin"},
+    "instruments.master:InstrumentMaster.terminal_policy": lambda: {"instrument_id": "INS-00000002"},
+    "instruments.master:InstrumentMaster.universe_on": lambda: {},
+    "instruments.master:InstrumentMaster.manifest_entries": lambda: {"instrument_ids": ["INS-00000002"]},
+    "instruments.master:occ_symbol": lambda: {"root": "AAPL", "right": "C", "strike": 150.0},
+    "instruments.master:universe_events": lambda: {"master": _master()},
+    "instruments.master:delisting_policy": lambda: {"master": _master(), "instrument_id": "INS-00000002", "known_at": "2030-12-15"},
+    "instruments.master:import_security_master_rows": lambda: {"master": _bare_master(), "securities": [{"security_id": 1, "ticker": "AAA", "exchange": "NYSE"}], "aliases": []},
+    "instruments.master:UniverseResult.__init__": lambda: {"ids": (), "excluded_no_listing": (), "coverage": "complete", "hindsight": False},
+    "research.temporal_bridge:bitemporal_records": lambda: {"store": _bitemporal_store(), "series": "x", "entity": "A"},
+    "dataplatform.revisions:RevisionStore.append": lambda: {"series": "x", "value": 1.0},
+    "dataplatform.revisions:RevisionStore.as_of": lambda: {"valid_from": "2030-01-02", "valid_to": "2030-01-03"},
+    "dataplatform.revisions:RevisionStore.history": lambda: {"series": "x", "valid_time": "2030-01-02"},
+    "dataplatform.temporal:TemporalRecord.__init__": lambda: {f: "2030-03-01T00:00:00Z" for f in ("event_time", "valid_time", "valid_end", "publication_time", "receipt_time", "known_time", "available_time", "revision_time", "ingestion_time")},
 }
+
+
+def _bitemporal_store():
+    from src.research.datalayer import BitemporalStore
+    st = BitemporalStore()
+    st.append("x", "A", "2030-01-01", "2030-01-02", 1.0)
+    st.append("x", "A", "2030-01-01", "2030-12-02", 2.0)
+    return st
+
+
+def _bare_master():
+    from src.instruments.master import InstrumentMaster
+    return InstrumentMaster()
+
+
+def _master():
+    """A fresh master: INS-00000001 (ticker AAA on NYSE, an ISIN known 2030-12-01, coverage complete, later incomplete/unavailable declarations) and INS-00000002 (delisted 2030-06-01, known 2030-12-01)."""
+    m = _bare_master()
+    for k in ("ticker", "cusip", "isin", "universe"):
+        m.declare_coverage(k, "complete", "1990-01-01")
+    m.declare_coverage("ticker", "incomplete", "2030-02-01", known_at="2030-12-01")
+    m.declare_coverage("ticker", "unavailable", "2030-06-01", known_at="2030-01-01")
+    a = m.add_instrument("equity", "ISS-A", "2000-01-01")
+    m.add_identifier(a, "ticker", "AAA", "2000-01-01", exchange="NYSE")
+    m.add_identifier(a, "isin", "US0378331005", "2000-01-01", known_at="2030-12-01")
+    b = m.add_instrument("equity", "ISS-C", "2000-01-01")
+    m.add_identifier(b, "ticker", "CCC", "2000-01-01", exchange="NYSE")
+    m.record_event(b, "delisting", "2030-06-01", known_at="2030-12-01", terminal_policy="missing")
+    return m
+
+
+def _revision_store():
+    import tempfile
+
+    from src.dataplatform.revisions import RevisionStore
+    s = RevisionStore(tempfile.mkdtemp() + "/raw", "ecb", "euro_fx_reference_rates")
+    s.append_many([("x", "2030-01-02", "2030-02-01", 1.0), ("x", "2030-01-02", "2030-12-01", 2.0), ("x", "2030-02-10", "2030-02-15", 3.0), ("x", "2030-11-01", "2030-12-01", 4.0)])
+    return s
+
+
+# a method's receiver when the class cannot be built without arguments or needs state for a valid baseline call; key "module:Class" (no ``src.``)
+RECEIVERS = {
+    "instruments.master:InstrumentMaster": _master,
+    "dataplatform.revisions:RevisionStore": _revision_store,
+}
+

@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from tests.time_autoprobe_fixtures import FIXTURES
+from tests.time_autoprobe_fixtures import FIXTURES, RECEIVERS
 
 # ---------------------------------------------------------------------------------------------------------------------------------- what is time-like
 INSTANT = re.compile(r"(^|_)(as_of|asof|until|since|date|dates|time|times|timestamp|ts|now|expiry|maturity|effective|effective_date|known_at|available_at|decision_time|decision_times|valid_time|valid_from|valid_to|"
@@ -219,7 +219,8 @@ def _receiver(t: Target):
     if t.cls is None or t.qualname.endswith(".__init__"):
         return None
     try:
-        return t.cls()
+        factory = RECEIVERS.get(f"{t.module.replace('src.', '', 1)}:{t.cls.__name__}")
+        return factory() if factory is not None else t.cls()
     except Exception as exc:                                           # noqa: BLE001
         raise LookupError(f"cannot construct {t.cls.__name__}() without arguments: {type(exc).__name__}") from None
 

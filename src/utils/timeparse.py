@@ -85,6 +85,22 @@ def refuse_incomplete_time_text(x: object, name: str, error: type[Exception]) ->
         raise error(f"{name}: {x!r} {reason}" if reason is INCOMPLETE_TIME_MESSAGE else f"{name}: {reason}")
 
 
+_ZONE_TAIL = re.compile(r"(Z|UTC|[+-]\d{2}:?\d{2})$", re.I)
+
+
+def refuse_naive_clock_time(x: object, name: str, error: type[Exception]) -> object:
+    """For a store whose times decide what was KNOWN when: a clock time without a zone has no instant (reading it as UTC silently shifts it by the zone offset, which can make a datum look known hours earlier than it
+    was), so it is refused. A date-only text, a text or datetime with an explicit zone, and a naive datetime at midnight are unchanged. Returns ``x`` (a string is stripped)."""
+    if isinstance(x, str):
+        s = x.strip()
+        if (":" in s or "T" in s.upper().replace("UTC", "")) and not _ZONE_TAIL.search(s):
+            raise error(f"{name}: a clock time needs an explicit zone (got {x!r})")
+        return s
+    if isinstance(x, _datetime) and x.tzinfo is None and (x.hour or x.minute or x.second or x.microsecond):
+        raise error(f"{name}: a naive datetime with a clock time has no zone (got {x!r})")
+    return x
+
+
 def _refuse_incomplete_in(values, name: str, error: type[Exception]) -> None:
     """The same refusal for the text elements of a collection (each distinct text once)."""
     seen = set()
