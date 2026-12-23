@@ -58,7 +58,7 @@ _ROUTE_FILES = (
 )
 _INGEST_FILES = (
     "src/assets/crypto_store.py", "src/assets/free_data/store.py", "src/assets/free_data/yahoo_futures.py", "src/assets/margin_schedules.py", "src/assets/option_history.py", "src/data/altdata.py",
-    "src/data/clean.py", "src/data/crypto.py", "src/data/download.py", "src/data/macro.py", "src/data/validation.py", "src/dataplatform/rawstore.py", "src/fundamentals/cli.py",
+    "src/data/clean.py", "src/data/crypto.py", "src/data/download.py", "src/data/macro.py", "src/data/validation.py", "src/dataplatform/rawstore.py", "src/dataplatform/revisions.py", "src/fundamentals/cli.py",
     "src/fundamentals/filings/cvm.py", "src/fundamentals/filings/dart.py", "src/fundamentals/filings/edinet.py", "src/fundamentals/filings/esef.py", "src/fundamentals/importer/arelle_check.py",
     "src/fundamentals/importer/benchmark.py", "src/fundamentals/importer/docling_adapter.py", "src/fundamentals/importer/pipeline.py", "src/fundamentals/pitstore.py",
     "src/fundamentals/providers/sec_edgar.py", "src/fundamentals/schema.py", "src/marketdata/client.py", "src/marketdata/loaders.py", "src/marketdata/massive.py", "src/marketdata/storage.py",
@@ -66,7 +66,7 @@ _INGEST_FILES = (
 )
 _STATE_FILES = (
     "src/algo/catalog.py", "src/alphalab/catalog.py", "src/alphalab/registry.py", "src/assets/experiments.py", "src/assistant/sqlguard.py", "src/backtest/engine.py", "src/books/catalog.py",
-    "src/cli.py", "src/dataplatform/registry.py", "src/framework/experiments.py", "src/instruments/registry.py", "src/ml/bundle.py", "src/ml/cli.py", "src/ml/datasets.py", "src/ml/deep/checkpoint.py",
+    "src/cli.py", "src/dataplatform/registry.py", "src/framework/experiments.py", "src/instruments/master.py", "src/instruments/registry.py", "src/ml/bundle.py", "src/ml/cli.py", "src/ml/datasets.py", "src/ml/deep/checkpoint.py",
     "src/ml/deep/commit.py", "src/ml/deep/integrity.py", "src/ml/deep/model.py", "src/ml/deep/runs.py", "src/ml/deep/session.py", "src/ml/deep/trainer.py", "src/ml/execution.py",
     "src/ml/experiments.py", "src/ml/optimization.py", "src/ml/param_schema.py", "src/ml/provenance.py", "src/ml/registry.py", "src/ml/rl/sb3_state.py", "src/ml/simulation.py", "src/ops/store.py",
     "src/research/datalayer.py", "src/research/store.py", "src/signalbook/store.py", "src/store/appdb.py", "src/strategies/user.py", "src/utils/experiments.py", "src/webapp/authz.py",
