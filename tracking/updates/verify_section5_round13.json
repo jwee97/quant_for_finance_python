@@ -1,0 +1,134 @@
+[
+ {
+  "section": "S05.1.03",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_section5_round12_lookahead.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5_round12_lookahead.py",
+   "tests/test_verify_section5_round11_lookahead.py",
+   "tests/test_verify_section5_round10_time.py",
+   "tests/test_section5_round11_fixes.py",
+   "tests/test_time_parse_autoprobe.py",
+   "tests/test_time_parse_guard.py",
+   "tests/test_time_parse_sweep.py",
+   "tests/test_verify_section5_round13_classaudit.py",
+   "tests/test_verify_section5_round13_universe.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Round-13 failure: look-ahead through a negative count is still reachable at callables no round probed (10 callables, class-level audit), 3 HAC estimators turn a negative lag into 'no overlap correction', 12 callables crash raw on a non-positive count, 10 record types accept their two time fields in the impossible order, the dataset identity wraps a year-10000 tz-aware Arrow timestamp to 1972. Pins: tests/test_verify_section5_round13_classaudit.py (40 strict xfail, each fails for its stated reason under --runxfail; 30 controls pass).",
+  "evidence": "Round 13 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, -o addopts='', one worker; Python 3.13.18, duckdb 2.0.1, hypothesis 6.177.1, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pytest 9.1.1). (1) The 39 round-12 pins: AST diff of tests/test_verify_section5_round12_lookahead.py vs 6276cfb shows 23 functions differ and each differs only by removal of its XF decorator; at 287fecd with --runxfail 39 failed and 3 controls passed; at the tip 42 passed. (2) Class-level audit (AST, not name sampling): 2,841 count-like numeric parameters in 1,799 public callables; 1,224 parameters in 851 callables reach a shift/slice/rolling/range/index sink; 78 are decorated with checked_counts, 155 soft-guarded, 991 not guarded by static detection; direction-bearing names (lag/shift/embargo/purge/delay/skip/lead/offset/gap/horizon/lookback/forward/hold) 325 parameters in 287 callables (62 decorated, 43 soft, 220 not guarded); 544 parameters probed dynamically plus ~45 hand-built attacks. New defects found: 10 look-ahead through a negative count (momentum.total_return_momentum/log_momentum skip, alphalab.discover.signal_library skip, signals.combine.combine_strategy_returns lag, signals.alpha_engine.matured_ic horizon, ml.simulation.select_schedule embargo, mathlib.infotheory.time_ordered_selection horizon, models.regime_policy.fit_apply_regime_alpha horizon, finml.events.triple_barrier_events entry_lag, ml.delay_report.timing execution_lag, derivatives.volstrat.signal_predictiveness horizon), 3 HAC estimators where a negative lag silently disables the overlap correction (derivatives.volstrat.hac_mean, fundamentals.evaluate.newey_west, ml.inference.long_run_variance), 12 raw IndexError/ZeroDivisionError crashes on a non-positive count. (3) Holdout guard (synthetic bundle): feature_ic refuses every cut it cannot show to be in development, on legacy bundles and with a later declare_development_end (controls pass); but a development run (stop_after='validation') with validation_fraction=0.55, test=0, forward=0 predicts every date of the frozen plan's reserved test and forward segments, is labelled 'development' and writes nothing to the ledger (H1), and ml.feature_registry.feature_table(ds) ranks features over all labelled dates including reserved ones with no guard (H2). (4) Records with two time fields: 37 classes enumerated; 10 accept the swapped (impossible) order (research.units.Conversion, engine.orders.Order, fundamentals.filings.base.FilingRef, fundamentals.importer.ir.Fact, fundamentals.importer.model.FinancialPeriod, assets.provenance.Provenance, research.pipeline.StageRecord, instruments.master.IdentifierAssertion, utils.dates.DateWindow, marketdata.models.BarsRequest); 5 refuse (controls); dataplatform.temporal validates through .validate() (control passes). DatasetVersions.verify does not re-check child.known_at >= parent.known_at after a reseal (commit does). dataplatform.identity hashes a tz-aware Arrow timestamp of year 10000 as 1972-01-01 (silent int64 wrap). (5) Universe S05.1.07: hypothesis 600-case differential vs an independent oracle, 400-case monotone-knowledge, 400-case Membership bridge all pass; fixtures pass. (6) Differential vs 7824925: 3,468 calls over 336 callable-parameter pairs (267 callables) at 6 values; 1,902 comparable calls; 84 differ, all explained (13 callable-parameter pairs are nondeterministic on the SAME tree, objects/closures/time; exponential_regression changed on purpose to a direct per-window fit, max relative difference 8e-5 on a window-2 R-squared where the old rolling form was the inexact one); 0 unintended differences; the 56-call round-12 battery test passes. (7) Earlier suites (49 files, one process, duckdb 2.0.1): 5,310 passed, 10 xfailed, 1 skipped, 4 failed: test_verify_section5_round6_time allowlist-count pin (list has 8 entries, pin says 5; each reviewed legitimate), test_verify_section5_round8_time duration/range-bound guard (src/dataplatform/identity.py lines 132 and 134: typed Arrow unit casts, false positive for text parsing), and two autoprobe known/skipped list tests that fail in the combined process (dispersion_study) but pass alone (13 passed). Commands: python -m pytest tests/test_verify_section5_round13_classaudit.py -q -o addopts='' (30 passed, 40 xfailed); same with --runxfail (40 failed for the stated reasons, 30 passed); tests/test_verify_section5_round13_universe.py (8 passed, 1,400 hypothesis cases).",
+  "evidence_commit": "8fd1950",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "failed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "S05.1.05",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_section5_round12_lookahead.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5_round12_lookahead.py",
+   "tests/test_verify_section5_round11_lookahead.py",
+   "tests/test_verify_section5_round10_time.py",
+   "tests/test_section5_round11_fixes.py",
+   "tests/test_time_parse_autoprobe.py",
+   "tests/test_time_parse_guard.py",
+   "tests/test_time_parse_sweep.py",
+   "tests/test_verify_section5_round13_classaudit.py",
+   "tests/test_verify_section5_round13_universe.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Round-13 failure: DatasetVersions.verify does not re-check child known_at >= parent known_at (commit does), the seal is a hash (resealing undetected, characterised), PipelineRun frozen fields hold against setattr/copy/deepcopy/pickle but not object.__setattr__/__dict__/dataclasses.replace/subclass or in-place records edits (characterised), assets.provenance.Provenance(observed_at, as_of) and research.pipeline.StageRecord(as_of, recorded_at) accept the swapped order, dataplatform.identity collides a wrapped tz-aware Arrow instant. Detected: unsealed rewrite, deleted parent, symlinked version dir, differing-bytes symlink.",
+  "evidence": "Round 13 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, -o addopts='', one worker; Python 3.13.18, duckdb 2.0.1, hypothesis 6.177.1, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pytest 9.1.1). (1) The 39 round-12 pins: AST diff of tests/test_verify_section5_round12_lookahead.py vs 6276cfb shows 23 functions differ and each differs only by removal of its XF decorator; at 287fecd with --runxfail 39 failed and 3 controls passed; at the tip 42 passed. (2) Class-level audit (AST, not name sampling): 2,841 count-like numeric parameters in 1,799 public callables; 1,224 parameters in 851 callables reach a shift/slice/rolling/range/index sink; 78 are decorated with checked_counts, 155 soft-guarded, 991 not guarded by static detection; direction-bearing names (lag/shift/embargo/purge/delay/skip/lead/offset/gap/horizon/lookback/forward/hold) 325 parameters in 287 callables (62 decorated, 43 soft, 220 not guarded); 544 parameters probed dynamically plus ~45 hand-built attacks. New defects found: 10 look-ahead through a negative count (momentum.total_return_momentum/log_momentum skip, alphalab.discover.signal_library skip, signals.combine.combine_strategy_returns lag, signals.alpha_engine.matured_ic horizon, ml.simulation.select_schedule embargo, mathlib.infotheory.time_ordered_selection horizon, models.regime_policy.fit_apply_regime_alpha horizon, finml.events.triple_barrier_events entry_lag, ml.delay_report.timing execution_lag, derivatives.volstrat.signal_predictiveness horizon), 3 HAC estimators where a negative lag silently disables the overlap correction (derivatives.volstrat.hac_mean, fundamentals.evaluate.newey_west, ml.inference.long_run_variance), 12 raw IndexError/ZeroDivisionError crashes on a non-positive count. (3) Holdout guard (synthetic bundle): feature_ic refuses every cut it cannot show to be in development, on legacy bundles and with a later declare_development_end (controls pass); but a development run (stop_after='validation') with validation_fraction=0.55, test=0, forward=0 predicts every date of the frozen plan's reserved test and forward segments, is labelled 'development' and writes nothing to the ledger (H1), and ml.feature_registry.feature_table(ds) ranks features over all labelled dates including reserved ones with no guard (H2). (4) Records with two time fields: 37 classes enumerated; 10 accept the swapped (impossible) order (research.units.Conversion, engine.orders.Order, fundamentals.filings.base.FilingRef, fundamentals.importer.ir.Fact, fundamentals.importer.model.FinancialPeriod, assets.provenance.Provenance, research.pipeline.StageRecord, instruments.master.IdentifierAssertion, utils.dates.DateWindow, marketdata.models.BarsRequest); 5 refuse (controls); dataplatform.temporal validates through .validate() (control passes). DatasetVersions.verify does not re-check child.known_at >= parent.known_at after a reseal (commit does). dataplatform.identity hashes a tz-aware Arrow timestamp of year 10000 as 1972-01-01 (silent int64 wrap). (5) Universe S05.1.07: hypothesis 600-case differential vs an independent oracle, 400-case monotone-knowledge, 400-case Membership bridge all pass; fixtures pass. (6) Differential vs 7824925: 3,468 calls over 336 callable-parameter pairs (267 callables) at 6 values; 1,902 comparable calls; 84 differ, all explained (13 callable-parameter pairs are nondeterministic on the SAME tree, objects/closures/time; exponential_regression changed on purpose to a direct per-window fit, max relative difference 8e-5 on a window-2 R-squared where the old rolling form was the inexact one); 0 unintended differences; the 56-call round-12 battery test passes. (7) Earlier suites (49 files, one process, duckdb 2.0.1): 5,310 passed, 10 xfailed, 1 skipped, 4 failed: test_verify_section5_round6_time allowlist-count pin (list has 8 entries, pin says 5; each reviewed legitimate), test_verify_section5_round8_time duration/range-bound guard (src/dataplatform/identity.py lines 132 and 134: typed Arrow unit casts, false positive for text parsing), and two autoprobe known/skipped list tests that fail in the combined process (dispersion_study) but pass alone (13 passed). Commands: python -m pytest tests/test_verify_section5_round13_classaudit.py -q -o addopts='' (30 passed, 40 xfailed); same with --runxfail (40 failed for the stated reasons, 30 passed); tests/test_verify_section5_round13_universe.py (8 passed, 1,400 hypothesis cases).",
+  "evidence_commit": "8fd1950",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "S05.1.07",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_section5_round12_lookahead.py"
+  ],
+  "tests": [
+   "tests/test_verify_section5_round12_lookahead.py",
+   "tests/test_verify_section5_round11_lookahead.py",
+   "tests/test_verify_section5_round10_time.py",
+   "tests/test_section5_round11_fixes.py",
+   "tests/test_time_parse_autoprobe.py",
+   "tests/test_time_parse_guard.py",
+   "tests/test_time_parse_sweep.py",
+   "tests/test_verify_section5_round13_classaudit.py",
+   "tests/test_verify_section5_round13_universe.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Round-13 failure kept on the time-contract and holdout evidence, not on membership logic: PitUniverse/Membership pass 600 + 400 + 400 property cases and every fixture. The row's source-of-truth also relies on the holdout and look-ahead contract: a development run can move the split so its predictions cover reserved test and forward dates without a ledger entry (H1), feature_table reads reserved labels (H2). Characterised hazard: a tz-aware index east of UTC sees a removal effective that calendar date as still a member (instant semantics).",
+  "evidence": "Round 13 (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, -o addopts='', one worker; Python 3.13.18, duckdb 2.0.1, hypothesis 6.177.1, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pytest 9.1.1). (1) The 39 round-12 pins: AST diff of tests/test_verify_section5_round12_lookahead.py vs 6276cfb shows 23 functions differ and each differs only by removal of its XF decorator; at 287fecd with --runxfail 39 failed and 3 controls passed; at the tip 42 passed. (2) Class-level audit (AST, not name sampling): 2,841 count-like numeric parameters in 1,799 public callables; 1,224 parameters in 851 callables reach a shift/slice/rolling/range/index sink; 78 are decorated with checked_counts, 155 soft-guarded, 991 not guarded by static detection; direction-bearing names (lag/shift/embargo/purge/delay/skip/lead/offset/gap/horizon/lookback/forward/hold) 325 parameters in 287 callables (62 decorated, 43 soft, 220 not guarded); 544 parameters probed dynamically plus ~45 hand-built attacks. New defects found: 10 look-ahead through a negative count (momentum.total_return_momentum/log_momentum skip, alphalab.discover.signal_library skip, signals.combine.combine_strategy_returns lag, signals.alpha_engine.matured_ic horizon, ml.simulation.select_schedule embargo, mathlib.infotheory.time_ordered_selection horizon, models.regime_policy.fit_apply_regime_alpha horizon, finml.events.triple_barrier_events entry_lag, ml.delay_report.timing execution_lag, derivatives.volstrat.signal_predictiveness horizon), 3 HAC estimators where a negative lag silently disables the overlap correction (derivatives.volstrat.hac_mean, fundamentals.evaluate.newey_west, ml.inference.long_run_variance), 12 raw IndexError/ZeroDivisionError crashes on a non-positive count. (3) Holdout guard (synthetic bundle): feature_ic refuses every cut it cannot show to be in development, on legacy bundles and with a later declare_development_end (controls pass); but a development run (stop_after='validation') with validation_fraction=0.55, test=0, forward=0 predicts every date of the frozen plan's reserved test and forward segments, is labelled 'development' and writes nothing to the ledger (H1), and ml.feature_registry.feature_table(ds) ranks features over all labelled dates including reserved ones with no guard (H2). (4) Records with two time fields: 37 classes enumerated; 10 accept the swapped (impossible) order (research.units.Conversion, engine.orders.Order, fundamentals.filings.base.FilingRef, fundamentals.importer.ir.Fact, fundamentals.importer.model.FinancialPeriod, assets.provenance.Provenance, research.pipeline.StageRecord, instruments.master.IdentifierAssertion, utils.dates.DateWindow, marketdata.models.BarsRequest); 5 refuse (controls); dataplatform.temporal validates through .validate() (control passes). DatasetVersions.verify does not re-check child.known_at >= parent.known_at after a reseal (commit does). dataplatform.identity hashes a tz-aware Arrow timestamp of year 10000 as 1972-01-01 (silent int64 wrap). (5) Universe S05.1.07: hypothesis 600-case differential vs an independent oracle, 400-case monotone-knowledge, 400-case Membership bridge all pass; fixtures pass. (6) Differential vs 7824925: 3,468 calls over 336 callable-parameter pairs (267 callables) at 6 values; 1,902 comparable calls; 84 differ, all explained (13 callable-parameter pairs are nondeterministic on the SAME tree, objects/closures/time; exponential_regression changed on purpose to a direct per-window fit, max relative difference 8e-5 on a window-2 R-squared where the old rolling form was the inexact one); 0 unintended differences; the 56-call round-12 battery test passes. (7) Earlier suites (49 files, one process, duckdb 2.0.1): 5,310 passed, 10 xfailed, 1 skipped, 4 failed: test_verify_section5_round6_time allowlist-count pin (list has 8 entries, pin says 5; each reviewed legitimate), test_verify_section5_round8_time duration/range-bound guard (src/dataplatform/identity.py lines 132 and 134: typed Arrow unit casts, false positive for text parsing), and two autoprobe known/skipped list tests that fail in the combined process (dispersion_study) but pass alone (13 passed). Commands: python -m pytest tests/test_verify_section5_round13_classaudit.py -q -o addopts='' (30 passed, 40 xfailed); same with --runxfail (40 failed for the stated reasons, 30 passed); tests/test_verify_section5_round13_universe.py (8 passed, 1,400 hypothesis cases).",
+  "evidence_commit": "8fd1950",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ }
+]
