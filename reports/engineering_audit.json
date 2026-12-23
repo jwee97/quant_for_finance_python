@@ -1,9 +1,9 @@
 {
- "files": 960,
+ "files": 961,
  "annotation": {
-  "fully_annotated_public_functions": 5273,
-  "public_functions": 9068,
-  "fraction": 0.5815,
+  "fully_annotated_public_functions": 5277,
+  "public_functions": 9079,
+  "fraction": 0.5812,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -62,13 +62,13 @@
    },
    "data": {
     "annotated": 86,
-    "public": 105,
-    "fraction": 0.819
+    "public": 107,
+    "fraction": 0.804
    },
    "dataplatform": {
-    "annotated": 70,
-    "public": 100,
-    "fraction": 0.7
+    "annotated": 73,
+    "public": 107,
+    "fraction": 0.682
    },
    "derivatives": {
     "annotated": 121,
@@ -136,9 +136,9 @@
     "fraction": 0.719
    },
    "instruments": {
-    "annotated": 87,
-    "public": 148,
-    "fraction": 0.588
+    "annotated": 88,
+    "public": 150,
+    "fraction": 0.587
    },
    "ledger": {
     "annotated": 22,
@@ -351,10 +351,11 @@
   "utils": 1
  },
  "cached_functions": {
-  "count": 16,
+  "count": 17,
   "examples": [
    "src/assets/free_data/finzdata_catalog.py:57 bundled",
    "src/assets/free_data/yahoo_futures.py:106 bundled",
+   "src/dataplatform/gate.py:347 ast_writes",
    "src/execution_sim/settlement.py:44 _us_settlement_calendar",
    "src/instruments/calendars.py:236 get_calendar",
    "src/ml/param_schema.py:331 schema",
@@ -367,8 +368,7 @@
    "src/research/observatory.py:443 _tracker_rows_cached",
    "src/research/observatory.py:610 _records_cached",
    "src/research/verification_coverage.py:263 _scan",
-   "src/swaps/contracts.py:38 _leg_tables",
-   "src/webapp/observatory_api.py:243 _labels_cached"
+   "src/swaps/contracts.py:38 _leg_tables"
   ]
  }
 }
