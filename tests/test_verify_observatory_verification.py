@@ -203,8 +203,8 @@ def test_totals_cells_with_a_tagged_test_add_up_and_the_gap_list_is_consistent()
     t = vc.matrix()["totals"]
     mx = vc.matrix()["families"]
     model = [r for r in mx if r["kind"] == "model"]
-    assert t["model_families"] == len(model) == 38
-    assert t["model_cells_total"] == 38 * 15 == 570
+    assert t["model_families"] == len(model) == 41          # was 38: the packages dataplatform, experiment and one more became model families when they were added (Phase II)
+    assert t["model_cells_total"] == 41 * 15 == 615
     assert t["model_cells_with_a_tagged_test"] == sum(1 for r in model for v in r["categories"].values() if v)
     assert t["model_cells_thin"] + t["model_cells_supported"] == t["model_cells_with_a_tagged_test"] and t["model_cells_thin"] == sum(1 for r in model for v in r["categories"].values() if 1 <= v <= 2)
     for r in model:
@@ -248,7 +248,7 @@ def test_tag_precision_and_recall_on_the_verifiers_own_samples():
 
 def test_the_documentation_states_precision_recall_and_that_counts_are_approximate_in_both_directions():
     doc = (ROOT / "docs" / "research_observatory.md").read_text(encoding="utf-8")
-    for needle in ("80%", "73%", "Recall is poor", "approximate in both directions", "Exactly one test uses the `hypothesis` library", "name-reachability"):
+    for needle in ("80%", "73%", "Recall is poor", "approximate in both directions", "Tests use the `hypothesis` library", "name-reachability"):
         assert needle in doc, needle
     assert "lower bounds on what exists" not in doc and "upper bounds on what is verified" not in doc            # the wording the verification found wrong
 
