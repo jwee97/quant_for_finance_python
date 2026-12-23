@@ -154,10 +154,12 @@ def _fundamentals(app, tickers=("AAA", "BBB", "CCC", "DDD", "EEE", "FFF"), filin
         sid = store.upsert_security(CompanyProfile("manual", f"us:{t}", t, f"{t} Inc", exchange="US", market="US", country="US", currency="USD"))
         periods = []
         for y in range(2011, 2020):
-            filed = f"{y}-11-01" if t == early else (__import__("datetime").date(y, 12, 31) + __import__("datetime").timedelta(days=filing_lag)).isoformat()
+            filed = (__import__("datetime").date(y, 12, 31) + __import__("datetime").timedelta(days=filing_lag)).isoformat()
             periods.append(PeriodStatement(fiscal_period="FY", period_end=f"{y}-12-31", fiscal_year=y, filing_date=filed, reporting_currency="USD",
                                            values={"revenue": 1000.0 + 20 * i, "net_income": 50.0 + 10 * i + 3 * (y - 2011) * (1 if i % 2 else -1), "total_assets": 2000.0, "shareholders_equity": 800.0 + 15 * i,
                                                    "gross_profit": 400.0 + 12 * i, "operating_cash_flow": 90.0 + 5 * i}))
+            if t == early:
+                periods[-1].filing_date = f"{y}-11-01"       # the constructor refuses a filing before its period end (round 12); a row that a provider adapter or an old store carries can still hold one, and the audit must block the study
         store.store_financials(sid, "manual", periods)
     return store
 

@@ -291,6 +291,8 @@ def P():
     t["src.research.universe_pit:PitUniverse.delisted_on"] = lambda p, v: _universe().delisted_on(**{"security": "A", p: v})
     t["src.research.universe_pit:PitUniverse.history"] = lambda p, v: _universe().history(**{"security": "A", p: v})
     t["src.research.universe_pit:PitUniverse.to_membership"] = lambda p, v: _universe().to_membership(**{p: v})
+    # --- ml.datasets (the stored development end of a dataset: the last date an unauthorised look may read)
+    t["src.ml.datasets:declare_development_end"] = lambda p, v: __import__("src.ml.datasets", fromlist=["x"]).declare_development_end(type("D", (), {"meta": {}})(), **{"end": "2030-06-28", p: v})
     # --- research.prereg (pre-registration: the freeze time, the holdout start and the consumed-holdout check are decided by these times)
     t["src.research.prereg:holdout_start_from_freeze"] = lambda p, v: prg.holdout_start_from_freeze(**{"frozen_at": "2030-02-28", "embargo_sessions": 5, p: v})
     t["src.research.prereg:classify_use"] = lambda p, v: prg.classify_use(**{"assets": ["NVDA"], "use_start": "2010-01-01", "use_end": "2011-01-01", "purpose": "exploratory", p: v})
