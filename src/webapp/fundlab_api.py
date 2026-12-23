@@ -97,7 +97,7 @@ ROWS = [
     ("S15.2.25", "Supplier and customer relationships", "new", "lab.graph.concentration / propagate / customer_momentum"),
     ("S15.2.26", "Fundamental alpha orthogonalisation", "reuse + new", "alphalab.orthogonal (existing); lab.factorlab.orthogonalise / neutralise_size_sector"),
     ("S15.2.27", "Fundamental factor decay and capacity", "reuse + new", "alphalab.ic / economics (existing); lab.factorlab.announcement_decay / capacity_report"),
-    ("S15.2.28", "Integration into Alpha Lab, ML, portfolio, prospective evaluation", "reuse + new", "lab.factorlab.to_alpha_lab / ml_feature_records / portfolio_alpha / commit_to_ledger"),
+    ("S15.2.28", "Integration into Alpha Lab, ML, portfolio, prospective evaluation", "reuse + new", "lab.factorlab.to_alpha_lab (Alpha Lab external-signal scoring) and the operator-authorised signed route src/webapp/signalroute.py (panel registry, prospective-ledger commit). ML consumption of signed external signals is NOT implemented: ml_feature_records is a library helper that no ML path calls, and there is no integration into ML datasets or portfolio construction (the portfolio lab's alpha_origin is a label only)"),
 ]
 REFERENCES = {
     "beneish_1999": {"ref": "Beneish, M. D. The detection of earnings manipulation, Financial Analysts Journal 55(5):24-36 (1999), DOI 10.2469/faj.v55.n5.2296", "status": "verified (record by search); the eight coefficients were confirmed in secondary sources only, the paper's tables were not read"},

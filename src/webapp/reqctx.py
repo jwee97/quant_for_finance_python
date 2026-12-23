@@ -7,12 +7,13 @@ script) has no credential and is refused: fail closed. Only the header names the
 from __future__ import annotations
 
 import threading
+from typing import Any
 
 _local = threading.local()
 
 
-def bind(headers) -> None:
-    _local.headers = {"authorization": headers.get("Authorization") or "", "x-forwarded-for": (headers.get("X-Forwarded-For") or "")[:64]}
+def bind(headers: Any, remote: str = "") -> None:
+    _local.headers = {"authorization": headers.get("Authorization") or "", "remote": str(remote)[:64]}
 
 
 def clear() -> None:

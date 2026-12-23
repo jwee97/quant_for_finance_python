@@ -32,6 +32,7 @@ import json
 import os
 import re
 import threading
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -92,7 +93,7 @@ class PanelRegistry:
 
     def __init__(self, directory: Path):
         self.dir = Path(directory) / "panels"
-        self.dir.mkdir(parents=True, exist_ok=True)
+        Z.private_dir(self.dir)
 
     @staticmethod
     def panel_id(text: str) -> str:
@@ -273,6 +274,9 @@ class SignalRoute:
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.dir = Path(app.root) / "data" / "user" / "authz"
         self._lock = threading.Lock()
+        self.source_limiter = Z.Limiter(threshold=10)                 # wrong or missing operator credentials per peer address
+        self.operator_limiter = Z.Limiter(threshold=60)               # refusals of an AUTHENTICATED operator's authorise / execute requests (a flood of audit entries needs a valid key)
+        self._startup: dict = {}                                      # audit directory -> result of the one full chain verification done when the route is first used there
         self.keyring: Z.Keyring | None = None
         self.panels: PanelRegistry | None = None
 
@@ -302,20 +306,53 @@ class SignalRoute:
     def _authenticate(self, role: str, now: datetime, op: str | None = None) -> tuple[str, str]:
         try:
             directory, _ = self._setup()
-        except Z.AuthzError as error:
-            self.keyring = None
-            with contextlib.suppress(Exception):
-                self._log("refused", now, reason=f"{error.code}: {error}", op=op)
+        except Z.AuthzError:
+            self.keyring = None                                                    # not configured: refused WITHOUT an audit entry (an unconfigured route has no key to sign one with, and must not be a log-flooding target)
             raise
+        src, t = ("src", Z.source()), now.timestamp()
+        self.source_limiter.check(src, t)                                          # a locked source is refused before its credential is even looked at, and without a log line
         try:
             name, have = directory.authenticate(Z.credential())
         except Z.AuthzError as error:
+            started = self.source_limiter.fail(src, t)
             self._log("refused", now, reason=f"{error.code}", op=op)
+            if started:
+                self._log("lockout", now, reason="source locked after repeated refused credentials (exponential backoff)", op=op)
             raise
+        self.source_limiter.ok(src)
+        self.operator_limiter.check(("op", name), t)
         if Z.ROLES[have] < Z.ROLES[role]:
             self._log("refused", now, operator=name, role=have, op=op, reason=f"role {have} may not do this (needs {role})")
             raise Z.AuthzError(f"the role '{have}' may not do this; it needs '{role}'", 403, "role")
+        self._check_startup()
         return name, have
+
+    def _operator_refusal(self, name: str, now: datetime) -> None:
+        if self.operator_limiter.fail(("op", name), now.timestamp()):
+            self._log("lockout", now, operator=name, reason="operator locked after repeated refused requests")
+
+    def _check_startup(self) -> None:
+        """The full chain is verified ONCE per audit directory, when the route is first used there (and on every explicit /audit request), never per request. A broken chain closes authorise and execute."""
+        key = str(self.dir)
+        if key not in self._startup:
+            self._startup[key] = self._audit_log().verify(self.keyring)
+
+    def _chain_ok(self) -> bool:
+        return self._startup.get(str(self.dir), {"ok": True})["ok"]
+
+    @contextlib.contextmanager
+    def ledger_write(self, strategy_version: str, actor: str, detail: str = "") -> Iterator[None]:
+        """For the OTHER writers of the prospective ledger (the Alpha Lab and ML Lab commit actions, authorised by the page token only): take the same exclusive lock as ``ledger.commit_panel`` for this strategy
+        version, so a route execution that revalidated the ledger is serialised with them, and record a signed audit entry (when the route is configured) that a lab commit was made. It does NOT require an operator."""
+        res = ["ledger:" + strategy_version]
+        with Z.resource_locks(self.dir, res):
+            try:
+                self.keyring = Z.Keyring.load()
+            except Z.AuthzError:
+                self.keyring = None
+            if self.keyring is not None:
+                self._log("lab_ledger_write", self._now(), role="page_token", op="lab.commit", resources=res, reason=f"{actor} commits to the ledger with the page token only (no operator)", detail=detail)
+            yield
 
     @staticmethod
     def _op(body: dict) -> tuple[Op, dict]:
@@ -338,7 +375,7 @@ class SignalRoute:
         return binding, state, preview, dry, Z.sha256_json(state), Z.sha256_json(params)
 
     # -------------------------------------------------------------------------------------------------------- routes
-    def status(self, query=None) -> dict:
+    def status(self, query: dict | None = None) -> dict:
         now = self._now()
         out: dict = {"configured": False, "problems": [], "operations": {n: {"description": o.description, "params": list(o.keys)} for n, o in OPS.items()}, "token_ttl_seconds": Z.DEFAULT_TTL,
                      "max_token_ttl_seconds": Z.MAX_TTL, "dry_run_max_age_seconds": Z.DRYRUN_MAX_AGE, "ml_consumption": "not implemented (no external-feature ingestion in the ML dataset builder)"}
@@ -357,13 +394,14 @@ class SignalRoute:
             except Z.AuthzError:
                 out["operator"] = None
                 out["credential"] = "not valid"
-        log = self._audit_log()
-        v = log.verify(keyring)
-        out["audit"] = {"entries": v["entries"], "chain_ok": v["ok"], "last_hash": v["last_hash"], "unverifiable_macs": v["unverifiable_macs"]}
-        out["tokens"] = Z.Store(self.dir).counts()
+        h = self._audit_log().head()                                                   # O(1): the chain itself is verified once at startup and on /audit, never per status request
+        sv = self._startup.get(str(self.dir))
+        out["audit"] = {"entries": h["entries"], "head": h["last_hash"], "startup_chain_ok": None if sv is None else sv["ok"], "full_verification": "GET /api/signalroute/audit (viewer role)",
+                        "anchor": "record this head outside the server: tail truncation is detectable only against a kept head"}
+        out["audit"]["refused_while_locked"] = self.source_limiter.blocked_total() + self.operator_limiter.blocked_total()
         return clean(out)
 
-    def dryrun(self, body=None) -> dict:
+    def dryrun(self, body: dict | None = None) -> dict:
         body = body if isinstance(body, dict) else {}
         only(body, ("operation", "params"), "/api/signalroute/dryrun")
         now = self._now()
@@ -383,7 +421,7 @@ class SignalRoute:
                       "confirmation_phrase": self._confirm_phrase(op.name, dry), "operator": name, "valid_for_seconds": Z.DRYRUN_MAX_AGE,
                       "next": "review the binding, then POST /api/signalroute/authorise with dry_run_sha256 and confirm = confirmation_phrase"})
 
-    def authorise(self, body=None) -> dict:
+    def authorise(self, body: dict | None = None) -> dict:
         body = body if isinstance(body, dict) else {}
         only(body, ("operation", "params", "dry_run_sha256", "confirm"), "/api/signalroute/authorise")
         now = self._now()
@@ -395,7 +433,11 @@ class SignalRoute:
 
         def refuse(reason: str, code: str, status: int = 409, **kw):
             self._log("authorise_refused", now, operator=name, role=role, op=op.name, params_sha256=params_sha, reason=reason, resources=res, **kw)
+            self._operator_refusal(name, now)
             raise Z.AuthzError(reason, status, code)
+
+        if not self._chain_ok():
+            refuse("the audit log failed its integrity check when the route started: no authorisation is issued until it is investigated (GET /api/signalroute/audit)", "audit_broken", 503)
 
         if not isinstance(claimed, str) or not re.fullmatch(r"[0-9a-f]{64}", claimed):
             refuse("dry_run_sha256 is required: run the dry run first", "no_dry_run")
@@ -416,7 +458,7 @@ class SignalRoute:
         return {"token": token, "expires_at": payload["exp"], "operation": op.name, "operator": name, "single_use": True, "dry_run_sha256": dry,
                 "note": "the token is bound to you, to these exact parameters and to the state the dry run saw; it works once"}
 
-    def execute(self, body=None) -> dict:
+    def execute(self, body: dict | None = None) -> dict:
         body = body if isinstance(body, dict) else {}
         only(body, ("operation", "params", "token"), "/api/signalroute/execute")
         now = self._now()
@@ -428,7 +470,11 @@ class SignalRoute:
 
         def refuse(reason: str, code: str, status: int = 403, **kw):
             self._log("execute_refused", now, operator=name, role=role, op=op.name, params_sha256=params_sha, reason=reason, resources=res, jti=jti, **kw)
+            self._operator_refusal(name, now)
             raise Z.AuthzError(reason, status, code)
+
+        if not self._chain_ok():
+            refuse("the audit log failed its integrity check when the route started: nothing is executed until it is investigated (GET /api/signalroute/audit)", "audit_broken", 503)
 
         try:
             payload = Z.verify_token(self.keyring, token, now)
@@ -460,6 +506,14 @@ class SignalRoute:
             if got != "consumed":
                 refuse({"replayed": "the token was already used", "unknown": "the token is not known to this server or was issued to another operator", "expired": "the token expired"}[got], got, 409)
             self._log("token_consumed", now, operator=name, role=role, op=op.name, params_sha256=params_sha, dry_run_sha256=dry, state_sha256=state_sha, jti=jti, resources=res)
+            try:                                                                                    # a second look AFTER the consume and immediately before the effect: a writer that does not take the lock
+                _, _, _, dry2, state2, _ = self._dry(op, params, now)                              # (code in this process calling the ledger directly) and landed in between voids the execution
+            except (Z.AuthzError, ApiError) as error:
+                Z.Store(self.dir).set_outcome(jti, "void: revalidation failed after consumption")
+                refuse(f"the operation no longer validates immediately before the effect: {error} (the token is spent)", "revalidation_failed", 409)
+            if dry2 != dry or state2 != state_sha:
+                Z.Store(self.dir).set_outcome(jti, "void: state changed after consumption")
+                refuse("the underlying state changed between revalidation and the effect: nothing was executed and the token is spent; run the dry run again", "state_changed", 409)
             grant = Grant(_GRANT_KEY, name, op.name, jti)
             try:
                 result = op.execute(self, params, name, grant, now)
@@ -474,14 +528,20 @@ class SignalRoute:
             Z.Store(self.dir).set_outcome(jti, outcome)
             self._log("execute_succeeded", now, operator=name, role=role, op=op.name, params_sha256=params_sha, dry_run_sha256=dry, state_sha256=state_sha, jti=jti, resources=res,
                       detail=json.dumps(result, sort_keys=True, default=str)[:280])
-        return clean({"operation": op.name, "result": result, "operator": name, "token_id": jti, "status": "executed", "audit_note": "every step is in the audit log"})
+        return clean({"operation": op.name, "result": result, "operator": name, "token_id": jti, "status": "executed", "audit_head": self._audit_log().head(),
+                      "audit_note": "every step is in the audit log; keep audit_head.last_hash outside this server: it is the only way to detect a truncated tail (GET /api/signalroute/audit?expected_head=...)"})
 
-    def audit(self, query=None) -> dict:
+    def audit(self, query: dict | None = None) -> dict:
         now = self._now()
         name, role = self._authenticate("viewer", now)
         log = self._audit_log()
-        v = log.verify(self.keyring)
-        return clean({"operator": name, "chain": v, "entries": log.entries(50), "note": "the chain detects edited, removed (except at the tail) and reordered entries; keep the last hash elsewhere to detect a truncated tail"})
+        head = (query or {}).get("expected_head")
+        if head is not None and not re.fullmatch(r"[0-9a-f]{64}", str(head)):
+            raise ApiError("expected_head must be a 64-digit hexadecimal hash")
+        base = log.verify(self.keyring)
+        self._startup[str(self.dir)] = base                                            # an explicit full verification refreshes the startup result (a bogus expected_head from a viewer must not close the route, so it is judged apart)
+        v = base if head is None else log.verify(self.keyring, expected_head=head)
+        return clean({"operator": name, "chain": v, "head": log.head(), "entries": log.entries(50), "note": "the chain detects edited, removed (except at the tail), reordered and unsigned-rewritten entries; a truncated tail is detected only against a head you recorded earlier (expected_head)"})
 
 
 class SignalRouteApi:

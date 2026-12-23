@@ -312,7 +312,7 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 self._json(HTTPStatus.FORBIDDEN, {"error": "missing or wrong token: reload the page"})
                 return False
             if api:
-                reqctx.bind(self.headers)                                      # the operator credential of the signed-authorisation route is read from here, never from the body
+                reqctx.bind(self.headers, self.client_address[0])                                      # the operator credential of the signed-authorisation route is read from here, never from the body
             return True
 
         def _body(self) -> dict | None:
@@ -331,7 +331,7 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 return None
             try:
                 body = json.loads(self.rfile.read(length) or b"{}")
-            except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):      # RecursionError: a body of 100000 '[' would otherwise drop the connection
+            except (ValueError, UnicodeDecodeError, RecursionError):      # RecursionError: a body of 100000 '[' would otherwise drop the connection
                 self._json(HTTPStatus.BAD_REQUEST, {"error": "the request body is not valid JSON"})
                 return None
             if not isinstance(body, dict):
@@ -434,6 +434,7 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
 
 class QuantServer(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 128                                      # the default backlog of 5 resets a burst of simultaneous connects
 
     def handle_error(self, request, client_address) -> None:
         if isinstance(sys.exc_info()[1], (ssl.SSLError, ConnectionError, TimeoutError)):      # a handshake that failed or was abandoned is not worth a traceback on the terminal

@@ -247,9 +247,6 @@ def test_fifty_concurrent_executions_with_one_token_exactly_one_effect(rt):
     assert [e["event"] for e in ents].count("token_consumed") == 1 and [e["event"] for e in ents].count("execute_succeeded") == 1
 
 
-@pytest.mark.xfail(strict=True, reason="defect T1 (low): the route re-validates inside ITS resource lock, but the Alpha Lab and ML Lab 'commit' actions (alpha_kinds_b.run_prospective, ml_kinds_b.run_prospective) write to the "
-                                       "same ledger without taking that lock or an operator key, so a commit landing between revalidation and the effect is not noticed: the token still executes against a ledger "
-                                       "state the operator never saw")
 def test_a_ledger_write_between_revalidation_and_effect_is_noticed(rt, monkeypatch):
     http, app, env, _ = rt
     k = env["keys"]["alice"]
@@ -334,8 +331,6 @@ def test_http_surface_verbs_origin_host_cors_and_malformed_bodies(rt):
     assert http.post(D, reg_body(app, seed=118), k)[0] == 200                                                # the server is still healthy
 
 
-@pytest.mark.xfail(strict=True, reason="defect D1 (low): a JSON integer of more than 4300 digits makes json.loads raise a plain ValueError (not JSONDecodeError), which the body reader does not catch, so the request "
-                                       "ends in a server error instead of a 400 (here a dropped connection or 500)")
 def test_huge_integer_in_a_body_is_a_400(rt):
     http, app, env, _ = rt
     k = env["keys"]["alice"]
@@ -347,8 +342,6 @@ def test_huge_integer_in_a_body_is_a_400(rt):
     assert c == 400
 
 
-@pytest.mark.xfail(strict=True, reason="defect R1 (low-medium): wrong or missing operator credentials are not rate limited and every attempt appends an fsync'd line to the audit log (the implementer lists the flood "
-                                       "as a limit); the log grows without bound and each append re-reads the whole file")
 def test_wrong_credentials_are_rate_limited_and_do_not_flood_the_audit_log(rt):
     http, app, env, _ = rt
     body = reg_body(app, seed=119)

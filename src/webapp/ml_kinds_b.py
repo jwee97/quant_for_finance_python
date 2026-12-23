@@ -226,7 +226,9 @@ def run_prospective(app, p):
         last = panel.dates[-1]
         rows = panel.X[panel.X.index.get_level_values(0) == last]
         f = pd.Series(est.predict(rows.to_numpy(float)), index=rows.index.get_level_values(1))
-        res = pr.commit(reg, strategy_version=sv, decision_ts=last, universe_version="platform-default", horizon=panel.horizon, forecasts={str(k): float(v) for k, v in f.items()}, data_cutoff=last, fit_cutoff=panel.dates[ft - panel.horizon], model_created=None, actor="ml_lab_ui")
+        route = getattr(app, "signalroute", None)                                                  # the signed-authorisation route's lock for this ledger + a signed audit entry (page token only, no operator)
+        with (route.ledger_write(sv, "ml_lab_ui", f"decision {last.date()} horizon {panel.horizon}") if route is not None else __import__("contextlib").nullcontext()):
+            res = pr.commit(reg, strategy_version=sv, decision_ts=last, universe_version="platform-default", horizon=panel.horizon, forecasts={str(k): float(v) for k, v in f.items()}, data_cutoff=last, fit_cutoff=panel.dates[ft - panel.horizon], model_created=None, actor="ml_lab_ui")
         blocks = [kv("Commitment written to the platform's immutable ledger", res), text("A commitment counts as prospective only if it was made before its outcome could be observed AND the model artifact existed before it. A model fitted now on bundled history for a past date is a replay and never counts.", "warn")]
         return result(blocks, panel, "prospective", p, f"Committed {sv} for {last.date()}: {res.get('classification', res.get('status'))}.", source="platform")
     if p["action"] == "settle_due":
