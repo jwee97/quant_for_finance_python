@@ -29,7 +29,7 @@ import pandas as pd
 from ..ml.provenance import canon, frame_hash
 from ..utils import timeparse as _tp
 from src.utils.numeric import MAX_DIVIDEND_PER_SHARE, MAX_SPLIT_RATIO, finite_number
-from src.utils.timeparse import as_datetime
+from src.utils.timeparse import as_datetime, format_time
 
 
 MAX_QUALITY_SPAN_YEARS = 100
@@ -55,7 +55,7 @@ def _iso(t, ceil: bool = False) -> str:
     """ISO text to the MILLISECOND (the stored form, kept so existing databases still sort). Default: truncate (a QUERY instant never moves later). ``ceil=True`` rounds UP: a ``known_time`` is stored at the next
     millisecond, so a fact known 0.9 ms after a query instant is never returned for it (the sub-millisecond order is conservative: knowledge is dated at most 1 ms late, never early)."""
     u = _utc(t)
-    return (u.ceil("ms") if ceil else u).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+    return format_time(u.ceil("ms") if ceil else u)[:-3] + "Z"
 
 
 # ------------------------------------------------------------------------------------------------------------------ bitemporal store

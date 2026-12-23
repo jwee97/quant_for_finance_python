@@ -11,6 +11,8 @@ A missing input never becomes a free one: no liquidity is not infinite capacity,
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 from typing import Mapping
 
@@ -23,6 +25,7 @@ from src.utils.timeparse import as_datetime, as_datetime_index, as_timestamp, pa
 STATUSES = ("active", "delisted", "failed", "merged", "suspended")
 
 
+@time_fields(instants=('start',), optional=('end',))
 @dataclass(frozen=True)
 class Listing:
     """One security's life. ``security_id`` persists across ticker changes; a ticker is valid for ``[start, end)``. ``end`` None means still listed. ``status`` and ``successor`` say how it ended."""
@@ -433,7 +436,7 @@ class OrderBook:
         if quantity == 0 or not np.isfinite(quantity):
             raise OrderError("an order needs a non-zero finite quantity")
         o = TrackedOrder(self._next, security_id, float(quantity))
-        o.history.append((as_timestamp(ts, naive=True), "pending", ""))
+        o.history.append((as_timestamp(ts, name="ts", naive=True, required=True), "pending", ""))
         self.orders[o.order_id] = o
         self._next += 1
         return o
@@ -583,6 +586,7 @@ def capacity_curve(weights: pd.Series, price: pd.Series, adv_dollars: pd.Series,
 
 
 # ------------------------------------------------------------------------------------------------------------------ P1-10: closed sessions, stale marks, halts and delistings
+@time_fields(limits=('max_stale_days','settlement_lag_days'))
 @dataclass(frozen=True)
 class MarkPolicy:
     """Separate rules for valuing, trading and recognising loss. A missing quote is neither a zero return nor a free liquidation: the last good mark values the position while the market is closed or the
@@ -682,6 +686,7 @@ class FXBook:
 
 
 # ------------------------------------------------------------------------------------------------------------------ P1-13: futures and crypto derivatives
+@time_fields(instants=('expiry',), optional=('effective',))
 @dataclass(frozen=True)
 class FuturesSpec:
     """A dated contract specification: the multiplier, margins and expiry in force. A new spec with a later ``effective`` supersedes it from that date."""

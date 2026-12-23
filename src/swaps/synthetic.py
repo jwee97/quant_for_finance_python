@@ -35,7 +35,7 @@ def synthetic_rates_market(start="2023-01-02", n_days: int = 500, currencies=("U
     ``fx_pairs`` maps a pair id to ``(base, quote, spot0)`` (default: ``EURUSD`` when both EUR and USD are simulated); spot follows a random walk with drift equal to the rate
     differential, so forwards are unbiased."""
     rng = np.random.default_rng(seed)
-    dates = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_days)
+    dates = pd.bdate_range(as_timestamp(start, name="start", naive=True, required=True), periods=n_days)
     h, m = (int(x) for x in close_time.split(":"))
     stamps = dates + pd.Timedelta(hours=h, minutes=m)
     levels = {"USD": (0.045, -0.012, 0.005), "EUR": (0.030, -0.010, 0.004), "GBP": (0.047, -0.010, 0.005)}

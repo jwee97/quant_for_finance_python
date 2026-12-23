@@ -155,6 +155,7 @@ def regime_trust_weights(streams: pd.DataFrame, labels: pd.Series, update_dates,
     including ``t`` that were ALSO in regime ``r``; weights are proportional to its positive part, shrunk toward equal weights by ``shrink``.
     With fewer than ``min_regime_days`` such days, or no positive Sharpe, the weights are equal. Only returns already realised are used.
     """
+    update_dates = as_datetime_index(update_dates, what="update_dates", required=True)          # a missing date would be skipped silently
     names = list(streams.columns)
     equal = np.full(len(names), 1.0 / len(names))
     labels = labels.reindex(streams.index)

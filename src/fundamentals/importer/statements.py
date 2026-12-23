@@ -8,6 +8,8 @@ and is not used for the figures (a summary is a labelled, low-confidence fallbac
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import re
 from dataclasses import dataclass, field
 from datetime import date
@@ -35,6 +37,7 @@ PRIMARY_LINES = {"BS": {"total_assets", "total_liabilities", "shareholders_equit
 STATEMENT_NAME = {"BS": "balance sheet", "IS": "income statement", "CF": "cash flow statement"}
 
 
+@time_fields(optional=('period_end',))
 @dataclass
 class Column:
     col: int

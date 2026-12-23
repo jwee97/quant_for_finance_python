@@ -17,6 +17,8 @@ value of non-margined positions), ``variation_margin`` (cash settlement of futur
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -26,6 +28,7 @@ CATEGORIES = ("trade", "spread", "impact", "slippage", "fee", "mtm", "variation_
 PNL_CATEGORIES = tuple(c for c in CATEGORIES if c not in ("trade", "transfer"))
 
 
+@time_fields(instants=('ts',))
 @dataclass(frozen=True)
 class JournalEntry:
     seq: int

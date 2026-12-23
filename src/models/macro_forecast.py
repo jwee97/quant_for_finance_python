@@ -20,6 +20,8 @@ handing it an unfair advantage. The choices that matter:
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -39,6 +41,7 @@ MODEL_FEATURES = {
 }
 
 
+@time_fields(collections=('dates',))
 @dataclass
 class MonthlyPanel:
     """Everything the walk-forward needs, indexed by month-end date."""

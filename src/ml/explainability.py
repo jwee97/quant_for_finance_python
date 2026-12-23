@@ -128,10 +128,18 @@ def feature_ic(ds: Dataset, target: str | None = None, features: list[str] | Non
     if until is None and evaluation is None:
         raise rc.HoldoutAccessError("a feature diagnostic that reads every date reads the test and forward outcomes: give `until` (the end of the development period) or the context of an authorised evaluation")
 
+    cut = None
+    if until is not None:                                                         # a missing cut (NaT, '', NaN) would be the WHOLE series: the same refusal as no cut at all
+        try:
+            cut = as_timestamp(until, name="until", naive=True, required=True)
+        except ValueError as error:
+            if evaluation is None:
+                raise rc.HoldoutAccessError(f"`until` is not a usable date ({error}): a missing cut would read every date, the reserved test and forward outcomes among them") from None
+            raise
     t = target or ds.target
     wide_y = ds.Y[t].unstack("asset").reindex(columns=ds.assets)
-    if until is not None:
-        wide_y = wide_y.loc[: as_timestamp(until)]
+    if cut is not None:
+        wide_y = wide_y.loc[:cut]
     rows = {}
     for f in features or ds.features:
         wide_x = ds.X[f].unstack("asset").reindex(index=wide_y.index, columns=ds.assets)

@@ -18,6 +18,8 @@ Conventions that matter for honesty:
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -28,6 +30,7 @@ from .pricing import bsm_price
 from src.utils.timeparse import as_timestamp
 
 
+@time_fields(instants=('expiry',))
 @dataclass(frozen=True)
 class Order:
     """Buy (positive) or sell (negative) ``quantity`` contracts of ``(expiry, strike, right)``."""
@@ -49,6 +52,7 @@ class Hedge:
     target_units: float
 
 
+@time_fields(instants=('date',))
 @dataclass
 class StrategyContext:
     date: pd.Timestamp

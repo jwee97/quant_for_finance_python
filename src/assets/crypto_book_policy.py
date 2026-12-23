@@ -15,6 +15,8 @@ Rows are ordered by receipt time and, for equal receipt times, by arrival order 
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from src.utils.numeric import finite_limit
 
 from dataclasses import asdict, dataclass
@@ -23,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 
+@time_fields(limits=('max_age_s',), optional_limits=('fallback_max_age_s',))
 @dataclass(frozen=True)
 class BookPolicy:
     max_age_s: float = 5.0

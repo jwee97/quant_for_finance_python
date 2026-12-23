@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import math
 import re
 
@@ -87,7 +89,7 @@ def synthetic_curve_panel(n_days: int = 2000, maturities=(0.25, 0.5, 1, 2, 3, 5,
         f[t] = mean + A @ (f[t - 1] - mean) + sd * rng.standard_normal(3) + np.array([-0.2, 0.3, 0.0]) * 0.0
     X = nelson_ns_loadings(np.asarray(maturities, float), lam)
     y = f @ X.T + 0.0001 * rng.standard_normal((n_days, len(maturities)))
-    return pd.DataFrame(y, index=pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_days), columns=list(maturities))
+    return pd.DataFrame(y, index=pd.bdate_range(as_timestamp(start, name="start", naive=True, required=True), periods=n_days), columns=list(maturities))
 
 
 # ------------------------------------------------------------------------------------------------------------------ the yield-curve tool (the Rates tab, ``quant curve``)
@@ -376,6 +378,7 @@ def dynamic_report(panel: pd.DataFrame, lam: float = 0.5, horizon: int = 21, tes
 
 # ------------------------------------------------------------------------------------------------------------------ bond analytics
 def cashflow_schedule(maturity: float, coupon: float, freq: int = 2, face: float = 100.0):
+    freq = positive_int(freq, "freq")                              # zero divides, infinity overflows
     n = int(round(maturity * freq))
     times = np.arange(1, n + 1) / freq
     flows = np.full(n, face * coupon / freq)

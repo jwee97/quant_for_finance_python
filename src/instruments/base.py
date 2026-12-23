@@ -57,7 +57,7 @@ def register_kind(kind: str):
 
 
 def _ts(value):
-    return None if value is None or (isinstance(value, float) and math.isnan(value)) else as_timestamp(value)
+    return None if value is None or (isinstance(value, float) and math.isnan(value)) else as_timestamp(value, naive=True)
 
 
 @register_kind("instrument")
@@ -100,8 +100,9 @@ class Instrument:
             raise ValueError("tick_size, lot_size and contract_multiplier must be positive")
         if self.initial_margin < 0 or self.maintenance_margin < 0 or self.maintenance_margin > self.initial_margin and self.initial_margin > 0:
             raise ValueError("margins must be non-negative with maintenance <= initial")
-        if self.expiry is not None and not isinstance(self.expiry, pd.Timestamp):
-            object.__setattr__(self, "expiry", as_timestamp(self.expiry))
+        if self.expiry is not None and not (isinstance(self.expiry, pd.Timestamp) and self.expiry.tzinfo is None):
+            exp = None if isinstance(self.expiry, str) and not self.expiry.strip() else as_timestamp(self.expiry, name="expiry", naive=True)
+            object.__setattr__(self, "expiry", None if exp is None or pd.isna(exp) else exp)          # a missing expiry (None, '', NaT) is 'no expiry'; a contract that needs one refuses None below
         get_calendar(self.calendar)                                                  # fails early on an unknown calendar
 
     # ----------------------------------------------------------------------------------------------------------------------------- conventions
@@ -144,11 +145,11 @@ class Instrument:
         return quantity * self.contract_multiplier * (exit - entry)
 
     def is_expired(self, ts) -> bool:
-        return self.expiry is not None and as_timestamp(ts) > self.expiry
+        return self.expiry is not None and as_timestamp(ts, name="ts", naive=True, required=True) > self.expiry
 
     def has_expired_by(self, ts) -> bool:
         """True from the expiry timestamp itself onward (the contract no longer trades once the engine reaches it)."""
-        return self.expiry is not None and as_timestamp(ts) >= self.expiry
+        return self.expiry is not None and as_timestamp(ts, name="ts", naive=True, required=True) >= self.expiry
 
     # ------------------------------------------------------------------------------------------------------------------------ serialisation
     def to_dict(self) -> dict:

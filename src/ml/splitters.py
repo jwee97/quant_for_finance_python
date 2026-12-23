@@ -14,6 +14,8 @@ Everything here works on integer positions into a sorted array of unique dates; 
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -84,6 +86,7 @@ def cpcv_splits(n: int, n_groups: int, n_test_groups: int, purge: int, embargo: 
 SEGMENTS = ("train", "validation", "test", "forward")
 
 
+@time_fields(collections=('dates',))
 @dataclass(frozen=True)
 class SegmentPlan:
     """Where the timeline is cut. ``train`` is the warm-up (the models are fit on it and nothing is predicted out of sample), ``validation`` is where models and settings are chosen, ``test`` and ``forward``

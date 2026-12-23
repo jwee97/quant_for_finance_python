@@ -59,7 +59,7 @@ class FxTable:
         s = self._by.get(currency)
         if s is None:
             raise ValueError(f"no rates for {currency}")
-        tolerance_days = finite_limit(tolerance_days, "tolerance_days", allow_zero=True)
+        finite_limit(tolerance_days, "tolerance_days", allow_zero=True)
         d = ts(day)
         s = s[s.index <= d]
         if s.empty or (d - s.index[-1]).days > tolerance_days:

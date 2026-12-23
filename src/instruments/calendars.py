@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 from src.utils.timeparse import as_datetime_index, as_timestamp
 
@@ -115,6 +116,7 @@ class Session:
         return as_timestamp(start.astimezone(utc)).tz_localize(None), as_timestamp(end.astimezone(utc)).tz_localize(None)
 
 
+_MAX_BUSINESS_DAYS = 50_000                                                      # about 200 years of business days: a larger count is a mistake, and the loop below is linear
 _SEARCH_DAYS = 3700                                                              # ten years: a longer run of non-business days means the calendar has none
 
 
@@ -131,6 +133,8 @@ class TradingCalendar:
     def __post_init__(self):
         if not self.members and (len(self.weekmask) != 7 or not any(self.weekmask)):
             raise ValueError(f"calendar {self.name!r}: the weekmask must have 7 entries and at least one business weekday, got {self.weekmask!r}")
+        if self.members and not any(self._weekmask()):
+            raise ValueError(f"joint calendar {self.name!r}: the members share no business weekday")
 
     def _rule(self, year: int) -> set[dt.date]:
         if self.members:
@@ -196,6 +200,8 @@ class TradingCalendar:
     def add_business_days(self, day, n: int) -> pd.Timestamp:
         """``n`` business days after (``n > 0``) or before (``n < 0``) ``day``; ``day`` itself need not be a business day."""
         d = as_timestamp(day, name="day", naive=True, required=True).normalize()
+        if isinstance(n, (bool, np.bool_)) or not isinstance(n, (int, np.integer)) or abs(int(n)) > _MAX_BUSINESS_DAYS:
+            raise ValueError(f"n must be a whole number of at most {_MAX_BUSINESS_DAYS} business days (about 200 years), got {n!r}")
         step = 1 if n >= 0 else -1
         remaining = abs(int(n))
         scanned = 0
@@ -209,7 +215,10 @@ class TradingCalendar:
         return d
 
     def business_days(self, start, end) -> pd.DatetimeIndex:
-        days = pd.date_range(as_timestamp(start, name="start", naive=True, required=True).normalize(), as_timestamp(end, name="end", naive=True, required=True).normalize(), freq="D")
+        lo, hi = as_timestamp(start, name="start", naive=True, required=True).normalize(), as_timestamp(end, name="end", naive=True, required=True).normalize()
+        if (hi - lo).days > _MAX_BUSINESS_DAYS * 7 // 5 + 7:
+            raise ValueError(f"the span {lo.date()} .. {hi.date()} is longer than about 200 years")
+        days = pd.date_range(lo, hi, freq="D")
         return as_datetime_index([d for d in days if self.is_business_day(d)])
 
     def business_days_between(self, start, end) -> int:

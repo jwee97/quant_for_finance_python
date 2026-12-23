@@ -87,7 +87,7 @@ class InstrumentRegistry:
 
     def active(self, ts) -> list[Instrument]:
         """Instruments that exist at ``ts``: not yet expired and, for futures, already listed."""
-        ts = as_timestamp(ts)
+        ts = as_timestamp(ts, name="ts", naive=True, required=True)
         out = []
         for i in self:
             if i.expiry is not None and ts > i.expiry + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1):
@@ -99,7 +99,7 @@ class InstrumentRegistry:
 
     def expiring(self, start, end) -> list[Instrument]:
         """Instruments with an expiry in ``(start, end]``, soonest first."""
-        s, e = as_timestamp(start), as_timestamp(end)
+        s, e = as_timestamp(start, name="start", naive=True, required=True), as_timestamp(end, name="end", naive=True, required=True)
         return sorted((i for i in self if i.expiry is not None and s < i.expiry <= e), key=lambda i: (i.expiry, i.instrument_id))
 
     def validate(self) -> list[str]:

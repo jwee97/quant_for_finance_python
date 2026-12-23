@@ -142,7 +142,7 @@ def schedule_due(dates, last_fit, as_of, schedule: RetrainSchedule | None = None
     session schedule when that many sessions have passed. ``next_due`` is the first session of the next period (or the date of the next session count)."""
     schedule = schedule or RetrainSchedule()
     d = as_datetime_index(dates).sort_values().unique()
-    last, now = as_timestamp(last_fit), as_timestamp(as_of)
+    last, now = as_timestamp(last_fit, name="last_fit", naive=True, required=True), as_timestamp(as_of, name="as_of", naive=True, required=True)
     base = {"frequency": schedule.frequency, "last_fit": str(last.date()), "as_of": str(now.date())}
     if schedule.frequency == "sessions":
         after = d[d > last]

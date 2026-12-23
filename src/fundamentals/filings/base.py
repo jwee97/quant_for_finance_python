@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import os
 import re
 from dataclasses import asdict, dataclass, field
@@ -20,6 +22,7 @@ class Access:
     note: str = ""
 
 
+@time_fields(optional=('period_end',))
 @dataclass
 class FilingRef:
     """One filing: where it is, what it is and when it became public."""

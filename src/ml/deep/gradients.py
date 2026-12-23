@@ -31,6 +31,8 @@ Design rules that make the numbers mean something:
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import json
 import math
 from collections import deque
@@ -127,7 +129,7 @@ class GradientMonitor:
                 break
         self.layer_of = keys
         self.layers: list[str] = list(dict.fromkeys(keys.values()))                         # order of first appearance = depth order
-        self.interval = int(interval)
+        self.interval = positive_int(interval, "interval", 0)
         self._epoch, self._steps_per_epoch, self._lr = 0, None, None
         self._reset_unit()
         self.history: deque = deque(maxlen=24)                                            # compact summaries of recent units, for the persistence rules

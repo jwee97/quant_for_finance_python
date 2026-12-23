@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 
 import pandas as pd
 
 
+@time_fields(instants=('ts',))
 @dataclass(frozen=True)
 class Fill:
     """One execution. ``price`` is the all-in fill price; ``spread_price`` and ``impact_price`` are the per-unit components of the distance from the mid (always >= 0, both costs).

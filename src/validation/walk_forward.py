@@ -16,6 +16,8 @@ block. Dropping ``h`` days between train and test removes that overlap.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 from typing import Callable, Iterator
 
@@ -29,6 +31,7 @@ from src.utils.timeparse import as_datetime_index
 LOGGER = get_logger(__name__)
 
 
+@time_fields(instants=('train_start','train_end','test_start','test_end'))
 @dataclass(frozen=True)
 class Fold:
     """One train/test split."""

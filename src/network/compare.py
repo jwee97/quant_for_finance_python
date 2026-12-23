@@ -25,6 +25,8 @@ historical backtests with all the usual caveats (small universe, in-sample choic
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
@@ -76,7 +78,8 @@ class HarnessConfig:
     seed: int = 7
 
     def validate(self) -> "HarnessConfig":
-        if self.network_residuals not in ("pca", "ts") or self.signal_lag not in (0, 1, 2) or self.cost_bps < 0 or self.window < 40 or self.step < 1 or self.horizon < 1:
+        positive_int(self.step, "step"), positive_int(self.horizon, "horizon"), positive_int(self.window, "window", 40)         # NaN passes every `<` comparison
+        if self.network_residuals not in ("pca", "ts") or self.signal_lag not in (0, 1, 2) or self.cost_bps < 0:
             raise ValueError("invalid harness settings")
         return self
 

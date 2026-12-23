@@ -80,7 +80,7 @@ def settlement_date(trade_date, lag: int, calendar: str = "US") -> pd.Timestamp:
     if not isinstance(lag, int) or isinstance(lag, bool) or lag < 0:
         raise ValueError("lag must be a non-negative integer")
     cal = settlement_calendar(calendar)
-    d = cal.next_business_day(as_timestamp(trade_date, naive=True).normalize(), include_self=True)
+    d = cal.next_business_day(as_timestamp(trade_date, name="trade_date", naive=True, required=True).normalize(), include_self=True)
     return cal.add_business_days(d, lag) if lag else d
 
 

@@ -16,6 +16,8 @@ conditions (Merton 1973; Carr & Madan 2005):
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -26,6 +28,7 @@ REQUIRED = ["date", "expiry", "strike", "right", "bid", "ask", "underlying", "ra
 OPTIONAL = {"dividend": 0.0, "volume": 0.0, "open_interest": 0.0}
 
 
+@time_fields(instants=('expiry',))
 @dataclass(frozen=True)
 class OptionContract:
     underlying: str

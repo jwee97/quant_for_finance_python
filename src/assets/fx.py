@@ -67,7 +67,7 @@ def synthetic_fx_market(n_days: int = 2500, n_currencies: int = 8, uip_beta: flo
     and the excess returns, plus the true parameters."""
     rng = np.random.default_rng(seed)
     dt = 1.0 / 252.0
-    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_days)
+    idx = pd.bdate_range(as_timestamp(start, name="start", naive=True, required=True), periods=n_days)
     names = [f"C{i + 1}" for i in range(n_currencies)]
     level = np.linspace(-0.01, 0.07, n_currencies) + rng.normal(0, 0.003, n_currencies)
     r_usd = np.zeros(n_days)

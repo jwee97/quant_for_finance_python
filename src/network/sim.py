@@ -74,7 +74,7 @@ def simulate_network_panel(n_obs: int = 1000, n_assets: int = 20, n_factors: int
         d = d + e[t]
     B = rng.normal(1.0, 0.4, (n_assets, n_factors)) if n_factors else np.zeros((n_assets, 0))
     F = rng.normal(0, factor_vol, (n_obs, n_factors))
-    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_obs)
+    idx = pd.bdate_range(as_timestamp(start, name="start", naive=True, required=True), periods=n_obs)
     names = [f"S{i + 1}" for i in range(n_assets)]
     returns = pd.DataFrame(F @ B.T + e, index=idx, columns=names)
     return {"returns": returns, "factors": pd.DataFrame(F, index=idx, columns=[f"F{k + 1}" for k in range(n_factors)]), "betas": B, "true_adjacency": adj, "true_precision": P,
@@ -98,7 +98,7 @@ def simulate_leadlag(n_obs: int = 800, n_assets: int = 10, links: list | None = 
     lags = np.zeros((n_assets, n_assets), int)
     for i, j, lag, a in links:
         truth[i, j], lags[i, j] = True, lag
-    return {"residuals": pd.DataFrame(x[10:], index=pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_obs), columns=names), "true_edges": truth, "true_lags": lags, "names": names, "links": links,
+    return {"residuals": pd.DataFrame(x[10:], index=pd.bdate_range(as_timestamp(start, name="start", naive=True, required=True), periods=n_obs), columns=names), "true_edges": truth, "true_lags": lags, "names": names, "links": links,
             "label": "SIMULATED (synthetic): planted lead-lag links"}
 
 
@@ -117,7 +117,7 @@ def simulate_cointegrated(n_obs: int = 400, n_assets: int = 10, pairs: list | No
     truth = np.zeros((n_assets, n_assets), bool)
     for i, j in pairs:
         truth[i, j] = truth[j, i] = True
-    res = pd.DataFrame(np.diff(levels, axis=0, prepend=0.0), index=pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_obs), columns=names)
+    res = pd.DataFrame(np.diff(levels, axis=0, prepend=0.0), index=pd.bdate_range(as_timestamp(start, name="start", naive=True, required=True), periods=n_obs), columns=names)
     return {"residuals": res, "levels": levels, "true_edges": truth, "names": names, "pairs": pairs, "label": "SIMULATED (synthetic): planted cointegrated pairs"}
 
 

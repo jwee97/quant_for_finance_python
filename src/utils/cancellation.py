@@ -10,6 +10,8 @@ Nothing is interrupted between checkpoints: a loop that never calls it can only 
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import contextlib
 import contextvars
 import logging
@@ -67,7 +69,7 @@ def use(hook: Callable[[float | None, str | None], None]) -> Iterator[None]:
 def every(total: int, step: int | None = None) -> Callable[[int], None]:
     """A loop helper: ``tick = every(n_sims)``; call ``tick(i)`` once per iteration and it reaches :func:`checkpoint` about 100 times (or every ``step`` iterations) with ``i / total``."""
     total = max(int(total), 1)
-    gap = max(int(step) if step else total // 100, 1)
+    gap = max(positive_int(step, "step") if step is not None else total // 100, 1)
 
     def tick(i: int) -> None:
         if i % gap == 0:

@@ -19,6 +19,8 @@ chance) and it does not assume lagged returns are unpredictable.
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import json
 import time
 import uuid
@@ -34,6 +36,7 @@ from .provenance import canon, digest
 NULL_VERSION = 1
 
 
+@time_fields(limits=('tolerance',))
 @dataclass(frozen=True)
 class NullSpec:
     """Everything fixed before the first replication."""

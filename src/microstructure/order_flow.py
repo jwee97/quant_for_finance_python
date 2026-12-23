@@ -16,6 +16,8 @@ Impact and spread estimators:
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import numpy as np
 import pandas as pd
 from scipy.stats import norm
@@ -50,6 +52,7 @@ def ofi(bid_price: pd.Series, bid_size: pd.Series, ask_price: pd.Series, ask_siz
 def ofi_price_impact(ofi_events: pd.Series, mid: pd.Series, interval: int = 100, depth: pd.Series | None = None) -> dict:
     """Aggregate OFI and the mid-price change over blocks of ``interval`` events and regress ``dmid = a + b OFI/depth`` (``depth`` defaults to the average best-quote size of the block).
     Returns the slope ``b`` (price impact per unit of normalised flow), its t statistic and the R-squared."""
+    interval = positive_int(interval, "interval")
     n = (len(ofi_events) // interval) * interval
     o = ofi_events.iloc[:n].to_numpy().reshape(-1, interval).sum(axis=1)
     m = mid.iloc[:n].to_numpy().reshape(-1, interval)

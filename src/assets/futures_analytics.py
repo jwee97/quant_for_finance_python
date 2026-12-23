@@ -309,7 +309,7 @@ def term_structure_pca(data: CurveData, depth: int = 8, components: int = 3) -> 
 
 # ------------------------------------------------------------------------------------------------------------------ roll
 def calendar_roll_date(expiry, roll_days: int) -> pd.Timestamp:
-    return as_timestamp(expiry) - pd.Timedelta(days=int(roll_days))
+    return as_timestamp(expiry, name="expiry", naive=True, required=True) - pd.Timedelta(days=int(roll_days))
 
 
 def oi_crossover(data: CurveData, front: str, nxt: str) -> pd.Timestamp | None:

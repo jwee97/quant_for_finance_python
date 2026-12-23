@@ -6,6 +6,8 @@ Writers are idempotent (running the same download twice changes nothing) and kee
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 import hashlib
 import json
 import math
@@ -18,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from . import canonical
+from ..utils.timeparse import as_timestamp
 from .errors import FundamentalsError
 from .schema import REGIONS, Database, now_iso
 from src.utils.timeparse import TimeInputError, as_datetime, as_datetime_index, as_timestamp
@@ -47,6 +50,7 @@ class CompanyProfile:
     extra: dict = field(default_factory=dict)
 
 
+@time_fields(instants=('period_end',), optional=('period_start',))                  # filing_date, accepted_date and publication_date are stored as unknown when unreadable (documented)
 @dataclass
 class PeriodStatement:
     """One fiscal period of one company as a provider reported it: the source fields, untouched, and the dates that say when it became public."""
@@ -411,6 +415,7 @@ class FundamentalsStore:
     def custom_observations(self, security_ids: list[int] | None = None, as_of: str | None = None, history: bool = False) -> list[dict]:
         """The confirmed figures that are not canonical lines, **as they were known on** ``as_of``: a figure counts from the day its report was public (``filing_date``; when that was not given, the period end plus
         a conservative lag), and of several vintages of the same figure the latest one public by then is returned. Nothing a person did not confirm is ever in this table."""
+        cut = None if as_of is None else as_timestamp(as_of, name="as_of", naive=True, required=True).normalize()          # parsed, never compared as text ('garbage' sorts after every date); the availability date is a day
         sql, args = "SELECT * FROM custom_observations WHERE superseded = 0", []
         if security_ids is not None:
             sql += f" AND security_id IN ({','.join('?' * len(security_ids))})"
@@ -424,7 +429,7 @@ class FundamentalsStore:
         for r in rows:
             avail = r["filing_date"] or (date.fromisoformat(r["period_end"]) + timedelta(days=self.ESTIMATED_LAG_DAYS)).isoformat()
             r["available_from"] = avail
-            if as_of and avail > as_of:
+            if cut is not None and as_timestamp(avail, name="available_from", naive=True, required=True).normalize() > cut:
                 continue
             if history:
                 out[len(out)] = r                                                                              # every vintage, for a point-in-time panel

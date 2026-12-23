@@ -17,6 +17,8 @@ All inputs are point-in-time through the engine's data access; nothing here sees
 
 from __future__ import annotations
 
+from src.utils.timefields import time_fields
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -37,6 +39,7 @@ DEFAULT_SCENARIOS = {
 }
 
 
+@time_fields(instants=('ts',))
 @dataclass
 class RiskReport:
     ts: pd.Timestamp

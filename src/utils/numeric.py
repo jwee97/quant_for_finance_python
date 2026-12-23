@@ -37,3 +37,12 @@ def finite_limit(x: object, name: str = "limit", allow_zero: bool = False, allow
         raise error(f"{name} is required")
     v = finite_number(x, name, low=0.0, low_open=not allow_zero, error=error)
     return v
+
+
+def positive_int(x: object, name: str = "count", low: int = 1, error: type[Exception] = ValueError) -> int:
+    """A whole-number count (of bars, steps, periods) of at least ``low``: a flag, string, NaN, infinity or fraction is refused (``int(float('inf'))`` raises a raw OverflowError, ``int(nan)`` a raw ValueError without the name,
+    and a step of zero would make a loop endless)."""
+    v = finite_number(x, name, low=float(low), error=error)
+    if v != int(v):
+        raise error(f"{name} must be a whole number, got {x!r}")
+    return int(v)

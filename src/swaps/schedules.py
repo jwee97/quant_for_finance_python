@@ -63,6 +63,9 @@ def year_fraction(start, end, convention: str) -> float:
     raise ValueError(f"unknown day count '{convention}'; use one of {DAY_COUNTS}")
 
 
+MAX_SCHEDULE_YEARS = 100
+
+
 def _add_months(d: pd.Timestamp, k: int, eom: bool) -> pd.Timestamp:
     out = d + pd.DateOffset(months=k)
     if eom and d == d + pd.offsets.MonthEnd(0):
@@ -73,9 +76,13 @@ def _add_months(d: pd.Timestamp, k: int, eom: bool) -> pd.Timestamp:
 def unadjusted_dates(effective, maturity, frequency: str, stub: str = "short_front", end_of_month: bool = False) -> list[pd.Timestamp]:
     """The period boundary dates (including effective and maturity), before business-day adjustment."""
     eff, mat = as_timestamp(effective, name="effective", required=True, naive=True), as_timestamp(maturity, name="maturity", required=True, naive=True)       # NaT would loop forever below
+    if mat <= eff:
+        raise ValueError(f"maturity ({mat.date()}) must be after the effective date ({eff.date()}): a schedule runs forward")
     m = months_in(frequency)
     if m == 0:
         return [eff, mat]
+    if (mat - eff).days / 365.25 > MAX_SCHEDULE_YEARS:
+        raise ValueError(f"a schedule of more than {MAX_SCHEDULE_YEARS} years ({eff.date()} to {mat.date()}) is refused (no instrument runs that long, and the period count is linear in the span)")
     backward = stub in ("short_front", "long_front")
     dates = [mat] if backward else [eff]
     k = 1

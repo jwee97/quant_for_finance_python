@@ -49,6 +49,9 @@ def is_incomplete_time_text(x: object) -> bool:
 _DIGITS_ONLY = re.compile(r"\d+")
 _DATE_TOKEN = re.compile(r"\d{4}-\d{1,2}(?:-\d{1,2})?|\d{4}/\d{1,2}/\d{1,2}|\d{4}\.\d{1,2}\.\d{1,2}|(?<!\d)\d{8}(?!\d)|(?<!\d)\d{1,2}/\d{1,2}/\d{4}(?!\d)")
 _RANGE_MARKS = re.compile(r"/|--|\.\.|;|\||\s-\s|\s+(?:to|through|until|and)\s+|[\u2013\u2014]", re.I)      # what can join two instants (an interval, a list) or leave one end open
+_JUMP_WORD_EDGE = re.compile(r"(\s+(and|of|th|st|nd|rd|ad|at|on|m|t)\s*$)|(^\s*(and|of|th|st|nd|rd|ad|at|on|m|t)\s+\d)", re.I)      # dateutil skips these 'jump' words silently: '2030-01-01 and' would read as 2030-01-01
+_CLOCK_ONLY = re.compile(r"[+-]?(\d+):(\d{1,2})(?::(\d{1,2})(\.\d+)?)?")
+_NUMBER_GAP_NUMBER = re.compile(r"\d\s+[\d.]")                                   # two numbers separated by a space: pandas reads '1 30min' as 130 minutes
 PLAUSIBLE_YEARS = (1700, 2250)                                              # a year outside this range written as text or computed from an epoch is almost certainly a misread number
 
 
@@ -69,6 +72,8 @@ def bad_time_text_reason(x: object) -> str | None:
         rest = _DATE_TOKEN.sub(" ", t)
         if len(tokens) >= 2 or _RANGE_MARKS.search(rest) or re.search(r"(^\s*[-,;|])|([-,;|]\s*$)", rest):
             return f"{t!r} is an interval or a list of dates (a/b, a--b, a..b, a - b, a to b, a,b), not one instant: give the start or the end"
+    if _JUMP_WORD_EDGE.search(t):
+        return f"{t!r} has a stray word ('and', 'of', 'th', ...) that the parser would skip silently: write the date alone"
     if is_incomplete_time_text(t):
         return INCOMPLETE_TIME_MESSAGE
     return None
@@ -224,6 +229,9 @@ def _guard_values(x, name: str, error: type[Exception], numbers_ok: bool = False
         return x
     if isinstance(x, (str, bytes)) or not hasattr(x, "__iter__"):
         return _guard_scalar(x, name, error, numbers_ok)
+    if isinstance(x, np.ndarray) and x.ndim > 1:                                                    # a 2-D array is judged element by element (pandas reads it as one flat collection)
+        _guard_values(x.ravel(), name, error, numbers_ok)
+        return x
     if hasattr(x, "dtype") and not isinstance(x, (list, tuple)):
         dt = x.dtype
         if pd.api.types.is_bool_dtype(dt) or pd.api.types.is_numeric_dtype(dt):
@@ -320,6 +328,8 @@ def parse_duration(x, name: str = "duration", error: type[Exception] = TimeInput
     (a publication lag, a maximum age or a latency below zero would make data available before it happened). The ``'D HH:MM:SS'`` form is read here (pandas 3 reads ``'1 00:00:00'`` as 4 days 04:00)."""
     if is_numeric_time(x) and not isinstance(x, np.timedelta64):          # np.timedelta64 is a numpy "number" but carries its unit
         raise error(f"{name}: {_DURATION_MESSAGE}, got {x!r}")
+    if isinstance(x, np.timedelta64) and np.datetime_data(x.dtype)[0] == "generic":        # np.timedelta64(86400) has no unit: a bare number (pandas reads it as nanoseconds)
+        raise error(f"{name}: {_DURATION_MESSAGE}, got a timedelta64 without a unit ({x!r})")
     if x is None or x is pd.NaT or (isinstance(x, str) and not x.strip()):
         raise error(f"{name} is missing")
     if isinstance(x, str):
@@ -332,6 +342,11 @@ def parse_duration(x, name: str = "duration", error: type[Exception] = TimeInput
             raise error(f"{name}: {x!r} contains a comma (pandas would drop it: '1,5D' is 15 days); write the number with a decimal point")
         if _MONTH_START.search(x):
             raise error(f"{name}: {x!r} uses 'MS' (month start or milliseconds?): write 'ms' for milliseconds")
+        clock = _CLOCK_ONLY.fullmatch(x)
+        if clock and not (int(clock.group(2)) < 60 and (clock.group(3) is None or int(clock.group(3)) < 60)):
+            raise error(f"{name}: {x!r} is not a valid HH:MM:SS duration (minutes and seconds below 60; pandas would carry them over)")
+        if _NUMBER_GAP_NUMBER.search(x) and not _DAY_HMS.fullmatch(x):
+            raise error(f"{name}: {x!r} has two numbers separated by a space (pandas reads '1 30min' as 130 minutes): write one number with its unit")
     try:
         m = _DAY_HMS.fullmatch(x) if isinstance(x, str) else None
         if m and not (int(m.group(2)) < 24 and int(m.group(3)) < 60 and float(m.group(4)) < 60):
@@ -449,3 +464,31 @@ def local_epoch(text: object, fmt: str, name: str = "timestamp", error: type[Exc
         return _time.mktime(_time.strptime(text, fmt))
     except (ValueError, OverflowError) as exc:
         raise error(f"{name}: {text!r} does not match the format {fmt!r}") from exc
+
+
+def format_time(t: pd.Timestamp, fmt: str = "%Y-%m-%dT%H:%M:%S.%f") -> str:
+    """``strftime`` with the year ALWAYS four digits: glibc prints ``%Y`` of year 500 as ``'500'``, which sorts after ``'2030'`` as text, so a text bound or key built with it compares as the wrong time (look-ahead)."""
+    return t.strftime(fmt.replace("%Y", f"{int(t.year):04d}"))
+
+
+def ns_clamped(t: pd.Timestamp) -> int:
+    """Integer nanoseconds since 1970 of a parsed instant; an instant outside the 64-bit range (before 1677 or after 2262, which ``parse_time`` reads fine) saturates at the ends: a query in the far future sees
+    everything stored, one in the far past sees nothing, rather than raising a raw OverflowError."""
+    try:
+        return int(t.value)
+    except OverflowError:
+        return -(2 ** 63) + 1 if t.year < 1970 else 2 ** 63 - 1
+
+
+_CLOCK = re.compile(r"(\d{1,2}):(\d{2})(?::(\d{2}))?")
+
+
+def parse_clock(x: object, name: str = "clock time", error: type[Exception] = TimeInputError) -> pd.Timedelta:
+    """A time of day written ``'HH:MM'`` or ``'HH:MM:SS'`` (hours below 24, minutes and seconds below 60) as the offset from midnight; anything else (a number, NaT, '', a date, '25:00') is refused."""
+    if not isinstance(x, str) or not (m := _CLOCK.fullmatch(x.strip())):
+        raise error(f"{name} must be a time of day such as '16:30' or '16:30:15', got {x!r}")
+    h, mi, sec = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
+    if h > 23 or mi > 59 or sec > 59:
+        raise error(f"{name} {x!r} is not a valid time of day (hour 0-23, minute and second 0-59)")
+    return pd.Timedelta(hours=h, minutes=mi, seconds=sec)
+

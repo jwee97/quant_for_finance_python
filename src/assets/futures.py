@@ -31,7 +31,7 @@ def contract_calendar(start, end, months=tuple(range(1, 13)), rule: str = "third
     business days before the 25th calendar day), ``15th`` (the 15th, rolled back to a business day) or ``last_business_day``; and the exchange rules ``cme_crude`` (CL: three business days before the 25th of the month before delivery),
     ``cme_natgas`` (NG: three business days before the first day of the delivery month) and ``third_last_business_day`` (COMEX metals). Exchange holidays are not modelled: a date can be a day off. Returns ``contract`` (e.g. ``H22``) and ``expiry``."""
     rows = []
-    for ts in pd.date_range(as_timestamp(start) - pd.offsets.MonthBegin(1), as_timestamp(end) + pd.DateOffset(months=18), freq="MS"):
+    for ts in pd.date_range(as_timestamp(start, name="start", naive=True, required=True) - pd.offsets.MonthBegin(1), as_timestamp(end, name="end", naive=True, required=True) + pd.DateOffset(months=18), freq="MS"):
         if ts.month not in months:
             continue
         if rule == "third_friday":
@@ -238,7 +238,7 @@ def synthetic_term_structure(n_days: int = 1000, start: str = "2018-01-02", para
         z = L @ rng.standard_normal(2)
         chi[t] = a * chi[t - 1] + z[0]
         xi[t] = xi[t - 1] + (p.mu_xi - 0.5 * p.sigma_xi ** 2) * dt + z[1]
-    idx = pd.bdate_range(as_timestamp(start, name="start", required=True), periods=n_days)
+    idx = pd.bdate_range(as_timestamp(start, name="start", naive=True, required=True), periods=n_days)
     cal = contract_calendar(idx[0], idx[-1], months, rule)
     rows = []
     for t, d in enumerate(idx):

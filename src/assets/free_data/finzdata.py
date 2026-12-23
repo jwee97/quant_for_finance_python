@@ -383,15 +383,16 @@ def gaps(dates, today=None, min_gap_days: int = 4) -> list[dict]:
     """The stretches of the stored history with no bar: ``[{from, to, days}]`` for every two consecutive stored dates more than ``min_gap_days`` apart (a long weekend is four), and one for the time
     between the newest and ``today``. A thirty-day window cannot be asked for again once it has slid past, so these are the days no download caught."""
     idx = as_datetime_index(sorted(as_datetime(pd.Series(dates)).dropna().unique()))
+    today_ts = None if today is None else as_timestamp(today, name="today", naive=True, required=True).normalize()
     out = [{"from": str(a.date()), "to": str(b.date()), "days": int((b - a).days)} for a, b in zip(idx[:-1], idx[1:]) if (b - a).days > min_gap_days]
-    if len(idx) and today is not None and (as_timestamp(today).normalize() - idx[-1]).days > min_gap_days:
-        out.append({"from": str(idx[-1].date()), "to": str(as_timestamp(today).date()), "days": int((as_timestamp(today).normalize() - idx[-1]).days), "open": True})
+    if len(idx) and today_ts is not None and (today_ts - idx[-1]).days > min_gap_days:
+        out.append({"from": str(idx[-1].date()), "to": str(today_ts.date()), "days": int((today_ts - idx[-1]).days), "open": True})
     return out
 
 
 def staleness(last_date, today=None, window_days: int = FREE_WINDOW_DAYS) -> dict:
     """How many days ago the newest stored bar is (``age``) and how many days are left before a window of ``window_days`` slides past it: ``{age, left, urgent}``."""
-    today = as_timestamp(today if today is not None else datetime.now(timezone.utc).date()).normalize()
-    age = max(int((today - as_timestamp(last_date).normalize()).days), 0)
+    today = as_timestamp(today if today is not None else datetime.now(timezone.utc).date(), name="today", naive=True, required=True).normalize()
+    age = max(int((today - as_timestamp(last_date, name="last_date", naive=True, required=True).normalize()).days), 0)
     left = window_days - age
     return {"age": age, "left": left, "urgent": left <= 7}

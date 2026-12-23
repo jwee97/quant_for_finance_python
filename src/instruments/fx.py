@@ -141,7 +141,8 @@ class FXSwap(Instrument):
 
     def __post_init__(self):
         Instrument.__post_init__(self)
-        if self.expiry is None or as_timestamp(self.expiry) <= as_timestamp(self.near_date):
+        object.__setattr__(self, "near_date", as_timestamp(self.near_date, name="near_date", naive=True, required=True))
+        if self.expiry is None or as_timestamp(self.expiry, naive=True) <= self.near_date:
             raise ValueError("the far date (expiry) must be after the near date")
 
     @property

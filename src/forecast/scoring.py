@@ -16,6 +16,8 @@ Forecasts for overlapping horizons (a 21-day return forecast every 10 days) shar
 
 from __future__ import annotations
 
+from src.utils.numeric import positive_int
+
 import math
 
 import numpy as np
@@ -109,7 +111,7 @@ def pit_histogram(values, bins: int = 10) -> np.ndarray:
 # --------------------------------------------------------------------------------------------------------------------------------- comparing and testing
 def stride_for(horizon: int, step: int) -> int:
     """Origins ``step`` days apart forecast overlapping stretches when the horizon is longer than the step; keeping one in ``stride`` makes the forecasts independent."""
-    return max(1, int(math.ceil(horizon / max(1, step))))
+    return max(1, int(math.ceil(positive_int(horizon, "horizon", 0) / positive_int(step, "step"))))
 
 
 def skill(model_loss, base_loss) -> float:
