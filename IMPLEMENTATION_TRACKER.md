@@ -605,8 +605,8 @@ evidence was obtained on are recorded in `tracking/layer_results.json` when an u
 | Not started | 3 | 0 | 0 | 0 |
 | Existing — unverified | 14 | 2 | 0 | 0 |
 | Existing — verified | 1 | 1 | 0 | 0 |
-| In progress | 37 | 30 | 0 | 0 |
-| Implemented — unverified | 97 | 94 | 0 | 0 |
+| In progress | 38 | 31 | 0 | 0 |
+| Implemented — unverified | 96 | 93 | 0 | 0 |
 | Verified | 314 | 314 | 0 | 0 |
 | Blocked | 5 | 1 | 0 | 0 |
 | Failed verification | 3 | 3 | 0 | 0 |

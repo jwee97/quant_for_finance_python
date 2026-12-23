@@ -44346,9 +44346,9 @@
   ]
  },
  "generated_against": {
-  "commit": "cbc6439887fc010d5b89b684098e95359fe89ccd",
+  "commit": "412644f34d463e76017f3162407f7f27637b1e7b",
   "rows": 474,
-  "tracker_sha256": "09f179819df9e9e86d4a915599c3f0f6a505dd925afd66cdc45005b442298e01",
+  "tracker_sha256": "3efff2b0afe6d6462f71ffec6887d33a5a0943371685e592eb22d00b5a11211d",
   "working_tree_dirty": true
  },
  "handoffs": [
@@ -84796,34 +84796,21 @@
   "S15.2.28": {
    "api": {
     "declared_modules": [
-     "src/webapp/server.py",
      "src/webapp/signalroute.py"
     ],
     "declared_routes": [
-     "/api/backtest",
-     "/api/cash",
-     "/api/catalog",
-     "/api/docs",
-     "/api/docs/",
-     "/api/exec",
-     "/api/formula",
-     "/api/job/",
-     "/api/reload",
-     "/api/requirements",
      "/api/signalroute/audit",
      "/api/signalroute/authorise",
      "/api/signalroute/dryrun",
      "/api/signalroute/execute",
-     "/api/signalroute/status",
-     "/api/source/test",
-     "/api/tickers",
-     "/api/trials/reset"
+     "/api/signalroute/status"
     ],
     "importing_modules": [
      "src/webapp/api.py",
-     "src/webapp/fundlab_api.py"
+     "src/webapp/fundlab_api.py",
+     "src/webapp/server.py"
     ],
-    "importing_route_count": 14
+    "importing_route_count": 26
    },
    "benchmark": {
     "modules": {
@@ -84834,65 +84821,47 @@
     "policy_ids": []
    },
    "declared": {
-    "js": [
-     "src/webapp/static/integration_handoffs.js"
-    ],
+    "js": [],
     "src": [
      "src/fundamentals/lab/panelseal.py",
      "src/webapp/authz.py",
      "src/webapp/reqctx.py",
-     "src/webapp/server.py",
      "src/webapp/signalroute.py"
     ],
     "tests": [
+     "tests/test_verify_signedtoken_unit.py",
+     "tests/test_verify_signedtoken_http.py",
      "tests/test_signedtoken_route.py",
      "tests/test_signedtoken_processes.py",
-     "tests/test_webapp_signedtoken_browser.py",
-     "tests/test_integration_handoffs.py",
-     "tests/test_verify_integration_round2_panel.py"
+     "tests/test_webapp_signedtoken_browser.py"
     ]
    },
    "evidence": {
-    "commits_quoted_in_evidence_text": 0,
+    "commits_quoted_in_evidence_text": 1,
     "evidence_commit": "",
     "evidence_commit_source": "",
     "independent_verify_tests": [
-     "tests/test_verify_integration_round2_panel.py"
+     "tests/test_verify_signedtoken_http.py",
+     "tests/test_verify_signedtoken_unit.py"
     ],
-    "row_last_changed_commit": "a1d068ae0e5933011ce889fee18e91d1a82be85e",
+    "row_last_changed_commit": "b63302429fcc71d9f17e5579b74dd1434d26fa8d",
     "tests_listed": 5,
     "tests_missing": []
    },
    "frontend": {
     "consuming_js_declared_routes": [
      "src/webapp/static/alpha_ml.js",
-     "src/webapp/static/app.js",
-     "src/webapp/static/forecast.js",
-     "src/webapp/static/regime.js",
-     "src/webapp/static/tune.js",
-     "src/webapp/static/workspace.js"
-    ],
-    "consuming_js_importer_routes_count": 3,
-    "declared_js": [
      "src/webapp/static/integration_handoffs.js"
-    ]
+    ],
+    "consuming_js_importer_routes_count": 8,
+    "declared_js": []
    },
    "handoffs": {
     "basis": [
-     "section",
-     "file"
+     "section"
     ],
     "ids": [
-     "alpha_to_pfe",
-     "cov_to_pfe",
-     "dist_to_pfe",
-     "exec_to_pfe",
-     "fund_to_alpha",
-     "observatory_to_workspace",
-     "regime_to_alpha",
-     "regime_to_alpha_adaptive",
-     "regime_to_pfe",
-     "systemic_to_pfe"
+     "fund_to_alpha"
     ]
    },
    "import_closure_size": 714,
@@ -84916,32 +84885,16 @@
     "src/research/contracts.py": "closure"
    },
    "section": "S15",
-   "status": "Implemented — unverified",
+   "status": "In progress",
    "test_imports": [
-    9,
-    84,
-    304,
+    30,
     313,
     478,
-    578,
-    580,
-    606,
-    656,
-    657,
-    659,
-    667,
     700,
     701,
     703,
-    717,
-    718,
-    721,
-    745,
-    746,
-    751,
     757,
-    758,
-    768
+    758
    ]
   },
   "S16.0.01": {
