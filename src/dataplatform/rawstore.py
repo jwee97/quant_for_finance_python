@@ -33,6 +33,8 @@ from urllib import parse
 from ..utils.providers import read_secret, redact
 from ..utils.timeparse import parse_time
 from . import registry
+from .temporal import RAWSTORE as _RAWSTORE_PROFILE
+from .temporal import TemporalRecord, iso_ms, normalise_utc
 
 SCHEMA = 1
 SECRET_PARAMS = re.compile(r"(?i)(^|[_-])(api[_-]?key|key|token|secret|password|passwd|signature|sig|auth|authorization|access[_-]?token|bearer)($|[_-])")
@@ -157,24 +159,21 @@ class RawStore:
         unknown = set(temporal) - set(TEMPORAL_FIELDS)
         if unknown:
             raise RawStoreError(f"unknown temporal field(s) {sorted(unknown)}; allowed: {TEMPORAL_FIELDS}")
-        out, parsed = {}, {}
+        out, parsed, revision = {}, {}, None
         for k, v in temporal.items():
             if v is None:
                 continue
             if k == "revision":
                 if isinstance(v, bool) or not isinstance(v, (int, str)):
                     raise RawStoreError("revision is an integer or a label")
-                out[k] = v
+                out[k] = revision = v
                 continue
-            parsed[k] = parse_time(v, k, RawStoreError)
-            out[k] = parsed[k].strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
-        pub = parsed.get("publication_time")
-        if pub is not None and received < pub:
-            raise RawStoreError("retrieved_at is before publication_time: a response cannot be received before it was published")
-        if pub is not None and parsed.get("available_at") is not None and parsed["available_at"] < pub:
-            raise RawStoreError("available_at is before publication_time")
-        if parsed.get("ingestion_time") is not None and parsed["ingestion_time"] < received:
-            raise RawStoreError("ingestion_time is before retrieved_at: the platform cannot write a response before it received it")
+            parsed[k] = normalise_utc(v, k, RawStoreError, naive="utc")              # the canonical normaliser (src.dataplatform.temporal); a naive time is read as UTC here, as it always was
+            out[k] = iso_ms(parsed[k])
+        record = TemporalRecord(receipt_time=normalise_utc(received, "retrieved_at", RawStoreError, naive="utc"), event_time=parsed.get("event_time"), valid_time=parsed.get("valid_time"),
+                                publication_time=parsed.get("publication_time"), known_time=parsed.get("known_time"), available_time=parsed.get("available_at"),
+                                ingestion_time=parsed.get("ingestion_time"), revision_id=revision)
+        record.validate(_RAWSTORE_PROFILE, RawStoreError)                                # the three order checks of the contract's RAWSTORE profile, same refusals and wording as before
         return out
 
     @staticmethod
