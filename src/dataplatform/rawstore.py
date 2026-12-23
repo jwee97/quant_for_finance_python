@@ -39,14 +39,16 @@ from .temporal import RAWSTORE as _RAWSTORE_PROFILE
 from .temporal import TemporalRecord, iso_ms, normalise_utc
 
 SCHEMA = 1
-SECRET_PARAMS = re.compile(r"(?i)(^|[_-])(api[_-]?key|key|token|secret|password|passwd|signature|sig|auth|authorization|access[_-]?token|bearer|credentials?)($|[_-])")
+SECRET_PARAMS = re.compile(r"(?i)(^|[_-])(api[_-]?key|key|token|secret|password|passwd|signature|sig|auth|authorization|access[_-]?token|bearer|credentials?|pwd|cookies?)($|[_-])")
 # the ONE rule for "is this name a credential": camelCase and PascalCase are split into words first (clientSecret -> client_Secret, APIKey -> API_Key), then SECRET_PARAMS needs a word boundary on both sides
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 # 'name=value' pairs in a query string, a form body or free text; ';' separates pairs as well as '&' (urllib's parse_qsl no longer splits on ';')
 # the value may be quoted (a repr / exception text: client_secret='X'): a quoted value is taken WHOLE, quotes included
-_PAIR = re.compile(r"(?P<k>[^&;=\s?#\"']+)=(?P<v>\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|[^&;#\s\"']*)")
+_PAIR = re.compile(r"(?P<k>[^&;=\s?#\"']+)(?P<eq>[ \t]*=[ \t]*)(?P<v>\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|[^&;#\s\"']*)")
 # a header-style line "Name: value" (a request dump pasted into a value); the whole value is masked when the name is a credential or a cookie header
 _HEADER_LINE = re.compile(r"(?im)^(?P<pre>[ \t]*(?P<k>[A-Za-z0-9_.\- ]{1,60}?)[ \t]*:[ \t]*)(?P<v>[^\r\n]+)$")
+# a header written inside a command line: curl -H 'X-API-Key: X', wget --header="Cookie: a=b" (the line-anchored rule above cannot see it)
+_CMD_HEADER = re.compile(r"""(?i)(?P<pre>(?:^|\s)(?:-H|--header)(?:[ \t]+|=)(?P<q>["']?)(?P<k>[A-Za-z0-9_\-]{1,60})[ \t]*:[ \t]*)(?P<v>[^"'\r\n]+)""")
 _COOKIE_HEADERS = frozenset({"cookie", "set-cookie", "set cookie", "proxy-authorization"})
 # multipart form field: name="api_key" on one line, the value after the blank line
 _MULTIPART = re.compile(r'(?is)(?P<head>name\s*=\s*"(?P<k>[^"\r\n]+)"[^\r\n]*\r?\n(?:[A-Za-z\-]+:[^\r\n]*\r?\n)*\r?\n)(?P<v>[^\r\n]+)')
@@ -65,18 +67,28 @@ MASK = "***"
 # Cyrillic/Greek letters that look like Latin ones (checked after NFKC, which already folds fullwidth forms)
 _CONFUSABLES = str.maketrans({"\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0445": "x", "\u0455": "s", "\u0456": "i", "\u0443": "y", "\u03bf": "o", "\u03b1": "a", "\u03c1": "p"})
 _NON_WORD = re.compile(r"[\W_]+")
+_LETTER_DIGIT = re.compile(r"(?<=[A-Za-z])(?=[0-9])")                     # password2 / token2 / apikey1: a trailing number is a separate word (as in api_key_2)
+# Default_Ignorable_Code_Point (Unicode 15) outside category Cf; every Cf character is removed as well
+_IGNORABLE_RANGES = ((0x034F, 0x034F), (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180F), (0x3164, 0x3164), (0xFE00, 0xFE0F), (0xFFA0, 0xFFA0), (0xE0100, 0xE01EF), (0x1D173, 0x1D17A), (0xE0000, 0xE0FFF))
+
+
+def strip_invisible(text: str) -> str:
+    """The text without Default_Ignorable_Code_Point and format (Cf) characters (zero-width space/joiner, soft hyphen, word joiner, BOM, bidi controls, variation selectors, tag characters, fillers)."""
+    if text.isascii():
+        return text
+    return "".join(c for c in text if unicodedata.category(c) != "Cf" and not any(a <= ord(c) <= b for a, b in _IGNORABLE_RANGES))
 
 
 def normalise_name(name: object) -> str:
     """The ONE normal form of a parameter / header / JSON-key name before the credential rule: NFKC (fullwidth forms), look-alike letters folded, camelCase split, any run of non-alphanumeric characters (``.``, space, ``:``, ``/``,
     ``-``, ``_``, tabs, padding) becomes one ``_``, case-folded. ``' client.Secret '`` and ``clientSecret`` both become ``client_secret``."""
-    text = unicodedata.normalize("NFKC", str(name)).translate(_CONFUSABLES)
-    return _NON_WORD.sub("_", _CAMEL.sub("_", text)).strip("_").casefold()
+    text = strip_invisible(unicodedata.normalize("NFKC", strip_invisible(str(name)))).translate(_CONFUSABLES)
+    return _NON_WORD.sub("_", _LETTER_DIGIT.sub("_", _CAMEL.sub("_", text))).strip("_").casefold()
 
 
 def is_credential_name(name: object) -> bool:
     """True when ``name`` (a parameter, header or JSON key) names a credential: ``api_key``, ``X-Api-Key``, ``Authorization``, ``clientSecret``, ``client.secret``, ``authToken``, ``secretKey`` ... (not ``monkey``, ``tokens``, ``author``)."""
-    text = str(name)
+    text = strip_invisible(str(name))
     return bool(SECRET_PARAMS.search(text) or SECRET_PARAMS.search(normalise_name(text)))
 TEMPORAL_FIELDS = ("event_time", "valid_time", "publication_time", "known_time", "available_at", "revision", "ingestion_time")
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -226,9 +238,27 @@ class RawStore:
                 raise RawStoreError("a configured secret would reach the stored metadata: refused")
 
     @staticmethod
-    def _mask_pairs(text: str) -> str:
-        """Every ``name=value`` whose name is a credential (percent-decoded first) keeps its name and loses its value: query strings, form bodies, ``;``-separated pairs."""
-        return _PAIR.sub(lambda m: f"{m['k']}={MASK}" if is_credential_name(parse.unquote_plus(parse.unquote_plus(m["k"]))) else m.group(0), text)
+    def _mask_pairs(text: str, depth: int = 0) -> str:
+        """Every ``name=value`` whose name is a credential (percent-decoded first) keeps its name and loses its value: query strings, form bodies, ``;``-separated pairs, INI lines with spaces around ``=``.
+        A value of any other pair that is percent-encoded (up to 3 levels) is decoded, scrubbed like a text value, and, when that found a credential, written back in the SAME encoded form."""
+        def one(m) -> str:
+            if is_credential_name(parse.unquote_plus(parse.unquote_plus(m["k"]))):
+                return f"{m['k']}{m['eq']}{MASK}"
+            v = m["v"]
+            if "%" in v and depth < 6:
+                decoded, levels = v, 0
+                while levels < 3 and "%" in decoded:
+                    nxt = parse.unquote(decoded)
+                    if nxt == decoded:
+                        break
+                    decoded, levels = nxt, levels + 1
+                clean = RawStore._scrub_text(decoded, (), depth + 3) if levels else decoded
+                if levels and clean != decoded:
+                    for _ in range(levels):
+                        clean = parse.quote(clean, safe="")
+                    return f"{m['k']}{m['eq']}{clean}"
+            return m.group(0)
+        return _PAIR.sub(one, text)
 
     @staticmethod
     def _mask_path(path: str) -> str:
@@ -253,6 +283,14 @@ class RawStore:
             return True
         return ("@" in split.netloc or RawStore._mask_pairs(split.query) != split.query or RawStore._mask_pairs(split.fragment) != split.fragment
                 or RawStore._mask_path(split.path) != split.path)
+
+    @staticmethod
+    def _mask_cmd_header(m) -> str:
+        """``curl -H 'X-API-Key: X'``: the value goes when the header name is a credential or a cookie header (a Bearer/Basic value is left to the scheme rule)."""
+        name = normalise_name(m["k"]).replace("_", " ")
+        if not (is_credential_name(m["k"]) or name in _COOKIE_HEADERS or name.replace(" ", "-") in _COOKIE_HEADERS) or _AUTH_VALUE.match(m["v"].strip()):
+            return m.group(0)
+        return m["pre"] + MASK
 
     @staticmethod
     def _mask_header_line(m) -> str:
@@ -283,6 +321,12 @@ class RawStore:
     def _scrub_text(text: str, secrets, depth: int = 0) -> str:
         """Credentials inside a TEXT value: URLs (userinfo, credential query values, credential path segments), JSON text holding credential-named fields, ``name=value`` pairs, ``Bearer <x>`` / ``Basic <x>``.
         Text without any of these is returned unchanged (hash stability)."""
+        if depth < 15 and not text.isascii():
+            bare = strip_invisible(text)                                                               # a zero-width character inside a credential word must not hide it; text that stays clean is returned as it was
+            if bare != text:
+                hidden = RawStore._scrub_text(bare, secrets, depth + 1)
+                if hidden != bare:
+                    return hidden
         out = text
         if len(out) < 2_000_000:
             out = _URL_IN_TEXT.sub(lambda m: RawStore._clean_url(m.group(0), normalise=False) if RawStore._url_has_secret(m.group(0)) else m.group(0), out)
@@ -297,9 +341,10 @@ class RawStore:
                     if clean != parsed:
                         out = json.dumps(clean)
             out = _JSONPAIR.sub(lambda m: f"{m['q']}{m['k']}{m['q']}: {json.dumps(MASK)}" if is_credential_name(m["k"]) and m["v"].strip("\"'") != MASK else m.group(0), out)
-            out = RawStore._mask_pairs(out)
+            out = RawStore._mask_pairs(out, depth)
             out = _MULTIPART.sub(lambda m: m["head"] + (MASK if is_credential_name(m["k"]) else m["v"]), out)
             out = _HEADER_LINE.sub(RawStore._mask_header_line, out)
+            out = _CMD_HEADER.sub(RawStore._mask_cmd_header, out)
             out = _USERINFO_NOSCHEME.sub(MASK + "@", out)
             out = _AUTH_VALUE.sub(lambda m: f"{m['scheme']} {MASK}", out)
         return out

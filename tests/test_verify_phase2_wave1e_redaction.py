@@ -56,30 +56,25 @@ def test_control_credential_is_masked(name):
 
 # ------------------------------------------------------------------------------------------------------------- strict pins: defects found in round 5
 @pytest.mark.parametrize("params", [{"Cookie": "session=" + SECRET}, {"cookie": SECRET}, {"Set-Cookie": "sid=" + SECRET + "; Path=/; HttpOnly"}], ids=["Cookie", "cookie_bare", "Set-Cookie"])
-@strict("W1E-R5: a parameter or header-dict key NAMED Cookie / Set-Cookie is not a credential name, so its value is stored in clear; the same text as a header LINE ('Cookie: ...') is masked. A headers dict is the usual way a provider passes it")
 def test_pin_cookie_named_parameter_is_masked(params):
     assert SECRET not in text_of(params)
 
 
 @pytest.mark.parametrize("params", [{"v": "pwd=" + SECRET}, {"pwd": SECRET}, {"v": "Driver={SQL};Server=h;Uid=u;Pwd=" + SECRET + ";"}], ids=["pair", "name", "odbc_connection_string"])
-@strict("W1E-R6: 'pwd' (the ODBC/ADO connection-string key and a very common abbreviation of password) is not recognised, as a name or inside text")
 def test_pin_pwd_abbreviation_is_masked(params):
     assert SECRET not in text_of(params)
 
 
 @pytest.mark.parametrize("value", ["password = " + SECRET, "api_key = " + SECRET, "[db]\nsecret = " + SECRET], ids=["spaced_password", "spaced_api_key", "ini_section"])
-@strict("W1E-R7: INI / properties text with spaces around '=' ('password = X') is stored in clear: the pair rule needs 'name=value' with no space")
 def test_pin_spaced_equals_pairs_are_masked(value):
     assert SECRET not in text_of({"v": value})
 
 
-@strict("W1E-R8: a header written INSIDE a command line ( curl -H 'X-API-Key: X' ) is stored in clear: the header-line rule anchors at the start of a line; only the Authorization: Bearer form is caught by the scheme rule")
 def test_pin_curl_dash_h_header_is_masked():
     assert SECRET not in text_of({"v": "curl -H 'X-API-Key: " + SECRET + "' https://h"})
 
 
 @pytest.mark.parametrize("where", ["param", "endpoint"])
-@strict("W1E-R9: a percent-ENCODED JSON object in a query value ( ?cfg=%7B%22password%22%3A%22X%22%7D ) is stored in clear in the parameter and in the endpoint; the same object un-encoded is masked")
 def test_pin_percent_encoded_json_in_a_query_value_is_masked(where):
     enc = "https://h/p?cfg=" + up.quote(json.dumps({"password": SECRET}), safe="")
     out = text_of({"u": enc}) if where == "param" else text_of({}, enc)
@@ -87,13 +82,11 @@ def test_pin_percent_encoded_json_in_a_query_value_is_masked(where):
 
 
 @pytest.mark.parametrize("name", ["pass\u200bword", "tok\u200ben", "pa\u00adssword", "sec\u2060ret"])
-@strict("W1E-R10: an invisible character (zero-width space, soft hyphen, word joiner: category Cf) INSIDE a credential word splits it into two words (the separator rule turns it into '_'), so 'pass<ZWSP>word' is not a credential. NFKC does not remove them. Trailing/leading ones are harmless; infix ones are a bypass")
 def test_pin_invisible_character_inside_a_credential_name_is_masked(name):
     assert SECRET not in text_of({name: SECRET})
 
 
 @pytest.mark.parametrize("name", ["password2", "token2", "secret1", "apikey1", "key1"])
-@strict("W1E-R11: a DIGIT directly after the credential word ('password2', 'token2', 'apikey1') is not a word boundary, so the value is stored in clear, while 'api_key_2' (separator) is masked: two spellings of one name, two verdicts")
 def test_pin_digit_suffix_credential_names_are_masked(name):
     assert SECRET not in text_of({name: SECRET})
 

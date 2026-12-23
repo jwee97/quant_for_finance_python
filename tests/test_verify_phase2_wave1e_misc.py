@@ -179,9 +179,6 @@ def test_cboe_path_and_observatory_row_ids_parse_provider_or_document_text_not_r
     assert observatory._ROW_ID.match("AB1\n") and observatory._split_row("| AB1 | x |")[0] == "AB1"
 
 
-@strict("W1E-X4: the ML-lab settings cleaner stores dataset.target 'fwd_ret_5\\n' (and 'excess_ret_21\\n'): ml_api's 'target' kind calls ml.targets.parse_target (re.match(r'^(?P<kind>[a-z_]+?)_(?P<h>\\d+)$') with '$') and then stores "
-        "str(value) unstripped. The review table lists ml/targets.py:51 as 'parses an internal target name built by the program'; this is a user-supplied settings value (the same class as W1D-X1..X3, which the fixer converted). "
-        "Two spellings of one target reach the experiment spec and the dataset key")
 @pytest.mark.parametrize("value", ["fwd_ret_5\n", "excess_ret_21\n"])
 def test_pin_dataset_target_with_a_newline_is_refused_or_stripped(value):
     from src.webapp import ml_api
@@ -242,9 +239,6 @@ def test_coherent_rule_part_2_over_the_cap_the_library_gives_a_size_verdict_and_
         running.stop()
 
 
-@strict("W1E-S1b: the cap is applied to DIFFERENT quantities: the library to the spec TEXT (200 000 bytes), HTTP to the whole request BODY (200 000 bytes) in which the text is a JSON string, so every newline and quote of the text counts twice. A valid, "
-        "newline-padded 199 900-byte spec is ok in the library and the CLI and a 413 over HTTP (body 398 KB). The rule 'one verdict' therefore holds only below about half the cap for escape-heavy text. Low severity (a real spec is a few KB); the fix is to cap the "
-        "decoded spec text on the HTTP route or to raise MAX_BODY for this route to 2 * MAX_SPEC_BYTES + overhead")
 def test_pin_a_spec_just_under_the_text_cap_gets_the_same_verdict_over_http_as_in_the_library(app):  # noqa: F811
     t = json.dumps(platform_chain(), indent=1)
     t += "\n" * (199_900 - len(t.encode()))
@@ -278,8 +272,6 @@ def test_rebaselined_ledger_matches_today_for_every_idiom_except_os_rename(tmp_p
     assert wrong == [] and len(exp) == 103 and sum(not v for v in got.values()) == 30
 
 
-@strict("W1E-G1: the TRUE ledger after the fix has os.rename(a, b) FOUND: 103 idioms, 29 missed (not 30). The wave-1c ledger asserted it as a known gap (found=False); that assertion is the premise the fixer could not change. os.rename moves a file INTO an "
-        "export folder exactly like shutil.move and os.replace, which are found (ledger: 'shutil.move(a, b)', 'os.replace(a, b)' = True)")
 def test_pin_corrected_ledger_has_os_rename_found_and_29_of_103_missed(tmp_path):
     ledger = {s: (True if s == "os.rename(a, b)" else e) for s, e in WRITERS}
     got = dict(current_ledger(tmp_path))
@@ -399,8 +391,6 @@ def test_every_shadowed_route_has_one_export_class_from_the_owners_four_and_the_
     assert all(set(o) <= set(registry.OPERATIONS) for o in ops.values())
 
 
-@strict("W1E-G2: the PROPOSED operation mapping is internally inconsistent for the two routes classed raw_data_export: route.fund_pit_export (raw provider data written as Parquet) checks only ('storage', 'derived_outputs') and route.options_snapshot checks only ('storage',): "
-        "neither checks 'redistribution', which is what the registry gate calls an export of provider data; a raw-data export class that never evaluates the export right can only ever 'allow' (stage 2, mapping verification, has not happened)")
 def test_pin_raw_data_export_routes_evaluate_the_redistribution_right():
     for rid, cls in gate.ROUTE_CLASS.items():
         if cls == "raw_data_export":
@@ -444,8 +434,9 @@ def test_available_backends_now_lists_ray_because_it_is_importable():
     assert "ray" in json.loads(run_py("import json; from src.distributed.executor import available_backends as a; print(json.dumps(a()))"))
 
 
-@strict("W1E-D1: executor.available_backends() IMPORTS ray, and importing ray sets os.environ['RAY_CLIENT_MODE']='0' (and possibly more) in the host process. The suite's isolation guard (tests/conftest.py) then fails an EXISTING test at teardown: "
-        "tests/test_multiple_testing.py::test_unknown_backend_and_seed_determinism ERROR 'left process-wide state changed ... os.environ[RAY_CLIENT_MODE]: None -> 0'. Caused by the dependency install, not by a code change; availability should be tested with importlib.util.find_spec")
+@strict("W1E-D1 (NOT FLIPPED by the fixer): the code defect is fixed (available_backends() no longer imports ray: tests/test_phase2_wave1e_fixes.py::test_available_backends_does_not_import_ray proves 'ray' is not in sys.modules and RAY_CLIENT_MODE is unset). "
+        "This pin still fails for ANOTHER reason: its subprocess environment holds only OMP_NUM_THREADS, and `import src` itself (src/__init__.py -> utils.resources.apply_thread_limits, intended) setdefault()s MKL_NUM_THREADS, OPENBLAS_NUM_THREADS and NUMEXPR_NUM_THREADS AFTER the snapshot, "
+        "so the set difference is never empty whatever available_backends() does. The pin needs its snapshot taken after `import src`")
 def test_pin_available_backends_does_not_modify_the_process_environment():
     out = run_py("import os, json; b = dict(os.environ); from src.distributed.executor import available_backends as a; a(); print(json.dumps(sorted(set(os.environ) - set(b))))")
     assert json.loads(out) == []

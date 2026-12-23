@@ -48,6 +48,13 @@ LICENCE_BASES = ("provider_terms", "self_generated", "user_responsibility")
 MAX_QUOTE = 300
 RIGHT_FIELDS = ("redistribution", "commercial_use", "access", "storage", "research", "derived_outputs", "retention")
 OPERATIONS = ("access", "storage", "research", "redistribution", "derived_outputs", "retention", "attribution")
+# The owner's eleven operations (directive OD-09) as ADDITIVE vocabulary: each is evaluated through the registry rights it needs; no registry operation or Licence field is renamed or added, UNKNOWN stays denied.
+# PROPOSED mapping (owner_decision_open): an owner operation is allowed only when EVERY registry operation listed for it is permitted.
+OWNER_OPERATIONS = ("acquisition", "retention", "internal_research", "transformation", "derived_data_generation", "internal_display", "raw_data_export", "derived_result_export", "redistribution", "repository_bundling", "publication")
+OWNER_OPERATION_MAP = {
+    "acquisition": ("access",), "retention": ("retention",), "internal_research": ("research",), "transformation": ("research",), "derived_data_generation": ("derived_outputs",), "internal_display": ("research",),
+    "raw_data_export": ("redistribution",), "derived_result_export": ("derived_outputs",), "redistribution": ("redistribution",), "repository_bundling": ("redistribution",), "publication": ("redistribution", "attribution"),
+}
 PROBE_KINDS = ("reachability", "dataset")
 PROBE_OUTCOMES = ("answered", "blocked", "unreachable", "rate_limited", "not_entitled", "error")
 ROOT = Path(__file__).resolve().parents[2]
@@ -328,6 +335,22 @@ def licence_gate(operation: str, provider: str, dataset: str) -> ProviderRow:
     if not row.licence.permits(operation):
         raise LicenceError(f"{row.key}: {operation} is '{getattr(row.licence, operation, 'unknown') if operation != 'attribution' else row.licence.attribution_required}' "
                            f"(terms verified: {row.licence.verified}); an unknown permission is a denied one, so this is refused")
+    return row
+
+
+def owner_operation_requirements(owner_operation: str) -> tuple:
+    """The registry operations an owner operation needs (see :data:`OWNER_OPERATION_MAP`); an unknown name is an error, never a permission."""
+    try:
+        return OWNER_OPERATION_MAP[owner_operation]
+    except KeyError:
+        raise RegistryError(f"owner operation must be one of {OWNER_OPERATIONS}") from None
+
+
+def owner_gate(owner_operation: str, provider: str, dataset: str) -> ProviderRow:
+    """:func:`licence_gate` for one of the owner's eleven operations: every registry operation the owner operation needs must be permitted (unknown is denied)."""
+    row = None
+    for op in owner_operation_requirements(owner_operation):
+        row = licence_gate(op, provider, dataset)
     return row
 
 

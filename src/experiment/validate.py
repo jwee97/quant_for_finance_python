@@ -42,8 +42,9 @@ from .registry import REGISTRY, Registry
 SPEC_VERSION = 1
 VALIDATOR_VERSION = 1
 HASH_PREFIX = "dag-v1:"
-# ONE size rule (W1D-S1), same in the library, the CLI and HTTP: a spec whose text is over MAX_SPEC_BYTES UTF-8 bytes is refused with the structured 'spec too large' issue (code 'size'); the HTTP body cap
-# (src/webapp/server.py MAX_BODY, same number) answers 413 for the same size, so both are one verdict class: a size refusal. A spec of 200 000 bytes or less is judged on its merits everywhere.
+# ONE size rule (W1D-S1), same in the library, the CLI and HTTP: a spec whose text is over MAX_SPEC_BYTES UTF-8 bytes is refused with the structured 'spec too large' issue (code 'size'); the HTTP route
+# POST /api/experiment/validate caps the DECODED spec text at the same number (its body may be up to server.SPEC_ROUTE_MAX_BODY because JSON escaping expands text, W1E-S1b) and answers 413 above it, so both are one verdict class: a size refusal.
+# A spec of 200 000 bytes or less is judged on its merits everywhere, the boundary included.
 MAX_SPEC_BYTES = 200_000
 MAX_SPEC_CHARS = MAX_SPEC_BYTES                                  # historical name, kept for importers
 MAX_NODES = 500

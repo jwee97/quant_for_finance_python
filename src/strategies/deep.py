@@ -23,6 +23,7 @@ from ..framework.registry import register_model
 from ..framework.types import ForecastPanel
 from ..models.deep_forecast import TrainSettings, daily_sigma, normalised_windows, train_and_predict
 from ..models.probabilistic import ewma_sigma
+from .weights_manifest import require_weight_download
 
 KINDS = ("patchtst", "tsmixer", "nbeats", "nhits", "timemixer", "tft", "fnn", "cnn", "lstm", "gru", "transformer")
 WINDOW = 252
@@ -130,10 +131,11 @@ class ChronosZeroShot(ForecastModel):
 
     name, family = "chronos", "machine learning"
 
-    def __init__(self, model: str = "amazon/chronos-bolt-small", batch: int = 256, min_history: int = WINDOW + 63):
+    def __init__(self, model: str = "amazon/chronos-bolt-small", batch: int = 256, min_history: int = WINDOW + 63, allow_weight_download: bool = False, weights_manifest=None):
         if batch < 1 or min_history < WINDOW:
             raise ValueError("batch >= 1 and min_history >= 252")
         self.model, self.batch, self.min_history = model, batch, min_history
+        self.allow_weight_download, self.weights_manifest = allow_weight_download, weights_manifest
 
     def forecast(self, data, min_observations: int = 504, allow_negative: bool = False, halflife: float = 40.0) -> ForecastPanel:
         status = _tsfm_guard(self, data)
@@ -142,7 +144,10 @@ class ChronosZeroShot(ForecastModel):
             from chronos import ChronosBoltPipeline
         except ImportError as error:
             raise ImportError("the 'chronos' model needs its optional dependencies: pip install -e '.[chronos]'") from error
-        pipeline = ChronosBoltPipeline.from_pretrained(self.model, device_map="cpu", dtype=torch.float32)
+        kwargs = {}
+        if isinstance(ChronosBoltPipeline, type):                                                # a real model class would contact the hub: only with an opt-in and a recorded weights manifest (a test stand-in is not a class)
+            kwargs["revision"] = require_weight_download(self.model, self.allow_weight_download, self.weights_manifest)["revision"]
+        pipeline = ChronosBoltPipeline.from_pretrained(self.model, device_map="cpu", dtype=torch.float32, **kwargs)
 
         def predict(windows):
             q, _ = pipeline.predict_quantiles(torch.as_tensor(windows, dtype=torch.float32), prediction_length=self.horizon, quantile_levels=[0.5])
@@ -175,14 +180,17 @@ class TimesFMZeroShot(ForecastModel):
 
     name, family = "timesfm", "machine learning"
 
-    def __init__(self, model: str = "google/timesfm-2.5-200m-pytorch", batch: int = 64, min_history: int = WINDOW + 63):
+    def __init__(self, model: str = "google/timesfm-2.5-200m-pytorch", batch: int = 64, min_history: int = WINDOW + 63, allow_weight_download: bool = False, weights_manifest=None):
         if batch < 1 or min_history < WINDOW:
             raise ValueError("batch >= 1 and min_history >= 252")
         self.model, self.batch, self.min_history = model, batch, min_history
+        self.allow_weight_download, self.weights_manifest = allow_weight_download, weights_manifest
 
     def forecast(self, data, min_observations: int = 504, allow_negative: bool = False, halflife: float = 40.0) -> ForecastPanel:
         status = _tsfm_guard(self, data)
         timesfm = _import_timesfm()
+        if isinstance(timesfm.TimesFM_2p5_200M_torch, type):                                    # same rule as chronos: a real class needs an opt-in and a recorded manifest before any download
+            require_weight_download(self.model, self.allow_weight_download, self.weights_manifest)
         net = timesfm.TimesFM_2p5_200M_torch.from_pretrained(self.model)
         net.compile(timesfm.ForecastConfig(max_context=256, max_horizon=self.horizon, normalize_inputs=True, use_continuous_quantile_head=False,
                                            force_flip_invariance=False, infer_is_positive=False, fix_quantile_crossing=False))

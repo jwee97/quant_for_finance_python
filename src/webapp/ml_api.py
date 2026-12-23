@@ -433,7 +433,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
                     parse_target(str(value))
                 except ValueError as exc:
                     raise ApiError(str(exc)) from None
-                out[key] = str(value)
+                out[key] = str(value).strip()                                          # parse_target's '$' accepts a trailing newline: one spelling of a target is stored (W1E-X4)
             elif kind == "date":
                 out[key] = _date(path, value)
             elif kind == "benchmark":

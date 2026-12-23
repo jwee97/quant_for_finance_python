@@ -1,0 +1,50 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/rawstore.py",
+   "src/webapp/ml_api.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1e_redaction.py",
+   "tests/test_phase2_wave1e_fixes.py"
+  ],
+  "evidence": "Wave 1e fixer (not author, not verifier), 2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: redaction R5-R11 fixed in the shared normaliser (cookie/set-cookie, pwd, spaced '=', curl -H header, percent-encoded value decoded up to 3 levels and re-encoded, Default_Ignorable+Cf stripped, letter-digit boundary); 21 strict xfail decorators removed, assertions unchanged; over-redaction, 500-dict differential and 500-URL fuzz tests unchanged and green. NOT done (blocked by committed limitation tests asserting today's behaviour): allowlist for EntityCentralIndexKey-like names, replay digest, header-line restriction for prose. Not Verified: independent re-verification required."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/webapp/server.py",
+   "src/experiment/validate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1e_misc.py",
+   "tests/test_phase2_wave1e_fixes.py"
+  ],
+  "evidence": "Wave 1e fixer (not author, not verifier), 2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: W1E-S1b: POST /api/experiment/validate caps the decoded spec text at MAX_SPEC_BYTES (body up to 6*MAX_SPEC_BYTES+4096 for this route only); strict xfail removed. Not Verified: independent re-verification required."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/gate.py",
+   "src/dataplatform/registry.py",
+   "src/webapp/server.py",
+   "src/webapp/dataplatform_api.py",
+   "src/distributed/executor.py",
+   "src/strategies/deep.py",
+   "src/strategies/weights_manifest.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1e_misc.py",
+   "tests/test_phase2_wave1e_fixes.py",
+   "tests/test_webapp_dataplatform_gate_browser.py"
+  ],
+  "evidence": "Wave 1e fixer (not author, not verifier), 2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: W1E-G1 os.rename scan, W1E-G2 owner's 11 operations as additive OWNER_OPERATIONS/ROUTE_OWNER_OPERATIONS (shadow only, PROPOSED, owner_decision_open), raw-data/bundling/publication routes evaluate redistribution, W1E-B1 shadow log per app and recorded only after the request was accepted, health snapshots classed internal display; W1E-D1 side-effect-free backend detection; foundation-model weight gate (allow_weight_download + manifest). Not Verified: independent re-verification required."
+ }
+]

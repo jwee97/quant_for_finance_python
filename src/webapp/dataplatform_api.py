@@ -82,7 +82,10 @@ class DataPlatformApi:
     def gate_report(self, q_: dict | None = None) -> dict:
         only(q_ or {}, set(), "/api/dataplatform/gate")
         try:
-            return clean(gate.report())          # scans the repository this code runs from, not the user data root
+            merged = gate.ShadowLog()                                                          # entries of the process default log (direct gate calls) followed by the web requests recorded for THIS app
+            for entry in (*gate.LOG.entries(), *(getattr(self.app, "shadow_log", None) or gate.ShadowLog()).entries()):
+                merged._d.append(entry)
+            return clean(gate.report(log=merged))          # scans the repository this code runs from, not the user data root
         except gate.GateError as error:
             raise ApiError(str(error)) from None
 

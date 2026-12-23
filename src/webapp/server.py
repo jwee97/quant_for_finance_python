@@ -35,6 +35,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlparse
 
 from ..dataplatform import gate as licence_gate
+from ..experiment.validate import MAX_SPEC_BYTES
 from . import obs
 from . import reqctx
 from .api import ApiError, App
@@ -106,6 +107,7 @@ FILES.update({"prereg.js": JS})  # slot:prereg
 
 FILES.update({"dataplatform.js": JS})  # slot:dataplatform
 
+SPEC_ROUTE_MAX_BODY = 6 * MAX_SPEC_BYTES + 4096              # POST /api/experiment/validate only: a JSON string escapes one byte of text into up to 6 ('\\u0001'), so the decoded spec text (MAX_SPEC_BYTES, the library's cap) is what is capped, not the envelope (W1E-S1b)
 MAX_BODY = 200_000                                            # the HTTP cap on a request body (413 above it); the experiment validator's own cap is 1 000 000 characters of spec TEXT, so a spec between the two is judged by the library and the CLI but refused here with 413 (documented, tested)
 
 
@@ -162,6 +164,9 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
     gate = threading.Lock()
     reqlog = obs.RequestLog(app.root / "data" / "user" / "logs" / "requests.jsonl")
     roots = (str(app.root), os.path.expanduser("~"), str(Path(__file__).resolve().parents[2]))
+    shadow_log = getattr(app, "shadow_log", None)                # the shadow licence log belongs to THIS app (its root), not to the process: two apps in one process never see each other's entries
+    if shadow_log is None:
+        shadow_log = app.shadow_log = licence_gate.ShadowLog()
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "QuantLab"
@@ -344,7 +349,8 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
             if length < 0:                                          # a negative or unreadable length would make the read wait for the client to hang up
                 self._json(HTTPStatus.BAD_REQUEST, {"error": "the Content-Length is not a valid size"})
                 return None
-            if length > MAX_BODY:
+            spec_route = urlparse(self.path).path == "/api/experiment/validate"
+            if length > (SPEC_ROUTE_MAX_BODY if spec_route else MAX_BODY):
                 self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "request too large"})
                 return None
             try:
@@ -358,6 +364,11 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
             if not isinstance(body, dict):
                 self._json(HTTPStatus.BAD_REQUEST, {"error": "the request body must be a JSON object"})
                 return None
+            if spec_route and length > MAX_BODY:                    # W1E-S1b: the experiment route caps the DECODED spec text (the library's rule), not the escaped envelope; a body above MAX_BODY is only allowed for a text spec within the cap
+                spec = body.get("spec")
+                if not isinstance(spec, str) or len(spec.encode("utf-8", "surrogatepass")) > MAX_SPEC_BYTES:
+                    self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "request too large"})
+                    return None
             return body
 
         def _call(self, fn, *args) -> None:
@@ -418,8 +429,11 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 elif path.startswith("/api/job/"):
                     self._call(app.job, path[len("/api/job/"):])
                 elif path in app.extra_get:
-                    licence_gate.shadow_route(path)                                             # shadow-only licence evaluation of an export/backup route (never enforced, never raises)
-                    self._call(lambda: app.extra_get[path](self._query()))
+                    def run():
+                        result = app.extra_get[path](self._query())
+                        licence_gate.shadow_route(path, shadow_log)                             # shadow-only licence evaluation of an export route AFTER the request was accepted (a rejected request is not an export attempt); never enforced, never raises
+                        return result
+                    self._call(run)
                 else:
                     self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
             else:
@@ -441,10 +455,13 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
             routes = {"/api/tickers": app.check_tickers, "/api/backtest": app.submit, "/api/formula": app.check_formula, "/api/requirements": app.requirements,
                       "/api/source/test": app.test_source, "/api/exec": app.exec_lab, "/api/cash": app.cash_lab, **app.extra_post}
             if path in routes:
-                licence_gate.shadow_route(path)                                                 # shadow-only licence evaluation of an export/backup route (never enforced, never raises)
                 body = self._body()
                 if body is not None:
-                    self._call(lambda b: app.with_request(path, routes[path], b), body)
+                    def run(b):
+                        result = app.with_request(path, routes[path], b)
+                        licence_gate.shadow_route(path, shadow_log)                             # shadow-only, after the body and the handler accepted the request (see the GET routes)
+                        return result
+                    self._call(run, body)
             elif path == "/api/reload":
                 self._call(app.reload_strategies)
             elif path == "/api/trials/reset":

@@ -30,7 +30,7 @@ import os
 import re
 import tomllib
 from collections import deque
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -101,6 +101,7 @@ class ExportPath:
     def as_dict(self) -> dict:
         d = asdict(self)
         d["classification"] = CLASSIFICATION
+        d["owner_operations"] = list(owner_operations_of(self.id))             # PROPOSED mapping to the owner's eleven operations (shadow only)
         return d
 
 
@@ -118,7 +119,8 @@ _CAND = "candidate dataset mapping inferred from the manifest and the module tha
 
 PATHS: tuple = (
     _P("route.health_export", "route", "CSV export of data-health results", ("route:/api/health/export",), ("derived_outputs",), note="the datasets behind a result are chosen by the caller"),
-    _P("route.health_report", "route", "data-health report", ("route:/api/health/report",), ("derived_outputs",)),
+    _P("route.health_report", "route", "data-health report", ("route:/api/health/report",), ("research",), open_=False,
+       note="read for DISPLAY by the data-health page (owner operation internal_display), not an export: the shadow hook does not record it (W1E-B1); the CSV of findings is route.health_export"),
     _P("route.research_export", "route", "CSV or Markdown export of research results", ("route:/api/research/export",), ("derived_outputs",)),
     _P("route.fund_pit_export", "route", "point-in-time fundamentals written as Parquet under data/user/pit", ("route:/api/fund/pit/export",), ("storage", "derived_outputs"), note="storage (local) and derived outputs on download"),
     _P("route.storage_backup", "route", "zip backup of data/user databases", ("route:/api/storage/backup",), ("storage", "redistribution"), note="redistribution only if the zip is shared; the gate cannot know that"),
@@ -166,7 +168,8 @@ PATHS += (
     # --- found by the AST scan and the widened route/client verbs (wave 1c fix). Each is a PROPOSAL (owner_decision_open, no datasets declared, so denied if enforced); no grant is implied.
     _P("writer.signalroute_user_records", "state", "signal route: user records written through an atomic temporary file and os.replace", ("file:src/webapp/signalroute.py",), ("storage",),
        note="a user-record store (the user's own signal definitions); local working state; found by the AST scan (Z.open_private + os.replace), which the textual scan cannot see"),
-    _P("route.health_snapshots", "route", "list of data-health snapshots", ("route:/api/health/snapshots",), ("derived_outputs",), note="matched by the 'snapshot' verb; whether it only lists is not established by the scan"),
+    _P("route.health_snapshots", "route", "list of data-health snapshots", ("route:/api/health/snapshots",), ("research",), open_=False,
+       note="read for DISPLAY by the data-health page (owner operation internal_display): a listing, not an export, so the shadow hook does not record it (W1E-B1)"),
     _P("route.options_snapshot", "route", "keep today's option chain of an underlying (one file per date)", ("route:/api/options/snapshot",), ("storage",), note="writes a local file per date; the chain's provider is the caller's"),
     _P("route.training_archive", "route", "training archive", ("route:/api/training/archive",), ("storage", "derived_outputs"), note="matched by the 'archive' verb; what it archives is not established by the scan"),
     _P("route.lab_dynamic", "route", "lab routes composed by concatenation ('/api/<lab>/' + name) in the execution, fundamentals, options and systemic lab modules",
@@ -298,10 +301,38 @@ def guard(path_id: str, datasets=None, mode: str | None = None, log: ShadowLog |
 # Staged rollout required by the owner directive: inventory + shadow -> mapping verification -> remediation -> independent gate verification -> activation. Only the first stage exists; NOTHING here is enforced.
 EXPORT_CLASSES = ("raw_data_export", "derived_result_export", "repository_bundling", "publication")
 ROUTE_CLASS = {
-    "route.health_export": "derived_result_export", "route.health_report": "derived_result_export", "route.health_snapshots": "derived_result_export", "route.research_export": "derived_result_export",
+    "route.health_export": "derived_result_export", "route.research_export": "derived_result_export",
     "route.fund_pit_export": "raw_data_export", "route.options_snapshot": "raw_data_export", "route.storage_backup": "repository_bundling", "route.training_archive": "repository_bundling",
     "route.ml_report": "derived_result_export", "route.ml_report_html": "publication", "route.ml_delay_report": "derived_result_export",
 }
+
+
+# PROPOSED mapping (owner_decision_open where uncertain) of every inventoried route to the OWNER's operations (registry.OWNER_OPERATIONS); shadow only. A route class that EXPORTS provider data must evaluate the
+# redistribution right: that is what the registry gate calls an export of provider data, and what a raw-data export, a repository bundle and a publication all need.
+ROUTE_OWNER_OPERATIONS = {
+    "route.health_export": ("derived_result_export",), "route.health_report": ("internal_display",), "route.research_export": ("derived_result_export",), "route.ml_report": ("derived_data_generation", "derived_result_export"),
+    "route.ml_delay_report": ("derived_result_export",), "route.ml_report_html": ("derived_result_export", "publication"), "route.fund_pit_export": ("raw_data_export",), "route.options_snapshot": ("raw_data_export",),
+    "route.storage_backup": ("repository_bundling",), "route.training_archive": ("repository_bundling",), "route.health_snapshots": ("internal_display",), "route.storage_backups_list": ("internal_display",),
+}
+
+
+def owner_operations_of(path_id: str) -> tuple:
+    """The owner operations proposed for an inventoried route ( () when none is mapped)."""
+    return ROUTE_OWNER_OPERATIONS.get(path_id, ())
+
+
+def _extend_route_operations() -> None:
+    """Add the registry operations that the proposed owner operations need to the inventory entries (additive: an existing operation is never removed), so a raw-data export evaluates 'redistribution'."""
+    global PATHS, _BY_ID
+    out = []
+    for p in PATHS:
+        extra = tuple(op for o in ROUTE_OWNER_OPERATIONS.get(p.id, ()) if p.id in ROUTE_CLASS and ROUTE_CLASS[p.id] in ("raw_data_export", "repository_bundling", "publication") for op in registry.OWNER_OPERATION_MAP[o])
+        out.append(replace(p, operations=tuple(dict.fromkeys(p.operations + extra))) if extra else p)
+    PATHS = tuple(out)
+    _BY_ID = {p.id: p for p in PATHS}
+
+
+_extend_route_operations()
 
 
 @lru_cache(maxsize=1)
@@ -342,7 +373,7 @@ _DATA_DIRS = (("data/raw", "data"), ("data/metadata", "data"))
 _MODE = re.compile(r"[rwaxbtU+]{1,5}(?::[A-Za-z0-9]+)?")
 _OPEN_FUNCS = {"open", "io.open", "gzip.open", "bz2.open", "lzma.open", "codecs.open", "builtins.open", "_open", "os.fdopen", "tarfile.open"}
 _WRITE_FLAGS = {"O_WRONLY", "O_RDWR", "O_CREAT", "O_APPEND", "O_TRUNC", "O_EXCL"}
-_MOVERS = {"shutil.move", "os.replace", "urllib.request.urlretrieve", "urlretrieve", "request.urlretrieve"}
+_MOVERS = {"shutil.move", "os.replace", "os.rename", "urllib.request.urlretrieve", "urlretrieve", "request.urlretrieve"}
 _YAML = {"yaml.dump", "yaml.safe_dump", "yaml.dump_all", "yaml.safe_dump_all"}                         # write to a stream only when one is given (without it they return a string)
 _OFFICE = (".xlsx", ".xlsm", ".xls", ".docx", ".pptx")
 
@@ -371,7 +402,7 @@ def _writes_mode(value: str) -> bool:
     return bool(_MODE.fullmatch(value)) and any(c in value.split(":")[0] for c in "wax+")
 
 
-_CANDIDATE = re.compile(r"open|replace|move|urlretrieve|\.save|yaml")
+_CANDIDATE = re.compile(r"open|replace|rename|move|urlretrieve|\.save|yaml")
 
 
 @lru_cache(maxsize=4096)

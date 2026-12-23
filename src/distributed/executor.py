@@ -11,6 +11,7 @@ Backends: ``serial`` (the reference), ``joblib`` (process pool; the default), an
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import time
 from typing import Any, Callable, Iterable, Sequence
@@ -26,11 +27,12 @@ def task_seed(params: Any, base_seed: int = 0) -> int:
 
 def available_backends() -> list[str]:
     found = ["serial"]
-    for name in ("joblib", "dask", "ray"):
+    for name, module in (("joblib", "joblib"), ("dask", "distributed"), ("ray", "ray")):
+        # find_spec does not import the package: importing ray sets os.environ['RAY_CLIENT_MODE'] in the host process (W1E-D1); an import happens only when a backend is really used
         try:
-            __import__("dask.distributed" if name == "dask" else name)
-            found.append(name)
-        except ImportError:
+            if importlib.util.find_spec(module) is not None and (name != "dask" or importlib.util.find_spec("dask") is not None):
+                found.append(name)
+        except (ImportError, ValueError):
             continue
     return found
 
