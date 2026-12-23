@@ -23,6 +23,11 @@ from importlib import metadata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts import dependency_registry as reg  # noqa: E402  (data: approved packages, groups, requirement map)
+
+VERIFICATION_JSON = ROOT / "reports" / "dependency_verification.json"
 
 # (spec name, PyPI distribution(s), import name)
 SPEC_DEPENDENCIES: list[tuple[str, tuple[str, ...], str]] = [
@@ -43,28 +48,28 @@ CONTEXT_DEPENDENCIES: list[tuple[str, tuple[str, ...], str]] = [
 ASSESSMENT: dict[str, dict[str, str]] = {
     "NumPy": {"adds": "the array core of every numerical module", "cost": "none: already the foundation", "decision": "keep (required)"},
     "SciPy": {"adds": "linear algebra, optimisation, special functions, distributions, sparse matrices", "cost": "none: already required", "decision": "keep (required)"},
-    "Polars": {"adds": "multi-threaded columnar frames; lazy query plans; lower memory than pandas for wide joins", "cost": "a second DataFrame API next to pandas (pandas 3 is used in every module and every test); conversions at each boundary; no measured bottleneck in this code base that a frame library would remove", "decision": "do not add: no measured need (see reports/benchmarks.json: the expensive methods are numerical loops, not frame operations)"},
+    "Polars": {"adds": "multi-threaded columnar frames; lazy query plans; lower memory than pandas for wide joins", "cost": "a second DataFrame API next to pandas (pandas 3 is used in every module and every test); conversions at each boundary; no measured bottleneck in this code base that a frame library would remove", "decision": "installed as an OPTIONAL package of the research-infra group (owner directive Part D); not a required dependency (OD-13), not imported by src; use: independent reader of Parquet partitions (P24.09.01). Still no measured bottleneck that a frame library would remove"},
     "Arrow": {"adds": "columnar interchange and the Parquet engine", "cost": "none: already required (pyarrow>=14) for Parquet in the market-data layer", "decision": "keep (required)"},
     "DuckDB": {"adds": "SQL over Parquet/CSV without loading a file whole", "cost": "an embedded database engine; a second query language over the same files", "decision": "keep as the optional fundamentals extra it is; do not promote to a base requirement"},
     "Parquet": {"adds": "typed columnar files with metadata (used by the market-data store)", "cost": "none beyond Arrow", "decision": "keep (required, through pyarrow)"},
-    "Numba": {"adds": "JIT compilation of hot scalar loops (Hawkes likelihood, tree recursions, path simulation loops)", "cost": "a heavy dependency pinned to NumPy versions; compile latency on first call; two code paths (JIT and pure) to keep bit-identical; tracebacks harder to read", "decision": "do not add: the benchmark shows which loops are slow; vectorised NumPy was used where bit-identical (see benchmarks); revisit if a loop stays above 1 s after vectorisation"},
-    "JAX": {"adds": "automatic differentiation and XLA compilation (differentiable hedging, variational inference)", "cost": "a second tensor framework beside PyTorch (already required); large wheels; accelerator configuration", "decision": "do not add: PyTorch already provides autograd for every differentiable model here"},
+    "Numba": {"adds": "JIT compilation of hot scalar loops (Hawkes likelihood, tree recursions, path simulation loops)", "cost": "a heavy dependency pinned to NumPy versions; compile latency on first call; two code paths (JIT and pure) to keep bit-identical; tracebacks harder to read", "decision": "installed as an OPTIONAL package of the hpc group (first arrived as a dependency of darts); not imported by src; a JIT path would have to stay bit-identical to the pure path, tested, before any use"},
+    "JAX": {"adds": "automatic differentiation and XLA compilation (differentiable hedging, variational inference)", "cost": "a second tensor framework beside PyTorch (already required); large wheels; accelerator configuration", "decision": "installed (CPU) as an OPTIONAL package of the hpc group, mainly as the backend of NumPyro; not imported by src; PyTorch stays the autograd framework of the platform"},
     "PyTorch": {"adds": "autograd and the deep-learning models", "cost": "the largest dependency by far (see size below)", "decision": "keep (required: models, differentiable hedging, training monitor); imports are deferred so that pages not using it do not pay the import time"},
-    "CVXPY": {"adds": "a modelling language for convex programs with a checked DCP rule set; many solvers behind one interface", "cost": "a dependency tree (solvers) and a modelling layer; the platform's allocators solve small QPs with SciPy and its own active-set / projected solvers, which are tested against closed forms", "decision": "do not add now: no allocator in the code base needs a constraint class the current solvers cannot represent; re-evaluate when a cone or SDP constraint is needed"},
-    "Clarabel": {"adds": "interior-point conic solver (default CVXPY solver)", "cost": "only useful together with CVXPY", "decision": "do not add (see CVXPY)"},
-    "OSQP": {"adds": "fast ADMM solver for QPs with warm starts", "cost": "another solver with its own tolerance semantics; precision lower than an interior-point method by design", "decision": "do not add (see CVXPY); solver feasibility is already checked in the portfolio tests"},
+    "CVXPY": {"adds": "a modelling language for convex programs with a checked DCP rule set; many solvers behind one interface", "cost": "a dependency tree (solvers) and a modelling layer; the platform's allocators solve small QPs with SciPy and its own active-set / projected solvers, which are tested against closed forms", "decision": "installed as an independent numerical REFERENCE (OD-12, optimisation and reference-verification groups); not imported by src: no allocator needs a constraint class the current solvers cannot represent. ecos (GPLv3) is not installed"},
+    "Clarabel": {"adds": "interior-point conic solver (default CVXPY solver)", "cost": "only useful together with CVXPY", "decision": "installed with CVXPY as a reference solver (see CVXPY)"},
+    "OSQP": {"adds": "fast ADMM solver for QPs with warm starts", "cost": "another solver with its own tolerance semantics; precision lower than an interior-point method by design", "decision": "installed with CVXPY as a reference solver (see CVXPY); the portfolio tests still check feasibility natively"},
     "CVXPYLayers": {"adds": "differentiable convex optimisation layers (decision-focused learning)", "cost": "needs CVXPY and PyTorch or JAX; DPP-compliant problems only", "decision": "do not add: no model here trains through a solver layer"},
-    "PyMC": {"adds": "MCMC/NUTS and variational inference with a probabilistic-programming language", "cost": "a large dependency stack (PyTensor/compilers); long compile times; sampling cost; reproducibility depends on the backend", "decision": "do not add: the Bayesian models here (BOCPD, hierarchical shrinkage, conjugate and Laplace/Gibbs samplers) are implemented directly and tested against closed-form posteriors"},
-    "NumPyro": {"adds": "NUTS on JAX", "cost": "needs JAX (see above)", "decision": "do not add"},
+    "PyMC": {"adds": "MCMC/NUTS and variational inference with a probabilistic-programming language", "cost": "a large dependency stack (PyTensor/compilers); long compile times; sampling cost; reproducibility depends on the backend", "decision": "installed as a REFERENCE for posteriors (bayesian group); the Bayesian models here (BOCPD, hierarchical shrinkage, conjugate and Laplace/Gibbs samplers) stay implemented directly and tested against closed-form posteriors; not imported by src"},
+    "NumPyro": {"adds": "NUTS on JAX", "cost": "needs JAX (see above)", "decision": "installed as a reference sampler (bayesian group, CPU jax); not imported by src"},
     "MLflow": {"adds": "experiment tracking server, model registry UI", "cost": "a server process and a second metadata store next to ops.store / ml.registry (which already hash datasets and runs); remote-tracking security surface", "decision": "do not add: the platform's own registry already records run ids as hash(spec, data, config)"},
     "Pandera": {"adds": "declarative DataFrame schemas", "cost": "a second validation layer; the data layer already validates and quarantines (research.datalayer, ml.provenance)", "decision": "do not add"},
-    "Pydantic": {"adds": "typed request models with automatic validation and JSON schema", "cost": "a migration of ~40 hand-written validators whose error messages are tested; behaviour changes (coercion rules differ: Pydantic coerces '1' to 1 unless strict)", "decision": "do not add: strict typing is provided by src/webapp/typed.py (no coercion, bool is not a number); see docs/engineering_architecture.md"},
-    "Hypothesis": {"adds": "property-based testing with shrinking", "cost": "a development dependency; slower tests unless bounded; flaky-test management (deadlines)", "decision": "candidate dev dependency, not installed here; property checks are written as seeded randomised tests (tests/test_properties_*.py style) until it is available"},
-    "Ray": {"adds": "distributed task execution across machines", "cost": "a cluster runtime; serialisation constraints; heavy install", "decision": "keep as the optional 'distributed' extra (src/distributed); not needed on one machine where joblib and the job pool suffice"},
+    "Pydantic": {"adds": "typed request models with automatic validation and JSON schema", "cost": "a migration of ~40 hand-written validators whose error messages are tested; behaviour changes (coercion rules differ: Pydantic coerces '1' to 1 unless strict)", "decision": "installed and declared in the research-infra group; adoption stays deferred (OD-10): strict typing is provided by src/webapp/typed.py (no coercion, bool is not a number); see docs/engineering_architecture.md"},
+    "Hypothesis": {"adds": "property-based testing with shrinking", "cost": "a development dependency; slower tests unless bounded; flaky-test management (deadlines)", "decision": "standard TEST dependency (OD-11): pinned in the testing and dev groups; four test modules import it unconditionally"},
+    "Ray": {"adds": "distributed task execution across machines", "cost": "a cluster runtime; serialisation constraints; heavy install", "decision": "keep as the optional 'distributed' extra (src/distributed) and the hpc group; installed here (local mode only tested); not needed on one machine where joblib and the job pool suffice"},
     "Dask": {"adds": "out-of-core and distributed dataframes/arrays", "cost": "scheduler and graph overhead; no dataset here exceeds memory", "decision": "keep as the optional 'distributed' extra only"},
     "OpenTelemetry": {"adds": "standard traces/metrics export (OTLP)", "cost": "SDK and exporter dependencies; a collector to receive anything", "decision": "do not add: request correlation ids, a structured request log and per-job telemetry already exist (src/webapp/obs.py); an exporter can be written against the same records if a collector appears"},
     "Import Linter": {"adds": "declarative import contracts checked in CI", "cost": "a dev dependency; contract syntax separate from the code", "decision": "not installed; its role is covered by scripts/check_architecture.py (layer map + ratcheting baseline, no dependency)"},
-    "Plotly": {"adds": "3D surfaces and interactive scientific charts", "cost": "a ~3.5 MB bundle; the app already ships ECharts", "decision": "optional only (as built): the 3D volatility surface uses it when static/vendor/plotly.min.js is present (scripts/vendor_libs.py copies it from a pip install) and falls back to a canvas viewer otherwise"},
+    "Plotly": {"adds": "3D surfaces and interactive scientific charts", "cost": "a ~3.5 MB bundle; the app already ships ECharts", "decision": "optional only (as built): installed in the visualisation group; the 3D volatility surface uses it when static/vendor/plotly.min.js is present (scripts/vendor_libs.py copies it from a pip install) and falls back to a canvas viewer otherwise"},
 }
 ECHARTS_NOTE = "ECharts (vendored in src/webapp/static/vendor, Apache-2.0) is the charting library of every workspace; it is a browser asset, not a Python dependency"
 
@@ -223,7 +228,80 @@ def collect(measure: bool = True) -> dict:
                 "assessment": ASSESSMENT.get(label) if group == "specification" else None,
             }
             rows.append(row)
-    return {"python": sys.version.split()[0], "platform": sys.platform, "measured": measure, "echarts": ECHARTS_NOTE, "rows": rows}
+    return {"python": sys.version.split()[0], "platform": sys.platform, "measured": measure, "echarts": ECHARTS_NOTE, "rows": rows, "approved": approved_rows(declared), "requirement_map": reg.REQUIREMENT_MAP}
+
+
+def _norm(name: str) -> str:
+    return name.lower().replace("_", "-")
+
+
+def load_verification() -> dict:
+    """The recorded verification results (evidence of what was run on the day; not measured by this script)."""
+    if VERIFICATION_JSON.exists():
+        return json.loads(VERIFICATION_JSON.read_text(encoding="utf-8"))
+    return {"packages": {}, "batches": [], "separate_venvs": [], "incompatibilities": []}
+
+
+def approved_rows(declared: dict[str, list[str]]) -> list[dict]:
+    """One row per package of the owner-approved list and per supporting package: the LIVE installed version next to the registry's static facts and the recorded verification."""
+    ver = load_verification().get("packages", {})
+    rows = []
+    for source, entries in (("approved", reg.APPROVED), ("support", reg.SUPPORT)):
+        for e in entries:
+            dist = _distribution((e["dist"],))
+            rows.append({
+                "source": source, "dist": e["dist"], "import": e["import"], "group": e["group"], "role": e["role"], "purpose": e["purpose"],
+                "batch": e.get("batch"), "envs": e.get("envs", "main"), "limits": e["limits"],
+                "installed": dist is not None, "version": dist.version if dist else None,
+                "declared_in": sorted(set(declared.get(_norm(e["dist"]), []))),
+                "verification": ver.get(e["dist"]),
+            })
+    return rows
+
+
+def environment_report(data: dict) -> dict:
+    """reports/dependency_environment.json: the Python version and the installed version of every approved package (deterministic: no timings)."""
+    ver = load_verification()
+    return {
+        "python": data["python"], "platform": data["platform"],
+        "core": {n: (metadata.version(n) if _distribution((n,)) else None) for n in ("numpy", "scipy", "pandas", "pyarrow", "torch", "scikit-learn", "statsmodels")},
+        "packages": {r["dist"]: r["version"] for r in data["approved"] if r["source"] == "approved"},
+        "support_packages": {r["dist"]: r["version"] for r in data["approved"] if r["source"] == "support"},
+        "separate_venvs": ver.get("separate_venvs", []),
+        "not_installed_in_main": sorted(r["dist"] for r in data["approved"] if r["source"] == "approved" and not r["installed"]),
+    }
+
+
+def render_approved(data: dict) -> list[str]:
+    ver = load_verification()
+    lines = ["", "## Approved scientific dependencies (owner directive Part D)", "",
+             "Installed in controlled batches, one batch per group, with `pip check` and a regression subset after each (docs/dependency_install_log.md). *Version* is the installed version in the environment that generated this file; *group* is the pyproject extra that declares the package; *role*: ",
+             "`production-core` = base dependency, `production-optional` = may be imported behind a guard once a requirement needs it, `reference-only` = independent oracle for tests (never imported by `src`), `software-only` = code without weights, `test-only`. ",
+             "The tested environment is Python " + ver.get("python", data["python"]) + "; other interpreters are untested.", "",
+             "| Package | Version | Batch | Group | Role | Purpose | Supported environments | Compatibility limitations | Verification (recorded) |", "|---|---|---|---|---|---|---|---|---|"]
+    for r in data["approved"]:
+        v = r["verification"] or {}
+        vtxt = "; ".join(x for x in (v.get("import_smoke"), v.get("functional_smoke"), v.get("regression")) if x) or "-"
+        lines.append(f'| {r["dist"]} | {r["version"] or "not installed here"} | {r["batch"] if r["batch"] else "-"} | {r["group"]} | {r["role"]} | {r["purpose"]} | {r["envs"]} | {r["limits"]} | {vtxt} |')
+    lines += ["", "## Dependency groups", "", "| pyproject extra | Requirements file | Contents |", "|---|---|---|"]
+    for g, (extra, desc) in reg.GROUPS.items():
+        req = "requirements.txt" if g == "core" else f"requirements-{extra}.txt"
+        lines.append(f"| {'(base dependencies)' if g == 'core' else extra} | {req} | {desc} |")
+    lines.append("| (none: separate virtual environment) | requirements-timeseries-pandas2.txt | sktime, statsforecast, mlforecast: need pandas below 3 and scikit-learn below 1.10 |")
+    lines += ["", "## Dependency to requirement mapping (a classification only: no tracker status was changed)", "",
+              "Classes: " + "; ".join(reg.CLASSIFICATIONS) + ". A package never moves a row to Verified: only an independent verification pass can.", "",
+              "| Requirement | Packages | Classification | Note |", "|---|---|---|---|"]
+    for m in data["requirement_map"]:
+        lines.append(f'| {m["id"]} | {", ".join(m["packages"])} | {"; ".join(m["classes"])} | {m["note"]} |')
+    if ver.get("separate_venvs"):
+        lines += ["", "## Separate virtual environments", "", "| Path | Packages | Why | Verified |", "|---|---|---|---|"]
+        for s in ver["separate_venvs"]:
+            lines.append(f'| {s["path"]} | {s["packages"]} | {s["why"]} | {s["verified"]} |')
+    if ver.get("incompatibilities"):
+        lines += ["", "## Incompatibilities and removals", "", "| Package | Evidence | Action |", "|---|---|---|"]
+        for i in ver["incompatibilities"]:
+            lines.append(f'| {i["package"]} | {i["evidence"]} | {i["action"]} |')
+    return lines
 
 
 def render(data: dict) -> str:
@@ -259,7 +337,9 @@ def render(data: dict) -> str:
     lines += ["", "## Findings", "",
               f"* Not installed here ({len(absent)} of {sum(1 for r in data['rows'] if r['group'] == 'specification')} specification entries): {', '.join(absent)}.",
               f"* Of those, imported somewhere in `src` (guarded or deferred, so the feature degrades instead of failing): {', '.join(used_missing) or 'none'}.",
-              "* " + data["echarts"] + ".", "* No package was installed or added to a requirements file by this work."]
+              "* " + data["echarts"] + ".",
+              "* The packages listed under the approved scientific dependencies were installed by the owner-directed batches recorded in docs/dependency_install_log.md; this work changed no library code (guarded imports that `src` already had, for example of optuna, lightgbm, xgboost, ray and duckdb, now find their packages), and the base `dependencies` gained only networkx, python-dateutil and threadpoolctl, which `src` already imported without declaring."]
+    lines += render_approved(data)
     return "\n".join(lines) + "\n"
 
 
@@ -268,12 +348,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-measure", action="store_true", help="skip the import-time measurement")
     ap.add_argument("--out-md", type=Path, default=ROOT / "docs" / "engineering_dependencies.md")
     ap.add_argument("--out-json", type=Path, default=ROOT / "reports" / "engineering_dependencies.json")
+    ap.add_argument("--out-env", type=Path, default=ROOT / "reports" / "dependency_environment.json")
     args = ap.parse_args(argv)
     data = collect(measure=not args.no_measure)
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(json.dumps(data, indent=1), encoding="utf-8")
     args.out_md.write_text(render(data), encoding="utf-8")
-    print(f"wrote {args.out_md} and {args.out_json}")
+    args.out_env.write_text(json.dumps(environment_report(data), indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"wrote {args.out_md}, {args.out_json} and {args.out_env}")
     return 0
 
 

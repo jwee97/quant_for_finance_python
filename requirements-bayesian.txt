@@ -1,0 +1,6 @@
+# probabilistic programming and posterior diagnostics.
+# Install on top of the base install (pip install -r requirements.txt) with:  pip install -r requirements-bayesian.txt      (or:  pip install ".[bayesian]"). Lower bounds are the versions tested on Python 3.13 (docs/engineering_dependencies.md), upper bounds the next major release.
+
+pymc>=6.5,<7
+numpyro>=0.23,<0.24
+arviz>=1.4,<2

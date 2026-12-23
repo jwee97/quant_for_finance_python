@@ -8,10 +8,9 @@ about how the software is built.
 
 The report lists every dependency named in the specification with the installed version, the licence the package's own metadata states, the installed size, the import time in a fresh
 interpreter, where it is declared, and how many modules of `src`, `scripts` and `tests` import it (at module level, or only inside a function or `try`). The *adds / cost / decision* columns are
-the author's judgement and are labelled so. Outcome: **nothing was installed and nothing was added to a requirements file**; of the 24 entries, 9 are installed here (NumPy, SciPy, Arrow,
-Parquet, DuckDB, PyTorch, Hypothesis, Pydantic, OpenTelemetry; the original authoring sandbox had only the first six, and the report was regenerated on Dec 23 in this container with Python 3.13, which also has the last three installed but undeclared) and the other 15 are recorded with the reason they are not needed yet (for example CVXPY: no allocator needs a constraint class the current
-solvers cannot represent; Pydantic: strict typing is already enforced by `src/webapp/typed.py` without coercion). ECharts is vendored; Plotly is optional (the 3D surface falls back to a canvas
-viewer when it is absent).
+the author's judgement and are labelled so. Outcome: of the 24 entries, 19 are installed here (NumPy, SciPy, Polars, Arrow, DuckDB, Parquet, Numba, JAX, PyTorch, CVXPY, Clarabel, OSQP, PyMC, NumPyro, Pydantic, Hypothesis, Ray, OpenTelemetry, Plotly) and 5 are not (CVXPYLayers, MLflow, Pandera, Dask, Import Linter: not approved, or not needed yet). The evaluation of Dec 22 installed nothing; the owner directive of Dec 23 (Part D) then approved scientific packages that were installed in controlled batches, as OPTIONAL groups only
+(the base `dependencies` gained only networkx, python-dateutil and threadpoolctl, which `src` already imported undeclared); this work changed no library code (the guarded imports that `src` already had, for example of optuna, lightgbm, xgboost, ray and duckdb, now find their packages), and the assessment column records the decision per entry (for example CVXPY is a reference oracle, not a solver the allocators use; Pydantic: adoption stays deferred, strict typing is enforced by `src/webapp/typed.py` without coercion).
+The install log, the per-package verification and the dependency-to-requirement mapping are in `docs/dependency_install_log.md` and `docs/engineering_dependencies.md`. ECharts is vendored; Plotly is optional (the 3D surface falls back to a canvas viewer when its bundle is absent).
 
 ## 2. Module boundaries and dependency direction (`scripts/check_architecture.py`, `config/architecture_baseline.json`)
 

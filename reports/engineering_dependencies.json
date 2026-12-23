@@ -13,15 +13,15 @@
    "version": "2.5.3",
    "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
    "installed_mb": 67.7,
-   "import_seconds": 0.15,
+   "import_seconds": 0.18,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
    ],
    "used_by": {
     "src": {
-     "module_level": 639,
-     "deferred_or_guarded": 4,
+     "module_level": 643,
+     "deferred_or_guarded": 5,
      "examples": [
       "src/algo/algos.py",
       "src/algo/basket.py",
@@ -30,8 +30,8 @@
      ]
     },
     "scripts": {
-     "module_level": 20,
-     "deferred_or_guarded": 3,
+     "module_level": 21,
+     "deferred_or_guarded": 4,
      "examples": [
       "scripts/allocator_robustness_study.py",
       "scripts/benchmark_methods.py",
@@ -40,8 +40,8 @@
      ]
     },
     "tests": {
-     "module_level": 644,
-     "deferred_or_guarded": 10,
+     "module_level": 667,
+     "deferred_or_guarded": 12,
      "examples": [
       "tests/conftest.py",
       "tests/fake_finzdata.py",
@@ -92,7 +92,7 @@
      ]
     },
     "tests": {
-     "module_level": 149,
+     "module_level": 150,
      "deferred_or_guarded": 18,
      "examples": [
       "tests/test_algo.py",
@@ -113,12 +113,15 @@
    "name": "Polars",
    "distribution": "polars",
    "import": "polars",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
-   "declared_in": [],
+   "installed": true,
+   "version": "2.2.0",
+   "licence": "MIT License",
+   "installed_mb": 4.9,
+   "import_seconds": 0.2,
+   "declared_in": [
+    "pyproject extra 'research-infra'",
+    "requirements-research-infra.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -139,7 +142,7 @@
    "assessment": {
     "adds": "multi-threaded columnar frames; lazy query plans; lower memory than pandas for wide joins",
     "cost": "a second DataFrame API next to pandas (pandas 3 is used in every module and every test); conversions at each boundary; no measured bottleneck in this code base that a frame library would remove",
-    "decision": "do not add: no measured need (see reports/benchmarks.json: the expensive methods are numerical loops, not frame operations)"
+    "decision": "installed as an OPTIONAL package of the research-infra group (owner directive Part D); not a required dependency (OD-13), not imported by src; use: independent reader of Parquet partitions (P24.09.01). Still no measured bottleneck that a frame library would remove"
    }
   },
   {
@@ -151,7 +154,7 @@
    "version": "27.0.0",
    "licence": "Apache-2.0",
    "installed_mb": 192.6,
-   "import_seconds": 0.18,
+   "import_seconds": 0.2,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -159,8 +162,9 @@
    "used_by": {
     "src": {
      "module_level": 0,
-     "deferred_or_guarded": 2,
+     "deferred_or_guarded": 3,
      "examples": [
+      "src/dataplatform/revisions.py",
       "src/fundamentals/pitstore.py",
       "src/marketdata/loaders.py"
      ]
@@ -172,8 +176,11 @@
     },
     "tests": {
      "module_level": 0,
-     "deferred_or_guarded": 0,
-     "examples": []
+     "deferred_or_guarded": 2,
+     "examples": [
+      "tests/test_phase2_wave1b_fixes.py",
+      "tests/test_verify_phase2_wave1b_pins.py"
+     ]
     }
    },
    "assessment": {
@@ -191,7 +198,7 @@
    "version": "2.0.1",
    "licence": "MIT License",
    "installed_mb": 70.0,
-   "import_seconds": 0.11,
+   "import_seconds": 0.14,
    "declared_in": [
     "pyproject extra 'fundamentals-extras'",
     "requirements-fundamentals-extras.txt"
@@ -230,7 +237,7 @@
    "version": "27.0.0",
    "licence": "Apache-2.0",
    "installed_mb": 192.6,
-   "import_seconds": 0.18,
+   "import_seconds": 0.21,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -238,8 +245,9 @@
    "used_by": {
     "src": {
      "module_level": 0,
-     "deferred_or_guarded": 2,
+     "deferred_or_guarded": 3,
      "examples": [
+      "src/dataplatform/revisions.py",
       "src/fundamentals/pitstore.py",
       "src/marketdata/loaders.py"
      ]
@@ -251,8 +259,11 @@
     },
     "tests": {
      "module_level": 0,
-     "deferred_or_guarded": 0,
-     "examples": []
+     "deferred_or_guarded": 2,
+     "examples": [
+      "tests/test_phase2_wave1b_fixes.py",
+      "tests/test_verify_phase2_wave1b_pins.py"
+     ]
     }
    },
    "assessment": {
@@ -266,12 +277,15 @@
    "name": "Numba",
    "distribution": "numba",
    "import": "numba",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
-   "declared_in": [],
+   "installed": true,
+   "version": "0.68.1",
+   "licence": "BSD",
+   "installed_mb": 15.6,
+   "import_seconds": 0.38,
+   "declared_in": [
+    "pyproject extra 'hpc'",
+    "requirements-hpc.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -292,7 +306,7 @@
    "assessment": {
     "adds": "JIT compilation of hot scalar loops (Hawkes likelihood, tree recursions, path simulation loops)",
     "cost": "a heavy dependency pinned to NumPy versions; compile latency on first call; two code paths (JIT and pure) to keep bit-identical; tracebacks harder to read",
-    "decision": "do not add: the benchmark shows which loops are slow; vectorised NumPy was used where bit-identical (see benchmarks); revisit if a loop stays above 1 s after vectorisation"
+    "decision": "installed as an OPTIONAL package of the hpc group (first arrived as a dependency of darts); not imported by src; a JIT path would have to stay bit-identical to the pure path, tested, before any use"
    }
   },
   {
@@ -300,12 +314,15 @@
    "name": "JAX",
    "distribution": "jax",
    "import": "jax",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
-   "declared_in": [],
+   "installed": true,
+   "version": "0.12.2",
+   "licence": "Apache-2.0",
+   "installed_mb": 14.7,
+   "import_seconds": 0.92,
+   "declared_in": [
+    "pyproject extra 'hpc'",
+    "requirements-hpc.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -326,7 +343,7 @@
    "assessment": {
     "adds": "automatic differentiation and XLA compilation (differentiable hedging, variational inference)",
     "cost": "a second tensor framework beside PyTorch (already required); large wheels; accelerator configuration",
-    "decision": "do not add: PyTorch already provides autograd for every differentiable model here"
+    "decision": "installed (CPU) as an OPTIONAL package of the hpc group, mainly as the backend of NumPyro; not imported by src; PyTorch stays the autograd framework of the platform"
    }
   },
   {
@@ -338,11 +355,13 @@
    "version": "2.16.0",
    "licence": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
    "installed_mb": 1180.1,
-   "import_seconds": 1.79,
+   "import_seconds": 1.99,
    "declared_in": [
     "pyproject extra 'deep'",
+    "pyproject extra 'deep-learning'",
     "pyproject extra 'ml-extras'",
     "pyproject extra 'ml-rl'",
+    "requirements-deep-learning.txt",
     "requirements.txt"
    ],
    "used_by": {
@@ -388,12 +407,17 @@
    "name": "CVXPY",
    "distribution": "cvxpy",
    "import": "cvxpy",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
-   "declared_in": [],
+   "installed": true,
+   "version": "1.10.0",
+   "licence": "Apache-2.0",
+   "installed_mb": 17.3,
+   "import_seconds": 0.53,
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "pyproject extra 'reference-verification'",
+    "requirements-optimisation.txt",
+    "requirements-reference-verification.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -414,7 +438,7 @@
    "assessment": {
     "adds": "a modelling language for convex programs with a checked DCP rule set; many solvers behind one interface",
     "cost": "a dependency tree (solvers) and a modelling layer; the platform's allocators solve small QPs with SciPy and its own active-set / projected solvers, which are tested against closed forms",
-    "decision": "do not add now: no allocator in the code base needs a constraint class the current solvers cannot represent; re-evaluate when a cone or SDP constraint is needed"
+    "decision": "installed as an independent numerical REFERENCE (OD-12, optimisation and reference-verification groups); not imported by src: no allocator needs a constraint class the current solvers cannot represent. ecos (GPLv3) is not installed"
    }
   },
   {
@@ -422,12 +446,17 @@
    "name": "Clarabel",
    "distribution": "clarabel",
    "import": "clarabel",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
-   "declared_in": [],
+   "installed": true,
+   "version": "0.11.1",
+   "licence": "Apache-2.0",
+   "installed_mb": 3.1,
+   "import_seconds": 0.02,
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "pyproject extra 'reference-verification'",
+    "requirements-optimisation.txt",
+    "requirements-reference-verification.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -448,7 +477,7 @@
    "assessment": {
     "adds": "interior-point conic solver (default CVXPY solver)",
     "cost": "only useful together with CVXPY",
-    "decision": "do not add (see CVXPY)"
+    "decision": "installed with CVXPY as a reference solver (see CVXPY)"
    }
   },
   {
@@ -456,12 +485,17 @@
    "name": "OSQP",
    "distribution": "osqp",
    "import": "osqp",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
-   "declared_in": [],
+   "installed": true,
+   "version": "1.1.3",
+   "licence": "Apache-2.0",
+   "installed_mb": 1.0,
+   "import_seconds": 0.39,
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "pyproject extra 'reference-verification'",
+    "requirements-optimisation.txt",
+    "requirements-reference-verification.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -482,7 +516,7 @@
    "assessment": {
     "adds": "fast ADMM solver for QPs with warm starts",
     "cost": "another solver with its own tolerance semantics; precision lower than an interior-point method by design",
-    "decision": "do not add (see CVXPY); solver feasibility is already checked in the portfolio tests"
+    "decision": "installed with CVXPY as a reference solver (see CVXPY); the portfolio tests still check feasibility natively"
    }
   },
   {
@@ -524,12 +558,15 @@
    "name": "PyMC",
    "distribution": "pymc",
    "import": "pymc",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
-   "declared_in": [],
+   "installed": true,
+   "version": "6.5.1",
+   "licence": "Apache-2.0",
+   "installed_mb": 2.2,
+   "import_seconds": 1.17,
+   "declared_in": [
+    "pyproject extra 'bayesian'",
+    "requirements-bayesian.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -550,7 +587,7 @@
    "assessment": {
     "adds": "MCMC/NUTS and variational inference with a probabilistic-programming language",
     "cost": "a large dependency stack (PyTensor/compilers); long compile times; sampling cost; reproducibility depends on the backend",
-    "decision": "do not add: the Bayesian models here (BOCPD, hierarchical shrinkage, conjugate and Laplace/Gibbs samplers) are implemented directly and tested against closed-form posteriors"
+    "decision": "installed as a REFERENCE for posteriors (bayesian group); the Bayesian models here (BOCPD, hierarchical shrinkage, conjugate and Laplace/Gibbs samplers) stay implemented directly and tested against closed-form posteriors; not imported by src"
    }
   },
   {
@@ -558,12 +595,15 @@
    "name": "NumPyro",
    "distribution": "numpyro",
    "import": "numpyro",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
-   "declared_in": [],
+   "installed": true,
+   "version": "0.23.0",
+   "licence": "Apache Software License",
+   "installed_mb": 2.0,
+   "import_seconds": 1.29,
+   "declared_in": [
+    "pyproject extra 'bayesian'",
+    "requirements-bayesian.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -584,7 +624,7 @@
    "assessment": {
     "adds": "NUTS on JAX",
     "cost": "needs JAX (see above)",
-    "decision": "do not add"
+    "decision": "installed as a reference sampler (bayesian group, CPU jax); not imported by src"
    }
   },
   {
@@ -665,7 +705,10 @@
    "licence": "MIT",
    "installed_mb": 1.9,
    "import_seconds": 0.07,
-   "declared_in": [],
+   "declared_in": [
+    "pyproject extra 'research-infra'",
+    "requirements-research-infra.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -686,7 +729,7 @@
    "assessment": {
     "adds": "typed request models with automatic validation and JSON schema",
     "cost": "a migration of ~40 hand-written validators whose error messages are tested; behaviour changes (coercion rules differ: Pydantic coerces '1' to 1 unless strict)",
-    "decision": "do not add: strict typing is provided by src/webapp/typed.py (no coercion, bool is not a number); see docs/engineering_architecture.md"
+    "decision": "installed and declared in the research-infra group; adoption stays deferred (OD-10): strict typing is provided by src/webapp/typed.py (no coercion, bool is not a number); see docs/engineering_architecture.md"
    }
   },
   {
@@ -698,8 +741,12 @@
    "version": "6.177.1",
    "licence": "MPL-2.0",
    "installed_mb": 5.0,
-   "import_seconds": 0.16,
-   "declared_in": [],
+   "import_seconds": 0.19,
+   "declared_in": [
+    "pyproject extra 'dev'",
+    "pyproject extra 'testing'",
+    "requirements-testing.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -712,18 +759,20 @@
      "examples": []
     },
     "tests": {
-     "module_level": 2,
+     "module_level": 16,
      "deferred_or_guarded": 0,
      "examples": [
-      "tests/test_sequential_online_e_bh.py",
-      "tests/test_targets_eval.py"
+      "tests/test_dataplatform_identity.py",
+      "tests/test_dataplatform_quality.py",
+      "tests/test_dataplatform_rawstore.py",
+      "tests/test_dataplatform_revisions.py"
      ]
     }
    },
    "assessment": {
     "adds": "property-based testing with shrinking",
     "cost": "a development dependency; slower tests unless bounded; flaky-test management (deadlines)",
-    "decision": "candidate dev dependency, not installed here; property checks are written as seeded randomised tests (tests/test_properties_*.py style) until it is available"
+    "decision": "standard TEST dependency (OD-11): pinned in the testing and dev groups; four test modules import it unconditionally"
    }
   },
   {
@@ -731,13 +780,15 @@
    "name": "Ray",
    "distribution": "ray",
    "import": "ray",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
+   "installed": true,
+   "version": "2.61.0",
+   "licence": "Apache 2.0",
+   "installed_mb": 205.7,
+   "import_seconds": 0.53,
    "declared_in": [
-    "pyproject extra 'distributed'"
+    "pyproject extra 'distributed'",
+    "pyproject extra 'hpc'",
+    "requirements-hpc.txt"
    ],
    "used_by": {
     "src": {
@@ -761,7 +812,7 @@
    "assessment": {
     "adds": "distributed task execution across machines",
     "cost": "a cluster runtime; serialisation constraints; heavy install",
-    "decision": "keep as the optional 'distributed' extra (src/distributed); not needed on one machine where joblib and the job pool suffice"
+    "decision": "keep as the optional 'distributed' extra (src/distributed) and the hpc group; installed here (local mode only tested); not needed on one machine where joblib and the job pool suffice"
    }
   },
   {
@@ -875,12 +926,15 @@
    "name": "Plotly",
    "distribution": "plotly",
    "import": "plotly",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
-   "declared_in": [],
+   "installed": true,
+   "version": "7.2.0",
+   "licence": "MIT",
+   "installed_mb": 40.4,
+   "import_seconds": 0.1,
+   "declared_in": [
+    "pyproject extra 'visualisation'",
+    "requirements-visualisation.txt"
+   ],
    "used_by": {
     "src": {
      "module_level": 0,
@@ -901,7 +955,7 @@
    "assessment": {
     "adds": "3D surfaces and interactive scientific charts",
     "cost": "a ~3.5 MB bundle; the app already ships ECharts",
-    "decision": "optional only (as built): the 3D volatility surface uses it when static/vendor/plotly.min.js is present (scripts/vendor_libs.py copies it from a pip install) and falls back to a canvas viewer otherwise"
+    "decision": "optional only (as built): installed in the visualisation group; the 3D volatility surface uses it when static/vendor/plotly.min.js is present (scripts/vendor_libs.py copies it from a pip install) and falls back to a canvas viewer otherwise"
    }
   },
   {
@@ -913,15 +967,15 @@
    "version": "3.0.5",
    "licence": "BSD License",
    "installed_mb": 39.8,
-   "import_seconds": 0.45,
+   "import_seconds": 0.59,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
    ],
    "used_by": {
     "src": {
-     "module_level": 551,
-     "deferred_or_guarded": 10,
+     "module_level": 560,
+     "deferred_or_guarded": 11,
      "examples": [
       "src/algo/hft.py",
       "src/alphalab/attribution.py",
@@ -930,18 +984,18 @@
      ]
     },
     "scripts": {
-     "module_level": 10,
-     "deferred_or_guarded": 2,
+     "module_level": 11,
+     "deferred_or_guarded": 3,
      "examples": [
       "scripts/allocator_robustness_study.py",
+      "scripts/dataplatform_identity_demo.py",
       "scripts/measure_network_diagnostics.py",
-      "scripts/nvda_mu_allocation_study.py",
-      "scripts/run_alpha_ml_studies.py"
+      "scripts/nvda_mu_allocation_study.py"
      ]
     },
     "tests": {
-     "module_level": 480,
-     "deferred_or_guarded": 22,
+     "module_level": 509,
+     "deferred_or_guarded": 24,
      "examples": [
       "tests/conftest.py",
       "tests/fake_finzdata.py",
@@ -999,7 +1053,7 @@
    "version": "1.10.0",
    "licence": "BSD-3-Clause",
    "installed_mb": 34.4,
-   "import_seconds": 0.44,
+   "import_seconds": 0.52,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -1081,14 +1135,16 @@
    "name": "Optuna",
    "distribution": "optuna",
    "import": "optuna",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
+   "installed": true,
+   "version": "5.1.0",
+   "licence": "MIT License",
+   "installed_mb": 1.6,
+   "import_seconds": 0.23,
    "declared_in": [
+    "pyproject extra 'econometrics'",
     "pyproject extra 'ml-extras'",
     "pyproject extra 'ml-tuning'",
+    "requirements-econometrics.txt",
     "requirements-ml-no-ngboost.txt"
    ],
    "used_by": {
@@ -1121,9 +1177,11 @@
    "version": "3.9.0",
    "licence": "MIT",
    "installed_mb": 0.2,
-   "import_seconds": 0.13,
+   "import_seconds": 0.19,
    "declared_in": [
     "pyproject extra 'dev'",
+    "pyproject extra 'testing'",
+    "requirements-testing.txt",
     "requirements.txt"
    ],
    "used_by": {
@@ -1154,7 +1212,7 @@
    "version": "1.66.1",
    "licence": "Apache-2.0",
    "installed_mb": 171.2,
-   "import_seconds": 0.01,
+   "import_seconds": 0.02,
    "declared_in": [],
    "used_by": {
     "src": {
@@ -1219,7 +1277,7 @@
    "version": "2.3.1",
    "licence": "MIT",
    "installed_mb": 50.5,
-   "import_seconds": 0.02,
+   "import_seconds": 0.04,
    "declared_in": [],
    "used_by": {
     "src": {
@@ -1269,6 +1327,1630 @@
     }
    },
    "assessment": null
+  }
+ ],
+ "approved": [
+  {
+   "source": "approved",
+   "dist": "pydantic",
+   "import": "pydantic",
+   "group": "research-infra",
+   "role": "production-optional",
+   "purpose": "typed request/record schemas with JSON Schema",
+   "batch": 1,
+   "envs": "main (py3.13, numpy 2.5, pandas 3)",
+   "limits": "OD-10 defers adoption: hand-written validators stay; coercion rules differ from src/webapp/typed.py (strict mode required)",
+   "installed": true,
+   "version": "2.13.5",
+   "declared_in": [
+    "pyproject extra 'research-infra'",
+    "requirements-research-infra.txt"
+   ],
+   "verification": {
+    "batch": 1,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed; import ok",
+    "import_smoke": "import ok",
+    "regression": "batch 1 regression: 329 passed",
+    "tested_version": "2.13.5"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "polars",
+   "import": "polars",
+   "group": "research-infra",
+   "role": "production-optional",
+   "purpose": "lazy columnar scans for event storage; independent reader of Parquet partitions",
+   "batch": 1,
+   "envs": "main",
+   "limits": "OD-13: never a required dependency; pandas 3 stays the platform frame; conversion at the boundary only",
+   "installed": true,
+   "version": "2.2.0",
+   "declared_in": [
+    "pyproject extra 'research-infra'",
+    "requirements-research-infra.txt"
+   ],
+   "verification": {
+    "batch": 1,
+    "dry_run": "ok",
+    "functional_smoke": "imports; version 2.2.0",
+    "import_smoke": "import ok",
+    "regression": "batch 1 regression: 329 passed",
+    "tested_version": "2.2.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "joblib",
+   "import": "joblib",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "parallel map and result caching",
+   "batch": 1,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "1.6.0",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": {
+    "batch": 1,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed (core)",
+    "import_smoke": "import ok",
+    "regression": "batch 1 regression: 329 passed",
+    "tested_version": "1.6.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "sympy",
+   "import": "sympy",
+   "group": "research-infra",
+   "role": "reference-only",
+   "purpose": "symbolic closed forms as an oracle for derivations (e.g. Ito corrections, moment formulas)",
+   "batch": 1,
+   "envs": "main",
+   "limits": "pulled in by torch already; symbolic simplification is slow for large expressions",
+   "installed": true,
+   "version": "1.14.0",
+   "declared_in": [
+    "pyproject extra 'reference-verification'",
+    "pyproject extra 'research-infra'",
+    "requirements-reference-verification.txt",
+    "requirements-research-infra.txt"
+   ],
+   "verification": {
+    "batch": 1,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed (torch dependency)",
+    "import_smoke": "import ok",
+    "regression": "batch 1 regression: 329 passed",
+    "tested_version": "1.14.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "cvxpy",
+   "import": "cvxpy",
+   "group": "optimisation",
+   "role": "reference-only",
+   "purpose": "convex-program modelling language; independent reference for native QP/ADMM solvers",
+   "batch": 2,
+   "envs": "main (cvxpy 1.10 + clarabel, osqp, scs, highspy)",
+   "limits": "ecos (GPLv3) is NOT installed and must not be; skfolio additionally installs cvxpy-base, which shares the cvxpy module directory (same version 1.10.0): uninstall both together",
+   "installed": true,
+   "version": "1.10.0",
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "pyproject extra 'reference-verification'",
+    "requirements-optimisation.txt",
+    "requirements-reference-verification.txt"
+   ],
+   "verification": {
+    "batch": 2,
+    "dry_run": "ok",
+    "functional_smoke": "solved a 2-variable QP with OSQP, CLARABEL and SCS (same optimum)",
+    "import_smoke": "import ok",
+    "regression": "batch 2 regression: 329 passed",
+    "tested_version": "1.10.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "osqp",
+   "import": "osqp",
+   "group": "optimisation",
+   "role": "reference-only",
+   "purpose": "ADMM quadratic-program solver (oracle for P30.11.01)",
+   "batch": 2,
+   "envs": "main",
+   "limits": "ADMM tolerance semantics: moderate precision by design",
+   "installed": true,
+   "version": "1.1.3",
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "pyproject extra 'reference-verification'",
+    "requirements-optimisation.txt",
+    "requirements-reference-verification.txt"
+   ],
+   "verification": {
+    "batch": 2,
+    "dry_run": "ok",
+    "functional_smoke": "solved via cvxpy",
+    "import_smoke": "import ok",
+    "regression": "batch 2 regression: 329 passed",
+    "tested_version": "1.1.3"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "clarabel",
+   "import": "clarabel",
+   "group": "optimisation",
+   "role": "reference-only",
+   "purpose": "interior-point conic solver (high-precision oracle)",
+   "batch": 2,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "0.11.1",
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "pyproject extra 'reference-verification'",
+    "requirements-optimisation.txt",
+    "requirements-reference-verification.txt"
+   ],
+   "verification": {
+    "batch": 2,
+    "dry_run": "ok",
+    "functional_smoke": "solved via cvxpy",
+    "import_smoke": "import ok",
+    "regression": "batch 2 regression: 329 passed",
+    "tested_version": "0.11.1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "scs",
+   "import": "scs",
+   "group": "optimisation",
+   "role": "reference-only",
+   "purpose": "first-order conic solver (SDP-capable oracle)",
+   "batch": 2,
+   "envs": "main",
+   "limits": "low default accuracy",
+   "installed": true,
+   "version": "3.4.0",
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "pyproject extra 'reference-verification'",
+    "requirements-optimisation.txt",
+    "requirements-reference-verification.txt"
+   ],
+   "verification": {
+    "batch": 2,
+    "dry_run": "ok",
+    "functional_smoke": "solved via cvxpy",
+    "import_smoke": "import ok",
+    "regression": "batch 2 regression: 329 passed",
+    "tested_version": "3.4.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "cma",
+   "import": "cma",
+   "group": "optimisation",
+   "role": "reference-only",
+   "purpose": "CMA-ES reference for the native derivative-free optimiser (P30.11.02)",
+   "batch": 2,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "4.6.0",
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "pyproject extra 'reference-verification'",
+    "requirements-optimisation.txt",
+    "requirements-reference-verification.txt"
+   ],
+   "verification": {
+    "batch": 2,
+    "dry_run": "ok",
+    "functional_smoke": "minimised a 2-d sphere to <1e-6 in 60 iterations",
+    "import_smoke": "import ok",
+    "regression": "batch 2 regression: 329 passed",
+    "tested_version": "4.6.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "POT",
+   "import": "ot",
+   "group": "optimisation",
+   "role": "reference-only",
+   "purpose": "optimal transport (Wasserstein distances, Sinkhorn) as an oracle for native transport code",
+   "batch": 2,
+   "envs": "main",
+   "limits": "import name is `ot`",
+   "installed": true,
+   "version": "0.9.7.post1",
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "requirements-optimisation.txt"
+   ],
+   "verification": {
+    "batch": 2,
+    "dry_run": "ok",
+    "functional_smoke": "ot.emd2 on a 2x2 problem returned 0.0",
+    "import_smoke": "import ok",
+    "regression": "batch 2 regression: 329 passed",
+    "tested_version": "0.9.7.post1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "statsmodels",
+   "import": "statsmodels",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "regression, time-series and tests",
+   "batch": 3,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "0.15.0",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": {
+    "batch": 3,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed",
+    "import_smoke": "import ok",
+    "regression": "batch 3 regression: 329 passed",
+    "tested_version": "0.15.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "arch",
+   "import": "arch",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "GARCH-family volatility models",
+   "batch": 3,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "9.0.0",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": {
+    "batch": 3,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed",
+    "import_smoke": "import ok",
+    "regression": "batch 3 regression: 329 passed",
+    "tested_version": "9.0.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "scikit-learn",
+   "import": "sklearn",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "estimators and preprocessing",
+   "batch": 3,
+   "envs": "main",
+   "limits": "sktime 1.3 requires scikit-learn<1.10 (see sktime)",
+   "installed": true,
+   "version": "1.10.0",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": {
+    "batch": 3,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed",
+    "import_smoke": "import ok",
+    "regression": "batch 3 regression: 329 passed",
+    "tested_version": "1.10.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "linearmodels",
+   "import": "linearmodels",
+   "group": "econometrics",
+   "role": "reference-only",
+   "purpose": "panel and instrumental-variable regression as an oracle (OD-12: no Phase II row needs it yet; installed under the Part D approval)",
+   "batch": 3,
+   "envs": "main",
+   "limits": "needs a specific justification before any use in src",
+   "installed": true,
+   "version": "7.1",
+   "declared_in": [
+    "pyproject extra 'econometrics'",
+    "requirements-econometrics.txt"
+   ],
+   "verification": {
+    "batch": 3,
+    "dry_run": "ok",
+    "functional_smoke": "imports",
+    "import_smoke": "import ok",
+    "regression": "batch 3 regression: 329 passed",
+    "tested_version": "7.1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "ruptures",
+   "import": "ruptures",
+   "group": "econometrics",
+   "role": "reference-only",
+   "purpose": "offline change-point detection (PELT, binary segmentation) as an oracle for native BOCPD / change-point code",
+   "batch": 3,
+   "envs": "main",
+   "limits": "needs a specific justification before any use in src",
+   "installed": true,
+   "version": "1.1.10",
+   "declared_in": [
+    "pyproject extra 'econometrics'",
+    "requirements-econometrics.txt"
+   ],
+   "verification": {
+    "batch": 3,
+    "dry_run": "ok",
+    "functional_smoke": "imports",
+    "import_smoke": "import ok",
+    "regression": "batch 3 regression: 329 passed",
+    "tested_version": "1.1.10"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "shap",
+   "import": "shap",
+   "group": "econometrics",
+   "role": "production-optional",
+   "purpose": "Shapley attributions for tree/linear models",
+   "batch": 3,
+   "envs": "main",
+   "limits": "slicer pulled in; heavy on large models",
+   "installed": true,
+   "version": "0.54.1",
+   "declared_in": [
+    "pyproject extra 'econometrics'",
+    "requirements-econometrics.txt"
+   ],
+   "verification": {
+    "batch": 3,
+    "dry_run": "ok",
+    "functional_smoke": "imports",
+    "import_smoke": "import ok",
+    "regression": "batch 3 regression: 329 passed",
+    "tested_version": "0.54.1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "optuna",
+   "import": "optuna",
+   "group": "econometrics",
+   "role": "production-optional",
+   "purpose": "hyper-parameter search (src/ops/hpo.py already guards the import)",
+   "batch": 3,
+   "envs": "main",
+   "limits": "installs SQLAlchemy, alembic, Mako; the existing declared extra 'ml-tuning' is unchanged",
+   "installed": true,
+   "version": "5.1.0",
+   "declared_in": [
+    "pyproject extra 'econometrics'",
+    "pyproject extra 'ml-extras'",
+    "pyproject extra 'ml-tuning'",
+    "requirements-econometrics.txt",
+    "requirements-ml-no-ngboost.txt"
+   ],
+   "verification": {
+    "batch": 3,
+    "dry_run": "ok",
+    "functional_smoke": "imports (src/ops/hpo.py guard now finds it)",
+    "import_smoke": "import ok",
+    "regression": "batch 3 regression: 329 passed",
+    "tested_version": "5.1.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "mapie",
+   "import": "mapie",
+   "group": "econometrics",
+   "role": "reference-only",
+   "purpose": "conformal prediction library as an oracle for native conformal intervals",
+   "batch": 3,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "1.6.0",
+   "declared_in": [
+    "pyproject extra 'econometrics'",
+    "requirements-econometrics.txt"
+   ],
+   "verification": {
+    "batch": 3,
+    "dry_run": "ok",
+    "functional_smoke": "imports",
+    "import_smoke": "import ok",
+    "regression": "batch 3 regression: 329 passed",
+    "tested_version": "1.6.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "PyWavelets",
+   "import": "pywt",
+   "group": "econometrics",
+   "role": "reference-only",
+   "purpose": "DWT/MODWT reference for native wavelet code (P29.7.03, P29.7.04)",
+   "batch": 4,
+   "envs": "main",
+   "limits": "pywt.__version__ reports 1.8.0 in the 1.10.0 wheel; use importlib.metadata for the version",
+   "installed": true,
+   "version": "1.10.0",
+   "declared_in": [
+    "pyproject extra 'econometrics'",
+    "pyproject extra 'reference-verification'",
+    "requirements-econometrics.txt",
+    "requirements-reference-verification.txt"
+   ],
+   "verification": {
+    "batch": 4,
+    "dry_run": "ok",
+    "functional_smoke": "pywt.wavedec Haar level 1 matches the hand computation (0.7071, 3.5355)",
+    "import_smoke": "import ok (pywt.__version__ says 1.8.0; the distribution is 1.10.0)",
+    "regression": "batch 4 regression: 329 passed",
+    "tested_version": "1.10.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "sktime",
+   "import": "sktime",
+   "group": "-",
+   "role": "reference-only",
+   "purpose": "unified time-series forecasting interface (reference)",
+   "batch": 4,
+   "envs": "SEPARATE VENV /home/user/venvs/ts-pandas2 only",
+   "limits": "NOT in the main environment: sktime 1.3.0 requires scikit-learn<1.10 (the main environment has 1.10.0): the dry run would downgrade it",
+   "installed": false,
+   "version": null,
+   "declared_in": [
+    "requirements-timeseries-pandas2.txt"
+   ],
+   "verification": {
+    "batch": 4,
+    "dry_run": "BLOCKED: would change protected {'scikit-learn': ('1.10.0', '1.9.1')}",
+    "functional_smoke": "NOT in main env; venv ts-pandas2: NaiveForecaster forecast ok",
+    "import_smoke": "import ok in venv ts-pandas2 only",
+    "regression": "main-env regression unaffected (never installed there)",
+    "tested_version": "1.3.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "statsforecast",
+   "import": "statsforecast",
+   "group": "-",
+   "role": "reference-only",
+   "purpose": "fast classical forecasters (ARIMA, ETS, Theta) as references",
+   "batch": 4,
+   "envs": "SEPARATE VENV /home/user/venvs/ts-pandas2 only",
+   "limits": "NOT in the main environment: statsforecast 2.1.1 requires pandas<3 (the dry run would downgrade pandas 3.0.5 to 2.3.3)",
+   "installed": false,
+   "version": null,
+   "declared_in": [
+    "requirements-timeseries-pandas2.txt"
+   ],
+   "verification": {
+    "batch": 4,
+    "dry_run": "BLOCKED: would change protected {'pandas': ('3.0.5', '2.3.3')}",
+    "functional_smoke": "NOT in main env; venv ts-pandas2: Naive forecast ok",
+    "import_smoke": "import ok in venv ts-pandas2 only",
+    "regression": "main-env regression unaffected (never installed there)",
+    "tested_version": "2.1.1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "mlforecast",
+   "import": "mlforecast",
+   "group": "-",
+   "role": "reference-only",
+   "purpose": "feature-engineered machine-learning forecasting (reference)",
+   "batch": 4,
+   "envs": "SEPARATE VENV /home/user/venvs/ts-pandas2 only",
+   "limits": "NOT in the main environment: requires pandas<3 (as statsforecast)",
+   "installed": false,
+   "version": null,
+   "declared_in": [
+    "requirements-timeseries-pandas2.txt"
+   ],
+   "verification": {
+    "batch": 4,
+    "dry_run": "BLOCKED: would change protected {'pandas': ('3.0.5', '2.3.3')}",
+    "functional_smoke": "NOT in main env; venv ts-pandas2: LinearRegression forecast ok",
+    "import_smoke": "import ok in venv ts-pandas2 only",
+    "regression": "main-env regression unaffected (never installed there)",
+    "tested_version": "1.1.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "darts",
+   "import": "darts",
+   "group": "econometrics",
+   "role": "reference-only",
+   "purpose": "forecasting library with classical and neural models (reference)",
+   "batch": 4,
+   "envs": "main",
+   "limits": "pulls numba, llvmlite, pyod, xarray, shap, holidays; imports cleanly on pandas 3 in the smoke test, wider use not exercised",
+   "installed": true,
+   "version": "0.48.1",
+   "declared_in": [
+    "pyproject extra 'econometrics'",
+    "requirements-econometrics.txt"
+   ],
+   "verification": {
+    "batch": 4,
+    "dry_run": "ok",
+    "functional_smoke": "NaiveDrift forecast of a linear series ok on pandas 3",
+    "import_smoke": "import ok",
+    "regression": "batch 4 regression: 329 passed",
+    "tested_version": "0.48.1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "pykalman",
+   "import": "pykalman",
+   "group": "econometrics",
+   "role": "reference-only",
+   "purpose": "Kalman filter and smoother oracle for native state-space code",
+   "batch": 4,
+   "envs": "main",
+   "limits": "used as an oracle only",
+   "installed": true,
+   "version": "0.11.2",
+   "declared_in": [
+    "pyproject extra 'econometrics'",
+    "requirements-econometrics.txt"
+   ],
+   "verification": {
+    "batch": 4,
+    "dry_run": "ok",
+    "functional_smoke": "KalmanFilter.filter on a 5-point series returned shape (5, 1)",
+    "import_smoke": "import ok",
+    "regression": "batch 4 regression: 329 passed",
+    "tested_version": "0.11.2"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "hmmlearn",
+   "import": "hmmlearn",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "hidden Markov models (regime code)",
+   "batch": 4,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "0.3.3",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": {
+    "batch": 4,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed",
+    "import_smoke": "import ok",
+    "regression": "batch 4 regression: 329 passed",
+    "tested_version": "0.3.3"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "matplotlib",
+   "import": "matplotlib",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "static figures",
+   "batch": 5,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "3.11.2",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": {
+    "batch": 5,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed",
+    "import_smoke": "import ok",
+    "regression": "batch 5 regression: 328 passed",
+    "tested_version": "3.11.2"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "plotly",
+   "import": "plotly",
+   "group": "visualisation",
+   "role": "production-optional",
+   "purpose": "interactive figures; source of the optional vendored plotly.min.js",
+   "batch": 5,
+   "envs": "main",
+   "limits": "the web application still ships ECharts; plotly is only used by the 3D surface when its bundle is vendored",
+   "installed": true,
+   "version": "7.2.0",
+   "declared_in": [
+    "pyproject extra 'visualisation'",
+    "requirements-visualisation.txt"
+   ],
+   "verification": {
+    "batch": 5,
+    "dry_run": "ok",
+    "functional_smoke": "Figure.to_json ok",
+    "import_smoke": "import ok",
+    "regression": "batch 5 regression: 328 passed",
+    "tested_version": "7.2.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "bokeh",
+   "import": "bokeh",
+   "group": "visualisation",
+   "role": "production-optional",
+   "purpose": "interactive figures (server-free HTML export)",
+   "batch": 5,
+   "envs": "main",
+   "limits": "installs tornado",
+   "installed": true,
+   "version": "3.10.2",
+   "declared_in": [
+    "pyproject extra 'visualisation'",
+    "requirements-visualisation.txt"
+   ],
+   "verification": {
+    "batch": 5,
+    "dry_run": "ok",
+    "functional_smoke": "figure() ok",
+    "import_smoke": "import ok",
+    "regression": "batch 5 regression: 328 passed",
+    "tested_version": "3.10.2"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "gudhi",
+   "import": "gudhi",
+   "group": "visualisation",
+   "role": "reference-only",
+   "purpose": "persistent homology (Rips/alpha complexes) as an oracle for topological features",
+   "batch": 5,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "3.13.0",
+   "declared_in": [
+    "pyproject extra 'visualisation'",
+    "requirements-visualisation.txt"
+   ],
+   "verification": {
+    "batch": 5,
+    "dry_run": "ok",
+    "functional_smoke": "Rips complex of a 30-point circle: betti numbers [1, 0] at max edge 2 with dimension-2 skeleton (b0=1)",
+    "import_smoke": "import ok",
+    "regression": "batch 5 regression: 328 passed",
+    "tested_version": "3.13.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "ripser",
+   "import": "ripser",
+   "group": "visualisation",
+   "role": "reference-only",
+   "purpose": "fast Vietoris-Rips persistent homology (oracle)",
+   "batch": 5,
+   "envs": "main",
+   "limits": "installs persim",
+   "installed": true,
+   "version": "0.7.1",
+   "declared_in": [
+    "pyproject extra 'visualisation'",
+    "requirements-visualisation.txt"
+   ],
+   "verification": {
+    "batch": 5,
+    "dry_run": "ok",
+    "functional_smoke": "circle H1 has 1 bar",
+    "import_smoke": "import ok",
+    "regression": "batch 5 regression: 328 passed",
+    "tested_version": "0.7.1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "pyvista",
+   "import": "pyvista",
+   "group": "visualisation",
+   "role": "production-optional",
+   "purpose": "3D meshes and surfaces",
+   "batch": 5,
+   "envs": "main, headless only with the system libraries libegl1, libosmesa6, libgl1 (apt)",
+   "limits": "WITHOUT those system libraries an off-screen render CRASHES the interpreter (segmentation fault, exit 139); mesh construction works without them; installs vtk (large)",
+   "installed": true,
+   "version": "0.49.3",
+   "declared_in": [
+    "pyproject extra 'visualisation'",
+    "requirements-visualisation.txt"
+   ],
+   "verification": {
+    "batch": 5,
+    "dry_run": "ok",
+    "functional_smoke": "mesh ok; off-screen render ok only after apt libegl1 libosmesa6 libgl1 (segfault without)",
+    "import_smoke": "import ok",
+    "regression": "batch 5 regression: 328 passed",
+    "tested_version": "0.49.3"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "numba",
+   "import": "numba",
+   "group": "hpc",
+   "role": "production-optional",
+   "purpose": "JIT compilation of hot loops; installed first as a dependency of darts (batch 4)",
+   "batch": 6,
+   "envs": "main (numba 0.68, llvmlite 0.50)",
+   "limits": "two code paths (JIT and pure) must stay bit-identical; compile latency",
+   "installed": true,
+   "version": "0.68.1",
+   "declared_in": [
+    "pyproject extra 'hpc'",
+    "requirements-hpc.txt"
+   ],
+   "verification": {
+    "batch": 6,
+    "dry_run": "already installed",
+    "functional_smoke": "@njit sum loop ok",
+    "import_smoke": "import ok",
+    "regression": "batch 6 regression: 329 passed",
+    "tested_version": "0.68.1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "ray",
+   "import": "ray",
+   "group": "hpc",
+   "role": "production-optional",
+   "purpose": "distributed tasks (the existing 'distributed' extra already names ray)",
+   "batch": 6,
+   "envs": "main (local mode only tested)",
+   "limits": "writes ~/.ray/auth_token on first start; cluster mode not exercised; fork warnings with jax in the same process",
+   "installed": true,
+   "version": "2.61.0",
+   "declared_in": [
+    "pyproject extra 'distributed'",
+    "pyproject extra 'hpc'",
+    "requirements-hpc.txt"
+   ],
+   "verification": {
+    "batch": 6,
+    "dry_run": "ok",
+    "functional_smoke": "local mode: remote task returned 42",
+    "import_smoke": "import ok",
+    "regression": "batch 6 regression: 329 passed",
+    "tested_version": "2.61.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "jax",
+   "import": "jax",
+   "group": "hpc",
+   "role": "production-optional",
+   "purpose": "autodiff and XLA compilation; backend of numpyro",
+   "batch": 6,
+   "envs": "main, CPU only",
+   "limits": "no accelerator tested; second tensor framework beside torch",
+   "installed": true,
+   "version": "0.12.2",
+   "declared_in": [
+    "pyproject extra 'hpc'",
+    "requirements-hpc.txt"
+   ],
+   "verification": {
+    "batch": 6,
+    "dry_run": "ok",
+    "functional_smoke": "CPU device; grad of sum(x**2) = [0,2,4]",
+    "import_smoke": "import ok",
+    "regression": "batch 6 regression: 329 passed",
+    "tested_version": "0.12.2"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "jaxlib",
+   "import": "jaxlib",
+   "group": "hpc",
+   "role": "production-optional",
+   "purpose": "jax runtime",
+   "batch": 6,
+   "envs": "main, CPU only",
+   "limits": "version must equal jax",
+   "installed": true,
+   "version": "0.12.2",
+   "declared_in": [
+    "pyproject extra 'hpc'",
+    "requirements-hpc.txt"
+   ],
+   "verification": {
+    "batch": 6,
+    "dry_run": "ok",
+    "functional_smoke": "loaded with jax",
+    "import_smoke": "import ok",
+    "regression": "batch 6 regression: 329 passed",
+    "tested_version": "0.12.2"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "torchdiffeq",
+   "import": "torchdiffeq",
+   "group": "deep-learning",
+   "role": "production-optional",
+   "purpose": "neural ODE solvers",
+   "batch": 7,
+   "envs": "main (torch 2.16 CPU)",
+   "limits": "installing torch-dependent packages moved nvidia-nccl-cu13 from 2.32.7 to 2.32.3, which is what torch 2.16 requires (it cleared a pre-existing `pip check` warning)",
+   "installed": true,
+   "version": "0.2.5",
+   "declared_in": [
+    "pyproject extra 'deep-learning'",
+    "requirements-deep-learning.txt"
+   ],
+   "verification": {
+    "batch": 7,
+    "dry_run": "ok",
+    "functional_smoke": "odeint of y'=-y at t=1 gives 0.3679",
+    "import_smoke": "import ok",
+    "regression": "batch 7 regression: 329 passed",
+    "tested_version": "0.2.5"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "torchsde",
+   "import": "torchsde",
+   "group": "deep-learning",
+   "role": "production-optional",
+   "purpose": "SDE solvers for neural SDEs",
+   "batch": 7,
+   "envs": "main",
+   "limits": "installs trampoline",
+   "installed": true,
+   "version": "0.2.6",
+   "declared_in": [
+    "pyproject extra 'deep-learning'",
+    "requirements-deep-learning.txt"
+   ],
+   "verification": {
+    "batch": 7,
+    "dry_run": "ok",
+    "functional_smoke": "sdeint ok (shape 2x2x1)",
+    "import_smoke": "import ok",
+    "regression": "batch 7 regression: 329 passed",
+    "tested_version": "0.2.6"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "torchcde",
+   "import": "torchcde",
+   "group": "deep-learning",
+   "role": "production-optional",
+   "purpose": "neural controlled differential equations",
+   "batch": 7,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "0.2.5",
+   "declared_in": [
+    "pyproject extra 'deep-learning'",
+    "requirements-deep-learning.txt"
+   ],
+   "verification": {
+    "batch": 7,
+    "dry_run": "ok",
+    "functional_smoke": "cubic spline evaluate ok",
+    "import_smoke": "import ok",
+    "regression": "batch 7 regression: 329 passed",
+    "tested_version": "0.2.5"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "gpytorch",
+   "import": "gpytorch",
+   "group": "deep-learning",
+   "role": "production-optional",
+   "purpose": "Gaussian-process models on torch",
+   "batch": 7,
+   "envs": "main",
+   "limits": "installs linear_operator",
+   "installed": true,
+   "version": "1.15.2",
+   "declared_in": [
+    "pyproject extra 'deep-learning'",
+    "requirements-deep-learning.txt"
+   ],
+   "verification": {
+    "batch": 7,
+    "dry_run": "ok",
+    "functional_smoke": "RBF kernel matrix 4x4",
+    "import_smoke": "import ok",
+    "regression": "batch 7 regression: 329 passed",
+    "tested_version": "1.15.2"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "lightgbm",
+   "import": "lightgbm",
+   "group": "deep-learning",
+   "role": "production-optional",
+   "purpose": "gradient boosting (declared extra 'boosting')",
+   "batch": 7,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "4.7.0",
+   "declared_in": [
+    "pyproject extra 'boosting'",
+    "pyproject extra 'deep-learning'",
+    "pyproject extra 'ml-extras'",
+    "requirements-deep-learning.txt",
+    "requirements.txt"
+   ],
+   "verification": {
+    "batch": 7,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed",
+    "import_smoke": "import ok",
+    "regression": "batch 7 regression: 329 passed",
+    "tested_version": "4.7.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "xgboost",
+   "import": "xgboost",
+   "group": "deep-learning",
+   "role": "production-optional",
+   "purpose": "gradient boosting (declared extra 'boosting')",
+   "batch": 7,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "3.5.0",
+   "declared_in": [
+    "pyproject extra 'boosting'",
+    "pyproject extra 'deep-learning'",
+    "pyproject extra 'ml-extras'",
+    "requirements-deep-learning.txt",
+    "requirements.txt"
+   ],
+   "verification": {
+    "batch": 7,
+    "dry_run": "already installed",
+    "functional_smoke": "XGBRegressor fit/predict ok",
+    "import_smoke": "import ok",
+    "regression": "batch 7 regression: 329 passed",
+    "tested_version": "3.5.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "pymc",
+   "import": "pymc",
+   "group": "bayesian",
+   "role": "reference-only",
+   "purpose": "NUTS and variational inference; reference posteriors for native samplers",
+   "batch": 8,
+   "envs": "main (pytensor with g++ compiles; numba 0.68)",
+   "limits": "first sample compiles C code (needs g++); installs pytensor, arviz 1.x",
+   "installed": true,
+   "version": "6.5.1",
+   "declared_in": [
+    "pyproject extra 'bayesian'",
+    "requirements-bayesian.txt"
+   ],
+   "verification": {
+    "batch": 8,
+    "dry_run": "ok",
+    "functional_smoke": "NUTS 100 draws on a standard normal ok (g++ compile)",
+    "import_smoke": "import ok",
+    "regression": "batch 8 regression: 329 passed",
+    "tested_version": "6.5.1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "numpyro",
+   "import": "numpyro",
+   "group": "bayesian",
+   "role": "reference-only",
+   "purpose": "NUTS on jax",
+   "batch": 8,
+   "envs": "main, CPU",
+   "limits": "needs jax (batch 6)",
+   "installed": true,
+   "version": "0.23.0",
+   "declared_in": [
+    "pyproject extra 'bayesian'",
+    "requirements-bayesian.txt"
+   ],
+   "verification": {
+    "batch": 8,
+    "dry_run": "ok",
+    "functional_smoke": "NUTS 200 draws ok",
+    "import_smoke": "import ok",
+    "regression": "batch 8 regression: 329 passed",
+    "tested_version": "0.23.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "arviz",
+   "import": "arviz",
+   "group": "bayesian",
+   "role": "reference-only",
+   "purpose": "ESS, R-hat and posterior diagnostics (oracle for native diagnostics)",
+   "batch": 8,
+   "envs": "main",
+   "limits": "arviz 1.x modular API (arviz-base, arviz-stats, arviz-plots); the 0.x API differs",
+   "installed": true,
+   "version": "1.4.0",
+   "declared_in": [
+    "pyproject extra 'bayesian'",
+    "pyproject extra 'reference-verification'",
+    "requirements-bayesian.txt",
+    "requirements-reference-verification.txt"
+   ],
+   "verification": {
+    "batch": 8,
+    "dry_run": "ok",
+    "functional_smoke": "imports (1.x API)",
+    "import_smoke": "import ok",
+    "regression": "batch 8 regression: 329 passed",
+    "tested_version": "1.4.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "knockpy",
+   "import": "knockpy",
+   "group": "optimisation",
+   "role": "reference-only",
+   "purpose": "model-X knockoffs oracle for native knockoff code (P28.3.04)",
+   "batch": 8,
+   "envs": "main",
+   "limits": "installs Cython and jlc-choldate; uses the installed cvxpy",
+   "installed": true,
+   "version": "1.3.5",
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "pyproject extra 'reference-verification'",
+    "requirements-optimisation.txt",
+    "requirements-reference-verification.txt"
+   ],
+   "verification": {
+    "batch": 8,
+    "dry_run": "ok",
+    "functional_smoke": "imports",
+    "import_smoke": "import ok",
+    "regression": "batch 8 regression: 329 passed",
+    "tested_version": "1.3.5"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "skfolio",
+   "import": "skfolio",
+   "group": "optimisation",
+   "role": "reference-only",
+   "purpose": "portfolio-optimisation library on scikit-learn/cvxpy as an oracle",
+   "batch": 8,
+   "envs": "main",
+   "limits": "installs cvxpy-base (shares the cvxpy module directory, same version)",
+   "installed": true,
+   "version": "1.18.0",
+   "declared_in": [
+    "pyproject extra 'optimisation'",
+    "requirements-optimisation.txt"
+   ],
+   "verification": {
+    "batch": 8,
+    "dry_run": "ok",
+    "functional_smoke": "MeanRisk fit on 4 synthetic assets ok (weights near 0.25)",
+    "import_smoke": "import ok",
+    "regression": "batch 8 regression: 329 passed",
+    "tested_version": "1.18.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "QuantLib",
+   "import": "QuantLib",
+   "group": "reference-verification",
+   "role": "reference-only",
+   "purpose": "independent pricing of rates, credit and equity-derivative products (oracle for P30.6, P30.7, P30.9)",
+   "batch": 9,
+   "envs": "main",
+   "limits": "SWIG bindings; no LiborForwardModel in the Python module; none of this is imported by src",
+   "installed": true,
+   "version": "1.44.1",
+   "declared_in": [
+    "pyproject extra 'reference-verification'",
+    "requirements-reference-verification.txt"
+   ],
+   "verification": {
+    "batch": 9,
+    "dry_run": "ok",
+    "functional_smoke": "blackFormula(call, 100, 100, 0.2) = 7.9656 (closed form 7.9656)",
+    "import_smoke": "import ok",
+    "regression": "batch 9 regression: 329 passed",
+    "tested_version": "1.44.1"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "chronos-forecasting",
+   "import": "chronos",
+   "group": "foundation",
+   "role": "software-only",
+   "purpose": "Chronos pipeline CODE; weights are not downloaded (existing wrapper src/strategies/deep.py is unchanged)",
+   "batch": 10,
+   "envs": "main (installs transformers 5.27, tokenizers, accelerate, einops)",
+   "limits": "from_pretrained would download weights from the Hugging Face hub: forbidden by the owner directive and not called; tests skip unless weights are cached",
+   "installed": true,
+   "version": "3.0.0",
+   "declared_in": [
+    "pyproject extra 'chronos'",
+    "pyproject extra 'foundation'"
+   ],
+   "verification": {
+    "batch": 10,
+    "dry_run": "ok",
+    "functional_smoke": "imports; ChronosBoltPipeline class resolvable; from_pretrained NOT called; HF_HUB_OFFLINE=1; no cache created",
+    "import_smoke": "import ok",
+    "regression": "batch 10 regression: 329 passed",
+    "tested_version": "3.0.0"
+   }
+  },
+  {
+   "source": "approved",
+   "dist": "timesfm",
+   "import": "timesfm",
+   "group": "foundation",
+   "role": "software-only",
+   "purpose": "TimesFM code; weights are not downloaded",
+   "batch": 10,
+   "envs": "main (3.0.2 was already installed)",
+   "limits": "same as chronos-forecasting",
+   "installed": true,
+   "version": "3.0.2",
+   "declared_in": [
+    "pyproject extra 'deep'",
+    "pyproject extra 'foundation'",
+    "requirements.txt"
+   ],
+   "verification": {
+    "batch": 10,
+    "dry_run": "already installed",
+    "functional_smoke": "already installed; imports; weights not downloaded",
+    "import_smoke": "import ok",
+    "regression": "batch 10 regression: 329 passed",
+    "tested_version": "3.0.2"
+   }
+  },
+  {
+   "source": "support",
+   "dist": "networkx",
+   "import": "networkx",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "graphs (the experiment DAG and the fundamentals graph lab import it at module level)",
+   "batch": null,
+   "envs": "main",
+   "limits": "was imported but undeclared; declared in `dependencies` by this work",
+   "installed": true,
+   "version": "3.7",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "python-dateutil",
+   "import": "dateutil",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "date parsing in src/utils/timeparse.py (module-level import)",
+   "batch": null,
+   "envs": "main",
+   "limits": "was imported but undeclared (arrives through pandas); declared explicitly",
+   "installed": true,
+   "version": "2.9.0.post0",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "threadpoolctl",
+   "import": "threadpoolctl",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "thread-pool limits in src/mathlib/demo_extras.py",
+   "batch": null,
+   "envs": "main",
+   "limits": "was imported but undeclared (arrives through scikit-learn); declared explicitly",
+   "installed": true,
+   "version": "3.8.0",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "pymupdf",
+   "import": "pymupdf",
+   "group": "document-processing",
+   "role": "production-optional",
+   "purpose": "PDF text and layout (the environmental PDF tests)",
+   "batch": null,
+   "envs": "main",
+   "limits": "installed before this task",
+   "installed": true,
+   "version": "2.3",
+   "declared_in": [
+    "pyproject extra 'document-processing'",
+    "pyproject extra 'fundamentals-extras'",
+    "requirements-document-processing.txt",
+    "requirements-fundamentals-extras.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "pdfplumber",
+   "import": "pdfplumber",
+   "group": "document-processing",
+   "role": "production-optional",
+   "purpose": "PDF table extraction",
+   "batch": null,
+   "envs": "main",
+   "limits": "installed here; declared in the document-processing group",
+   "installed": true,
+   "version": "0.11.10",
+   "declared_in": [
+    "pyproject extra 'document-processing'",
+    "pyproject extra 'fundamentals-extras'",
+    "requirements-document-processing.txt",
+    "requirements-fundamentals-extras.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "openpyxl",
+   "import": "openpyxl",
+   "group": "document-processing",
+   "role": "production-optional",
+   "purpose": "Excel workbooks",
+   "batch": null,
+   "envs": "main",
+   "limits": "installed here; declared in the document-processing group",
+   "installed": true,
+   "version": "3.1.5",
+   "declared_in": [
+    "pyproject extra 'document-processing'",
+    "pyproject extra 'fundamentals-extras'",
+    "requirements-document-processing.txt",
+    "requirements-fundamentals-extras.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "pyarrow",
+   "import": "pyarrow",
+   "group": "core",
+   "role": "production-core",
+   "purpose": "Parquet and Arrow",
+   "batch": null,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "27.0.0",
+   "declared_in": [
+    "pyproject base",
+    "requirements.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "duckdb",
+   "import": "duckdb",
+   "group": "fundamentals-extras",
+   "role": "production-optional",
+   "purpose": "analytic reads of the point-in-time store (declared extra 'fundamentals-extras')",
+   "batch": null,
+   "envs": "main",
+   "limits": "OD-13: never a required dependency",
+   "installed": true,
+   "version": "2.0.1",
+   "declared_in": [
+    "pyproject extra 'fundamentals-extras'",
+    "requirements-fundamentals-extras.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "hypothesis",
+   "import": "hypothesis",
+   "group": "testing",
+   "role": "test-only",
+   "purpose": "property-based tests (OD-11)",
+   "batch": null,
+   "envs": "main",
+   "limits": "pinned; four test modules import it unconditionally",
+   "installed": true,
+   "version": "6.177.1",
+   "declared_in": [
+    "pyproject extra 'dev'",
+    "pyproject extra 'testing'",
+    "requirements-testing.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "pytest",
+   "import": "pytest",
+   "group": "testing",
+   "role": "test-only",
+   "purpose": "test runner",
+   "batch": null,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "9.1.1",
+   "declared_in": [
+    "pyproject extra 'dev'",
+    "pyproject extra 'testing'",
+    "requirements-testing.txt",
+    "requirements.txt"
+   ],
+   "verification": null
+  },
+  {
+   "source": "support",
+   "dist": "pytest-xdist",
+   "import": "xdist",
+   "group": "testing",
+   "role": "test-only",
+   "purpose": "parallel test runs",
+   "batch": null,
+   "envs": "main",
+   "limits": "none observed",
+   "installed": true,
+   "version": "3.9.0",
+   "declared_in": [
+    "pyproject extra 'dev'",
+    "pyproject extra 'testing'",
+    "requirements-testing.txt",
+    "requirements.txt"
+   ],
+   "verification": null
+  }
+ ],
+ "requirement_map": [
+  {
+   "id": "P29.7.03",
+   "packages": [
+    "PyWavelets"
+   ],
+   "classes": [
+    "partially resolves blocker",
+    "independent verification oracle"
+   ],
+   "note": "The row is Blocked on an owner decision about dependency versus native implementation. PyWavelets 1.10.0 is installed (the dependency half of the decision is met) and is the reference oracle for the native DWT/MODWT; the native implementation, its Percival-Walden identity tests and the independent verification are still to be done, so the row is not resolved."
+  },
+  {
+   "id": "P28.3.04",
+   "packages": [
+    "knockpy",
+    "cvxpy",
+    "clarabel",
+    "scs"
+   ],
+   "classes": [
+    "independent verification oracle"
+   ],
+   "note": "The row requires a native construction without cvxpy. knockpy is an oracle for the exchangeability and FDR checks; cvxpy with clarabel or scs can check the SDP knockoff construction that the native code deliberately avoids."
+  },
+  {
+   "id": "P29.3.04",
+   "packages": [
+    "pymc",
+    "numpyro",
+    "jax",
+    "arviz"
+   ],
+   "classes": [
+    "improves feasibility",
+    "independent verification oracle"
+   ],
+   "note": "The row asks for an own Gibbs sampler. PyMC and NumPyro give reference posteriors on a small TVP-VAR and arviz gives ESS and R-hat as an oracle for the native diagnostics; the sampler itself still has to be written, and the compute cost stays high."
+  },
+  {
+   "id": "P29.9.05",
+   "packages": [
+    "chronos-forecasting",
+    "timesfm",
+    "transformers",
+    "torch"
+   ],
+   "classes": [
+    "partially resolves blocker",
+    "empirical blocker unchanged"
+   ],
+   "note": "The software is importable (chronos-forecasting 3.0.0, timesfm 3.0.2). The blocker also names weights and hub access: no weights are installed or downloaded (owner directive), so no zero-shot forecast can be produced and the empirical part stays blocked."
+  },
+  {
+   "id": "P30.11.01",
+   "packages": [
+    "cvxpy",
+    "osqp",
+    "clarabel",
+    "scs"
+   ],
+   "classes": [
+    "independent verification oracle",
+    "improves feasibility"
+   ],
+   "note": "ADMM and proximal operators are native work. cvxpy with osqp, clarabel and scs are independent references for the lasso and simplex-projection results and for the failure-status cases."
+  },
+  {
+   "id": "P30.11.02",
+   "packages": [
+    "cma"
+   ],
+   "classes": [
+    "independent verification oracle",
+    "improves feasibility"
+   ],
+   "note": "The native CMA-ES can be compared with the reference implementation on Rastrigin and on the Heston calibration."
+  },
+  {
+   "id": "P30.6.*",
+   "packages": [
+    "QuantLib",
+    "sympy"
+   ],
+   "classes": [
+    "independent verification oracle",
+    "empirical blocker unchanged"
+   ],
+   "note": "QuantLib is an oracle for Vasicek, CIR, Hull-White (ql.HullWhite), Black-76 caplets and swaptions (ql.BlackCapFloorEngine, ql.BlackSwaptionEngine, ql.Gaussian1dSwaptionEngine, ql.JamshidianSwaptionEngine) and G2. The Python module has no LiborForwardModel, so the LMM row (P30.6.05) has no QuantLib oracle here. P30.6.06 (calibration to market volatilities) stays blocked: no cap/floor or swaption volatility data and no free source."
+  },
+  {
+   "id": "P30.7.*",
+   "packages": [
+    "QuantLib",
+    "sympy"
+   ],
+   "classes": [
+    "independent verification oracle"
+   ],
+   "note": "QuantLib has hazard-rate curves and a CDS engine (ql.PiecewiseFlatHazardRate, ql.MidPointCdsEngine), an oracle for the reduced-form rows (P30.7.02, and the CDS leg of P30.7.05). Merton, Black-Cox and the Gaussian copula have closed forms that sympy and scipy check; QuantLib has no oracle for them."
+  },
+  {
+   "id": "P30.9.*",
+   "packages": [
+    "QuantLib",
+    "numba"
+   ],
+   "classes": [
+    "independent verification oracle",
+    "improves feasibility"
+   ],
+   "note": "QuantLib has ql.FdHestonVanillaEngine (ADI finite differences, P30.9.01), ql.COSHestonEngine (COS, P30.9.02) and Monte Carlo engines (P30.9.03/.05 cross-checks); numba can make the native PDE and Monte Carlo loops fast enough to run the cross-validation matrix. Sobol sequences come from scipy.stats.qmc."
+  },
+  {
+   "id": "P28.8.03",
+   "packages": [
+    "numba",
+    "ray",
+    "joblib",
+    "jax"
+   ],
+   "classes": [
+    "improves feasibility"
+   ],
+   "note": "Large simulation studies (size, power, coverage over many seeds) can be run in parallel (joblib already, ray optionally) and the inner loops compiled (numba); determinism claims remain limited to the tested backends (OD-06)."
+  },
+  {
+   "id": "P24.09.01",
+   "packages": [
+    "pyarrow",
+    "polars"
+   ],
+   "classes": [
+    "improves feasibility",
+    "independent verification oracle"
+   ],
+   "note": "pyarrow (already declared) is the writer; polars lazy scans are an independent reader that checks partition pruning and dtype round trips. Real tick data remain unavailable: the row is synthetic-only."
+  },
+  {
+   "id": "P25.01.*",
+   "packages": [
+    "networkx",
+    "joblib",
+    "ray",
+    "pydantic"
+   ],
+   "classes": [
+    "improves feasibility"
+   ],
+   "note": "OD-06: a native in-repo DAG. networkx (now declared) is its graph backend; joblib is the local executor; ray is an optional executor and pydantic an optional schema layer (OD-10 defers adoption). No orchestration framework was installed."
+  },
+  {
+   "id": "PDF tests",
+   "packages": [
+    "pymupdf"
+   ],
+   "classes": [
+    "fully resolves blocker"
+   ],
+   "note": "The environmental PDF tests need PyMuPDF; it was installed before this task (the repository's last commit records 25 passed). pdfplumber and openpyxl are declared in the document-processing group and installed here."
   }
  ]
 }

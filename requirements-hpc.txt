@@ -1,0 +1,7 @@
+# JIT compilation, distributed tasks, array programs.
+# Install on top of the base install (pip install -r requirements.txt) with:  pip install -r requirements-hpc.txt      (or:  pip install ".[hpc]"). Lower bounds are the versions tested on Python 3.13 (docs/engineering_dependencies.md), upper bounds the next major release.
+
+numba>=0.68,<0.69
+ray>=2.61,<3
+jax>=0.12,<0.13
+jaxlib>=0.12,<0.13

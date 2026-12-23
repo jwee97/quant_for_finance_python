@@ -44,6 +44,11 @@ torch>=2.2
 # TimesFM zero-shot plug-in (the `timesfm` model; needs the torch above, and downloads its weights from the Hugging Face hub on first use)
 timesfm>=3.0,<4
 
+# Imported by library code and not declared before: graph backend (experiment DAG, fundamentals graph lab), date parsing, thread-pool limits
+networkx>=3.2
+python-dateutil>=2.8
+threadpoolctl>=3.1
+
 # Text corpus parsing (Generation 4)
 beautifulsoup4>=4.12
 lxml>=5.0
