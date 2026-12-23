@@ -82,9 +82,9 @@ def _localise(naive: pd.Timestamp, policy: TimezonePolicy, name: str, error: typ
         return naive.tz_localize(policy.zone, ambiguous=amb, nonexistent=non)
     except Exception as exc:                                                           # noqa: BLE001  (pandas AmbiguousTimeError / NonExistentTimeError / OutOfBounds, all ValueError subclasses)
         kind = type(exc).__name__
-        if "Ambiguous" in kind:
+        if "Ambiguous" in kind or "ambiguous" in str(exc).lower() or "fold" in str(exc).lower():
             raise error(f"{name}: {naive} is ambiguous in {policy.zone} (a DST fold: it occurs twice); policy {policy.name!r} does not disambiguate it") from None
-        if "NonExistent" in kind:
+        if "NonExistent" in kind or "nonexistent" in str(exc).lower():
             raise error(f"{name}: {naive} does not exist in {policy.zone} (a DST gap); policy {policy.name!r} does not shift it") from None
         raise error(f"{name}: {naive} cannot be placed in {policy.zone}: {exc}") from None
 
