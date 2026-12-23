@@ -8,8 +8,8 @@ about how the software is built.
 
 The report lists every dependency named in the specification with the installed version, the licence the package's own metadata states, the installed size, the import time in a fresh
 interpreter, where it is declared, and how many modules of `src`, `scripts` and `tests` import it (at module level, or only inside a function or `try`). The *adds / cost / decision* columns are
-the author's judgement and are labelled so. Outcome: **nothing was installed and nothing was added to a requirements file**; of the 24 entries, 6 are installed here (NumPy, SciPy, Arrow,
-Parquet, DuckDB, PyTorch) and the other 18 are recorded with the reason they are not needed yet (for example CVXPY: no allocator needs a constraint class the current
+the author's judgement and are labelled so. Outcome: **nothing was installed and nothing was added to a requirements file**; of the 24 entries, 9 are installed here (NumPy, SciPy, Arrow,
+Parquet, DuckDB, PyTorch, Hypothesis, Pydantic, OpenTelemetry; the original authoring sandbox had only the first six, and the report was regenerated on Dec 23 in this container with Python 3.13, which also has the last three installed but undeclared) and the other 15 are recorded with the reason they are not needed yet (for example CVXPY: no allocator needs a constraint class the current
 solvers cannot represent; Pydantic: strict typing is already enforced by `src/webapp/typed.py` without coercion). ECharts is vendored; Plotly is optional (the 3D surface falls back to a canvas
 viewer when it is absent).
 
@@ -28,7 +28,7 @@ The checker parses every `src` module (it imports nothing), resolves absolute an
 | 6 | orchestration | `research`, `research_db`, `assets`, `assistant` |
 | 7 | interface | `webapp`, `cli` |
 
-The rule is: a module may import from its own layer or a lower one. **Findings today (honest): 71 upward imports in 64 (importing file, imported module, kind) entries** (for example `models` importing the deep-learning
+The rule is: a module may import from its own layer or a lower one. **Findings today (honest): 72 upward imports in 65 (importing file, imported module, kind) entries** (for example `models` importing the deep-learning
 session of `ml`, `portfolio` importing `distributional`, `swaps` importing `assets.rates`), and the module-level (import-time) graph has **one cycle of 10 packages**: `alphalab`, `derivatives`,
 `distributional`, `equity`, `forecast`, `fundamentals`, `ml`, `models`, `portfolio`, `signals`. They are recorded in `config/architecture_baseline.json` as a *ratchet*: `tests/test_architecture.py` fails on any
 new upward import, on any new member of the cycle, and on a fixed finding that is still listed. The map was drawn from each package's role and revised once after reading what three packages contain (`ops`, `algo`,

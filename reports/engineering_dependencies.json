@@ -1,5 +1,5 @@
 {
- "python": "3.11.18",
+ "python": "3.13.18",
  "platform": "linux",
  "measured": true,
  "echarts": "ECharts (vendored in src/webapp/static/vendor, Apache-2.0) is the charting library of every workspace; it is a browser asset, not a Python dependency",
@@ -10,17 +10,17 @@
    "distribution": "numpy",
    "import": "numpy",
    "installed": true,
-   "version": "2.4.6",
+   "version": "2.5.3",
    "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
-   "installed_mb": 57.4,
-   "import_seconds": 0.13,
+   "installed_mb": 67.7,
+   "import_seconds": 0.15,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
    ],
    "used_by": {
     "src": {
-     "module_level": 623,
+     "module_level": 639,
      "deferred_or_guarded": 4,
      "examples": [
       "src/algo/algos.py",
@@ -30,18 +30,18 @@
      ]
     },
     "scripts": {
-     "module_level": 16,
-     "deferred_or_guarded": 1,
+     "module_level": 20,
+     "deferred_or_guarded": 3,
      "examples": [
       "scripts/allocator_robustness_study.py",
-      "scripts/benchmark_training.py",
-      "scripts/calibrate_network_costs.py",
-      "scripts/causal_forest_coverage.py"
+      "scripts/benchmark_methods.py",
+      "scripts/benchmark_reference.py",
+      "scripts/benchmark_training.py"
      ]
     },
     "tests": {
-     "module_level": 569,
-     "deferred_or_guarded": 5,
+     "module_level": 644,
+     "deferred_or_guarded": 10,
      "examples": [
       "tests/conftest.py",
       "tests/fake_finzdata.py",
@@ -62,10 +62,10 @@
    "distribution": "scipy",
    "import": "scipy",
    "installed": true,
-   "version": "1.17.1",
+   "version": "1.18.1",
    "licence": "BSD License",
-   "installed_mb": 114.3,
-   "import_seconds": 0.15,
+   "installed_mb": 111.9,
+   "import_seconds": 0.19,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -73,7 +73,7 @@
    "used_by": {
     "src": {
      "module_level": 166,
-     "deferred_or_guarded": 16,
+     "deferred_or_guarded": 18,
      "examples": [
       "src/algo/basket.py",
       "src/algo/optimize.py",
@@ -83,22 +83,22 @@
     },
     "scripts": {
      "module_level": 3,
-     "deferred_or_guarded": 1,
+     "deferred_or_guarded": 4,
      "examples": [
       "scripts/run_distributional_studies.py",
       "scripts/run_portfolio_studies.py",
       "scripts/run_systemic_studies.py",
-      "scripts/run_alpha_ml_studies.py"
+      "scripts/baseline_environment.py"
      ]
     },
     "tests": {
-     "module_level": 134,
-     "deferred_or_guarded": 13,
+     "module_level": 149,
+     "deferred_or_guarded": 18,
      "examples": [
       "tests/test_algo.py",
       "tests/test_alpha_ml_economics.py",
       "tests/test_alpha_ml_signal_eval.py",
-      "tests/test_cov_advanced.py"
+      "tests/test_benchmarks.py"
      ]
     }
    },
@@ -148,9 +148,9 @@
    "distribution": "pyarrow",
    "import": "pyarrow",
    "installed": true,
-   "version": "26.0.1",
+   "version": "27.0.0",
    "licence": "Apache-2.0",
-   "installed_mb": 171.3,
+   "installed_mb": 192.6,
    "import_seconds": 0.18,
    "declared_in": [
     "pyproject base",
@@ -191,7 +191,7 @@
    "version": "2.0.1",
    "licence": "MIT License",
    "installed_mb": 70.0,
-   "import_seconds": 0.14,
+   "import_seconds": 0.11,
    "declared_in": [
     "pyproject extra 'fundamentals-extras'",
     "requirements-fundamentals-extras.txt"
@@ -227,10 +227,10 @@
    "distribution": "pyarrow",
    "import": "pyarrow.parquet",
    "installed": true,
-   "version": "26.0.1",
+   "version": "27.0.0",
    "licence": "Apache-2.0",
-   "installed_mb": 171.3,
-   "import_seconds": 0.15,
+   "installed_mb": 192.6,
+   "import_seconds": 0.18,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -335,10 +335,10 @@
    "distribution": "torch",
    "import": "torch",
    "installed": true,
-   "version": "2.15.0+cpu",
+   "version": "2.16.0",
    "licence": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
-   "installed_mb": 752.5,
-   "import_seconds": 1.58,
+   "installed_mb": 1180.1,
+   "import_seconds": 1.79,
    "declared_in": [
     "pyproject extra 'deep'",
     "pyproject extra 'ml-extras'",
@@ -358,16 +358,17 @@
     },
     "scripts": {
      "module_level": 1,
-     "deferred_or_guarded": 2,
+     "deferred_or_guarded": 3,
      "examples": [
       "scripts/benchmark_training.py",
+      "scripts/baseline_environment.py",
       "scripts/benchmark_gradient_monitoring.py",
       "scripts/verify_windows_recovery.py"
      ]
     },
     "tests": {
      "module_level": 5,
-     "deferred_or_guarded": 9,
+     "deferred_or_guarded": 10,
      "examples": [
       "tests/sb3_compare.py",
       "tests/test_network_fixes.py",
@@ -659,11 +660,11 @@
    "name": "Pydantic",
    "distribution": "pydantic",
    "import": "pydantic",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
+   "installed": true,
+   "version": "2.13.5",
+   "licence": "MIT",
+   "installed_mb": 1.9,
+   "import_seconds": 0.07,
    "declared_in": [],
    "used_by": {
     "src": {
@@ -693,11 +694,11 @@
    "name": "Hypothesis",
    "distribution": "hypothesis",
    "import": "hypothesis",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
+   "installed": true,
+   "version": "6.177.1",
+   "licence": "MPL-2.0",
+   "installed_mb": 5.0,
+   "import_seconds": 0.16,
    "declared_in": [],
    "used_by": {
     "src": {
@@ -711,9 +712,12 @@
      "examples": []
     },
     "tests": {
-     "module_level": 0,
+     "module_level": 2,
      "deferred_or_guarded": 0,
-     "examples": []
+     "examples": [
+      "tests/test_sequential_online_e_bh.py",
+      "tests/test_targets_eval.py"
+     ]
     }
    },
    "assessment": {
@@ -803,11 +807,11 @@
    "name": "OpenTelemetry",
    "distribution": "opentelemetry-api",
    "import": "opentelemetry",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
+   "installed": true,
+   "version": "1.45.0",
+   "licence": "Apache-2.0",
+   "installed_mb": 0.2,
+   "import_seconds": 0.02,
    "declared_in": [],
    "used_by": {
     "src": {
@@ -906,28 +910,28 @@
    "distribution": "pandas",
    "import": "pandas",
    "installed": true,
-   "version": "3.1.1",
-   "licence": "BSD-3-Clause",
-   "installed_mb": 43.7,
-   "import_seconds": 0.4,
+   "version": "3.0.5",
+   "licence": "BSD License",
+   "installed_mb": 39.8,
+   "import_seconds": 0.45,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
    ],
    "used_by": {
     "src": {
-     "module_level": 538,
-     "deferred_or_guarded": 9,
+     "module_level": 551,
+     "deferred_or_guarded": 10,
      "examples": [
       "src/algo/hft.py",
-      "src/algo/liquidation.py",
       "src/alphalab/attribution.py",
-      "src/alphalab/breadth.py"
+      "src/alphalab/breadth.py",
+      "src/alphalab/calibrate.py"
      ]
     },
     "scripts": {
-     "module_level": 9,
-     "deferred_or_guarded": 1,
+     "module_level": 10,
+     "deferred_or_guarded": 2,
      "examples": [
       "scripts/allocator_robustness_study.py",
       "scripts/measure_network_diagnostics.py",
@@ -936,8 +940,8 @@
      ]
     },
     "tests": {
-     "module_level": 423,
-     "deferred_or_guarded": 14,
+     "module_level": 480,
+     "deferred_or_guarded": 22,
      "examples": [
       "tests/conftest.py",
       "tests/fake_finzdata.py",
@@ -957,7 +961,7 @@
    "version": "1.6.0",
    "licence": "BSD-3-Clause",
    "installed_mb": 0.9,
-   "import_seconds": 0.18,
+   "import_seconds": 0.22,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -992,10 +996,10 @@
    "distribution": "scikit-learn",
    "import": "sklearn",
    "installed": true,
-   "version": "1.9.1",
+   "version": "1.10.0",
    "licence": "BSD-3-Clause",
-   "installed_mb": 31.5,
-   "import_seconds": 1.68,
+   "installed_mb": 34.4,
+   "import_seconds": 0.44,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -1037,8 +1041,8 @@
    "installed": true,
    "version": "0.15.0",
    "licence": "BSD-3-Clause",
-   "installed_mb": 41.9,
-   "import_seconds": 0.03,
+   "installed_mb": 41.8,
+   "import_seconds": 0.02,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -1114,10 +1118,10 @@
    "distribution": "pytest-xdist",
    "import": "xdist",
    "installed": true,
-   "version": "3.8.0",
+   "version": "3.9.0",
    "licence": "MIT",
-   "installed_mb": 0.1,
-   "import_seconds": 0.18,
+   "installed_mb": 0.2,
+   "import_seconds": 0.13,
    "declared_in": [
     "pyproject extra 'dev'",
     "requirements.txt"
@@ -1147,10 +1151,10 @@
    "distribution": "playwright",
    "import": "playwright",
    "installed": true,
-   "version": "1.65.2",
+   "version": "1.66.1",
    "licence": "Apache-2.0",
-   "installed_mb": 167.7,
-   "import_seconds": 0.03,
+   "installed_mb": 171.2,
+   "import_seconds": 0.01,
    "declared_in": [],
    "used_by": {
     "src": {
@@ -1160,8 +1164,9 @@
     },
     "scripts": {
      "module_level": 0,
-     "deferred_or_guarded": 1,
+     "deferred_or_guarded": 2,
      "examples": [
+      "scripts/frontend_conformance_report.py",
       "scripts/verify_windows_recovery.py"
      ]
     },
@@ -1178,11 +1183,11 @@
    "name": "ruff",
    "distribution": "ruff",
    "import": "ruff",
-   "installed": true,
-   "version": "0.17.6",
-   "licence": "MIT",
-   "installed_mb": 25.0,
-   "import_seconds": 0.04,
+   "installed": false,
+   "version": null,
+   "licence": null,
+   "installed_mb": null,
+   "import_seconds": null,
    "declared_in": [
     "pyproject extra 'dev'"
    ],
@@ -1210,11 +1215,11 @@
    "name": "mypy",
    "distribution": "mypy",
    "import": "mypy",
-   "installed": false,
-   "version": null,
-   "licence": null,
-   "installed_mb": null,
-   "import_seconds": null,
+   "installed": true,
+   "version": "2.3.1",
+   "licence": "MIT",
+   "installed_mb": 50.5,
+   "import_seconds": 0.02,
    "declared_in": [],
    "used_by": {
     "src": {
