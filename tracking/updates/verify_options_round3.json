@@ -1,0 +1,187 @@
+[
+ {
+  "section": "S16",
+  "match": "^Stochastic volatility",
+  "status": "Verified",
+  "files": [
+   "src/derivatives/pricing.py",
+   "tests/test_verify_options_round2_math.py"
+  ],
+  "tests": [
+   "tests/test_verify_options_round2_math.py",
+   "tests/test_options_round3_fixes.py"
+  ],
+  "evidence": "D1 re-verified at 7cc3afe. OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_options_round2_math.py tests/test_options_round3_fixes.py tests/test_options_docs.py -q -o addopts=\"\" -p no:cacheprovider: 78 passed. New independent tests: 520-set random grid (sets where my own COS at two truncations and my own Lewis quadrature agree to 1e-7, >=200 priced or refused): every set prices within 2e-6 of the reference (worst 1.43e-6 on a far-OTM call of true value 1e-14; median 3e-10, 99th pct 1.6e-7) or raises ValueError; 0 negative prices; the failing case heston_price(100,110,0.02,0,0,0.04,2,0.04,1.0,-0.9) = 2.5e-11 (true 5.8e-11, was -0.00216); xi=2,T=1 case 1.682725977644 (Lewis 1.682725977645). Differential vs the old fixed-200 function (upper=200) on well-behaved sets: max diff 1.3e-8. Explicit upper=200 on the old failing case now raises (no-arbitrage guard); upper=3000 still agrees. ValueError path reached on a genuinely slow-tail case (rho=+0.9, T=0.024; explicit upper=2e5 is not accurate either): 21 of 236 random hard sets raise, 20 of them genuinely unconverged. heston_calibrate recovers known parameters (rmse 1.5e-12) in 5.4 s vs 4.1 s before (3x5 grid), 8.2 s vs 7.6 s from a far start. The round-2 test asserting the defect (test_g2_heston_gil_pelaez_error_at_extreme_volvol_one_year_is_visible_and_upper_bound_cures_it) was REPLACED by a corrected-behaviour test (test_g2_heston_gil_pelaez_extreme_volvol_one_year_is_now_correct_by_default_and_legacy_upper_still_wrong). Regression: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_options*.py tests/test_options_*.py -q -o addopts=\"\" -n 2: 763 passed, 6 failed, 6 xfailed (the 6 failures are CPU-time estimator bounds, load-sensitive under -n 2: test_cross_asset_estimate_is_not_below_* x4, test_cross_asset_estimate_decides_sync_versus_job_*, test_verify_options_api::test_estimates_are_not_wildly_optimistic_where_they_gate_the_synchronous_path; rerun alone: 7 passed and 1 passed); tests/test_webapp_options_lab_browser.py: 11 passed",
+  "limitations": "Absolute, not relative, accuracy: far-OTM prices can be off by up to ~1.4e-6 (1.4e-8 S), so wing implied vols are unreliable; ~9% of random hard sets (short expiry with rho=+0.9, extreme xi) raise ValueError (safe; fourier.price Lewis path exists). Minor D3: heston_calibrate does not catch the new ValueError, so an extreme start (xi=3, rho=0.99 on a 0.02-0.05y smile) raises where the old code returned a garbage fit (rmse 1.0) silently. Calibration ~1.3x slower. SIMULATED / closed-form evidence only; the platform has no option-chain data, so no empirical (market) claim is made. api/ui layers were not independently exercised in a browser by this pass (UI source inspected; existing browser suite 11 passed).",
+  "evidence_commit": "7cc3afe",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Pricing model disagreement",
+  "status": "Verified",
+  "files": [
+   "src/derivatives/modelrisk.py",
+   "src/assets/option_models.py",
+   "src/webapp/static/options.js",
+   "src/webapp/static/options_lab.js",
+   "tests/test_verify_options_round2_math.py"
+  ],
+  "tests": [
+   "tests/test_verify_options_round2_math.py",
+   "tests/test_options_round3_fixes.py"
+  ],
+  "evidence": "D2 re-verified at 7cc3afe. OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_options_round2_math.py tests/test_options_round3_fixes.py tests/test_options_docs.py -q -o addopts=\"\" -p no:cacheprovider: 78 passed. The strict xfail pin that asserted the false common-seed claim was REPLACED by a positive test of the new statement (test_r_pricing_disagreement_common_seed_does_not_make_differences_less_noisy_and_the_range_se_is_correct_and_flagged): sd(diff)/sd(level)=1.019 over 8 seeds (0.0493/0.0484); mc_se_of_range re-derived as hypot(se_hi,se_lo) equal to 1e-12 on 3 seeds, range_over_mc_se=range/SE, flag == (range > 2 SE), warning present at 6000 paths (range 0.05 vs SE 0.092), deterministic vanilla gives SE 0 and ratio None. Scratch run, 12 seeds each for 2 and 3 models at 6000 and 40000 paths: flag true 0/12, 0/12, 0/12, 3/12 and the SE upper-bounds the seed-to-seed sd of the range. grep of src, docs, static, reports finds no remaining 'same seed makes differences less noisy' claim (new text states the opposite; docs/techniques/exotic-and-american-options.md:62 still advises 'compare models on the same seed' without the claim). Regression: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_options*.py tests/test_options_*.py -q -o addopts=\"\" -n 2: 763 passed, 6 failed, 6 xfailed (the 6 failures are CPU-time estimator bounds, load-sensitive under -n 2: test_cross_asset_estimate_is_not_below_* x4, test_cross_asset_estimate_decides_sync_versus_job_*, test_verify_options_api::test_estimates_are_not_wildly_optimistic_where_they_gate_the_synchronous_path; rerun alone: 7 passed and 1 passed); tests/test_webapp_options_lab_browser.py: 11 passed",
+  "limitations": "The 2-SE rule is a heuristic, not a calibrated test: hypot assumes independent errors (an upper bound when the shared seed correlates them) and the range of 3+ noisy models is upward biased (selection), so the flag can fire with no true disagreement. UI strings checked in source only (no browser assertion exists for the new flag). SIMULATED / closed-form evidence only; the platform has no option-chain data, so no empirical (market) claim is made. api/ui layers were not independently exercised in a browser by this pass (UI source inspected; existing browser suite 11 passed).",
+  "evidence_commit": "7cc3afe",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Arbitrage-constrained SVI",
+  "status": "Verified",
+  "files": [
+   "reports/options_studies.json",
+   "docs/options_vol_lab.md",
+   "tests/test_options_docs.py",
+   "tests/test_verify_options_round2_math.py"
+  ],
+  "tests": [
+   "tests/test_verify_options_round2_math.py",
+   "tests/test_options_docs.py"
+  ],
+  "evidence": "Re-verified at 7cc3afe. OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_options_round2_math.py tests/test_options_round3_fixes.py tests/test_options_docs.py -q -o addopts=\"\" -p no:cacheprovider: 78 passed incl. tests/test_options_docs.py (2 passed; test_the_quick_studies_reproduce_the_committed_json) with the tolerance unchanged (1e-9 relative). The regenerated JSON differs from the previous one by ~1e-14 relative in most fields and by 5e-7 relative in svi constrained_rmse_vol / constrained_min_g (SLSQP iterate), consistent with the round-2 root cause (solver noise); g1 tests (analytic g vs finite differences, dense-grid feasibility, reproducibility across seeds, environment-drift pin) pass. Multi-start statistics (modelrisk study, n=8 starts, Merton): rmse_median 0.00189 -> 0.00619 and share_within_tolerance 0.625 -> 0.5 are NOT a code regression: src at the parent commit (git archive 2cc4bb9^) run in this environment gives the identical 0.006194 / 0.5, and calibration.py / modelrisk calibration code were not changed by the fixer. Per-start final rmse now: four starts at 0.001886 (global basin), three at 0.010502 (converged local minimum, unchanged with max_nfev 80 and 400), one at 0.015590; one start that ended in the global basin under the older numpy/scipy ends in the 0.0105 basin now (multi-modal objective, basin-boundary start). With n=8 and a 4/4 split the median interpolates between basins and is not a meaningful statistic. Regression: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_options*.py tests/test_options_*.py -q -o addopts=\"\" -n 2: 763 passed, 6 failed, 6 xfailed (the 6 failures are CPU-time estimator bounds, load-sensitive under -n 2: test_cross_asset_estimate_is_not_below_* x4, test_cross_asset_estimate_decides_sync_versus_job_*, test_verify_options_api::test_estimates_are_not_wildly_optimistic_where_they_gate_the_synchronous_path; rerun alone: 7 passed and 1 passed); tests/test_webapp_options_lab_browser.py: 11 passed",
+  "limitations": "The committed JSON is environment-specific (numpy 2.5.3 / scipy 1.18.1 / Python 3.13 here); another solver version can move SLSQP iterates and the multi-start counts again. The multi_start median is unstable for small n (report the share, not the median). SIMULATED / closed-form evidence only; the platform has no option-chain data, so no empirical (market) claim is made. api/ui layers were not independently exercised in a browser by this pass (UI source inspected; existing browser suite 11 passed).",
+  "evidence_commit": "7cc3afe",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Cross-asset volatility",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/webapp/options_lab_api.py",
+   "tests/test_verify_options_round2.py"
+  ],
+  "tests": [
+   "tests/test_verify_options_round2.py",
+   "tests/test_options_lab_api.py"
+  ],
+  "evidence": "Estimator re-measured at 7cc3afe (CPU time of the real _run_volstrat vs _est_crossasset, one thread, load 3-4): est/cpu = 5.3 (p1,n500,nb60; the 0.5 s base dominates), 2.3, 2.5, 2.1, 2.5, 2.1, 2.4, 1.38 and 1.36 (p1,n5000,nb300), 1.66 (p5,n5000,nb300), 1.95 (p2,n5000,nb300), 1.8-2.0 (nb150), platform source 3.5: never below 1 (lower bound holds), within the test's 2.5x+0.5 s upper bound at every size >= 1 s. Registered tests alone: tests/test_verify_options_round2.py -k cross_asset_estimate 7 passed, test_verify_options_api estimates test 1 passed, tolerances unchanged. Under -n 2 the same tests FAIL (6; CPU time of the test process inflated 3-4x by contention, e.g. est 14.3 vs cpu 50.8 s), i.e. the estimator is optimistic on a contended machine. The row's empirical criterion (relationships on real implied-vol series) remains unassessed: the platform holds no option data. Regression: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_options*.py tests/test_options_*.py -q -o addopts=\"\" -n 2: 763 passed, 6 failed, 6 xfailed (the 6 failures are CPU-time estimator bounds, load-sensitive under -n 2: test_cross_asset_estimate_is_not_below_* x4, test_cross_asset_estimate_decides_sync_versus_job_*, test_verify_options_api::test_estimates_are_not_wildly_optimistic_where_they_gate_the_synchronous_path; rerun alone: 7 passed and 1 passed); tests/test_webapp_options_lab_browser.py: 11 passed",
+  "limitations": "Estimator is machine- and load-dependent (margin 1.4-2x at the largest settings, less than the 1.8x documented) and fails the registered never-optimistic bound under -n 2 contention. Empirical relationships need real implied-vol series (none on the platform). SIMULATED / closed-form evidence only; the platform has no option-chain data, so no empirical (market) claim is made. api/ui layers were not independently exercised in a browser by this pass (UI source inspected; existing browser suite 11 passed).",
+  "evidence_commit": "7cc3afe",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_assessed",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "S16",
+  "match": "^Deep hedging",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/webapp/options_lab_api.py",
+   "src/webapp/static/options_lab.js"
+  ],
+  "tests": [
+   "tests/test_options_round3_fixes.py",
+   "tests/test_verify_options_round2_math.py"
+  ],
+  "evidence": "Checked at 7cc3afe: endpoint _run_hedging(kind=deep, seed=1) returns training {first -0.4641, last -0.4506, change +0.0135, improved False} with the warning 'did not improve ... NEGATIVE result, kept', source 'simulated', benchmark_policy hedging.deep tier formal verdict failed (validation_status benchmark_failed, label 'benchmark FAILED against the best required baseline (delta); promotion-ineligible'; the statistical criterion passed p=1e-31 vs delta, CE deep -0.469 vs band -0.502 vs delta -0.573, but the policy verdict is failed and simulated data blocks promotion). iterations>120 refused. UI banner and label present in options_lab.js; round-2 math tests (CE formula, determinism, simulated-only comparison) pass. Not Verified: policy conformance is not an empirical result; evidence is simulated constant-vol GBM with short training and a training objective that did not improve beyond noise; no independent check of conformance against S14.0.27 criteria and no option data. Regression: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_options*.py tests/test_options_*.py -q -o addopts=\"\" -n 2: 763 passed, 6 failed, 6 xfailed (the 6 failures are CPU-time estimator bounds, load-sensitive under -n 2: test_cross_asset_estimate_is_not_below_* x4, test_cross_asset_estimate_decides_sync_versus_job_*, test_verify_options_api::test_estimates_are_not_wildly_optimistic_where_they_gate_the_synchronous_path; rerun alone: 7 passed and 1 passed); tests/test_webapp_options_lab_browser.py: 11 passed",
+  "limitations": "SIMULATED constant-volatility GBM, <=120 iterations; 'improved False' is a noise-band heuristic (2 SE of the first window), so the warning 'did not improve' coexists with a small positive change; no real option data; not promotion-eligible. SIMULATED / closed-form evidence only; the platform has no option-chain data, so no empirical (market) claim is made. api/ui layers were not independently exercised in a browser by this pass (UI source inspected; existing browser suite 11 passed).",
+  "evidence_commit": "7cc3afe",
+  "layer_results": {
+   "backend": "passed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "passed",
+   "empirical": "not_assessed",
+   "docs": "not_assessed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
