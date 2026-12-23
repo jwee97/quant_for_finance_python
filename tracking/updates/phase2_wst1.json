@@ -1,0 +1,101 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "In progress",
+  "files": [
+   "docs/temporal_contract.md",
+   "docs/adr/ADR-0001-temporal-contract.md",
+   "src/dataplatform/temporal.py",
+   "src/dataplatform/rawstore.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_dataplatform_temporal.py",
+   "tests/test_research_temporal_bridge.py",
+   "tests/test_dataplatform_rawstore.py",
+   "tests/test_dataplatform_architecture.py",
+   "tests/test_time_parse_guard.py",
+   "tests/test_architecture.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_research_temporal_bridge.py tests/test_dataplatform_temporal.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_dataplatform_architecture.py -o addopts='': 187 passed (42 temporal + 9 bridge + guards); tests/test_dataplatform_{registry,rawstore,quality,api,architecture}.py unchanged: 130 passed. Independent verification NOT done.",
+  "limitations": "Temporal contract + as_of vintage view + bridge over BitemporalStore.all_revisions: as_of equals BitemporalStore.as_of on a synthetic planted revision sequence; first-release vs latest retrievable via as_of at different t. NOT done: the 'revised-data' label in the model manifest; real-time source ingestion (P24.08.02, blocked); no API route or UI; synthetic fixtures only.",
+  "references": "docs/adr/ADR-0001-temporal-contract.md; docs/temporal_contract.md",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.02$",
+  "status": "In progress",
+  "files": [
+   "docs/temporal_contract.md",
+   "docs/adr/ADR-0001-temporal-contract.md",
+   "src/dataplatform/temporal.py",
+   "src/dataplatform/rawstore.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_dataplatform_temporal.py",
+   "tests/test_research_temporal_bridge.py",
+   "tests/test_dataplatform_rawstore.py",
+   "tests/test_dataplatform_architecture.py",
+   "tests/test_time_parse_guard.py",
+   "tests/test_architecture.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_research_temporal_bridge.py tests/test_dataplatform_temporal.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_dataplatform_architecture.py -o addopts='': 187 passed (42 temporal + 9 bridge + guards); tests/test_dataplatform_{registry,rawstore,quality,api,architecture}.py unchanged: 130 passed. Independent verification NOT done.",
+  "limitations": "Only the temporal side is covered: the contract and the as-of view show a revision as a new record visible from its own known time with the old value still queryable (tested on BitemporalStore rows). NOT done: MarketStore bar revisions and removal/gating of the bars UPDATE path (MarketStore untouched by OD-02/non-goal).",
+  "references": "docs/adr/ADR-0001-temporal-contract.md; docs/temporal_contract.md",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.05\\.01$",
+  "status": "In progress",
+  "files": [
+   "docs/temporal_contract.md",
+   "docs/adr/ADR-0001-temporal-contract.md",
+   "src/dataplatform/temporal.py",
+   "src/dataplatform/rawstore.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_dataplatform_temporal.py",
+   "tests/test_research_temporal_bridge.py",
+   "tests/test_dataplatform_rawstore.py",
+   "tests/test_dataplatform_architecture.py",
+   "tests/test_time_parse_guard.py",
+   "tests/test_architecture.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_research_temporal_bridge.py tests/test_dataplatform_temporal.py tests/test_time_parse_guard.py tests/test_architecture.py tests/test_dataplatform_architecture.py -o addopts='': 187 passed (42 temporal + 9 bridge + guards); tests/test_dataplatform_{registry,rawstore,quality,api,architecture}.py unchanged: 130 passed. Independent verification NOT done.",
+  "limitations": "Only a prerequisite: coverage first/last known_at per dataset can be taken from TemporalRecord fields. NOT done: the catalogue, its API, DatasetVersions registration, export flag.",
+  "references": "docs/adr/ADR-0001-temporal-contract.md; docs/temporal_contract.md",
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

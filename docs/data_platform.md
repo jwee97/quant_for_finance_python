@@ -1,5 +1,7 @@
 # Research data infrastructure (Phase II section 24, first wave)
 
+Temporal contract (ADR-0001): see `docs/temporal_contract.md`.
+
 Status: **Implemented — unverified** (no independent verification yet). Rows: P24.01.01, P24.01.02, P24.01.03, P24.02.01, P24.06.01. Package: `src/dataplatform` (layer 2) with the bridge `src/research/dataplatform_bridge.py` (layer 6, OD-24 option c). Nothing here fetches data, stores real vendor data in the repository, or runs a live probe by default (OD-03). No new dependency (OD-12).
 
 ## 1. Provider registry (P24.01.01) — `src/dataplatform/registry.py`
