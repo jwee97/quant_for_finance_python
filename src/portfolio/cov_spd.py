@@ -156,7 +156,7 @@ def spd_interpolate(times, matrices, query, metric: str = "affine_invariant", ex
                 raise ValueError("extrapolate must be clamp or geodesic")
             i = 0 if q <= t[0] else len(t) - 2
         else:
-            i = int(np.searchsorted(t, q, side="right") - 1)
+            i = min(max(int(np.searchsorted(t, q, side="right")) - 1, 0), len(t) - 2)       # inside the knots here: the branch above takes the ends
         s = (q - t[i]) / (t[i + 1] - t[i])
         out.append(geodesic(matrices[i], matrices[i + 1], s, metric))
     return out

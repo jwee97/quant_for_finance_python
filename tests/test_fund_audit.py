@@ -53,7 +53,9 @@ def test_periods_without_a_date_are_assumed_with_the_lag_named_and_never_the_per
 
 def test_a_filing_dated_before_the_period_ends_blocks_the_study(tmp_path):
     s, sid = _store(tmp_path)
-    s.store_financials(sid, "manual", [_fy(2020, 100, filing_date="2020-11-01")])
+    bad = _fy(2020, 100)
+    bad.filing_date = "2020-11-01"                       # since round 12 the constructor refuses such a date; a row already in a store or written by a provider adapter can still carry it, which the audit must catch
+    s.store_financials(sid, "manual", [bad])
     a = audit.pit_audit(s, PitSettings(info_lag_days=0))
     assert a["impossible"] == 1 and a["verdict"]["status"] == "blocked" and "wrong date" in a["verdict"]["reasons"][0]
 

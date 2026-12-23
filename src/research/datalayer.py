@@ -221,6 +221,11 @@ class DatasetVersions:
             raise DataLayerError("dataset name must be a plain identifier")
         if parent is not None and not self._dir(name, parent).exists():
             raise DataLayerError(f"parent version {parent!r} of {name!r} does not exist")
+        stamp = None if known_at is None else _iso(known_at)
+        if parent is not None and stamp is not None:
+            before = self.manifest(name, parent).get("known_at")
+            if before is not None and _stamp(stamp, "known_at") < _stamp(before, "known_at"):
+                raise DataLayerError(f"a version cannot be known ({stamp}) before the version it derives from ({before}): the derived dataset would be visible to a decision that cannot yet see its source")
         h = frame_hash(frame)
         vid = self._version_id(name, h["sha256"], parent)
         d = self._dir(name, vid)
@@ -229,13 +234,20 @@ class DatasetVersions:
         d.mkdir(parents=True)
         data = d / "data.parquet"
         frame.to_parquet(data)
-        manifest = {"name": name, "version": vid, "parent": parent, "content": h, "meta": meta or {}, "known_at": None if known_at is None else _iso(known_at), "source": source,
+        manifest = {"name": name, "version": vid, "parent": parent, "content": h, "meta": meta or {}, "known_at": stamp, "source": source,
                     "created_at": _iso(pd.Timestamp.now(tz="UTC")), "file_sha256": hashlib.sha256(data.read_bytes()).hexdigest()}
+        manifest["manifest_sha256"] = self._seal(manifest)
         mp = d / "manifest.json"
         mp.write_text(json.dumps(manifest, sort_keys=True, indent=1, default=str))
         for p in (data, mp):
             os.chmod(p, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
         return manifest
+
+    @staticmethod
+    def _seal(manifest: dict) -> str:
+        """The hash of every manifest field but the seal itself: the availability stamp, the source, the metadata and the parent are covered, not only the content."""
+        body = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
+        return hashlib.sha256(json.dumps(body, sort_keys=True, default=str, separators=(",", ":")).encode()).hexdigest()
 
     def _dir(self, name: str, version: str) -> Path:
         return self.root / name / version
@@ -253,7 +265,9 @@ class DatasetVersions:
                 raise DataLayerError(f"version {version} of {name} failed its integrity check: {v['problems']}")
         return pd.read_parquet(self._dir(name, version) / "data.parquet")
 
-    def verify(self, name: str, version: str) -> dict:
+    def verify(self, name: str, version: str, _seen: tuple = ()) -> dict:
+        """Integrity of this version AND of every ancestor (a child whose parent was altered does not verify). A manifest written before the seal existed verifies as before and is reported as
+        ``unsealed`` (its availability stamp is then not covered)."""
         m = self.manifest(name, version)
         data = self._dir(name, version) / "data.parquet"
         problems = []
@@ -269,7 +283,20 @@ class DatasetVersions:
                 problems.append(f"data file cannot be read as parquet ({type(exc).__name__})")
         if m["version"] != self._version_id(name, m["content"]["sha256"], m["parent"]):
             problems.append("version id does not match its content and parent")
-        return {"ok": not problems, "problems": problems}
+        out_extra = {}
+        if "manifest_sha256" in m:
+            if m["manifest_sha256"] != self._seal(m):
+                problems.append("manifest fields (known_at, source, meta, parent or hashes) differ from their seal")
+        else:
+            out_extra["unsealed"] = True
+        parent = m.get("parent")
+        if parent is not None and version not in _seen:
+            try:
+                up = self.verify(name, parent, _seen + (version,))
+                problems.extend(f"ancestor {parent}: {p}" for p in up["problems"])
+            except DataLayerError:
+                problems.append(f"ancestor {parent} is missing")
+        return {"ok": not problems, "problems": problems, **out_extra}
 
     def lineage(self, name: str, version: str) -> list[dict]:
         """From the version back to its first ancestor."""

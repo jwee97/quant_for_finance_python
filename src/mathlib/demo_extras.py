@@ -70,6 +70,8 @@ def competing(p):
     rows = []
     for k in causes:
         i = np.searchsorted(ci["times"], tgrid, side="right") - 1
+        if (i < 0).any():
+            raise ValueError("the evaluation grid starts before the first event time of the cumulative incidence")
         km = sv.kaplan_meier(t, (c == k).astype(int))
         naive = 1 - sv.survival_at(km, tgrid)
         row = [f"cause {k}", float(ci["cif"][k][i]), float(naive)]

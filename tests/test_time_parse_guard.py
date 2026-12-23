@@ -183,7 +183,7 @@ class _Visitor(ast.NodeVisitor):
             self.dtype_params[-1] = ({k.arg for k, d in pairs if isinstance(d, ast.Constant) and isinstance(d.value, str) and DATETIME_DTYPE.match(d.value)})
             for d in list(a.defaults) + [d for d in a.kw_defaults if d is not None]:        # function as a default argument
                 self._reference(d, "default argument")
-            self._unchecked_pad_lookups(node)
+            self._lookahead_forms(node)
         self.generic_visit(node)
         self.stack.pop()
         self.kinds.pop()
@@ -193,28 +193,106 @@ class _Visitor(ast.NodeVisitor):
 
     visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _scope
 
-    def _unchecked_pad_lookups(self, func) -> None:
-        """``idx.get_indexer([t], method='pad')[0]`` is -1 when ``t`` is before the first label, and ``dates[-1]`` is then the LATEST date: a look-ahead that no time-parse rule sees (round 11, ``lineage.valuation_inputs``). Flag
-        an index taken from a ``get_indexer(..., method=...)`` call (directly, or through a variable) in a function that never compares anything with 0 or -1."""
-        looks, names = [], {}
+    # names of functions that build a LABEL on purpose: a forward shift there is the label (the function name says so)
+    LABEL_FUNCTION = re.compile(r"label|target|forward|fwd|outcome|realised|realized|future|ahead|settle|payoff|lead", re.I)
+    PARSERS = {"as_timestamp", "parse_time", "to_datetime", "Timestamp", "as_datetime", "time_index", "time_series", "parse_clock", "ns_clamped"}
+    DATE_KEY = re.compile(r"(filing|filed|known_at|known_time|available|publication|published|accepted)", re.I)
+
+    def _index_sources(self, func):
+        """Names (and expressions) that hold an index position which is -1 when a lookup finds no earlier label: ``get_indexer(..., method=...)`` (also wrapped in int() / np.int64 / .item(), subscripted,
+        or tuple-unpacked) and ``searchsorted(...) - 1``."""
+        def core(x):
+            while True:
+                if isinstance(x, ast.Subscript):
+                    x = x.value
+                elif isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id in ("int", "np.int64") and x.args:
+                    x = x.args[0]
+                elif isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and x.func.attr in ("item", "tolist", "astype", "to_numpy") and not x.args:
+                    x = x.func.value
+                elif isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and x.func.attr in ("astype",) and x.args:
+                    x = x.func.value
+                elif isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and isinstance(x.func.value, ast.Attribute) and x.func.value.attr in ("np",):
+                    return x
+                else:
+                    return x
+
+        def source(x) -> bool:
+            x = core(x)
+            if isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and x.func.attr == "get_indexer" and any(k.arg == "method" for k in x.keywords):
+                return True
+            if isinstance(x, ast.BinOp) and isinstance(x.op, ast.Sub) and isinstance(x.right, ast.Constant) and x.right.value == 1:
+                left = core(x.left)
+                return isinstance(left, ast.Call) and ((isinstance(left.func, ast.Attribute) and left.func.attr == "searchsorted") or (isinstance(left.func, ast.Name) and left.func.id == "searchsorted"))
+            return False
+        names = {}
         for n in ast.walk(func):
-            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
-                names[n.targets[0].id] = n.value
-        def padded(x) -> bool:
-            if isinstance(x, ast.Subscript):
-                x = x.value
-            return isinstance(x, ast.Call) and isinstance(x.func, ast.Attribute) and x.func.attr == "get_indexer" and any(k.arg == "method" for k in x.keywords)
+            if isinstance(n, (ast.Assign, ast.AnnAssign)):
+                targets = n.targets if isinstance(n, ast.Assign) else [n.target]
+                value = n.value
+                if value is None or not source(value):
+                    continue
+                for t in targets:
+                    for leaf in ast.walk(t):
+                        if isinstance(leaf, ast.Name):
+                            names[leaf.id] = value
+        return source, names
+
+    def _lookahead_forms(self, func) -> None:
+        """Spellings of a look-ahead that no time-parse rule sees (rounds 11-12): an index from ``get_indexer(method=...)`` or ``searchsorted(...) - 1`` that is -1 when the instant precedes the first label (and
+        ``x[-1]`` is then the LAST row) used with no check of THAT index against 0 or -1; ``reindex`` / ``fillna(method='bfill'|'nearest')``; ``merge_asof(direction='forward'|'nearest')``; ``shift(-n)`` and
+        ``rolling(center=True)`` outside a function whose name says it builds a label or a forward quantity; ``max`` / ``min`` / ``sorted`` of date TEXT (``'2023-8-4' > '2023-11-03'`` as text)."""
+        source, names = self._index_sources(func)
+        compared = set()                                          # names checked against 0 / -1 / 1, or clamped (clip / max / min / where), or validated by a count check
+        validated = {x.value for d in getattr(func, "decorator_list", []) for x in ast.walk(d) if isinstance(x, ast.Constant) and isinstance(x.value, str)}
+        for c in ast.walk(func):
+            if isinstance(c, ast.Compare):
+                parts = [c.left, *c.comparators]
+                if any(isinstance(k, ast.Constant) and k.value in (0, -1, 1) for k in parts):
+                    compared |= {x.id for k in parts for x in ast.walk(k) if isinstance(x, ast.Name)}
+            elif isinstance(c, ast.Call):
+                callee = c.func.attr if isinstance(c.func, ast.Attribute) else getattr(c.func, "id", "")
+                if callee in ("clip", "max", "min", "maximum", "minimum", "where", "positive_int", "finite_number", "finite_limit", "checked_counts", "int_in_range"):
+                    compared |= {x.id for a in [*c.args, *[k.value for k in c.keywords]] for x in ast.walk(a) if isinstance(x, ast.Name)}
+        compared |= validated
         for n in ast.walk(func):
-            if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Subscript) is False:
-                inner = n.slice
-                if isinstance(inner, ast.Subscript) and padded(inner) or (isinstance(inner, ast.Name) and inner.id in names and padded(names[inner.id])) or padded(n.slice):
-                    looks.append(n)
-        if not looks:
-            return
-        checked = any(isinstance(c, ast.Compare) and any(isinstance(k, ast.Constant) and k.value in (0, -1) for k in [c.left, *c.comparators]) for c in ast.walk(func))
-        if not checked:
-            for n in looks:
-                self._flag(n, None, "get_indexer(method=...) index used without a -1 check")
+            if isinstance(n, ast.Subscript):
+                idx = n.slice
+                if source(idx) or (isinstance(idx, ast.Name) and idx.id in names and idx.id not in compared):
+                    self._flag(n, None, "an index from get_indexer(method=...) / searchsorted()-1 used without a check against 0 or -1")
+                    continue
+                if isinstance(idx, ast.Name) is False and any(isinstance(x, ast.Name) and x.id in names and x.id not in compared for x in ast.walk(idx)):
+                    self._flag(n, None, "an index from get_indexer(method=...) / searchsorted()-1 used without a check against 0 or -1")
+            if not isinstance(n, ast.Call):
+                continue
+            kw = {k.arg: k.value for k in n.keywords if k.arg}
+            fname = n.func.attr if isinstance(n.func, ast.Attribute) else (n.func.id if isinstance(n.func, ast.Name) else "")
+            const = lambda key: kw[key].value if key in kw and isinstance(kw[key], ast.Constant) else None   # noqa: E731
+            if const("method") in ("bfill", "backfill", "nearest"):
+                self._flag(n, None, "a backward fill / nearest lookup reads a LATER label")
+            if fname == "merge_asof" and const("direction") in ("forward", "nearest"):
+                self._flag(n, None, "merge_asof(direction='forward'/'nearest') reads a later row")
+            if fname == "rolling" and const("center") is True:
+                self._flag(n, None, "a centred rolling window reads later rows")
+            if fname == "shift":
+                first = n.args[0] if n.args else kw.get("periods")
+                params = {a.arg for a in [*func.args.args, *func.args.kwonlyargs]} if hasattr(func, "args") else set()
+                if isinstance(first, ast.UnaryOp) and isinstance(first.op, ast.USub):           # shift(-<parameter>): the SIGN of a caller's count picks the direction, so a negative one reads later rows
+                    used = {x.id for x in ast.walk(first.operand) if isinstance(x, ast.Name)} & params
+                    if used and not (used & compared) and not self.LABEL_FUNCTION.search(".".join(self.stack)):
+                        self._flag(n, None, "shift(-count) with an unchecked count parameter: a negative count reads later rows")
+            if fname in ("max", "min", "sorted"):
+                key = kw.get("key")
+                parts = []
+                if key is not None and isinstance(key, ast.Lambda):
+                    parts.append(key.body)
+                for arg in n.args[:1]:
+                    if isinstance(arg, (ast.GeneratorExp, ast.ListComp, ast.SetComp)):
+                        parts.append(arg.elt)
+                for part in parts:
+                    text_key = any(isinstance(x, ast.Subscript) and isinstance(x.slice, ast.Constant) and isinstance(x.slice.value, str) and self.DATE_KEY.search(x.slice.value) for x in ast.walk(part))
+                    parsed = any(isinstance(x, ast.Call) and (x.func.attr if isinstance(x.func, ast.Attribute) else getattr(x.func, "id", "")) not in ("str", "len") for x in ast.walk(part))      # the date is passed to a parser or converter, not compared as text
+                    if text_key and not parsed:
+                        self._flag(n, None, "max / min / sorted of date text compares strings, not instants")
 
     def _skip_tree(self, node):
         if node is not None:

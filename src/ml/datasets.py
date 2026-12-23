@@ -116,6 +116,17 @@ def _flatten(frame: pd.DataFrame) -> np.ndarray:
     return frame.to_numpy(dtype=np.float32).reshape(-1)
 
 
+def declare_development_end(ds: "Dataset", end) -> pd.Timestamp:
+    """Record, on the dataset, the last date a diagnostic may read without an evaluation context (the end of the validation segment of the plan that was cut from it). It can only move EARLIER:
+    a later declaration cannot widen what an unauthorised look may read. A dataset with no declaration refuses ``feature_ic(until=...)`` outside an evaluation."""
+    new = as_timestamp(end, name="development_end", naive=True, required=True).normalize()
+    old = ds.meta.get("development_end")
+    if old is not None:
+        new = min(new, as_timestamp(old, name="development_end", naive=True, required=True).normalize())
+    ds.meta["development_end"] = str(new.date())
+    return new
+
+
 # ------------------------------------------------------------------------------------------------------------------ the dataset
 @dataclass
 class Dataset:

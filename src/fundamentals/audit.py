@@ -35,7 +35,9 @@ def pit_audit(store: FundamentalsStore, settings: PitSettings | None = None, sec
         return out
     periods["available"], periods["estimated"] = availability(periods, settings)
     periods["lag"] = (periods["available"] - periods["period_end"]).dt.days
-    impossible = periods["lag"] <= 0
+    stated = periods[["filing_date", "accepted_date", "publication_date"]]
+    early = stated.lt(periods["period_end"], axis=0).any(axis=1)                          # a stated date before the period ended: availability() ignores it (treats it as unknown), the audit still reports it
+    impossible = (periods["lag"] <= 0) | early
     est = periods["estimated"].astype(bool)
     restated = periods["pit_quality"].eq("restated")
     lag = periods.loc[~est, "lag"]

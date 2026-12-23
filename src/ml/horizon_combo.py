@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -57,6 +59,7 @@ def dependence(scores_by_h: dict[int, pd.DataFrame], min_assets: int = 5) -> dic
             "note": "the participation ratio of the correlation matrix: three identical signals count as one, three independent ones as three"}
 
 
+@checked_counts(non_negative=('lag',), positive=('min_assets',), whole=('lag','min_assets'))
 def ic_by_horizon(scores_by_h: dict[int, pd.DataFrame], prices: pd.DataFrame, lag: int, min_assets: int = 5) -> dict[int, pd.Series]:
     """The daily rank IC of each horizon's signal against the return over its own horizon, starting ``lag`` sessions after the decision."""
     out = {}
@@ -66,6 +69,7 @@ def ic_by_horizon(scores_by_h: dict[int, pd.DataFrame], prices: pd.DataFrame, la
     return out
 
 
+@checked_counts(non_negative=('lag',), positive=('window','min_dates'), whole=('lag','window','min_dates'))
 def horizon_weights(ic: dict[int, pd.Series], lag: int, method: str = "equal", window: int = 252, min_dates: int = 40) -> pd.DataFrame:
     """The weight of each horizon on each decision date. ``ic`` uses only decisions settled by the date (``position + lag + h <= date``); the result is a date x horizon frame whose rows sum to one, or to
     zero where no horizon has a positive settled mean IC."""

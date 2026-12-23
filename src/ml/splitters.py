@@ -42,7 +42,7 @@ class Split:
         return out
 
 
-@checked_counts(non_negative=('purge', 'embargo'), whole=('purge', 'embargo'))
+@checked_counts(positive=('step',), non_negative=('purge', 'embargo', 'first_test'), whole=('step', 'purge', 'embargo', 'first_test'))
 def walk_forward_splits(n: int, first_test: int, step: int, purge: int, embargo: int = 0, window: str = "expanding", rolling_days: int = 1260, last_test: int | None = None) -> list[Split]:
     """Test blocks of ``step`` positions from ``first_test`` to ``last_test`` (default the end). Each trains on the positions complete by its first test position: up to ``first_test_of_block - purge - embargo``
     inclusive, from 0 (expanding) or the last ``rolling_days`` of them (rolling)."""

@@ -50,7 +50,7 @@ class CompanyProfile:
     extra: dict = field(default_factory=dict)
 
 
-@time_fields(instants=('period_end',), optional=('period_start',))                  # filing_date, accepted_date and publication_date are stored as unknown when unreadable (documented)
+@time_fields(instants=('period_end',), optional=('period_start',), order=('period_start', 'period_end'))                  # filing_date, accepted_date and publication_date are stored as unknown when unreadable (documented)
 @dataclass
 class PeriodStatement:
     """One fiscal period of one company as a provider reported it: the source fields, untouched, and the dates that say when it became public."""
@@ -66,6 +66,16 @@ class PeriodStatement:
     reporting_currency: str | None = None
     accounting_standard: str | None = None
     provider_record_id: str | None = None
+
+    def __post_init__(self) -> None:
+        """A filing, acceptance or publication cannot precede the end of the period it reports: such a date is a provider error that, taken as the availability, would put the figures in every
+        point-in-time panel before the period ended. A date that cannot be read stays unknown (lower pit_quality), as before."""
+        end = as_timestamp(self.period_end, name="period_end", naive=True, required=True)
+        for name in ("filing_date", "accepted_date", "publication_date"):
+            raw = getattr(self, name)
+            when = _date(raw)
+            if when is not None and as_timestamp(when, name=name, naive=True, required=True) < end.normalize():
+                raise ValueError(f"PeriodStatement.{name} {when} is before the period end {end.date()}: a statement cannot be public before its period ended")
 
 
 def _date(value) -> str | None:

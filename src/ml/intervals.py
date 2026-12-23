@@ -34,6 +34,7 @@ def label_ends(positions: np.ndarray, lag: int, horizon: int) -> np.ndarray:
 def label_frame(dates: pd.DatetimeIndex, positions: np.ndarray, lag: int, horizon: int) -> pd.DataFrame:
     """Per-row ``label_start_at``, ``label_end_at`` and ``label_available_at`` (the close of the end day; ``NaT`` when that day is not in the data yet), and the positions they come from."""
     dates = as_datetime_index(dates, what="dates", required=True)
+    lag, horizon = int(lag), (int(horizon) if np.ndim(horizon) == 0 else horizon)             # a whole-valued float count is accepted, and indexes as an integer
     start, end = np.asarray(positions, dtype=np.int64) + lag, label_ends(positions, lag, horizon)
     n = len(dates)
 

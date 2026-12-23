@@ -139,6 +139,13 @@ def feature_ic(ds: Dataset, target: str | None = None, features: list[str] | Non
     t = target or ds.target
     wide_y = ds.Y[t].unstack("asset").reindex(columns=ds.assets)
     if cut is not None:
+        if evaluation is None:
+            dev = ds.meta.get("development_end")
+            if dev is None:
+                raise rc.HoldoutAccessError("the dataset does not state its development end (it has not been cut into segments: `declare_development_end` / a segment plan sets it): without it a cut cannot be shown to avoid the reserved test and forward "
+                                            "outcomes. Cut a plan first or give the context of an authorised evaluation")
+            if cut > as_timestamp(dev, name="development_end", naive=True, required=True):
+                raise rc.HoldoutAccessError(f"`until` {cut.date()} is after the development end of the dataset ({dev}): dates after it are the reserved test and forward segments")
         if evaluation is None and len(wide_y.index) and cut >= wide_y.index.max():
             raise rc.HoldoutAccessError(f"`until` {cut.date()} is not before the last labelled date of the dataset ({wide_y.index.max().date()}): a cut at or beyond the end reads every outcome, the reserved test and forward ones among them; "
                                         "give the end of the development period or the context of an authorised evaluation")

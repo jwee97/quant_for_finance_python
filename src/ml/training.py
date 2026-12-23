@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .datasets import Dataset
+from .datasets import Dataset, declare_development_end
 from . import intervals as iv
 from . import live
 from .causal import CausalView
@@ -101,6 +101,7 @@ def plan_for(ds: Dataset, split_cfg: dict, target: str | None = None) -> tuple[S
     """The segment plan over the labelled dates and those dates' positions in the full date axis."""
     pos = labelled_dates(ds, target)
     plan = segment_plan(ds.dates[pos], float(split_cfg["validation_fraction"]), float(split_cfg["test_fraction"]), float(split_cfg["forward_fraction"]), int(split_cfg["min_train_days"]))
+    declare_development_end(ds, plan.dates[plan.bounds["validation"][1] - 1])               # the dataset now states how far an unauthorised look may read
     return plan, pos
 
 

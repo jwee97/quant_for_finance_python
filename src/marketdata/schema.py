@@ -53,6 +53,9 @@ def normalise_events(frame: pd.DataFrame, lag=None, source: str | None = None) -
         else:
             delays = lag
         df.loc[missing, "available_at"] = df.loc[missing, "timestamp"] + delays
+    early = df["available_at"] < df["timestamp"]
+    if early.any():                                                  # an event cannot be known before it happened: a stated availability earlier than the observation is a look-ahead
+        raise ValueError(f"{int(early.sum())} events have available_at before their timestamp (first: {df.loc[early.idxmax(), 'timestamp']} observed, available {df.loc[early.idxmax(), 'available_at']})")
     df.attrs["assumed_available_at"] = int(missing.sum())
     for col in NUMERIC_COLUMNS:
         df[col] = pd.to_numeric(df[col], errors="coerce").astype("float64") if col in df.columns else np.nan

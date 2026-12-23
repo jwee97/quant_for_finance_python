@@ -14,6 +14,8 @@ holding ``h`` earns, ``h'alpha / sqrt(h' Sigma h)``, to the best any holding cou
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -31,6 +33,7 @@ def effective_cross_section(returns: pd.DataFrame) -> float:
     return float(values.sum() ** 2 / (values ** 2).sum()) if (values ** 2).sum() > 0 else float("nan")
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def signal_autocorrelation(signal: pd.DataFrame, lag: int = 1, min_assets: int = 5) -> float:
     """The mean over dates of the cross-sectional rank correlation of the signal with itself ``lag`` periods earlier."""
     from ..models.regression import cross_sectional_ic

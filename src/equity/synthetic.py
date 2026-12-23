@@ -156,6 +156,8 @@ def simulate_fundamental_world(n_assets: int = 80, n_years: int = 14, seed: int 
     for m in range(1, len(month_pos)):
         u[m] = 0.92 * u[m - 1] + 0.025 * rng.normal(size=n)
     latent_q = np.searchsorted(period_end.to_numpy(), days[month_pos].to_numpy(), side="right") - 1
+    if (latent_q < 0).any():
+        raise ValueError("a month in the calendar precedes the first fiscal period end: there is no latent quarter to read")
     eps_fy1 = eps[latent_q] * np.sqrt(1.0 + ltg) * np.exp(u)                      # the analysts know the current quarter's earnings, so the latent quarter, not the filed one
     du = np.vstack([np.zeros((1, n)), np.diff(u, axis=0)])
     n_est = rng.integers(5, 21, (len(month_pos), n))

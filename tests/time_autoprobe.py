@@ -307,7 +307,7 @@ def probe_all(targets: list[Target], only: set[str] | None = None) -> Result:
     for t in targets:
         if only is not None and t.key not in only:
             continue
-        if UNSAFE_NAME.search(t.qualname.split(".")[-1]):
+        if UNSAFE_NAME.search(t.qualname.split(".")[-1]) and t.key.replace("src.", "", 1) not in FIXTURES:           # a reviewed fixture states the call is safe (a pure computation with 'train' or 'fit' in its name)
             res.skipped[t.key] = "name suggests a side effect (download / train / delete ...)"
             continue
         try:

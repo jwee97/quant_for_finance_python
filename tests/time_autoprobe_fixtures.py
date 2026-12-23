@@ -81,6 +81,35 @@ FIXTURES = {
     "instruments.master:universe_events": lambda: {"master": _master()},
     "instruments.master:delisting_policy": lambda: {"master": _master(), "instrument_id": "INS-00000002", "known_at": "2030-12-15"},
     "instruments.master:import_security_master_rows": lambda: {"master": _bare_master(), "securities": [{"security_id": 1, "ticker": "AAA", "exchange": "NYSE"}], "aliases": []},
+    "instruments.master:universe_announcements": lambda: {"master": _master()},
+    "fundamentals.store:PeriodStatement.__init__": lambda: {"fiscal_period": "FY", "period_end": "2030-06-30", "values": {"revenue": 1.0}, "filing_date": "2030-08-15", "accepted_date": "2030-08-15", "publication_date": "2030-08-16"},
+    "ml.datasets:declare_development_end": lambda: {"ds": _dataset_stub(), "end": "2030-06-28"},
+    "finml.cv:purge_train": lambda: {"labels": _event_labels(), "train": np.arange(60, 120), "test_blocks": [np.arange(20, 40)]},
+    "finml.cv:purged_folds": lambda: {"labels": _event_labels()},
+    "finml.cv:cpcv_event_splits": lambda: {"labels": _event_labels()},
+    "ml.horizon_combo:horizon_weights": lambda: {"ic": {1: _ic(), 5: _ic(1)}, "lag": 1},
+    "ml.horizon_combo:ic_by_horizon": lambda: {"scores_by_h": {1: _frame(seed=3), 5: _frame(seed=4)}, "prices": 100 * (1 + _frame(seed=5)).cumprod(), "lag": 1},
+    "derivatives.validation:walk_forward": lambda: {"returns_by_setting": {"a": _frame(seed=6)["A"], "b": _frame(seed=7)["B"]}},
+    "alphalab.combine:walk_forward_combination": lambda: {"signals": {"a": _frame(seed=8), "b": _frame(seed=9)}, "forward": _frame(seed=10), "min_history": 100, "refit_every": 20, "min_assets": 4},
+    "execution_sim.settlement:settlement_lag": lambda: {"asset_class": "us_equity", "trade_date": "2030-03-05"},
+    "ml.sessions:release_instant": lambda: {"dates": IDX[:20], "local_time": __import__("datetime").time(9, 0), "tz": "America/New_York"},
+    "ml.sessions:release_known": lambda: {"release": __import__("src.ml.sessions", fromlist=["x"]).release_instant(IDX[:20], __import__("datetime").time(9, 0), "America/New_York"), "decision": "us_equity", "decision_dates": IDX[:20]},
+    "ml.sessions:asof_panel": lambda: {"frame": _frame(n=40), "sessions": "us_equity", "decision": "us_equity"},
+    "ml.targets:make_target": lambda: {"name": "excess_ret_5", "prices": 100 * (1 + _frame(seed=11)).cumprod(), "returns": _frame(seed=11)},
+    "ml.splitters:walk_forward_splits": lambda: {"n": 300, "first_test": 150, "step": 30, "purge": 5, "window": "expanding"},
+    "ml.execution:decision_weights": lambda: {"weights": _frame(seed=12).abs(), "returns": _frame(seed=13), "investable": None, "bt_cfg": {"rebalance": "monthly"}, "lag_total": 1},
+    "network.similarity:labels_as_of": lambda: {"dated": pd.DataFrame({"asset": ["X", "Y"], "effective_from": pd.to_datetime(["2030-01-02", "2030-03-01"]), "label": ["a", "b"]}), "day": "2030-02-01"},
+    "instruments.fx:fx_forward": lambda: {"base": "EUR", "quote": "USD", "value_date_": pd.Timestamp("2031-06-30"), "strike": 1.1},
+    "ml.targets:make_targets": lambda: {"names": ["excess_ret_5"], "prices": 100 * (1 + _frame(seed=11)).cumprod(), "returns": _frame(seed=11)},
+    "ml.calibration:walk_forward_calibrate": lambda: {"p": pd.Series(np.random.default_rng(31).uniform(0.2, 0.8, 300), IDX), "y": pd.Series((np.random.default_rng(32).uniform(size=300) > 0.5).astype(float), IDX),
+                                                      "label_end": pd.Series(IDX[np.minimum(np.arange(300) + 5, 299)], IDX), "refit_dates": [IDX[250], IDX[280]], "min_calibration": 50},
+    "ml.robustness:segment_labels_for": lambda: {"ctx_dates": IDX[:100], "plan_labels": pd.Series(["train"] * 60 + ["test"] * 40, IDX[:100])},
+    "research.adapters:vintage_snapshot": lambda: {"records": _vintages(), "as_of": "2030-03-15", "name": "gdp"},
+    "alphalab.registry:SignalRegistry.as_of": lambda: {"name": "s", "date": "2030-03-01"},
+    "ml.realism:BorrowBook.available": lambda: {"security_id": "S1", "date": "2030-03-01"},
+    "ml.realism:BorrowBook.rate": lambda: {"security_id": "S1", "date": "2030-03-01"},
+    "assets.crypto_store:CryptoStore.book_asof": lambda: {"venue": "v", "instrument": "i", "ts": "2030-03-01"},
+    "assets.crypto_store:CryptoStore.book_asof_decision": lambda: {"venue": "v", "instrument": "i", "ts": "2030-03-01"},
     "instruments.master:UniverseResult.__init__": lambda: {"ids": (), "excluded_no_listing": (), "coverage": "complete", "hindsight": False},
     "research.temporal_bridge:bitemporal_records": lambda: {"store": _bitemporal_store(), "series": "x", "entity": "A"},
     "dataplatform.revisions:RevisionStore.append": lambda: {"series": "x", "value": 1.0},
@@ -88,6 +117,24 @@ FIXTURES = {
     "dataplatform.revisions:RevisionStore.history": lambda: {"series": "x", "valid_time": "2030-01-02"},
     "dataplatform.temporal:TemporalRecord.__init__": lambda: {f: "2030-03-01T00:00:00Z" for f in ("event_time", "valid_time", "valid_end", "publication_time", "receipt_time", "known_time", "available_time", "revision_time", "ingestion_time")},
 }
+
+
+def _event_labels() -> pd.DataFrame:
+    return pd.DataFrame({"pos0": np.arange(120), "pos1": np.arange(120) + 4})
+
+
+def _ic(seed: int = 0) -> pd.Series:
+    return pd.Series(np.random.default_rng(seed).normal(0.02, 0.1, 300), IDX)
+
+
+def _dataset_stub():
+    """A bare object with the one attribute ``declare_development_end`` touches (``meta``): a dataset needs a full bundle to build, and only the record of the date is being probed."""
+    class _Stub:
+        meta: dict = {}
+
+        def __init__(self):
+            self.meta = {}
+    return _Stub()
 
 
 def _bitemporal_store():
@@ -129,7 +176,22 @@ def _revision_store():
 
 
 # a method's receiver when the class cannot be built without arguments or needs state for a valid baseline call; key "module:Class" (no ``src.``)
+def _tmp() -> str:
+    import tempfile
+    return tempfile.mkdtemp(prefix="autoprobe_")
+
+
+def _signal_registry():
+    from src.alphalab.registry import SignalRegistry
+    reg = SignalRegistry(_tmp())
+    reg.register("s", _frame(n=60, seed=21))
+    return reg
+
+
 RECEIVERS = {
+    "alphalab.registry:SignalRegistry": _signal_registry,
+    "ml.realism:BorrowBook": lambda: __import__("src.ml.realism", fromlist=["x"]).BorrowBook(pd.DataFrame({"S1": np.full(300, 1000.0)}, index=IDX), pd.DataFrame({"S1": np.full(300, 0.02)}, index=IDX)),
+    "assets.crypto_store:CryptoStore": lambda: __import__("src.assets.crypto_store", fromlist=["x"]).CryptoStore(_tmp()),
     "instruments.master:InstrumentMaster": _master,
     "dataplatform.revisions:RevisionStore": _revision_store,
 }

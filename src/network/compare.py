@@ -114,6 +114,7 @@ def run_backtest(weights: pd.DataFrame, returns: pd.DataFrame, cost_bps: float =
     return eng.run(weights, returns, name=name)
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def rank_ic(score: pd.DataFrame, returns: pd.DataFrame, lag: int = 1) -> pd.Series:
     """Cross-sectional Spearman correlation of the score at ``t`` with the return at ``t + lag`` (``lag = 1``: the next day), over the assets that have both; a date needs at least 5 and a score with
     some dispersion. Vectorised: ranks (average ties) of the common assets of each row, then the Pearson correlation of the ranks."""

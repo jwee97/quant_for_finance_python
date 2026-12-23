@@ -20,6 +20,8 @@ A factor is a table of dates by assets, higher meaning "expect more". Four steps
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -234,6 +236,7 @@ def optimal_alpha(factors: dict[str, pd.DataFrame], forward: pd.DataFrame, horiz
 
 
 # ------------------------------------------------------------------------------------------------------------------ attribute
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def marginal_contributions(factors: dict[str, pd.DataFrame], realized: pd.DataFrame, lag: int = 1, orthogonalize: bool | str = False, order: list[str] | None = None,
                            investable: pd.DataFrame | None = None) -> pd.DataFrame:
     """What each factor earns with the others held fixed: a Fama-MacBeth regression of ``realized[t]`` (the return of the period ending at ``t``) on all the factors as of ``t - lag``.

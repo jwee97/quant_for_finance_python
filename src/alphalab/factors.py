@@ -14,6 +14,8 @@ None of this says a factor makes money. It says how well it ranks assets, how re
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -262,6 +264,7 @@ def discovery(signals: dict[str, pd.DataFrame], min_assets: int = 5, cluster_thr
         first, second = s.iloc[:half].to_numpy(float).ravel(), s.iloc[half:].to_numpy(float).ravel()   # raw values: a cross-sectional z-score would hide a change of level or scale
         first, second = first[np.isfinite(first)], second[np.isfinite(second)]
         ks = stats.ks_2samp(first, second) if len(first) > 50 and len(second) > 50 else None
+        @checked_counts(positive=('lag',), whole=('lag',))
         def auto(lag: int) -> float:                                                         # the average daily rank correlation of the signal with itself ``lag`` days later
             c = cross_sectional_ic(s, s.shift(-lag), "spearman", max(min_assets, MIN_ASSETS_RANK_IC)) if n_med >= max(min_assets, MIN_ASSETS_RANK_IC) else pd.Series(dtype=float)
             return float(c.mean()) if len(c) else float("nan")

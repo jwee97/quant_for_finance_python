@@ -39,7 +39,7 @@ from ..ml.bundle import InferenceBundle
 from ..ml.contracts import OutputContractError, check_signal_use
 from ..ml.targets import is_classification
 from ..ml.config import build_key, experiment_config, load_ml_config, recommended_config, with_recommended
-from ..ml.datasets import UNIVERSES, build_dataset, feature_catalog, resolve_bundle
+from ..ml.datasets import UNIVERSES, declare_development_end, build_dataset, feature_catalog, resolve_bundle
 from ..ml.deep import context as train_context
 from ..ml.deep.context import CheckpointIncompatible
 from ..ml.deep.manifest import ARCHITECTURES, architecture                      # a table of text: importing it does not import PyTorch
@@ -642,6 +642,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         except ValueError as exc:                                             # too short for the split: look at the first half of the dates only, never at the later ones
             plan_info = {"error": str(exc)}
             until, scope = ds.dates[len(ds.dates) // 2], "first half of the dates"
+            declare_development_end(ds, until)
         progress("measuring each feature's information coefficient on the warm-up segment")
         try:
             fic = xp.feature_ic(ds, until=until) if until is not None else pd.DataFrame()
@@ -1792,7 +1793,10 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             if date not in ds.dates:
                 if date < ds.dates[0]:                                              # clamping forward to the first date would answer with LATER data
                     raise ApiError(f"{date.date()} is before the first date of this experiment's data ({ds.dates[0].date()})")
-                date = ds.dates[ds.dates.searchsorted(date, side="right") - 1]
+                pos = int(ds.dates.searchsorted(date, side="right")) - 1
+                if pos < 0:
+                    raise ApiError(f"{date.date()} is before the first date of this experiment's data ({ds.dates[0].date()})")
+                date = ds.dates[pos]
             rows = ds.X.xs(date, level=0, drop_level=False)
             scores = pd.Series(model.predict(rows), index=rows.index.get_level_values("asset")).sort_values(ascending=False)
             asset = str(q["asset"]) if q.get("asset") else str(scores.abs().idxmax())

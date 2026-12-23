@@ -18,6 +18,8 @@ Where two providers report the same period the first in ``provider_priority`` le
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from src.utils.numeric import finite_limit
 
 from dataclasses import dataclass, field
@@ -69,9 +71,11 @@ def availability(periods: pd.DataFrame, settings: PitSettings) -> tuple[pd.Serie
     """``(available_date, estimated)`` for each row of a periods frame (see the module docstring for the rule)."""
     if settings.naive_availability:
         return periods["period_end"] + pd.Timedelta(days=settings.info_lag_days), pd.Series(False, index=periods.index)
-    known = periods[["filing_date", "accepted_date", "publication_date"]].min(axis=1)
+    dates = periods[["filing_date", "accepted_date", "publication_date"]]
+    dates = dates.where(dates.ge(periods["period_end"], axis=0))
+    known = dates.min(axis=1)           # a date before the period ended is a provider error, not an early filing: it is treated as unknown (the availability is then estimated)
     restated = periods["pit_quality"].eq("restated")
-    first = known.where(~restated, periods["publication_date"])
+    first = known.where(~restated, dates["publication_date"])
     estimated = first.isna()
     lag = pd.to_timedelta(periods["fiscal_period"].map(settings.lag_for).astype(float), unit="D")
     available = first.fillna(periods["period_end"] + lag) + pd.Timedelta(days=settings.info_lag_days)
@@ -253,6 +257,7 @@ class PeriodTables:
     def table(self, basis: str) -> pd.DataFrame:
         return self.fy if basis == "fy" else self.ttm
 
+    @checked_counts(positive=('years',), whole=('years',))
     def prior_positions(self, basis: str, years: int = 1) -> np.ndarray:
         """For each row of the table, the position of the same company's row ``years`` years earlier (period ends about a year apart), or -1 where there is none."""
         key = (basis, years)
@@ -267,6 +272,7 @@ class PeriodTables:
                 self._prior_cache[key] = match["pos"].fillna(-1).to_numpy(int)
         return self._prior_cache[key]
 
+    @checked_counts(positive=('years',), whole=('years',))
     def prior_of(self, basis: str, series: pd.Series, years: int = 1) -> pd.Series:
         """``series`` (index-aligned with the table) as it was ``years`` years earlier for each row; NaN where the company has no row about a year back."""
         pos = self.prior_positions(basis, years)

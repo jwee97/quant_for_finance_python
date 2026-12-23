@@ -14,6 +14,8 @@ zero (demeaned) forecast. These are PREDICTION statistics: association between f
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -132,6 +134,7 @@ def simulate_panel(n_assets: int = 40, n_days: int = 800, n_features: int = 6, n
     return Panel(X, y, int(horizon), idx[:n_days], assets, truth_d, "simulated", sig, {"phi_x": phi_x})
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def platform_panel(prices: pd.DataFrame, horizon: int = 5, cs_rank: bool = True, target: str = "excess_ret", groups: dict | None = None, benchmark: str = "equal_weight") -> Panel:
     """Features and label from bundled prices: trailing returns over 1, 5, 21 and 63 days, volatilities over 21 and 63 days, the 12-month-skip-1-month momentum and the distance below the 126-day high; each
     known at the close of its date; the label is the return over the next ``horizon`` days, cross-sectionally demeaned. ``cs_rank`` replaces every feature by its cross-sectional rank (within the date) mapped

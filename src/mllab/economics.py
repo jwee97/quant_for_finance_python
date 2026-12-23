@@ -35,6 +35,7 @@ def positions(pred: pd.Series, gamma: float, sigma2: float, cap: float, squash: 
     return cap * np.tanh(raw / cap) if squash == "tanh" else raw.clip(-cap, cap)
 
 
+@checked_counts(positive=('horizon',), non_negative=('burn_in',), whole=('horizon','burn_in'))
 def pit_sigma2(y: pd.Series, horizon: int = 1, burn_in: int = 20) -> pd.Series:
     """The variance of the labels KNOWN at each date (pooled over assets): the expanding variance of the labels of dates ``u <= t - horizon`` of the evaluated sample (the label of date ``u`` is known only
     ``horizon`` dates later), per row; ``NaN`` for the first ``burn_in + horizon - 1`` dates, which only supply the estimate. A position sized with it never uses a label realised after the decision."""

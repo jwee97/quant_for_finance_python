@@ -22,7 +22,7 @@ from datetime import time
 import numpy as np
 import pandas as pd
 from src.utils.numeric import finite_limit, finite_number
-from src.utils.timeparse import as_datetime, as_datetime_index
+from src.utils.timeparse import as_datetime, as_datetime_index, parse_clock
 
 
 def ns(index) -> np.ndarray:
@@ -177,7 +177,11 @@ def entry_check(sessions: dict, decision: str | Session, lag: int, dates=None) -
 # ------------------------------------------------------------------------------------------------------------------ scheduled releases
 def release_instant(dates, local_time: time, tz: str) -> pd.DatetimeIndex:
     """The UTC instant of a release at ``local_time`` in ``tz`` on each date (US CPI: 08:30 America/New_York)."""
-    idx = as_datetime_index(as_datetime(dates, naive=True), naive=True, required=True, what="release dates").normalize() + pd.Timedelta(hours=local_time.hour, minutes=local_time.minute)
+    if isinstance(local_time, time):
+        clock = pd.Timedelta(hours=local_time.hour, minutes=local_time.minute)
+    else:                                                                       # 'HH:MM' text (parse_clock refuses a number, NaT, '' or a date)
+        clock = parse_clock(local_time, "local_time")
+    idx = as_datetime_index(as_datetime(dates, naive=True), naive=True, required=True, what="release dates").normalize() + clock
     return idx.tz_localize(tz).tz_convert("UTC")
 
 
