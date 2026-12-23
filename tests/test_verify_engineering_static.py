@@ -85,10 +85,17 @@ def test_dep_report_is_regenerated_from_the_script_and_agrees_with_the_committed
 
 
 def test_nothing_was_added_to_any_requirements_file_or_pyproject_since_the_base():
-    diff = _git("diff", BASE, "HEAD", "--stat", "--", "requirements.txt", "pyproject.toml", "requirements-fundamentals-extras.txt", "requirements-ml-extras.txt", "requirements-ml-no-ngboost.txt")
+    # Owner directive of Dec 23 (Part D) approved the scientific dependency groups, so the original premise "the files are
+    # byte-identical to the base" no longer holds. What stays enforced: nothing that existed at the base was REMOVED or
+    # CHANGED in these files (additions only), and the base `dependencies` list below still holds none of the heavy packages.
+    diff = _git("diff", BASE, "HEAD", "-U0", "--", "requirements.txt", "pyproject.toml", "requirements-fundamentals-extras.txt", "requirements-ml-extras.txt", "requirements-ml-no-ngboost.txt")
     if diff is None:
         pytest.skip("base commit not available")
-    assert diff.strip() == "", diff
+    removed = [ln[1:] for ln in diff.splitlines() if ln.startswith("-") and not ln.startswith("---")]
+    added = " ".join(ln[1:] for ln in diff.splitlines() if ln.startswith("+") and not ln.startswith("+++"))
+    # a rewritten line (e.g. the dev extra gaining hypothesis) is allowed only when every quoted requirement it had is still present
+    lost = [ln for ln in removed if not ln.strip() or not all(tok in added for tok in __import__("re").findall(r'"[^"]+"', ln)) or '"' not in ln]
+    assert lost == [], lost
     # and no spec-listed package that is not installed appears in the base requirements (pyproject base deps)
     py = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     base = " ".join(py["project"]["dependencies"]).lower()

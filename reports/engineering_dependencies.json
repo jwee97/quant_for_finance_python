@@ -13,7 +13,7 @@
    "version": "2.5.3",
    "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
    "installed_mb": 67.7,
-   "import_seconds": 0.18,
+   "import_seconds": 0.19,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -40,7 +40,7 @@
      ]
     },
     "tests": {
-     "module_level": 667,
+     "module_level": 670,
      "deferred_or_guarded": 12,
      "examples": [
       "tests/conftest.py",
@@ -65,7 +65,7 @@
    "version": "1.18.1",
    "licence": "BSD License",
    "installed_mb": 111.9,
-   "import_seconds": 0.19,
+   "import_seconds": 0.23,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -117,7 +117,7 @@
    "version": "2.2.0",
    "licence": "MIT License",
    "installed_mb": 4.9,
-   "import_seconds": 0.2,
+   "import_seconds": 0.25,
    "declared_in": [
     "pyproject extra 'research-infra'",
     "requirements-research-infra.txt"
@@ -154,7 +154,7 @@
    "version": "27.0.0",
    "licence": "Apache-2.0",
    "installed_mb": 192.6,
-   "import_seconds": 0.2,
+   "import_seconds": 0.24,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -198,7 +198,7 @@
    "version": "2.0.1",
    "licence": "MIT License",
    "installed_mb": 70.0,
-   "import_seconds": 0.14,
+   "import_seconds": 0.13,
    "declared_in": [
     "pyproject extra 'fundamentals-extras'",
     "requirements-fundamentals-extras.txt"
@@ -281,7 +281,7 @@
    "version": "0.68.1",
    "licence": "BSD",
    "installed_mb": 15.6,
-   "import_seconds": 0.38,
+   "import_seconds": 0.51,
    "declared_in": [
     "pyproject extra 'hpc'",
     "requirements-hpc.txt"
@@ -318,7 +318,7 @@
    "version": "0.12.2",
    "licence": "Apache-2.0",
    "installed_mb": 14.7,
-   "import_seconds": 0.92,
+   "import_seconds": 0.9,
    "declared_in": [
     "pyproject extra 'hpc'",
     "requirements-hpc.txt"
@@ -355,7 +355,7 @@
    "version": "2.16.0",
    "licence": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
    "installed_mb": 1180.1,
-   "import_seconds": 1.99,
+   "import_seconds": 2.35,
    "declared_in": [
     "pyproject extra 'deep'",
     "pyproject extra 'deep-learning'",
@@ -411,7 +411,7 @@
    "version": "1.10.0",
    "licence": "Apache-2.0",
    "installed_mb": 17.3,
-   "import_seconds": 0.53,
+   "import_seconds": 0.55,
    "declared_in": [
     "pyproject extra 'optimisation'",
     "pyproject extra 'reference-verification'",
@@ -489,7 +489,7 @@
    "version": "1.1.3",
    "licence": "Apache-2.0",
    "installed_mb": 1.0,
-   "import_seconds": 0.39,
+   "import_seconds": 0.38,
    "declared_in": [
     "pyproject extra 'optimisation'",
     "pyproject extra 'reference-verification'",
@@ -562,7 +562,7 @@
    "version": "6.5.1",
    "licence": "Apache-2.0",
    "installed_mb": 2.2,
-   "import_seconds": 1.17,
+   "import_seconds": 1.15,
    "declared_in": [
     "pyproject extra 'bayesian'",
     "requirements-bayesian.txt"
@@ -599,7 +599,7 @@
    "version": "0.23.0",
    "licence": "Apache Software License",
    "installed_mb": 2.0,
-   "import_seconds": 1.29,
+   "import_seconds": 1.45,
    "declared_in": [
     "pyproject extra 'bayesian'",
     "requirements-bayesian.txt"
@@ -704,7 +704,7 @@
    "version": "2.13.5",
    "licence": "MIT",
    "installed_mb": 1.9,
-   "import_seconds": 0.07,
+   "import_seconds": 0.09,
    "declared_in": [
     "pyproject extra 'research-infra'",
     "requirements-research-infra.txt"
@@ -741,7 +741,7 @@
    "version": "6.177.1",
    "licence": "MPL-2.0",
    "installed_mb": 5.0,
-   "import_seconds": 0.19,
+   "import_seconds": 0.26,
    "declared_in": [
     "pyproject extra 'dev'",
     "pyproject extra 'testing'",
@@ -759,7 +759,7 @@
      "examples": []
     },
     "tests": {
-     "module_level": 16,
+     "module_level": 17,
      "deferred_or_guarded": 0,
      "examples": [
       "tests/test_dataplatform_identity.py",
@@ -784,7 +784,7 @@
    "version": "2.61.0",
    "licence": "Apache 2.0",
    "installed_mb": 205.7,
-   "import_seconds": 0.53,
+   "import_seconds": 0.45,
    "declared_in": [
     "pyproject extra 'distributed'",
     "pyproject extra 'hpc'",
@@ -930,7 +930,7 @@
    "version": "7.2.0",
    "licence": "MIT",
    "installed_mb": 40.4,
-   "import_seconds": 0.1,
+   "import_seconds": 0.08,
    "declared_in": [
     "pyproject extra 'visualisation'",
     "requirements-visualisation.txt"
@@ -967,7 +967,7 @@
    "version": "3.0.5",
    "licence": "BSD License",
    "installed_mb": 39.8,
-   "import_seconds": 0.59,
+   "import_seconds": 0.54,
    "declared_in": [
     "pyproject base",
     "requirements.txt"
@@ -994,7 +994,7 @@
      ]
     },
     "tests": {
-     "module_level": 509,
+     "module_level": 512,
      "deferred_or_guarded": 24,
      "examples": [
       "tests/conftest.py",
@@ -1139,7 +1139,7 @@
    "version": "5.1.0",
    "licence": "MIT License",
    "installed_mb": 1.6,
-   "import_seconds": 0.23,
+   "import_seconds": 0.22,
    "declared_in": [
     "pyproject extra 'econometrics'",
     "pyproject extra 'ml-extras'",
@@ -1212,7 +1212,7 @@
    "version": "1.66.1",
    "licence": "Apache-2.0",
    "installed_mb": 171.2,
-   "import_seconds": 0.02,
+   "import_seconds": 0.01,
    "declared_in": [],
    "used_by": {
     "src": {
