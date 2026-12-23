@@ -29,7 +29,7 @@ from ..assets.free_data.store import Download, DownloadStore, utc_now
 from .finzdata import FinzdataClient
 from src.utils.timeparse import as_datetime, as_timestamp, read_csv_times
 
-ROOT = re.compile(r"^[A-Z0-9]{1,6}$")
+ROOT = re.compile(r"^[A-Z0-9]{1,6}\Z")
 ROOTS_FILE, STORED_FILE, CONTRACTS_FOLDER = "finzdata_roots.json", "finzdata_stored.json", "finzdata_contracts"
 ROOTS_FRESH_DAYS, CONTRACTS_FRESH_HOURS = 7, 20
 MAX_CALLS_PER_ROOT = 60

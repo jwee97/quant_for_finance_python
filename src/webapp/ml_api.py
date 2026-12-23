@@ -72,8 +72,8 @@ from .universe import MAX_TICKERS, UniverseError, normalise
 from src.utils.timeparse import as_timestamp
 
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}\Z")
-KEY = re.compile(r"^[a-z_]{1,20}\.[a-z_0-9]{1,30}$")
-PARAM = re.compile(r"^[a-z_][a-z_0-9]{0,30}$")
+KEY = re.compile(r"^[a-z_]{1,20}\.[a-z_0-9]{1,30}\Z")
+PARAM = re.compile(r"^[a-z_][a-z_0-9]{0,30}\Z")
 LIMITS = {"null_replications": 1000, "null_trials": 12, "plan_candidates": 6, "search_random": 30, "search_bayes": 30, "search_generations": 4, "search_population": 10, "search_top_k": 4, "search_kinds": 8, "tune_trials": 40, "compare": 8, "combine": 12}
 # How long to look when tuning one model, for a person who does not want to choose a number of trials: each is a full walk-forward experiment, so a try takes tens of seconds, not one.
 TUNE_EFFORT = {"quick": (8, "8 tries: a first look, a few minutes"), "standard": (16, "16 tries: enough for a model with two or three settings"), "thorough": (30, "30 tries: for several settings; this can take half an hour")}
@@ -183,7 +183,7 @@ def _clean_allocation(path: str, raw) -> dict:
                     raise ApiError(f"{label}.{k} must be true or false")
                 target[k] = v
             else:
-                if not isinstance(v, str) or not re.match(r"^[A-Za-z]{3,8}$", v):
+                if not isinstance(v, str) or not re.match(r"^[A-Za-z]{3,8}\Z", v):
                     raise ApiError(f"{label}.{k} must be a currency code such as USD")
                 target[k] = v.upper()
         if dest is None:
@@ -437,7 +437,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
             elif kind == "date":
                 out[key] = _date(path, value)
             elif kind == "benchmark":
-                if not re.match(r"^[A-Za-z0-9._^=-]{1,12}$", str(value)):
+                if not re.match(r"^[A-Za-z0-9._^=-]{1,12}\Z", str(value)):
                     raise ApiError(f"{path} must be equal_weight or a ticker of the universe")
                 out[key] = str(value)
             elif kind == "bool":                                                       # declared in SPEC but never read before: a true/false setting sent by the page was silently dropped
@@ -798,7 +798,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         allocation = _clean_allocation("allocation", body.get("allocation") or {})
         self._require_allocation_ready(exp_id, allocation)
         raw_pol = body.get("policies") or {}
-        if not isinstance(raw_pol, dict) or len(raw_pol) > 12 or any(not re.match(r"^[A-Za-z0-9_ .-]{1,40}$", str(k)) for k in raw_pol):
+        if not isinstance(raw_pol, dict) or len(raw_pol) > 12 or any(not re.match(r"^[A-Za-z0-9_ .-]{1,40}\Z", str(k)) for k in raw_pol):
             raise ApiError("policies is an object of at most twelve named policies, each a set of allocation settings")
         policies = {}
         for name, ov in raw_pol.items():
@@ -831,7 +831,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         self._require_allocation_ready(exp_id, _clean_allocation("allocation", body.get("allocation") or {}))
         raw = body.get("variants") or {"pooled_sqrt_horizon": {}, "pooled_hac": {"calib_inference": "hac"}, "asset_hac": {"calib_method": "asset", "calib_inference": "hac"},
                                          "partial_pooling_hac": {"calib_method": "partial_pooling", "calib_inference": "hac"}, "regularized_hac": {"calib_method": "regularized", "calib_inference": "hac"}}
-        if not isinstance(raw, dict) or not 1 <= len(raw) <= 10 or any(not re.match(r"^[A-Za-z0-9_ .-]{1,40}$", str(k)) for k in raw):
+        if not isinstance(raw, dict) or not 1 <= len(raw) <= 10 or any(not re.match(r"^[A-Za-z0-9_ .-]{1,40}\Z", str(k)) for k in raw):
             raise ApiError("variants is an object of one to ten named calibration settings")
         calib_keys = {"calib_method", "calib_inference", "calib_asset_min_eff", "calib_prior_sd", "calib_min_t", "calib_window", "calib_min_obs"}
         variants = {}
@@ -1230,7 +1230,7 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         study = str(q["study"]) if q.get("study") else None
         key = str(q["dataset_key"]) if q.get("dataset_key") else None
         for v in (study, key):
-            if v is not None and not re.match(r"^[A-Za-z0-9_.:-]{1,80}$", v):
+            if v is not None and not re.match(r"^[A-Za-z0-9_.:-]{1,80}\Z", v):
                 raise ApiError("study and dataset_key are short identifiers")
         rows = self.registry.list_trials(study, key, _int(q, "limit", 200, 1, 2000))
         return clean({"trials": [{k: r[k] for k in ("study", "dataset_key", "number", "params", "value", "seconds", "created", "stage")} for r in rows],

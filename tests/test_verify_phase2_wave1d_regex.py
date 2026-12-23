@@ -67,7 +67,6 @@ def test_feature_names_are_stripped_before_the_pattern(tail):
 
 # ------------------------------------------------------------------------------------------------------------- pins: sinks that do NOT strip
 @pytest.mark.parametrize("field", ["base_currency", "forecast_currency"])
-@strict("W1D-X1: the ML-lab allocation settings accept a currency code with a trailing newline ('USD\\n' is stored as the base/forecast currency): ml_api._clean_allocation matches r'^[A-Za-z]{3,8}$' with re.match and no strip, the same class as W1C-X1's check_currency")
 def test_pin_allocation_currency_code_with_a_newline_is_refused(field):
     from src.webapp import ml_api
     try:
@@ -77,7 +76,6 @@ def test_pin_allocation_currency_code_with_a_newline_is_refused(field):
     assert out[field] == "USD"
 
 
-@strict("W1D-X2: dataset.benchmark 'SPY\\n' is accepted and stored verbatim by the ML-lab settings cleaner (re.match(r'^[A-Za-z0-9._^=-]{1,12}$', str(value)) then out[key] = str(value)): two spellings of one ticker, one of them with a newline that reaches the experiment spec and the dataset key")
 def test_pin_benchmark_ticker_with_a_newline_is_refused_or_stripped():
     from src.webapp import ml_api
     api = ml_api.MlApi.__new__(ml_api.MlApi)
@@ -89,7 +87,6 @@ def test_pin_benchmark_ticker_with_a_newline_is_refused_or_stripped():
 
 
 @pytest.mark.parametrize("when", ["18:30\n", "09:00\n"])
-@strict("W1D-X3: the signal-book schedule time is matched with TIME.match (no strip, '$'): '18:30\\n' is accepted and stored in settings.json as '18:30\\n' (two spellings of one time of day; the scheduler compares text)")
 def test_pin_schedule_time_with_a_newline_is_refused(when, tmp_path):
     from src.signalbook.store import Book, BookError
     b = Book(tmp_path)

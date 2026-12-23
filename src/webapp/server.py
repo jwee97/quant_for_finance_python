@@ -34,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlparse
 
+from ..dataplatform import gate as licence_gate
 from . import obs
 from . import reqctx
 from .api import ApiError, App
@@ -417,6 +418,7 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 elif path.startswith("/api/job/"):
                     self._call(app.job, path[len("/api/job/"):])
                 elif path in app.extra_get:
+                    licence_gate.shadow_route(path)                                             # shadow-only licence evaluation of an export/backup route (never enforced, never raises)
                     self._call(lambda: app.extra_get[path](self._query()))
                 else:
                     self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
@@ -439,6 +441,7 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
             routes = {"/api/tickers": app.check_tickers, "/api/backtest": app.submit, "/api/formula": app.check_formula, "/api/requirements": app.requirements,
                       "/api/source/test": app.test_source, "/api/exec": app.exec_lab, "/api/cash": app.cash_lab, **app.extra_post}
             if path in routes:
+                licence_gate.shadow_route(path)                                                 # shadow-only licence evaluation of an export/backup route (never enforced, never raises)
                 body = self._body()
                 if body is not None:
                     self._call(lambda b: app.with_request(path, routes[path], b), body)

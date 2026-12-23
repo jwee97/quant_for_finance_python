@@ -236,8 +236,8 @@ class InstrumentMaster:
             while f"INS-{self._counter:08d}" in self._instruments:
                 self._counter += 1
             instrument_id = f"INS-{self._counter:08d}"
-        elif not isinstance(instrument_id, str) or not instrument_id or not re.fullmatch(r"\S+", instrument_id) or any(unicodedata.category(c)[0] in "CZ" for c in instrument_id):
-            raise InstrumentMasterError("an explicit instrument id must be a non-empty string without whitespace, control or invisible (format/zero-width/BOM) characters (it is the stable key every consumer uses)")
+        elif not isinstance(instrument_id, str) or not instrument_id or not re.fullmatch(r"\S+", instrument_id) or any(unicodedata.category(c)[0] in "CZ" or c in INVISIBLE_ID_CHARS for c in instrument_id):
+            raise InstrumentMasterError("an explicit instrument id must be a non-empty string without whitespace, control or invisible (format/zero-width/BOM, default-ignorable filler or variation-selector) characters (it is the stable key every consumer uses)")
         elif instrument_id in self._instruments:
             raise InstrumentMasterError(f"instrument {instrument_id} already exists")
         elif instrument_id.upper() == "__COVERAGE__":
@@ -307,8 +307,8 @@ class InstrumentMaster:
             if successor_id is not None:
                 self._instrument(successor_id)
             lst = [e for e in self._events if e.instrument_id == instrument_id and e.kind == "listing"]
-            if lst and eff <= min(_t(e.effective, "e") for e in lst):
-                raise InstrumentMasterError("a terminal event must be after the listing")
+            if lst and eff <= max(_t(e.effective, "e") for e in lst):
+                raise InstrumentMasterError("a terminal event must be after EVERY listing of the instrument (a delisting between two listings would make the master and the universe adapter disagree: universe_on() ends the instrument for good, the adapter re-admits it at the later listing)")
         elif terminal_policy is not None or terminal_return is not None:
             raise InstrumentMasterError("only a delisting or merger carries a terminal policy")
         elif kind == "listing":
@@ -622,16 +622,24 @@ def universe_events(master: InstrumentMaster, known_at=None) -> list[tuple]:
     return sorted(rows, key=lambda r: (r[2], r[3], r[0]))
 
 
+# Characters that render as nothing but are NOT in Unicode categories C or Z (Default_Ignorable_Code_Point members and the Braille blank): an id 'AB' and 'AB<one of these>' would look identical (W1D-M3).
+INVISIBLE_ID_CHARS = frozenset("\u034f\u115f\u1160\u17b4\u17b5\u180b\u180c\u180d\u180f\u2800\u3164\uffa0") | frozenset(chr(c) for c in range(0xFE00, 0xFE10)) | frozenset(chr(c) for c in range(0xE0100, 0xE01F0))
+
+
 def security_key(master: InstrumentMaster, instrument_id: str) -> str:
     """The security identifier :func:`universe_events` writes for an instrument. ``PitUniverse`` strips and UPPER-CASES every identifier, so two instruments whose ids differ only by case (``abc`` and ``ABC``: two
     instruments here, because the master is case-sensitive) would become ONE security there and a delisting of one would end the other (W1C-M7). The id is its own key unless another id has the same upper-case
-    spelling; then the id that already IS upper case keeps its spelling and every other one is written ``<UPPER>~<seq>`` (``seq`` = the instrument's creation order), which is unique and stable. Look an
+    spelling; then the id that already IS upper case keeps its spelling and every other one is written ``<UPPER>~<seq>`` (``seq`` = the instrument's creation order), which is unique and, when an explicit id already spells that key (``ABC~1``), is extended with trailing ``~`` until no id has that spelling (two generated keys differ in ``seq``, so they never collide with each other). A key is stable as long as no new id takes its spelling. Look an
     instrument up in the universe with this function, not with its raw id, when ids collide."""
     inst = master._instrument(instrument_id)
     up = instrument_id.upper()
     if instrument_id == up or sum(1 for i in master._instruments if i.upper() == up) == 1:
         return instrument_id
-    return f"{up}~{inst.seq}"
+    taken = {i.upper() for i in master._instruments}
+    key = f"{up}~{inst.seq}"
+    while key.upper() in taken:                                                                 # an explicit id may spell the generated key ('ABC~1'): append '~' until the key is nobody's spelling (W1D-M1)
+        key += "~"
+    return key
 
 
 def universe_announcements(master: InstrumentMaster, known_at=None) -> list[tuple]:
@@ -658,8 +666,9 @@ class DelistingPolicy(dict):
     __copy__ = copy
 
     def __missing__(self, key):
-        if key in self.info:
-            return self.info[key]
+        info = getattr(self, "info", None)                         # a policy built without .info (DelistingPolicy(p), p | {}) has none: a plain missing key (KeyError), never AttributeError
+        if info and key in info:
+            return info[key]
         raise KeyError(key)
 
 

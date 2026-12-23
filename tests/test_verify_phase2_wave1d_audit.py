@@ -233,7 +233,6 @@ def _deep(root: Path, depth: int):
         os.chdir(cwd)
 
 
-@strict("W1D-D1: audit() walks the store with a recursive generator (walk -> yield from walk): a directory tree nested ~1000 levels deep (path length 2 KB, under PATH_MAX) raises RecursionError out of audit(), although the docstring says NEVER raises. The CLI prints a traceback; the API route answers 500 or drops the connection")
 def test_pin_audit_of_a_deeply_nested_directory_tree_does_not_raise(tmp_path):
     s, rec, root = fresh(tmp_path)
     (root / "deep").mkdir()
@@ -242,7 +241,6 @@ def test_pin_audit_of_a_deeply_nested_directory_tree_does_not_raise(tmp_path):
     assert rep["ok"] is False
 
 
-@strict("W1D-D1 (CLI): the same tree makes `python -m src.dataplatform audit` print a traceback")
 def test_pin_cli_on_a_deeply_nested_directory_tree_has_no_traceback(tmp_path):
     s, rec, root = fresh(tmp_path)
     (root / "deep").mkdir()
@@ -251,7 +249,6 @@ def test_pin_cli_on_a_deeply_nested_directory_tree_has_no_traceback(tmp_path):
     assert "Traceback" not in p.stderr and p.returncode == 1
 
 
-@strict("W1D-D1 (API): GET /api/dataplatform/rawstore must answer 200 with ok=false for the deeply nested tree")
 def test_pin_api_on_a_deeply_nested_directory_tree_is_200(app):  # noqa: F811
     root = app.root / "data" / "user" / "rawstore"
     s = RawStore(root)

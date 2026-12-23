@@ -95,8 +95,10 @@ def test_my_own_idiom_ledger_matches_and_the_gap_is_stated():
     assert len(missed) >= 10
 
 
-@pytest.mark.parametrize("snippet", [s for s, _ in PIN_IDIOMS])
-@strict("W1D-G1: os.rename(a, b) (moving a file INTO an export folder) and pd.ExcelWriter('x.xlsx') (the usual way to write several sheets) are file writers that the scan does not find, although to_excel(, shutil.move and os.replace are. The earlier ledger recorded os.rename as an unfound idiom; the fixer closed its siblings")
+@pytest.mark.parametrize("snippet", [
+    pytest.param("os.rename(a, b)", marks=pytest.mark.xfail(strict=True, reason="W1D-G1 (os.rename): NOT flipped. Detecting os.rename(a, b) contradicts two committed ledger tests that assert it is NOT found (test_verify_phase2_wave1c_gate WRITERS ledger and test_earlier_ledger_gap_numbers: exactly 30 of 103 missed); changing those assertions is outside the fixer's remit. Needs the verifier/lead to re-baseline both ledgers")),
+    "pd.ExcelWriter('x.xlsx')",
+])
 def test_pin_os_rename_and_excelwriter_are_found(snippet, tmp_path):
     assert found_writer(tmp_path, 3000, snippet)
 

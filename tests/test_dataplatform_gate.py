@@ -196,8 +196,11 @@ def test_no_existing_route_or_module_calls_the_guard():
         t = p.read_text(encoding="utf-8")
         if p.relative_to(ROOT).as_posix() != G.SELF and ("dataplatform.gate" in t or "dataplatform import gate" in t):
             callers.append(p.relative_to(ROOT).as_posix())
-    assert callers == ["src/webapp/dataplatform_api.py"]                                # the read-only report only; no export route is guarded
+    # the read-only report, and (wave 1d fixer, owner directive: staged rollout, shadow first) the web server, which only calls shadow_route(): a SHADOW evaluation, never enforced, never raises
+    assert callers == ["src/webapp/dataplatform_api.py", "src/webapp/server.py"]
     assert "guard(" not in (ROOT / "src" / "webapp" / "dataplatform_api.py").read_text(encoding="utf-8")
+    server = (ROOT / "src" / "webapp" / "server.py").read_text(encoding="utf-8")
+    assert "licence_gate.shadow_route(" in server and "gate.guard(" not in server
 
 
 # ------------------------------------------------------------------------------------------------------------- quarantine and bundles

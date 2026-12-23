@@ -46,8 +46,8 @@ UNITS = {"units": 1.0, "thousands": 1e3, "millions": 1e6, "billions": 1e9}
 MAX_PERIODS = 60
 MAX_TEXT = 150_000                                   # the server refuses a request body above 200,000 bytes
 MAX_ROWS = 400
-TICKER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.:\-^=]{0,23}$")
-CURRENCY = re.compile(r"^[A-Za-z]{3}$")
+TICKER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.:\-^=]{0,23}\Z")
+CURRENCY = re.compile(r"^[A-Za-z]{3}\Z")
 MODES = ("correct", "restate")
 STATEMENT_TITLES = {"income": "Income statement", "balance": "Balance sheet", "cashflow": "Cash flow statement", "shares": "Shares and per-share"}
 
@@ -478,11 +478,11 @@ def clean_company(raw) -> dict:
             raise FundamentalsError(f"the company's {key} is longer than {limit} characters")
         out[key] = value or None
     exchange = str(raw.get("exchange") or "").strip().translate(_ASCII_UPPER)
-    if exchange and not re.match(r"^[A-Z0-9.\-]{1,12}$", exchange):
+    if exchange and not re.match(r"^[A-Z0-9.\-]{1,12}\Z", exchange):
         raise FundamentalsError("an exchange code is letters and digits, up to 12 characters (for example XNAS)")
     out["exchange"] = exchange
     country = str(raw.get("country") or "").strip().translate(_ASCII_UPPER)
-    if country and not re.match(r"^[A-Z]{2}$", country):
+    if country and not re.match(r"^[A-Z]{2}\Z", country):
         raise FundamentalsError("country is a two-letter ISO code such as US, JP or GB")
     out["country"] = country or None
     currency = str(raw.get("currency") or "").strip().translate(_ASCII_UPPER)

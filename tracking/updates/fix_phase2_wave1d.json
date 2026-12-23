@@ -1,0 +1,19 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/rawstore.py",
+   "src/dataplatform/quality.py",
+   "src/dataplatform/gate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1d_redaction.py",
+   "tests/test_verify_phase2_wave1d_audit.py",
+   "tests/test_verify_phase2_wave1d_quality_licence.py",
+   "tests/test_phase2_wave1d_fixes.py"
+  ],
+  "evidence": "Wave 1d fixer (not author, not verifier), 2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: redaction R1-R4 (shared normalise_name + whole-value quoted mask + header lines + secret-only URL rewrite), audit D1 iterative walk, quality Q1; strict xfail decorators removed, assertions unchanged. Not Verified: independent re-verification required."
+ }
+]

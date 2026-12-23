@@ -44,10 +44,10 @@ CREDITS = {"markets": 1, "search": 1, "lookup": 1, "financials": 10}
 MARKETS_WITH_FILINGS = ("us", "jp", "hk", "tw", "kr", "cn", "eu", "fr", "uk", "br", "mx", "au", "in", "sg", "ae", "sa", "il", "ca", "th", "my", "id", "ph", "vn", "tr", "ch")
 COUNTRY = {"uk": "GB", "eu": None}                                             # market ids that are not ISO country codes (the issuer's country then comes from its ISIN)
 SEARCH_KINDS = ("auto", "name", "symbol", "isin", "lei")
-_ISIN = re.compile(r"^[A-Za-z]{2}[A-Za-z0-9]{9}[0-9]$")
-_LEI = re.compile(r"^[A-Za-z0-9]{18}[0-9]{2}$")
-_MARKET_PREFIX = re.compile(r"^([A-Za-z]{2,4}):\s*(\S+)$")
-_TICKER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-]{0,9}$")
+_ISIN = re.compile(r"^[A-Za-z]{2}[A-Za-z0-9]{9}[0-9]\Z")
+_LEI = re.compile(r"^[A-Za-z0-9]{18}[0-9]{2}\Z")
+_MARKET_PREFIX = re.compile(r"^([A-Za-z]{2,4}):\s*(\S+)\Z")
+_TICKER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-]{0,9}\Z")
 BURST_RETRIES = 2
 MAX_BURST_WAIT = 5.0
 DEFAULT_HISTORY_YEARS = 25
@@ -104,7 +104,7 @@ def search_plan(text: str, kind: str = "auto", market: str | None = None) -> dic
     if kind not in SEARCH_KINDS:
         raise ProviderError(f"kind must be one of {', '.join(SEARCH_KINDS)}")
     mkt = str(market).strip().lower() if market else None
-    if mkt is not None and not re.match(r"^[a-z]{2,4}$", mkt):
+    if mkt is not None and not re.match(r"^[a-z]{2,4}\Z", mkt):
         raise ProviderError("market is a short code such as us, jp or uk")
     value = text
     prefixed = _MARKET_PREFIX.match(text)

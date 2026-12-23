@@ -106,7 +106,6 @@ def test_non_numeric_price_columns_are_refused_or_reported_never_a_stray_excepti
 
 
 @pytest.mark.parametrize("name", PIN_Q)
-@strict("W1D-Q1: a price column of pandas StringDtype or of timestamp[ns][pyarrow] makes assess() raise ValueError/TypeError ('cannot convert NA to integer' / int() argument ... NAType) instead of QualityError: _numpy_backed only converts numeric extension dtypes, the others reach the checks. Library-only (the POST route builds a float frame); the same class as the earlier Q1-Q4")
 def test_pin_string_and_arrow_timestamp_price_columns_give_a_quality_error_or_a_report(name):
     assert ok_or_quality_error(ext_frames()[name]) in ("report", "refused")
 

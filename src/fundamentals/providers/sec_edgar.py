@@ -65,8 +65,8 @@ FRAME_AGE_DAYS = 75                          # a quarter's balance sheets are fi
 FRAME_TRIES = 4
 SEARCH_LOOKUPS = 8                           # companies looked up (one request each) to give a name search their tickers when the ticker list cannot be read
 BLOCKED_SECONDS = 600.0                      # after the ticker list was refused it is not asked for again for this long
-_TICKER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-]{0,11}$")
-_CIK = re.compile(r"^(?:CIK)?0*(\d{1,10})$", re.IGNORECASE)
+_TICKER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-]{0,11}\Z")
+_CIK = re.compile(r"^(?:CIK)?0*(\d{1,10})\Z", re.IGNORECASE)
 USER_AGENT_VARIABLE = "SEC_EDGAR_USER_AGENT"
 COUNTRY = "US"
 

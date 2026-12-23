@@ -177,7 +177,10 @@ def test_no_route_or_module_calls_guard_and_there_is_no_http_way_to_choose_the_m
         t = p.read_text(encoding="utf-8", errors="ignore")
         if re.search(r"dataplatform\.gate|dataplatform import .*\bgate\b|from \.gate import|\bgate\.guard\(", t) and "dataplatform" in t:
             callers.append(rel)
-    assert callers == ["src/webapp/dataplatform_api.py"], callers
+    # wave 1d fixer: the web server also imports the gate, ONLY to call gate.shadow_route (a shadow-mode evaluation; owner directive: staged rollout, nothing enforced). guard() is still called by nothing.
+    assert callers == ["src/webapp/dataplatform_api.py", "src/webapp/server.py"], callers
+    server_src = (ROOT / "src/webapp/server.py").read_text()
+    assert "licence_gate.guard(" not in server_src and "current_mode" not in server_src and "MODE_ENV" not in server_src
     api = (ROOT / "src/webapp/dataplatform_api.py").read_text()
     assert "guard(" not in api and "current_mode" not in api and "MODE_ENV" not in api and "mode=" not in api.split("def gate_report")[1].split("def rawstore")[0]
     assert "environ" not in api
