@@ -32,6 +32,12 @@ def bundle():
     return _bundle(2000)
 
 
+@pytest.fixture
+def foundation_ladder(bundle, benchmark_ladder):
+    """The foundation-model forecasters are gated like any neural network (policy tsfm.zero_shot: a real naive + ridge ladder at the model's horizon, run on this data, before the model is touched). The gate stays on."""
+    return benchmark_ladder(horizons=(21,), prices=bundle.prices)
+
+
 @pytest.mark.parametrize("kind", KINDS)
 def test_every_network_kind_gives_a_finite_causal_forecast(kind, bundle, benchmark_ladder):
     benchmark_ladder(horizons=(21,), prices=bundle.prices)                                                  # the gate (default enforce) needs a real ladder run on this data
@@ -91,7 +97,7 @@ def test_chronos_zero_shot_is_causal_and_forecasts_after_enough_history():
     assert f.dropna(how="all").index[0] >= b.index[315] and np.isfinite(f.stack().dropna()).all() and f.stack().notna().any()
 
 
-def test_chronos_runs_a_forecast_with_a_pretrained_pipeline(monkeypatch, bundle):
+def test_chronos_runs_a_forecast_with_a_pretrained_pipeline(monkeypatch, bundle, foundation_ladder):
     import sys
     import types
     import torch
@@ -133,7 +139,7 @@ def test_timesfm_zero_shot_is_causal_and_forecasts_after_enough_history():
     assert f.dropna(how="all").index[0] >= b.index[315] and np.isfinite(f.stack().dropna()).all() and f.stack().notna().any()
 
 
-def test_foundation_models_say_what_to_install_when_the_dependency_is_missing(monkeypatch, bundle):
+def test_foundation_models_say_what_to_install_when_the_dependency_is_missing(monkeypatch, bundle, foundation_ladder):
     import sys
     monkeypatch.setitem(sys.modules, "chronos", None)
     monkeypatch.setitem(sys.modules, "timesfm", None)
@@ -145,7 +151,7 @@ def test_foundation_models_say_what_to_install_when_the_dependency_is_missing(mo
     assert str(info.value.__cause__) in message and f"{sys.executable} -m pip install 'timesfm[torch]" in message       # why it failed, and the command for the interpreter that is running
 
 
-def test_timesfm_names_pytorch_when_pytorch_is_what_cannot_be_imported(monkeypatch, bundle):
+def test_timesfm_names_pytorch_when_pytorch_is_what_cannot_be_imported(monkeypatch, bundle, foundation_ladder):
     import sys
 
     class NeedsTorch:
@@ -161,7 +167,7 @@ def test_timesfm_names_pytorch_when_pytorch_is_what_cannot_be_imported(monkeypat
         MODELS.create("timesfm").forecast(bundle)
 
 
-def test_an_old_timesfm_without_the_2_5_model_is_reported_and_not_an_attribute_error(monkeypatch, bundle):
+def test_an_old_timesfm_without_the_2_5_model_is_reported_and_not_an_attribute_error(monkeypatch, bundle, foundation_ladder):
     import sys
     import types
     monkeypatch.setitem(sys.modules, "timesfm", types.SimpleNamespace(__version__="1.3.0"))
@@ -188,7 +194,7 @@ def _fake_timesfm(calls):
     return types.SimpleNamespace(TimesFM_2p5_200M_torch=types.SimpleNamespace(from_pretrained=from_pretrained), ForecastConfig=lambda **kwargs: kwargs)
 
 
-def test_timesfm_runs_a_forecast_with_the_loaded_model(monkeypatch, bundle):
+def test_timesfm_runs_a_forecast_with_the_loaded_model(monkeypatch, bundle, foundation_ladder):
     """The plug-in loads the 2.5 weights, compiles them for a 21-day horizon and feeds the 252 normalised returns of every month-end: what the app does when the package is installed."""
     import sys
     calls = {}
@@ -200,7 +206,7 @@ def test_timesfm_runs_a_forecast_with_the_loaded_model(monkeypatch, bundle):
     assert len(values) > 500 and np.isfinite(values).all() and values.nunique() > 100
 
 
-def test_timesfm_runs_through_the_pipeline_like_any_other_model(monkeypatch, bundle):
+def test_timesfm_runs_through_the_pipeline_like_any_other_model(monkeypatch, bundle, foundation_ladder):
     import sys
     monkeypatch.setitem(sys.modules, "timesfm", _fake_timesfm({}))
     spec = {"models": [{"name": "timesfm"}], "allocation": {"allocator": "forecast_stack"}, "evaluation": {"causality": False, "benchmarks": []}}

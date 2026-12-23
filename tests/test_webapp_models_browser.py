@@ -58,7 +58,7 @@ def test_the_fit_ranks_the_models_draws_the_smiles_and_says_what_it_fitted(mp):
     _run(mp, "options")
     _done(mp)
     text = mp.inner_text("#options-results")
-    assert mp.locator("#options-results .prov .src").first.inner_text() in {"Simulated: a model", "Mixed sources"} and "fitted to another model" in text, "a fit to a simulated chain must say that it is a model of a model"
+    assert mp.locator("#options-results .prov .src").first.inner_text() in {"Simulated: a model", "Synthetic", "Mixed sources"} and "fitted to another model" in text, "a fit to a simulated chain must say that it is a model of a model"
     assert "Best model" in text and "Flat volatility" in text and "Heston" in text and "Merton" in text
     assert mp.locator("#options-results svg.chart").count() >= 4 and mp.locator("#options-results .banner.err").count() == 0
     titles = " | ".join(_titles(mp))

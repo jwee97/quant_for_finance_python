@@ -215,7 +215,10 @@ def test_platform_source_reads_only_the_bundled_prices_not_experiment_state(app)
     used = set(re.findall(r"self\.app\.(\w+)", src)) | set(re.findall(r"self\._bundle\(\)\.(\w+)", src))
     # the application object is touched through its universe builder (bundled prices / volumes / labels) and, since long requests became background jobs, its task runner ``submit_task`` (which reads nothing:
     # it only runs the request's own closure); no experiment store, ledger or evaluation plan is reachable
-    assert used <= {"builder", "prices", "submit_task"}, used
+    # ``root`` is the benchmark policy's own record store (its event log and inline benchmark evidence, ``pol.gate_inline`` / ``pol.finalise_inline`` for the GNN route): it is handed to those two calls and nowhere else
+    assert used <= {"builder", "prices", "submit_task", "root"}, used
+    root_uses = [line.strip() for line in src.splitlines() if "self.app.root" in line]
+    assert root_uses and all(("pol.gate_inline(self.app.root" in line) or ("pol.finalise_inline(self.app.root" in line) for line in root_uses), root_uses
     # the platform data seen by the route are exactly the bundle's prices (no holdout filter needed because experiments are not read)
     out = post(app, "graph", {"source": "platform", "tickers": [f"A{i:02d}" for i in range(8)], "rows": 500, "window": 100, "ts_window": 150})
     assert out["window_end"] == str(app.builder.default_bundle().prices.index[-1].date())

@@ -1,0 +1,388 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.01$",
+  "status": "Failed verification",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_rawstore.py",
+   "tests/test_verify_phase2_wave1c_regex.py",
+   "tests/test_verify_phase2_wave1c_licence.py",
+   "tests/test_verify_phase2_pins.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P24.02.01: the three earlier failures are FIXED (nested/list/tuple credential keys masked at depth over 260 differential dicts: 155 scalar-only dicts byte-identical to the pre-fix redaction, 105 with lists/dicts differ by design; audit() no longer raises for non-object / missing-sha / non-hex records over 1,000+ mutated records; content address and fetch id refuse '\\n', '\\r', U+2028, NUL, fullwidth, uppercase, overlong via fullmatch). put/get/idempotency/tamper/no-update/no-delete and configured-secret redaction (endpoint, params keys and values, URL-encoded, userinfo, query) hold (182 passed). NEW defects, same two classes as the earlier failure, minimal repros pinned strict-xfail: A1 audit() KeyError 'dataset' on a self-consistent record with provider but no dataset (CLI traceback, API route 500); A3 RecursionError on a 100000-deep JSON record (CLI traceback, API 500); A4 FileNotFoundError on a dangling symlink named like an object; A5 PermissionError as an unprivileged user; A6 audit hangs on a FIFO named like an object. Redaction gaps pinned: R1 camelCase credential names (clientSecret, authToken, secretKey, privateKey) stored in clear; R2 header lists of pairs [['Authorization','Bearer X']]; R3 URLs in parameter VALUES keep userinfo and ?api_key=/token=; R4 JSON-string values with credential fields; R5 'Bearer X'/'Basic X' values; R6 ';'-separated query credential; R7 token in the URL path (bot123:TOKEN); R8 keys 1 and '1' collapse. Unconfigured credentials in non-JSON containers (bytes/set/object repr) are stored by design (documented limit). Dropped redaction of secrets under 6 characters is a documented limit.",
+  "limitations": "Failed verification stays: criterion 'metadata never contains a configured secret' is met for configured secrets, but the row text 'parameters with secrets redacted' fails for R1-R8 and the tamper detector still crashes (A1, A3: the same symptom as the earlier PIN7, API 500) on hostile record structures. Body kept as received (provider echo of a secret stays in the store; stated). Tamper-EVIDENT only. Self-consistent edits of provenance fields (origin, licence_ref, endpoint, retrieved_at) are not detected by audit() (cannot be: no external reference).",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "failed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.01$",
+  "status": "Failed verification",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_spec.py",
+   "tests/test_verify_phase2_wave1c_regex.py",
+   "tests/test_verify_phase2_experiment_config.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P25.02.01: the earlier failure (4300-digit integer) is FIXED: 395 passed over a 300+ hostile spec corpus (integers of 4299..20000 digits in 6 positions, nesting to depth 100000 in 4 shapes, NaN/Infinity/1e999 in 4 positions x 11 literals, duplicate keys, BOM, NUL, lone surrogates, U+2028, mutated valid specs): library never raises, API (text form) equals library on every one (ok, hash, issue codes), in-process CLI equals library, real CLI subprocess sample of 15 prints no traceback. Trailing-newline refusals hold in node ids, edge references, ticker, dataset. NEW defects pinned (strict xfail): S1 the CLI prints the verdict with canonical_json(), whose walker refuses a string over 4000 characters, so a spec with an over-long unknown key / kind / component / edge reference makes the CLI raise ConfigError (traceback; exit code 1 only by accident) while the library and API answer a verdict (minimal repro: python -m src.experiment validate FILE where FILE is {\"<5000 x k>\": 1}); S2 the API object form resolves duplicate keys last-wins in the server's json.loads before validation (valid spec + one duplicated 'name' key: API ok=True, text/CLI/library refuse). Reported limit: HTTP body cap 200000 bytes vs validator cap 1,000,000 characters (API answers 413 where library/CLI give a verdict). Regex class (outside the row): 13 validators in other packages still accept 'x\\n' (see X1 pins).",
+  "limitations": "Failed verification stays: criterion 'API and CLI produce the same verdict for the same spec' is not met for S1 (CLI crash) and S2 (transport-dependent verdict). The four older validators are not re-routed through this one (by design, earlier note).",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "failed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.01\\.01$",
+  "status": "Verified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_spec.py",
+   "tests/test_verify_phase2_experiment_dag.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P25.01.01: PIN1/PIN1b fixed and attacked with 23 hostile id spellings x node / edge-from / edge-to (newline, CR, U+2028, NUL, fullwidth, combining, Cyrillic homoglyph, zero-width, lone surrogate, overlong, empty): all refused; canonical hash identical under 30 random key/list-order shuffles and name/notes changes, different under a root_seed change, and the canonical spec round-trips to the same hash; duplicate id, dangling edge/input, unknown component named by node; cycle/multiple-producer/type-mismatch refused; code/callables/bytes/sets/extra 'code' key refused; the earlier verifier's Hypothesis property tests (random DAGs and cyclic graphs) re-run at the tip green (tests/test_verify_phase2_experiment_dag.py within the 1636-passed suite). 395 hostile-text tests pass.",
+  "limitations": "Verified on synthetic specs and the committed component table. Ui n/a (no UI for the spec row). S1/S2 (CLI crash on over-long text, API object-form duplicate keys) are charged to P25.02.01, not to this row's criteria. Tier inheritance interpretation (claim-bearing inputs only) still awaits owner confirmation (earlier note).",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.02$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_licence.py",
+   "tests/test_verify_phase2_dataplatform_registry.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P24.01.02: PIN4 fixed (permits('attribution') now requires verified). 4000 random Licence records: not verified => every operation (attribution included) denied and no right may say yes; verified => permits equals the field exactly; rights accept only the exact words (50 hostile spellings refused); verified must be a real bool; all 33 registry rows non-empty, unverified rows denied for all 7 operations through licence_gate, quarantine equals not redistribution; Finzdata (raw-form restriction), FRED (third-party series), Yahoo (owns output) encoded with redistribution != yes and refused; rawstore.export_bundle refused whole for a mixed selection and writes nothing; licence_ref comes from the registry, not the caller; synthetic cannot be stored as historical. 93 passed.",
+  "limitations": "Two defects pinned (strict xfail): P1 a verified licence may carry terms_read_on / reviewed_on dates in the future (2099-01-01 accepted); P2 reviewed_on earlier than terms_read_on accepted. Interpretation to confirm: the criterion 'refused by any export/bundle writer' is evidenced for the two data-platform writers only (rawstore.export_bundle, revisions Parquet export); every other writer is shadow-only by owner decision (gate default). Whether the verified statements match the terms pages is not re-checked (pages not re-read; not legal advice). Basis 'user_responsibility' with verified=True can assert 'yes' without clause or reviewer (design; no committed row uses it).",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "passed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.06\\.01$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_quality.py",
+   "tests/test_verify_phase2_dataplatform_quality.py",
+   "tests/test_verify_phase2_pins.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P24.06.01: PIN8/PIN9 fixed (duplicate columns and no-column frames raise QualityError). 336 hostile frames/argument sets (nullable, arrow, tz-aware, MultiIndex, object, inf, huge, empty, duplicate index, 260 random frames) x 7 argument sets: a report or QualityError, input frame never modified, no composite score, uncalibrated label kept; 20 hostile arguments and 7 non-frames raise QualityError. 332 passed.",
+  "limitations": "Four library-only defects pinned (strict xfail, W1C-Q1..Q4: non-QualityError for a nullable Int64 close with NA, a NaT in the index, a bool close column, a pyarrow float64 column; the POST route builds its own frame so they are unreachable over HTTP). Not Verified while a pin remains. Thresholds uncalibrated; synthetic planted defects only.",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.01$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_master.py",
+   "tests/test_verify_phase2_wave1c_regex.py",
+   "tests/test_verify_phase2_wave1b_master.py",
+   "tests/test_verify_phase2_wave1b_pins.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P24.04.01: M3/M4 fixed and attacked: 14 whitespace/empty explicit ids refused, non-text ids refused, 17 non-ASCII identifier values (sharp s, dotless i, ligature, fullwidth, combining, roman numeral, Cyrillic homoglyph, Kelvin sign, zero-width, NBSP) x 7 schemes refused and never folded; resolve of 'ß' does not find 'SS'; exchange values refused; format-pattern schemes refuse a trailing newline except occ_symbol (M9). 241 passed.",
+  "limitations": "Pinned (strict xfail): M7 explicit ids that differ only by case ('abc'/'ABC') are two instruments but one security in PitUniverse (silent merge through universe_events); M8 id '__coverage__' accepted by the master, refused by PitUniverse; M9 occ_symbol keeps a trailing newline (strip=False + '$'); M10 embedded control characters (newline, NUL, U+001F) accepted in ticker/exchange values, M10b U+FEFF in an explicit id. Not Verified while pins remain.",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.02$",
+  "status": "Implemented — unverified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_master.py",
+   "tests/test_verify_phase2_wave1b_master.py",
+   "tests/test_verify_phase2_wave1b_temporal.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P24.04.02: M1 and M2 fixed and attacked with real consumers. M1: randomised differential on 60 masters (3-8 instruments each; listings and delistings/mergers announced up to 60 days ahead, effective-dated, or known up to 45 days late): universe_on(d) equals the REAL PitUniverse 'decision' reading from universe_events() on every sampled date for 40 seeds, and the 'final' reading at a later known_at for 20 seeds; every universe_events row accepted by PitUniverse.record on 100 further random masters; announcements listed separately and withheld until effective; survivorship and as-of rechecks (delisted-before excluded, delisted-after included, announced-but-not-effective still a member, coverage gap refused). M2: delisting_policy splats into the real apply_delisting for supplied, zero_optimistic and performance_loss (terminal return and source carried), 'missing' is never read as zero (apply_delisting refuses it), known_at cap respected, JSON round-trip and deepcopy keep behaviour. 241 passed.",
+  "limitations": "Pinned (strict xfail): M5 record_event accepts a 'listing' AFTER the instrument's terminal event: universe_on excludes the instrument while the PitUniverse built from universe_events re-admits it (two consumers disagree on one master); M6 DelistingPolicy.copy() returns a plain dict and drops .info (the missing-return flag); M7/M8 as for P24.04.01. The terminal policy being in a dataset manifest is evidenced through manifest_entries only (no real manifest writer consumes it). Not Verified while pins remain.",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_applicable",
+   "ui": "not_applicable",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "n/a",
+   "ui": "n/a",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_gate.py",
+   "tests/test_verify_phase2_wave1c_licence.py",
+   "tests/test_verify_phase2_wave1b_gate.py",
+   "tests/test_verify_phase2_wave1b_pins.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P24.14.01: G1-G6 fixes confirmed through the real scan() on a mini tree: 103 writer idioms (59 expected found, 44 expected misses ledgered), 31 route spellings, 14 client idioms: ledger matches exactly. Real-repository residual gap measured against an AST ground truth over src/ and scripts/: 118 files contain a writer by AST, the scan finds 133 (over-reports, conservative); 1 true miss (src/webapp/signalroute.py writes through the private helper Z.open_private + os.replace: a user-record store, not provider data). unrouted == [] and stale == [] on the repository. Default mode shadow; UNKNOWN denied for every committed-data path under enforce; hostile mode values are errors; committed manifests carry licence status UNKNOWN naming real registry rows (no terms invented).",
+  "limitations": "Criterion still unmet: 'bundled data must carry ... licence text' (the record is status UNKNOWN, no text), downloaders that rewrite the manifests (crypto.py, macro.py, altdata.py) drop the licence field (pin L1), the inventory still says 'no licence field' (pin L2), the gate is shadow by default and wired for one writer only. Scan false negatives pinned: G7 multi-line open(...), G8 open(p,'r+'), G9 os.open/shutil.move/os.replace/urlretrieve/tarfile.open(p,'w:gz')/numpy.save/yaml.dump/Workbook.save, G10 other export verbs (dump, archive, share, csv, snapshot, upper-case Export, concatenated routes), G11 data: URIs, clipboard write, showSaveFilePicker. Textual scan: it finds where something CAN be written.",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "passed",
+   "ui": "passed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_revisions.py",
+   "tests/test_verify_phase2_wave1b_temporal.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P24.08.01: re-checked at the tip: RevisionStore.to_frame key collision (R1) fixed (pin passes); earlier as_of / vintage evidence unchanged and green in the 1636-passed suite.",
+  "limitations": "Third clause still unmet: no manifest exists and nothing labels a model trained with latest-vintage data 'revised-data' (only a docstring on RevisionStore.latest). API and UI layers remain 'no'.",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.02$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_revisions.py",
+   "tests/test_verify_phase2_wave1b_pins.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P24.02.02: parallel immutable RevisionStore criteria unchanged and green; pin R2 (MarketStore.upsert_bars still UPDATEs bars in place) remains strict-xfail at the tip.",
+  "limitations": "MarketStore in-place UPDATE is out of scope by OD-02 (parallel store first; MarketStore stays the operational view): the row text 'MarketStore bar revisions are appended as new rows' is unmet.",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.05\\.01$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave1b_identity.py"
+  ],
+  "evidence": "Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, hypothesis 6.177.1, pytest 9.1.1, playwright 1.66.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Earlier verifiers' suites re-run at the tip (tests/test_verify_phase2_*.py + test_phase2_wave1_fixes/wave1b_fixes/tracker/readiness/consolidate): 1636 passed, 59 xfailed in 522 s (of which 804 passed / 58 xfailed are this pass's first four wave1c files; earlier suites alone 832 passed, 1 xfailed = R2). Pin audit: AST diff of tests/test_verify_phase2_pins.py vs 7c46073-era (359ef15) and tests/test_verify_phase2_wave1b_pins.py vs 0bf94fe: decorators removed ONLY, no assertion/body changed; each flipped pin checked out at 359ef15 / 0bf94fe and run with --runxfail: 14/14 and 24/24 fail pre-fix, at the tip 37 passed + 1 xfailed (R2). This pass (tests/test_verify_phase2_wave1c_*.py, 7 files): 1315 passed + 86 strict xfailed pin cases (spec 395+8, rawstore 182+20, master 241+9, gate 14+22, quality 332+4, licence 93+3, regex 58+20). P24.05.01: re-checked at the tip: dataset identity (I1 Arrow timestamp hashing fixed, pin passes) unchanged; no persistent catalogue module exists in src/dataplatform (grep: no catalogue/lineage store), no API.",
+  "limitations": "Criterion unmet: a persistent dataset catalogue queryable by API (name, version, parent, coverage, row count, schema version, quality summary, licence flag, consumers) does not exist; only identity hashing does. CP-05 (catalogue -> lineage edge) untested.",
+  "evidence_commit": "5130604a2a044aa9764c6c0c53618542695343e4",
+  "evidence_date": "2026-12-23",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "passed",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  },
+  "layers": {
+   "backend": "yes",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "no",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]
