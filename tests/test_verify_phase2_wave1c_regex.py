@@ -112,13 +112,11 @@ def test_other_separators_are_refused(site, sep, tmp_path):
     assert not accepted(site, tmp_path, sep), f"{site} accepted {sep!r}"
 
 
-@strict("W1C-X1: '$' matches before a final newline in these validators, so 'x\\n' is a valid identifier / file name / currency code. Consequences shown in the tests below: a file named 'x\\n.py' is written (new_strategy), 'USD\\n' is returned as a currency code, a study/idempotency key 'k\\n' is a second key distinct from 'k'")
 @pytest.mark.parametrize("site", sorted(SITES))
 def test_pin_trailing_newline_is_refused(site, tmp_path):
     assert not accepted(site, tmp_path, "\n")
 
 
-@strict("W1C-X1 consequence: check_currency('USD\\n') returns the string with the newline (S05.1.10 unit normalisation keys on it)")
 def test_pin_currency_code_with_newline_is_not_returned_verbatim():
     from src.research.units import check_currency
     try:
@@ -128,7 +126,6 @@ def test_pin_currency_code_with_newline_is_not_returned_verbatim():
     assert out == "USD"
 
 
-@strict("W1C-X1 consequence: new_strategy('abc\\n') creates a file whose name contains a newline in the user-strategies folder (and imports it as module 'abc\\n')")
 def test_pin_strategy_name_newline_does_not_create_a_file(tmp_path):
     from src.strategies.user import new_strategy
     try:
@@ -138,7 +135,6 @@ def test_pin_strategy_name_newline_does_not_create_a_file(tmp_path):
     assert not [p for p in tmp_path.rglob("*") if "\n" in p.name]
 
 
-@strict("W1C-X1 consequence: two research ids '0123456789ab' and '0123456789ab\\n' map to two different files")
 def test_pin_research_store_two_spellings_of_one_id(tmp_path):
     from src.research.store import ResearchStore
     s = ResearchStore(tmp_path)
@@ -146,7 +142,6 @@ def test_pin_research_store_two_spellings_of_one_id(tmp_path):
         s._path("sessions", "0123456789ab\n")
 
 
-@strict("W1C-X1 consequence: the idempotency key of begin_evaluation ('k\\n' vs 'k') is checked with rc.ID.match: a retry with a re-spelled key is a different key, i.e. a second claim on the protected holdout path (the guard is the registry's unique key, which sees two distinct strings). NOT exercised against a plan: pattern only")
 def test_pin_idempotency_key_pattern_refuses_newline():
     from src.ml import research_controls as rc
     assert not rc.ID.match("key-1\n")
@@ -165,13 +160,14 @@ def test_fundamentals_manual_company_ticker_is_stripped_before_the_pattern(fn, a
 
 
 def test_manual_ticker_upper_case_fold_is_ascii_only_for_german_sharp_s():
-    """clean_company applies str.upper() BEFORE the ASCII-class pattern: 'ß' becomes 'SS' and is accepted, so two different strings map to one ticker (the master refuses this; here it is reported)."""
+    """W1C-X2 fixed: clean_company upper-cases ASCII letters only. It USED to apply str.upper() (recorded here as 'STRASSE'): 'ß' -> 'SS' silently changed the ticker. Now the non-ASCII spelling is refused, never altered
+    (this control recorded the old behaviour and was inverted with the fix; the strict pin below states the same rule)."""
     from src.fundamentals import manual
-    out = manual.clean_company({"ticker": "stra\u00dfe"})
-    assert out["ticker"] == "STRASSE"                                   # recorded as observed behaviour
+    with pytest.raises(Exception):
+        manual.clean_company({"ticker": "stra\u00dfe"})
+    assert manual.clean_company({"ticker": "strasse"})["ticker"] == "STRASSE"             # ASCII lower case is still upper-cased
 
 
-@strict("W1C-X2: fundamentals.manual.clean_company upper-cases with str.upper() before validating: 'ß' -> 'SS', 'ı' -> 'I', 'ﬁ' -> 'FI': a non-ASCII spelling is silently altered into an ASCII ticker (the instrument master refuses these; the rule 'no guessing' is not applied here)")
 @pytest.mark.parametrize("t", ["stra\u00dfe", "\u0131bm", "\ufb01x"])
 def test_pin_clean_company_refuses_or_keeps_non_ascii_tickers(t):
     from src.fundamentals import manual

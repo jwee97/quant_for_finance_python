@@ -33,6 +33,7 @@ import pandas as pd
 
 from ..utils.logging import get_logger
 from ..utils.timeparse import read_csv_times, time_index
+from .licence import licence_block
 from .macro import MacroDownloader, MacroSeriesSpec, asof_panel
 
 LOGGER = get_logger(__name__)
@@ -55,6 +56,7 @@ class AltDownloader(MacroDownloader):
     """FRED and Yahoo series for this stage: the macro downloader with its own manifest."""
 
     manifest_name = "altdata_manifest.json"
+    licence_datasets = ("fred/macro_series_csv", "yahoo/equity_etf_daily")
 
 
 def _sha256_bytes(blob: bytes) -> str:
@@ -91,7 +93,8 @@ def download_cftc(raw_dir: str | Path, metadata_dir: str | Path, last_year: int,
             files[name] = {"report": kind, "bytes": path.stat().st_size, "sha256": _sha256_bytes(path.read_bytes())}
     manifest = {"manifest_time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "source": CFTC_BASE, "files": files,
-                "data_version": hashlib.sha256("".join(v["sha256"] for _, v in sorted(files.items())).encode()).hexdigest()[:12]}
+                "data_version": hashlib.sha256("".join(v["sha256"] for _, v in sorted(files.items())).encode()).hexdigest()[:12],
+                "licence": licence_block(Path(metadata_dir) / "cftc_manifest.json", ("cftc/commitments_of_traders",))}
     Path(metadata_dir).mkdir(parents=True, exist_ok=True)
     (Path(metadata_dir) / "cftc_manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
     return manifest

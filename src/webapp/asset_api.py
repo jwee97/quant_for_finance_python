@@ -37,8 +37,8 @@ from .api import ApiError, _choice, _number, parameters
 from .payload import clean
 from src.utils.timeparse import as_datetime_index, as_timestamp, read_csv_times
 
-SAFE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
-SYMBOL = re.compile(r"^[A-Za-z0-9._-]{1,12}$")
+SAFE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}\Z")
+SYMBOL = re.compile(r"^[A-Za-z0-9._-]{1,12}\Z")
 MAX_POSITIONS = 60
 
 

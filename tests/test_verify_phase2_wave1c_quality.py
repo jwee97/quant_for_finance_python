@@ -126,7 +126,6 @@ def test_panel_hostile_inputs():
             Q.assess_panel(bad)
 
 
-@pytest.mark.xfail(strict=True, reason="W1C-Q1..Q4: assess() raises a non-QualityError (ValueError 'cannot convert NA to integer' for a nullable Int64 close with NA; ValueError 'Neither start nor end can be NaT' for a NaT in the index; TypeError (no log method) for a bool close column; TypeError for a pyarrow-float64 close column). The server maps only QualityError to HTTP 400; the POST route builds the frame itself so these are library-only, low severity, the same class as the earlier PIN8/PIN9")
 @pytest.mark.parametrize("name", PINNED)
 def test_pin_assess_raises_only_quality_error_for_nullable_nat_bool_and_arrow_frames(name):
     try:

@@ -1,0 +1,96 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.02\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/rawstore.py",
+   "src/dataplatform/revisions.py",
+   "src/dataplatform/__main__.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_rawstore.py",
+   "tests/test_phase2_wave1c_fixes.py",
+   "tests/test_verify_phase2_dataplatform_rawstore.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 65fb33c, 2026-12-23, Python 3.13.18, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1c_*.py: 40 strict-xfail decorators removed (86 pin cases), assertions unchanged (one control that recorded the old 'STRASSE' behaviour inverted; 27 expected-ledger entries in the gate test flipped to found; both stated in KNOWN_LIMITATIONS). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_experiment_*.py tests/test_instruments_master.py tests/test_phase2_*.py tests/test_time_parse_guard.py tests/test_time_parse_sweep*.py tests/test_architecture.py: 3344 passed, 1 skipped (differential vs 359ef15 needs W1C_PRE1, run separately and passed), 1 xfailed (wave 1b R2, OD-02); the 4 failures in that run (series names that look like credentials, caused by the new scrub) were fixed in revisions._check_body and re-run green. New tests/test_phase2_wave1c_fixes.py: 90 passed. Audit never raises (A1, A3-A6: lstat/O_NOFOLLOW/O_NONBLOCK, regular files only, bounded record read, per-kind findings); one credential rule and one text scrub (R1-R8). The independent verifier's FAILED verdict is not overturned: this is a fix awaiting re-verification.",
+  "limitations": "Credential redaction is rule-based: a credential in a place no rule names (an unmarked path segment, free text without name=, a response body, a secret under 6 characters) is still stored. 'Basic <8+ chars>' in free text is masked even if not a credential. R2 of wave 1b (MarketStore) untouched."
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/experiment/__main__.py",
+   "src/webapp/server.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_spec.py",
+   "tests/test_phase2_wave1c_fixes.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 65fb33c, 2026-12-23, Python 3.13.18, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1c_*.py: 40 strict-xfail decorators removed (86 pin cases), assertions unchanged (one control that recorded the old 'STRASSE' behaviour inverted; 27 expected-ledger entries in the gate test flipped to found; both stated in KNOWN_LIMITATIONS). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_experiment_*.py tests/test_instruments_master.py tests/test_phase2_*.py tests/test_time_parse_guard.py tests/test_time_parse_sweep*.py tests/test_architecture.py: 3344 passed, 1 skipped (differential vs 359ef15 needs W1C_PRE1, run separately and passed), 1 xfailed (wave 1b R2, OD-02); the 4 failures in that run (series names that look like credentials, caused by the new scrub) were fixed in revisions._check_body and re-run green. New tests/test_phase2_wave1c_fixes.py: 90 passed. CLI prints a verdict for over-long text (S1); a duplicate key in any HTTP request body is refused with 400 (S2); body cap 200000 bytes (413) vs validator 1000000 characters documented and tested.",
+  "limitations": "The duplicate-key refusal applies to every JSON request body of the server, not only the experiment route (a deliberate class fix). A spec between 200 KB and 1 MB is judged by library/CLI but refused 413 by the API."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.01\\.02$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/registry.py",
+   "src/data/licence.py",
+   "src/data/macro.py",
+   "src/data/altdata.py",
+   "src/data/crypto.py",
+   "src/data/download.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_licence.py",
+   "tests/test_verify_phase2_wave1c_gate.py",
+   "tests/test_phase2_wave1c_fixes.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 65fb33c, 2026-12-23, Python 3.13.18, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1c_*.py: 40 strict-xfail decorators removed (86 pin cases), assertions unchanged (one control that recorded the old 'STRASSE' behaviour inverted; 27 expected-ledger entries in the gate test flipped to found; both stated in KNOWN_LIMITATIONS). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_experiment_*.py tests/test_instruments_master.py tests/test_phase2_*.py tests/test_time_parse_guard.py tests/test_time_parse_sweep*.py tests/test_architecture.py: 3344 passed, 1 skipped (differential vs 359ef15 needs W1C_PRE1, run separately and passed), 1 xfailed (wave 1b R2, OD-02); the 4 failures in that run (series names that look like credentials, caused by the new scrub) were fixed in revisions._check_body and re-run green. New tests/test_phase2_wave1c_fixes.py: 90 passed. Licence evidence dates cannot be in the future or out of order (P1, P2); downloaders write or keep the UNKNOWN licence block (L1), network mocked in tests.",
+  "limitations": "Licence blocks written by downloaders are UNKNOWN (denied); no terms are asserted. The factors manifest has no writer in the repository."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.04\\.0[12]$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/instruments/master.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_master.py",
+   "tests/test_phase2_wave1c_fixes.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 65fb33c, 2026-12-23, Python 3.13.18, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1c_*.py: 40 strict-xfail decorators removed (86 pin cases), assertions unchanged (one control that recorded the old 'STRASSE' behaviour inverted; 27 expected-ledger entries in the gate test flipped to found; both stated in KNOWN_LIMITATIONS). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_experiment_*.py tests/test_instruments_master.py tests/test_phase2_*.py tests/test_time_parse_guard.py tests/test_time_parse_sweep*.py tests/test_architecture.py: 3344 passed, 1 skipped (differential vs 359ef15 needs W1C_PRE1, run separately and passed), 1 xfailed (wave 1b R2, OD-02); the 4 failures in that run (series names that look like credentials, caused by the new scrub) were fixed in revisions._check_body and re-run green. New tests/test_phase2_wave1c_fixes.py: 90 passed. M5-M10b fixed: listing after a terminal event refused, DelistingPolicy.copy keeps info, case-colliding ids kept apart by security_key in the universe adapter, '__coverage__' reserved, fullmatch, control/invisible characters refused.",
+  "limitations": "Ids that differ only by case stay two instruments; the adapter writes '<UPPER>~<seq>' for the non-upper-case ones: a design the owner may prefer to replace by refusing collisions (the pin test requires acceptance)."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.06\\.01$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "src/dataplatform/quality.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_quality.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 65fb33c, 2026-12-23, Python 3.13.18, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1c_*.py: 40 strict-xfail decorators removed (86 pin cases), assertions unchanged (one control that recorded the old 'STRASSE' behaviour inverted; 27 expected-ledger entries in the gate test flipped to found; both stated in KNOWN_LIMITATIONS). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_experiment_*.py tests/test_instruments_master.py tests/test_phase2_*.py tests/test_time_parse_guard.py tests/test_time_parse_sweep*.py tests/test_architecture.py: 3344 passed, 1 skipped (differential vs 359ef15 needs W1C_PRE1, run separately and passed), 1 xfailed (wave 1b R2, OD-02); the 4 failures in that run (series names that look like credentials, caused by the new scrub) were fixed in revisions._check_body and re-run green. New tests/test_phase2_wave1c_fixes.py: 90 passed. Q1-Q4: extension numeric columns read as float64 with NaN, booleans and NaT index handled; assess() returns a report or raises QualityError.",
+  "limitations": "A boolean column is refused, not read as 0/1."
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/gate.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_wave1c_gate.py",
+   "tests/test_phase2_wave1c_fixes.py",
+   "tests/test_dataplatform_gate.py"
+  ],
+  "evidence": "Fixer (not the author, not the verifier) at worktree of 65fb33c, 2026-12-23, Python 3.13.18, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. tests/test_verify_phase2_wave1c_*.py: 40 strict-xfail decorators removed (86 pin cases), assertions unchanged (one control that recorded the old 'STRASSE' behaviour inverted; 27 expected-ledger entries in the gate test flipped to found; both stated in KNOWN_LIMITATIONS). Regression: python -m pytest tests/test_verify_phase2_*.py tests/test_dataplatform_*.py tests/test_experiment_*.py tests/test_instruments_master.py tests/test_phase2_*.py tests/test_time_parse_guard.py tests/test_time_parse_sweep*.py tests/test_architecture.py: 3344 passed, 1 skipped (differential vs 359ef15 needs W1C_PRE1, run separately and passed), 1 xfailed (wave 1b R2, OD-02); the 4 failures in that run (series names that look like credentials, caused by the new scrub) were fixed in revisions._check_body and re-run green. New tests/test_phase2_wave1c_fixes.py: 90 passed. G7-G11, L2: AST writer scan plus widened route and client verbs; inventory text updated; 5 new real-repo locators routed as owner_decision_open proposals.",
+  "limitations": "Scan still static; dynamic modes, getattr/eval, os.rename, fh.write, subprocess writers, f-string routes not found; gate shadow by default; no route calls guard()."
+ }
+]

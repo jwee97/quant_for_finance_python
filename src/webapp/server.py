@@ -105,7 +105,22 @@ FILES.update({"prereg.js": JS})  # slot:prereg
 
 FILES.update({"dataplatform.js": JS})  # slot:dataplatform
 
-MAX_BODY = 200_000
+MAX_BODY = 200_000                                            # the HTTP cap on a request body (413 above it); the experiment validator's own cap is 1 000 000 characters of spec TEXT, so a spec between the two is judged by the library and the CLI but refused here with 413 (documented, tested)
+
+
+class DuplicateKeyError(ValueError):
+    """A request body object that names a key twice (``json.loads`` would silently keep the last)."""
+
+
+def _refuse_duplicate_keys(pairs):
+    out: dict = {}
+    for k, v in pairs:
+        if k in out:
+            raise DuplicateKeyError(k)
+        out[k] = v
+    return out
+
+
 MAX_QUERY_FIELDS = 40
 LOOPBACK = {"127.0.0.1", "localhost", "::1", "[::1]"}
 ACCESS_ENV = "QUANT_LAB_ACCESS_CODE"
@@ -332,7 +347,10 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "request too large"})
                 return None
             try:
-                body = json.loads(self.rfile.read(length) or b"{}")
+                body = json.loads(self.rfile.read(length) or b"{}", object_pairs_hook=_refuse_duplicate_keys)
+            except DuplicateKeyError as exc:                        # one name with two meanings: refused here, the same verdict the text form of a spec gets from the library and the CLI (W1C-S2)
+                self._json(HTTPStatus.BAD_REQUEST, {"error": f"the request body repeats the key {exc.args[0]!r}: a JSON object names each key once"})
+                return None
             except (ValueError, UnicodeDecodeError, RecursionError):      # RecursionError: a body of 100000 '[' would otherwise drop the connection
                 self._json(HTTPStatus.BAD_REQUEST, {"error": "the request body is not valid JSON"})
                 return None

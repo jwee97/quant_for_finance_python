@@ -21,6 +21,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..utils.timeparse import parse_time, read_csv_times
+from .licence import licence_block
 
 DERIBIT = "https://www.deribit.com/api/v2/public"
 LLAMA = "https://stablecoins.llama.fi/stablecoincharts/all"
@@ -84,7 +85,8 @@ def ensure_crypto_raw(config, force: bool = False) -> Path:
         for p in needed:
             files[p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
         manifest_path.write_text(json.dumps({"fetched": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": {"deribit": DERIBIT, "defillama": LLAMA},
-                                             "files": files, "data_version": hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()[:12]}, indent=1))
+                                             "files": files, "data_version": hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()[:12],
+                                             "licence": licence_block(manifest_path, ("deribit/perpetual_daily_funding", "defillama/stablecoin_supply"))}, indent=1))
     return directory
 
 

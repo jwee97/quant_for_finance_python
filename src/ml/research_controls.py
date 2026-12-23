@@ -43,7 +43,7 @@ KINDS = ("experiment", "feature_search", "feature_choice", "hpo_trial", "model_c
 NON_COUNTING = ("finalize", "evaluation", "feature_choice", "null_replication")             # they re-run, materialise or conclude a try that is counted elsewhere
 STATES = ("registered", "running", "done", "failed", "cancelled")
 TERMINAL = ("done", "failed", "cancelled")
-ID = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
+ID = re.compile(r"^[A-Za-z0-9_.:-]{1,80}\Z")
 PLAN_STATES = ("draft", "reserved", "frozen", "consumed", "void")
 PLAN_VERSION = 1
 

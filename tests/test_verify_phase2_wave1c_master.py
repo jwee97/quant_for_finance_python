@@ -94,7 +94,6 @@ def test_universe_events_known_at_cap_withholds_future_announcements_and_announc
     assert M.universe_announcements(m, "2020-04-01") == []
 
 
-@strict("W1C-M5: record_event accepts a 'listing' AFTER the instrument's terminal event; universe_on() then excludes the instrument (terminal wins) while the PitUniverse built from universe_events() re-admits it (latest event wins): the two consumers disagree on one master. A re-listing must be a new instrument (the module doc: 'Delisted instruments keep their id forever')")
 def test_pin_listing_after_delisting_is_refused_or_both_consumers_agree():
     m = M.InstrumentMaster()
     m.declare_coverage("universe", "complete", "2019-01-01")
@@ -164,7 +163,6 @@ def test_delisting_policy_dict_semantics_keys_json_and_copy():
         dict(p)["missing_return"]
 
 
-@strict("W1C-M6: DelistingPolicy.info is lost by copy()/dict()/pickle round-trips (p.copy() returns a plain dict, so the missing-return flag and the source vanish silently, and a missing policy then reads like an unset one)")
 def test_pin_delisting_policy_copy_keeps_the_missing_return_flag():
     m = M.InstrumentMaster()
     a = m.add_instrument("equity", "A", "2020-01-01")
@@ -203,7 +201,6 @@ def test_explicit_instrument_ids_odd_values_are_accepted_or_refused_consistently
     assert rows[0][0] == bad
 
 
-@strict("W1C-M7: explicit ids 'a' and 'A' are two instruments in the master but ONE security in PitUniverse (it strips and upper-cases): universe_events() feeds both into the same series, so a delisting of 'a' also ends 'A' (silent merge of two instruments)")
 def test_pin_ids_that_differ_only_by_case_are_not_merged_by_the_universe_adapter():
     m = M.InstrumentMaster()
     a = m.add_instrument("equity", "X", "2019-01-01", instrument_id="abc")
@@ -216,7 +213,6 @@ def test_pin_ids_that_differ_only_by_case_are_not_merged_by_the_universe_adapter
     assert bool(frame.iloc[0, 0]) is True            # 'ABC' (b) is still listed; PitUniverse says it is delisted
 
 
-@strict("W1C-M8: instrument id '__coverage__' (any case) is accepted by the master but refused by PitUniverse.record ('a security identifier is required'): universe_events() output for that master crashes the documented consumer")
 def test_pin_universe_events_never_yields_a_row_the_consumer_refuses():
     m = M.InstrumentMaster()
     try:
@@ -284,7 +280,6 @@ def test_format_patterns_with_dollar_refuse_a_trailing_newline(scheme, v):
     assert not r.value.endswith("\n")
 
 
-@strict("W1C-M9: occ_symbol is NOT stripped (strip=False) and its pattern ends in '$': a symbol with a trailing newline is accepted and stored with the newline (two spellings of one contract)")
 def test_pin_occ_symbol_trailing_newline_is_refused():
     m = M.InstrumentMaster()
     a = m.add_instrument("option", "A", "2020-01-01")
@@ -322,7 +317,6 @@ def test_licence_fields_in_bundled_metadata_invent_no_terms():
                 assert invented not in txt or "unknown" in txt, (f.name, invented)
 
 
-@strict("W1C-M10: identifier values and explicit instrument ids may contain control characters inside the text (ticker 'A\\nB', 'A\\x00', exchange_code with NUL) and invisible characters (U+FEFF in an id): only the ends are stripped and only four schemes have a format pattern")
 @pytest.mark.parametrize("v", ["A\nB", "A\x00", "A\x1f"])
 def test_pin_embedded_control_characters_in_identifier_values_are_refused(v):
     m = M.InstrumentMaster()
@@ -331,7 +325,6 @@ def test_pin_embedded_control_characters_in_identifier_values_are_refused(v):
         m.add_identifier(a, "ticker", v, "2020-01-01")
 
 
-@strict("W1C-M10b: explicit instrument id with an invisible zero-width/BOM character is accepted ('\\ufeff' is not whitespace for \\S)")
 def test_pin_invisible_character_instrument_id_is_refused():
     m = M.InstrumentMaster()
     with pytest.raises(M.InstrumentMasterError):

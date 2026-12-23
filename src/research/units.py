@@ -33,7 +33,7 @@ import pandas as pd
 
 from ..utils.timeparse import parse_duration, parse_time
 
-CCY = re.compile(r"^[A-Z][A-Z0-9]{1,9}$")
+CCY = re.compile(r"^[A-Z][A-Z0-9]{1,9}\Z")
 SCALES = {"decimal": 1.0, "percent": 1e-2, "bps": 1e-4}
 STALE_MODES = ("refuse", "carry_forward")
 

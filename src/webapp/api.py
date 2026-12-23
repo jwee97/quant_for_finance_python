@@ -84,7 +84,7 @@ SLOW = {"multi_period": "plans the next few months as a quadratic programme ever
 DOC_ROOT_FILES = {"dashboard": "dashboard.md", "how_to_add_a_strategy": "how_to_add_a_strategy.md", "start_here": "START_HERE.md", "glossary": "glossary.md", "tour_of_a_backtest_day": "tour_of_a_backtest_day.md",
                   "roadmap_coverage": "roadmap_coverage.md", "algorithmic_trading": "algorithmic_trading.md", "quant_books_coverage": "quant_books_coverage.md", "platform_integration": "platform_integration.md", "feature_audit": "feature_audit.md",
                   "free_data": "free_data.md", "tuning": "tuning.md", "forecasting": "forecasting.md", "fundamentals": "fundamentals.md", "scenarios": "scenarios.md", "signals": "signals.md", "alphalab": "alphalab.md", "roadmap_audit": "roadmap_audit.md"}
-SAFE_SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,80}$")
+SAFE_SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]{0,80}\Z")
 
 # What the page needs from this server. 1 was the first catalogue; 2 added data sources (``sources``), the ticker-count check (``/api/requirements``), earnings and trades; 3 added the Execution and
 # Cash flows tabs (``/api/exec``, ``/api/cash``); 4 added the Options, Futures, Crypto and Machine learning workspaces (``asset_api``, ``ml_api``); 5 added the Free data downloads of the Options, Futures and
