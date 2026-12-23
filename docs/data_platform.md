@@ -65,7 +65,7 @@ MarketStore (no edit, OD-02): `capture_market_bars(rev, marketstore, key, frame)
 * **Bundles.** `gate.check_bundle(datasets)`: one quarantined dataset (redistribution not confirmed) refuses the whole bundle; an empty or undeclared bundle is refused. `RawStore.export_bundle` already enforces this (unchanged).
 * **Route and card.** `GET /api/dataplatform/gate` (read-only, takes no setting) and a card on the Data health page: mode, path matrix (labelled `evaluated`: the registry rule applied to the inventory, not observed traffic), rights by dataset with reviewer and clause, and the shadow log (labelled `observed_call`; empty until a route calls `guard`).
 * **Not done.** No existing route calls `guard`, so no response changes. The P24.14.01 clause "export of a flagged dataset with an explicit override logged" is NOT implemented: it conflicts with OD-09 and needs an owner-approved amendment of that row. No provider is activated. Committed data (228 tracked files under `data/`) is mapped to candidate registry rows from manifests and module names, not verified file by file; the FOMC texts have no registry row and are denied as unknown.
-## 5b. Dataset and artifact identity (ADR-0003, OD-05 principle) — `src/dataplatform/identity.py`
+## 5c. Dataset and artifact identity (ADR-0003, OD-05 principle) — `src/dataplatform/identity.py`
 
 Pure functions (layer 2; numpy, pandas, standard library only). They define two of the four separate identities; `spec_hash` and `execution_fingerprint` stay in the experiment layer and `framework.ExperimentManager.spec_hash` / the `runs` table are NOT touched (owner approval of the complete proposal, `PHASE_II_WAVE1_READINESS.md` section 2, is pending).
 
