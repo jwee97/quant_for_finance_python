@@ -338,6 +338,8 @@ class App:
         from .prereg_api import PreregApi; extra_parts.append(PreregApi(self, ml))  # slot:prereg
         from .experiment_api import ExperimentApi; extra_parts.append(ExperimentApi(self, ml))  # slot:experiment
 
+        from .inference_api import InferenceApi; extra_parts.append(InferenceApi(self, ml))  # slot:inference
+
         for part in extra_parts:
             self.extra_get.update(part.get_routes())
             self.extra_post.update(part.post_routes())

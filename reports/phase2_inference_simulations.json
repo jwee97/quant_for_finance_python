@@ -1,0 +1,3341 @@
+{
+ "jobs": 1,
+ "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+ "note": "Every rate carries its Monte Carlo standard error sqrt(p(1-p)/R) and a Wilson 95% interval. Coverage and size are for the stated synthetic generators only.",
+ "numpy": "2.5.3",
+ "python": "3.13.18",
+ "runtime_seconds": 160.0,
+ "scale": 1.0,
+ "seed": 20261223,
+ "studies": {
+  "block_length_ar1": {
+   "cells": {
+    "{\"n\": 500, \"rho\": 0.0}": {
+     "n_reps": 200,
+     "params": {
+      "n": 500,
+      "rho": 0.0
+     },
+     "results": {
+      "circular_estimate": {
+       "kind": "mean",
+       "mc_se": 0.05372341111794071,
+       "mean": 1.6596321256570332,
+       "missing": 0,
+       "n": 200
+      },
+      "stationary_estimate": {
+       "kind": "mean",
+       "mc_se": 0.044338157706425255,
+       "mean": 1.493947996171117,
+       "missing": 0,
+       "n": 200
+      }
+     },
+     "runtime_seconds": 0.043
+    },
+    "{\"n\": 500, \"rho\": 0.5}": {
+     "n_reps": 200,
+     "params": {
+      "n": 500,
+      "rho": 0.5
+     },
+     "results": {
+      "circular_estimate": {
+       "kind": "mean",
+       "mc_se": 0.15296974665508947,
+       "mean": 9.258286649598787,
+       "missing": 0,
+       "n": 200
+      },
+      "stationary_estimate": {
+       "kind": "mean",
+       "mc_se": 0.133631382373547,
+       "mean": 8.08785835401838,
+       "missing": 0,
+       "n": 200
+      }
+     },
+     "runtime_seconds": 0.045
+    },
+    "{\"n\": 500, \"rho\": 0.9}": {
+     "n_reps": 200,
+     "params": {
+      "n": 500,
+      "rho": 0.9
+     },
+     "results": {
+      "circular_estimate": {
+       "kind": "mean",
+       "mc_se": 0.36644791312552105,
+       "mean": 29.964800601363052,
+       "missing": 0,
+       "n": 200
+      },
+      "stationary_estimate": {
+       "kind": "mean",
+       "mc_se": 0.3201217382498395,
+       "mean": 26.176664435069267,
+       "missing": 0,
+       "n": 200
+      }
+     },
+     "runtime_seconds": 0.053
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 0.14
+  },
+  "bootstrap_coverage_ar1": {
+   "cells": {
+    "{\"n\": 100, \"rho\": 0.0}": {
+     "n_reps": 400,
+     "params": {
+      "n": 100,
+      "rho": 0.0
+     },
+     "results": {
+      "circular.mean.covered": {
+       "k": 380,
+       "kind": "rate",
+       "mc_se": 0.010897247358851688,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.95,
+       "wilson95": [
+        0.9240357990869275,
+        0.9674028243733599
+       ]
+      },
+      "circular.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0021177913395874085,
+       "mean": 0.37489433857557686,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.sharpe.covered": {
+       "k": 375,
+       "kind": "rate",
+       "mc_se": 0.012103072956898178,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9375,
+       "wilson95": [
+        0.9093652829110908,
+        0.9573111565641887
+       ]
+      },
+      "circular.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0017671461057357136,
+       "mean": 0.38338332598974156,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.variance.covered": {
+       "k": 377,
+       "kind": "rate",
+       "mc_se": 0.01163977555625537,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9425,
+       "wilson95": [
+        0.9151985747985072,
+        0.9613827382707756
+       ]
+      },
+      "circular.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.005168738797769244,
+       "mean": 0.5275041543346884,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.mean.covered": {
+       "k": 384,
+       "kind": "rate",
+       "mc_se": 0.009797958971132717,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.96,
+       "wilson95": [
+        0.9360172183709143,
+        0.9752311522773793
+       ]
+      },
+      "iid.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0017853770568647877,
+       "mean": 0.38025954370585013,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.sharpe.covered": {
+       "k": 383,
+       "kind": "rate",
+       "mc_se": 0.010086345968684594,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9575,
+       "wilson95": [
+        0.9329974034029175,
+        0.9732985304483749
+       ]
+      },
+      "iid.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0012605408404039171,
+       "mean": 0.39096701014249774,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.variance.covered": {
+       "k": 377,
+       "kind": "rate",
+       "mc_se": 0.01163977555625537,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9425,
+       "wilson95": [
+        0.9151985747985072,
+        0.9613827382707756
+       ]
+      },
+      "iid.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.005065111953199089,
+       "mean": 0.529308119722096,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.mean.covered": {
+       "k": 377,
+       "kind": "rate",
+       "mc_se": 0.01163977555625537,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9425,
+       "wilson95": [
+        0.9151985747985072,
+        0.9613827382707756
+       ]
+      },
+      "moving.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0022196009062911888,
+       "mean": 0.37159875576132423,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.sharpe.covered": {
+       "k": 375,
+       "kind": "rate",
+       "mc_se": 0.012103072956898178,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9375,
+       "wilson95": [
+        0.9093652829110908,
+        0.9573111565641887
+       ]
+      },
+      "moving.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0017711639365097463,
+       "mean": 0.37967108745607897,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.variance.covered": {
+       "k": 378,
+       "kind": "rate",
+       "mc_se": 0.011399013115178002,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.945,
+       "wilson95": [
+        0.9181319717303434,
+        0.9634017781359406
+       ]
+      },
+      "moving.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.00523521570246607,
+       "mean": 0.5305458102431958,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.mean.covered": {
+       "k": 381,
+       "kind": "rate",
+       "mc_se": 0.010635289135702893,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9525,
+       "wilson95": [
+        0.9270078923649577,
+        0.9693831678923314
+       ]
+      },
+      "stationary.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0022441349554492653,
+       "mean": 0.3727690826612287,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.sharpe.covered": {
+       "k": 379,
+       "kind": "rate",
+       "mc_se": 0.01115165346484547,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9475,
+       "wilson95": [
+        0.9210774516713285,
+        0.9654087349919573
+       ]
+      },
+      "stationary.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0019960781108797994,
+       "mean": 0.3799430441176391,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.variance.covered": {
+       "k": 378,
+       "kind": "rate",
+       "mc_se": 0.011399013115178002,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.945,
+       "wilson95": [
+        0.9181319717303434,
+        0.9634017781359406
+       ]
+      },
+      "stationary.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.005208643081810323,
+       "mean": 0.5246934140997496,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.mean.covered": {
+       "k": 330,
+       "kind": "rate",
+       "mc_se": 0.018998355191963332,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.825,
+       "wilson95": [
+        0.7847204162241496,
+        0.859096367386058
+       ]
+      },
+      "subsampling.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0038387669873420002,
+       "mean": 0.29249650115225384,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.sharpe.covered": {
+       "k": 345,
+       "kind": "rate",
+       "mc_se": 0.017218721642444885,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8625,
+       "wilson95": [
+        0.825287326885749,
+        0.8928160086794825
+       ]
+      },
+      "subsampling.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.004347975720679524,
+       "mean": 0.31372233638592517,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.variance.covered": {
+       "k": 318,
+       "kind": "rate",
+       "mc_se": 0.020185081124434453,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.795,
+       "wilson95": [
+        0.7527197602970003,
+        0.8316677817491883
+       ]
+      },
+      "subsampling.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.00648894794914021,
+       "mean": 0.42265772371710997,
+       "missing": 0,
+       "n": 400
+      }
+     },
+     "runtime_seconds": 16.775
+    },
+    "{\"n\": 100, \"rho\": 0.5}": {
+     "n_reps": 400,
+     "params": {
+      "n": 100,
+      "rho": 0.5
+     },
+     "results": {
+      "circular.mean.covered": {
+       "k": 337,
+       "kind": "rate",
+       "mc_se": 0.018213576666871335,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8425,
+       "wilson95": [
+        0.8035644342063322,
+        0.8749194069828867
+       ]
+      },
+      "circular.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.006705622353570663,
+       "mean": 0.5910547785817272,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.sharpe.covered": {
+       "k": 338,
+       "kind": "rate",
+       "mc_se": 0.01809523417919757,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.845,
+       "wilson95": [
+        0.8062683334335345,
+        0.8771679445526859
+       ]
+      },
+      "circular.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.004928276431996665,
+       "mean": 0.5397049672359402,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.variance.covered": {
+       "k": 335,
+       "kind": "rate",
+       "mc_se": 0.01844544320421713,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8375,
+       "wilson95": [
+        0.7981658302462488,
+        0.8704131373489669
+       ]
+      },
+      "circular.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.011900006001366956,
+       "mean": 0.7713446646222853,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.mean.covered": {
+       "k": 282,
+       "kind": "rate",
+       "mc_se": 0.022802138057647137,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.705,
+       "wilson95": [
+        0.6585280681391185,
+        0.7475717492150123
+       ]
+      },
+      "iid.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.002506925073465572,
+       "mean": 0.42833591775595936,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.sharpe.covered": {
+       "k": 282,
+       "kind": "rate",
+       "mc_se": 0.022802138057647137,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.705,
+       "wilson95": [
+        0.6585280681391185,
+        0.7475717492150123
+       ]
+      },
+      "iid.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0014170692083339772,
+       "mean": 0.3898256650414929,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.variance.covered": {
+       "k": 322,
+       "kind": "rate",
+       "mc_se": 0.01981003533565753,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.805,
+       "wilson95": [
+        0.7633473269466908,
+        0.8408499622875041
+       ]
+      },
+      "iid.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.008185625652155486,
+       "mean": 0.6789321179342519,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.mean.covered": {
+       "k": 332,
+       "kind": "rate",
+       "mc_se": 0.018781639970992952,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.83,
+       "wilson95": [
+        0.7900900795523471,
+        0.8636315776518637
+       ]
+      },
+      "moving.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.007197717218513307,
+       "mean": 0.6012023840716395,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.sharpe.covered": {
+       "k": 333,
+       "kind": "rate",
+       "mc_se": 0.018671083926756902,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8325,
+       "wilson95": [
+        0.7927791128508475,
+        0.8658949811503649
+       ]
+      },
+      "moving.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.00492082185906253,
+       "mean": 0.5433093038223104,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.variance.covered": {
+       "k": 331,
+       "kind": "rate",
+       "mc_se": 0.018890721929031722,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8275,
+       "wilson95": [
+        0.7874038632508435,
+        0.8613653571563658
+       ]
+      },
+      "moving.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.011788285515211269,
+       "mean": 0.7670814469447685,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.mean.covered": {
+       "k": 338,
+       "kind": "rate",
+       "mc_se": 0.01809523417919757,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.845,
+       "wilson95": [
+        0.8062683334335345,
+        0.8771679445526859
+       ]
+      },
+      "stationary.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0068737507701319926,
+       "mean": 0.6012531499185441,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.sharpe.covered": {
+       "k": 334,
+       "kind": "rate",
+       "mc_se": 0.018559027452967464,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.835,
+       "wilson95": [
+        0.7954710126340742,
+        0.8681555181641397
+       ]
+      },
+      "stationary.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.005104858986531357,
+       "mean": 0.5449793442653188,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.variance.covered": {
+       "k": 329,
+       "kind": "rate",
+       "mc_se": 0.019104564245226847,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8225,
+       "wilson95": [
+        0.7820396924303856,
+        0.8568246543828204
+       ]
+      },
+      "stationary.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.011566537747678641,
+       "mean": 0.752634249972862,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.mean.covered": {
+       "k": 318,
+       "kind": "rate",
+       "mc_se": 0.020185081124434453,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.795,
+       "wilson95": [
+        0.7527197602970003,
+        0.8316677817491883
+       ]
+      },
+      "subsampling.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.008112354560207102,
+       "mean": 0.5478145266142562,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.sharpe.covered": {
+       "k": 340,
+       "kind": "rate",
+       "mc_se": 0.017853571071357127,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.85,
+       "wilson95": [
+        0.8116856255682138,
+        0.8816555260120097
+       ]
+      },
+      "subsampling.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.008858332492802783,
+       "mean": 0.555309204405662,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.variance.covered": {
+       "k": 277,
+       "kind": "rate",
+       "mc_se": 0.02307291431527452,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.6925,
+       "wilson95": [
+        0.6456242765711028,
+        0.7357133567980202
+       ]
+      },
+      "subsampling.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.011010575551709574,
+       "mean": 0.6138137967648828,
+       "missing": 0,
+       "n": 400
+      }
+     },
+     "runtime_seconds": 16.693
+    },
+    "{\"n\": 100, \"rho\": 0.9}": {
+     "n_reps": 400,
+     "params": {
+      "n": 100,
+      "rho": 0.9
+     },
+     "results": {
+      "circular.mean.covered": {
+       "k": 263,
+       "kind": "rate",
+       "mc_se": 0.023727291775506112,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.6575,
+       "wilson95": [
+        0.6096937475435954,
+        0.7023097706675051
+       ]
+      },
+      "circular.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.03704158782226043,
+       "mean": 2.0395039124205505,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.sharpe.covered": {
+       "k": 265,
+       "kind": "rate",
+       "mc_se": 0.023642850399222173,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.6625,
+       "wilson95": [
+        0.6148092449935679,
+        0.7070991468115359
+       ]
+      },
+      "circular.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.013651923911948412,
+       "mean": 1.1325021132745179,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.variance.covered": {
+       "k": 228,
+       "kind": "rate",
+       "mc_se": 0.024753787588973127,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.57,
+       "wilson95": [
+        0.521043416119755,
+        0.6176248141962897
+       ]
+      },
+      "circular.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.11649993723439996,
+       "mean": 4.140201611705919,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.mean.covered": {
+       "k": 137,
+       "kind": "rate",
+       "mc_se": 0.023727291775506112,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.3425,
+       "wilson95": [
+        0.29769022933249495,
+        0.39030625245640455
+       ]
+      },
+      "iid.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.008945663623967585,
+       "mean": 0.783728218762732,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.sharpe.covered": {
+       "k": 135,
+       "kind": "rate",
+       "mc_se": 0.023642850399222173,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.3375,
+       "wilson95": [
+        0.29290085318846415,
+        0.3851907550064321
+       ]
+      },
+      "iid.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0026425503654933773,
+       "mean": 0.4070910122792279,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.variance.covered": {
+       "k": 144,
+       "kind": "rate",
+       "mc_se": 0.024,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.36,
+       "wilson95": [
+        0.31449710298654476,
+        0.40816643638136574
+       ]
+      },
+      "iid.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.04454637895467786,
+       "mean": 2.112823537656009,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.mean.covered": {
+       "k": 258,
+       "kind": "rate",
+       "mc_se": 0.02392566613492715,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.645,
+       "wilson95": [
+        0.5969295604595849,
+        0.6903117737665078
+       ]
+      },
+      "moving.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.03631856248334997,
+       "mean": 2.036780117143821,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.sharpe.covered": {
+       "k": 252,
+       "kind": "rate",
+       "mc_se": 0.024140215409146622,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.63,
+       "wilson95": [
+        0.5816578813462162,
+        0.6758688320978669
+       ]
+      },
+      "moving.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.015084392975538225,
+       "mean": 1.1732044896090688,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.variance.covered": {
+       "k": 212,
+       "kind": "rate",
+       "mc_se": 0.02495495942693556,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.53,
+       "wilson95": [
+        0.48103525950149856,
+        0.5783939820625206
+       ]
+      },
+      "moving.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.1148847083686972,
+       "mean": 4.037774895659106,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.mean.covered": {
+       "k": 259,
+       "kind": "rate",
+       "mc_se": 0.023887431318582585,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.6475,
+       "wilson95": [
+        0.5994796194705074,
+        0.6927141515525868
+       ]
+      },
+      "stationary.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.035286135706860046,
+       "mean": 1.9777241426544927,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.sharpe.covered": {
+       "k": 258,
+       "kind": "rate",
+       "mc_se": 0.02392566613492715,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.645,
+       "wilson95": [
+        0.5969295604595849,
+        0.6903117737665078
+       ]
+      },
+      "stationary.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.014383018789871981,
+       "mean": 1.1065551853436322,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.variance.covered": {
+       "k": 221,
+       "kind": "rate",
+       "mc_se": 0.02486180554585688,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.5525,
+       "wilson95": [
+        0.5035012013389867,
+        0.6004999713980469
+       ]
+      },
+      "stationary.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.1060925062856587,
+       "mean": 3.9031316437476566,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.mean.covered": {
+       "k": 251,
+       "kind": "rate",
+       "mc_se": 0.02417352632530058,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.6275,
+       "wilson95": [
+        0.5791173246752144,
+        0.673456951971867
+       ]
+      },
+      "subsampling.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.03327304777350447,
+       "mean": 1.8474467741690983,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.sharpe.covered": {
+       "k": 345,
+       "kind": "rate",
+       "mc_se": 0.017218721642444885,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8625,
+       "wilson95": [
+        0.825287326885749,
+        0.8928160086794825
+       ]
+      },
+      "subsampling.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.02842099923240718,
+       "mean": 1.5344573789628402,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.variance.covered": {
+       "k": 145,
+       "kind": "rate",
+       "mc_se": 0.024036105653786763,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.3625,
+       "wilson95": [
+        0.31690358933984025,
+        0.4107123868250719
+       ]
+      },
+      "subsampling.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.05741345225350577,
+       "mean": 2.3275705839976326,
+       "missing": 0,
+       "n": 400
+      }
+     },
+     "runtime_seconds": 20.546
+    },
+    "{\"n\": 500, \"rho\": 0.0}": {
+     "n_reps": 400,
+     "params": {
+      "n": 500,
+      "rho": 0.0
+     },
+     "results": {
+      "circular.mean.covered": {
+       "k": 377,
+       "kind": "rate",
+       "mc_se": 0.01163977555625537,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9425,
+       "wilson95": [
+        0.9151985747985072,
+        0.9613827382707756
+       ]
+      },
+      "circular.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0006597365105944439,
+       "mean": 0.16954606393224345,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.sharpe.covered": {
+       "k": 376,
+       "kind": "rate",
+       "mc_se": 0.011874342087037922,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.94,
+       "wilson95": [
+        0.9122765567969421,
+        0.9593523194753389
+       ]
+      },
+      "circular.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0006101467733956577,
+       "mean": 0.17036077034188032,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.variance.covered": {
+       "k": 375,
+       "kind": "rate",
+       "mc_se": 0.012103072956898178,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9375,
+       "wilson95": [
+        0.9093652829110908,
+        0.9573111565641887
+       ]
+      },
+      "circular.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.0012830884539918332,
+       "mean": 0.2408839254201535,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.mean.covered": {
+       "k": 377,
+       "kind": "rate",
+       "mc_se": 0.01163977555625537,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9425,
+       "wilson95": [
+        0.9151985747985072,
+        0.9613827382707756
+       ]
+      },
+      "iid.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0005951135224031395,
+       "mean": 0.17086922059575113,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.sharpe.covered": {
+       "k": 377,
+       "kind": "rate",
+       "mc_se": 0.01163977555625537,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9425,
+       "wilson95": [
+        0.9151985747985072,
+        0.9613827382707756
+       ]
+      },
+      "iid.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.000585279419275971,
+       "mean": 0.17211768516093578,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.variance.covered": {
+       "k": 374,
+       "kind": "rate",
+       "mc_se": 0.012326293035621046,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.935,
+       "wilson95": [
+        0.9064641783755448,
+        0.9552598243027332
+       ]
+      },
+      "iid.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.0012789260727369667,
+       "mean": 0.239328760394209,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.mean.covered": {
+       "k": 380,
+       "kind": "rate",
+       "mc_se": 0.010897247358851688,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.95,
+       "wilson95": [
+        0.9240357990869275,
+        0.9674028243733599
+       ]
+      },
+      "moving.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0006422092046534334,
+       "mean": 0.16968362086157895,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.sharpe.covered": {
+       "k": 376,
+       "kind": "rate",
+       "mc_se": 0.011874342087037922,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.94,
+       "wilson95": [
+        0.9122765567969421,
+        0.9593523194753389
+       ]
+      },
+      "moving.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0005998383278043779,
+       "mean": 0.1712300092717126,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.variance.covered": {
+       "k": 374,
+       "kind": "rate",
+       "mc_se": 0.012326293035621046,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.935,
+       "wilson95": [
+        0.9064641783755448,
+        0.9552598243027332
+       ]
+      },
+      "moving.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.0012894529309300624,
+       "mean": 0.24049194168269358,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.mean.covered": {
+       "k": 376,
+       "kind": "rate",
+       "mc_se": 0.011874342087037922,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.94,
+       "wilson95": [
+        0.9122765567969421,
+        0.9593523194753389
+       ]
+      },
+      "stationary.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0006969862942754262,
+       "mean": 0.16908942569159804,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.sharpe.covered": {
+       "k": 377,
+       "kind": "rate",
+       "mc_se": 0.01163977555625537,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9425,
+       "wilson95": [
+        0.9151985747985072,
+        0.9613827382707756
+       ]
+      },
+      "stationary.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0006334880923025707,
+       "mean": 0.17242585278382136,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.variance.covered": {
+       "k": 371,
+       "kind": "rate",
+       "mc_se": 0.012965699942540704,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9275,
+       "wilson95": [
+        0.8978168807373348,
+        0.9490498115499382
+       ]
+      },
+      "stationary.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.0013060938527079667,
+       "mean": 0.24035594647540562,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.mean.covered": {
+       "k": 354,
+       "kind": "rate",
+       "mc_se": 0.01595109714094927,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.885,
+       "wilson95": [
+        0.8500077446624668,
+        0.9126675220757792
+       ]
+      },
+      "subsampling.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0015683337982918873,
+       "mean": 0.15050609456641037,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.sharpe.covered": {
+       "k": 357,
+       "kind": "rate",
+       "mc_se": 0.01548739406743433,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8925,
+       "wilson95": [
+        0.8583258711460311,
+        0.9192067059832196
+       ]
+      },
+      "subsampling.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0016405364329483327,
+       "mean": 0.1544390218332573,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.variance.covered": {
+       "k": 343,
+       "kind": "rate",
+       "mc_se": 0.017478111311008404,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8575,
+       "wilson95": [
+        0.8198362705594275,
+        0.888362191411801
+       ]
+      },
+      "subsampling.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.002457418512982627,
+       "mean": 0.21561946916998181,
+       "missing": 0,
+       "n": 400
+      }
+     },
+     "runtime_seconds": 23.806
+    },
+    "{\"n\": 500, \"rho\": 0.5}": {
+     "n_reps": 400,
+     "params": {
+      "n": 500,
+      "rho": 0.5
+     },
+     "results": {
+      "circular.mean.covered": {
+       "k": 370,
+       "kind": "rate",
+       "mc_se": 0.01316956719106592,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.925,
+       "wilson95": [
+        0.8949516618259873,
+        0.9469625936642844
+       ]
+      },
+      "circular.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.002080756607344922,
+       "mean": 0.31106832779465,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.sharpe.covered": {
+       "k": 369,
+       "kind": "rate",
+       "mc_se": 0.013369157602481916,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9225,
+       "wilson95": [
+        0.8920944082797374,
+        0.9448674104135325
+       ]
+      },
+      "circular.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.001411605607550824,
+       "mean": 0.27005472349376103,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.variance.covered": {
+       "k": 358,
+       "kind": "rate",
+       "mc_se": 0.015327671055969331,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.895,
+       "wilson95": [
+        0.861108321155689,
+        0.9213766927705632
+       ]
+      },
+      "circular.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.0034060386121955895,
+       "mean": 0.3894106411825117,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.mean.covered": {
+       "k": 292,
+       "kind": "rate",
+       "mc_se": 0.022197972880423113,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.73,
+       "wilson95": [
+        0.6844562579830316,
+        0.7711679273411154
+       ]
+      },
+      "iid.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0007881836236635308,
+       "mean": 0.1952379191608879,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.sharpe.covered": {
+       "k": 296,
+       "kind": "rate",
+       "mc_se": 0.02193171219946131,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.74,
+       "wilson95": [
+        0.694874880703965,
+        0.7805590518081883
+       ]
+      },
+      "iid.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0005587950502200215,
+       "mean": 0.1714968126227194,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.variance.covered": {
+       "k": 339,
+       "kind": "rate",
+       "mc_se": 0.01797524339195439,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8475,
+       "wilson95": [
+        0.8089753764784815,
+        0.8794133383047404
+       ]
+      },
+      "iid.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.0019711476208413,
+       "mean": 0.3152155531814464,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.mean.covered": {
+       "k": 364,
+       "kind": "rate",
+       "mc_se": 0.014309088021254182,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.91,
+       "wilson95": [
+        0.877916547675384,
+        0.9342830870328781
+       ]
+      },
+      "moving.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0020192143043993526,
+       "mean": 0.3108457029174612,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.sharpe.covered": {
+       "k": 360,
+       "kind": "rate",
+       "mc_se": 0.015,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9,
+       "wilson95": [
+        0.8666887392099005,
+        0.925701148310355
+       ]
+      },
+      "moving.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0014294449718215108,
+       "mean": 0.27460542222374107,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.variance.covered": {
+       "k": 359,
+       "kind": "rate",
+       "mc_se": 0.015165235738358969,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8975,
+       "wilson95": [
+        0.8638958898314886,
+        0.9235415608917652
+       ]
+      },
+      "moving.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.0033202696644823934,
+       "mean": 0.3880824914144899,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.mean.covered": {
+       "k": 361,
+       "kind": "rate",
+       "mc_se": 0.014831870246196198,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9025,
+       "wilson95": [
+        0.8694870411682052,
+        0.9278552831490519
+       ]
+      },
+      "stationary.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.002245080027728069,
+       "mean": 0.30960685781037695,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.sharpe.covered": {
+       "k": 368,
+       "kind": "rate",
+       "mc_se": 0.013564659966250532,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.92,
+       "wilson95": [
+        0.8892447798392307,
+        0.9427646020570377
+       ]
+      },
+      "stationary.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0017901704934863648,
+       "mean": 0.2710681985284453,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.variance.covered": {
+       "k": 359,
+       "kind": "rate",
+       "mc_se": 0.015165235738358969,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8975,
+       "wilson95": [
+        0.8638958898314886,
+        0.9235415608917652
+       ]
+      },
+      "stationary.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.003380234140517029,
+       "mean": 0.38452016000815675,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.mean.covered": {
+       "k": 345,
+       "kind": "rate",
+       "mc_se": 0.017218721642444885,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8625,
+       "wilson95": [
+        0.825287326885749,
+        0.8928160086794825
+       ]
+      },
+      "subsampling.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.0033119284685622892,
+       "mean": 0.29956258240120104,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.sharpe.covered": {
+       "k": 350,
+       "kind": "rate",
+       "mc_se": 0.016535945694153693,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.875,
+       "wilson95": [
+        0.8389801748486139,
+        0.9038853447016257
+       ]
+      },
+      "subsampling.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0030465897150896456,
+       "mean": 0.2728575284357329,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.variance.covered": {
+       "k": 330,
+       "kind": "rate",
+       "mc_se": 0.018998355191963332,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.825,
+       "wilson95": [
+        0.7847204162241496,
+        0.859096367386058
+       ]
+      },
+      "subsampling.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.004443373217835748,
+       "mean": 0.34778249965612906,
+       "missing": 0,
+       "n": 400
+      }
+     },
+     "runtime_seconds": 26.365
+    },
+    "{\"n\": 500, \"rho\": 0.9}": {
+     "n_reps": 400,
+     "params": {
+      "n": 500,
+      "rho": 0.9
+     },
+     "results": {
+      "circular.mean.covered": {
+       "k": 348,
+       "kind": "rate",
+       "mc_se": 0.016815171720800236,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.87,
+       "wilson95": [
+        0.8334914191139058,
+        0.8994692268423305
+       ]
+      },
+      "circular.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.01428730128032977,
+       "mean": 1.3480660807724243,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.sharpe.covered": {
+       "k": 345,
+       "kind": "rate",
+       "mc_se": 0.017218721642444885,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8625,
+       "wilson95": [
+        0.825287326885749,
+        0.8928160086794825
+       ]
+      },
+      "circular.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0049337636809599185,
+       "mean": 0.6259937856986846,
+       "missing": 0,
+       "n": 400
+      },
+      "circular.variance.covered": {
+       "k": 308,
+       "kind": "rate",
+       "mc_se": 0.021041625412500813,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.77,
+       "wilson95": [
+        0.7263063466698358,
+        0.8085568274063366
+       ]
+      },
+      "circular.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.048420521483692344,
+       "mean": 2.9820049216087274,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.mean.covered": {
+       "k": 148,
+       "kind": "rate",
+       "mc_se": 0.024140215409146622,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.37,
+       "wilson95": [
+        0.32413116790213314,
+        0.4183421186537838
+       ]
+      },
+      "iid.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.002362224310242408,
+       "mean": 0.3827883897412643,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.sharpe.covered": {
+       "k": 146,
+       "kind": "rate",
+       "mc_se": 0.024071508054129054,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.365,
+       "wilson95": [
+        0.3193114328639272,
+        0.41325698009798656
+       ]
+      },
+      "iid.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.0006046738178569983,
+       "mean": 0.17293347105114137,
+       "missing": 0,
+       "n": 400
+      },
+      "iid.variance.covered": {
+       "k": 169,
+       "kind": "rate",
+       "mc_se": 0.02469786174955233,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.4225,
+       "wilson95": [
+        0.375054573432128,
+        0.4714198858608225
+       ]
+      },
+      "iid.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.013479880182501958,
+       "mean": 1.1834538022147671,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.mean.covered": {
+       "k": 344,
+       "kind": "rate",
+       "mc_se": 0.01734935157289747,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.86,
+       "wilson95": [
+        0.8225600194276628,
+        0.8905908793405672
+       ]
+      },
+      "moving.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.014502069684533273,
+       "mean": 1.3563057942904246,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.sharpe.covered": {
+       "k": 351,
+       "kind": "rate",
+       "mc_se": 0.016393119745795798,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8775,
+       "wilson95": [
+        0.8417306493136648,
+        0.9060873070335763
+       ]
+      },
+      "moving.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.00483042321058184,
+       "mean": 0.6261577620629774,
+       "missing": 0,
+       "n": 400
+      },
+      "moving.variance.covered": {
+       "k": 306,
+       "kind": "rate",
+       "mc_se": 0.021199941037653856,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.765,
+       "wilson95": [
+        0.7210486102094291,
+        0.8039096902727403
+       ]
+      },
+      "moving.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.050297447518129215,
+       "mean": 3.0066857270615763,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.mean.covered": {
+       "k": 341,
+       "kind": "rate",
+       "mc_se": 0.017730182599172518,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8525,
+       "wilson95": [
+        0.8143991454822668,
+        0.8838944428949584
+       ]
+      },
+      "stationary.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.016161428935429253,
+       "mean": 1.3352659783769638,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.sharpe.covered": {
+       "k": 345,
+       "kind": "rate",
+       "mc_se": 0.017218721642444885,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8625,
+       "wilson95": [
+        0.825287326885749,
+        0.8928160086794825
+       ]
+      },
+      "stationary.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.005521667954380296,
+       "mean": 0.6184740228345909,
+       "missing": 0,
+       "n": 400
+      },
+      "stationary.variance.covered": {
+       "k": 305,
+       "kind": "rate",
+       "mc_se": 0.021277555663186502,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.7625,
+       "wilson95": [
+        0.7184227068794935,
+        0.8015831568056742
+       ]
+      },
+      "stationary.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.04816078190058739,
+       "mean": 2.891726596177085,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.mean.covered": {
+       "k": 336,
+       "kind": "rate",
+       "mc_se": 0.018330302779823362,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.84,
+       "wilson95": [
+        0.8008636189852232,
+        0.872667785406994
+       ]
+      },
+      "subsampling.mean.width": {
+       "kind": "mean",
+       "mc_se": 0.017055508637978424,
+       "mean": 1.3456794589199217,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.sharpe.covered": {
+       "k": 371,
+       "kind": "rate",
+       "mc_se": 0.012965699942540704,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9275,
+       "wilson95": [
+        0.8978168807373348,
+        0.9490498115499382
+       ]
+      },
+      "subsampling.sharpe.width": {
+       "kind": "mean",
+       "mc_se": 0.011237267384886358,
+       "mean": 0.788007442823588,
+       "missing": 0,
+       "n": 400
+      },
+      "subsampling.variance.covered": {
+       "k": 245,
+       "kind": "rate",
+       "mc_se": 0.024358969087381346,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.6125,
+       "wilson95": [
+        0.5639018250228361,
+        0.6589578308422358
+       ]
+      },
+      "subsampling.variance.width": {
+       "kind": "mean",
+       "mc_se": 0.043789013036886745,
+       "mean": 2.330930207868471,
+       "missing": 0,
+       "n": 400
+      }
+     },
+     "runtime_seconds": 24.834
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 129.05,
+   "summary": {
+    "{\"n\": 100, \"rho\": 0.0}": {
+     "circular.mean": "0.950 (MC SE 0.011)",
+     "iid.mean": "0.960 (MC SE 0.010)",
+     "moving.mean": "0.943 (MC SE 0.012)",
+     "stationary.mean": "0.953 (MC SE 0.011)",
+     "subsampling.mean": "0.825 (MC SE 0.019)"
+    },
+    "{\"n\": 100, \"rho\": 0.5}": {
+     "circular.mean": "0.843 (MC SE 0.018)",
+     "iid.mean": "0.705 (MC SE 0.023)",
+     "moving.mean": "0.830 (MC SE 0.019)",
+     "stationary.mean": "0.845 (MC SE 0.018)",
+     "subsampling.mean": "0.795 (MC SE 0.020)"
+    },
+    "{\"n\": 100, \"rho\": 0.9}": {
+     "circular.mean": "0.657 (MC SE 0.024)",
+     "iid.mean": "0.343 (MC SE 0.024)",
+     "moving.mean": "0.645 (MC SE 0.024)",
+     "stationary.mean": "0.647 (MC SE 0.024)",
+     "subsampling.mean": "0.627 (MC SE 0.024)"
+    },
+    "{\"n\": 500, \"rho\": 0.0}": {
+     "circular.mean": "0.943 (MC SE 0.012)",
+     "iid.mean": "0.943 (MC SE 0.012)",
+     "moving.mean": "0.950 (MC SE 0.011)",
+     "stationary.mean": "0.940 (MC SE 0.012)",
+     "subsampling.mean": "0.885 (MC SE 0.016)"
+    },
+    "{\"n\": 500, \"rho\": 0.5}": {
+     "circular.mean": "0.925 (MC SE 0.013)",
+     "iid.mean": "0.730 (MC SE 0.022)",
+     "moving.mean": "0.910 (MC SE 0.014)",
+     "stationary.mean": "0.902 (MC SE 0.015)",
+     "subsampling.mean": "0.863 (MC SE 0.017)"
+    },
+    "{\"n\": 500, \"rho\": 0.9}": {
+     "circular.mean": "0.870 (MC SE 0.017)",
+     "iid.mean": "0.370 (MC SE 0.024)",
+     "moving.mean": "0.860 (MC SE 0.017)",
+     "stationary.mean": "0.853 (MC SE 0.018)",
+     "subsampling.mean": "0.840 (MC SE 0.018)"
+    }
+   }
+  },
+  "bootstrap_coverage_other": {
+   "cells": {
+    "{\"generator\": \"garch\", \"n\": 250}": {
+     "n_reps": 400,
+     "params": {
+      "generator": "garch",
+      "n": 250
+     },
+     "results": {
+      "circular.covered": {
+       "k": 379,
+       "kind": "rate",
+       "mc_se": 0.01115165346484547,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.9475,
+       "wilson95": [
+        0.9210774516713285,
+        0.9654087349919573
+       ]
+      },
+      "iid.covered": {
+       "k": 380,
+       "kind": "rate",
+       "mc_se": 0.010897247358851688,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.95,
+       "wilson95": [
+        0.9240357990869275,
+        0.9674028243733599
+       ]
+      },
+      "moving.covered": {
+       "k": 378,
+       "kind": "rate",
+       "mc_se": 0.011399013115178002,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.945,
+       "wilson95": [
+        0.9181319717303434,
+        0.9634017781359406
+       ]
+      },
+      "stationary.covered": {
+       "k": 380,
+       "kind": "rate",
+       "mc_se": 0.010897247358851688,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.95,
+       "wilson95": [
+        0.9240357990869275,
+        0.9674028243733599
+       ]
+      },
+      "subsampling.covered": {
+       "k": 357,
+       "kind": "rate",
+       "mc_se": 0.01548739406743433,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.8925,
+       "wilson95": [
+        0.8583258711460311,
+        0.9192067059832196
+       ]
+      }
+     },
+     "runtime_seconds": 3.894
+    },
+    "{\"generator\": \"long_memory\", \"n\": 250}": {
+     "n_reps": 400,
+     "params": {
+      "generator": "long_memory",
+      "n": 250
+     },
+     "results": {
+      "circular.covered": {
+       "k": 215,
+       "kind": "rate",
+       "mc_se": 0.02492958834397391,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.5375,
+       "wilson95": [
+        0.4885129330720267,
+        0.5857736188829973
+       ]
+      },
+      "iid.covered": {
+       "k": 134,
+       "kind": "rate",
+       "mc_se": 0.023599523300270285,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.335,
+       "wilson95": [
+        0.29050829925512117,
+        0.3826308721427734
+       ]
+      },
+      "moving.covered": {
+       "k": 206,
+       "kind": "rate",
+       "mc_se": 0.024988747467610296,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.515,
+       "wilson95": [
+        0.46611266795606887,
+        0.5636019528259407
+       ]
+      },
+      "stationary.covered": {
+       "k": 220,
+       "kind": "rate",
+       "mc_se": 0.024874685927665497,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.55,
+       "wilson95": [
+        0.5010000980193108,
+        0.5980486379207213
+       ]
+      },
+      "subsampling.covered": {
+       "k": 223,
+       "kind": "rate",
+       "mc_se": 0.024834137291236836,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.5575,
+       "wilson95": [
+        0.5085070928349432,
+        0.6053989534960934
+       ]
+      }
+     },
+     "runtime_seconds": 4.244
+    },
+    "{\"generator\": \"regime_switching\", \"n\": 250}": {
+     "n_reps": 400,
+     "params": {
+      "generator": "regime_switching",
+      "n": 250
+     },
+     "results": {
+      "circular.covered": {
+       "k": 295,
+       "kind": "rate",
+       "mc_se": 0.02199964488349755,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.7375,
+       "wilson95": [
+        0.69226759360591,
+        0.7782139021092418
+       ]
+      },
+      "iid.covered": {
+       "k": 256,
+       "kind": "rate",
+       "mc_se": 0.024,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.64,
+       "wilson95": [
+        0.5918335636186343,
+        0.6855028970134551
+       ]
+      },
+      "moving.covered": {
+       "k": 288,
+       "kind": "rate",
+       "mc_se": 0.02244994432064365,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.72,
+       "wilson95": [
+        0.6740651379481614,
+        0.761749300187979
+       ]
+      },
+      "stationary.covered": {
+       "k": 298,
+       "kind": "rate",
+       "mc_se": 0.02179306082219751,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.745,
+       "wilson95": [
+        0.7000948146222626,
+        0.7852439914838939
+       ]
+      },
+      "subsampling.covered": {
+       "k": 297,
+       "kind": "rate",
+       "mc_se": 0.021862853770722612,
+       "missing": 0,
+       "n": 400,
+       "rate": 0.7425,
+       "wilson95": [
+        0.6974839488186009,
+        0.7829024204905541
+       ]
+      }
+     },
+     "runtime_seconds": 3.728
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 11.87,
+   "summary": {
+    "{\"generator\": \"garch\", \"n\": 250}": {
+     "circular": "0.948 (MC SE 0.011)",
+     "iid": "0.950 (MC SE 0.011)",
+     "moving": "0.945 (MC SE 0.011)",
+     "stationary": "0.950 (MC SE 0.011)",
+     "subsampling": "0.892 (MC SE 0.015)"
+    },
+    "{\"generator\": \"long_memory\", \"n\": 250}": {
+     "circular": "0.537 (MC SE 0.025)",
+     "iid": "0.335 (MC SE 0.024)",
+     "moving": "0.515 (MC SE 0.025)",
+     "stationary": "0.550 (MC SE 0.025)",
+     "subsampling": "0.557 (MC SE 0.025)"
+    },
+    "{\"generator\": \"regime_switching\", \"n\": 250}": {
+     "circular": "0.738 (MC SE 0.022)",
+     "iid": "0.640 (MC SE 0.024)",
+     "moving": "0.720 (MC SE 0.022)",
+     "stationary": "0.745 (MC SE 0.022)",
+     "subsampling": "0.743 (MC SE 0.022)"
+    }
+   }
+  },
+  "clark_west_nested": {
+   "cells": {
+    "{\"beta\": 0.0}": {
+     "n_reps": 2000,
+     "params": {
+      "beta": 0.0
+     },
+     "results": {
+      "reject_clark_west": {
+       "k": 70,
+       "kind": "rate",
+       "mc_se": 0.004109440351191388,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.035,
+       "wilson95": [
+        0.027795451573697436,
+        0.043987467794779606
+       ]
+      },
+      "reject_naive_dm": {
+       "k": 1,
+       "kind": "rate",
+       "mc_se": 0.0004998749843710925,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0005,
+       "wilson95": [
+        8.826546015058292e-05,
+        0.0028269350227618393
+       ]
+      }
+     },
+     "runtime_seconds": 0.555
+    },
+    "{\"beta\": 0.15}": {
+     "n_reps": 2000,
+     "params": {
+      "beta": 0.15
+     },
+     "results": {
+      "reject_clark_west": {
+       "k": 480,
+       "kind": "rate",
+       "mc_se": 0.009549869109050658,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.24,
+       "wilson95": [
+        0.22179201576587604,
+        0.2592048853863907
+       ]
+      },
+      "reject_naive_dm": {
+       "k": 33,
+       "kind": "rate",
+       "mc_se": 0.0028484864401994267,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0165,
+       "wilson95": [
+        0.01177275112217586,
+        0.02308110159752015
+       ]
+      }
+     },
+     "runtime_seconds": 0.481
+    },
+    "{\"beta\": 0.3}": {
+     "n_reps": 2000,
+     "params": {
+      "beta": 0.3
+     },
+     "results": {
+      "reject_clark_west": {
+       "k": 1548,
+       "kind": "rate",
+       "mc_se": 0.009352112060919715,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.774,
+       "wilson95": [
+        0.7551546167381209,
+        0.791794802816798
+       ]
+      },
+      "reject_naive_dm": {
+       "k": 331,
+       "kind": "rate",
+       "mc_se": 0.008309926293295267,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.1655,
+       "wilson95": [
+        0.14985680878354887,
+        0.18242574289119431
+       ]
+      }
+     },
+     "runtime_seconds": 0.454
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 1.51,
+   "summary": {
+    "{\"beta\": 0.0}": {
+     "reject_clark_west": "0.035 (MC SE 0.004)",
+     "reject_naive_dm": "0.001 (MC SE 0.000)"
+    },
+    "{\"beta\": 0.15}": {
+     "reject_clark_west": "0.240 (MC SE 0.010)",
+     "reject_naive_dm": "0.017 (MC SE 0.003)"
+    },
+    "{\"beta\": 0.3}": {
+     "reject_clark_west": "0.774 (MC SE 0.009)",
+     "reject_naive_dm": "0.166 (MC SE 0.008)"
+    }
+   }
+  },
+  "dm_heavy_tail": {
+   "cells": {
+    "{\"n\": 100}": {
+     "n_reps": 2000,
+     "params": {
+      "n": 100
+     },
+     "results": {
+      "reject_dm_hln": {
+       "k": 110,
+       "kind": "rate",
+       "mc_se": 0.005097793640389928,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.055,
+       "wilson95": [
+        0.04583463458935706,
+        0.06587160007509946
+       ]
+      },
+      "reject_dm_normal": {
+       "k": 123,
+       "kind": "rate",
+       "mc_se": 0.005372045699731156,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0615,
+       "wilson95": [
+        0.0517880063052593,
+        0.07289330583039055
+       ]
+      }
+     },
+     "runtime_seconds": 0.347
+    },
+    "{\"n\": 250}": {
+     "n_reps": 2000,
+     "params": {
+      "n": 250
+     },
+     "results": {
+      "reject_dm_hln": {
+       "k": 93,
+       "kind": "rate",
+       "mc_se": 0.004708383480558906,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0465,
+       "wilson95": [
+        0.038108929066699306,
+        0.05662989659696593
+       ]
+      },
+      "reject_dm_normal": {
+       "k": 96,
+       "kind": "rate",
+       "mc_se": 0.0047799581588126895,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.048,
+       "wilson95": [
+        0.0394667769183416,
+        0.0582662973925221
+       ]
+      }
+     },
+     "runtime_seconds": 0.307
+    },
+    "{\"n\": 50}": {
+     "n_reps": 2000,
+     "params": {
+      "n": 50
+     },
+     "results": {
+      "reject_dm_hln": {
+       "k": 88,
+       "kind": "rate",
+       "mc_se": 0.0045860658521220555,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.044,
+       "wilson95": [
+        0.035851685455492596,
+        0.0538967257961752
+       ]
+      },
+      "reject_dm_normal": {
+       "k": 109,
+       "kind": "rate",
+       "mc_se": 0.005075911248239078,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0545,
+       "wilson95": [
+        0.04537820318220411,
+        0.06532994859985292
+       ]
+      }
+     },
+     "runtime_seconds": 0.281
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 0.96
+  },
+  "dm_size_horizon": {
+   "cells": {
+    "{\"h\": 1, \"n\": 100}": {
+     "n_reps": 2000,
+     "params": {
+      "h": 1,
+      "n": 100
+     },
+     "results": {
+      "reject_dm_hln": {
+       "k": 101,
+       "kind": "rate",
+       "mc_se": 0.00489641450451246,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0505,
+       "wilson95": [
+        0.041735326906860444,
+        0.060988161816000704
+       ]
+      },
+      "reject_dm_normal": {
+       "k": 112,
+       "kind": "rate",
+       "mc_se": 0.005141206084179081,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.056,
+       "wilson95": [
+        0.0467481785557923,
+        0.0669542218734632
+       ]
+      },
+      "reject_dm_t_no_factor": {
+       "k": 102,
+       "kind": "rate",
+       "mc_se": 0.004919298730510275,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.051,
+       "wilson95": [
+        0.04218982272001876,
+        0.061531748885241856
+       ]
+      }
+     },
+     "runtime_seconds": 0.443
+    },
+    "{\"h\": 1, \"n\": 250}": {
+     "n_reps": 2000,
+     "params": {
+      "h": 1,
+      "n": 250
+     },
+     "results": {
+      "reject_dm_hln": {
+       "k": 97,
+       "kind": "rate",
+       "mc_se": 0.004803527349771208,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0485,
+       "wilson95": [
+        0.03991995050443902,
+        0.05881120668882416
+       ]
+      },
+      "reject_dm_normal": {
+       "k": 100,
+       "kind": "rate",
+       "mc_se": 0.004873397172404482,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.05,
+       "wilson95": [
+        0.04128108811097559,
+        0.06044431772948606
+       ]
+      },
+      "reject_dm_t_no_factor": {
+       "k": 98,
+       "kind": "rate",
+       "mc_se": 0.0048269555622566076,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.049,
+       "wilson95": [
+        0.040373396150675284,
+        0.0593558439249874
+       ]
+      }
+     },
+     "runtime_seconds": 0.399
+    },
+    "{\"h\": 1, \"n\": 50}": {
+     "n_reps": 2000,
+     "params": {
+      "h": 1,
+      "n": 50
+     },
+     "results": {
+      "reject_dm_hln": {
+       "k": 90,
+       "kind": "rate",
+       "mc_se": 0.004635461142108733,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.045,
+       "wilson95": [
+        0.036753680274317455,
+        0.05499089674214931
+       ]
+      },
+      "reject_dm_normal": {
+       "k": 105,
+       "kind": "rate",
+       "mc_se": 0.004987171041783107,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0525,
+       "wilson95": [
+        0.043554817327260305,
+        0.06316100292519877
+       ]
+      },
+      "reject_dm_t_no_factor": {
+       "k": 94,
+       "kind": "rate",
+       "mc_se": 0.00473238840333293,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.047,
+       "wilson95": [
+        0.03856126203966128,
+        0.05717564650640345
+       ]
+      }
+     },
+     "runtime_seconds": 0.464
+    },
+    "{\"h\": 4, \"n\": 100}": {
+     "n_reps": 2000,
+     "params": {
+      "h": 4,
+      "n": 100
+     },
+     "results": {
+      "reject_dm_hln": {
+       "k": 129,
+       "kind": "rate",
+       "mc_se": 0.005492711079239468,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0645,
+       "wilson95": [
+        0.05454715876794442,
+        0.07612265066210236
+       ]
+      },
+      "reject_dm_normal": {
+       "k": 153,
+       "kind": "rate",
+       "mc_se": 0.005943389184631947,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0765,
+       "wilson95": [
+        0.0656457420341257,
+        0.08897805657350875
+       ]
+      },
+      "reject_dm_t_no_factor": {
+       "k": 147,
+       "kind": "rate",
+       "mc_se": 0.005835141386461857,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0735,
+       "wilson95": [
+        0.0628625230852384,
+        0.08577277822799914
+       ]
+      }
+     },
+     "runtime_seconds": 0.413
+    },
+    "{\"h\": 4, \"n\": 250}": {
+     "n_reps": 2000,
+     "params": {
+      "h": 4,
+      "n": 250
+     },
+     "results": {
+      "reject_dm_hln": {
+       "k": 85,
+       "kind": "rate",
+       "mc_se": 0.0045107510461119445,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.0425,
+       "wilson95": [
+        0.03450104750517177,
+        0.05225311509929757
+       ]
+      },
+      "reject_dm_normal": {
+       "k": 94,
+       "kind": "rate",
+       "mc_se": 0.00473238840333293,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.047,
+       "wilson95": [
+        0.03856126203966128,
+        0.05717564650640345
+       ]
+      },
+      "reject_dm_t_no_factor": {
+       "k": 92,
+       "kind": "rate",
+       "mc_se": 0.00468422885862764,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.046,
+       "wilson95": [
+        0.03765688480093504,
+        0.056083857980330706
+       ]
+      }
+     },
+     "runtime_seconds": 0.446
+    },
+    "{\"h\": 4, \"n\": 50}": {
+     "n_reps": 2000,
+     "params": {
+      "h": 4,
+      "n": 50
+     },
+     "results": {
+      "reject_dm_hln": {
+       "k": 152,
+       "kind": "rate",
+       "mc_se": 0.005925537950262406,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.076,
+       "wilson95": [
+        0.06518150350109796,
+        0.08844421222413702
+       ]
+      },
+      "reject_dm_normal": {
+       "k": 210,
+       "kind": "rate",
+       "mc_se": 0.006854742883580682,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.105,
+       "wilson95": [
+        0.09231350559994186,
+        0.11920101730446336
+       ]
+      },
+      "reject_dm_t_no_factor": {
+       "k": 203,
+       "kind": "rate",
+       "mc_se": 0.006752693906878943,
+       "missing": 0,
+       "n": 2000,
+       "rate": 0.1015,
+       "wilson95": [
+        0.089019332301267,
+        0.11550861042634182
+       ]
+      }
+     },
+     "runtime_seconds": 0.438
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 2.65,
+   "summary": {
+    "{\"h\": 1, \"n\": 100}": {
+     "reject_dm_hln": "0.051 (MC SE 0.005)",
+     "reject_dm_normal": "0.056 (MC SE 0.005)"
+    },
+    "{\"h\": 1, \"n\": 250}": {
+     "reject_dm_hln": "0.049 (MC SE 0.005)",
+     "reject_dm_normal": "0.050 (MC SE 0.005)"
+    },
+    "{\"h\": 1, \"n\": 50}": {
+     "reject_dm_hln": "0.045 (MC SE 0.005)",
+     "reject_dm_normal": "0.052 (MC SE 0.005)"
+    },
+    "{\"h\": 4, \"n\": 100}": {
+     "reject_dm_hln": "0.065 (MC SE 0.005)",
+     "reject_dm_normal": "0.076 (MC SE 0.006)"
+    },
+    "{\"h\": 4, \"n\": 250}": {
+     "reject_dm_hln": "0.043 (MC SE 0.005)",
+     "reject_dm_normal": "0.047 (MC SE 0.005)"
+    },
+    "{\"h\": 4, \"n\": 50}": {
+     "reject_dm_hln": "0.076 (MC SE 0.006)",
+     "reject_dm_normal": "0.105 (MC SE 0.007)"
+    }
+   }
+  },
+  "gw_size_power": {
+   "cells": {
+    "{\"delta\": 0.0, \"n\": 250}": {
+     "n_reps": 1000,
+     "params": {
+      "delta": 0.0,
+      "n": 250
+     },
+     "results": {
+      "reject_dm": {
+       "k": 59,
+       "kind": "rate",
+       "mc_se": 0.007451107300260815,
+       "missing": 0,
+       "n": 1000,
+       "rate": 0.059,
+       "wilson95": [
+        0.04601408784574914,
+        0.07536123670744732
+       ]
+      },
+      "reject_gw_conditional": {
+       "k": 54,
+       "kind": "rate",
+       "mc_se": 0.007147307185227175,
+       "missing": 0,
+       "n": 1000,
+       "rate": 0.054,
+       "wilson95": [
+        0.04162111458513981,
+        0.06979247895392054
+       ]
+      },
+      "reject_gw_constant": {
+       "k": 58,
+       "kind": "rate",
+       "mc_se": 0.007391616873188166,
+       "missing": 0,
+       "n": 1000,
+       "rate": 0.058,
+       "wilson95": [
+        0.045133070071593756,
+        0.07424990827877548
+       ]
+      }
+     },
+     "runtime_seconds": 0.425
+    },
+    "{\"delta\": 0.2, \"n\": 250}": {
+     "n_reps": 1000,
+     "params": {
+      "delta": 0.2,
+      "n": 250
+     },
+     "results": {
+      "reject_dm": {
+       "k": 46,
+       "kind": "rate",
+       "mc_se": 0.006624499981130651,
+       "missing": 0,
+       "n": 1000,
+       "rate": 0.046,
+       "wilson95": [
+        0.03466231280457309,
+        0.06081251111186951
+       ]
+      },
+      "reject_gw_conditional": {
+       "k": 815,
+       "kind": "rate",
+       "mc_se": 0.012279047194306243,
+       "missing": 0,
+       "n": 1000,
+       "rate": 0.815,
+       "wilson95": [
+        0.7897434604481715,
+        0.8378455934424025
+       ]
+      },
+      "reject_gw_constant": {
+       "k": 42,
+       "kind": "rate",
+       "mc_se": 0.0063431853196954605,
+       "missing": 0,
+       "n": 1000,
+       "rate": 0.042,
+       "wilson95": [
+        0.031220715828023885,
+        0.05628472327710986
+       ]
+      }
+     },
+     "runtime_seconds": 0.347
+    },
+    "{\"delta\": 0.4, \"n\": 250}": {
+     "n_reps": 1000,
+     "params": {
+      "delta": 0.4,
+      "n": 250
+     },
+     "results": {
+      "reject_dm": {
+       "k": 46,
+       "kind": "rate",
+       "mc_se": 0.006624499981130651,
+       "missing": 0,
+       "n": 1000,
+       "rate": 0.046,
+       "wilson95": [
+        0.03466231280457309,
+        0.06081251111186951
+       ]
+      },
+      "reject_gw_conditional": {
+       "k": 1000,
+       "kind": "rate",
+       "mc_se": 0.0,
+       "missing": 0,
+       "n": 1000,
+       "rate": 1.0,
+       "wilson95": [
+        0.9961731014136095,
+        1.0
+       ]
+      },
+      "reject_gw_constant": {
+       "k": 45,
+       "kind": "rate",
+       "mc_se": 0.0065555320150236475,
+       "missing": 0,
+       "n": 1000,
+       "rate": 0.045,
+       "wilson95": [
+        0.033799334842846314,
+        0.05968314287076907
+       ]
+      }
+     },
+     "runtime_seconds": 0.312
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 1.1,
+   "summary": {
+    "{\"delta\": 0.0, \"n\": 250}": {
+     "reject_dm": "0.059 (MC SE 0.007)",
+     "reject_gw_conditional": "0.054 (MC SE 0.007)"
+    },
+    "{\"delta\": 0.2, \"n\": 250}": {
+     "reject_dm": "0.046 (MC SE 0.007)",
+     "reject_gw_conditional": "0.815 (MC SE 0.012)"
+    },
+    "{\"delta\": 0.4, \"n\": 250}": {
+     "reject_dm": "0.046 (MC SE 0.007)",
+     "reject_gw_conditional": "1.000 (MC SE 0.000)"
+    }
+   }
+  },
+  "mcs_size_power": {
+   "cells": {
+    "{\"m\": 5, \"n\": 250, \"shift\": 0.0, \"statistic\": \"T_R\"}": {
+     "n_reps": 500,
+     "params": {
+      "m": 5,
+      "n": 250,
+      "shift": 0.0,
+      "statistic": "T_R"
+     },
+     "results": {
+      "all_best_inside": {
+       "k": 437,
+       "kind": "rate",
+       "mc_se": 0.01484075469779081,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.874,
+       "wilson95": [
+        0.842031642241812,
+        0.9002651430970722
+       ]
+      },
+      "dominated_eliminated": {
+       "k": 17,
+       "kind": "rate",
+       "mc_se": 0.008104813384649889,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.034,
+       "wilson95": [
+        0.02133433944461342,
+        0.053771805026188516
+       ]
+      },
+      "size_of_set": {
+       "kind": "mean",
+       "mc_se": 0.025465604135538895,
+       "mean": 4.82,
+       "missing": 0,
+       "n": 500
+      }
+     },
+     "runtime_seconds": 2.25
+    },
+    "{\"m\": 5, \"n\": 250, \"shift\": 0.0, \"statistic\": \"T_max\"}": {
+     "n_reps": 500,
+     "params": {
+      "m": 5,
+      "n": 250,
+      "shift": 0.0,
+      "statistic": "T_max"
+     },
+     "results": {
+      "all_best_inside": {
+       "k": 479,
+       "kind": "rate",
+       "mc_se": 0.00897061870775924,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.958,
+       "wilson95": [
+        0.9366479487604386,
+        0.9723679006652538
+       ]
+      },
+      "dominated_eliminated": {
+       "k": 5,
+       "kind": "rate",
+       "mc_se": 0.0044497190922573975,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.01,
+       "wilson95": [
+        0.004278690781520357,
+        0.023193435378764938
+       ]
+      },
+      "size_of_set": {
+       "kind": "mean",
+       "mc_se": 0.008979602804860922,
+       "mean": 4.958,
+       "missing": 0,
+       "n": 500
+      }
+     },
+     "runtime_seconds": 2.184
+    },
+    "{\"m\": 5, \"n\": 250, \"shift\": 0.5, \"statistic\": \"T_R\"}": {
+     "n_reps": 500,
+     "params": {
+      "m": 5,
+      "n": 250,
+      "shift": 0.5,
+      "statistic": "T_R"
+     },
+     "results": {
+      "all_best_inside": {
+       "k": 440,
+       "kind": "rate",
+       "mc_se": 0.014532721699667961,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.88,
+       "wilson95": [
+        0.848579770224084,
+        0.9056255196924294
+       ]
+      },
+      "dominated_eliminated": {
+       "k": 498,
+       "kind": "rate",
+       "mc_se": 0.002822764602300377,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.996,
+       "wilson95": [
+        0.9855339859585811,
+        0.9989023924587627
+       ]
+      },
+      "size_of_set": {
+       "kind": "mean",
+       "mc_se": 0.024671143683690926,
+       "mean": 3.826,
+       "missing": 0,
+       "n": 500
+      }
+     },
+     "runtime_seconds": 2.177
+    },
+    "{\"m\": 5, \"n\": 250, \"shift\": 0.5, \"statistic\": \"T_max\"}": {
+     "n_reps": 500,
+     "params": {
+      "m": 5,
+      "n": 250,
+      "shift": 0.5,
+      "statistic": "T_max"
+     },
+     "results": {
+      "all_best_inside": {
+       "k": 475,
+       "kind": "rate",
+       "mc_se": 0.00974679434480897,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.95,
+       "wilson95": [
+        0.9272313499731688,
+        0.965906493349018
+       ]
+      },
+      "dominated_eliminated": {
+       "k": 500,
+       "kind": "rate",
+       "mc_se": 0.0,
+       "missing": 0,
+       "n": 500,
+       "rate": 1.0,
+       "wilson95": [
+        0.9923753814690964,
+        0.9999999999999999
+       ]
+      },
+      "size_of_set": {
+       "kind": "mean",
+       "mc_se": 0.0126933937341035,
+       "mean": 3.94,
+       "missing": 0,
+       "n": 500
+      }
+     },
+     "runtime_seconds": 2.144
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 8.76,
+   "summary": {
+    "{\"m\": 5, \"n\": 250, \"shift\": 0.0, \"statistic\": \"T_R\"}": {
+     "all_best_inside": "0.874 (MC SE 0.015)",
+     "dominated_eliminated": "0.034 (MC SE 0.008)"
+    },
+    "{\"m\": 5, \"n\": 250, \"shift\": 0.0, \"statistic\": \"T_max\"}": {
+     "all_best_inside": "0.958 (MC SE 0.009)",
+     "dominated_eliminated": "0.010 (MC SE 0.004)"
+    },
+    "{\"m\": 5, \"n\": 250, \"shift\": 0.5, \"statistic\": \"T_R\"}": {
+     "all_best_inside": "0.880 (MC SE 0.015)",
+     "dominated_eliminated": "0.996 (MC SE 0.003)"
+    },
+    "{\"m\": 5, \"n\": 250, \"shift\": 0.5, \"statistic\": \"T_max\"}": {
+     "all_best_inside": "0.950 (MC SE 0.010)",
+     "dominated_eliminated": "1.000 (MC SE 0.000)"
+    }
+   }
+  },
+  "mean_interval_ar1": {
+   "cells": {
+    "{\"n\": 250, \"rho\": 0.0}": {
+     "n_reps": 500,
+     "params": {
+      "n": 250,
+      "rho": 0.0
+     },
+     "results": {
+      "hac.covered": {
+       "k": 478,
+       "kind": "rate",
+       "mc_se": 0.009172131704244116,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.956,
+       "wilson95": [
+        0.9342800855801577,
+        0.9707662623196583
+       ]
+      },
+      "iid_t.covered": {
+       "k": 480,
+       "kind": "rate",
+       "mc_se": 0.008763560920082661,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.96,
+       "wilson95": [
+        0.9390259449029252,
+        0.9739594060486436
+       ]
+      },
+      "stationary.covered": {
+       "k": 474,
+       "kind": "rate",
+       "mc_se": 0.009929350431926557,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.948,
+       "wilson95": [
+        0.9248983617059371,
+        0.9642699800903735
+       ]
+      }
+     },
+     "runtime_seconds": 1.735
+    },
+    "{\"n\": 250, \"rho\": 0.5}": {
+     "n_reps": 500,
+     "params": {
+      "n": 250,
+      "rho": 0.5
+     },
+     "results": {
+      "hac.covered": {
+       "k": 452,
+       "kind": "rate",
+       "mc_se": 0.013174520864152895,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.904,
+       "wilson95": [
+        0.8750124461326017,
+        0.9268268620944284
+       ]
+      },
+      "iid_t.covered": {
+       "k": 384,
+       "kind": "rate",
+       "mc_se": 0.018877287940803362,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.768,
+       "wilson95": [
+        0.7290418422345863,
+        0.8028713622328494
+       ]
+      },
+      "stationary.covered": {
+       "k": 444,
+       "kind": "rate",
+       "mc_se": 0.014103616557464968,
+       "missing": 0,
+       "n": 500,
+       "rate": 0.888,
+       "wilson95": [
+        0.8573456933034787,
+        0.9127376027165404
+       ]
+      }
+     },
+     "runtime_seconds": 1.735
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 3.47,
+   "summary": {
+    "{\"n\": 250, \"rho\": 0.0}": {
+     "hac": "0.956 (MC SE 0.009)",
+     "iid_t": "0.960 (MC SE 0.009)",
+     "stationary": "0.948 (MC SE 0.010)"
+    },
+    "{\"n\": 250, \"rho\": 0.5}": {
+     "hac": "0.904 (MC SE 0.013)",
+     "iid_t": "0.768 (MC SE 0.019)",
+     "stationary": "0.888 (MC SE 0.014)"
+    }
+   }
+  },
+  "selection_leakage_controls": {
+   "cells": {
+    "{\"control\": \"clean_screen\"}": {
+     "n_reps": 200,
+     "params": {
+      "control": "clean_screen"
+     },
+     "results": {
+      "inconclusive": {
+       "k": 0,
+       "kind": "rate",
+       "mc_se": 0.0,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.018846005918320894
+       ]
+      },
+      "leak_detected": {
+       "k": 0,
+       "kind": "rate",
+       "mc_se": 0.0,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.018846005918320894
+       ]
+      },
+      "passed": {
+       "k": 200,
+       "kind": "rate",
+       "mc_se": 0.0,
+       "missing": 0,
+       "n": 200,
+       "rate": 1.0,
+       "wilson95": [
+        0.9811539940816791,
+        1.0
+       ]
+      }
+     },
+     "runtime_seconds": 0.092
+    },
+    "{\"control\": \"clean_tuning\"}": {
+     "n_reps": 200,
+     "params": {
+      "control": "clean_tuning"
+     },
+     "results": {
+      "inconclusive": {
+       "k": 79,
+       "kind": "rate",
+       "mc_se": 0.03456696399743547,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.395,
+       "wilson95": [
+        0.3298398699878317,
+        0.4641177912550158
+       ]
+      },
+      "leak_detected": {
+       "k": 0,
+       "kind": "rate",
+       "mc_se": 0.0,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.018846005918320894
+       ]
+      },
+      "passed": {
+       "k": 121,
+       "kind": "rate",
+       "mc_se": 0.03456696399743547,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.605,
+       "wilson95": [
+        0.5358822087449843,
+        0.6701601300121683
+       ]
+      }
+     },
+     "runtime_seconds": 0.135
+    },
+    "{\"control\": \"leaky_screen\"}": {
+     "n_reps": 200,
+     "params": {
+      "control": "leaky_screen"
+     },
+     "results": {
+      "inconclusive": {
+       "k": 0,
+       "kind": "rate",
+       "mc_se": 0.0,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.018846005918320894
+       ]
+      },
+      "leak_detected": {
+       "k": 200,
+       "kind": "rate",
+       "mc_se": 0.0,
+       "missing": 0,
+       "n": 200,
+       "rate": 1.0,
+       "wilson95": [
+        0.9811539940816791,
+        1.0
+       ]
+      },
+      "passed": {
+       "k": 0,
+       "kind": "rate",
+       "mc_se": 0.0,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.0,
+       "wilson95": [
+        0.0,
+        0.018846005918320894
+       ]
+      }
+     },
+     "runtime_seconds": 0.09
+    },
+    "{\"control\": \"leaky_tuning\"}": {
+     "n_reps": 200,
+     "params": {
+      "control": "leaky_tuning"
+     },
+     "results": {
+      "inconclusive": {
+       "k": 145,
+       "kind": "rate",
+       "mc_se": 0.031573327350787724,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.725,
+       "wilson95": [
+        0.6593153404748534,
+        0.7822039568619022
+       ]
+      },
+      "leak_detected": {
+       "k": 36,
+       "kind": "rate",
+       "mc_se": 0.027166155414412252,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.18,
+       "wilson95": [
+        0.13294550662534108,
+        0.2391159371623843
+       ]
+      },
+      "passed": {
+       "k": 19,
+       "kind": "rate",
+       "mc_se": 0.020733427116615334,
+       "missing": 0,
+       "n": 200,
+       "rate": 0.095,
+       "wilson95": [
+        0.06166261364986359,
+        0.14360265114397636
+       ]
+      }
+     },
+     "runtime_seconds": 0.133
+    }
+   },
+   "label": "simulation recovery under assumed generator (synthetic; not empirical evidence)",
+   "nominal": 0.05,
+   "runtime_seconds": 0.45
+  }
+ }
+}

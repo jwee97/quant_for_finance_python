@@ -73,9 +73,13 @@ def selection_leakage_test(pipeline: Callable, X: Any, y: Any, n_train: int, n_s
         X2, y2 = scramble_rows(X, y, n_train, seed + s)
         if not _same(base, pipeline(X2, y2, n_train), tol):
             leaks += 1
-    Xt, yt = scramble_rows(X[:n_train], y[:n_train], 0, seed + 10_000)
-    sens = pipeline(np.vstack([Xt, X[n_train:]]), np.concatenate([yt, y[n_train:]]), n_train)
-    if _same(base, sens, tol):
+    sensitive = False
+    for s in range(n_scrambles):
+        Xt, yt = scramble_rows(X[:n_train], y[:n_train], 0, seed + 10_000 + s)
+        if not _same(base, pipeline(np.vstack([Xt, X[n_train:]]), np.concatenate([yt, y[n_train:]]), n_train), tol):
+            sensitive = True
+            break
+    if not sensitive:
         return {"passed": False, "status": "inconclusive", "reason": "scrambling the TRAINING rows did not change the output: the pipeline ignores its data, so the test cannot tell", "n_scrambles": n_scrambles, "leaks": leaks, "base": _plain(base)}
     if leaks:
         return {"passed": False, "status": "leak_detected", "reason": f"the output changed in {leaks} of {n_scrambles} scrambles of the rows after n_train: selection or tuning used the evaluation window", "n_scrambles": n_scrambles, "leaks": leaks, "base": _plain(base)}
@@ -120,7 +124,7 @@ def leaky_tuning(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
         err = float(np.mean((y[n_train:] - X[n_train:] @ b) ** 2))
         if err < best_err:
             best, best_err = lam, err
-    return {"selected": [], "settings": {"lambda": best}}
+    return {"selected": [], "settings": {"lambda": best, "score": best_err}}
 
 
 def clean_tuning(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
@@ -133,7 +137,7 @@ def clean_tuning(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
         err = float(np.mean((y[cut:n_train] - X[cut:n_train] @ b) ** 2))
         if err < best_err:
             best, best_err = lam, err
-    return {"selected": [], "settings": {"lambda": best}}
+    return {"selected": [], "settings": {"lambda": best, "score": best_err}}
 
 
 CONTROLS = {"clean_screen": clean_screen, "leaky_screen": leaky_screen, "clean_tuning": clean_tuning, "leaky_tuning": leaky_tuning}
