@@ -426,7 +426,7 @@ class ResearchApi:
         for r in rows:
             m = (self.ml.registry.get_experiment(r["id"]).get("metrics") or {})
             oos = m.get("oos") or m.get("validation") or {}
-            out.append({"id": r["id"], "name": r["name"], "model_kind": r.get("model_kind"), "created": r.get("created"), "sharpe": oos.get("sharpe"), "stage": r.get("stage")})
+            out.append({"id": r["id"], "name": r["name"], "model_kind": r.get("model_kind"), "created": r.get("created"), "sharpe": oos.get("sharpe"), "stage": r.get("stage"), "validation_status": self.ml.registry.benchmark_status_of(r)})
         return {"available": True, "recent": out, "source": "the experiment registry (walk-forward out-of-sample results)"}
 
     def _data_block(self) -> dict:

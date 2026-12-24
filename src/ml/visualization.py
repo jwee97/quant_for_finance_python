@@ -115,11 +115,11 @@ def similarity_map(returns: pd.DataFrame, min_overlap: int = 60) -> dict:
 
 
 def leaderboard_payload(rows: list[dict], columns: tuple = ("validation.sharpe", "test.sharpe", "forward.sharpe", "oos.sharpe", "ic.mean", "ic.ir", "overfit.generalization_score", "oos.max_drawdown", "oos.ann_turnover")) -> list[dict]:
-    """Registry leaderboard rows flattened for the table: identity first, then the requested metrics."""
+    """Registry leaderboard rows flattened for the table: identity first, the benchmark / validation status (S14.0.27 amended), then the requested metrics."""
     out = []
     for r in rows:
         m = r.get("metrics", {})
-        out.append({"id": r["id"], "name": r["name"], "created": r["created"], "model": r["model_kind"], "universe": r["universe"], "target": r["target"], "signal": r["signal_method"], "stage": r.get("stage", "none"),
+        out.append({"id": r["id"], "name": r["name"], "created": r["created"], "model": r["model_kind"], "universe": r["universe"], "target": r["target"], "signal": r["signal_method"], "stage": r.get("stage", "none"), "validation_status": r.get("validation_status"),
                     "trials": r.get("trials_at_run"), **{c: _num(m.get(c)) for c in columns}})
     return out
 

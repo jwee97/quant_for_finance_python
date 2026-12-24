@@ -1,0 +1,57 @@
+[
+ {
+  "section": "S14.0.27",
+  "match": "^.*$",
+  "status": "Implemented — unverified",
+  "files": [
+   "KNOWN_LIMITATIONS.md",
+   "docs/spec_amendments.md",
+   "src/assets/strategy_runs.py",
+   "src/benchmarks/policy.py",
+   "src/cli.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/verdict.py",
+   "src/framework/benchmark_label.py",
+   "src/framework/experiments.py",
+   "src/ml/cli.py",
+   "src/ml/registry.py",
+   "src/ml/visualization.py",
+   "src/mllab/gate.py",
+   "src/ops/store.py",
+   "src/webapp/api.py",
+   "src/webapp/ml_strategy_api.py",
+   "src/webapp/research_api.py",
+   "src/webapp/static/app.js",
+   "src/webapp/static/ml.js",
+   "src/webapp/static/pages.js"
+  ],
+  "tests": [
+   "tests/test_benchmark_policy.py",
+   "tests/test_benchmark_policy_routes.py",
+   "tests/test_benchmark_targets_gate.py",
+   "tests/test_s14027_fixer_rebaseline.py",
+   "tests/test_s14027_fixer_surfaces.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_mllab_gate_round9_api.py",
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py",
+   "tests/test_verify_s14027_amended_downstream.py",
+   "tests/test_verify_s14027_amended_floor_and_policies.py",
+   "tests/test_verify_s14027_amended_stats_and_coverage.py",
+   "tests/test_verify_s14027_r2_surfaces.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_s14027_r2_surfaces.py tests/test_s14027_fixer_surfaces.py tests/test_s14027_fixer_rebaseline.py tests/test_verify_s14027_amended_floor_and_policies.py tests/test_verify_s14027_amended_downstream.py tests/test_verify_s14027_amended_stats_and_coverage.py -q -o addopts=\"\" -n 0: all pass (r2 surfaces 5 passed with both strict pins flipped by decorator removal only; fixer surfaces 6 passed including 2 browser tests on a real deep_window backtest trained opted down). Round-1 fixes (F1,F2,L1-L4,C1,S1) see KNOWN_LIMITATIONS. Round-2: R2-1 backtest payload + page label via App._run and QL.badges.validation; R2-2 Registry.leaderboard status + demotion, ml-report column, ML Lab table column; /api/ml/strategy/runs and Overview ML block carry the status. Regression in one worker: ML API/CLI/registry/research API/webapp/experiment DAG/verify_s14027 files 382 passed; 4 teardown errors from the process-wide OpenMP-thread guard when torch tests share one process (the same file passes alone: 12 passed).",
+  "limitations": "Fixer output, NOT verified: needs an independent re-verification. Residual: labels are policy/UI controls, not security boundaries; only 'unvalidated' ML Lab rows are demoted (recorded/legacy are labelled); /api/ml/strategy/runs and the Overview ML block carry the status but their pages do not draw it; the framework dashboard HTML table does not draw the validation column; no neural strategy can reach benchmark_passed with the current runners; data.ml_experiment_report is capped exploratory unconditionally; no empirical alpha claim.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

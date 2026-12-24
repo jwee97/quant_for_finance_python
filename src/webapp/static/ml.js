@@ -935,7 +935,7 @@
     if (rows.some((r) => r.universe === "futures")) W.flags(root, ["Experiments on the futures universe use simulated prices: they check the machinery, not a market."], "Simulated. ");
     const card = W.card(root, "Leaderboard", d.note);
     const cols = [["", ""], ["Experiment", "Name, then the model, universe, target and position rule"], ["Validation", "Sharpe, net of costs"], ["Test", "Sharpe"], ["Forward", "Sharpe"], ["Rank IC", "Mean rank IC out of sample"],
-      ["Generalization", "How much of the best Sharpe survives out of sample, 0 to 1"], ["Looks", "How many looks at the same data had been recorded when it ran"], ["Stage", ""], ["", ""]];
+      ["Generalization", "How much of the best Sharpe survives out of sample, 0 to 1"], ["Looks", "How many looks at the same data had been recorded when it ran"], ["Benchmark", "The benchmark / validation status of a neural network in this experiment. Unvalidated runs rank after every other run"], ["Stage", ""], ["", ""]];
     const wrap = h("div", "scroll tall", card), t = h("table", "data lb", wrap), head = h("tr", "", h("thead", "", t)), body = h("tbody", "", t);
     cols.forEach(([label, title], i) => { const th = h("th", i >= 2 && i <= 7 ? "num" : "", head, label); if (title) th.title = title; });
     const bar = h("div", "row tight", card), sync = () => { cmp.disabled = M.picked.size < 2 || M.picked.size > 8; comb.disabled = M.picked.size < 2 || M.picked.size > 12; note.textContent = M.picked.size ? `${M.picked.size} selected` : "Tick two or more to compare or combine them."; };
@@ -946,7 +946,7 @@
       pick.addEventListener("change", () => { if (pick.checked) { if (M.picked.size >= 12) { pick.checked = false; Q.toast("At most 12 at a time"); return; } M.picked.add(r.id); } else M.picked.delete(r.id); sync(); });
       const name = h("td", "name", tr); name.title = `${r.id}\n${r.created}`; h("div", "", name, r.name); h("div", "sub", name, [r.model, r.universe, r.target, String(r.signal).replace(/_/g, " "), r.parent ? "child of " + shortId(r.parent) : ""].filter(Boolean).join(" · "));
       for (const key of ["validation.sharpe", "test.sharpe", "forward.sharpe"]) h("td", "num", tr, sig(r[key]));
-      h("td", "num", tr, sig(r["ic.mean"], 3)); h("td", "num", tr, sig(r["overfit.generalization_score"])); h("td", "num", tr, r.trials === null || r.trials === undefined ? "n/a" : String(r.trials)); h("td", "", tr, r.stage === "none" ? "" : r.stage);
+      h("td", "num", tr, sig(r["ic.mean"], 3)); h("td", "num", tr, sig(r["overfit.generalization_score"])); h("td", "num", tr, r.trials === null || r.trials === undefined ? "n/a" : String(r.trials)); { const bc = h("td", "", tr); bc.dataset.role = "benchmark-cell"; if (Q.badges && Q.badges.validation) Q.badges.validation(bc, r.validation_status); } h("td", "", tr, r.stage === "none" ? "" : r.stage);
       const ac = h("td", "", tr), open = h("button", "btn small", ac, "Open"), del = h("button", "btn small", ac, "Delete");
       open.addEventListener("click", () => openExperiment(r.id));
       let armed = null;

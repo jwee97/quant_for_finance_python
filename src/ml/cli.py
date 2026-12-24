@@ -315,7 +315,7 @@ def cmd_report(args, config) -> int:
             if not rows:
                 print("no experiments recorded yet; run ml-train first")
                 return 0
-            cols = ["id", "name", "model", "validation.sharpe", "test.sharpe", "forward.sharpe", "ic.mean", "overfit.generalization_score", "trials"]
+            cols = ["id", "name", "model", "validation_status", "validation.sharpe", "test.sharpe", "forward.sharpe", "ic.mean", "overfit.generalization_score", "trials"]
             frame = pd.DataFrame(rows)[cols]
             with pd.option_context("display.width", 220, "display.max_columns", 20, "display.max_colwidth", 38, "display.float_format", "{:.2f}".format):
                 print(frame.to_string(index=False))

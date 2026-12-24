@@ -865,6 +865,11 @@
     const ex = h("button", "btn", acts, "Copy spec (YAML)"); ex.addEventListener("click", () => copy(r.yaml, "Spec"));
     const dn = h("button", "btn", acts, "Download spec"); dn.addEventListener("click", () => download(r.name.replace(/[^\w-]+/g, "_") + ".yaml", r.yaml));
     const cmp = h("button", "btn", acts, "Compare runs"); cmp.addEventListener("click", () => showTab("compare"));
+    const QB = (window.QL || {}).badges;
+    if (r.validation_status && QB && QB.validation) {                          // S14.0.27 (amended): a result with a neural forecaster that is not benchmark-passed says so, visibly
+      const chip = QB.validation(left, r.validation_status);
+      if (chip && r.validation_status === "unvalidated") { const b = h("div", "banner err", root); b.dataset.role = "validation-banner"; h("strong", "", b, "Unvalidated. "); b.appendChild(document.createTextNode((r.benchmark_validation || {}).label || "A neural forecaster in this run was trained without a benchmark ladder.")); }
+    }
     if (r.warning) { const b = h("div", "banner", root); h("strong", "", b, "Heads up."); b.appendChild(document.createTextNode(r.warning)); }
     for (const fn of RESULT) { try { fn(root, run); } catch (e) { console.error("result hook", e); } }
     const notes = Object.entries(r.universe.data_notes || {});

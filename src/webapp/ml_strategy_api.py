@@ -72,7 +72,7 @@ class StrategyRoutes:
                     continue
                 t, oos = rep.get("trading") or {}, (rep.get("metrics") or {}).get("oos") or {}
                 a = t.get("analytics") or {}
-                rows.append({"id": rec["id"], "name": rep.get("name"), "created": rec.get("created"), "model": (rep.get("config") or {}).get("model", {}).get("kind"),
+                rows.append({"id": rec["id"], "name": rep.get("name"), "created": rec.get("created"), "validation_status": self.registry.benchmark_status_of(rec), "model": (rep.get("config") or {}).get("model", {}).get("kind"),
                              "sharpe": _num(oos.get("sharpe")), "cagr": _num(oos.get("cagr")), "n_round_trips": a.get("n_round_trips"), "win_rate": _num(a.get("win_rate")), "ann_turnover": _num(a.get("ann_turnover"))})
         return clean(common.envelope("ml_strategy_runs", {"rows": rows[:100]}, {"registry": "platform"}, [], None, []))
 

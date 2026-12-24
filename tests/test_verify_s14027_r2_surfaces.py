@@ -68,7 +68,6 @@ def test_every_production_run_strategy_caller_names_only_non_neural_models():
     assert any(boards)
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R2-1: POST /api/backtest (App.submit -> webapp.payload) with QUANT_BENCHMARK_GATE=flag trains a deep_window network opted down (a Python RuntimeWarning only), but the result payload the page renders contains no validation_status / unvalidated label or warning: the main web backtest shows an unvalidated neural strategy indistinguishable from a validated one (amended text: outputs are labelled unvalidated)")
 def test_pin_the_main_backtest_route_payload_carries_the_unvalidated_label(tmp_path, monkeypatch):
     """POST /api/backtest (App.submit -> payload.py): with QUANT_BENCHMARK_GATE=flag a neural forecaster trains opted down, but the result payload that the page renders carries no validation label at all."""
     from src.webapp.api import App
@@ -87,7 +86,6 @@ def test_pin_the_main_backtest_route_payload_carries_the_unvalidated_label(tmp_p
     assert "unvalidated" in txt, "the backtest result carries no 'unvalidated' label"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN R2-2: GET /api/ml/experiments (ML Lab leaderboard, the platform strategy-selection surface for ML experiments) ranks by Sharpe and carries no benchmark / validation status per row, although benchmark_status.json records unvalidated; the ExperimentManager leaderboard was fixed for the same defect (round-1 L1) but this twin was not")
 def test_pin_the_ml_lab_leaderboard_rows_carry_the_benchmark_status(tmp_path):
     """GET /api/ml/experiments (registry.leaderboard -> leaderboard_payload) ranks ML experiments by Sharpe. An experiment whose neural network trained opted down has benchmark_status.json 'unvalidated' on disk, but the rows carry no such field."""
     import inspect
