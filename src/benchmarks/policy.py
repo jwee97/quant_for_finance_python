@@ -398,8 +398,16 @@ def log_event(root: Any, policy_id: str, tier: str, outcome: str, route: str, re
 
 # ------------------------------------------------------------------------------------------------------------------ modes, status, promotion
 def operator_floor() -> bool:
-    """True when the operator SET ``QUANT_BENCHMARK_GATE=enforce``: then the exploratory (unvalidated) mode is not available on any route."""
-    return os.environ.get("QUANT_BENCHMARK_GATE") == "enforce"
+    """True when the operator SET ``QUANT_BENCHMARK_GATE=enforce`` OR set it to any INVALID value (typo 'ENFORCE', padded, 'off', garbage, empty): an unrecognised setting fails CLOSED (the ML path's ``gate.env_mode`` refuses it
+    too), so the exploratory (unvalidated) mode is not available on any route. Only an unset variable or the exact value ``flag`` leaves it available."""
+    raw = os.environ.get("QUANT_BENCHMARK_GATE")
+    return raw is not None and raw != "flag"
+
+
+def operator_floor_invalid() -> str | None:
+    """The raw QUANT_BENCHMARK_GATE value when it is set but is neither 'enforce' nor 'flag' (then treated as the enforce floor), else None."""
+    raw = os.environ.get("QUANT_BENCHMARK_GATE")
+    return raw if raw is not None and raw not in ("enforce", "flag") else None
 
 
 def research_mode(body: Any) -> str:
@@ -407,6 +415,8 @@ def research_mode(body: Any) -> str:
     m = (body or {}).get("research_mode", "formal") if isinstance(body, dict) else "formal"
     if not isinstance(m, str) or m not in RESEARCH_MODES:
         raise ValueError(f"research_mode must be one of {list(RESEARCH_MODES)}")
+    if m == "exploratory" and operator_floor_invalid() is not None:
+        raise ValueError(f"QUANT_BENCHMARK_GATE={operator_floor_invalid()!r} is not a valid value (must be 'flag' or 'enforce'): failing closed as QUANT_BENCHMARK_GATE=enforce, the exploratory (unvalidated) research mode is not available")
     if m == "exploratory" and operator_floor():
         raise ValueError("the operator requires benchmarks before complex neural architectures (QUANT_BENCHMARK_GATE=enforce): the exploratory (unvalidated) research mode is not available")
     return m
@@ -513,8 +523,8 @@ TARGET_FAMILIES = {
 SPEC_DISCREPANCY = {
     "requirement": "MASTER_SPEC S14.0.27 / section 14: \"require meaningful benchmarks before complex neural architectures\"",
     "owner_decision": "Dec 22, decision 1: exploratory training may remain available in an explicitly unvalidated research mode, provided this is compatible with MASTER_SPEC.md; never silently validated or production-eligible",
-    "implementation": "The default everywhere is the mandatory benchmark (ML paths: 'enforce'; every other research route: research_mode 'formal'). The unvalidated mode is an EXPLICIT opt-in (research_mode 'exploratory' on the routes of this registry; benchmark_gate 'flag' / 'off' on the ML path, which already existed). MASTER_SPEC.md was NOT edited.",
-    "status": "AWAITING OWNER APPROVAL: the mandatory wording has no exception for exploratory training; the explicit opt-ins are a reading of the owner's decision, not an approved amendment.",
+    "implementation": "The default everywhere is the mandatory benchmark (ML paths: 'enforce'; every other research route: research_mode 'formal'). The unvalidated mode is an EXPLICIT opt-in (research_mode 'exploratory' on the routes of this registry; benchmark_gate 'flag' / 'off' on the ML path, which already existed). MASTER_SPEC.md S14.0.27 was subsequently amended (A-001, see status).",
+    "status": "AMENDED (A-001): approved by the owner (Dec 23 directive), applied to MASTER_SPEC.md S14.0.27 on Dec 24 (commit 27f190a); see docs/spec_amendments.md. The mandatory wording now permits exploratory execution only in an explicitly requested research mode whose outputs are labelled unvalidated; the implementation below is unchanged.",
 }
 
 

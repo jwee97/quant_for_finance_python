@@ -186,6 +186,8 @@ def test_scenarios_formal_run_benchmarks_a_learned_generator_and_exploratory_lab
 
 
 # ---------------------------------------------------------------------------------------------------------------- report route
+# RETIRED (S14.0.27 fixer, Dec 24): premise superseded: the API status of the discrepancy is now the A-001 amendment, no longer awaiting approval. Re-baselined in tests/test_s14027_fixer_rebaseline.py; the assertions below are kept unedited as the record of the old premise.
+@pytest.mark.skip(reason="RETIRED: the API status of the discrepancy is now the A-001 amendment, no longer awaiting approval; see tests/test_s14027_fixer_rebaseline.py")
 def test_the_benchmark_policies_route_lists_coverage_targets_and_events(app):
     rep = _safe(app.extra_get["/api/ml/benchmark-policies"]({}))
     assert {p["policy"] for p in rep["policies"]} >= {"dist.mdn_pnn", "scenario.generative", "network.gnn", "hedging.deep"}

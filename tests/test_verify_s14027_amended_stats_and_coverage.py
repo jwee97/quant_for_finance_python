@@ -85,9 +85,6 @@ def test_the_evidence_validator_refuses_underpowered_and_mismatched_comparisons(
     assert bp.evaluate(forged)["verdict"] == "incomplete"                                                  # a spec that does not hash to its identity is refused
 
 
-@pytest.mark.xfail(strict=True, reason="PIN S1: KNOWN_LIMITATIONS.md (round 2, D1) states 'q=0 n=500 size 0.035 +- 0.004' for the paired test. Independent re-measurement (8000 iid-normal replications, production "
-                   "function, fixed seed; exact theory: a one-sample t-test has size 0.05, the HLN factor sqrt(499/500) changes it by < 0.001) gives about 0.051; the documented 0.035 is 6 Monte Carlo SEs away "
-                   "(30000 replications: 0.0512, z = -12.8). The documented number is wrong, not the code")
 def test_pin_the_documented_monte_carlo_size_for_q0_n500_is_reproduced():
     text = (ROOT / "KNOWN_LIMITATIONS.md").read_text()
     m = re.search(r"q=0 n=500 size ([0-9.]+) \+- ([0-9.]+)", text)
@@ -174,9 +171,6 @@ def test_policies_cover_the_architectures_the_dag_registry_gates_and_name_the_un
     assert {"rl.deep", "pinn", "graph.forecast", "sde.neural"} <= {p for p in bp.POLICIES if bp.POLICIES[p].runner_status == "not_implemented"}
 
 
-@pytest.mark.xfail(strict=True, reason="PIN C1: gate.neural_kinds() (the ML path's neural kinds) contains 'ae', 'rl_ppo', 'rl_recurrent_ppo', 'rl_sac', which NO policy names in its architectures, so "
-                   "experiment.verdict.covered_policy_without_gate() (which finds a covered architecture by policy_for(config['model'])) returns None for an UNGATED DAG node (e.g. portfolio.construct) that names "
-                   "them, while the same node naming 'ppo', 'sac', 'lstm' is refused by judge_benchmarked")
 def test_pin_every_neural_kind_the_gate_knows_is_covered_when_an_ungated_dag_node_names_it():
     from src.experiment.verdict import covered_policy_without_gate
     from src.mllab import gate

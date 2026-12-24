@@ -360,6 +360,8 @@ def test_a_real_registry_row_with_a_neural_model_kind_cannot_be_promoted_even_wi
 
 
 # ---------------------------------------------------------------------------------------------------------------- report
+# RETIRED (S14.0.27 fixer, Dec 24): premise superseded: MASTER_SPEC S14.0.27 was amended (A-001), the discrepancy status no longer awaits approval. Re-baselined in tests/test_s14027_fixer_rebaseline.py; the assertions below are kept unedited as the record of the old premise.
+@pytest.mark.skip(reason="RETIRED: MASTER_SPEC S14.0.27 was amended (A-001), the discrepancy status no longer awaits approval; see tests/test_s14027_fixer_rebaseline.py")
 def test_the_public_report_lists_policies_targets_tiers_and_the_discrepancy(tmp_path):
     rep = pol.report(tmp_path)
     assert {p["policy"] for p in rep["policies"]} == INVENTORY and [t["target"] for t in rep["targets"]] == ["excess_ret", "rank", "riskadj", "resid_ret", "sector_ret"]

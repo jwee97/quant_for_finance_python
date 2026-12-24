@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 from src.utils.timeparse import as_datetime, read_csv_times
 
+from . import benchmark_label
 from .pipeline import Pipeline, PipelineResult, PipelineSpec
 
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?")                    # a whole ISO date or datetime, as the writer makes it
@@ -37,7 +38,7 @@ CREATE TABLE IF NOT EXISTS runs (
     run_id TEXT PRIMARY KEY, name TEXT, group_name TEXT, created TEXT, git_commit TEXT, spec_hash TEXT, spec_json TEXT,
     data_name TEXT, data_version TEXT, config_fingerprint TEXT, start TEXT, end TEXT, n_days INTEGER,
     sharpe REAL, cagr REAL, ann_vol REAL, max_drawdown REAL, ann_turnover REAL, gross_sharpe REAL, ann_cost_bps REAL,
-    deflated_sharpe_probability REAL, n_trials INTEGER, causality_ok INTEGER, runtime_s REAL, status TEXT, notes TEXT);
+    deflated_sharpe_probability REAL, n_trials INTEGER, causality_ok INTEGER, runtime_s REAL, status TEXT, notes TEXT, validation_label TEXT, validation_json TEXT);
 CREATE TABLE IF NOT EXISTS run_metrics (run_id TEXT, key TEXT, value REAL);
 CREATE TABLE IF NOT EXISTS run_tables (run_id TEXT, name TEXT, json TEXT);
 CREATE INDEX IF NOT EXISTS idx_runs_group ON runs (group_name);
@@ -131,6 +132,10 @@ class ExperimentManager:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as con:
             con.executescript(DDL)
+            cols = {r[1] for r in con.execute("PRAGMA table_info(runs)")}
+            for col in ("validation_label", "validation_json"):                                    # additive migration of a database written before the label existed; old rows stay NULL = 'unknown/legacy' (never reinterpreted)
+                if col not in cols:
+                    con.execute(f"ALTER TABLE runs ADD COLUMN {col} TEXT")
 
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.db_path)
@@ -217,13 +222,14 @@ class ExperimentManager:
         m, v = result.metrics, result.validation
         causality = v.get("causality", {})
         ok = None if not causality else int(all(c["ok"] for c in causality.values()))
+        vlabel = benchmark_label.label_of(result)                                                # S14.0.27 amended: the benchmark / validation status of the gated models of this run
         with self._connect() as con:
-            con.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            con.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         (run_id, spec.name, group, datetime.now(timezone.utc).isoformat(timespec="seconds"), git_commit(self.config.root), h,
                          json.dumps(spec.to_dict(), default=str, sort_keys=True), bundle.name, bundle.as_market().data_version, self.config.fingerprint("gen5"),
                          m.get("start"), m.get("end"), m.get("n_days"), _scalar(m.get("sharpe")), _scalar(m.get("cagr")), _scalar(m.get("ann_vol")),
                          _scalar(m.get("max_drawdown")), _scalar(m.get("ann_turnover")), _scalar(m.get("gross_sharpe")), _scalar(m.get("ann_cost_bps")),
-                         _scalar(v.get("deflated_sharpe_probability")), v.get("n_trials"), ok, runtime, "ok", spec.notes))
+                         _scalar(v.get("deflated_sharpe_probability")), v.get("n_trials"), ok, runtime, "ok", spec.notes, vlabel["validation_status"], json.dumps(vlabel, sort_keys=True, default=str)))
             con.executemany("INSERT INTO run_metrics VALUES (?,?,?)", [(run_id, k, _scalar(x)) for k, x in m.items() if _scalar(x) is not None])
             for name, table in result.tables.items():
                 frame = table if isinstance(table, pd.DataFrame) else table.to_frame()
@@ -242,7 +248,7 @@ class ExperimentManager:
             "run_id": run_id, "name": spec.name, "group": group, "created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "git_commit": git_commit(self.config.root),
             "spec_hash": h, "data_key": data_key, "config_fingerprints": {scope: self.config.fingerprint(scope) for scope in ("core", "all", "gen3", "gen4", "gen5")},
             "spec": spec.to_dict(), "metrics": {k: _scalar(x) for k, x in m.items() if _scalar(x) is not None}, "validation": {k: x for k, x in v.items() if k != "causality"},
-            "causality_ok": ok, "runtime_s": runtime, "files": sorted(p.name for p in folder.iterdir())}, indent=1, default=str))
+            "causality_ok": ok, "runtime_s": runtime, "benchmark_validation": vlabel, "files": sorted(p.name for p in folder.iterdir())}, indent=1, default=str))
 
     # ------------------------------------------------------------------------------------------------ queries
     def leaderboard(self, group: str | None = None, top: int = 20, by: str = "sharpe") -> pd.DataFrame:
@@ -250,15 +256,27 @@ class ExperimentManager:
         if by not in cols:
             raise ValueError(f"sort by one of {sorted(cols)}")
         sql = ("SELECT run_id, name, group_name, start, end, sharpe, cagr, ann_vol, max_drawdown, ann_turnover, gross_sharpe, deflated_sharpe_probability, "
-               "n_trials, causality_ok FROM runs" + (" WHERE group_name = ?" if group else "") + f" ORDER BY {by} DESC LIMIT {int(top)}")
+               f"n_trials, causality_ok, COALESCE(validation_label, '{benchmark_label.LEGACY}') AS validation FROM runs" + (" WHERE group_name = ?" if group else "")
+               + f" ORDER BY (COALESCE(validation_label, '') = '{benchmark_label.UNVALIDATED}'), {by} DESC LIMIT {int(top)}")                     # an UNVALIDATED run never ranks above a run that is not: the label is shown and sorts last
         with self._connect() as con:
             return pd.read_sql_query(sql, con, params=(group,) if group else ())
+
+    def validation_of(self, run_id: str) -> dict:
+        """The benchmark / validation label stored with a run: ``unknown/legacy`` for a run recorded before the label existed (never reinterpreted)."""
+        with self._connect() as con:
+            row = con.execute("SELECT validation_label, validation_json FROM runs WHERE run_id = ?", (run_id,)).fetchone()
+        if row is None:
+            raise KeyError(f"no run '{run_id}'")
+        if row[0] is None:
+            return {"validation_status": benchmark_label.LEGACY, "gated_models": {}, "promotion_eligible": None, "label": "recorded before the benchmark label existed: validation status unknown"}
+        return json.loads(row[1]) if row[1] else {"validation_status": row[0]}
 
     def compare(self, run_ids: list[str]) -> pd.DataFrame:
         marks = ",".join("?" * len(run_ids))
         with self._connect() as con:
             frame = pd.read_sql_query(f"SELECT * FROM runs WHERE run_id IN ({marks})", con, params=run_ids)
-        keep = ["run_id", "name", "start", "end", "sharpe", "gross_sharpe", "cagr", "ann_vol", "max_drawdown", "ann_turnover", "ann_cost_bps", "deflated_sharpe_probability", "n_trials"]
+        keep = ["run_id", "name", "start", "end", "sharpe", "gross_sharpe", "cagr", "ann_vol", "max_drawdown", "ann_turnover", "ann_cost_bps", "deflated_sharpe_probability", "n_trials", "validation"]
+        frame["validation"] = frame["validation_label"].fillna(benchmark_label.LEGACY)
         order = {r: i for i, r in enumerate(run_ids)}
         return frame.assign(_o=frame["run_id"].map(order)).sort_values("_o")[keep].set_index("run_id")      # in the order asked, not the database's
 

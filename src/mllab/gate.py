@@ -332,7 +332,8 @@ def env_mode() -> str:
 
 def env_is_floor() -> bool:
     """True when the operator SET ``QUANT_BENCHMARK_GATE=enforce`` explicitly: then no request can lower the mode. Unset, ``enforce`` is only the default and a request may opt down explicitly."""
-    return os.environ.get("QUANT_BENCHMARK_GATE") == "enforce"
+    raw = os.environ.get("QUANT_BENCHMARK_GATE")
+    return raw is not None and raw != "flag"                                          # an invalid value fails CLOSED (env_mode refuses it too)
 
 
 def mode_from(body: dict | None) -> tuple[str, str | None]:

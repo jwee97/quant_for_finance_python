@@ -163,6 +163,8 @@ def test_known_limit_the_identity_hash_covers_the_spec_only_so_source_is_not_tam
     assert pol.find_record(tmp_path, "network.gnn", rec["identity"]["hash"]) is not None
 
 
+# RETIRED (S14.0.27 fixer, Dec 24): premise superseded: experiment/verdict.py judge_benchmarked (P25.06.01) consults find_record and the ops registry has its own promotion_check. Re-baselined in tests/test_s14027_fixer_rebaseline.py; the assertions below are kept unedited as the record of the old premise.
+@pytest.mark.skip(reason="RETIRED: experiment/verdict.py judge_benchmarked (P25.06.01) consults find_record and the ops registry has its own promotion_check; see tests/test_s14027_fixer_rebaseline.py")
 def test_no_production_path_consults_the_policy_record_store():
     """``find_record`` and ``promotion_check`` have no caller outside the policy module and tests: the stored records are an audit trail; tier 4 for the non-ML families is enforced by there being NO promotion path."""
     hits = []
@@ -212,6 +214,8 @@ def test_the_operator_floor_removes_the_exploratory_mode_in_the_library_and_gate
         bg.check("/nonexistent-root", 5, "lstm", {"benchmark_gate": "off"})                     # 'off' needs a reason
 
 
+# RETIRED (S14.0.27 fixer, Dec 24): premise superseded: MASTER_SPEC was amended by A-001 and the status is no longer awaiting the owner. Re-baselined in tests/test_s14027_fixer_rebaseline.py; the assertions below are kept unedited as the record of the old premise.
+@pytest.mark.skip(reason="RETIRED: MASTER_SPEC was amended by A-001 and the status is no longer awaiting the owner; see tests/test_s14027_fixer_rebaseline.py")
 def test_the_spec_discrepancy_is_reported_and_marked_as_awaiting_the_owner(tmp_path):
     rep = pol.report(tmp_path)
     assert rep["default_research_mode"] == "formal" and rep["spec_discrepancy"]["status"].startswith("AWAITING OWNER APPROVAL")

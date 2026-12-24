@@ -86,8 +86,6 @@ def test_explicit_flag_runs_and_the_in_memory_forecast_panel_is_labelled_unvalid
 
 
 # ------------------------------------------------------------------------------------------------------------------ laundering through the experiment database and the model registry
-@pytest.mark.xfail(strict=True, reason="PIN L1: ExperimentManager.record() persists no benchmark / validation label: a run whose neural forecaster was trained opted-down WITHOUT a ladder (panel.validation = "
-                   "'unvalidated') is stored in the runs table, meta.json and the leaderboard (ranked by Sharpe / deflated Sharpe, the platform's strategy-selection surface) with no trace of 'unvalidated'")
 def test_pin_the_experiment_database_keeps_the_unvalidated_label(root, bundle, monkeypatch, tmp_path_factory):
     monkeypatch.setenv(ENV, "flag")
     d = tmp_path_factory.mktemp("exp")
@@ -100,9 +98,6 @@ def test_pin_the_experiment_database_keeps_the_unvalidated_label(root, bundle, m
 
 
 @pytest.mark.parametrize("mode", ["flag_without_ladder", "enforce_with_a_ladder_that_exists"])
-@pytest.mark.xfail(strict=True, reason="PIN L2: ops.store.ModelRegistry.register_run() + promote(name, version, 'production') (CLI `quant registry register-run / promote`) has no benchmark check: a run that contains a neural "
-                   "forecaster trained UNVALIDATED (flag, no ladder), or trained under enforce with only a ladder record (the network was never compared with it; policy ml.forward_return.neural says "
-                   "promotion-ineligible), is registered and promoted to production without any refusal")
 def test_pin_the_model_registry_refuses_to_promote_a_neural_strategy_without_a_passed_benchmark(root, bundle, monkeypatch, tmp_path_factory, mode):
     d = tmp_path_factory.mktemp("reg")
     if mode == "flag_without_ladder":
@@ -169,9 +164,6 @@ def test_tier_plan_inherits_through_library_nodes_and_blocks_a_formal_node_downs
     assert [p[0] for p in problems] == ["taint_conflict"]
 
 
-@pytest.mark.xfail(strict=True, reason="PIN L3: the DAG component data.ml_experiment_report ('Stored ML experiment report': a run of the ML registry, whose model may be an UNVALIDATED neural network) is classified a "
-                   "raw_data_source, so its output is label 'unclaimed' with no taint; a formal portfolio.construct -> execution.simulate chain over it is certified tier 'formal' (promotion_eligible by tier). "
-                   "The experiment's own benchmark_status.json (unvalidated / neural member) is never turned into a data flag or a claim")
 def test_pin_a_stored_unvalidated_ml_experiment_cannot_enter_the_dag_as_unclaimed_data_and_become_formal():
     v, rep = judge("report", "data.ml_experiment_report", [], "h-report", None, env=PERM)
     v2, pc = judge("pc", "portfolio.construct", [rep], "h-pc", "formal", env=PERM)
@@ -180,9 +172,6 @@ def test_pin_a_stored_unvalidated_ml_experiment_cannot_enter_the_dag_as_unclaime
     assert not laundered, "an ML experiment report enters unclaimed and the downstream chain is certified formal"
 
 
-@pytest.mark.xfail(strict=True, reason="PIN L4: assets.strategy_runs.run_strategy (the engine behind the web backtest / strategy routes) returns compact_result(): metrics, equity, deflated Sharpe, warnings. A neural forecaster trained "
-                   "opted-down with no ladder (QUANT_BENCHMARK_GATE=flag, forecast panel labelled 'unvalidated') yields a payload with no validation / benchmark label at all: the user sees a strategy "
-                   "result indistinguishable from a validated one")
 def test_pin_the_strategy_run_payload_carries_the_unvalidated_label(root, bundle, monkeypatch):
     from src.assets.strategy_runs import run_strategy
 

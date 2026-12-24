@@ -70,9 +70,6 @@ def test_the_explicit_floor_cannot_be_lowered_by_a_request_and_removes_the_explo
 
 
 @pytest.mark.parametrize("bad", ["ENFORCE", " enforce", "off", "garbage", ""])
-@pytest.mark.xfail(strict=True, reason="PIN F1: an invalid QUANT_BENCHMARK_GATE value (typo 'ENFORCE', padded ' enforce', 'off', garbage, empty) fails CLOSED on the ML path (gate.env_mode raises) but "
-                   "benchmarks.policy.operator_floor() tests only the exact string 'enforce', so research_mode({'research_mode': 'exploratory'}) is silently ALLOWED on every policy route "
-                   "(distribution, GNN, hedging, scenarios, neural SDE, DAG): an operator who mistypes the floor has no floor")
 def test_pin_an_invalid_environment_value_must_not_enable_the_exploratory_mode(monkeypatch, bad):
     monkeypatch.setenv(ENV, bad)
     with pytest.raises(ValueError):
@@ -194,8 +191,6 @@ def test_the_target_coverage_table_names_all_four_families_with_an_operator_floo
 
 
 # ------------------------------------------------------------------------------------------------------------------ stale text after A-001
-@pytest.mark.xfail(strict=True, reason="PIN F2: benchmarks.policy.SPEC_DISCREPANCY.status (served by GET /api/ml/benchmark-policies as report()['spec_discrepancy']) still says 'AWAITING OWNER APPROVAL: the mandatory "
-                   "wording has no exception ... not an approved amendment' although MASTER_SPEC.md S14.0.27 was amended on 2026-12-23 (A-001): the API reports the opposite of the register")
 def test_pin_the_api_does_not_report_the_amended_discrepancy_as_awaiting_approval(tmp_path):
     spec = (ROOT / "MASTER_SPEC.md").read_text()
     assert "(Amended 2026-12-23 by owner authorisation" in spec                            # control inside the pin: the amendment is in the literal text

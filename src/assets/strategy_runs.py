@@ -14,7 +14,7 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 
-from ..framework import Pipeline, PipelineSpec
+from ..framework import Pipeline, PipelineSpec, benchmark_label
 from ..framework.data import MarketBundle
 from ..risk import performance
 
@@ -120,6 +120,10 @@ def run_strategy(bundle: MarketBundle, config, model: str, params: dict | None =
     pipeline.short_carry = short_carry
     result = pipeline.run(validate=validate)
     out = compact_result(result)
+    out["validation"] = benchmark_label.label_of(result)                                              # S14.0.27 amended: an unvalidated neural forecaster is never presented as a validated strategy
+    out["validation_status"] = out["validation"]["validation_status"]
+    if out["validation"]["validation_status"] == benchmark_label.UNVALIDATED:
+        out["warnings"] = [*out.get("warnings", []), out["validation"]["label"]]
     out["spec"] = {k: spec[k] for k in ("models", "execution", "risk", "regime", "allocation") if k in spec}
     try:                                                                                              # what it holds and last traded, in the terms of an account (see ``actions_section``)
         from ..webapp.payload import actions_section

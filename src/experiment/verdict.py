@@ -48,7 +48,7 @@ class EnvironmentRestrictions:
             return cls(raw, "enforce", True, False, True)
         if raw == "flag":
             return cls(raw, "flag", False, True, False)
-        return cls(raw, "invalid", False, False, False)
+        return cls(raw, "invalid", False, False, False)                                 # invalid: NOTHING is available (every tier refused), which is stricter than the floor; bp.operator_floor and gate.env_is_floor treat it as the floor too
 
 
 @dataclass(frozen=True)
@@ -172,6 +172,11 @@ def judge(node_id: str, component_id: str, inputs, payload_hash: str | None, req
 
 
 # ------------------------------------------------------------------------------------------------------------------ benchmark-record lookup (P25.06.01)
+# Names the ML experiment path (mllab.gate.neural_kinds) uses for architectures a registered policy lists under another name: they map to the EXISTING policy (no new policy family), so an ungated node naming them is refused
+# exactly as one naming 'autoencoder', 'ppo', 'sac' or 'recurrent_ppo' is. Kept local: this layer must not import the ML lab (mllab.gate.neural_kinds is compared with this table by a test).
+KIND_ALIASES = {"ae": "autoencoder", "rl_ppo": "ppo", "rl_recurrent_ppo": "recurrent_ppo", "rl_sac": "sac"}
+
+
 def covered_policy_without_gate(component_id: str, config: Mapping | None = None, registry=None) -> str | None:
     """The benchmark policy id that COVERS the architecture this node trains or evaluates but which the node's component does not declare, else ``None``.
 
@@ -182,7 +187,7 @@ def covered_policy_without_gate(component_id: str, config: Mapping | None = None
     if c is None:
         return None
     named = (config or {}).get("model")
-    covering = bp.policy_for(named) if isinstance(named, str) else None
+    covering = bp.policy_for(KIND_ALIASES.get(named, named)) if isinstance(named, str) else None
     if c.gated:
         return None
     if covering is not None:

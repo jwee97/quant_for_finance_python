@@ -29,6 +29,31 @@ KINDS = ("json", "npz", "frame", "bytes")
 STAGES = ("staging", "production", "archived")
 
 
+class PromotionRefused(PermissionError):
+    """A promotion to production was refused because the model is (or may be) a neural / complex model without a promotion-eligible benchmark record (MASTER_SPEC S14.0.27 as amended, A-001)."""
+
+
+# Strategy / model names and kinds that make a registered spec a NEURAL (gated) model. Kept local (this layer must not import the ML lab); a test compares it with ``mllab.gate.neural_kinds`` and the strategy registry.
+NEURAL_STRATEGIES = frozenset({"deep_window", "deep_representation", "chronos", "timesfm"})
+NEURAL_KINDS = frozenset({"ae", "autoencoder", "dlinear", "gat", "gcn", "gru", "itransformer", "lstm", "nbeats", "nhits", "patchtst", "ppo", "recurrent_ppo", "rl_ppo", "rl_recurrent_ppo", "rl_sac", "sac", "tcn", "tft", "vae", "mlp", "mdn",
+                          "pnn_normal", "pnn_t", "wgan_gp", "factor_vae", "diffusion", "neural_sde", "deep_hedging"})
+
+
+def _names_neural(node) -> bool:
+    """True when a spec / params structure names a neural strategy (``name``) or neural kind (``kind`` / ``model``) anywhere."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "name" and isinstance(v, str) and v in NEURAL_STRATEGIES:
+                return True
+            if k in ("kind", "model", "architecture") and isinstance(v, str) and (v in NEURAL_KINDS or v in NEURAL_STRATEGIES):
+                return True
+            if _names_neural(v):
+                return True
+    elif isinstance(node, (list, tuple)):
+        return any(_names_neural(v) for v in node)
+    return False
+
+
 @dataclass(frozen=True)
 class ArtifactRef:
     sha256: str
@@ -190,6 +215,10 @@ class ModelRegistry:
             row = con.execute("SELECT sharpe, cagr, ann_vol, max_drawdown, ann_turnover, deflated_sharpe_probability, n_trials, data_version, config_fingerprint FROM runs WHERE run_id = ?", (run_id,)).fetchone()
         keys = ("sharpe", "cagr", "ann_vol", "max_drawdown", "ann_turnover", "deflated_sharpe_probability", "n_trials")
         metrics = {k: v for k, v in zip(keys, row[:7])} | {"run_id": run_id}
+        with _sq.connect(manager.db_path) as con:                                                    # the run's benchmark / validation label (S14.0.27 amended); a run without one is 'unknown/legacy'
+            lab = con.execute("SELECT validation_label, validation_json FROM runs WHERE run_id = ?", (run_id,)).fetchone() if "validation_label" in {c[1] for c in con.execute("PRAGMA table_info(runs)")} else None
+        detail = json.loads(lab[1]) if lab and lab[1] else {}
+        metrics |= {"validation_status": (lab[0] if lab and lab[0] else "unknown/legacy"), "promotion_eligible": detail.get("promotion_eligible"), "validation_experiment_db": str(Path(manager.db_path).resolve())}
         return self.register(name or spec.name, params=spec.to_dict(), metrics=metrics, data_key=str(row[7]), config_fingerprint=str(row[8]), description=f"recorded run {run_id}", **kwargs)
 
     def _row(self, con, name, version):
@@ -229,10 +258,46 @@ class ModelRegistry:
             raise ValueError(f"{name} v{rec['version']} has no artifact")
         return self.store.get(rec["artifact"])
 
+    def promotion_check(self, name: str, version: int) -> tuple:
+        """``(eligible, reason)`` for promoting ``name`` v``version`` to production. A model whose spec names a neural / complex architecture (or whose recorded run label names a gated model) needs a PROMOTION-ELIGIBLE benchmark
+        record: its run's label, RE-READ from the experiment database at promotion time (the value copied into this registry is not trusted), must be ``benchmark_passed``. ``unvalidated`` (opted down, no ladder), ``benchmark_recorded`` (a ladder
+        record only: policy ml.forward_return.neural calls that promotion-ineligible), failed, incomplete, missing or unreadable are refused. A non-neural model is unaffected. A policy control, not a security boundary: a direct SQL edit of the registry file is outside it."""
+        with self._con() as con:
+            row = self._row(con, name, version)
+        if row is None:
+            raise KeyError(f"model '{name}' has no version {version}")
+        params = json.loads(row[5]) if row[5] else {}
+        metrics = json.loads(row[6]) if row[6] else {}
+        stored = metrics.get("validation_status")
+        neural = _names_neural(params) or (stored not in (None, "no_gated_model", "unknown/legacy"))
+        if not neural:
+            return True, "no neural architecture in this model: the benchmark policy does not apply"
+        status, why_src = None, ""
+        db, rid = metrics.get("validation_experiment_db"), metrics.get("run_id")
+        if isinstance(db, str) and isinstance(rid, str) and Path(db).exists():
+            try:
+                with sqlite3.connect(db) as con:
+                    cols = {c[1] for c in con.execute("PRAGMA table_info(runs)")}
+                    r = con.execute("SELECT validation_label, validation_json FROM runs WHERE run_id = ?", (rid,)).fetchone() if "validation_label" in cols else None
+                status = (r[0] if r and r[0] else "unknown/legacy") if r is not None or "validation_label" in cols else "unknown/legacy"
+                eligible = bool(json.loads(r[1]).get("promotion_eligible")) if r and r[1] else False
+            except (sqlite3.Error, ValueError):
+                status, eligible, why_src = None, False, " (the experiment record could not be read)"
+        else:
+            eligible, why_src = False, " (no readable experiment record: the label of a model registered without its run is not trusted)"
+        if status == "benchmark_passed" and eligible:
+            return True, "benchmark passed (re-read from the experiment record)"
+        return False, (f"{name} v{version} contains a neural / complex model whose benchmark status is {status!r}{why_src}: promotion to production needs a promotion-eligible benchmark record "
+                       "(MASTER_SPEC S14.0.27 as amended, A-001): an unvalidated run, a ladder record alone, a failed or missing benchmark cannot be promoted")
+
     def promote(self, name: str, version: int, stage: str, note: str = "") -> None:
         if stage not in STAGES:
             raise ValueError(f"stage must be one of {STAGES}")
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        if stage == "production":
+            ok, why = self.promotion_check(name, version)
+            if not ok:
+                raise PromotionRefused(why)
         with self._con() as con:
             if self._row(con, name, version) is None:
                 raise KeyError(f"model '{name}' has no version {version}")

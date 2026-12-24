@@ -1,0 +1,46 @@
+[
+ {
+  "section": "S14.0.27",
+  "match": "^.*$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/benchmarks/policy.py",
+   "src/mllab/gate.py",
+   "src/ops/store.py",
+   "src/framework/experiments.py",
+   "src/framework/benchmark_label.py",
+   "src/assets/strategy_runs.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/verdict.py",
+   "src/cli.py",
+   "docs/spec_amendments.md",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_s14027_fixer_rebaseline.py",
+   "tests/test_verify_s14027_amended_floor_and_policies.py",
+   "tests/test_verify_s14027_amended_downstream.py",
+   "tests/test_verify_s14027_amended_stats_and_coverage.py",
+   "tests/test_benchmark_policy.py",
+   "tests/test_benchmark_policy_routes.py",
+   "tests/test_benchmark_targets_gate.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_mllab_gate_round9_api.py",
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_s14027_fixer_rebaseline.py tests/test_verify_s14027_amended_floor_and_policies.py tests/test_verify_s14027_amended_downstream.py tests/test_verify_s14027_amended_stats_and_coverage.py tests/test_verify_phase2_temporal_v2_tiers.py tests/test_verify_phase2_temporal_v2r2_tiers.py -q -o addopts=\"\": 382 passed, 2 skipped (all 8 strict-xfail decorators = 13 pins removed, assertions untouched; 4 superseded old tests skipped with RETIRED markers + the 1 agreement test). Gate+DAG+registry regression (one worker): 1077 passed, 5 skipped, 11 failed before the follow-up (9 test_environment_matrix invalid rows from a first attempt that set the DAG floor flag, reverted; 2 pre-existing governance failures, red at the base) ; re-run of the affected files after the revert: green. Fixes: F1 policy.operator_floor/gate.env_is_floor fail closed on an invalid value; F2 SPEC_DISCREPANCY.status = A-001 applied; L1 runs.validation_label/validation_json + migration + leaderboard label and ordering; L2 ModelRegistry.promote refuses neural without a re-read benchmark_passed record (CLI, register(stage=production), register_run); L3 data.ml_experiment_report claim-bearing with exploratory ceiling; L4 run_strategy validation label; C1 verdict.KIND_ALIASES (no new policy). S1: size at lag 0 n=500 re-measured 0.0500 (2002/40000, seed 20261224, CI 0.0479-0.0522): code right, KNOWN_LIMITATIONS corrected.",
+  "limitations": "Fixer output, NOT verified: needs an independent re-verification against amended A-001. Known residual limits: the registry and experiment label are policy controls (a direct SQLite edit bypasses them); with current runners no neural strategy can reach benchmark_passed so promotion through ops.store is effectively closed; data.ml_experiment_report is capped exploratory unconditionally (the stored experiment's recorded label is not yet read into the DAG node); the web UI does not yet render the run_strategy validation label; the ops.store neural-name list is hand-kept (test-synchronised); no empirical alpha claim; owner-gated promotion route unchanged.",
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

@@ -691,7 +691,10 @@ def cmd_registry(args, config) -> int:
     elif args.action == "promote":
         if not (args.name and args.version and args.stage):
             raise SystemExit("promote needs --name, --version and --stage")
-        registry.promote(args.name, args.version, args.stage)
+        try:
+            registry.promote(args.name, args.version, args.stage)
+        except PermissionError as exc:                                                       # a benchmark-policy refusal (S14.0.27 amended): a clear reason, a non-zero exit
+            raise SystemExit(f"promotion refused: {exc}") from exc
         print(f"{args.name} v{args.version} -> {args.stage}")
     elif args.action == "lineage":
         if not args.name:

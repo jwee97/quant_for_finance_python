@@ -294,6 +294,9 @@ def test_environment_matrix(raw_value, mode, floor, expl, formal):
     assert e.raw == raw_value and e.as_dict()["raw"] == raw_value
 
 
+# RETIRED (S14.0.27 fixer, Dec 24): premise superseded: an INVALID QUANT_BENCHMARK_GATE value now fails CLOSED as the floor in benchmarks.policy.operator_floor and mllab.gate.env_is_floor (the old test pinned "no floor" for
+# 'off', 'ENFORCE' and ''). Re-baselined in tests/test_s14027_fixer_rebaseline.py; the assertions below are kept unedited as the record of the old premise.
+@pytest.mark.skip(reason="RETIRED: an invalid gate value is now the floor in policy / gate; see tests/test_s14027_fixer_rebaseline.py")
 def test_environment_reads_the_process_environment_and_agrees_with_the_platform_gate(monkeypatch):
     from src.mllab import gate as mg
     for val in (None, "enforce", "flag", "off", "ENFORCE", ""):

@@ -2,7 +2,7 @@
 
 Component roles (every registered component has exactly one; a component without a role fails a test):
 
-* ``raw_data_source``: reads stored data. Its output is UNCLAIMED. It never downgrades anything downstream; its data provenance flags travel separately.
+* ``raw_data_source``: reads stored data (NOT a stored model result: ``data.ml_experiment_report`` is claim-bearing with an exploratory ceiling, see STORED_CLAIM_CEILING). Its output is UNCLAIMED. It never downgrades anything downstream; its data provenance flags travel separately.
 * ``neutral_library_utility``: a converter or helper (an adapter). Neutral: it makes no claim and adds no restriction, but it PASSES THROUGH the restrictions of any claim-bearing input.
 * ``mathematical_operator``: a deterministic transformation or statistic (features, a tail statistic). Same treatment as a neutral utility.
 * ``claim_bearing_artifact``: a trained model, a prediction, a signal, statistical evidence, a portfolio recommendation, a promotion decision. Its tier is the WEAKEST of its own requested tier (for a policy-gated forecaster) and of the tiers of its claim-bearing inputs.
@@ -40,7 +40,7 @@ LABEL_VERSION = 1
 
 # explicit classification of every registered component; ``check_roles`` fails for a component that is missing here
 ROLE_TABLE: dict = {
-    "data.snapshot": "raw_data_source", "data.ml_experiment_report": "raw_data_source",
+    "data.snapshot": "raw_data_source", "data.ml_experiment_report": "claim_bearing_artifact",
     "features.build": "mathematical_operator", "risk.historical": "mathematical_operator",
     "adapter.artifact_from_report": "neutral_library_utility", "adapter.manifest_from_experiment": "neutral_library_utility",
     "forecast.ml_neural": "claim_bearing_artifact", "forecast.factor_mlp": "claim_bearing_artifact", "forecast.tsfm": "claim_bearing_artifact", "forecast.distribution_neural": "claim_bearing_artifact",
@@ -52,6 +52,12 @@ ROLE_TABLE: dict = {
 }
 # proposed policy ids for the baselines (ADR-0009); the cap lifts only when every id is present in the policy registry
 BASELINE_POLICY_IDS = {f"baseline.{b}": f"baseline.{b}" for b in ("naive", "historical_mean", "persistence", "random_walk", "seasonal_naive", "ridge")}
+
+
+# A STORED model result enters the DAG as a claim-bearing artifact (S14.0.27 amended, L3), not as raw data: the stored ML experiment may hold a neural network that was trained opted down (unvalidated) or under a ladder RECORD only, and
+# its recorded validation label (ExperimentManager / ML registry) is not carried into the DAG by a data read. Until a node can verify a recorded promotion-eligible benchmark label its tier is CAPPED at ``exploratory`` (a legacy or
+# unlabelled report is exploratory / unknown, never formal); a formal consumer needs a formal re-run of the experiment inside the DAG.
+STORED_CLAIM_CEILING = {"data.ml_experiment_report": "exploratory"}
 
 
 class TaintError(ValueError):
@@ -206,6 +212,8 @@ def derive_output(node_id: str, component_id: str, inputs: Iterable, payload_has
         if role == "reference_baseline":
             cands = [x for x in (own, baseline_ceiling(component_id)) if x]
             own = _weakest(cands) if cands else None
+        elif component_id in STORED_CLAIM_CEILING:
+            own = _weakest([x for x in (own, STORED_CLAIM_CEILING[component_id]) if x])
         if own == FORMAL and inherited == EXPLORATORY:
             raise TaintError(f"node {node_id} is formal but consumes exploratory output of {sorted(taint)}: a formal node cannot consume an exploratory output without a recorded formal re-run of the upstream node")
         tier = _weakest([t for t in (own, inherited) if t is not None])
@@ -241,6 +249,8 @@ def plan_roles(order: list, parents: Mapping, component_of: Mapping, requested: 
             if role == "reference_baseline":
                 cands = [x for x in (own, baseline_ceiling(component_of[n])) if x]
                 own = _weakest(cands) if cands else None
+            elif component_of[n] in STORED_CLAIM_CEILING:
+                own = _weakest([x for x in (own, STORED_CLAIM_CEILING[component_of[n]]) if x])
             if own == FORMAL and inherited == EXPLORATORY:
                 refusal = f"formal node consumes exploratory output of {taint}"
             tier = _weakest([t for t in (own, inherited) if t])
