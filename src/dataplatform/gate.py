@@ -19,8 +19,8 @@ This module answers the next question: WHICH operation does each place where dat
 
 What it does not do
 -------------------
-It grants nothing: it reads the registry. It does not implement the P24.14.01 "export of a flagged dataset with an explicit override logged" clause: an override conflicts with OD-09 (unknown is denied) and needs an
-owner-approved amendment of that row; no override exists here. Candidate dataset mappings of committed data are inferred from manifests and module names and are NOT verified file by file. Not legal advice.
+It grants nothing: it reads the registry. It does not implement the P24.14.01 "export of a flagged dataset with an explicit override logged" clause: an override conflicts with OD-09 (unknown is denied); the clause is superseded by amendment A2-001
+(``docs/phase_ii/amendments.md``); no override exists here. Staged enforcement (stages 2-5, the activation record) is in :mod:`src.dataplatform.gate_stages`. Candidate dataset mappings of committed data are inferred from manifests and module names and are NOT verified file by file. Not legal advice.
 """
 
 from __future__ import annotations
@@ -554,6 +554,6 @@ def report(root: str | Path | None = None, log: ShadowLog | None = None) -> dict
                        "log": "observed_call: shadow evaluations recorded in this process by the web server (shadow_route) and by guard() callers; nothing is enforced"},
         "notes": ["Shadow mode records what would be refused and changes no response; enforce is selectable only by explicit configuration, and the date it becomes the default is an owner decision.",
                   "Unknown is denied. Public accessibility never implies a right. A quarantined dataset (redistribution not confirmed) blocks any bundle that includes it.",
-                  "The P24.14.01 'override logged' clause is NOT implemented: it conflicts with OD-09 and needs an owner-approved amendment of the row.",
+                  "The P24.14.01 'override logged' clause is NOT implemented and is superseded by amendment A2-001 (docs/phase_ii/amendments.md): it conflicts with OD-09 and with the owner rule that an override must not manufacture a missing right; no override exists.",
                   "An engineering record, not legal advice."],
     }
