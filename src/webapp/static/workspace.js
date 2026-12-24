@@ -62,7 +62,7 @@
   const KIND_CLASS = { historical_observed: "historical_descriptive", observed_delayed: "historical_descriptive", observed_live: "live", synthetic: "synthetic_simulation" };
   const SOURCE_CLASS = { platform: "historical_descriptive", downloaded: "historical_descriptive", simulated: "synthetic_simulation", user_file: "user_supplied" };
   function originClassOf(p, pv) {
-    const parts = new Set(Object.values(p.sources || {}));
+    const parts = new Set(Object.values(p.sources || {}).filter((v) => v && v !== "unavailable").map((v) => (v === "model" ? "simulated" : v)));         // the same rule as the server's overall_source: a part that is unavailable does not make the others "mixed"
     if (parts.size > 1 || p.source === "mixed" || (pv && pv.kind === "mixed")) return null;
     if (parts.size === 1 && p.source && !parts.has(p.source)) return null;
     if (pv && pv.kind) return KIND_CLASS[pv.kind] || null;

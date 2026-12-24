@@ -132,7 +132,7 @@ class FinmlApi:
             except PipelineError as error:
                 raise ApiError(str(error)) from None
             result["ticker"] = ticker
-            result["universe"] = {"first": str(close.index[0].date()), "last": str(close.index[-1].date()), "days": int(len(close)), "source": universe.get("source"), "range_used": use_range}
+            result["universe"] = {"first": str(close.index[0].date()), "last": str(close.index[-1].date()), "days": int(len(close)), "source": universe.get("source"), "data_provenance": universe.get("data_provenance"), "range_used": use_range}
             return result
 
         return self.app.submit_task(f"Financial ML: {ticker}", work, kind="finml")

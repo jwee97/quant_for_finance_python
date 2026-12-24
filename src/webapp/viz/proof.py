@@ -82,7 +82,11 @@ def compare(spec: dict, recomputed: dict, rtol: float = RTOL, atol: float = ATOL
                     n += 1
                     if not _close(u, v, rtol, atol):
                         problems.append(f"series {sid!r}.{field}[{i}]: payload {u!r} vs recomputed {v!r}")
+    if set(payload) == set(rec) and list(payload) != list(rec):
+        problems.append(f"the order of the series (legend order, colour by position) is {list(payload)!r}, the recomputation states {list(rec)!r}")
     stats = {s["key"]: s["value"] for s in spec["statistics"]}
+    if set(stats) == set(recomputed["statistics"]) and list(stats) != list(recomputed["statistics"]):
+        problems.append(f"the order of the statistics (table row order) is {list(stats)!r}, the recomputation states {list(recomputed['statistics'])!r}")
     for k in sorted(set(stats) | set(recomputed["statistics"])):
         if k not in stats or k not in recomputed["statistics"]:
             problems.append(f"statistic {k!r} is missing from the {'recomputation' if k in stats else 'payload'}")

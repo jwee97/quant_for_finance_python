@@ -28,15 +28,14 @@ ALLOW = [  # (file, source text, reason). The text must cover the exact flagged 
     ("charts.js", "[[1, 1.5, 2, 3, 4, 5, 7.5], [1, 2, 5], [1, 3], [1]]", "tick-step ladders of a log axis (one ladder per number of decades): presentation"),
     ("charts.js", "[1, 2, 3, 6].find", "month tick steps of a date axis: presentation"),
     ("charts.js", "[1, 2, 5, 10].find", "year tick steps of a date axis: presentation"),
-    ("charts.js", "[128, 128, 128]", "neutral grey fallback for an unparsable colour: presentation"),
-    ("charts.js", "[0, 0.5, 1]", "gradient stop offsets of the colour legend: presentation"),
-    ("charts_ec.js", "[4, 4, 0, 0]", "border radius of a bar: presentation"),
-    ("charts_ec.js", "[0, 0, 4, 4]", "border radius of a bar: presentation"),
-    ("charts_ec.js", "[2, 2, 0, 0]", "border radius of a bar: presentation"),
-    ("charts_ec.js", "[0, 0, 2, 2]", "border radius of a bar: presentation"),
-    ("charts_ec.js", "x: [1, 2]", "ECharts custom-series dimension indexes (which columns of a row are x and y), not data"),
-    ("charts_ec.js", "[128, 128, 128]", "neutral grey fallback for an unparsable colour: presentation"),
-    ("charts_ec.js", "[0, 0.5, 1]", "gradient stop offsets of the colour legend: presentation"),
+    ("charts.js", "(c.match(/\\d+/g) || [128, 128, 128])", "neutral grey fallback for an unparsable colour: presentation"),
+    ("charts.js", 'for (const t of [0, 0.5, 1]) el("stop", {', "gradient stop offsets of the colour legend (bound to the SVG stop element it builds): presentation"),
+    ("charts_ec.js", "borderRadius: v >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4]", "border radius of a bar: presentation"),
+    ("charts_ec.js", "borderRadius: [2, 2, 0, 0]", "border radius of a bar: presentation"),
+    ("charts_ec.js", "borderRadius: [0, 0, 2, 2]", "border radius of a bar: presentation"),
+    ("charts_ec.js", "encode: { x: [1, 2], y: 0 }", "ECharts custom-series dimension indexes (which columns of a row are x and y), not data"),
+    ("charts_ec.js", "(c.match(/\\d+/g) || [128, 128, 128])", "neutral grey fallback for an unparsable colour: presentation"),
+    ("charts_ec.js", "linear-gradient(90deg,${[0, 0.5, 1].map((k) => colour(", "gradient stop offsets of the colour legend (bound to the CSS gradient it builds): presentation"),
     ("datacontracts.js", "levels: [0.1, 0.5, 0.9], values: [-0.02, 0.01, 0.04]", "an EXAMPLE contract typed into the contract-validator demonstration form: quantile LEVELS [0.1, 0.5, 0.9] (a request setting) and invented example VALUES [-0.02, 0.01, 0.04], declared in the same record as 'quantiles of a fixed illustrative density'; the validator checks shape, ordering and provenance of the typed record, it computes no research result and nothing drawn from it is a chart"),
     ("distributional.js", "[0, 1, 2]", "row indexes of a table (0, 1, 2) selecting server fields, not data"),
     ("execution_realism.js", "body.latencies = [0, 5, 20, 60]", "the latency grid REQUESTED from the server (an input to the study), not an output"),
@@ -70,12 +69,14 @@ _TOKEN = re.compile(r"""
     (?P<ws>\s+)|(?P<lc>//[^\n]*)|(?P<bc>/\*.*?\*/)
   |(?P<str>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")
   |(?P<tpl>`(?:\\.|[^`\\])*`)
-  |(?P<num>0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)
+  |(?P<num>0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][-+]?\d+)?)
   |(?P<id>[A-Za-z_$][\w$]*)
   |(?P<op>\*\*=?|=>|\.\.\.|[-+*/%=<>!&|?:.,;()\[\]{}~^])
 """, re.X | re.S)
 _REGEX = re.compile(r"/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[A-Za-z]*")
 _REGEX_AFTER_ID = {"return", "typeof", "case", "of", "in", "instanceof", "delete", "void", "throw", "new", "else", "do", "yield", "await"}
+MATH_CONSTS = {"PI", "E", "LN2", "LN10", "LOG2E", "LOG10E", "SQRT2", "SQRT1_2"}
+TYPED = {"Array", "Float32Array", "Float64Array", "Int8Array", "Int16Array", "Int32Array", "Uint8Array", "Uint16Array", "Uint32Array"}
 LAYOUT_MATH = ("min", "max", "abs", "floor", "ceil", "round")           # the only Math members the framework script may use: they place and bound marks, they do not compute research numbers
 NUMLIST_STR = re.compile(r"^\s*" + NUM + r"(?:[\s,;]+" + NUM + r"){2,}\s*$", re.I)
 NUMLISTPART_STR = re.compile(r"^[\s,;]*(?:" + NUM + r"[\s,;]*)+$", re.I)
@@ -88,9 +89,13 @@ def _tokenise(text: str) -> list[tuple]:
     literal, which is matched as ONE token, so a regex that ends in ``//`` (``/https?:\\/\\//``) can no longer be read as a line comment that hides the rest of its line. An unterminated string degrades to
     operator tokens, which can only make the scan stricter, never blind."""
     out, pos, line = [], 0, 1
+    parens: list[bool] = []                                                                   # one flag per open "(": True when it follows if / while / for / with (its ")" ends a header, so a "/" after it opens a regex)
+    header_close = False
     while pos < len(text):
-        prev = next((t for t in reversed(out)), None)
-        if text[pos] == "/" and not text.startswith(("//", "/*"), pos) and (prev is None or (prev[0] == "op" and prev[1] not in (")", "]", "}")) or (prev[0] == "id" and prev[1] in _REGEX_AFTER_ID)):
+        prev = out[-1] if out else None
+        after_header = prev is not None and prev[0] == "op" and prev[1] == ")" and header_close
+        after_block = prev is not None and prev[0] == "op" and prev[1] == "}" and "\n" in text[prev[4]:pos]    # a "}" then a new line: a statement starts here, so a "/" is a regex, not a division
+        if text[pos] == "/" and not text.startswith(("//", "/*"), pos) and (prev is None or after_header or after_block or (prev[0] == "op" and prev[1] not in (")", "]", "}")) or (prev[0] == "id" and prev[1] in _REGEX_AFTER_ID)):
             rm = _REGEX.match(text, pos)
             if rm:
                 out.append(("re", rm.group(), line, pos, rm.end()))
@@ -103,6 +108,10 @@ def _tokenise(text: str) -> list[tuple]:
             continue
         kind, val = m.lastgroup, m.group()
         if kind not in ("ws", "lc", "bc"):
+            if kind == "op" and val == "(":
+                parens.append(bool(out) and out[-1][0] == "id" and out[-1][1] in ("if", "while", "for", "with"))
+            elif kind == "op" and val == ")":
+                header_close = parens.pop() if parens else False
             out.append((kind, val, line, pos, m.end()))
         line += val.count("\n")
         pos = m.end()
@@ -146,6 +155,8 @@ def _is_numeric_item(item: list) -> bool:
     if item and item[0][0] == "op" and item[0][1] in "+-":
         item = item[1:]
     if len(item) == 1 and item[0][0] == "num":
+        return True
+    if len(item) == 3 and item[0][1] == "Math" and item[1][1] == "." and item[2][1] in MATH_CONSTS:
         return True
     return len(item) >= 3 and item[0][0] == "id" and item[0][1] in ("Number", "parseFloat") and item[1][1] == "(" and item[2][0] == "str" and bool(NUMERIC_STR.match(item[2][1][1:-1]))
 
@@ -204,16 +215,31 @@ def scan_js(text: str, name: str) -> list[dict]:
         hits.append({"file": name, "line": line, "text": lines[line - 1].strip() if 0 < line <= len(lines) else "", "why": why, "lines_text": text[first:last], "lo": s0 - first, "hi": s1 - first})
 
     # (a) an array literal with three or more numeric elements, on one line or over many; Number('0.12') / parseFloat('0.12') elements count
+    span_of = dict(_array_spans(toks))
+
+    def _count(a: int, b: int, depth: int = 0) -> int:
+        """Numeric elements of the array toks[a..b], counting a spread ``...[..]`` and a following ``.concat([..])`` as part of the same sequence."""
+        n = 0
+        for it in _top_level_items(toks, a, b):
+            if _is_numeric_item(it):
+                n += 1
+            elif depth < 3 and len(it) >= 3 and it[0][1] == "..." and it[1][1] == "[" and it[-1][1] == "]":
+                n += sum(_is_numeric_item(x) for x in _top_level_items(it[1:], 0, len(it) - 2))
+        if depth < 3 and b + 4 < len(toks) and toks[b + 1][1] == "." and toks[b + 2][1] == "concat" and toks[b + 3][1] == "(" and toks[b + 4][1] == "[" and (b + 4) in span_of:
+            n += _count(b + 4, span_of[b + 4], depth + 1)
+        return n
+
     for a, b in _array_spans(toks):
         items = _top_level_items(toks, a, b)
-        if sum(_is_numeric_item(it) for it in items) >= 3:
+        if _count(a, b) >= 3:
             add(a, b, "array of numeric literals")
-        # (h) three or more tuples of numbers, however the elements are grouped: [[x, y], [x, y], [x, y]]
+        # (h) three or more tuples of numbers, however the elements are grouped: [[x, y], [x, y], [x, y]]; a tuple of a label and one number ([['a', 0.1], ['b', 0.2], ['c', 0.3]]) counts too
         tuples = 0
+        entries = a >= 2 and toks[a - 1][1] == "(" and toks[a - 2][1] in ("fromEntries", "Map")                # the pairs of an object or a Map built from entries
         for it in items:
             if len(it) >= 2 and it[0][1] == "[" and it[-1][1] == "]":
                 inner = _top_level_items(it, 0, len(it) - 1)
-                tuples += sum(_is_numeric_item(x) for x in inner) >= 2
+                tuples += sum(_is_numeric_item(x) for x in inner) >= (1 if entries else 2)
         if tuples >= 3:
             add(a, b, "array of tuples of numeric literals")
     # (b) a data-bearing key given an array that starts with a number
@@ -224,7 +250,9 @@ def scan_js(text: str, name: str) -> list[dict]:
             j = i + 3
             if j < len(toks) and toks[j][0] == "op" and toks[j][1] in "+-":
                 j += 1
-            if key.lower() in KEY_NAMES and j < len(toks) and toks[j][0] == "num":
+            if key.lower() in KEY_NAMES and i + 2 in spans and _count(i + 2, spans[i + 2]) >= 2:
+                add(i, spans[i + 2], "numeric array under a data-bearing key")
+            elif key.lower() in KEY_NAMES and j < len(toks) and toks[j][0] == "num":
                 add(i, spans.get(i + 2, i + 2), "numeric array under a data-bearing key")
     # (c) a string or template that holds a JSON array of numbers (also over several lines), or a plain list of numbers that is split into values
     for i, (k, v, ln) in enumerate(toks):
@@ -264,8 +292,32 @@ def scan_js(text: str, name: str) -> list[dict]:
             ids = {x[1] for x in body if x[0] == "id"}
             ops = [x for x in body if x[0] == "op" and x[1] in ("*", "+", "-", "/", "**", "%")]
             only_arith = all(x[0] in ("num", "id") or (x[0] == "op" and x[1] in ("+", "-", "*", "/", "%", "(", ")", "**")) for x in body)
-            if only_arith and lits >= 2 and ops and ids <= params:
+            has_float = any(x[0] == "num" and "." in x[1] and not x[1].lower().startswith("0x") for x in body)
+            if only_arith and (lits >= 2 or (lits >= 1 and has_float)) and ops and ids <= params:
                 add(start, min(m, len(toks) - 1), "a series generated by a formula of numeric literals")
+    # (g) a constant series by fill (``new Array(5).fill(0.5)``: any non-integer value); numbers written as a typed-array / Array.of call; an object literal of numbers handed to Object.values / entries / Map; a spread of a numeric string;
+    #     a template with three or more numeric placeholders; atob() text; a unicode escape outside a string (``\u0030.1``)
+    for i, (k, v, ln) in enumerate(toks):
+        if k == "id" and v == "fill" and i + 2 < len(toks) and toks[i + 1][1] == "(" and toks[i + 2][0] == "num" and re.fullmatch(r"[-+]?0*\.?0*", toks[i + 2][1]) is None and "." in toks[i + 2][1] and float(toks[i + 2][1].replace("_", "")) != int(float(toks[i + 2][1].replace("_", ""))):
+            add(i, i + 2, "a constant series made by fill() with a non-zero number")
+        if k == "id" and v == "of" and i >= 2 and toks[i - 1][1] == "." and toks[i - 2][1] in TYPED and i + 1 < len(toks) and toks[i + 1][1] == "(":
+            close = next((q for q in range(i + 2, len(toks)) if toks[q][1] == ")"), i + 2)
+            if sum(t[0] == "num" for t in toks[i + 2:close]) >= 3:
+                add(i - 2, close, "numbers written as an Array.of / typed array call")
+        if k == "id" and v in ("values", "entries", "fromEntries") and i + 3 < len(toks) and toks[i - 1][1] == "." and toks[i + 1][1] == "(" and toks[i + 2][1] == "{":
+            close = next((q for q in range(i + 3, len(toks)) if toks[q][1] == "}"), i + 3)
+            if sum(t[0] == "num" for t in toks[i + 3:close]) >= 3:
+                add(i, close, "an object literal of numbers handed to Object.values / entries")
+        if k == "id" and v == "atob" and i + 2 < len(toks) and toks[i + 1][1] == "(" and toks[i + 2][0] == "str":
+            add(i, i + 1, "text decoded at run time (atob): numbers may be hidden in it")
+        if k == "op" and v == "..." and i + 1 < len(toks) and toks[i + 1][0] == "str" and re.fullmatch(r"[\d.\s,-]{3,}", toks[i + 1][1][1:-1]):
+            add(i, i + 1, "a numeric string spread into values")
+        if k == "tpl" and len(re.findall(r"\$\{\s*" + NUM + r"\s*\}", v)) >= 3:
+            add(i, i, "numbers hidden in the placeholders of a template")
+        if k == "op" and v == "\\":
+            add(i, i, "a backslash escape outside a string or regular expression (an escaped number or identifier)")
+        if name in CLIENT_NO_MATH and k == "str" and v[1:-1] == "Math":
+            add(i, i, "the shared viz script reaches Math by a string key")
     # (e) the shared viz script computes nothing: only the layout members of Math, and no ** operator
     if name in CLIENT_NO_MATH:
         for i, (k, v, ln) in enumerate(toks):
@@ -364,6 +416,34 @@ def _series_formula(node: ast.AST) -> bool:
 
 
 NUMERIC_SEQ_ELEMENTS = 2
+BUILTINS = {"float", "int", "list", "tuple", "dict", "set", "map", "str", "range", "sum", "abs", "round", "min", "max", "len", "sorted", "zip", "eval", "bytes", "complex", "True", "False", "None"}
+MODULE_ALIASES = {"np", "numpy", "math", "scipy", "stats", "special", "random", "rng"}
+FLOAT_CASTS = {"float", "int", "abs"}
+
+
+def _free_names(node: ast.AST) -> set:
+    """Names that are read in the expression and are neither a module alias nor bound inside it (a comprehension target, a lambda parameter)."""
+    bound = {n.id for c in ast.walk(node) if isinstance(c, ast.comprehension) for n in ast.walk(c.target) if isinstance(n, ast.Name)}
+    bound |= {a.arg for c in ast.walk(node) if isinstance(c, ast.Lambda) for a in c.args.args}
+    return {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and n.id not in bound and n.id not in MODULE_ALIASES and n.id not in BUILTINS}
+
+
+def _literal_only_expression(v: ast.AST) -> bool:
+    """A payload value that refers to no variable at all: it is built from literals, module functions and arithmetic, which is how a series is written without a list of numbers
+    (``np.sin(np.linspace(0, 6.28, 50))``, ``np.full(10, 0.3)``, ``0.1 + 0.2``, ``[float(v) for v in '1 2 3'.split()]``, ``{'a': 0.1, 'b': 0.2}``)."""
+    if isinstance(v, (ast.Constant, ast.Name)):
+        return False
+    if not any(isinstance(n, (ast.Constant, ast.JoinedStr)) and (not isinstance(n, ast.Constant) or isinstance(n.value, (int, float, str, bytes)) and not isinstance(n.value, bool) and n.value is not None) for n in ast.walk(v)):
+        return False
+    if _free_names(v):
+        return False
+    seq_calls = {"linspace", "arange", "ones", "zeros", "full", "repeat", "normal", "standard_normal", "random", "uniform", "split", "decode", "array", "asarray", "logspace", "tile"}
+    has_number = any(_is_num(n) for n in ast.walk(v)) or any(isinstance(n, ast.Constant) and isinstance(n.value, (str, bytes)) and re.search(r"\d", str(n.value)) for n in ast.walk(v))
+    dict_numbers = max([sum(_is_num(x) for x in n.values) for n in ast.walk(v) if isinstance(n, ast.Dict)] or [0])
+    marker = (has_number and any(isinstance(n, (ast.List, ast.Tuple, ast.Set, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp, ast.JoinedStr)) for n in ast.walk(v))) or dict_numbers >= 3 or any(
+        isinstance(n, ast.Call) and (n.func.attr if isinstance(n.func, ast.Attribute) else n.func.id if isinstance(n.func, ast.Name) else "") in seq_calls for n in ast.walk(v))
+    constants_only = isinstance(v, ast.BinOp) and all(_is_num(n) or isinstance(n, (ast.BinOp, ast.operator)) for n in ast.walk(v))      # 0.1 + 0.2: a number written as arithmetic
+    return marker or constants_only
 
 
 def scan_py(source: str, name: str) -> list[dict]:
@@ -373,20 +453,25 @@ def scan_py(source: str, name: str) -> list[dict]:
     (``json.loads('[0.1, 0.2, 0.3]')``, ``'0.1 0.2 0.3'.split()``). A tripwire: a number written as an ordinary scalar, or built across several statements, is not seen (layers 1 and 2 cover computed numbers)."""
     hits = []
     seen = set()
+    tree = ast.parse(source)
+    docstrings = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.body and isinstance(n.body[0], ast.Expr)
+                  and isinstance(n.body[0].value, ast.Constant) and isinstance(n.body[0].value.value, str)}
 
     def add(node, key, lit, why):
         if not any(f == name and k == key and lit == l for f, k, l, _ in PY_ALLOW) and (node.lineno, node.col_offset, why) not in seen:
             seen.add((node.lineno, node.col_offset, why))
             hits.append({"file": name, "line": node.lineno, "key": key, "literal": lit, "why": why})
 
-    for node in ast.walk(ast.parse(source)):
+    for node in ast.walk(tree):
         pairs = []
         if isinstance(node, ast.Dict):
             pairs = [(k.value, v) for k, v in zip(node.keys, node.values) if isinstance(k, ast.Constant) and isinstance(k.value, str)]
         elif isinstance(node, ast.Call):
             pairs = [(k.arg, k.value) for k in node.keywords if k.arg]
         for key, v in pairs:
-            if key in DATA_KEYS and _is_num(v):
+            if key in DATA_KEYS and _literal_only_expression(v):
+                add(v, key, ast.unparse(v)[:80], "a payload value built from literals only (no variable is read)")
+            elif key in DATA_KEYS and _is_num(v):
                 add(v, key, ast.unparse(v), "a numeric literal in a data-bearing position of a payload")
             elif _numeric_seq(v):
                 add(v, key, ast.unparse(v), "a list of numeric literals in a payload")
@@ -395,14 +480,27 @@ def scan_py(source: str, name: str) -> list[dict]:
                 add(node, "<sequence>", ast.unparse(node), "a list of numeric literals")
             elif len(node.elts) >= 3 and sum(isinstance(e, (ast.List, ast.Tuple)) and sum(_is_num(x) for x in e.elts) >= NUMERIC_SEQ_ELEMENTS for e in node.elts) >= 3:
                 add(node, "<sequence>", ast.unparse(node), "three or more tuples of numeric literals")
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mult)):
+            lists = [x for x in (node.left, node.right) if isinstance(x, (ast.List, ast.Tuple)) and x.elts and all(_is_num(e) for e in x.elts)]
+            if (isinstance(node.op, ast.Add) and len(lists) == 2 and len(lists[0].elts) + len(lists[1].elts) >= 3) or (isinstance(node.op, ast.Mult) and len(lists) == 1 and isinstance(
+                    node.right if lists[0] is node.left else node.left, ast.Constant)):
+                add(node, "<concatenation>", ast.unparse(node)[:80], "short lists of numeric literals added or repeated into a series")
         if isinstance(node, ast.BinOp) and _series_formula(node):
             add(node, "<formula>", ast.unparse(node), "a series generated from a literal index range")
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and (NUMARRAY_IN_STR.search(node.value) or NUMLIST_STR.match(node.value)):
+        if isinstance(node, ast.Call):
+            fn = node.func.attr if isinstance(node.func, ast.Attribute) else node.func.id if isinstance(node.func, ast.Name) else ""
+            if fn in ("sin", "cos", "tan", "exp", "log", "sqrt", "tanh", "cumsum", "cumprod", "diff", "square", "power") and node.args and (_literal_generator(node.args[0]) or _series_formula(node.args[0])
+                                                                                                                                             or (isinstance(node.args[0], ast.Call) and _literal_only_expression(node.args[0]))):
+                add(node, "<call>", ast.unparse(node)[:80], "a series computed from a literal grid")
+            if fn in ("full", "repeat") and len(node.args) >= 2 and all(_is_num(a) for a in node.args[:2]):
+                add(node, "<call>", ast.unparse(node)[:80], "a constant series of literals")
+        if isinstance(node, ast.Constant) and id(node) not in docstrings and isinstance(node.value, str) and (NUMARRAY_IN_STR.search(node.value) or NUMLIST_STR.match(node.value)):
             add(node, "<string>", node.value[:60], "numbers hidden in a string constant")
         if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):
             gens = node.generators
             targets = {n.id for g in gens for n in ast.walk(g.target) if isinstance(n, ast.Name)}
             elt = node.value if isinstance(node, ast.DictComp) else node.elt
-            if gens and all(_literal_iter(g.iter) for g in gens) and _literal_only(elt, targets) and _has_literal(elt):
+            if gens and all(_literal_iter(g.iter) for g in gens) and (_literal_only(elt, targets) or (isinstance(elt, ast.Call) and isinstance(elt.func, ast.Name) and elt.func.id in FLOAT_CASTS and len(
+                    elt.args) == 1 and _literal_only(elt.args[0], targets))) and (_has_literal(elt) or any(_has_literal(g.iter) for g in gens)):
                 add(node, "<comprehension>", ast.unparse(node), "a series generated from numeric literals")
     return hits

@@ -650,10 +650,15 @@
     return box;
   }
   const sig = (v) => (v === null || v === undefined || !isFinite(v) ? "n/a" : String(+v.toPrecision(4)));
+  const ORIGIN_PROVIDERS = {};
   function chartCard(parent, title, note, opts) {
     const card = h("div", "card chartcard" + (opts && opts.wide ? " wide" : ""), parent), bar = h("div", "bar", card);
     h("h3", "", bar, title);
     const body = h("div", "", card);
+    const view = parent && parent.closest ? parent.closest("[id^='view-']") : null, provide = view && ORIGIN_PROVIDERS[view.id.slice(5)];
+    if (provide && (!view.dataset.originClass || view.dataset.originProvided)) {            // a workspace whose pages share one data switch (fundamentals: real or demo) states its class from that switch, evaluated every time a card is drawn
+      const c = provide(); if (c) { view.dataset.originClass = c; view.dataset.originProvided = "1"; } else { delete view.dataset.originClass; delete view.dataset.originProvided; }
+    }
     const inheritedEl = parent && parent.closest ? parent.closest("[data-origin-class]") : null, inheritedCls = inheritedEl ? inheritedEl.dataset.originClass : undefined;
     const originErr = opts && opts.origin !== undefined && opts.origin !== null && window.QL && window.QL.originProblem ? window.QL.originProblem(opts.origin, false, inheritedCls) : null;
     if (originErr) {                                                                        // P31.1.02 fail closed: a card whose declared origin is unknown, malformed or contradicts its page's payload is an error banner, never a chart
@@ -679,6 +684,12 @@
   /* What every chart card can do: be opened large (Esc closes it) and be saved as an image (SVG, PNG) or as the numbers behind it (CSV, the Table view). */
   const fileName = (t) => (t || "chart").toLowerCase().replace(/[^\w]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "chart";
   /* The pairs every saved file carries: a viz figure's full provenance, or, for any other card, its badge (origin class, the word shown, and "undeclared" when the call site never said). */
+  // One cell of a downloaded CSV, quoted. A text cell that starts with = + - @ (or a tab or carriage return) would be a formula in a spreadsheet: it is prefixed with an apostrophe, as the server does. A plain number (-0.5, 1e-3) is left as it is.
+  function csvQuote(v) {
+    let t = String(v);
+    if (/^[=+\-@\t\r]/.test(t) && !/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?%?$/i.test(t.trim())) t = "'" + t;
+    return `"${t.replace(/"/g, '""')}"`;
+  }
   const provOf = (card) => (card._prov && card._prov.length ? card._prov : card._origin ? [["title", (card.querySelector("h3") || {}).textContent || "chart"], ["origin_class", card._origin.cls], ["origin_badge", card._origin.word], ["origin_declared", String(card._origin.cls !== "unlabelled")]] : []);
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const svgProv = (card) => { const pv = provOf(card); return pv.length ? `<title>${esc((pv.find((x) => x[0] === "title") || [0, "chart"])[1])}</title><desc>${esc(pv.map(([k, v]) => `${k}: ${v}`).join("\n"))}</desc><metadata>${esc(JSON.stringify(Object.fromEntries(pv)))}</metadata>` : ""; };
@@ -719,7 +730,7 @@
     if (kind === "csv") {
       const box = document.createElement("div"); const t = card._table; if (!t) { toast("There are no numbers to save for this chart"); return; }
       t(box);
-      const rows = [...box.querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => `"${c.textContent.replace(/"/g, '""')}"`).join(","));
+      const rows = [...box.querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => csvQuote(c.textContent)).join(","));
       if (!rows.length) { toast("There are no numbers to save for this chart"); return; }
       const head = provOf(card).map(([k, v]) => `# ${k}: ${String(v).replace(/[\r\n]+/g, " ")}`);                       // P31.1.04: a figure that declares its provenance writes it as leading comment lines
       download(base + ".csv", (head.length ? head.join("\n") + "\n" : "") + rows.join("\n") + "\n"); return;
@@ -814,7 +825,7 @@
     if (tools) {                                                                             // the numbers of any table can be saved: what is shown now (filtered and sorted), as CSV
       const csv = h("button", "link", tools, "Save CSV"); csv.type = "button"; csv.dataset.role = "table-csv"; csv.title = "Save the rows shown as a CSV file"; csv.style.marginLeft = "auto";
       csv.addEventListener("click", () => {
-        const q = (v) => `"${String(v).replace(/"/g, '""')}"`, rowsNow = [...tb.querySelectorAll("tr")].filter((tr) => !tr.querySelector("td.none")).map((tr) => [...tr.children].map((c) => q(c.textContent)).join(","));
+        const q = csvQuote, rowsNow = [...tb.querySelectorAll("tr")].filter((tr) => !tr.querySelector("td.none")).map((tr) => [...tr.children].map((c) => q(c.textContent)).join(","));
         const card = wrap.closest(".card"), head = card && card.querySelector("h3, h4");
         download(fileName(head ? head.textContent : "table") + ".csv", [cols.map((c) => q(c.label)).join(","), ...rowsNow].join("\n") + "\n");
       });
@@ -840,7 +851,7 @@
     keepScroll(() => { root.replaceChildren(); buildResult(root, run); }, root);
   }
   function buildResult(root, run) {
-    root.dataset.originClass = "historical_descriptive";                                    // a backtest of a rule on stored or downloaded price history (descriptive of that history)
+    declareOrigin(root, run.result);                                                          // the kind of numbers is the universe's own provenance (stored history, generated, or mixed), not a guess of this page; none declared leaves the cards visibly unlabelled
     const r = run.result, w = windowOf(run, S.range), st = statsOf(w.equity), single = r.universe.tickers.length === 1, refName = single ? "buy and hold" : "equal weight", eqw = w.bench.equal_weight ? statsOf(w.bench.equal_weight) : null;
     const head = h("div", "head", root), left = h("div", "", head);
     h("h2", "", left, r.name);
@@ -1058,7 +1069,7 @@
       ["Longest winning / losing run, months", `${e.longest_winning_streak_months} / ${e.longest_losing_streak_months}`], ["Longest winning / losing run, days", `${e.longest_winning_streak_days} / ${e.longest_losing_streak_days}`]]);
     kvTable(grid, "Deepest fall from a peak", [["Fall", `${money(d.max_dollars)} (${pct(d.max_pct)})`], ["Peak to trough", d.peak_date ? `${d.peak_date} → ${d.trough_date}` : null],
       ["Peak regained", d.peak_date ? (d.recovered_on || "not yet") : null], ["Longest time below a peak", `${d.longest_calendar_days} days`]]);
-    chartCard(b, "Profit by calendar year", null, { origin: "historical_descriptive",
+    chartCard(b, "Profit by calendar year", null, {
       draw: (box) => C.columns(box, { labels: e.annual.map((a) => a.year), values: e.annual.map((a) => a.pnl), yFormat: axisMoney, tipFormat: smoney, faded: e.annual.map((a) => a.partial), height: 220, name: "Profit",
         tipLabel: (i) => e.annual[i].year + (e.annual[i].partial ? ` (${e.annual[i].days} trading days)` : ""), label: "Profit by calendar year" }),
       table: (box) => simpleTable(box, [{ label: "Year", get: (a) => a.year + (a.partial ? "*" : "") }, { label: "Profit", num: true, get: (a) => smoney(a.pnl) }], e.annual) });
@@ -1178,12 +1189,18 @@
       h("span", "n hide-s", row, r.validation.deflated_sharpe_probability === null ? "n/a" : num(r.validation.deflated_sharpe_probability));
       const rm = h("button", "iconbtn", row, "×"); rm.setAttribute("aria-label", "remove run"); rm.addEventListener("click", () => { S.runs = S.runs.filter((x) => x !== run); S.selected.delete(run.id); if (S.current === run) S.current = S.runs[S.runs.length - 1] || null; $("#runcount").textContent = String(S.runs.length); renderCompare(); if (S.current) renderResult(); else renderEmpty(); });
     }
-    root.dataset.originClass = "historical_descriptive";                                      // every run is a backtest on stored or downloaded price history (descriptive of that history, not out-of-sample evidence)
+    runsOrigin(root);                                                                       // one class when every run's universe says the same, none (visibly unlabelled) when they differ or one says nothing
     const chart = drawCompare(root);
     redrawCompare = () => chart && chart._draw && chart._draw();
     h("p", "hint", root, "Sharpe ratios of runs on different tickers or periods are not directly comparable. The deflated Sharpe already accounts for how many ideas you tried on the same tickers; it does not account for ideas you tried elsewhere.");
   }
   let redrawCompare = () => {};
+  /* The origin class of the Compare page: the one class every run's universe declares, none when they differ or a run says nothing (the cards are then visibly "unlabelled"). */
+  function runsOrigin(root) {
+    const probe = document.createElement("div"), classes = new Set();
+    for (const run of S.runs) classes.add(declareOrigin(probe, run.result) || "");
+    if (classes.size === 1 && !classes.has("")) root.dataset.originClass = [...classes][0]; else delete root.dataset.originClass;
+  }
   function drawCompare(root) {
     const sel = () => S.runs.filter((x) => S.selected.has(x.id));
     const prep = () => { const runs = sel(); if (!runs.length) return null;
@@ -1191,7 +1208,7 @@
       const series = runs.map((x) => { const m = new Map(x.result.dates.map((d, i) => [d, x.result.equity[i]])), base = m.get(start) || x.result.equity[x.result.dates.findIndex((d) => d >= start)]; return { name: `#${x.id} ${x.result.name}`.slice(0, 40), color: css(SLOTS[x.slot]), values: dates.map((d) => (m.has(d) && base ? (m.get(d) / base) * 100 : null)) }; });
       return { dates, series }; };
     let log = false;
-    const card = chartCard(root, "Growth of 100 from the latest common start", null, { origin: "historical_descriptive",
+    const card = chartCard(root, "Growth of 100 from the latest common start", null, {
       draw: (body) => { const p = prep(); if (!p) { h("p", "note", body, "Tick at least one run."); return; } C.line(body, { dates: p.dates, series: p.series, log, yFormat: (v) => v.toFixed(0), tipFormat: (v) => v.toFixed(1), height: 320, label: "Growth of 100", endLabels: false }); },
       table: (body) => { const p = prep(); if (!p) { h("p", "note", body, "Tick at least one run."); return; } const idx = sampleRows(p.dates, p.series, 21); simpleTable(body, [{ label: "Date", get: (i) => p.dates[i] }, ...p.series.map((s) => ({ label: s.name, num: true, get: (i) => (s.values[i] === null ? "" : s.values[i].toFixed(1)) }))], idx); } });
     const lgSeg = h("div", "seg", card._extra), a = h("button", "", lgSeg, "Linear"), b = h("button", "", lgSeg, "Log"); a.setAttribute("aria-pressed", "true"); b.setAttribute("aria-pressed", "false");
@@ -1220,8 +1237,8 @@
         if (!res.ok) { const b = h("div", "banner err", out); h("strong", "", b, "Not valid."); b.appendChild(document.createTextNode(res.error)); return; }
         h("p", "hint", out, `Latest scores on ${res.as_of}; the formula has values for ${(res.coverage * 100).toFixed(0)}% of asset-days from ${res.first}. Top of the list is what the formula would buy first.`);
         const rows = res.latest.slice(0, 20), sfmt = (v) => (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2));
-        chartCard(out, "Latest scores", `The formula's score on ${res.as_of}, computed on your tickers' price history.`, { origin: "historical_descriptive",
-          draw: (b) => C.hbars(b, { rows: rows.map((x) => ({ label: x.ticker, value: x.score })), format: sfmt, name: "Score", label: "Latest scores" }),
+        declareOrigin(out, res);
+        chartCard(out, "Latest scores", `The formula's score on ${res.as_of}, computed on your tickers' price history.`, { draw: (b) => C.hbars(b, { rows: rows.map((x) => ({ label: x.ticker, value: x.score })), format: sfmt, name: "Score", label: "Latest scores" }),
           table: (b) => simpleTable(b, [{ label: "Ticker", get: (x) => x.ticker }, { label: "Score", num: true, get: (x) => sfmt(x.score) }], rows) });
       } catch (e) { out.replaceChildren(); const b = h("div", "banner err", out); h("strong", "", b, "Could not check."); b.appendChild(document.createTextNode(e.message)); }
     });
@@ -1717,7 +1734,7 @@
   K.build = (root, r, body) => ({ simulate: cashSimulate, spending: cashSpending, redeem: cashRedeem, ldi: cashLdi })[K.mode](root, r, body);
   const holdingsText = (mix) => Object.entries(mix).map(([t, w]) => `${t} ${(w * 100).toFixed(0)}%`).join(" · ");
   function cashHead(root, r, title, guide, withMix) {
-    root.dataset.originClass = "historical_descriptive";                                    // policies replayed on the Backtest tab's price history
+    declareOrigin(root, r);                                                                   // policies replayed on the Backtest tab's universe: its provenance decides the class
     labHead(root, title, [withMix === false ? null : holdingsText(r.mix), `${r.period[0]} to ${r.period[1]}`, r.universe && r.universe.source ? r.universe.source : null].filter(Boolean).join(" · "), guide);
   }
 
@@ -1982,8 +1999,10 @@
   const PAYLOAD_KIND = { historical_observed: "historical_descriptive", observed_delayed: "historical_descriptive", observed_live: "live", synthetic: "synthetic_simulation" };
   function declareOrigin(el, p) {
     if (!el || !p || typeof p !== "object") return null;
-    const pv = p.data_provenance || (p.provenance && p.provenance.kind ? p.provenance : null), parts = new Set(Object.values(p.sources || {}));
-    const src = p.source !== undefined ? p.source : p.event_source !== undefined ? p.event_source : p.data_source;
+    const pv = p.data_provenance || (p.universe && p.universe.data_provenance) || (p.provenance && p.provenance.kind ? p.provenance : null), parts = new Set(Object.values(p.sources || {}).filter((v) => v && v !== "unavailable").map((v) => (v === "model" ? "simulated" : v)));
+    if (Array.isArray(p.artifacts)) for (const a of p.artifacts) if (a && a.data_kind) parts.add(a.data_kind);                        // saved results say what kind of data each was made from
+    let src = p.source !== undefined ? p.source : p.event_source !== undefined ? p.event_source : p.data_source;
+    if (src === undefined && parts.size === 1) src = [...parts][0];
     let cls = null;
     if (parts.size > 1 || src === "mixed" || (pv && pv.kind === "mixed") || (parts.size === 1 && src && !parts.has(src))) cls = null;
     else if (pv && pv.kind) cls = PAYLOAD_KIND[pv.kind] || null;
@@ -1991,7 +2010,7 @@
     if (cls) el.dataset.originClass = cls; else delete el.dataset.originClass;
     return cls;
   }
-  window.QL = { declareOrigin, exportChart, loading, livePanel, C, h, fmt, $, api, css, store, toast, copy, download, num, pct, money, smoney, axisMoney, bad, bps, grouped, plain, unsign, colorOf, SLOTS, tile, chartCard, actionsCard, simpleTable, sampleRows, keepScroll, labField, checkList, numbers,
+  window.QL = { declareOrigin, originProvider: (view, fn) => { ORIGIN_PROVIDERS[view] = fn; }, exportChart, loading, livePanel, C, h, fmt, $, api, css, store, toast, copy, download, num, pct, money, smoney, axisMoney, bad, bps, grouped, plain, unsign, colorOf, SLOTS, tile, chartCard, actionsCard, simpleTable, sampleRows, keepScroll, labField, checkList, numbers,
     labHead, labBanner, labEmpty, setDataMode, dataMode: () => DM.mode, labOld, syncLab, renderLab, drawLab, benchmarkBadge, openGuide, serverApi, RESTART, notice, registerWorkspace, registerPage, setTheme, onNavigate: (fn) => NAV.push(fn), onResult: (fn) => RESULT.push(fn), onLabDraw: (fn) => LABDRAW.push(fn), applyContext, setupContext, setupBody, applySetup, lab: (name) => WORKSPACES[name], route, currentTab: () => current, labelPx, running, S, setupGuide, waitJob,
     universeBody, pickAllocator, useStrategy, setTrials, showTab, refsLine, fieldFor };
   boot();

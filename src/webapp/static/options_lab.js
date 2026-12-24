@@ -210,6 +210,7 @@
     const c = h("div", "card", out); c.dataset.role = "ovl-numbers"; h("h4", "", c, title); Q.simpleTable(c, [{ label: "Quantity", get: (x) => x[0] }, { label: "Value", num: true, get: (x) => x[1] }], rows);
   }
   function provenance(out, r) {
+    window.QL.declareOrigin(out, r);
     const p = h("p", "note", out, SRC[r.source] || r.source); p.dataset.role = "ovl-source"; p.dataset.source = r.source;
     if (r.description) h("p", "hint", out, r.description);
     for (const w of r.warnings || []) { const b = h("div", "banner", out, w); b.dataset.role = "ovl-warning"; }

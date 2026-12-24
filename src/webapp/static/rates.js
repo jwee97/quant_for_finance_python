@@ -115,7 +115,8 @@
 
   /* ---------- the curve ---------- */
   function buildCurve(root, d) {
-    root.dataset.originClass = "user_supplied";                                             // the yields are what the person typed or pasted
+    const ran = R.results.curve && R.results.curve.body ? String(R.results.curve.body.text || "").trim() : "", made = !!(R.plan && R.plan.example && ran && ran === String(R.plan.example.text || "").trim());
+    root.dataset.originClass = made ? "synthetic_simulation" : "user_supplied";             // yields exactly as the made-up example left them are invented by this page (synthetic); any other text is what the person typed or pasted (their own numbers)
     const f = d.factors, fit = d.fit, c = d.curve;
     Q.labHead(root, `${MODEL[d.model]} curve`, `${fit.points.length} points · it misses the yields by ${bp(fit.rmse_bp)} on average · observed maturities ${d.observed_range[0]} to ${d.observed_range[1]} years`, GUIDE);
     for (const w of d.warnings) Q.labBanner(root, "Look at this. ", w).dataset.role = "rates-warning";

@@ -117,7 +117,7 @@
           axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false }, axisLabel: { color: t.muted, hideOverlap: true, formatter: numeric ? (v) => (o.xFormat || fmt.num)(v) : undefined, showMinLabel: o.xEdges !== false, showMaxLabel: o.xEdges !== false }, splitLine: { show: false },       // xEdges false: only the axis' own round ticks are labelled (the raw data extremes are not, so no label runs past the chart box)
           axisPointer: { snap: true, lineStyle: { color: t.ink2, width: 1, type: "dashed" }, label: { show: false } } },
         yAxis: { type: log ? "log" : "value",  scale: true, min: o.ylim ? o.ylim[0] : (e) => padded(e)[0], max: o.ylim ? o.ylim[1] : (e) => padded(e)[1], splitNumber: 5,
-          axisLabel: { color: t.muted, formatter: (v) => yf(v), showMaxLabel: !log, showMinLabel: true }, axisLine: { show: false }, splitLine: { lineStyle: { color: t.grid } } },
+          axisLabel: { color: t.muted, formatter: (v) => yf(v), showMaxLabel: !log && o.yEdges !== false, showMinLabel: o.yEdges !== false }, axisLine: { show: false }, splitLine: { lineStyle: { color: t.grid } } },
         dataZoom: zoomable ? [
           { type: "inside", xAxisIndex: 0, filterMode: "filter", zoomOnMouseWheel: "ctrl", moveOnMouseWheel: false, moveOnMouseMove: "shift", preventDefaultMouseMove: false, startValue: xs[winA], endValue: xs[winB] },
           { type: "slider", xAxisIndex: 0, filterMode: "filter", height: 16, bottom: o.xLabel ? 20 : 4, startValue: xs[winA], endValue: xs[winB], showDetail: false, borderColor: "transparent", backgroundColor: t.grid,
@@ -518,7 +518,16 @@
   /* A theme change repaints every live chart in the new colours. */
   new MutationObserver(() => { sweep(); for (const h of live) if (h._ecRebuild) { try { h._ecRebuild(); } catch (e) { /* a chart being removed */ } } }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
 
-  C.line = line;
+  /* A log axis cannot show a value that is zero or negative: the chart kit leaves those points out. Say so above the chart, in words, instead of letting them vanish. */
+  const logNote = (host, o) => {
+    if (!o.log || !host) return;
+    const arrs = (o.series || []).map((s) => s.values).concat((o.bands || []).flatMap((b) => [b.lo, b.hi]));
+    if (!arrs.some((a) => Array.isArray(a) && a.some((v) => v !== null && v !== undefined && isFinite(v) && v <= 0))) return;
+    const p = document.createElement("p"); p.className = "hint"; p.dataset.role = "log-refused";
+    p.textContent = "Log scale: a log axis cannot show values that are zero or negative, and this data has some. Those points are left out of the chart; switch to the linear scale to see them.";
+    host.prepend(p);
+  };
+  C.line = (host, o) => { const r = line(host, o); logNote(host, o); return r; };
   C.columns = columns;
   C.hbars = hbars;
   C.histogram = histogram;

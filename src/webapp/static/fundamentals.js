@@ -1078,6 +1078,7 @@
     if (r.stopped) h("p", "banner", card, r.stopped);
   }
 
+  Q.originProvider("fundamentals", () => (FD.db === "demo" ? "synthetic_simulation" : "historical_descriptive"));          // the Demo database is a simulated world (the server refuses to mix it with the Real one); the Real database holds statements fetched from a provider or entered or imported by the person
   Q.registerWorkspace("fundamentals", FD);
   document.getElementById("tab-fundamentals").addEventListener("click", () => setTimeout(() => { if (FD.views.watch) FD.views.watch(); }, 0));
 })();

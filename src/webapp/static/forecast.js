@@ -208,7 +208,7 @@
   F.build = (root, d) => {
     runsCard(root);
     const ev = d.evaluation, o = ev.origins;
-    root.dataset.originClass = "historical_descriptive";                                   // forecasts scored on the Backtest tab's price history
+    window.QL.declareOrigin(root, d);                                                      // forecasts scored on the universe's history: its provenance decides the class
     Q.labHead(root, `Forecast for ${d.ticker}`, `as of ${d.asof} · last price ${money(d.last_price)} · ${d.horizon} trading days ahead · ${d.methods.length} method${d.methods.length === 1 ? "" : "s"} tested on ${o.count} forecasts made from ${o.first} to ${o.last}`, GUIDE);
     const acts = root.querySelector(".head .row.tight");
     const dl = h("button", "btn", acts, "Download the forecast (CSV)"); dl.type = "button"; dl.dataset.action = "download-forecast"; dl.addEventListener("click", () => downloadCsv(d));

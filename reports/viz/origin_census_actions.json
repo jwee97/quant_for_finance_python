@@ -1,9 +1,9 @@
 {
  "backtest": {
-  "empirical": 14
+  "synthetic": 14
  },
  "builder": {
-  "empirical": 1
+  "synthetic": 1
  },
  "crypto": {
   "empirical": 4

@@ -217,7 +217,6 @@ def test_js_lint_detects_this_fresh_fabricated_form(name):
 
 
 @pytest.mark.parametrize("name", [k for k, v in JS_NEW.items() if not v[2]])
-@pytest.mark.xfail(strict=True, reason="W8R3-LINT-JS: a fabricated-number form the token-level lint does not see (declared a tripwire; layers 1 and 2 cover computed numbers). Pinned so that a later extension flips it visibly")
 def test_js_lint_should_detect_this_fresh_evasion(name):
     f, src, _ = JS_NEW[name]
     assert lint.scan_js(src, f)
@@ -234,7 +233,6 @@ def test_py_lint_detects_this_fresh_fabricated_form(name):
 
 
 @pytest.mark.parametrize("name", [k for k, v in PY_NEW.items() if not v[1]])
-@pytest.mark.xfail(strict=True, reason="W8R3-LINT-PY: a fabricated-number form the python lint does not see (a number built by a call or by arithmetic across expressions); layers 1 and 2 are what cover computed numbers")
 def test_py_lint_should_detect_this_fresh_evasion(name):
     assert lint.scan_py(PY_NEW[name][0], "b.py")
 
@@ -269,7 +267,6 @@ def test_allowlisted_text_is_not_allowed_in_another_file_control():
     assert _reported("const ys = [0, 0.5, 1];", "app.js") and not _reported("const ys = [0, 0.5, 1];", "charts.js")
 
 
-@pytest.mark.xfail(strict=True, reason="W8R3-ALLOW-IDENTICAL: the allowlist matches the SOURCE TEXT, not the role of the token: a fabricated series that is written exactly as an allowlisted fragment ([0, 0.5, 1] in charts.js, x: [1, 2] in charts_ec.js) is absorbed. Bounded: three-point series of those exact values, or a two-point x array; control of the other lines is intact")
 @pytest.mark.parametrize("name,src", [("charts.js", "const ys = [0, 0.5, 1];"), ("charts_ec.js", "const o = {x: [1, 2]};")])
 def test_a_fabricated_series_written_exactly_as_an_allowlisted_fragment_is_still_reported(name, src):
     assert _reported(src, name)
@@ -359,7 +356,6 @@ def test_layer_1b_catches_this_new_mutant(monkeypatch, name, key, mut, want):
 
 
 @pytest.mark.parametrize("name,key,mut,want", [m for m in MUT if m[0] in ("legend_order_reversed", "table_row_order_reversed")], ids=["legend_order_reversed", "table_row_order_reversed"])
-@pytest.mark.xfail(strict=True, reason="W8R3-ORDER: layer 1b compares series and statistics keyed by id, so the ORDER of the legend and of the table rows (which also fixes the colour of each line: viz.js assigns colours by position) is not proven by proof.compare; /api/viz/reproduce does catch a reordered spec (test_reproduce_refuses_a_reordered_spec)")
 def test_layer_1b_should_catch_a_reordering(monkeypatch, name, key, mut, want):
     assert _judge(key, mut, monkeypatch) == "caught"
 

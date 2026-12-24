@@ -306,7 +306,7 @@
   const settingsText = (d, params) => `${d.strategy}: ` + (Object.keys(params).length ? Object.entries(params).map(([k, v]) => `${k}=${typeof v === "number" ? +v.toPrecision(6) : v}`).join(", ") : "the standard settings");
   const specText = (d) => `models:\n  - name: ${d.use.models[0].name}\n    params: ${JSON.stringify(d.use.models[0].params)}\n`;
   T.build = (root, d) => {
-    root.dataset.originClass = "historical_descriptive";                                   // a tuning search run on the Backtest tab's price history
+    window.QL.declareOrigin(root, d);                                                      // the tuning search's universe provenance decides the class
     runsCard(root);
     const ob = d.objective, w = d.windows, s = d.search;
     Q.labHead(root, `Best settings for ${d.strategy}`, `${d.universe.tickers.length} ticker${d.universe.tickers.length === 1 ? "" : "s"} · ${d.universe.source} · ${s.tried} setting${s.tried === 1 ? "" : "s"} tried in ${secs(s.seconds)} · tuned on ${w.tuning[0]} to ${w.tuning[1]}, checked on ${w.holdout[0]} to ${w.holdout[1]}`, GUIDE);

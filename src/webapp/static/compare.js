@@ -62,6 +62,7 @@
     mk("Save this comparison", async () => { const name = prompt("Name for this comparison", S.group ? S.group.name : "Comparison"); if (!name) return; const g = (await api("/api/research/group/save", { session: session.id, id: S.group ? S.group.id : undefined, name, artifacts: [...S.picked], benchmark: S.bench, start: S.start, end: S.end })).group; S.group = g; toast("Comparison saved to the session"); });
     mk("Download metrics (CSV)", async () => { const x = await api("/api/research/export", { ...body(session), format: "csv" }); download(x.filename, x.text); });
     mk("Download report (Markdown)", async () => { const x = await api("/api/research/export", { ...body(session), format: "markdown", session: S.group ? session.id : undefined, group: S.group ? S.group.id : undefined }); download(x.filename, x.text); });
+    Q.declareOrigin(out, r);                                                                   // each saved result names its data kind; one common kind is the class, a mixture or an unknown is visibly unlabelled
     for (const m of r.missing_series) h("div", "banner", out, `${(r.artifacts.find((a) => a.id === m) || {}).title || m} has no return series and is listed but not measured.`);
     issues(out, r);
     studiesBlock(out, r);

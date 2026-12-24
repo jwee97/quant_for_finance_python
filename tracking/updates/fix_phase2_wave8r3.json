@@ -1,0 +1,39 @@
+[
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "KNOWN_LIMITATIONS.md",
+   "src/webapp/universe.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/workspace.js",
+   "src/webapp/static/rates.js",
+   "src/webapp/static/alpharesearch.js",
+   "src/webapp/static/compare.js",
+   "src/webapp/static/fundamentals.js",
+   "src/webapp/static/scenarios.js",
+   "src/webapp/static/strategy.js",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/static/systemic.js",
+   "src/webapp/static/forecast.js",
+   "src/webapp/static/tune.js"
+  ],
+  "tests": [
+   "tests/test_viz_wave8r3.py",
+   "tests/test_viz_wave8r2.py",
+   "tests/test_viz_wave8_fixes.py",
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. Round 3: the class follows the universe's own provenance (data_provenance.kind synthetic / historical_observed / mixed from the bundle name), the Rates example is synthetic until edited, 'unavailable' parts no longer make a payload mixed, a visible chip and aria-label carry the finer class beside the three-word badge, y ticks round only and a probability axis clamped to [0, 1], a log axis over non-positive data says so, card CSV neutralises = + - @, layer 1b proves the order of series and statistics, the lint allowlist is role-bound and the tokenizer reads a regex after an if/while/for header and after a block, lint detection widened. Verifier round-3 pins flipped (decorators only): contracts 17 JS + 11 Python evasions, 2 allowlist-identical, 2 order; browser rates example, unlabelled at rest, CSV formula, log non-positive (2), ticks (3), CDF axis. Counts: python suite (architecture, engineering docs/static, viz lint/proof/spec, wave8 contracts/recompute r1-r3, route sweep, blocks, sweep): 725 passed, 7 xfailed, 6 failed (superseded snapshots); round-3 verifier browser + test_viz_wave8r3.py: 139 passed, 1 skipped, 5 failed (superseded: Backtest/Compare read empirical, aria-label None); regression browser set (r1/r2 verifier, viz, inference, 23 workspace files): 544 passed, 3 skipped, 6 failed, 1 error (2 superseded, 1 flaky under load that passes alone, 1 pre-existing resize, 1 pre-existing teardown error, 1 observation superseded); check_architecture 71 upward imports, no new cycle. Independent verification NOT redone.",
+  "limitations": "NOT met, so still In progress: the Signals paper-portfolio chart (signals.js, 1 site) shows the visible 'unlabelled' flag because a follow record carries no data provenance; pages not driven by a test are not claimed (importance.js is not measured). The badge-word question is not decided: user_supplied, live and retrospective_oos read 'empirical' (class in tooltip, aria-label and a visible chip) and needs an owner decision on the row text. Row conflict kept: P31.1.02 error banner for a block with no origin vs P31.1.01 legacy blocks served unlabelled (the platform follows P31.1.01; documented in docs/mathematical_visualisation.md and KNOWN_LIMITATIONS.md). The class of a Backtest on the platform default bundle depends on the bundle's name (synthetic* or simulated*). Lint blind spots remain (object literals of named numbers, scalars, numbers built across statements, a regex after a non-header ) read as division, Math.exp outside viz.js). Tests red by design because they pin the pre-fix state: contracts r2 test_js_lint_flags_the_axis_tick_levels... (needs an allowlist entry whose text is exactly [0, 0.5, 1]: contradicts the role-bound fix), r3 contracts static inventory, token census, allowlist snapshot, fresh measured counts, allowlisted-text-in-another-file control; r3 browser (Backtest and Compare are now synthetic on this synthetic fixture, as instructed): representative-action count of 14 empirical cards, saved svg/png origin class historical_descriptive for backtest and compare, the Compare badge word empirical, and the 'word collapses ... measured control' (asserts aria-label is None); r2 browser badge/legend accessibility observation (aria-label now set) and density-below-zero observation (padded extreme no longer labelled); tests/test_inference_browser.py unchanged."
+ }
+]

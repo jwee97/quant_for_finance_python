@@ -94,6 +94,7 @@
 
   async function view() {
     const d = S.data, s = d.summary, a = s.analytics || {}, out = h("div", "stack", root);
+    Q.declareOrigin(out, d);                                                                   // the payload's own source (platform, simulated, mixed); none leaves the cards visibly unlabelled
     const banner = h("div", "banner", out); banner.textContent = `Layers. Prediction: ${d.layers.prediction}. Decision: ${d.layers.decision}. Execution: ${d.layers.execution}.`;
     for (const w of d.warnings || []) h("div", "banner warn", out, w);
     const tiles = h("div", "tiles2", out); tiles.dataset.role = "strategy-tiles";

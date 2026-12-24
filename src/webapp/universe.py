@@ -208,6 +208,19 @@ def massive_source(root: Path, service=None, directory: Path | None = None) -> S
                        "recency depend on your plan. Without a start date it downloads the last ten years.")
 
 
+
+def bundle_provenance(default: MarketBundle, tickers: list[str], extra: list[str], bundle: MarketBundle) -> dict:
+    """What kind of numbers a universe holds, from the identity the loader gave its default bundle: a bundle whose name starts with ``synthetic`` or ``simulated`` is generated (every test
+    fixture and every demonstration world names itself so); any other default bundle is stored history of real prices; tickers that were downloaded are history too. A universe that holds
+    both generated and downloaded series is ``mixed`` and carries no single class. This is what the result pages turn into the origin badge: the page does not guess it."""
+    generated = str(getattr(default, "name", "")).lower().startswith(("synthetic", "simulated"))
+    own = [t for t in tickers if t not in extra]
+    if generated and own and extra:
+        return {"kind": "mixed", "basis": "the platform default bundle is generated and some tickers were downloaded"}
+    if generated and own:
+        return {"kind": "synthetic", "basis": f"the default bundle {default.name!r} is generated data"}
+    return {"kind": "historical_observed", "basis": "stored or downloaded price history"}
+
 class UniverseBuilder:
     def __init__(self, config, store: TickerStore, default_loader=load_default_bundle, sources: dict[str, Source] | None = None):
         self.config, self.store, self._load_default = config, store, default_loader
@@ -331,6 +344,7 @@ class UniverseBuilder:
             label = src.label if extra and len(extra) == len(tickers) else (f"platform dataset + {src.label}" if extra else "platform dataset")
         info = {"tickers": list(bundle.assets), "classes": dict(bundle.asset_class), "first": str(bundle.index[0].date()), "last": str(bundle.index[-1].date()),
                 "days": int(len(bundle.index)), "source": label, "has_macro": bool(not bundle.macro.empty and bundle.macro.notna().any().any()), "name": bundle.name}
+        info["data_provenance"] = bundle_provenance(default, tickers, extra, bundle)
         if extra:
             info["provider"] = src.name
             notes = src.store.notes(extra)

@@ -17,6 +17,7 @@
   const MEANING = { analytical: "a closed-form formula at the request parameters", numerical: "a deterministic numerical method", synthetic_simulation: "pseudo-random draws from a model with a known law (not market data)",
     simulation_recovery: "a method run on simulated data to recover a known truth", historical_descriptive: "a description of stored historical data", retrospective_oos: "a retrospective out-of-sample result on stored history",
     user_supplied: "numbers you supplied (shown as empirical because they are not generated here; the platform cannot check whether they are observed or invented)", live: "live observations (empirical)" };
+  const QUALIFIER = { numerical: "numerical", simulation_recovery: "recovery", retrospective_oos: "retrospective", user_supplied: "user-supplied", live: "live" };      // classes whose badge word hides a distinction a reader needs
   const DIGITS = 8;                                                                     // every number is shown to 8 significant digits: the Table view, the CSV and the tests all use this one rule
   const fmt = (v) => (v === null || v === undefined || typeof v !== "number" || !isFinite(v) ? "n/a" : String(Number(v.toPrecision(DIGITS))));
   /* Axis tick labels: at most six digits in all (so a label at a padded data extreme reads -0.02381, not -0.0238125). The label still names its tick position to well under a pixel; every number in the Table,
@@ -49,6 +50,9 @@
     const b = h("span", "pill", bar, Q.originWord(cls)); b.dataset.role = "origin-badge"; b.dataset.origin = cls;
     b.title = cls === "unlabelled" ? "Origin not declared: this chart card does not say whether its numbers are analytical, synthetic, empirical or typed in. It is flagged until its origin class is declared." : `${cls}: ${MEANING[cls] || ""}`;
     if (cls === "unlabelled") b.style.borderColor = css("--warn");
+    b.setAttribute("aria-label", `${b.textContent}: ${cls === "unlabelled" ? "origin not declared" : `${cls.replace(/_/g, " ")}, ${MEANING[cls] || ""}`}`);       // the tooltip text is not hover-only: assistive technology reads it
+    const old2 = bar.querySelector("[data-role=origin-qualifier]"); if (old2) old2.remove();
+    if (QUALIFIER[cls]) { const q = h("span", "pill", bar, QUALIFIER[cls]); q.dataset.role = "origin-qualifier"; q.dataset.origin = cls; q.title = MEANING[cls]; q.style.fontSize = "0.85em"; q.style.opacity = "0.85"; }       // the three words are coarse: a visible chip next to the badge (never replacing it) names the finer class
     card._origin = { cls, word: b.textContent };                                         // the saved SVG, PNG and CSV of any card (a viz figure or not) carry this
     return b;
   };
@@ -96,9 +100,10 @@
     const { drawn, bands } = seriesFor(spec), xs = spec.series[0].x, ax = spec.axes, pv = spec.provenance;
     const n = xs.length, ys = spec.series.flatMap((s) => s.y), positive = ys.every((v) => v > 0), decades = positive && Math.max(...ys) / Math.min(...ys) >= 100;
     let log = ax.y.scale === "log";
+    const prob = ax.y.unit === "probability";                       // a probability lives on [0, 1]: the axis is clamped there with ticks at 0 and 1; any other y axis shows round ticks only, never its padded data extremes
     const card = Q.chartCard(fig, spec.title, spec.subtitle, {
       wide: true, origin: { ...spec.origin, seed: (spec.provenance || {}).seed, dataset_id: (spec.provenance || {}).dataset_id },
-      draw: (box) => { C.line(box, { xs, xLabel: `${ax.x.label} (${ax.x.unit})`, yLabel: `${ax.y.label} (${ax.y.unit})`, xEdges: false, series: drawn, bands, log, legend: true, yFormat: tickFmt, xFormat: tickFmt, tipFormat: fmt, height: 300, zoom: false, label: spec.title }); if (drawn.length > 4) legendNote(box, spec); },
+      draw: (box) => { C.line(box, { xs, xLabel: `${ax.x.label} (${ax.x.unit})`, yLabel: `${ax.y.label} (${ax.y.unit})`, xEdges: false, yEdges: prob && !log, ylim: prob && !log ? [0, 1] : undefined, series: drawn, bands, log, legend: true, yFormat: tickFmt, xFormat: tickFmt, tipFormat: fmt, height: 300, zoom: false, label: spec.title }); if (drawn.length > 4) legendNote(box, spec); },
       table: (box) => {
         const cols = [{ label: `${ax.x.label} (${ax.x.unit})`, num: true, get: (i) => fmt(xs[i]) }];
         for (const s of spec.series) { cols.push({ label: s.name, num: true, get: (i) => fmt(s.y[i]) }); if (s.lo) cols.push({ label: s.name + " lower", num: true, get: (i) => fmt(s.lo[i]) }, { label: s.name + " upper", num: true, get: (i) => fmt(s.hi[i]) }); }

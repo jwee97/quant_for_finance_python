@@ -169,8 +169,8 @@ def test_the_whole_static_tree_is_clean_and_the_counts_are_the_documented_ones()
         hits += lint.scan_js(f.read_text(encoding="utf-8"), f.name)
     bad, stale = lint.apply_allowlist_js(hits)
     assert bad == [] and stale == []
-    assert (len(hits), len(lint.ALLOW)) == (45, 37), (len(hits), len(lint.ALLOW))
-    assert "45 hits" in DOC and "37 allowlist entries" in DOC
+    assert (len(hits), len(lint.ALLOW)) == (45, 36), (len(hits), len(lint.ALLOW))
+    assert "45 hits" in DOC and "36 allowlist entries" in DOC
 
 
 def test_the_documented_remaining_evasions_are_still_not_seen_and_the_documentation_says_tripwire():
@@ -299,11 +299,11 @@ def test_the_compare_backtest_and_builder_cards_carry_a_badge(browser, live):  #
         c = pg.evaluate(census, tab)
         assert c["outside"] == 0 and c["cards"] and all(len(b) == 1 and b[0] in ("empirical", "synthetic", "analytical", "unlabelled") for b in c["cards"]), (tab, c)
         if tab == "backtest":
-            assert all(b == ["empirical"] for b in c["cards"]), c
+            assert all(b == ["synthetic"] for b in c["cards"]), c                             # round 3: the class follows the universe's own provenance; this fixture's platform bundle is generated (name "synthetic7")
     pg.evaluate("(t) => window.QL.showTab(t)", "compare")
     pg.wait_for_timeout(800)
     c = pg.evaluate(census, "compare")
-    assert len(c["cards"]) == 1 and c["cards"][0] == ["empirical"]
+    assert len(c["cards"]) == 1 and c["cards"][0] == ["synthetic"]                          # round 3: same rule as the Backtest runs it compares
     pg.context.close()
 
 

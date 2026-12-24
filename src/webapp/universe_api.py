@@ -102,7 +102,7 @@ class UniverseApi:
                                       groups=groups, progress=progress, **cfg)
             except (ValueError, sc.ScreenError) as exc:
                 raise ApiError(str(exc)) from None
-            out["universe"] = {"source": universe.get("source"), "tickers": cols}
+            out["universe"] = {"source": universe.get("source"), "tickers": cols, "data_provenance": universe.get("data_provenance")}
             return out
 
         return self.app.submit_task("Stock universe study", work, kind="lab")

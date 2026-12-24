@@ -186,8 +186,8 @@ def test_the_lint_counts_at_this_commit_are_the_ones_the_documentation_states():
         hits += lint.scan_js(f.read_text(encoding="utf-8"), f.name)
     bad, stale = lint.apply_allowlist_js(hits)
     assert bad == [] and stale == []
-    assert (len(hits), len(lint.ALLOW)) == (45, 37), (len(hits), len(lint.ALLOW))
-    assert "45 hits" in (ROOT / "docs" / "mathematical_visualisation.md").read_text(encoding="utf-8") and "37 allowlist entries" in (ROOT / "docs" / "mathematical_visualisation.md").read_text(encoding="utf-8")
+    assert (len(hits), len(lint.ALLOW)) == (45, 36), (len(hits), len(lint.ALLOW))
+    assert "45 hits" in (ROOT / "docs" / "mathematical_visualisation.md").read_text(encoding="utf-8") and "36 allowlist entries" in (ROOT / "docs" / "mathematical_visualisation.md").read_text(encoding="utf-8")
 
 
 def test_the_wave3_demonstration_generator_is_allowlisted_with_an_honest_reason():

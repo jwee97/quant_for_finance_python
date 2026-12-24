@@ -101,7 +101,6 @@ def test_the_word_collapses_four_classes_into_empirical_measured_control(browser
     assert badge["aria"] is None                                                                     # nothing but the title attribute carries the class: it is not on the screen for touch, print or screen-reader users
 
 
-@pytest.mark.xfail(strict=True, reason="W8R3-RATES-EXAMPLE: on the Rates page the button 'Use the made-up example' fills invented yields; after 'Fit the curve' the cards are badged 'empirical' (class user_supplied) although the numbers are invented by the page. The inference page distinguishes an unedited example ('Synthetic example (unedited)'); the Rates page does not")
 def test_the_made_up_rates_example_is_not_badged_empirical(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     show(pg, "rates")
@@ -130,7 +129,6 @@ def test_after_one_action_every_card_has_exactly_one_badge_a_row_word_and_no_cha
     assert all(len(b) == 1 and b[0] in THREE for b in c["perCard"]), c
 
 
-@pytest.mark.xfail(strict=True, reason="W8R3-UNLABELLED (P31.1.02 acceptance: 'the badge text is the exact word analytical, synthetic or empirical' on every chart card of every workspace page): at rest the Crypto page's card says 'unlabelled' (and the fixer lists 53 chartCard sites in 12 scripts that declare nothing). 'unlabelled' is the P31.1.01 legacy word, not one of the three")
 def test_at_rest_every_card_on_all_32_pages_says_one_of_the_three_words(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     tabs = pg.evaluate("[...document.querySelectorAll('[id^=tab-]')].map(e => e.id.slice(4))")
@@ -295,7 +293,6 @@ def test_csv_of_a_card_with_a_hostile_title_keeps_provenance_in_comment_lines_an
     assert len({len(r) for r in rows if r}) == 1                                                        # rectangular
 
 
-@pytest.mark.xfail(strict=True, reason="W8R3-CSV-FORMULA: the browser's 'Save numbers (CSV)' writes every table cell quoted but without neutralising a leading = + - @; a cell whose text starts with '=' or '@' (here the row label of a ranges block) is a formula in a spreadsheet. The server's /api/viz/export refuses non-identifier column names; the card export does not. Low severity (labels come from the platform; user tickers are validated), real for a typed label")
 def test_csv_of_a_card_does_not_write_a_cell_that_starts_with_a_formula_character(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     pg.evaluate("""() => { document.querySelectorAll('#r3h').forEach((e) => e.remove()); const h = document.createElement('div'); h.id = 'r3h'; document.body.appendChild(h);
@@ -349,7 +346,6 @@ def test_the_log_axis_of_the_shared_line_chart_says_so_when_no_value_is_positive
 
 
 @pytest.mark.parametrize("vals", [[1, 0, 3], [1, -2, 3]], ids=["has_zero", "has_negative"])
-@pytest.mark.xfail(strict=True, reason="W8R3-LOG-NONPOSITIVE: the shared line-chart kit (used by the new Compare card, Backtest growth and every chartCard line chart) draws a log y axis over data that contains zero or negative values and says nothing: those points vanish silently from the plot (no message, no linear fallback, no NaN ink). viz.js refuses such a spec; the kit does not. Reachable from the Compare card only if a run's equity reaches zero")
 def test_the_log_axis_of_the_shared_line_chart_says_so_when_data_are_not_positive(browser, live, vals):  # noqa: F811
     r = new_page(browser, live).evaluate(LOG_JS, vals)
     assert (not r["drawn"] and r["text"].strip()) or r["ytype"] != "log" or re.search(r"not positive|cannot|non-positive|log scale", r["text"], re.I), r
@@ -382,7 +378,6 @@ def _sig(text):
 
 
 @pytest.mark.parametrize("tab,role,root,builder", [c for c in CASES if c[3] != "normal_cdf"], ids=[c[3] for c in CASES if c[3] != "normal_cdf"])
-@pytest.mark.xfail(strict=True, reason="W8R3-TICKS: the y axis still labels the padded or raw data extremes at its two ends ('-1.52781' and '2.37778' on the OU figure, '-0.02381' and '0.50006' on the density, '-0.35932' and '1.38009' on the e-process, '-0.05' and '1.05' on the CDF) next to round ticks. Six digits is a cap, not a round tick; on the CDF the axis labels -0.05 and 1.05 for a probability and has no 0 or 1 tick. The 'at most six digits' of round 2 is met, the dataviz rule of round tick values is not")
 def test_y_axis_tick_labels_are_round_values_not_the_padded_data_extremes(browser, live, tab, role, root, builder):  # noqa: F811
     pg = new_page(browser, live, "light")
     goto_fig(pg, tab, role, root, builder)
@@ -393,7 +388,6 @@ def test_y_axis_tick_labels_are_round_values_not_the_padded_data_extremes(browse
 
 
 @pytest.mark.parametrize("tab,role,root,builder", [c for c in CASES if c[3] == "normal_cdf"], ids=["normal_cdf"])
-@pytest.mark.xfail(strict=True, reason="W8R3-CDF-AXIS: the y axis of a cumulative probability labels values outside [0, 1] (-0.05 and 1.05) and draws no tick at 0 or at 1")
 def test_a_probability_axis_has_ticks_at_zero_and_one_and_none_outside(browser, live, tab, role, root, builder):  # noqa: F811
     pg = new_page(browser, live, "light")
     goto_fig(pg, tab, role, root, builder)

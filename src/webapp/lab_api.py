@@ -139,7 +139,7 @@ class LabApi:
                 out = st.alpha_study(px, signal, horizon)
             except st.StudyError as error:
                 raise ApiError(str(error)) from None
-            out["universe"] = {"source": universe.get("source"), "tickers": tickers}
+            out["universe"] = {"source": universe.get("source"), "tickers": tickers, "data_provenance": universe.get("data_provenance")}
             return out
 
         return self.app.submit_task(f"Alpha study: {signal}", work, kind="lab")
@@ -181,7 +181,7 @@ class LabApi:
                 out = st.factor_study(px, signals, horizon, extra=extra, extra_info=info)
             except st.StudyError as error:
                 raise ApiError(str(error)) from None
-            out["universe"] = {"source": universe.get("source"), "tickers": tickers}
+            out["universe"] = {"source": universe.get("source"), "tickers": tickers, "data_provenance": universe.get("data_provenance")}
             return out
 
         return self.app.submit_task("Factor study", work, kind="lab")
@@ -210,7 +210,7 @@ class LabApi:
                 out = st.risk_study(px.pct_change().iloc[1:], kind, n)
             except (st.StudyError, ValueError) as error:
                 raise ApiError(str(error)) from None
-            out["universe"] = {"source": universe.get("source"), "tickers": tickers}
+            out["universe"] = {"source": universe.get("source"), "tickers": tickers, "data_provenance": universe.get("data_provenance")}
             return out
 
         return self.app.submit_task("Risk model", work, kind="lab")
@@ -404,7 +404,7 @@ class LabApi:
                 out = st.trading_study(px, signal, horizon, long_only=bool(body.get("long_only", True)), **cfg)
             except st.StudyError as error:
                 raise ApiError(str(error)) from None
-            out["universe"] = {"source": universe.get("source"), "tickers": tickers}
+            out["universe"] = {"source": universe.get("source"), "tickers": tickers, "data_provenance": universe.get("data_provenance")}
             return out
 
         return self.app.submit_task(f"Trading study: {signal}", work, kind="lab")

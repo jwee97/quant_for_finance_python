@@ -162,5 +162,6 @@
     h("p", "", how, "The limits are rules of thumb for reading the table, not a test: a generator can be close on every column and still be wrong about the future, and a far column may not matter for what you want the scenarios for.");
   };
 
+  Q.originProvider("scenarios", () => "synthetic_simulation");                                  // the charts are percentiles of GENERATED scenarios; the history line drawn beside them is named in each legend
   Q.registerWorkspace("scenarios", S);
 })();

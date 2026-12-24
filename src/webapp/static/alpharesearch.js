@@ -51,6 +51,7 @@
       b.addEventListener("click", () => { R.stage = k; S.redraw(); });
     }
     const pane = h("div", "stack", box); pane.dataset.role = "stage-" + R.stage; pane.setAttribute("aria-live", "polite");
+    window.QL.declareOrigin(pane, R.results[need[R.stage]]);                                   // the stage's own result says what its universe holds (stored history, generated, mixed)
     ({ discovery, validation, combination, portfolio, performance })[R.stage](pane, S);
   }
 

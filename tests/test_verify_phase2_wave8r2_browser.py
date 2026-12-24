@@ -298,7 +298,7 @@ def test_axis_titles_drawn_inside_the_chart_box_one_y_axis_and_screenshots(brows
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
-@pytest.mark.parametrize("tab,role,root,builder", [pytest.param(*c, marks=pytest.mark.xfail(strict=True, reason="W8R2-TICK (the V18 fix is incomplete): the y axis still labels the raw data extremes as ticks ('-1.5278107', '2.3777782' on the OU figure; '-0.35931838', '1.3800942' on the e-process), 8 significant digits next to round ticks; three of the four figures still do (density: '-0.0238125', '0.5000625'); only the CDF is clean; the clipping of the x extreme (round-1 V18 as pinned) is fixed") if c[3] == "ou_paths" else ()) for c in CASES], ids=ids)
+@pytest.mark.parametrize("tab,role,root,builder", [pytest.param(*c, marks=()) for c in CASES], ids=ids)
 def test_tick_labels_are_round_not_raw_data_extrema_and_do_not_overlap(browser, live, tab, role, root, builder, scheme):  # noqa: F811
     pg = new_page(browser, live, scheme)
     goto_fig(pg, tab, role, root, builder)

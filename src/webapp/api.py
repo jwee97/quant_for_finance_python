@@ -1010,7 +1010,7 @@ class App:
                            "hedge_weight": {k: week(v["w_hedge"]) for k, v in frames.items()}, "inputs": {"funding_ratio": fr0, "liability_years": years, "payment": 100.0}}
             except (ValueError, KeyError) as error:
                 raise ApiError(str(error.args[0] if isinstance(error, KeyError) and error.args else error)) from None
-        out["universe"] = {"tickers": info["tickers"], "source": info.get("source")} if isinstance(info, dict) else None
+        out["universe"] = {"tickers": info["tickers"], "source": info.get("source"), "data_provenance": info.get("data_provenance")} if isinstance(info, dict) else None
         return clean(out)
 
     # ------------------------------------------------------------------------------------------------------ guides
