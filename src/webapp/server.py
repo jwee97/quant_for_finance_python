@@ -109,6 +109,7 @@ FILES.update({"dataplatform.js": JS})  # slot:dataplatform
 FILES.update({"inference_foundations.js": JS})  # slot:inference
 
 FILES.update({"viz.js": JS})  # slot:viz
+FILES.update({"labauth.js": JS})  # slot:labauth_ui
 
 SPEC_ROUTE_MAX_BODY = 6 * MAX_SPEC_BYTES + 4096              # POST /api/experiment/validate only: a JSON string escapes one byte of text into up to 6 ('\\u0001'), so the decoded spec text (MAX_SPEC_BYTES, the library's cap) is what is capped, not the envelope (W1E-S1b)
 MAX_BODY = 200_000                                            # the HTTP cap on a request body (413 above it); the experiment validator's own cap is 1 000 000 characters of spec TEXT, so a spec between the two is judged by the library and the CLI but refused here with 413 (documented, tested)
@@ -379,7 +380,10 @@ def make_handler(app: App, token: str, port_holder: list, access: str | None = N
                 self._json(HTTPStatus.OK, fn(*args))
             except ApiError as error:
                 self._error_kind = "rejected"
-                self._json(getattr(error, "http_status", HTTPStatus.BAD_REQUEST), {"error": str(error)})
+                body = {"error": str(error)}
+                if isinstance(getattr(error, "code", None), str) and hasattr(error, "http_status"):      # a refusal of the authorisation machinery names its reason (no_credential, bad_credential, role, ...), so the page can ask for the operator key rather than show a raw error
+                    body["code"] = error.code
+                self._json(getattr(error, "http_status", HTTPStatus.BAD_REQUEST), body)
             except (OverflowError, TypeError, ValueError, KeyError) as error:
                 # What Python raises for a value of the wrong type or size that a legacy handler did not check (a number with 400 digits, a ticker given as a number, a missing key) is the caller's to fix: HTTP 400
                 # with the reason, not 500. The traceback is logged all the same (with the request id), so that a genuine bug that happens to raise one of these is not hidden from the log, only from the status code.

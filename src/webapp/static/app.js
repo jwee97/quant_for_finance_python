@@ -17,8 +17,12 @@
       if (body) body = Object.assign({ data_mode: DM.mode }, body);
       else if (!/[?&]data_mode=/.test(path)) path += (path.includes("?") ? "&" : "?") + "data_mode=" + DM.mode;
     }
-    const res = await fetch(path, { method: body ? "POST" : "GET", headers: Object.assign({ "X-Token": token }, body ? { "Content-Type": "application/json" } : {}, headers || {}), body: body ? JSON.stringify(body) : undefined, signal });
-    let data = null; try { data = await res.json(); } catch (e) { data = { error: "the server sent an unreadable response" }; }
+    const send = async (extra) => {
+      const r = await fetch(path, { method: body ? "POST" : "GET", headers: Object.assign({ "X-Token": token }, body ? { "Content-Type": "application/json" } : {}, headers || {}, extra || {}), body: body ? JSON.stringify(body) : undefined, signal });
+      let d = null; try { d = await r.json(); } catch (e) { d = { error: "the server sent an unreadable response" }; }
+      return { res: r, data: d };
+    };
+    const { res, data } = body && window.LabAuth ? await window.LabAuth.run(path, body, send) : await send();       // a privileged lab action carries the operator key (labauth.js); every other request is sent as it was
     if (!res.ok) { const error = new Error(data.error || res.statusText); error.status = res.status; throw error; }
     return data;
   }
@@ -528,7 +532,7 @@
   }
   function updateTrials() { const n = S.trials.n || 0; $("#trials").textContent = n ? `${n} trial${n === 1 ? "" : "s"} on this universe` : "no trials yet"; }
   function setTrials(n) { S.trials = { n }; updateTrials(); }                                // the Tune tab adds one trial per setting it tries on this universe
-  $("#trials").addEventListener("dblclick", async () => { await api("/api/trials/reset", {}); S.trials = {}; updateTrials(); toast("Trial counter reset"); });
+  $("#trials").addEventListener("dblclick", async () => { try { await api("/api/trials/reset", {}); } catch (e) { toast(e.message); return; } S.trials = {}; updateTrials(); toast("Trial counter reset"); });
 
   /* ================================================================= window maths */
   function windowOf(run, range) {

@@ -365,6 +365,7 @@
     sel.addEventListener("change", () => Q.shell.setPref("landing", sel.value));
     const rail = h("label", "f inline", nav), rc = h("input", "", rail); rc.type = "checkbox"; rc.checked = !!Q.shell.prefs().rail; rail.append(document.createTextNode("Narrow sidebar (icons only)")); rc.addEventListener("change", () => { $("#railtoggle").click(); });
     const rs = h("button", "btn", nav, "Reset navigation and dashboard layout"); rs.type = "button"; rs.addEventListener("click", () => { store("shell", null); store("dash", null); toast("Reset. Reload the page to see the default sidebar."); });
+    if (window.LabAuth) window.LabAuth.settingsCard(root);
     machineCard(root);
     const ab = h("div", "card", root); h("h3", "", ab, "What this browser keeps");
     h("p", "hint", ab, "Theme, the last page, which sidebar groups are folded, the dashboard layout, your ticker list, and the id of the open research session. Sessions and results are kept by the app in data/user/research, not here.");

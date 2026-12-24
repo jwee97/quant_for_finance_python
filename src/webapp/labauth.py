@@ -79,3 +79,20 @@ def privileged(app, action: str, resources: list[str], detail: str = "", legacy_
         raise AuthzError("privileged lab actions need the operator route, which this application does not have: refused (fail closed)", 403, "not_configured")
     with route.privileged_write(action, resources, detail) as name:
         yield Authority(action, cls, "operator", name, legacy_actor)
+
+
+def status(app, query=None) -> dict:
+    """``GET /api/lab/auth/status``: only the effective policy and whether an operators file is usable. No operator names, no key material, no paths. ``policy`` is ``operator``, ``local_dev`` or ``invalid`` (a mistyped value: privileged actions are refused)."""
+    try:
+        mode = policy()
+    except AuthzError:
+        mode = "invalid"
+    configured = False
+    if mode == "operator" and getattr(app, "signalroute", None) is not None:
+        from .authz import Directory
+        try:
+            Directory.load()
+            configured = True
+        except AuthzError:
+            configured = False
+    return {"policy": mode, "configured": configured, "privileged_actions": sorted(PRIVILEGED)}
