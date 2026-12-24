@@ -8,30 +8,30 @@ A licence cell reads "not stated in package metadata" when the package's own met
 
 | Dependency | Installed | Licence (metadata) | Size MB | Import s | Declared in | Imported by (src modules: top-level / deferred) | Tests / scripts |
 |---|---|---|---|---|---|---|---|
-| NumPy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 67.7 | 0.15 | pyproject base, requirements.txt | 654 / 5 | 696 / 26 |
-| SciPy | 1.18.1 | BSD License | 111.9 | 0.13 | pyproject base, requirements.txt | 171 / 18 | 169 / 7 |
-| Polars | 2.2.0 | MIT License | 4.9 | 0.14 | pyproject extra 'research-infra', requirements-research-infra.txt | 0 / 0 | 0 / 0 |
-| Arrow | 27.0.0 | Apache-2.0 | 192.6 | 0.16 | pyproject base, requirements.txt | 0 / 3 | 3 / 0 |
-| DuckDB | 2.0.1 | MIT License | 70.0 | 0.09 | pyproject extra 'fundamentals-extras', requirements-fundamentals-extras.txt | 0 / 1 | 0 / 0 |
-| Parquet | 27.0.0 | Apache-2.0 | 192.6 | 0.18 | pyproject base, requirements.txt | 0 / 3 | 3 / 0 |
-| Numba | 0.68.1 | BSD | 15.6 | 0.24 | pyproject extra 'hpc', requirements-hpc.txt | 0 / 0 | 0 / 0 |
-| JAX | 0.12.2 | Apache-2.0 | 14.7 | 0.57 | pyproject extra 'hpc', requirements-hpc.txt | 0 / 0 | 0 / 0 |
-| PyTorch | 2.16.0 | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD | 1180.1 | 1.36 | pyproject extra 'deep', pyproject extra 'deep-learning', pyproject extra 'ml-extras', pyproject extra 'ml-rl', requirements-deep-learning.txt, requirements.txt | 11 / 15 | 15 / 4 |
-| CVXPY | 1.10.0 | Apache-2.0 | 17.3 | 0.36 | pyproject extra 'optimisation', pyproject extra 'reference-verification', requirements-optimisation.txt, requirements-reference-verification.txt | 0 / 0 | 0 / 0 |
+| NumPy | 2.5.3 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | 67.7 | 0.15 | pyproject base, requirements.txt | 655 / 6 | 730 / 26 |
+| SciPy | 1.18.1 | BSD License | 111.9 | 0.14 | pyproject base, requirements.txt | 171 / 19 | 173 / 7 |
+| Polars | 2.2.0 | MIT License | 4.9 | 0.18 | pyproject extra 'research-infra', requirements-research-infra.txt | 0 / 0 | 0 / 0 |
+| Arrow | 27.0.0 | Apache-2.0 | 192.6 | 0.12 | pyproject base, requirements.txt | 0 / 4 | 3 / 0 |
+| DuckDB | 2.0.1 | MIT License | 70.0 | 0.1 | pyproject extra 'fundamentals-extras', requirements-fundamentals-extras.txt | 0 / 1 | 0 / 0 |
+| Parquet | 27.0.0 | Apache-2.0 | 192.6 | 0.18 | pyproject base, requirements.txt | 0 / 4 | 3 / 0 |
+| Numba | 0.68.1 | BSD | 15.6 | 0.34 | pyproject extra 'hpc', requirements-hpc.txt | 0 / 0 | 0 / 0 |
+| JAX | 0.12.2 | Apache-2.0 | 14.7 | 0.66 | pyproject extra 'hpc', requirements-hpc.txt | 0 / 0 | 0 / 0 |
+| PyTorch | 2.16.0 | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD | 1180.1 | 1.62 | pyproject extra 'deep', pyproject extra 'deep-learning', pyproject extra 'ml-extras', pyproject extra 'ml-rl', requirements-deep-learning.txt, requirements.txt | 11 / 15 | 15 / 4 |
+| CVXPY | 1.10.0 | Apache-2.0 | 17.3 | 0.44 | pyproject extra 'optimisation', pyproject extra 'reference-verification', requirements-optimisation.txt, requirements-reference-verification.txt | 0 / 0 | 0 / 0 |
 | Clarabel | 0.11.1 | Apache-2.0 | 3.1 | 0.01 | pyproject extra 'optimisation', pyproject extra 'reference-verification', requirements-optimisation.txt, requirements-reference-verification.txt | 0 / 0 | 0 / 0 |
-| OSQP | 1.1.3 | Apache-2.0 | 1.0 | 0.25 | pyproject extra 'optimisation', pyproject extra 'reference-verification', requirements-optimisation.txt, requirements-reference-verification.txt | 0 / 0 | 0 / 0 |
+| OSQP | 1.1.3 | Apache-2.0 | 1.0 | 0.29 | pyproject extra 'optimisation', pyproject extra 'reference-verification', requirements-optimisation.txt, requirements-reference-verification.txt | 0 / 0 | 0 / 0 |
 | CVXPYLayers | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| PyMC | 6.5.1 | Apache-2.0 | 2.2 | 0.69 | pyproject extra 'bayesian', requirements-bayesian.txt | 0 / 0 | 0 / 0 |
-| NumPyro | 0.23.0 | Apache Software License | 2.0 | 0.84 | pyproject extra 'bayesian', requirements-bayesian.txt | 0 / 0 | 0 / 0 |
+| PyMC | 6.5.1 | Apache-2.0 | 2.2 | 0.82 | pyproject extra 'bayesian', requirements-bayesian.txt | 0 / 0 | 0 / 0 |
+| NumPyro | 0.23.0 | Apache Software License | 2.0 | 1.0 | pyproject extra 'bayesian', requirements-bayesian.txt | 0 / 0 | 0 / 0 |
 | MLflow | no | - | - | - | no | 0 / 0 | 0 / 0 |
 | Pandera | no | - | - | - | no | 0 / 0 | 0 / 0 |
 | Pydantic | 2.13.5 | MIT | 1.9 | 0.05 | pyproject extra 'research-infra', requirements-research-infra.txt | 0 / 0 | 0 / 0 |
-| Hypothesis | 6.177.1 | MPL-2.0 | 5.0 | 0.13 | pyproject extra 'dev', pyproject extra 'testing', requirements-testing.txt | 0 / 0 | 21 / 0 |
-| Ray | 2.61.0 | Apache 2.0 | 205.7 | 0.28 | pyproject extra 'distributed', pyproject extra 'hpc', requirements-hpc.txt | 0 / 1 | 0 / 0 |
+| Hypothesis | 6.177.1 | MPL-2.0 | 5.0 | 0.17 | pyproject extra 'dev', pyproject extra 'testing', requirements-testing.txt | 0 / 0 | 26 / 0 |
+| Ray | 2.61.0 | Apache 2.0 | 205.7 | 0.35 | pyproject extra 'distributed', pyproject extra 'hpc', requirements-hpc.txt | 0 / 1 | 0 / 0 |
 | Dask | no | - | - | - | pyproject extra 'distributed' | 0 / 1 | 0 / 0 |
 | OpenTelemetry | 1.45.0 | Apache-2.0 | 0.2 | 0.01 | no | 0 / 0 | 0 / 0 |
 | Import Linter | no | - | - | - | no | 0 / 0 | 0 / 0 |
-| Plotly | 7.2.0 | MIT | 40.4 | 0.05 | pyproject extra 'visualisation', requirements-visualisation.txt | 0 / 0 | 0 / 0 |
+| Plotly | 7.2.0 | MIT | 40.4 | 0.06 | pyproject extra 'visualisation', requirements-visualisation.txt | 0 / 0 | 0 / 0 |
 
 ## Assessment (author's judgement; not measured)
 
@@ -66,12 +66,12 @@ A licence cell reads "not stated in package metadata" when the package's own met
 
 | Package | Installed | Licence | Size MB | Import s | Declared in | Imported by src (top-level / deferred) |
 |---|---|---|---|---|---|---|
-| pandas | 3.0.5 | BSD License | 39.8 | 0.37 | pyproject base, requirements.txt | 563 / 11 |
+| pandas | 3.0.5 | BSD License | 39.8 | 0.42 | pyproject base, requirements.txt | 565 / 11 |
 | joblib | 1.6.0 | BSD-3-Clause | 0.9 | 0.16 | pyproject base, requirements.txt | 1 / 2 |
-| scikit-learn | 1.10.0 | BSD-3-Clause | 34.4 | 0.42 | pyproject base, requirements.txt | 15 / 37 |
+| scikit-learn | 1.10.0 | BSD-3-Clause | 34.4 | 0.43 | pyproject base, requirements.txt | 15 / 37 |
 | statsmodels | 0.15.0 | BSD-3-Clause | 41.8 | 0.01 | pyproject base, requirements.txt | 1 / 10 |
-| Optuna | 5.1.0 | MIT License | 1.6 | 0.21 | pyproject extra 'econometrics', pyproject extra 'ml-extras', pyproject extra 'ml-tuning', requirements-econometrics.txt, requirements-ml-no-ngboost.txt | 0 / 1 |
-| pytest-xdist | 3.9.0 | MIT | 0.2 | 0.1 | pyproject extra 'dev', pyproject extra 'testing', requirements-testing.txt, requirements.txt | 0 / 0 |
+| Optuna | 5.1.0 | MIT License | 1.6 | 0.26 | pyproject extra 'econometrics', pyproject extra 'ml-extras', pyproject extra 'ml-tuning', requirements-econometrics.txt, requirements-ml-no-ngboost.txt | 0 / 1 |
+| pytest-xdist | 3.9.0 | MIT | 0.2 | 0.14 | pyproject extra 'dev', pyproject extra 'testing', requirements-testing.txt, requirements.txt | 0 / 0 |
 | Playwright | 1.66.1 | Apache-2.0 | 171.2 | 0.01 | no | 0 / 0 |
 | ruff | no | - | - | - | pyproject extra 'dev' | 0 / 0 |
 | mypy | 2.3.1 | MIT | 50.5 | 0.02 | no | 0 / 0 |

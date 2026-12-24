@@ -8,13 +8,13 @@ denominator here, and are verified only through their original id.
 
 | Status | Requirements |
 |---|---|
-| Not started | 249 |
+| Not started | 214 |
 | Existing — unverified | 0 |
 | Existing — verified | 0 |
-| In progress | 0 |
-| Implemented — unverified | 0 |
-| Verified | 0 |
-| Blocked | 21 |
+| In progress | 9 |
+| Implemented — unverified | 13 |
+| Verified | 14 |
+| Blocked | 20 |
 | Failed verification | 0 |
 | **Total (denominator)** | **270** |
 | Excluded, consolidation work items (not counted) | 4 |
@@ -44,33 +44,33 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 
 | ID | Requirement | Class | Pri | Status | B | A | U | UT | IT | NV | EV | D | Overlaps | Depends on | Evidence / limitation |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| P24.01.01 | One machine-readable provider registry (single module, one row per provider x dataset) hol | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| P24.01.02 | Each registry row carries a licence record: terms URL, date the terms were read, redistrib | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.01.01 |  |
-| P24.01.03 | Capability status evidence of every registry row is derived from recorded fixtures and liv | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.01.01 |  |
-| P24.02.01 | Raw provider responses are stored byte-for-byte as received in an append-only content-addr | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.01.01 |  |
-| P24.02.02 | A value revision from a provider never overwrites a stored observation: MarketStore bar re | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.02.01, P24.08.01 |  |
+| P24.01.01 | One machine-readable provider registry (single module, one row per provider x dataset) hol | PARTIAL | P1 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ |  |  | Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these |
+| P24.01.02 | Each registry row carries a licence record: terms URL, date the terms were read, redistrib | MISSING | P1 | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ |  | P24.01.01 | Wave 1e fixer (not author, not verifier), 2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: W1E-G1 os.rename scan, W1E-G2 owner's 11 operations as additive OWNER_ |
+| P24.01.03 | Capability status evidence of every registry row is derived from recorded fixtures and liv | PARTIAL | P2 | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ |  | P24.01.01 | Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these |
+| P24.02.01 | Raw provider responses are stored byte-for-byte as received in an append-only content-addr | PARTIAL | P1 | Implemented — unverified | ✓ | ✓ | · | ✓ | ✓ | – | – | ✓ |  | P24.01.01 | Wave 1e fixer (not author, not verifier), 2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: redaction R5-R11 fixed in the shared normaliser (cookie/set-cookie, pw |
+| P24.02.02 | A value revision from a provider never overwrites a stored observation: MarketStore bar re | PARTIAL | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.02.01, P24.08.01 | Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3 |
 | P24.02.03 | Raw-store integrity audit: one command verifies every raw object and every dataset version | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.02.01 |  |
 | P24.03.01 | A single canonical normalisation entry point maps any provider payload (bars, quotes, trad | IMPLEMENTED_DISCONNECTED | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.02.01 |  |
 | P24.03.02 | A bridge from the MarketStore bar table (Massive, legacy iTick) to normalised events with  | MISSING | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.03.01 |  |
-| P24.04.01 | A cross-asset instrument master with stable internal ids, identifier history (ticker, CUSI | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.01.01 |  |
-| P24.04.02 | Delisting, merger and ticker-change events are recorded in the instrument master with effe | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.04.01 |  |
-| P24.05.01 | A persistent dataset catalogue lists every committed dataset version with name, version, p | IMPLEMENTED_DISCONNECTED | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.02.01 |  |
+| P24.04.01 | A cross-asset instrument master with stable internal ids, identifier history (ticker, CUSI | PARTIAL | P1 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ |  | P24.01.01 | Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3 |
+| P24.04.02 | Delisting, merger and ticker-change events are recorded in the instrument master with effe | PARTIAL | P2 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ |  | P24.04.01 | Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3 |
+| P24.05.01 | A persistent dataset catalogue lists every committed dataset version with name, version, p | IMPLEMENTED_DISCONNECTED | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.02.01 | Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3 |
 | P24.05.02 | The ML pipeline and the Alpha/Fundamentals labs persist the datasets they train on through | IMPLEMENTED_DISCONNECTED | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01 |  |
-| P24.06.01 | Data quality is reported on named dimensions (completeness, validity, uniqueness, timeline | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  |  |  |
+| P24.06.01 | Data quality is reported on named dimensions (completeness, validity, uniqueness, timeline | PARTIAL | P2 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ |  |  | Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3 |
 | P24.06.02 | Quality rules are declarative per dataset (a contract stored with the dataset version: exp | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.06.01, P24.05.01 |  |
 | P24.07.01 | Cross-source reconciliation compares the same instrument/field from two providers on match | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.01.01, P24.04.01 |  |
 | P24.07.02 | A provider-priority and fill policy is explicit and recorded: when sources disagree the ch | PARTIAL | P3 | Not started | · | · | · | · | · | · | · | · |  | P24.07.01 |  |
-| P24.08.01 | Every series that can be revised is stored with first-release and later-vintage values, ea | IMPLEMENTED_UNVERIFIED | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
+| P24.08.01 | Every series that can be revised is stored with first-release and later-vintage values, ea | IMPLEMENTED_UNVERIFIED | P1 | Implemented — unverified | · | · | · | ✓ | ✓ | – | – | · |  |  | vintage labels (experiment.vintage) carried into the run manifest: a run on latest-vintage data is labelled revised-data and cannot be formal; unspecified vinta |
 | P24.08.02 | Macro series are ingested with true vintage histories (as-first-published and each revisio | BLOCKED_DATA_OR_DEPENDENCY | P2 | Blocked | · | · | · | · | · | · | · | · |  | P24.08.01 | Blocked: real-time vintages: not available in the sandbox; only the latest vintage is bundled |
 | P24.09.01 | Event-level (tick, quote, trade, order-book update) storage in a columnar partitioned stor | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  | P24.03.01, P27.1.01 |  |
 | P24.09.02 | Event-level data of a real market is ingested only from a provider whose licence permits l | BLOCKED_DATA_OR_DEPENDENCY | P3 | Blocked | · | · | · | · | · | · | · | · |  | P24.01.02, P24.09.01 | Blocked: real event-level data: none present |
 | P24.10.01 | Incremental ingestion for every registered provider: a watermark per (provider, dataset, i | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.02.01, P24.05.01 |  |
 | P24.10.02 | Corporate-action driven re-adjustment: when a split or dividend appears after the last syn | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.02.02 |  |
-| P24.11.01 | Every stored dataset, raw object and manifest carries a schema version; readers accept all | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01 |  |
+| P24.11.01 | Every stored dataset, raw object and manifest carries a schema version; readers accept all | PARTIAL | P2 | Implemented — unverified | · | · | · | · | · | · | · | · |  | P24.05.01 | DatasetVersions manifests carry schema_version (1); version 0 (no key) is read and verifies as before, never rewritten; unknown / future version -> DataLayerErr |
 | P24.12.01 | Dataset lineage is a graph (derived-from edges across datasets, code hash and parameters)  | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01 |  |
 | P24.13.01 | A point-in-time dataset builder assembles a research panel (prices, fundamentals, macro, u | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.05.02, P24.08.01, P24.04.02 |  |
 | P24.13.02 | Each PIT panel states its information regime per column (first-release, latest-vintage, es | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.13.01, P24.08.02 |  |
-| P24.14.01 | A data-use gate checks the licence record before a dataset is exported, bundled into the r | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.01.02 |  |
+| P24.14.01 | A data-use gate checks the licence record before a dataset is exported, bundled into the r | MISSING | P1 | In progress | · | · | · | ✓ | ✓ | – | – | · |  | P24.01.02 | Independent re-verification round 5 at ec7347ac62e7977d0b994a65c5d528ad871bb2a3 ('Merge dependency groups') on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3 |
 | P24.14.02 | Dataset provenance labels distinguish actual historical data, live observations, user-prov | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01, P31.1.01 |  |
 | P24.15.01 | API routes (list/commit/verify/lineage/catalogue) and one Data-infrastructure workspace ex | IMPLEMENTED_DISCONNECTED | P2 | Not started | · | · | · | · | · | · | · | · |  | P24.05.01, P24.12.01 |  |
 
@@ -78,24 +78,24 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 
 | ID | Requirement | Class | Pri | Status | B | A | U | UT | IT | NV | EV | D | Overlaps | Depends on | Evidence / limitation |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| P25.01.01 | A typed experiment DAG specification: nodes (id, kind, component, config, declared inputs/ | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| P25.01.02 | Dependency resolution produces a deterministic topological schedule with explicit parallel | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.01.01 |  |
-| P25.01.03 | Typed component contracts: every node declares input and output types drawn from the exist | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.01.01 |  |
+| P25.01.01 | A typed experiment DAG specification: nodes (id, kind, component, config, declared inputs/ | MISSING | P1 | Verified | ✓ | ✓ | – | ✓ | ✓ | ✓ | – | ✓ |  |  | Independent re-verification at 5130604a2a044aa9764c6c0c53618542695343e4 (src identical to branch tip 598e3d6) on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas |
+| P25.01.02 | Dependency resolution produces a deterministic topological schedule with explicit parallel | MISSING | P1 | In progress | ✓ | ✓ | · | ✓ | ✓ | ✓ | – | ✓ |  | P25.01.01 | Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these |
+| P25.01.03 | Typed component contracts: every node declares input and output types drawn from the exist | PARTIAL | P1 | In progress | ✓ | ✓ | · | ✓ | ✓ | ✓ | – | ✓ |  | P25.01.01 | Independent verification at 16d55c51a08036f81b76175f374376aa2f02a913 on 2026-12-23 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0 (not used by these |
 | P25.01.04 | Existing stages are wrapped as DAG components by reference (no re-implementation): data/PI | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.01.03 |  |
-| P25.02.01 | Strict configuration validation for DAG specs and node configs: unknown keys refused, type | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.01.01 |  |
+| P25.02.01 | Strict configuration validation for DAG specs and node configs: unknown keys refused, type | PARTIAL | P1 | Implemented — unverified | ✓ | ✓ | · | ✓ | ✓ | – | – | ✓ |  | P25.01.01 | Wave 1e fixer (not author, not verifier), 2026-12-23, OMP_NUM_THREADS=1 PYTHONHASHSEED=0: W1E-S1b: POST /api/experiment/validate caps the decoded spec text at M |
 | P25.02.02 | Seeds are derived deterministically from a root seed and node identity, recorded per node, | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.01.02 |  |
-| P25.02.03 | One run manifest unifies what is now three formats: dataset versions (DatasetVersions.expe | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.01.03, P24.05.02 |  |
+| P25.02.03 | One run manifest unifies what is now three formats: dataset versions (DatasetVersions.expe | PARTIAL | P1 | Implemented — unverified | · | · | · | · | · | · | · | · |  | P25.01.03, P24.05.02 | run manifest with five identities, per-node typed input/output artifact hashes (edge-consistent), data vintage, taint, policy version, tier per node; validates  |
 | P25.02.04 | Manifest verification and replay: verify_manifest recomputes every input hash, code hash a | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.02.03 |  |
-| P25.03.01 | Content-addressed node cache keyed by hash(component code hash, canonical config, input ar | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.02.03 |  |
-| P25.03.02 | The cache key includes the research tier (library/exploratory/formal/promotion), the bench | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.03.01, P25.07.01 |  |
+| P25.03.01 | Content-addressed node cache keyed by hash(component code hash, canonical config, input ar | PARTIAL | P2 | Implemented — unverified | · | · | · | · | · | · | · | · |  | P25.02.03 | cache keyed by exec-v2 only (any other scheme: miss on get, error on put); hit/miss matrix over every key part; entries verified on read; atomic write with temp |
+| P25.03.02 | The cache key includes the research tier (library/exploratory/formal/promotion), the bench | MISSING | P1 | Implemented — unverified | · | · | · | · | · | · | · | · |  | P25.03.01, P25.07.01 | tier, policy version and effective policy are parts of the key; the consumed-holdout ledger state (read-only mapping) is checked on get and recorded on put: an  |
 | P25.04.01 | Parallel execution of independent nodes through the existing executor, with the final arti | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.01.02, P25.02.02 |  |
 | P25.04.02 | Resource management: each node declares estimated memory and threads; the scheduler prefli | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.01.02 |  |
 | P25.04.03 | Checkpointing and resume: completed node states are persisted as they finish; a run killed | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.03.01, P25.02.03 |  |
 | P25.04.04 | Failure isolation: a failing node marks its descendants skipped with the cause, independen | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.04.03 |  |
 | P25.05.01 | A sweep node expands a declared grid, random or low-discrepancy design into child nodes, r | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.01.01, P25.04.01 |  |
 | P25.05.02 | Selection inside a sweep uses only validation segments; the evaluation segment and protect | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.07.01 |  |
-| P25.06.01 | Every node that trains or evaluates an architecture covered by the benchmark policy regist | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.01.04 |  |
-| P25.06.02 | Exploratory taint propagates: any artifact derived from an exploratory (unvalidated) artif | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.06.01, P25.01.03 |  |
+| P25.06.01 | Every node that trains or evaluates an architecture covered by the benchmark policy regist | PARTIAL | P1 | Implemented — unverified | · | · | · | · | · | · | · | · |  | P25.01.04 | one gated component per registry entry (11); judge_benchmarked: formal without a stored record refused, failed record refuses formal, not_implemented refuses fo |
+| P25.06.02 | Exploratory taint propagates: any artifact derived from an exploratory (unvalidated) artif | MISSING | P1 | Implemented — unverified | · | · | · | · | · | · | · | · |  | P25.06.01, P25.01.03 | taint recorded in the manifest and in a JSON/markdown run report; actual_tiers reports the tiers nodes ran at next to plan-time tiers; pass-through nodes obey t |
 | P25.06.03 | Promotion and downstream eligibility are decided only by ml.gates.authorize_stage / benchm | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.06.01 |  |
 | P25.06.04 | Validation, portfolio construction, execution and evidence nodes reuse the existing engine | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.01.04 |  |
 | P25.07.01 | Automated experiment report generated as a pure function of the manifest and stored node o | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.02.03 |  |
@@ -112,7 +112,7 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 | P26.00.01 | A programme protocol template (machine-readable and rendered): hypothesis, estimand, unive | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.02.03 |  |
 | P26.00.02 | Every programme result carries an evidence class: ANALYTICAL, SIMULATED (parameter recover | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P24.14.02 |  |
 | P26.00.03 | A programme-level multiplicity ledger counts every hypothesis, specification, universe and | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P25.05.01 |  |
-| P26.00.04 | Dependence-aware inference helpers are used for every programme comparison: HAC (Newey-Wes | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P28.4.03, P28.5.02 |  |
+| P26.00.04 | Dependence-aware inference helpers are used for every programme comparison: HAC (Newey-Wes | PARTIAL | P2 | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P28.4.03, P28.5.02 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase |
 | P26.00.05 | Negative results are first-class: each programme report lists what was tried, what failed  | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P25.07.02 |  |
 | P26.01.01 | Frozen protocol for programme 'Dynamic residual network alpha': hypothesis (Residual (fact | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P26.00.01, P26.00.04 |  |
 | P26.01.02 | Simulation-recovery study for 'Dynamic residual network alpha' on a generator with known t | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P26.01.01 |  |
@@ -223,14 +223,14 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 | P28.3.05 | Knockoffs on serially dependent financial features: documented assumption violation, time- | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  | P28.3.04 |  |
 | P28.3.06 | Selective inference for the lasso: polyhedral-lemma conditional p-values and intervals (tr | MISSING | P2 | Not started | · | · | · | · | · | · | · | · |  |  |  |
 | P28.3.07 | Sample-splitting / data-thinning selective-inference baseline against which the polyhedral | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  | P28.3.06 |  |
-| P28.3.08 | Single multiple-testing front door: one result type unifying p_adjust (Bonferroni/Holm/Hoc | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P28.3.03 |  |
-| P28.4.01 | Model confidence set (Hansen-Lunde-Nason) with T_R and T_max statistics and block-bootstra | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P28.5.01 |  |
-| P28.4.02 | Giacomini-White conditional predictive ability test with user-specified instruments, for r | MISSING | P2 | Not started | · | · | · | · | · | · | · | · |  | P28.4.03 |  |
-| P28.4.03 | Independent verification of Diebold-Mariano and Clark-West tests, with Harvey-Leybourne-Ne | IMPLEMENTED_UNVERIFIED | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
+| P28.3.08 | Single multiple-testing front door: one result type unifying p_adjust (Bonferroni/Holm/Hoc | PARTIAL | P1 | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P28.3.03 | Round-2 fixes: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_*.py tests/test_verify_phase2_wave3_*.py tests/test_inferenc |
+| P28.4.01 | Model confidence set (Hansen-Lunde-Nason) with T_R and T_max statistics and block-bootstra | MISSING | P1 | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P28.5.01 | Round-2 fixes: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_*.py tests/test_verify_phase2_wave3_*.py tests/test_inferenc |
+| P28.4.02 | Giacomini-White conditional predictive ability test with user-specified instruments, for r | MISSING | P2 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P28.4.03 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase |
+| P28.4.03 | Independent verification of Diebold-Mariano and Clark-West tests, with Harvey-Leybourne-Ne | IMPLEMENTED_UNVERIFIED | P1 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase |
 | P28.4.04 | Unified forecast-comparison API that delegates to one DM implementation: consolidate valid | INAPPROPRIATE_OR_REDUNDANT | P2 | Excluded — consolidation | – | – | – | – | – | – | – | – |  | P28.4.03 | Consolidation of four Diebold-Mariano code paths behind one signature: adds no capability (regression-verified refactor); kept as a work item, out of the denomi |
 | P28.4.05 | Forecast-comparison under instability: Giacomini-Rossi fluctuation test (rolling DM with c | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  | P28.4.03 |  |
-| P28.5.01 | Single resampling kernel for dependent data: one implementation of moving-block, circular- | INAPPROPRIATE_OR_REDUNDANT | P1 | Excluded — consolidation | – | – | – | – | – | – | – | – |  |  | Consolidation of the block-bootstrap index kernels into one: adds no capability (regression-verified refactor); kept as a work item, out of the denominator (dec |
-| P28.5.02 | Independent verification of dependent-bootstrap coverage: mean/variance/Sharpe CIs under A | IMPLEMENTED_UNVERIFIED | P1 | Not started | · | · | · | · | · | · | · | · |  | P28.5.01 |  |
+| P28.5.01 | Single resampling kernel for dependent data: one implementation of moving-block, circular- | INAPPROPRIATE_OR_REDUNDANT | P1 | Excluded — consolidation | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_math.py tests/test_verify_phase2_wave3_leakage.py tests/test_verify_phase2_wa |
+| P28.5.02 | Independent verification of dependent-bootstrap coverage: mean/variance/Sharpe CIs under A | IMPLEMENTED_UNVERIFIED | P1 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P28.5.01 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase |
 | P28.5.03 | AR-sieve bootstrap (Buhlmann) and wild-bootstrap (existing multipliers) for regression wit | PARTIAL | P2 | Not started | · | · | · | · | · | · | · | · |  | P28.5.01 |  |
 | P28.6.01 | Online convex optimisation toolkit: projected online gradient descent, exponentiated gradi | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
 | P28.6.02 | Verify and consolidate expert aggregation (Hedge / exponentially weighted average): models | IMPLEMENTED_UNVERIFIED | P1 | Not started | · | · | · | · | · | · | · | · |  | P28.6.01 |  |
@@ -239,10 +239,10 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 | P28.7.02 | Meta-learning (MAML-style) across tasks defined by time-separated regimes or assets, with  | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  | P27.8.02 |  |
 | P28.7.03 | Shapley-value attribution verified against exact enumeration (efficiency, symmetry, dummy, | IMPLEMENTED_UNVERIFIED | P2 | Not started | · | · | · | · | · | · | · | · |  |  |  |
 | P28.7.04 | Interpretable-by-design learners: monotone-constrained gradient boosting (LightGBM monoton | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| P28.8.01 | Assumption-and-guarantee registry for every Phase II statistical method: conditions of the | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
+| P28.8.01 | Assumption-and-guarantee registry for every Phase II statistical method: conditions of the | PARTIAL | P1 | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  |  | Round-2 fixes: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_*.py tests/test_verify_phase2_wave3_*.py tests/test_inferenc |
 | P28.8.02 | Statistical-learning workspace panels inside the existing ML Lab / Sequential Evidence wor | MISSING | P2 | Not started | · | · | · | · | · | · | · | · |  | P28.4.01, P28.3.03, P28.6.03 |  |
-| P28.8.03 | Shared simulation harness for size/power/coverage studies of Phase II procedures (Wilson i | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  |  |  |
-| P28.8.04 | Leakage test for any selection pipeline in S28 (knockoffs, lasso selection, bandit warm-st | PARTIAL | P0 | Not started | · | · | · | · | · | · | · | · |  | P28.3.03 |  |
+| P28.8.03 | Shared simulation harness for size/power/coverage studies of Phase II procedures (Wilson i | PARTIAL | P1 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase |
+| P28.8.04 | Leakage test for any selection pipeline in S28 (knockoffs, lasso selection, bandit warm-st | PARTIAL | P0 | Implemented — unverified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P28.3.03 | Round-2 fixes: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_*.py tests/test_verify_phase2_wave3_*.py tests/test_inferenc |
 
 ### 29. Advanced Time-Series Modelling
 
@@ -273,7 +273,7 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 | P29.6.02 | Score-driven time-varying correlation / copula parameter (GAS-copula) as an extension, onl | PARTIAL | P3 | Not started | · | · | · | · | · | · | · | · |  | P29.6.01 |  |
 | P29.7.01 | Spectral density estimation module: periodogram, tapered/Welch, Daniell-smoothed and multi | MISSING | P2 | Not started | · | · | · | · | · | · | · | · |  |  |  |
 | P29.7.02 | Cross-spectrum, coherence and phase for lead-lag analysis, with significance thresholds. | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  | P29.7.01 |  |
-| P29.7.03 | Wavelet transforms implemented natively (PyWavelets is not installed): DWT and MODWT for H | BLOCKED_DATA_OR_DEPENDENCY | P2 | Blocked | · | · | · | · | · | · | · | · |  |  | Blocked: none; owner decision on dependency vs native implementation |
+| P29.7.03 | Wavelet transforms implemented natively (PyWavelets is not installed): DWT and MODWT for H | BLOCKED_DATA_OR_DEPENDENCY | P2 | Not started | · | · | · | · | · | · | · | · |  |  | Blocking condition resolved 2026-12-24: the row was Blocked on 'owner decision on dependency vs native implementation'; the consolidated owner directive (Dec 23 |
 | P29.7.04 | Causal multiscale features and forecasting: only one-sided (a trous / causal MODWT) filter | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P29.7.03, P29.1.02 |  |
 | P29.8.01 | Functional principal components and functional AR(1)/Hyndman-Ullah style forecasting for c | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  |  |  |
 | P29.8.02 | Dynamic Nelson-Siegel (Diebold-Li) factor forecasting as a benchmark for functional curve  | PARTIAL | P3 | Not started | · | · | · | · | · | · | · | · |  | P29.1.02 |  |
@@ -281,7 +281,7 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 | P29.9.02 | Forecaster adapter and benchmark-policy runner for neural CDE / latent-ODE irregular-serie | IMPLEMENTED_DISCONNECTED | P3 | Not started | · | · | · | · | · | · | · | · |  | P29.1.01, P29.1.02 |  |
 | P29.9.03 | Structured state-space sequence layer (diagonal S4-style LTI SSM, optionally Mamba-style s | MISSING | P3 | Not started | · | · | · | · | · | · | · | · |  | P29.1.01, P29.1.02 |  |
 | P29.9.04 | Adapters putting existing deep nets (RNN, TCN, PatchTST, iTransformer, DLinear, N-BEATS, N | IMPLEMENTED_DISCONNECTED | P2 | Not started | · | · | · | · | · | · | · | · |  | P29.1.01 |  |
-| P29.9.05 | Foundation-model (Chronos, TimesFM) zero-shot forecasting under the common protocol with a | BLOCKED_DATA_OR_DEPENDENCY | P3 | Blocked | · | · | · | · | · | · | · | · |  | P29.1.02 | Blocked: Blocked: pretrained weights need network/hub access and approval; chronos-forecasting not installed |
+| P29.9.05 | Foundation-model (Chronos, TimesFM) zero-shot forecasting under the common protocol with a | BLOCKED_DATA_OR_DEPENDENCY | P3 | Blocked | · | · | · | · | · | · | · | · |  | P29.1.02 | Partially resolved 2026-12-24: chronos-forecasting 3.0.0 (transformers 5.27.1) and timesfm 3.0.2 are installed (batch 10, software only; imports and class resol |
 | P29.10.01 | Extend the Forecast workspace (forecast.js, forecast_api.py) to select Phase II model clas | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P29.1.02, P29.2.01 |  |
 | P29.10.02 | Causality (scramble-future) test applied uniformly to every time-series model in S29 throu | PARTIAL | P0 | Not started | · | · | · | · | · | · | · | · |  | P29.1.01 |  |
 | P29.10.03 | A small pre-registered empirical comparison of model classes on daily data the platform ca | BLOCKED_DATA_OR_DEPENDENCY | P3 | Blocked | · | · | · | · | · | · | · | · |  | P29.1.03 | Blocked: Blocked: needs owner approval of the study plan and approved data source; protected holdouts untouched |
@@ -346,12 +346,12 @@ recovery is not empirical market validation: the `empirical` layer is `yes` only
 
 | ID | Requirement | Class | Pri | Status | B | A | U | UT | IT | NV | EV | D | Overlaps | Depends on | Evidence / limitation |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| P31.1.01 | Define one machine-readable visualisation specification (a 'viz block'): type, title, nume | PARTIAL | P0 | Not started | · | · | · | · | · | · | · | · | S22.0.14 |  |  |
-| P31.1.02 | Render the origin badge on every chart card and fail closed: a block lacking origin, or wh | PARTIAL | P0 | Not started | · | · | · | · | · | · | · | · |  | P31.1.01 |  |
-| P31.1.03 | Provide a 'genuine calculation' proof for every displayed number: each viz block carries a | MISSING | P0 | Not started | · | · | · | · | · | · | · | · | S22.0.14 | P31.1.01 |  |
-| P31.1.04 | Make exports carry provenance: SVG gets title/desc metadata, PNG a caption strip, CSV lead | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P31.1.01 |  |
-| P31.1.05 | Guarantee Chart/Table parity and accessibility for every new chart type: a Table view with | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P31.1.01 |  |
-| P31.1.06 | Add server-driven interactive parameter controls (sliders with validated ranges taken from | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P31.1.01, P31.1.03 |  |
+| P31.1.01 | Define one machine-readable visualisation specification (a 'viz block'): type, title, nume | PARTIAL | P0 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | S22.0.14 |  | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_co |
+| P31.1.02 | Render the origin badge on every chart card and fail closed: a block lacking origin, or wh | PARTIAL | P0 | In progress | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P31.1.01 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. Round 4: (1) a payload that mixes known classes shows ONE word, the weakest class present, with a visible 'mixed |
+| P31.1.03 | Provide a 'genuine calculation' proof for every displayed number: each viz block carries a | MISSING | P0 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | S22.0.14 | P31.1.01 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_co |
+| P31.1.04 | Make exports carry provenance: SVG gets title/desc metadata, PNG a caption strip, CSV lead | PARTIAL | P1 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P31.1.01 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_co |
+| P31.1.05 | Guarantee Chart/Table parity and accessibility for every new chart type: a Table view with | PARTIAL | P1 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P31.1.01 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_co |
+| P31.1.06 | Add server-driven interactive parameter controls (sliders with validated ranges taken from | PARTIAL | P1 | Verified | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |  | P31.1.01, P31.1.03 | OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, tip 7fe482e + this branch's tests (browser files alone, one at a time). New: tests/test_verify_phase2_wave8r4_co |
 | P31.1.07 | Integrate the framework into the existing workspaces rather than a new page: Mathematical  | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · | S22.0.13 | P31.1.01 |  |
 | P31.2.01 | Parameter-sensitivity visualisation: server-side one-at-a-time sweeps and two-parameter gr | MISSING | P1 | Not started | · | · | · | · | · | · | · | · |  | P31.1.01, P31.1.06 |  |
 | P31.3.01 | Stochastic sample-path visualisation: a fan of simulated paths with a quantile ribbon and  | PARTIAL | P1 | Not started | · | · | · | · | · | · | · | · |  | P31.1.01 |  |
