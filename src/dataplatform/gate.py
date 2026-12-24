@@ -78,7 +78,7 @@ _STATE_FILES = (
 )
 _SCRIPT_FILES = (
     "scripts/allocator_robustness_study.py", "scripts/audit_api_consistency.py", "scripts/audit_engineering.py", "scripts/baseline_environment.py", "scripts/benchmark_gradient_monitoring.py",
-    "scripts/benchmark_methods.py", "scripts/benchmark_training.py", "scripts/build_distributional_tracker_update.py", "scripts/causal_forest_coverage.py", "scripts/data_raw_inventory.py", "scripts/check_architecture.py",
+    "scripts/benchmark_methods.py", "scripts/benchmark_training.py", "scripts/build_distributional_tracker_update.py", "scripts/causal_forest_coverage.py", "scripts/data_raw_inventory.py", "scripts/dependency_compat.py", "scripts/check_architecture.py",
     "scripts/engineering_dependencies.py", "scripts/frontend_conformance_report.py", "scripts/measure_network_diagnostics.py", "scripts/nvda_mu_allocation_study.py", "scripts/observatory_report.py",
     "scripts/phase2_consolidate.py", "scripts/phase2_readiness.py", "scripts/phase2_tracker.py", "scripts/preregistration_freeze.py", "scripts/preregistration_power.py",
     "scripts/requirement_dependencies.py", "scripts/run_alpha_ml_studies.py", "scripts/run_baseline.py", "scripts/run_distributional_studies.py", "scripts/run_execution_realism_studies.py",
