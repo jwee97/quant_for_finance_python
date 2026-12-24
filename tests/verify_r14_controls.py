@@ -20,6 +20,7 @@ RET = PX.pct_change().dropna()
 HI, LO = PX * 1.01, PX * 0.99
 S1, S2 = RET["A"], RET["B"]
 LAB = pd.Series(rng.normal(size=159), index=RET.index)
+WN = np.random.default_rng(0).standard_normal(300)
 
 
 def H(x):
@@ -66,7 +67,7 @@ def _calls():
         u.record("AAA", "remove", "2021-01-04")
         return u.eligible(pd.to_datetime(["2020-06-01", "2021-06-01"]), ["AAA"], strict=True)[0]
 
-    return {
+    base_calls = {
         "mom.total_return": lambda: mom.total_return_momentum(PX, lookback=20, skip=1), "mom.total_return_skip0": lambda: mom.total_return_momentum(PX, lookback=20), "mom.log": lambda: mom.log_momentum(PX, lookback=20, skip=2),
         "mr.price_zscore": lambda: mr.price_zscore(PX, window=21), "mr.rsi": lambda: mr.rsi(PX, window=14), "mr.bollinger": lambda: mr.bollinger_position(PX, window=21, n_std=2.0), "mr.variance_ratio": lambda: mr.variance_ratio(S1, lag=5),
         "vol.rolling": lambda: vol.rolling_volatility(RET, window=21), "vol.realised": lambda: vol.realised_volatility(RET, window=10), "vol.parkinson": lambda: vol.parkinson_volatility(HI, LO, window=10),
@@ -83,6 +84,37 @@ def _calls():
         "dl.asof": lambda: bt().as_of("g", "US", "2024-06-01"), "dl.snapshot": lambda: bt().snapshot("g", "2024-05-01")["sha256"], "up.eligible": univ,
         "dl.align": lambda: dl.align_asof({"A": pd.DataFrame({"available_at": pd.to_datetime(["2024-03-01", "2024-03-05"], utc=True), "value": [1.0, 2.0]})}, ["2024-03-04", "2024-03-06"]),
     }
+
+    # ---- DEFAULT-ARGUMENT differential (round 14, lead request): the automatic block length / lag rules and every default time-or-count parameter, called with NO explicit count
+    from src.probability import resampling as rs
+    from src.stats import inference as sti
+    from src.alphalab import signal_eval as se
+    from src.backtest import metrics as bm
+    from src.validation import forecast_tests as ft, multiple_testing as mtt
+    from src.fundamentals import evaluate as fe2
+    longr = pd.concat([S1, S2, RET["C"]], ignore_index=True)
+    mean_stat = lambda x: float(np.mean(x))                                                  # noqa: E731
+    d = {
+        "def.bootstrap_ci.wn_moving": lambda: sti.bootstrap_ci(WN, mean_stat, n_boot=100, resample="moving"), "def.bootstrap_ci.wn_circular": lambda: sti.bootstrap_ci(WN, mean_stat, n_boot=100, resample="circular"),
+        "def.bootstrap_ci.wn_stationary": lambda: sti.bootstrap_ci(WN, mean_stat, n_boot=100, resample="stationary"), "def.bootstrap_ci.wn_iid": lambda: sti.bootstrap_ci(WN, mean_stat, n_boot=100), "def.optimal_block_wn": lambda: rs.optimal_block_length(WN),
+        "def.bootstrap_ci.iid": lambda: sti.bootstrap_ci(S1.to_numpy(), mean_stat, n_boot=200),
+        "def.bootstrap_ci.moving": lambda: sti.bootstrap_ci(S1.to_numpy(), mean_stat, n_boot=200, resample="moving"),
+        "def.bootstrap_ci.circular": lambda: sti.bootstrap_ci(S1.to_numpy(), mean_stat, n_boot=200, resample="circular"),
+        "def.bootstrap_ci.stationary": lambda: sti.bootstrap_ci(S1.to_numpy(), mean_stat, n_boot=200, resample="stationary"),
+        "def.bootstrap_ci.pct_moving": lambda: sti.bootstrap_ci(S1.to_numpy(), mean_stat, n_boot=200, method="percentile", resample="moving"),
+        "def.bootstrap_indices.stationary": lambda: rs.bootstrap_indices(150),
+        "def.bootstrap_indices.moving": lambda: rs.bootstrap_indices(150, "moving"), "def.bootstrap_indices.circular": lambda: rs.bootstrap_indices(150, "circular"), "def.bootstrap_indices.iid": lambda: rs.bootstrap_indices(150, "iid"),
+        "def.optimal_block_length": lambda: rs.optimal_block_length(S1.to_numpy()), "def.bootstrap_statistic": lambda: rs.bootstrap_statistic(S1.to_numpy(), mean_stat, n_boot=100),
+        "def.psr": lambda: sti.probabilistic_sharpe_ratio(S1.to_numpy()), "def.dsr": lambda: sti.deflated_sharpe_ratio(S1.to_numpy(), n_trials=10), "def.sharpe_se_auto": lambda: sti.sharpe_standard_error(S1.to_numpy()),
+        "def.sharpe_se_hac": lambda: sti.sharpe_standard_error(S1.to_numpy(), method="lo"), "def.min_track": lambda: sti.min_track_record_length(S1.to_numpy()),
+        "def.perf_summary": lambda: bm.performance_summary(S1), "def.rolling_sharpe": lambda: bm.rolling_sharpe(longr, window=60), "def.dm_default": lambda: ft.diebold_mariano(S1.to_numpy(), S2.to_numpy()),
+        "def.cw_default": lambda: ft.clark_west(S1.to_numpy(), S2.to_numpy(), RET["C"].to_numpy()), "def.pbo_default": lambda: mtt.pbo_cscv(RET.to_numpy()),
+        "def.ic_summary": lambda: aic.ic_summary(S1), "def.rank_ic_report": lambda: se.rank_ic_report(RET, RET.shift(-1), min_assets=3), "def.hac_mean_auto": lambda: se.hac_mean(S1.to_numpy(), 4),
+        "def.nw_auto": lambda: fev.newey_west(S1.to_numpy()), "def.momentum": lambda: mom.total_return_momentum(PX, lookback=60), "def.zscore": lambda: mr.price_zscore(PX), "def.rsi": lambda: mr.rsi(PX), "def.roll_vol": lambda: vol.rolling_volatility(RET, window=30),
+        "def.circular_shift_default": lambda: vp.circular_shift_test(S1.to_numpy(), np.arange(len(S1)) % 3 == 0, n_shifts=200),
+        "def.universe_eligible": univ,
+    }
+    return {**base_calls, **d}
 
 
 def run() -> dict:

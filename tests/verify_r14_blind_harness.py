@@ -392,6 +392,71 @@ def driver(out_path, prefixes):
         print(f"... {len(todo)} left", flush=True)
 
 
+
+# ============================================================================================================== default-argument differential (round 14, lead request)
+def defaults_worker(items_path, out_path):
+    """Call every listed callable with ONLY its required arguments (every time/count parameter at its default or auto rule), 4 synthesised-argument variants, and record the first variant's outcome
+    (hash or exception type+message). Run once per tree and diff the two files: a callable that returns at the old tree and raises at the new one is a regression."""
+    import importlib
+    import inspect
+    import socket
+    import tempfile
+    import warnings
+    warnings.filterwarnings("ignore")
+    os.chdir(tempfile.mkdtemp(prefix="r14def_"))
+    sys.path.insert(0, str(ROOT))
+    socket.socket.connect = lambda *a, **k: (_ for _ in ()).throw(OSError("network disabled"))     # type: ignore[assignment]
+    signal.signal(signal.SIGALRM, _alarm)
+    items = json.loads(Path(items_path).read_text())
+    out = open(out_path, "a", buffering=1)
+    for it in items:
+        key = f"{it['module']}:{it['qual']}"
+        out.write(json.dumps({"event": "start", "key": key}) + "\n")
+        try:
+            signal.alarm(60)
+            mod = importlib.import_module(it["module"])
+            signal.alarm(0)
+            if "." in it["qual"]:
+                cname, mname = it["qual"].split(".")
+                cls = getattr(mod, cname)
+                fn = cls if mname == "__init__" else None
+                meth = None if mname == "__init__" else mname
+            else:
+                cls, fn, meth = None, getattr(mod, it["qual"]), None
+            res = None
+            for variant in range(4):
+                def build(c):
+                    s = inspect.signature(c)
+                    return c(**{q.name: _synth(q.name, "" if q.annotation is q.empty else str(q.annotation), None, variant) for q in s.parameters.values() if q.name not in ("self", "cls") and q.kind not in (q.VAR_POSITIONAL, q.VAR_KEYWORD) and q.default is q.empty})
+                signal.alarm(4)
+                try:
+                    if cls is not None and meth is not None:
+                        inst = build(cls)
+                        target = getattr(inst, meth)
+                    else:
+                        target = fn if cls is None else None
+                    if cls is not None and meth is None:
+                        r = build(cls)
+                    else:
+                        s = inspect.signature(target)
+                        r = target(**{q.name: _synth(q.name, "" if q.annotation is q.empty else str(q.annotation), None, variant) for q in s.parameters.values() if q.name not in ("self", "cls") and q.kind not in (q.VAR_POSITIONAL, q.VAR_KEYWORD) and q.default is q.empty})
+                    signal.alarm(0)
+                    res = {"outcome": "ok", "hash": _hash(r), "variant": variant}
+                    break
+                except Timeout:
+                    signal.alarm(0)
+                    res = {"outcome": "timeout", "variant": variant}
+                    break
+                except BaseException as exc:                    # noqa: BLE001
+                    signal.alarm(0)
+                    res = {"outcome": "exc", "exc": f"{type(exc).__name__}: {str(exc)[:160]}", "variant": variant}
+            out.write(json.dumps({"event": "res", "key": key, **res}) + "\n")
+        except BaseException as exc:                            # noqa: BLE001
+            signal.alarm(0)
+            out.write(json.dumps({"event": "res", "key": key, "outcome": "import", "exc": f"{type(exc).__name__}: {str(exc)[:100]}"}) + "\n")
+    out.write(json.dumps({"event": "done"}) + "\n")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "list":
@@ -399,5 +464,7 @@ if __name__ == "__main__":
         print(len(c), sum(1 for x in c if x["params"]), sum(len(x["params"]) for x in c))
     elif cmd == "worker":
         worker(sys.argv[2], sys.argv[3])
+    elif cmd == "defaults":
+        defaults_worker(sys.argv[2], sys.argv[3])
     elif cmd == "driver":
         driver(sys.argv[2], sys.argv[3:])

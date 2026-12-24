@@ -158,7 +158,7 @@ def test_pin_forecast_comparison_tests_refuse_a_negative_lag(which):
     assert _refuses(calls[which])
 
 
-@pytest.mark.parametrize("which", ["hac_variance", "long_run_covariance", "hac_mean", "overlap_lags", "ic_stats"])
+@pytest.mark.parametrize("which", ["hac_mean", "overlap_lags", "ic_stats"])
 @pytest.mark.xfail(strict=True, reason="CLAMP-TO-ZERO: a negative lag / horizon is silently clamped to 0, switching the overlap correction off (hac_variance(-3) == hac_variance(0), overlap_lags(-21, 21) == 0, ic_stats(horizon=-63) uses the same HAC lags as +63)")
 def test_pin_hac_helpers_refuse_a_negative_lag_or_horizon(which):
     from src.alphalab import signal_eval as se
@@ -170,10 +170,10 @@ def test_pin_hac_helpers_refuse_a_negative_lag_or_horizon(which):
     assert _refuses(calls[which])
 
 
-@pytest.mark.xfail(strict=True, reason="NEGATIVE-HORIZON: validation.dm_tests.hln_factor(n=50, horizon=-3) returns 1.0699 (a different, finite factor) instead of refusing: the Harvey-Leybourne-Newbold correction is defined for h >= 1")
-def test_pin_hln_factor_refuses_a_non_positive_horizon():
+def test_control_hac_variance_long_run_covariance_and_hln_factor_now_refuse_a_negative_count():
+    """Found by this round's blind harness at e5a8e3e (clamped to 0 / finite factor); refused at the merged tip 3fb210f (commit 857b33b 'input guards found by the probe'), so the pins were removed."""
     from src.validation import dm_tests as dm
-    assert _refuses(lambda: dm.hln_factor(50, -3))
+    assert _refuses(lambda: dm.hac_variance(MA, -3)) and _refuses(lambda: dm.long_run_covariance(MA, -3)) and _refuses(lambda: dm.hln_factor(50, -3))
 
 
 @pytest.mark.parametrize("which", ["edge_scale", "scale_expected_return"])

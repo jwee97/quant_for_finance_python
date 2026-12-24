@@ -367,11 +367,11 @@ def test_the_universe_route_matches_the_library_on_a_valid_request_and_refuses_s
 
 
 # ======================================================================================================================== positive controls: differential against 7824925
-def test_thirty_eight_legitimate_calls_of_the_verifier_give_the_results_they_gave_before_round_13():
-    """tests/verify_r14_controls_baseline_7824925.json was produced by tests/verify_r14_controls.py on a checkout of 7824925 (before the round-13 fix); none of the calls is from the fixer's battery."""
+def test_seventy_four_legitimate_and_default_argument_calls_give_the_results_they_gave_at_ed7136e():
+    """tests/verify_r14_controls_baseline_ed7136e.json was produced by tests/verify_r14_controls.py on a checkout of ed7136e (before the round-13 fix); none of the calls is from the fixer's battery. 5 of the 74 are DEFAULT-ARGUMENT calls with the automatic block-length rule (bootstrap_ci moving/circular on white noise): at e5a8e3e (before commit 3fb210f) these two raise 'must be a whole number', so this battery detects the regression the lead found."""
     from tests import verify_r14_controls as vc
-    base = json.loads((Path(__file__).with_name("verify_r14_controls_baseline_7824925.json")).read_text())
+    base = json.loads((Path(__file__).with_name("verify_r14_controls_baseline_ed7136e.json")).read_text())
     now = vc.run()
-    assert len(base) >= 36 and set(base) == set(now)
+    assert len(base) >= 74 and set(base) == set(now)
     assert not [k for k, v in now.items() if str(v).startswith("ERR")], "a legitimate call is refused now"
     assert {k: (base[k], now[k]) for k in base if base[k] != now[k]} == {}
