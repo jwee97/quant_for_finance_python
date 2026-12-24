@@ -1,0 +1,100 @@
+[
+ {
+  "section": "S05.1.03",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_phase2_section5r14_criteria.py",
+   "tests/test_verify_phase2_section5r14_pins.py",
+   "tests/test_verify_phase2_section5r14_ratchet.py",
+   "tests/test_verify_phase2_section5r14_blind.py",
+   "tests/test_verify_phase2_section5r14_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r14_criteria.py",
+   "tests/test_verify_phase2_section5r14_pins.py",
+   "tests/test_verify_phase2_section5r14_ratchet.py",
+   "tests/test_verify_phase2_section5r14_blind.py",
+   "tests/test_verify_phase2_section5r14_browser.py",
+   "tests/test_verify_section5_round13_classaudit.py",
+   "tests/test_verify_section5_round13_universe.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Round-14 failure: pipeline.PipelineRun.add accepts a data stage recorded before its own as_of (problems() empty); integrity.truncation_invariance/alignment (tol=inf or True) and missing_data (nan/inf limits) silently switch their look-ahead / quality check off; fundamentals.walkforward.folds(embargo<0) returns test folds that start before the train window ends; negative lags clamped to zero in forecast_tests.diebold_mariano/clark_west, forecast.scoring.better_than, alphalab.signal_eval.hac_mean, fundamentals.evaluate.overlap_lags/ic_stats; negative horizon accepted by ml.alloc_horizon and portfolio.inverse_vol; raw IndexError in portfolio.regime_aware.full_sample_gate; OutOfBoundsDatetime at 1 ms before Timestamp.max in the stores; count-guard audit is a name-based tripwire (14 evasions). Blind harness coverage incomplete (406 of 1,500 targeted callables probed dynamically).",
+  "evidence": "Round 14 independent verification at merged tip 3fb210f (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, -o addopts='', one worker; Python 3.13.18, duckdb 2.0.1, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pytest 9.1.1). (1) AST diff 0b1f010..e5a8e3e of the two round-13 pin files: identical after stripping xfail decorators; --runxfail at b20851a: 59 failed (58 pins + the allowlist-count pin); at the tip all 58 pass; allowlist-count pins (7 vs 8) retired and replaced in tests/test_verify_phase2_section5r14_pins.py. (2) ratchet attack: tests/test_verify_phase2_section5r14_ratchet.py: 24 planted unguarded-negative-lag functions, 8 caught, 14 missed (15 strict xfail pins incl. docs); the audit is a name-based tripwire, not a lock. (3) blind harness tests/verify_r14_blind_harness.py: 7,812 public callables censused, 2,970 with probe-able params, 1,142 started (priority packages first), 406 callables / 725 params with a successful base call and 10,868 hostile calls; 1,198 params not probable (no base call constructible); 3 hung/died; plus hand probes of the S05 modules. Confirmed defects pinned in tests/test_verify_phase2_section5r14_blind.py (21 strict xfail, each fails under --runxfail) and criteria file (1). (4) literal criteria: tests/test_verify_phase2_section5r14_criteria.py (48 passed, 1 xfail), browser tests/test_verify_phase2_section5r14_browser.py plus the 3 round browser suites and the 2 card suites: 58 passed. DuckDB suites ran with real duckdb 2.0.1 (not skipped). (5) regression: 101 files, 7,463 passed, 14 failed, 4 skipped, 68 xfailed at e5a8e3e; at 3fb210f the 9 remaining failures are other-agent/pre-existing (3 dataplatform_gate unmapped Wave 3/8 writers; 1 count-ledger 33 new Wave 3 count params; 4 base-commit-diff tests; 1 docs numbers failing already at ed7136e). (6) default-argument differential ed7136e vs 3fb210f: 2,928 callables, 1,170 callable at ed7136e, 0 deterministic regressions (the generic synthesiser cannot construct arguments for most callables, e.g. bootstrap_ci); curated 74-call battery tests/verify_r14_controls.py (5 default-argument calls) detects the e5a8e3e bootstrap_ci regression and shows 0 differences at the tip."
+ },
+ {
+  "section": "S05.1.05",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "tests/test_verify_phase2_section5r14_criteria.py",
+   "tests/test_verify_phase2_section5r14_pins.py",
+   "tests/test_verify_phase2_section5r14_ratchet.py",
+   "tests/test_verify_phase2_section5r14_blind.py",
+   "tests/test_verify_phase2_section5r14_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r14_criteria.py",
+   "tests/test_verify_phase2_section5r14_pins.py",
+   "tests/test_verify_phase2_section5r14_ratchet.py",
+   "tests/test_verify_phase2_section5r14_blind.py",
+   "tests/test_verify_phase2_section5r14_browser.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Round-14: provenance/lineage criteria pass (dataset identity, tamper detection, lineage chain, route), but the integrity checks that guard provenance and look-ahead (alignment, truncation_invariance, missing_data) are switched off by an infinite/NaN limit and PipelineRun accepts a record made before the instant it describes. A consistent manifest rewrite with a recomputed seal verifies (documented limitation).",
+  "evidence": "Round 14 independent verification at merged tip 3fb210f (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, -o addopts='', one worker; Python 3.13.18, duckdb 2.0.1, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pytest 9.1.1). (1) AST diff 0b1f010..e5a8e3e of the two round-13 pin files: identical after stripping xfail decorators; --runxfail at b20851a: 59 failed (58 pins + the allowlist-count pin); at the tip all 58 pass; allowlist-count pins (7 vs 8) retired and replaced in tests/test_verify_phase2_section5r14_pins.py. (2) ratchet attack: tests/test_verify_phase2_section5r14_ratchet.py: 24 planted unguarded-negative-lag functions, 8 caught, 14 missed (15 strict xfail pins incl. docs); the audit is a name-based tripwire, not a lock. (3) blind harness tests/verify_r14_blind_harness.py: 7,812 public callables censused, 2,970 with probe-able params, 1,142 started (priority packages first), 406 callables / 725 params with a successful base call and 10,868 hostile calls; 1,198 params not probable (no base call constructible); 3 hung/died; plus hand probes of the S05 modules. Confirmed defects pinned in tests/test_verify_phase2_section5r14_blind.py (21 strict xfail, each fails under --runxfail) and criteria file (1). (4) literal criteria: tests/test_verify_phase2_section5r14_criteria.py (48 passed, 1 xfail), browser tests/test_verify_phase2_section5r14_browser.py plus the 3 round browser suites and the 2 card suites: 58 passed. DuckDB suites ran with real duckdb 2.0.1 (not skipped). (5) regression: 101 files, 7,463 passed, 14 failed, 4 skipped, 68 xfailed at e5a8e3e; at 3fb210f the 9 remaining failures are other-agent/pre-existing (3 dataplatform_gate unmapped Wave 3/8 writers; 1 count-ledger 33 new Wave 3 count params; 4 base-commit-diff tests; 1 docs numbers failing already at ed7136e). (6) default-argument differential ed7136e vs 3fb210f: 2,928 callables, 1,170 callable at ed7136e, 0 deterministic regressions (the generic synthesiser cannot construct arguments for most callables, e.g. bootstrap_ci); curated 74-call battery tests/verify_r14_controls.py (5 default-argument calls) detects the e5a8e3e bootstrap_ci regression and shows 0 differences at the tip."
+ },
+ {
+  "section": "S05.1.07",
+  "match": "^.*$",
+  "status": "Implemented \u2014 unverified",
+  "files": [
+   "tests/test_verify_phase2_section5r14_criteria.py",
+   "tests/test_verify_phase2_section5r14_pins.py",
+   "tests/test_verify_phase2_section5r14_ratchet.py",
+   "tests/test_verify_phase2_section5r14_blind.py",
+   "tests/test_verify_phase2_section5r14_browser.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_section5r14_criteria.py",
+   "tests/test_verify_phase2_section5r14_pins.py",
+   "tests/test_verify_phase2_section5r14_ratchet.py",
+   "tests/test_verify_phase2_section5r14_blind.py",
+   "tests/test_verify_phase2_section5r14_browser.py"
+  ],
+  "references": "",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "limitations": "Round-14: all literal criteria pass (effective dating, no future constituents, delisting, late-known removal, incomplete/unavailable classified, strict refusal, API and browser). Remaining: PitUniverse.record/declare_coverage raise a raw OutOfBoundsDatetime within 1 ms of Timestamp.max; blind harness not exhaustive; not Verified because the S05 callables are not proven defect-free.",
+  "evidence": "Round 14 independent verification at merged tip 3fb210f (OMP_NUM_THREADS=1 PYTHONHASHSEED=0, -o addopts='', one worker; Python 3.13.18, duckdb 2.0.1, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, pytest 9.1.1). (1) AST diff 0b1f010..e5a8e3e of the two round-13 pin files: identical after stripping xfail decorators; --runxfail at b20851a: 59 failed (58 pins + the allowlist-count pin); at the tip all 58 pass; allowlist-count pins (7 vs 8) retired and replaced in tests/test_verify_phase2_section5r14_pins.py. (2) ratchet attack: tests/test_verify_phase2_section5r14_ratchet.py: 24 planted unguarded-negative-lag functions, 8 caught, 14 missed (15 strict xfail pins incl. docs); the audit is a name-based tripwire, not a lock. (3) blind harness tests/verify_r14_blind_harness.py: 7,812 public callables censused, 2,970 with probe-able params, 1,142 started (priority packages first), 406 callables / 725 params with a successful base call and 10,868 hostile calls; 1,198 params not probable (no base call constructible); 3 hung/died; plus hand probes of the S05 modules. Confirmed defects pinned in tests/test_verify_phase2_section5r14_blind.py (21 strict xfail, each fails under --runxfail) and criteria file (1). (4) literal criteria: tests/test_verify_phase2_section5r14_criteria.py (48 passed, 1 xfail), browser tests/test_verify_phase2_section5r14_browser.py plus the 3 round browser suites and the 2 card suites: 58 passed. DuckDB suites ran with real duckdb 2.0.1 (not skipped). (5) regression: 101 files, 7,463 passed, 14 failed, 4 skipped, 68 xfailed at e5a8e3e; at 3fb210f the 9 remaining failures are other-agent/pre-existing (3 dataplatform_gate unmapped Wave 3/8 writers; 1 count-ledger 33 new Wave 3 count params; 4 base-commit-diff tests; 1 docs numbers failing already at ed7136e). (6) default-argument differential ed7136e vs 3fb210f: 2,928 callables, 1,170 callable at ed7136e, 0 deterministic regressions (the generic synthesiser cannot construct arguments for most callables, e.g. bootstrap_ci); curated 74-call battery tests/verify_r14_controls.py (5 default-argument calls) detects the e5a8e3e bootstrap_ci regression and shows 0 differences at the tip."
+ }
+]

@@ -557,6 +557,8 @@ def test_identity_does_not_wrap_a_tz_aware_arrow_instant_outside_the_nanosecond_
     assert far != ident.frame_hash(arrow(63_072_000_000_000)), "year 10000 hashes as 1972-01-01"
 
 
+# RETIRED by the round-14 verifier: the round-13 fix removed the identity.py allowlist entry (its astype call no longer exists), so the list has 7 entries not 8; replaced by tests/test_verify_phase2_section5r14_pins.py (exact list, existence and staleness checks).
+@pytest.mark.skip(reason="retired by round-14 verifier; see tests/test_verify_phase2_section5r14_pins.py")
 def test_the_time_parse_allowlist_has_eight_reviewed_entries_each_with_a_stated_reason():
     """The round-6 verifier test ``test_the_guard_walks_all_of_src_and_the_allowlist_has_the_five_entries`` (a verifier-written pin: NOT edited here) expects 5 entries; the list has 8. Each entry was read
     against its code: all eight are dtype casts of an already validated value, allocations that read nothing, or windows whose reach is bounded by the caller (see the report for the line-by-line review)."""

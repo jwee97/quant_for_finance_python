@@ -93,6 +93,8 @@ def test_guard_flags_this_evasion(name):
     assert _hits(EVASIONS[name])
 
 
+# RETIRED by the round-14 verifier: the round-13 fix removed the identity.py allowlist entry (its astype call no longer exists), so the list has 7 entries not 8; replaced by tests/test_verify_phase2_section5r14_pins.py (exact list, existence and staleness checks).
+@pytest.mark.skip(reason="retired by round-14 verifier; see tests/test_verify_phase2_section5r14_pins.py")
 def test_the_guard_walks_all_of_src_and_the_allowlist_has_the_five_entries():
     allowed = _allowed()
     # Recorded update (lead, Dec 23): the allowlist grew from 5 to 8 entries through later rounds (Wave 1b identity.py duration cast,
