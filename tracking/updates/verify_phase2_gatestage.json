@@ -1,0 +1,42 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.14\\.01$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_gatestage_r2_scan.py",
+   "tests/test_verify_phase2_gatestage_r2_inventory.py",
+   "tests/test_verify_phase2_gatestage_r2_viz.py",
+   "tests/test_verify_phase2_labauth_r2_adversarial.py",
+   "tests/test_verify_phase2_gatestage.py",
+   "tests/test_verify_phase2_gatestage_rebaseline.py",
+   "tests/test_data_raw_inventory.py",
+   "tests/test_verify_phase2_labauth.py"
+  ],
+  "evidence": "Independent verification round 2 at tip 71c8082 (Dec 24; Python 3.13, OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, no network, no protected holdout). New files: tests/test_verify_phase2_gatestage_r2_scan.py, _r2_inventory.py, _r2_viz.py, tests/test_verify_phase2_labauth_r2_adversarial.py: 100 passed, 19 strict xfail pins (all 19 fail under --runxfail for the stated reason: scan 13, inventory 2, labauth 4). Regression (55 affected files: gatestage, labauth, data_raw_inventory, dataplatform_gate, wave1b-e, pins, viz, s14027, benchmark policy, signedtoken, dependency hygiene, phase2 readiness): 3116 passed, 21 skipped, 22 xfailed, 4 failed; the 4 (wave1b_identity x2, wave1b_temporal x1, verify_signedtoken_http duplicate-json-keys x1) fail identically at 6231183: pre-existing, not caused by this tip. Criteria MET (independently evidenced): (a) mapping of all 39 paths re-derived: 11 internal + 2 not_provider_data allowed, 26 export refused under staged_decision; every exporting owner operation sits in an export-class path; unknown path/dataset denied; (b) no override parameter, flag or env var anywhere (signature + source scan); no parameter can grant a right except the datasets argument (see unmet); registry row cannot say yes unverified; (c) shadow is the default, bad MODE values raise, the server only calls shadow_route and enforce in the environment changes no route; (d) activation: no record committed, stage 4/5 not done, stale-digest, partial, extra-field, wrong-mode, implementer-name, non-dict records are inactive, and activation_state is consumed by nothing so a forged record changes no mode; (e) override clause superseded by A2-001 (owner-authorised) and the code carries no override; (f) data/ inventory: all 228 tracked files re-hashed against the working tree, the committed blob and the report (0 mismatches); 228 = 218 data/raw + 1 README + 2 .gitkeep + 7 manifests (the 218 vs 228 explanation is correct); 45 manifest hashes independently matched, 0 mismatches; rights equal the registry per operation, none inferred, FOMC (no registry row) all unknown; candidate datasets equal each manifest's own dataset_registry_ids; guard mutation (add, remove, hash change, unknown layout) detected; (g) KNOWN_LIMITATIONS lists the 225 redistribution-unknown files. Criteria UNMET: (1) the gate is not enforced anywhere (stage 4 was this review, stage 5 not done): 'a data-use gate checks the licence record before a dataset is exported, bundled, published or shared' holds only in shadow, and RawStore.export_bundle; (2) FIRST UNMET inventory criterion, 'every writer/export path is inventoried': the scan misses real writer classes (polars write_*, duckdb COPY/EXPORT/file connect, pyarrow write_to_dataset/csv/ipc, from-imported or aliased shutil, Path.rename/replace/touch, open() with the mode in a variable, logging.FileHandler, subprocess curl/wget/cp, network uploads, tempfile/mkstemp writes, tofile, write_image) and does not walk experiments/ (18 writer modules), benchmarks/ (4), scripts/ subfolders; src/utils/logging.py (a FileHandler writer) is unmapped today; (3) data.* committed paths can be whitewashed by the caller: staged_decision/check_path REPLACE the inventory's declared datasets with the caller's, so naming a redistributable dataset flips a yahoo-data path to allowed; (4) the activation record validator accepts a calendar-invalid or future activated_on, a nonexistent commit and report, and case/space variants of the implementer's name; (5) 'bundled data carries licence text': manifests carry a licence STATUS block (UNKNOWN), no licence text; 172 FOMC files have no registry row; Yahoo index quotes (GVZ, OVX, VIX3M, VXN) map to the equity-ETF dataset (candidate only). Operator key (src/webapp/labauth.py, SignalRoute.privileged_write): VERIFIED by adversarial HTTP tests on the real server: page token alone, wrong, truncated, extended, digest-as-key, viewer, revoked-without-restart, key in query/cookie/X-* headers/Basic/lower-case bearer all refused with no ledger row; admin allowed; operators file group/other-readable refused, malformed/duplicate/extra-field/bad-role refused; 8 concurrent commits give one record and a valid audit chain; audit entry precedes the ledger write, an unwritable audit log blocks the action (503), a failing action is audited with the class only; no secret, hash or keyring value in the audit log, ledger registry, signalroute dir or any response; local_dev is set by no product code or deployment file and a bad value refuses; comparison is constant-time by construction; unprivileged paths stay open; operator auth does not bypass the production gates. Run under the DEFAULT policy (conftest local_dev removed) the 33 prospective/promote/delete/trial tests: 26 pass, 7 fail ONLY because no operator is configured (expected 401/closed), so the conftest override hides no regression, but it does stop 'Gate A' promotion refusals from being exercised without an operator (covered by the new test). Operator key gaps (4 strict pins): ledger commits through /api/ml/champion/commit and the page-token-only governance 'approve' and /api/ml/evaluation-plan/freeze are NOT privileged; the promotion record (stage_changes.actor) stores the client-typed approval.actor, not operator:<name>. Frontend: the page has no key field, so the lab buttons refuse (criterion 'integrate frontend controls' unmet). Bearer key is replayable by design; operators-file check is stat(path)+read(path) (TOCTOU) and owner uid unchecked: same-host trust. viz/spec.py '$'->'\\Z': correct, differs from the old patterns only for strings ending in a newline (20000-case fuzz per pattern); valid specs unchanged.",
+  "limitations": "P24.14.01 stays In progress: stage 4 (this review) found scan false negatives, the datasets-replacement whitewash, a weak activation validator and an unmapped real writer; stage 5 (activation) not done, so no enforcement criterion is met. Committed reports/data_raw_inventory.json and docs/data_raw_inventory.md go stale as soon as this branch's tests are merged (the report embeds a textual search over tests/): run python scripts/data_raw_inventory.py --write after merging, then the observatory/verification-coverage rebaselines. Dependency 'direct_references' match bare file names (FOMC manifest.json lists 18 files, 1 relevant; SPY.csv lists 5, 1 relevant); the doc parenthetical about the 171 FOMC statements is attached to a count of 2 files that are cftc_positioning.csv and the FOMC manifest. Operator key and inventory have no tracker row of their own; nothing here is a security boundary against a same-host process.",
+  "evidence_commit": "71c8082",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "failed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "partial"
+  },
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "n/a",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ }
+]
