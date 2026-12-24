@@ -109,8 +109,8 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
 | P0 | 15 | 11 | 0 | 0 | 2 | 1 | 0 | 0 | 1 |
-| P1 | 79 | 54 | 0 | 0 | 12 | 8 | 5 | 0 | 0 |
-| **P0+P1** | 94 | 65 | 0 | 0 | 14 | 9 | 5 | 0 | 1 |
+| P1 | 79 | 54 | 0 | 0 | 12 | 6 | 7 | 0 | 0 |
+| **P0+P1** | 94 | 65 | 0 | 0 | 14 | 7 | 7 | 0 | 1 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -196,12 +196,12 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 |---|---|---|---|---|---|
 | P28.3.08 | P1 | In progress | WS-SL-C hd-inference | P28.3.03 | Single multiple-testing front door: one result type unifying p_adjust (Bonfer… |
 | P28.4.01 | P1 | Implemented — unverified | WS-SL-D comparison | P28.5.01 | Model confidence set (Hansen-Lunde-Nason) with T_R and T_max statistics and b… |
-| P28.4.03 | P1 | Implemented — unverified | WS-SL-D comparison | none | Independent verification of Diebold-Mariano and Clark-West tests, with Harvey… |
+| P28.4.03 | P1 | Verified | WS-SL-D comparison | none | Independent verification of Diebold-Mariano and Clark-West tests, with Harvey… |
 | P28.5.02 | P1 | Verified | WS-SL-E bootstrap | P28.5.01 | Independent verification of dependent-bootstrap coverage: mean/variance/Sharp… |
 | P28.6.01 | P1 | Not started | WS-SL-F online | none | Online convex optimisation toolkit: projected online gradient descent, expone… |
 | P28.6.02 | P1 | Not started | WS-SL-F online | P28.6.01 | Verify and consolidate expert aggregation (Hedge / exponentially weighted ave… |
 | P28.8.01 | P1 | In progress | WS-SL-H integration | none | Assumption-and-guarantee registry for every Phase II statistical method: cond… |
-| P28.8.03 | P1 | Implemented — unverified | WS-SL-H integration | none | Shared simulation harness for size/power/coverage studies of Phase II procedu… |
+| P28.8.03 | P1 | Verified | WS-SL-H integration | none | Shared simulation harness for size/power/coverage studies of Phase II procedu… |
 | P28.8.04 | P0 | Implemented — unverified | WS-SL-H integration | P28.3.03 | Leakage test for any selection pipeline in S28 (knockoffs, lasso selection, b… |
 
 **Section 29. Advanced Time-Series Modelling** (12 rows: P0 3, P1 9)
