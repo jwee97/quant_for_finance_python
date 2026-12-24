@@ -72,6 +72,7 @@ def _same(a: Any, b: Any, tol: float) -> bool:
 
 
 @explicit_seed(InferenceError)
+@checked_counts(non_negative=("n_keep",), whole=("n_keep",), error=InferenceError)
 def scramble_rows(X: np.ndarray, y: np.ndarray, n_keep: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
     """Copies of ``X`` and ``y`` whose rows from ``n_keep`` on are permuted and multiplied by a random factor in [0.5, 2] (so even a constant-sign column changes); rows before ``n_keep`` are untouched."""
     rng = np.random.default_rng(seed)
@@ -82,6 +83,7 @@ def scramble_rows(X: np.ndarray, y: np.ndarray, n_keep: int, seed: int) -> tuple
     return X2, y2
 
 
+@checked_counts(non_negative=("lo", "hi",), whole=("lo", "hi",), error=InferenceError)
 def transform_rows(family: str, X: np.ndarray, y: np.ndarray, lo: int, hi: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
     """Copies of ``X`` and ``y`` with rows ``lo:hi`` transformed by one member of the battery (``family``); every other row is untouched."""
     if family not in FAMILIES:
@@ -260,6 +262,7 @@ class FitLedger:
         r = self.fit("standardize", lambda A, b: (A.mean(axis=0), A.std(axis=0)), rows)
         return {"mu": r[0], "sd": r[1]}
 
+    @checked_counts(positive=("k",), whole=("k",), error=InferenceError)
     def select_top_k(self, rows: Any, k: int = 2) -> list:
         def corr(A, b):
             Z = (A - A.mean(axis=0)) / (A.std(axis=0) + 1e-12)
@@ -284,6 +287,7 @@ def structural_leakage_audit(pipeline: Callable, X: Any, y: Any, n_train: int) -
             "calls": [{"name": c["name"], "kind": c["kind"], "n_rows": int(len(c["index"])), "max_row": int(c["index"].max())} for c in ledger.calls]}
 
 
+@checked_counts(positive=("n_train",), whole=("n_train",), error=InferenceError)
 def structural_clean(ledger: FitLedger, n_train: int) -> dict:
     """NEGATIVE structural control: standardise and select on the training rows, tune with an in-training split."""
     train = np.arange(n_train)
@@ -298,6 +302,7 @@ def structural_clean(ledger: FitLedger, n_train: int) -> dict:
     return {"selected": sel, "settings": {"lambda": lam, **sc}}
 
 
+@checked_counts(positive=("n_train",), whole=("n_train",), error=InferenceError)
 def structural_leaky(ledger: FitLedger, n_train: int) -> dict:
     """POSITIVE structural control (planted leak): standardises on the WHOLE sample and tunes the penalty on rows after ``n_train``."""
     sc = ledger.standardize(np.arange(ledger.n))
@@ -313,6 +318,7 @@ STRUCTURAL_CONTROLS = {"structural_clean": structural_clean, "structural_leaky":
 
 
 # ------------------------------------------------------------------------------------------------------------------ planted controls
+@checked_counts(positive=("n_train", "k",), whole=("n_train", "k",), error=InferenceError)
 def clean_screen(X: np.ndarray, y: np.ndarray, n_train: int, k: int = 2) -> dict:
     """NEGATIVE control: standardise with the training rows' mean and sd, keep the ``k`` features most correlated with ``y`` on the training rows."""
     mu, sd = X[:n_train].mean(axis=0), X[:n_train].std(axis=0) + 1e-12
@@ -321,6 +327,7 @@ def clean_screen(X: np.ndarray, y: np.ndarray, n_train: int, k: int = 2) -> dict
     return {"selected": sorted(np.argsort(-c)[:k].tolist()), "settings": {"mu": mu, "sd": sd}}
 
 
+@checked_counts(positive=("n_train", "k",), whole=("n_train", "k",), error=InferenceError)
 def leaky_screen(X: np.ndarray, y: np.ndarray, n_train: int, k: int = 2) -> dict:
     """POSITIVE control (a planted leak): standardises and ranks with the WHOLE sample, as a global scaler or a whole-sample selector would."""
     mu, sd = X.mean(axis=0), X.std(axis=0) + 1e-12
@@ -329,6 +336,7 @@ def leaky_screen(X: np.ndarray, y: np.ndarray, n_train: int, k: int = 2) -> dict
     return {"selected": sorted(np.argsort(-c)[:k].tolist()), "settings": {"mu": mu, "sd": sd}}
 
 
+@checked_counts(positive=("n_train",), whole=("n_train",), error=InferenceError)
 def leaky_tuning(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
     """POSITIVE control: picks a ridge penalty by the error on the rows AFTER ``n_train`` (tuning on the evaluation window)."""
     best, best_err = None, np.inf
@@ -341,6 +349,7 @@ def leaky_tuning(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
     return {"selected": [], "settings": {"lambda": best, "score": best_err}}
 
 
+@checked_counts(positive=("n_train",), whole=("n_train",), error=InferenceError)
 def clean_tuning(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
     """NEGATIVE control: the same grid, chosen by an in-training split (first 70 percent fit, last 30 percent validate, all before ``n_train``)."""
     cut = int(0.7 * n_train)
@@ -369,6 +378,7 @@ def leaky_selection_only(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
     return {"selected": sorted(np.argsort(-c)[:2].tolist()), "settings": _train_marker(X, n_train)}
 
 
+@checked_counts(positive=("n_train",), whole=("n_train",), error=InferenceError)
 def leaky_tuning_discrete(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
     """POSITIVE control, hardest form: the ridge penalty is picked by the error on the rows after ``n_train`` and only the discrete penalty is returned."""
     best = min((0.01, 0.1, 1.0, 10.0, 100.0), key=lambda lam: float(np.mean((y[n_train:] - X[n_train:] @ np.linalg.solve(X[:n_train].T @ X[:n_train] + lam * np.eye(X.shape[1]), X[:n_train].T @ y[:n_train])) ** 2)))
@@ -388,6 +398,7 @@ def leaky_row_normalised(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
     return {"selected": sorted(np.argsort(-s)[:2].tolist()), "settings": _train_marker(X, n_train)}
 
 
+@checked_counts(positive=("n_train",), whole=("n_train",), error=InferenceError)
 def clean_selection_only(X: np.ndarray, y: np.ndarray, n_train: int) -> dict:
     """NEGATIVE control matching :func:`leaky_selection_only`: the same ranking on the training rows."""
     Z = (X[:n_train] - X[:n_train].mean(axis=0)) / (X[:n_train].std(axis=0) + 1e-12)
