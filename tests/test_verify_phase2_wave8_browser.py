@@ -539,21 +539,7 @@ def test_viz_draw_applies_the_server_mixed_class_rules(browser, live):  # noqa: 
     assert res["err"]
 
 
-def test_blocks_js_blocks_with_valid_contradictory_and_missing_origin(browser, live):  # noqa: F811
-    pg = new_page(browser, live)
-    pg.evaluate("() => { const h = document.createElement('div'); h.id = 'bb'; document.body.appendChild(h); }")
-    base = {"type": "histogram", "title": "T", "counts": [1, 3, 2], "edges": [0, 1, 2, 3], "xlabel": "x", "n": 6}
-    cases = [("none", None, "unlabelled", False), ("synthetic", {"class": "synthetic_simulation", "data_source": "simulator", "seed": 3}, "synthetic_simulation", False),
-             ("contradiction", {"class": "historical_descriptive", "data_source": "simulator"}, None, True), ("empirical_word", "empirical", None, True),
-             ("synthetic_no_seed", {"class": "synthetic_simulation", "data_source": "simulator"}, None, True), ("dataset_no_id", {"class": "historical_descriptive", "data_source": "dataset"}, None, True)]
-    for name, origin, want, errored in cases:
-        b = dict(base)
-        if origin is not None:
-            b["origin"] = origin
-        res = pg.evaluate("""(b) => { const h = document.getElementById('bb'); h.replaceChildren(); window.QL.drawBlock(h, b, 'blk'); const badge = h.querySelector('[data-role=origin-badge]'); return { err: !!h.querySelector('[data-role=blk-error]'), badge: badge && badge.textContent, cards: h.querySelectorAll('.chartcard').length }; }""", b)
-        assert res["err"] == errored, (name, res)
-        if not errored:
-            assert res["badge"] == want and res["cards"] >= 1, (name, res)
+# RETIRED in round 2 (verifier of the fix round): `test_blocks_js_blocks_with_valid_contradictory_and_missing_origin` asserted a premise the fix round legitimately changed. Faithful replacement in tests/test_verify_phase2_wave8r2_browser.py: the badge now shows the owner-facing word and keeps the class in data-origin and the tooltip.
 
 
 def test_a_block_of_each_of_the_four_types_gets_a_badge_and_unchanged_payload(browser, live):  # noqa: F811
@@ -600,11 +586,7 @@ def test_every_chart_card_on_every_page_has_an_origin_badge(browser, live):  # n
     assert bad == []
 
 
-def test_badge_text_is_the_exact_origin_word(browser, live):  # noqa: F811
-    pg = new_page(browser, live)
-    for tab, role, root, builder in CASES:
-        goto_fig(pg, tab, role, root, builder)
-        assert pg.evaluate("(r) => document.querySelector(r + ' [data-role=origin-badge]').textContent", root) == "synthetic_simulation"
+# RETIRED in round 2 (verifier of the fix round): `test_badge_text_is_the_exact_origin_word` asserted a premise the fix round legitimately changed. Faithful replacement in tests/test_verify_phase2_wave8r2_browser.py: the badge now shows the owner-facing word and keeps the class in data-origin and the tooltip.
 
 
 def test_badge_text_is_one_of_the_three_words_of_the_row(browser, live):  # noqa: F811

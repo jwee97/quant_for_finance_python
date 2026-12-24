@@ -1,0 +1,204 @@
+[
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.01$",
+  "status": "Verified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, at 7187e78 (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r2_recompute.py tests/test_verify_phase2_wave8r2_contracts.py -q -o addopts='' -> 185 passed, 29 xfailed (strict pins); tests/test_verify_phase2_wave8r2_browser.py -> 61 passed, 17 xfailed (182 s); round-1 files (5 superseded tests retired, replaced in the r2 files): 222 passed; regression: tests/test_viz_spec+proof+lint+wave8_fixes, test_time_parse_sweep_wave8, test_architecture, test_blocks, test_route_schemas, test_verify_engineering_static + the five wave8 files: 629 passed, 29 xfailed (226 s); 11 browser files (verify_wave8_browser, viz_browser, inference, verify_options, options_lab, touch, interactive, lab_trades, sequential_evidence, alpha_ml, mathlib): 187 passed (535 s), no Plotly resize pageerror reproduced. Pin audit: all 39 round-1 pins fail at a44402c under --runxfail (39 failed, 188 passed) and 38 pass at the tip; 1 remains (W8-V3), retired as a mis-specified pin (see limitations).",
+  "evidence_commit": "7187e78",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "limitations": "Eight origin classes replace the row's three kinds (owner directive on evidence classes; the row text was never amended): mapping to the owner words is tested for all eight. The four server block builders (heatmap, scatter, histogram, ranges) emit origin None unless a lab stamps it from Result.source (simulated -> synthetic_simulation with an integer seed in the request, platform -> historical_descriptive naming the bundled dataset, typed -> user_supplied; no seed -> stays 'unlabelled'): this is the row's own legacy rule. Stamping a model output of the platform's stored prices as historical_descriptive ('empirical') is the weakest-claim class but can overstate a fitted-model block (retrospective_oos would be stricter). Layer 1b does not prove free text (titles, series names, statistic labels, caveats, annotation kind: pinned W8R2-L1b).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "1_recomputation": "yes (round-1 oracles at 16 new parameter sets, a second matrix-form OU oracle in long double, an exact-series normal bin check; 1e-9)",
+   "2_browser_vs_payload": "yes (round-1 geometry and table tests pass at the tip)",
+   "4_labels_units": "yes for units, scales, roles, origins, band kinds, levels, seed, parameters, annotation labels (13 of 13 structured mutants caught); free text unproven (9 pinned)",
+   "origin_enforcement": "yes (viz, API, blocks, 14 malformed declarations, contradictions)"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.02$",
+  "status": "In progress",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, at 7187e78 (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r2_recompute.py tests/test_verify_phase2_wave8r2_contracts.py -q -o addopts='' -> 185 passed, 29 xfailed (strict pins); tests/test_verify_phase2_wave8r2_browser.py -> 61 passed, 17 xfailed (182 s); round-1 files (5 superseded tests retired, replaced in the r2 files): 222 passed; regression: tests/test_viz_spec+proof+lint+wave8_fixes, test_time_parse_sweep_wave8, test_architecture, test_blocks, test_route_schemas, test_verify_engineering_static + the five wave8 files: 629 passed, 29 xfailed (226 s); 11 browser files (verify_wave8_browser, viz_browser, inference, verify_options, options_lab, touch, interactive, lab_trades, sequential_evidence, alpha_ml, mathlib): 187 passed (535 s), no Plotly resize pageerror reproduced. Pin audit: all 39 round-1 pins fail at a44402c under --runxfail (39 failed, 188 passed) and 38 pass at the tip; 1 remains (W8-V3), retired as a mis-specified pin (see limitations).",
+  "evidence_commit": "7187e78",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "limitations": "NOT met, literal: (a) 'every chart card on every workspace page has a badge': after one action the Compare page draws a hand-built .chartcard (app.js) with NO badge, and the Backtest result and the Builder 'Check on my tickers' draw ECharts charts outside any card (no badge): pins W8R2-C1/C2; at rest all 32 pages are clean (4 cards, 4 badged). (b) 'the badge text is the exact word analytical, synthetic or empirical': the words numerical, retrospective, user-supplied, live and unlabelled also occur (pin W8R2-WORD); the three row words are exact for the classes the registered builders use. (c) 'badge survives Save as SVG/PNG': true for viz figures, false for every other card (saved SVG has neither badge nor origin; pin W8R2-S1). (d) of 341 chartCard call sites one (viz.js) passes an origin; the others inherit from the payload provenance or show 'unlabelled': in 30 cards drawn by 8 representative page actions, 57% (17 of 30) say unlabelled (full click-through of 32 pages: 29 of 43). (e) an explicit origin is never checked against the inherited payload origin (W8R2-O1) and chartCard accepts any origin string (W8R2-O2). Met: fail-closed for viz figures, blocks.js blocks (14 malformed declarations, 4 contradictions) and the API; badge words and class tooltip; one badge per card.",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "origin_enforcement_viz_blocks_api": "yes",
+   "badge_every_card_every_page": "no (after-action bypasses W8R2-C1/C2)",
+   "badge_exact_three_words": "no (W8R2-WORD)",
+   "badge_in_saved_files": "viz figures yes; other cards no (W8R2-S1)"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.03$",
+  "status": "Verified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, at 7187e78 (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r2_recompute.py tests/test_verify_phase2_wave8r2_contracts.py -q -o addopts='' -> 185 passed, 29 xfailed (strict pins); tests/test_verify_phase2_wave8r2_browser.py -> 61 passed, 17 xfailed (182 s); round-1 files (5 superseded tests retired, replaced in the r2 files): 222 passed; regression: tests/test_viz_spec+proof+lint+wave8_fixes, test_time_parse_sweep_wave8, test_architecture, test_blocks, test_route_schemas, test_verify_engineering_static + the five wave8 files: 629 passed, 29 xfailed (226 s); 11 browser files (verify_wave8_browser, viz_browser, inference, verify_options, options_lab, touch, interactive, lab_trades, sequential_evidence, alpha_ml, mathlib): 187 passed (535 s), no Plotly resize pageerror reproduced. Pin audit: all 39 round-1 pins fail at a44402c under --runxfail (39 failed, 188 passed) and 38 pass at the tip; 1 remains (W8-V3), retired as a mis-specified pin (see limitations).",
+  "evidence_commit": "7187e78",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "limitations": "Scope: the framework's registered builders (four line figures) are proven by recomputation to 1e-9 and tied to the drawn geometry; the four legacy server block types carry no calc descriptor and no recomputation (outside the row's 'viz block'). The lint is a tripwire: measured detection 15 of 24 planted JavaScript forms and 6 of 16 Python forms (misses pinned: split string concatenation, pairs, object literal, fill().map and keys() formulas, hex literals, a regex literal ending in // hides the rest of its line (contradicts the lint docstring 'never blind'), np.array([literals]), tuples, dict comprehension, json.loads of a literal), 1 of 15 legitimate JS constants flagged (the allowlist exists for that), 0 of 6 in Python; one allowlist entry absorbs a fabricated array on the same line (W8R2-ALLOW). Allowlist: 34 entries reviewed, all genuine presentation constants, request settings or form defaults; imprecise: datacontracts.js says 'LEVELS' but the line also holds an invented example VALUES list; inference_foundations.js:25 is honest demonstration INPUT but the posted example is badged 'Your numbers' (W8R2-INF). Layer 1b does not prove titles, series names, statistic labels, method_key, uncertainty method/note, caveats or the annotation KIND (9 pinned).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "1_recomputation": "yes",
+   "2_browser_vs_payload": "yes",
+   "3_static_lint": "yes for the row's criterion (a seeded array is flagged; 36 hits all allowlisted, 0 stale); evasions pinned",
+   "4_labels": "yes structured, no free text"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.04$",
+  "status": "Verified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, at 7187e78 (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r2_recompute.py tests/test_verify_phase2_wave8r2_contracts.py -q -o addopts='' -> 185 passed, 29 xfailed (strict pins); tests/test_verify_phase2_wave8r2_browser.py -> 61 passed, 17 xfailed (182 s); round-1 files (5 superseded tests retired, replaced in the r2 files): 222 passed; regression: tests/test_viz_spec+proof+lint+wave8_fixes, test_time_parse_sweep_wave8, test_architecture, test_blocks, test_route_schemas, test_verify_engineering_static + the five wave8 files: 629 passed, 29 xfailed (226 s); 11 browser files (verify_wave8_browser, viz_browser, inference, verify_options, options_lab, touch, interactive, lab_trades, sequential_evidence, alpha_ml, mathlib): 187 passed (535 s), no Plotly resize pageerror reproduced. Pin audit: all 39 round-1 pins fail at a44402c under --runxfail (39 failed, 188 passed) and 38 pass at the tip; 1 remains (W8-V3), retired as a mis-specified pin (see limitations).",
+  "evidence_commit": "7187e78",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "limitations": "POST /api/viz/reproduce re-makes a spec from its own declared builder and parameters: 22 tamper kinds refused (number, band edge, statistic, unit, label, seed, parameter echo, request hash, code identity, closure digest and member list, title, caveat, series name, subtitle, uncertainty note, data_as_of, builder, n_display, deleted and swapped series), a replay after patching simulate_ou is refused with 'code identity differs' separately from 'numbers differ', untouched specs reproduce for all four builders; validate stays a labelling check by design (the W8-V3 pin demanded the opposite of the verifier's own control and is retired). Canonical JSON: -0.0 normalised to 0.0 in requests, huge ints a clean 400, n_display beyond n_paths normalised and echoed so the request hash recomputes, page-saved JSON re-hashes to its spec_hash. Quirk: editing only a series name is reported with the reason 'numbers differ' (misleading text). Exports of cards that are not viz figures carry no provenance (see P31.1.02, W8R2-S1).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "export_roundtrip": "yes (SVG XML parse, PNG tEXt with CRC, CSV comment lines equal Table view, JSON rehash)",
+   "tamper": "yes (reproduce)",
+   "canonical_json_hash": "yes"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.05$",
+  "status": "Verified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, at 7187e78 (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r2_recompute.py tests/test_verify_phase2_wave8r2_contracts.py -q -o addopts='' -> 185 passed, 29 xfailed (strict pins); tests/test_verify_phase2_wave8r2_browser.py -> 61 passed, 17 xfailed (182 s); round-1 files (5 superseded tests retired, replaced in the r2 files): 222 passed; regression: tests/test_viz_spec+proof+lint+wave8_fixes, test_time_parse_sweep_wave8, test_architecture, test_blocks, test_route_schemas, test_verify_engineering_static + the five wave8 files: 629 passed, 29 xfailed (226 s); 11 browser files (verify_wave8_browser, viz_browser, inference, verify_options, options_lab, touch, interactive, lab_trades, sequential_evidence, alpha_ml, mathlib): 187 passed (535 s), no Plotly resize pageerror reproduced. Pin audit: all 39 round-1 pins fail at a44402c under --runxfail (39 failed, 188 passed) and 38 pass at the tip; 1 remains (W8-V3), retired as a mis-specified pin (see limitations).",
+  "evidence_commit": "7187e78",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "limitations": "Y axis title and unit are drawn inside the chart box (no clipping) for all four figures at 1400 and 390 px in light and dark, one y axis (no dual axis), legend present with at most four entries, e-process threshold in neutral ink, Table equals plotted numbers, keyboard/aria as verified in round 1, palette validator pass, touch tests pass. Remaining polish (not row criteria): raw 8-digit extreme tick labels on the y axis of three of four figures (W8R2-TICK: '-1.5278107', '2.3777782', '0.5000625', '-0.35931838') and a density axis padded below 0; direct end-of-line labels were not used (the dataviz guidance prefers them for up to four series; the row does not require them); the origin badge is not focusable and has no aria-label (its meaning is a hover tooltip); the text alternative does not state the origin.",
+  "layers": {
+   "backend": "n/a",
+   "api": "n/a",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "table_equals_plot": "yes",
+   "keyboard_aria": "yes",
+   "palette": "yes (validator, both themes)",
+   "touch": "yes",
+   "axis_titles_units": "yes",
+   "log_scale_option": "yes (round 1 test_viz_browser)"
+  }
+ },
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.06$",
+  "status": "Verified",
+  "files": [],
+  "tests": [
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker, at 7187e78 (Python 3.13.18, numpy 2.5.3, scipy 1.18.1, pytest 9.1.1, playwright 1.66.1): python -m pytest tests/test_verify_phase2_wave8r2_recompute.py tests/test_verify_phase2_wave8r2_contracts.py -q -o addopts='' -> 185 passed, 29 xfailed (strict pins); tests/test_verify_phase2_wave8r2_browser.py -> 61 passed, 17 xfailed (182 s); round-1 files (5 superseded tests retired, replaced in the r2 files): 222 passed; regression: tests/test_viz_spec+proof+lint+wave8_fixes, test_time_parse_sweep_wave8, test_architecture, test_blocks, test_route_schemas, test_verify_engineering_static + the five wave8 files: 629 passed, 29 xfailed (226 s); 11 browser files (verify_wave8_browser, viz_browser, inference, verify_options, options_lab, touch, interactive, lab_trades, sequential_evidence, alpha_ml, mathlib): 187 passed (535 s), no Plotly resize pageerror reproduced. Pin audit: all 39 round-1 pins fail at a44402c under --runxfail (39 failed, 188 passed) and 38 pass at the tip; 1 remains (W8-V3), retired as a mis-specified pin (see limitations).",
+  "evidence_commit": "7187e78",
+  "references": "PHASE_II_MASTER_SPEC.md S31; OD-22 five-layer verification; dataviz skill references (anti-patterns, marks, interaction)",
+  "limitations": "Re-checked after the fix round: debounce, stale-response, range, duplicate-key and server-refusal tests of round 1 all pass at the tip; the n_display clamp and -0.0 normalisation do not break any of them. The low-severity pins W8-V7 (huge int) and W8-V8 (signed zero) are now fixed and tested (clean VizError, one request hash).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "layer_results": {
+   "debounce_race_range": "yes (round-1 tests pass at tip)"
+  }
+ }
+]
