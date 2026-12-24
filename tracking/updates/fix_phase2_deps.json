@@ -1,0 +1,17 @@
+[
+ {
+  "section": "P29",
+  "match": "^P29\\.7\\.03$",
+  "status": "Not started",
+  "tests": ["tests/test_dependency_environment.py", "tests/test_dependency_hygiene.py"],
+  "evidence": "Blocking condition resolved 2026-12-24: the row was Blocked on 'owner decision on dependency vs native implementation'; the consolidated owner directive (Dec 23, Part D) approves PyWavelets and requires DWT/SWT/MODWT with normalisation, boundary, phase and causal vs non-causal conventions to be settled. PyWavelets 1.10.0 is installed in the main environment (docs/dependency_install_log.md batch 4; import and haar/db2/sym4 wavelist checked 2026-12-24; pip check clean). Effect classification: independent verification ORACLE for DWT and SWT (pywt.wavedec/swt), partial for MODWT (pywt has no MODWT: a-trous SWT equals MODWT only up to the 2^(-j/2) scaling and an undecimated circular convention, so MODWT needs an analytical or hand-derived reference) and for wavelet variance / MRA. It is not the production implementation and not the sole oracle. Nothing implemented yet: status Not started, never Verified.",
+  "limitations": "No code exists for this row. PyWavelets must not be the only oracle (add analytical Haar/db2 identities, Parseval/energy preservation, perfect reconstruction). The causal vs non-causal choice is a research-integrity decision (non-causal boundary extension leaks the future in a forecasting use); document it in the implementation."
+ },
+ {
+  "section": "P29",
+  "match": "^P29\\.9\\.05$",
+  "status": "Blocked",
+  "evidence": "Partially resolved 2026-12-24: chronos-forecasting 3.0.0 (transformers 5.27.1) and timesfm 3.0.2 are installed (batch 10, software only; imports and class resolution only, from_pretrained never called, HF_HUB_OFFLINE=1, no weights on disk). The package part of the blocker is gone. The weights part is unchanged.",
+  "limitations": "Still Blocked: pretrained weights are not downloaded and the directive requires version, checksum, training cutoff and contamination to be recorded BEFORE any download; packages alone do not authorise evaluation; evaluation window must be post-cutoff and must not touch a protected holdout. The earlier note 'chronos-forecasting not installed' is obsolete."
+ }
+]
