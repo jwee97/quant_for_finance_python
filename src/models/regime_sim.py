@@ -7,6 +7,7 @@ ground truth for market regimes, so nothing is scored.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import re
 from pathlib import Path
@@ -67,6 +68,7 @@ def _mean_se(v):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ studies
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def detection_study(n_sims: int = 30, T: int = 400, mean_run: float = 100.0, level_sd: float = 3.0, seed: int = 0, threshold: float = 0.5, short: int = 5, margin: int = 20, kind: str = "student_t",
                     hazard: float | None = None, burn_in: int = 30) -> dict:
     """BOCPD alarm rule P(r_t <= ``short``) >= ``threshold`` on simulated changepoint series: delay, false alarms per 1000 observations, precision/recall/F1 within ``margin``; the same series with
@@ -94,6 +96,7 @@ def detection_study(n_sims: int = 30, T: int = 400, mean_run: float = 100.0, lev
             "note": "synthetic: Gaussian runs with a new mean at each change; detection uses filtered probabilities only"}
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def hazard_recovery_study(n_sims: int = 12, T: int = 800, true_mean_run: float = 60.0, seed: int = 0, level_sd: float = 3.0) -> dict:
     """Does the marginal-likelihood hazard grid recover the generating mean run length? Reports the selected grid value and the log-ratio to the truth."""
     lam = (15, 30, 60, 120, 240, 480)
@@ -108,6 +111,7 @@ def hazard_recovery_study(n_sims: int = 12, T: int = 800, true_mean_run: float =
             "log_ratio": _mean_se(np.log(picks / true_mean_run)), "note": "synthetic; the grid is coarse (factor 2) by design"}
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def hmm_recovery_study(n_sims: int = 10, T: int = 1500, seed: int = 0, stay=(0.98, 0.95), sigma=(1.0, 3.0), hsmm: bool = False) -> dict:
     """Parameter recovery of the sticky HMM (self-transition probabilities, volatilities) and, with ``hsmm``, of the HSMM mean durations, on simulated chains."""
     A = np.array([[stay[0], 1 - stay[0]], [1 - stay[1], stay[1]]])
@@ -149,6 +153,7 @@ def _reliability(p, truth, bins=10):
     return rows, float(ece)
 
 
+@checked_counts(positive=('n_sims', 'bins'), whole=('n_sims', 'bins'))
 def calibration_study(n_sims: int = 20, T: int = 800, seed: int = 0, stay=(0.97, 0.94), sigma=(1.0, 2.5), fit_fraction: float = 0.5, bins: int = 10) -> dict:
     """Reliability of the *filtered* probability of the high-variance regime against the simulated truth, pooled over simulations: (a) with the true parameters (a correct filter is calibrated by
     construction: this checks the implementation), (b) with parameters fitted on the first ``fit_fraction`` of each series and filtering the remainder (the out-of-sample, tradable case).
@@ -176,6 +181,7 @@ def calibration_study(n_sims: int = 20, T: int = 800, seed: int = 0, stay=(0.97,
     return out
 
 
+@checked_counts(positive=('n_sims',), whole=('n_sims',))
 def smoothing_bias_demo(n_sims: int = 60, T: int = 600, seed: int = 0, calm_mean: float = 0.0006, stress_mean: float = -0.0010, calm_vol: float = 0.007, stress_vol: float = 0.02,
                         stay=(0.985, 0.95)) -> dict:
     """The look-ahead bias of trading on smoothed regime probabilities, on synthetic returns with known regimes. Rule: hold the asset on day t+1 iff P(calm | information) at the close of day t is

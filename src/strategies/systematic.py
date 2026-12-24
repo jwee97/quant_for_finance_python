@@ -219,6 +219,7 @@ def variance_ratio_stats(window_returns: np.ndarray, q: int) -> tuple[np.ndarray
     return vr, z
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_variance_ratio(log_returns: pd.Series, window: int, q: int) -> tuple[pd.Series, pd.Series]:
     """``variance_ratio_stats`` over the trailing ``window`` returns ending on each date (NaN while the window is incomplete or holds a missing return)."""
     r = log_returns.to_numpy(dtype=float)
@@ -285,6 +286,7 @@ def streak(close: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out, index=close.index, columns=close.columns)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def percent_rank(x: pd.DataFrame, window: int) -> pd.DataFrame:
     """The share (0 to 100) of the ``window`` values before each date that are below the value on that date."""
     a = x.to_numpy(dtype=float)

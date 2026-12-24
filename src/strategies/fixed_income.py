@@ -7,6 +7,7 @@ so this is an approximation, said here rather than hidden.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -18,6 +19,7 @@ from ._common import expanding_z, present, zero_except
 LEG = {"SHY": "DGS2", "IEF": "DGS10", "TLT": "DGS20"}
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_duration(data, asset: str, series: str, window: int = 252) -> pd.Series:
     """``-cov(r, dy) / var(dy)`` over the trailing window: the price sensitivity to a one-unit (100 percentage point) change in yield."""
     dy = data.macro[series].diff() / 100.0

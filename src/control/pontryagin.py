@@ -9,6 +9,7 @@ the tests, along with the Almgren-Chriss liquidation (``x(t) = X sinh(kappa (T -
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import finite_number
 
@@ -29,6 +30,7 @@ class PMPSolution:
     message: str
 
 
+@checked_counts(positive=('horizon',))
 def solve_pmp(f: Callable, hamiltonian_x: Callable, u_star: Callable, x0, horizon: float, terminal_costate: Callable, n_nodes: int = 201, guess=None, tol: float = 1e-8,
               max_nodes: int = 50000) -> PMPSolution:
     """Solve the boundary value problem. ``f(t, x, u)`` is the dynamics, ``hamiltonian_x(t, x, u, lam)`` is ``dH/dx``, ``u_star(t, x, lam)`` the Hamiltonian's minimiser, ``terminal_costate(x_T)`` the transversality
@@ -78,6 +80,7 @@ def almgren_chriss_pmp(shares: float, horizon: float, eta: float, risk_aversion:
     return liquidation_pmp(shares, horizon, eta, risk_aversion * sigma ** 2, n_nodes)
 
 
+@checked_counts(positive=('horizon',))
 def liquidation_pmp(shares: float, horizon: float, eta: float, risk_weight: float, n_nodes: int = 201) -> PMPSolution:
     """``min int (eta v^2 + w x^2) dt``, ``x' = -v``, ``x(0) = shares``, ``x(T) = 0``. Hamiltonian ``eta v^2 + w x^2 - lambda v``: ``v* = lambda / (2 eta)``, ``lambda' = -2 w x``."""
     t = np.linspace(0.0, horizon, n_nodes)
@@ -101,6 +104,7 @@ def almgren_chriss_closed_form(shares: float, horizon: float, eta: float, risk_w
     return shares * np.sinh(kappa * (horizon - t)) / np.sinh(kappa * horizon)
 
 
+@checked_counts(positive=('horizon',))
 def ramsey_pmp(k0: float, horizon: float, alpha: float = 0.33, A: float = 1.0, delta: float = 0.05, rho: float = 0.03, theta: float = 2.0, terminal_k: float | None = None,
                n_nodes: int = 401) -> PMPSolution:
     """The Ramsey-Cass-Koopmans model: ``max int e^{-rho t} c^(1-theta)/(1-theta) dt`` with ``k' = A k^alpha - delta k - c``. The current-value costate ``m`` gives ``c = m^{-1/theta}`` and

@@ -9,6 +9,7 @@ proportional ``cost_bps`` per unit traded plus ``impact`` times the squared trad
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -19,6 +20,7 @@ from ..equity.qp import solve_qp
 ANN = 252.0
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def decay_path(alpha0, tau: float, steps: int) -> np.ndarray:
     """The forecast ``alpha0`` as it fades under exponential decay with time constant ``tau``: ``alpha0 exp(-k/tau)`` for ``k = 0 ... steps-1``, shape (steps, n). The path to give :func:`src.equity.multiperiod.lq_solve`."""
     a = np.asarray(alpha0, dtype=float)
@@ -77,6 +79,7 @@ def policy_threshold(ctx, share: float = 0.25):
 POLICIES = {"full": policy_full, "partial": policy_partial, "band": policy_band, "threshold": policy_threshold}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def simulate(alpha: pd.DataFrame, returns: pd.DataFrame, cov, policy: str = "partial", risk_aversion: float = 1.0, cost_bps: float = 5.0, impact: float = 0.0, lag: int = 0, lb=None, ub=None,
              alpha_scale: float = 1.0) -> dict:
     """Trade ``alpha`` with a policy and return the realised net and gross returns, the holdings and the cost. ``cov`` is the per-period covariance (fixed: estimate it on data before the first date)."""

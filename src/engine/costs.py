@@ -17,6 +17,7 @@ A fill's all-in price is ``mid +/- (half spread + impact + extra slippage)`` and
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -162,6 +163,7 @@ class LiquidityModel:
         return max(p * volume, 0.0)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def realised_sigma(closes: pd.Series, window: int = 20) -> float:
     """Daily volatility of log returns over the last ``window`` observations (NaN if too few)."""
     c = closes.dropna().tail(window + 1)

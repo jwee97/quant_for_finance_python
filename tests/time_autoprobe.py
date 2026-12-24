@@ -226,8 +226,9 @@ def _receiver(t: Target):
 
 
 def _call(t: Target, kw: dict, seconds: int = 3, retry: bool = True):
-    """One call under an alarm. A probed call that overruns is repeated once with four times the allowance, so a loaded machine does not turn a slow refusal into a reported hang; the BASELINE call is not
-    repeated (a baseline slower than the allowance is recorded as slow, not probed)."""
+    """One call under an alarm. A call that overruns is repeated once with four times the allowance, so a loaded machine does not turn a slow call into a reported hang or into a different classification: a
+    callable whose baseline takes 3.5 s alone and 5 s in a busy process (BLAS threads, other tests) must be probed in both, or the ledgers would depend on the load. Only a baseline that also overruns the
+    longer allowance is recorded as slow. ``retry=False`` gives the single short attempt."""
     try:
         return _call_once(t, kw, seconds)
     except _Timeout:
@@ -312,12 +313,12 @@ def probe_all(targets: list[Target], only: set[str] | None = None) -> Result:
             continue
         try:
             base = _build_args(t, None)
-            _call(t, base, retry=False)
+            _call(t, base)                                                  # a baseline that overruns 3 s is repeated at 12 s: the classification must not depend on the load of the process
         except LookupError as exc:
             res.skipped[t.key] = str(exc)[:120]
             continue
         except _Timeout:
-            res.skipped[t.key] = "the valid baseline call takes more than 3 s"
+            res.skipped[t.key] = "the valid baseline call takes more than 12 s"
             continue
         except BaseException as exc:                                    # noqa: BLE001
             res.skipped[t.key] = f"valid baseline call fails: {type(exc).__name__}: {str(exc)[:80]}"

@@ -19,6 +19,7 @@ including ``t`` only.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import warnings
 from dataclasses import dataclass
@@ -33,6 +34,7 @@ LOGGER = get_logger(__name__)
 ANN = TRADING_DAYS_PER_YEAR
 
 
+@checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
 def rolling_volatility(returns: pd.DataFrame, window: int = 63, annualise: bool = True,
                        min_periods: int | None = None) -> pd.DataFrame:
     """Equally weighted rolling standard deviation."""
@@ -41,11 +43,13 @@ def rolling_volatility(returns: pd.DataFrame, window: int = 63, annualise: bool 
     return vol * np.sqrt(ANN) if annualise else vol
 
 
+@checked_counts(non_negative=('min_periods',), whole=('min_periods',))
 def expanding_volatility(returns: pd.DataFrame, min_periods: int = 63, annualise: bool = True) -> pd.DataFrame:
     vol = returns.expanding(min_periods=min_periods).std(ddof=1)
     return vol * np.sqrt(ANN) if annualise else vol
 
 
+@checked_counts(non_negative=('min_periods',), whole=('min_periods',))
 def ewma_volatility(returns: pd.DataFrame, halflife: float = 40.0, annualise: bool = True,
                     min_periods: int = 30) -> pd.DataFrame:
     """Exponentially weighted volatility.
@@ -63,6 +67,7 @@ def lambda_to_halflife(lam: float) -> float:
     return float(np.log(0.5) / np.log(lam))
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def parkinson_volatility(high: pd.DataFrame, low: pd.DataFrame, window: int = 21,
                          annualise: bool = True) -> pd.DataFrame:
     """Parkinson (1980) high-low range estimator.
@@ -78,6 +83,7 @@ def parkinson_volatility(high: pd.DataFrame, low: pd.DataFrame, window: int = 21
     return vol * np.sqrt(ANN) if annualise else vol
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def garman_klass_volatility(open_: pd.DataFrame, high: pd.DataFrame, low: pd.DataFrame,
                             close: pd.DataFrame, window: int = 21, annualise: bool = True) -> pd.DataFrame:
     """Garman-Klass (1980) OHLC estimator."""
@@ -89,6 +95,7 @@ def garman_klass_volatility(open_: pd.DataFrame, high: pd.DataFrame, low: pd.Dat
     return vol * np.sqrt(ANN) if annualise else vol
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def realised_volatility(returns: pd.DataFrame, window: int = 21, annualise: bool = True) -> pd.DataFrame:
     """Backward-looking realised volatility -- the *target* in forecast tests."""
     variance = (returns ** 2).rolling(window, min_periods=min(window, max(window // 2, 5))).mean()
@@ -96,6 +103,7 @@ def realised_volatility(returns: pd.DataFrame, window: int = 21, annualise: bool
     return vol * np.sqrt(ANN) if annualise else vol
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def forward_realised_volatility(returns: pd.DataFrame, horizon: int = 21, annualise: bool = True) -> pd.DataFrame:
     """Realised volatility over ``(t, t+h]``, stamped at ``t``."""
     return realised_volatility(returns, horizon, annualise).shift(-horizon)
@@ -229,6 +237,7 @@ def _horizon_variance(sigma2_next: float, omega: float, persistence: float, hori
     return float(np.mean(steps))
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def garch_rolling_forecast(returns: pd.Series, horizon: int = 21, refit_every: int = 63,
                            min_train: int = 750, annualise: bool = True,
                            max_vol_multiple: float = 10.0) -> pd.Series:

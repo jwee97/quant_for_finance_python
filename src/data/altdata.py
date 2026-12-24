@@ -18,6 +18,7 @@ date and first becomes usable on the next Monday's close.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import io
@@ -176,6 +177,7 @@ def altdata_version(metadata_dir: str | Path) -> str:
     return "+".join(parts)
 
 
+@checked_counts(non_negative=('cftc_lag',), whole=('cftc_lag',))
 def alt_feature_levels(raw: dict[str, pd.Series], specs: list[MacroSeriesSpec], positioning: pd.DataFrame,
                        vix: pd.Series, vix_spec: MacroSeriesSpec, cftc_lag: int, calendar: pd.DatetimeIndex) -> pd.DataFrame:
     """Unstandardised features on the trading calendar, each from what was PUBLISHED by that date.

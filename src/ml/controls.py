@@ -12,6 +12,7 @@ skill. The replay is checked against the saved run first: if it does not reprodu
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -59,6 +60,7 @@ def random_scores(like: pd.DataFrame, rho: float, rng: np.random.Generator) -> p
     return pd.DataFrame(s, index=like.index, columns=like.columns).where(like.notna())
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def run(cfg: dict, scores: pd.DataFrame, returns: pd.DataFrame, saved_net: pd.Series | None = None, *, investable: pd.DataFrame | None = None, n: int = 40, seed: int = 0, lag: int = 1, progress=None) -> dict:
     """``cfg`` is the saved run's configuration, ``scores`` its date x asset scores, ``returns`` the daily returns. ``saved_net`` (the run's recorded net returns) is used to check the replay."""
     if n < 5 or n > 200:

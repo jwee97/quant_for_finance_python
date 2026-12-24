@@ -12,6 +12,7 @@ the posterior is correlated (the well-known underestimation of uncertainty by me
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy.special import logsumexp
@@ -186,6 +187,7 @@ STATISTICS = {"mean": np.mean, "sd": lambda a: np.std(a, ddof=1), "max": np.max,
               "lag1_autocorrelation": lambda a: float(np.corrcoef(a[:-1], a[1:])[0, 1])}
 
 
+@checked_counts(positive=('n_rep',), whole=('n_rep',))
 def normal_posterior_predictive(y, prior_mean: float = 0.0, prior_sd: float = 100.0, known_sd: float | None = None, n_rep: int = 1000, seed: int = 0) -> np.ndarray:
     """Replicated datasets y_rep (n_rep x n) from the posterior predictive of an i.i.d. normal model: with ``known_sd`` the mean has a conjugate normal posterior; otherwise the standard noninformative prior on (mu, sigma^2) gives
     sigma^2 | y ~ (n-1) s^2 / chi2_{n-1}, mu | sigma^2, y ~ N(ybar, sigma^2 / n)."""

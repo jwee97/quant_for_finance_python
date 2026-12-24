@@ -30,6 +30,7 @@ gradient ``U_m(w*(p))`` (envelope theorem), solved here by SLSQP on the simplex 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import replace
 
@@ -78,6 +79,7 @@ def inflated_covariance(cov, eps: float, lower_bounds=None) -> np.ndarray:
     return (out + out.T) / 2.0
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def robust_mean_variance(obj: Objective, cons: EngineConstraints | None = None, *, delta=0.0, kappa: float = 0.0, omega=None, cov_eps: float = 0.0, max_iter: int = 200,
                          tol: float = 1e-11) -> dict:
     """Solve ``max U(w) - delta'|w| - kappa sqrt(w'Omega w)`` (see the module notes). Returns the :class:`Solution` of the last quadratic programme as ``solution`` (its KKT certificate is the cone
@@ -185,6 +187,7 @@ def _mixture(models: list, p: np.ndarray, assets) -> tuple[pd.Series, pd.DataFra
     return pd.Series(mu, index=assets), pd.DataFrame(cov, index=assets, columns=assets)
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def model_uncertainty(models: list, cons: EngineConstraints | None = None, *, risk_aversion: float = 5.0, probabilities=None, criterion: str = "maximin", w0: pd.Series | None = None,
                       linear_cost: float = 0.0, max_iter: int = 400, tol: float = 1e-10) -> dict:
     """Allocate across ``K`` models ``{'name', 'mu', 'cov'}``.

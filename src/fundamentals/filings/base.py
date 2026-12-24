@@ -22,7 +22,7 @@ class Access:
     note: str = ""
 
 
-@time_fields(optional=('period_end',))
+@time_fields(optional=('period_end', 'filed_at'), order=('period_end', 'filed_at'))                                # a filing is not public before its period ended (the same day is allowed)
 @dataclass
 class FilingRef:
     """One filing: where it is, what it is and when it became public."""

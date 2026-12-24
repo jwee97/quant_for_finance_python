@@ -12,6 +12,7 @@ forecast for today is the trailing average of those slopes (known by today) time
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import warnings
 from dataclasses import dataclass
@@ -77,6 +78,7 @@ class ContextualAlpha:
     factors: dict                # the standardised factors the weights apply to
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def contextual_alpha(factors: dict[str, pd.DataFrame], forward: pd.DataFrame, context: pd.DataFrame, horizon: int = 1, window: int = 36, min_obs: int = 12, shrink: float = 0.3,
                      nonnegative: bool = False, investable: pd.DataFrame | None = None, min_assets: int = 8, method: str = "spearman", scale: str = "context") -> ContextualAlpha:
     """The optimal alpha model run separately in every bucket of ``context`` (a table of bucket labels, dates by assets), walk-forward.
@@ -163,6 +165,7 @@ class FamaMacBethForecast:
     average: pd.DataFrame       # the average slope, its Newey-West t-statistic and its information ratio over all dates
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def fama_macbeth_forecast(features: dict[str, pd.DataFrame], forward: pd.DataFrame, horizon: int = 1, window: int = 60, min_obs: int = 24, investable: pd.DataFrame | None = None,
                           min_assets: int | None = None) -> FamaMacBethForecast:
     """Forecast returns with the average Fama-MacBeth slopes of the past: on each date ``s`` regress ``forward[s]`` on the terms across stocks, then the forecast on date ``t`` is the mean of the slopes

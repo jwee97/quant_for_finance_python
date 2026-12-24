@@ -10,6 +10,7 @@ against the maker (adverse selection), and optional inventory limits. It reports
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -31,6 +32,7 @@ def as_quotes(mid, inventory, gamma: float, sigma: float, k: float, time_left: f
     return r - half, r + half
 
 
+@checked_counts(positive=('n_paths', 'steps'), whole=('n_paths', 'steps'))
 def simulate_market_making(strategy: str = "as", n_paths: int = 2000, horizon: float = 1.0, steps: int = 1000, s0: float = 100.0, sigma: float = 2.0, gamma: float = 0.1, k: float = 1.5, A: float = 140.0,
                            symmetric_half_spread: float | None = None, max_inventory: int | None = None, informed_fraction: float = 0.0, impact: float = 0.5, seed: int = 0) -> dict:
     """Monte Carlo of a market maker. ``strategy``: ``as`` (Avellaneda-Stoikov quotes) or ``symmetric`` (quotes at the mid +- ``symmetric_half_spread``, which defaults to the AS average half spread).

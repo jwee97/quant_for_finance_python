@@ -12,6 +12,7 @@ Point-in-time: every forecast and every strategy decision at time ``t`` uses onl
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -178,6 +179,7 @@ def predictive_scores(data: EventData, models: dict, t_split: float, block: floa
             "note": "log predictive likelihood of the test-segment events given their past: higher is better; simulated data unless the events were supplied"}
 
 
+@checked_counts(positive=('horizon',))
 def forecast_evaluation(data: EventData, p: HawkesParams, t_split: float, horizon: float, components=None, cov: Covariates | None = None, max_origins: int = 200) -> dict:
     """Out-of-sample **count forecasts**: at origins ``t0 = t_split + k * horizon`` forecast the number of events of each component in ``(t0, t0 + horizon]`` from the past only (the Hawkes expected counts) and
     from the homogeneous Poisson rate of the training segment, and compare with the realised counts (MAE, RMSE and the ratio of Hawkes to Poisson squared error)."""
@@ -209,6 +211,7 @@ def forecast_evaluation(data: EventData, p: HawkesParams, t_split: float, horizo
             "note": "forecast for the window after each origin uses only events up to the origin"}
 
 
+@checked_counts(positive=('horizon',))
 def burst_probability(data: EventData, p: HawkesParams, t0: float, horizon: float, count_threshold: int, components=None, n_sims: int = 400, seed: int = 0, cov: Covariates | None = None) -> dict:
     """Probability that the number of events (of the chosen components, summed) in ``(t0, t0 + horizon]`` reaches ``count_threshold``: Monte Carlo from the fitted model started at the observed state
     (a *liquidity shock* is a burst of order flow; the count is observable, the intensity is not).  Wilson interval for the Monte Carlo error.  Exponential kernel."""
@@ -226,6 +229,7 @@ def burst_probability(data: EventData, p: HawkesParams, t0: float, horizon: floa
     return {"probability": w[0], "wilson95": [w[1], w[2]], "n_sims": n_sims, "mean_count": float(counts.mean()), "count_threshold": int(count_threshold), "t0": t0, "horizon": horizon}
 
 
+@checked_counts(positive=('horizon',))
 def liquidity_shock_evaluation(data: EventData, p: HawkesParams, t_split: float, horizon: float, quantile: float = 0.9, components=None, n_sims: int = 200, max_origins: int = 40, seed: int = 0,
                                cov: Covariates | None = None) -> dict:
     """Out-of-sample forecast of the event ``{count in the next window >= c}`` where ``c`` is the ``quantile`` of the window counts in the **training** segment.  The Hawkes model's Monte Carlo probability at
@@ -425,6 +429,7 @@ def _impact_drift_forecast(ev: EventData, p: HawkesParams, grid: np.ndarray, hor
     return lam, cnt
 
 
+@checked_counts(positive=('forecast_horizon',))
 def market_making_study(n_paths: int = 100, T: float = 40.0, dt: float = 0.1, gamma: float = 0.1, k: float = 1.5, seed: int = 0, fit_T: float = 300.0, world: FlowWorld | None = None, forecast_horizon: float = 0.5,
                         max_inventory: float | None = None) -> dict:
     """Avellaneda-Stoikov quoting against Hawkes-driven synthetic flow, with three policies on common random numbers:
@@ -513,6 +518,7 @@ def market_making_study(n_paths: int = 100, T: float = 40.0, dt: float = 0.1, ga
                       "set iota = 0 for the placebo in which flow carries no price information"]}
 
 
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def execution_timing_study(n_paths: int = 150, T: float = 20.0, n_slices: int = 20, shares: float = 100.0, eta: float = 0.02, gamma_perm: float = 0.0005, seed: int = 0, fit_T: float = 300.0,
                            world: FlowWorld | None = None, sensitivity: float = 1.0, lo: float = 0.25, hi: float = 4.0, depletion: float = 1.0, risk_aversion: float = 3e-4) -> dict:
     """Sell ``shares`` over ``n_slices`` equal slices of ``[0, T]`` and compare, on common random numbers, three rules that decide the size of each slice from the fitted Hawkes forecast made at the slice

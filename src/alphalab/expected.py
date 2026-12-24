@@ -15,6 +15,7 @@ The same ``mu_shrink``, covariance, caps, costs and rebalance schedule apply to 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -43,6 +44,7 @@ def _z(row: pd.Series) -> pd.Series:
     return (row - row.mean()) / s if s and np.isfinite(s) and s > 0 else row * np.nan
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def factor_provider(prices: pd.DataFrame, signal: str, horizon: int):
     """The factor-implied expected returns (see the module docstring). ``prices`` covers the same dates as the returns passed to ``compare`` plus the first one."""
     sig = st.build_signal(prices, signal)
@@ -67,6 +69,7 @@ def factor_provider(prices: pd.DataFrame, signal: str, horizon: int):
     return mu
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def forecast_provider(records: list[fa.ForecastRecord], prices: pd.DataFrame, horizon: int, max_age_days: int = 10, calibrate: str = "past_slope", allow_scaling: bool = False, base_currency: str | None = None):
     def mu(p: int, data: pd.DataFrame) -> Estimate:
         on, last = data.index[p], data.index[p - 1]

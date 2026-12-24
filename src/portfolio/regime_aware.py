@@ -17,6 +17,7 @@ applies the execution lag.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -76,6 +77,7 @@ def _state_gate(returns: np.ndarray, labels: np.ndarray, n_states: int, upto: in
     return opened, rows
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def training_gate(book_returns: pd.Series, windows: list[dict], index: pd.DatetimeIndex,
                   min_days: int = 60, horizon: int = 2) -> tuple[pd.Series, pd.DataFrame]:
     """A 0/1 gate from each window's TRAINING-sample in-regime mean return.

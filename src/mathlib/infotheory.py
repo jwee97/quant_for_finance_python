@@ -22,6 +22,7 @@ All entropies are in nats.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -273,6 +274,7 @@ def _surrogate(y: np.ndarray, kind: str, rng: np.random.Generator, min_shift: in
     raise ValueError("surrogate must be 'circular', 'block' or 'iid'")
 
 
+@checked_counts(non_negative=('delay', 'lag'), whole=('delay', 'lag'))
 def transfer_entropy_test(source, target, k: int = 1, l: int = 1, delay: int = 1, lag: int = 1, method: str = "ksg", k_nn: int = 4, bins: int = 3, surrogate: str = "circular",
                           n_surrogates: int = 99, block: int | None = None, seed: int = 0) -> dict:
     """TE with a surrogate test of the null 'the source adds nothing to the prediction of the target's future beyond the target's own past'.
@@ -332,6 +334,7 @@ def _names(names, p):
     return list(names) if names is not None else [f"x{j}" for j in range(p)]
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def mrmr(X, y, n_select: int, method: str = "binned", scheme: str = "difference", bins: int = 8, k_nn: int = 4, seed: int = 0, names=None) -> dict:
     """Greedy mRMR (Peng, Long and Ding 2005): next feature maximises I(f;y) - mean_{s in S} I(f;s) (``difference``, MID) or the ratio (``quotient``, MIQ). Relevance and redundancy use binned or KSG MI."""
     X = _as2d(X, "X")
@@ -381,6 +384,7 @@ def mrmr(X, y, n_select: int, method: str = "binned", scheme: str = "difference"
     return {"selected": chosen, "names": [nm[j] for j in chosen], "scores": scores, "relevance": rel.tolist(), "method": method, "scheme": scheme}
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def cmim(X, y, n_select: int, bins: int = 4, names=None) -> dict:
     """Conditional mutual information maximisation (Fleuret 2004), binned: pick the feature whose smallest conditional information I(f;y | s), over the already chosen s, is largest."""
     X = _as2d(X, "X")
@@ -409,6 +413,7 @@ def cmim(X, y, n_select: int, bins: int = 4, names=None) -> dict:
     return {"selected": chosen, "names": [nm[j] for j in chosen], "scores": scores, "relevance": rel.tolist(), "method": "cmim"}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def time_ordered_selection(X, y, train_end: int, n_select: int, horizon: int = 1, algorithm: str = "mrmr", names=None, **kw) -> dict:
     """Select features using only rows that are fully known at ``train_end``: row t's label looks ``horizon`` steps ahead, so rows t < train_end - horizon + 1 are used (a purge gap of ``horizon - 1`` rows).
 

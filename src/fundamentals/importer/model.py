@@ -44,7 +44,7 @@ class Check(str, Enum):
 PERIOD_TYPES = ("INSTANT", "ANNUAL", "QUARTER", "HALF_YEAR", "YTD", "OTHER", "UNKNOWN_FLOW")
 
 
-@time_fields(instants=('end_date',), optional=('start_date',))
+@time_fields(instants=('end_date',), optional=('start_date',), order=('start_date', 'end_date'))
 @dataclass(frozen=True)
 class FinancialPeriod:
     end_date: str

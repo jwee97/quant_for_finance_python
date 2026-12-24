@@ -20,6 +20,7 @@ analogue available in this universe and is used as the headline pair.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -153,6 +154,7 @@ def screen_pairs(prices: pd.DataFrame, candidates: list[tuple[str, str]] | None 
     return frame.sort_values("adf_pvalue").reset_index(drop=True) if len(frame) else frame
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def pairs_positions(left: pd.Series, right: pd.Series, hedge_ratio: float, intercept: float,
                     window: int = 63, entry: float = 2.0, exit_threshold: float = 0.5,
                     stop: float = 4.0) -> pd.DataFrame:
@@ -195,6 +197,7 @@ def pairs_positions(left: pd.Series, right: pd.Series, hedge_ratio: float, inter
     )
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def backtest_pair(left: pd.Series, right: pd.Series, result: PairResult, window: int = 63,
                   entry: float = 2.0, exit_threshold: float = 0.5, cost_bps: float = 10.0,
                   lag: int = 1) -> dict:

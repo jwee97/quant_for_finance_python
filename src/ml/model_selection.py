@@ -21,6 +21,7 @@ tuned on them. It selects; it does not promote.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import json
@@ -262,6 +263,7 @@ def fold_lineage(fold_list: list[dict]) -> dict:
             "rule": "label_end_max <= fit_cutoff for every fitted fold", "note": None if rows else "the experiment recorded no fold lineage (it was saved before that was kept)"}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def audit_folds(ds, fold_list: list[dict], horizon: int) -> dict:
     """Re-derive the facts of each fold from the rows it recorded, without trusting the numbers recorded beside them: the rows must match their hash and count; the last day any training label reaches
     (``position + lag + horizon``) must not be after the fit cutoff; no training row may be a test row; every test row must be at or after the fit cutoff and after every training row. A fold with no

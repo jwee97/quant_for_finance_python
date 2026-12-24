@@ -100,6 +100,8 @@ class DateWindow:
     def __post_init__(self):
         object.__setattr__(self, "start", None if self.start is None else parse_time(self.start, "start"))        # a number (20300228) would be an instant in 1970
         object.__setattr__(self, "end", None if self.end is None else parse_time(self.end, "end"))
+        if self.start is not None and self.end is not None and self.end < self.start:
+            raise ValueError(f"DateWindow {self.name!r}: end ({self.end.date()}) is before start ({self.start.date()})")
 
     @classmethod
     def from_config(cls, name: str, payload: dict) -> "DateWindow":

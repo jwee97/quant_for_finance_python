@@ -21,6 +21,8 @@ not forecasts of the future; the walk-forward density forecasts of :mod:`src.dis
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy import optimize, stats
@@ -66,6 +68,7 @@ def certainty_equivalent(eu: float, kind: str, param: float) -> float:
     return float(inner ** (1.0 / (1.0 - param)) - 1.0) if inner > 0 else float("nan")
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def expected_utility_weights(scenarios, assets, cons: EngineConstraints | None = None, *, utility: str = "crra", param: float = 5.0, w0: pd.Series | None = None, linear_cost: float = 0.0,
                              max_iter: int = 60, tol: float = 1e-12) -> dict:
     """Maximise the sample expected utility of ``scenarios`` (``S x n`` simple returns over the holding period) under ``cons`` by SQP with the exact Hessian (see the module notes). ``linear_cost``
@@ -129,6 +132,7 @@ def expected_utility_weights(scenarios, assets, cons: EngineConstraints | None =
 DENSITY_MODELS = ("constant_normal", "vol_scaled_normal", "bayes_linear", "historical", "linear_qr", "dboost_normal")
 
 
+@checked_counts(positive=('horizon','n','min_train'), whole=('horizon','n','min_train'))
 def density_forecast_scenarios(returns: pd.DataFrame, horizon: int = 21, model: str = "vol_scaled_normal", n: int = 3000, seed: int = 0, min_train: int = 250) -> tuple[np.ndarray, dict]:
     """Scenarios of the next ``horizon``-day return from the PREDICTIVE DENSITY of a model of :mod:`src.distributional.pipeline` fitted to each asset on the window, joined by a Gaussian copula.
 

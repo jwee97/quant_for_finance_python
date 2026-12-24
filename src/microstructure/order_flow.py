@@ -15,6 +15,7 @@ Impact and spread estimators:
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -69,6 +70,7 @@ def kyle_lambda(price_change: pd.Series, signed_volume: pd.Series) -> dict:
     return {"lambda": float(res.params["sv"]), "t": float(res.tvalues["sv"]), "r2": float(res.r2), "nobs": res.nobs}
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def amihud(returns: pd.Series, dollar_volume: pd.Series, window: int | None = None) -> pd.Series | float:
     """``|r| / dollar volume`` averaged over the sample (a float) or a rolling ``window`` (a series). Higher = less liquid."""
     ratio = (returns.abs() / dollar_volume.replace(0.0, np.nan))
@@ -100,6 +102,7 @@ def effective_spread(trade_price: pd.Series, mid: pd.Series, sign: pd.Series, re
     return es / mid if relative else es
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def realized_spread(trade_price: pd.Series, mid: pd.Series, sign: pd.Series, horizon: int = 5) -> dict:
     """The liquidity provider's revenue after ``horizon`` trades: ``2 sign (trade - mid_{t+h})``. The gap between effective and realized spread is the adverse-selection cost (price impact)."""
     future_mid = mid.shift(-horizon)

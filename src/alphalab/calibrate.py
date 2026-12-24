@@ -14,6 +14,7 @@ above one, too timid.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -31,6 +32,7 @@ def market_return(returns: pd.DataFrame) -> pd.Series:
     return returns.mean(axis=1)
 
 
+@checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
 def residual_returns(returns: pd.DataFrame, market: pd.Series | None = None, window: int = 252, min_periods: int = 60) -> pd.DataFrame:
     """Returns with the market removed: ``r_(t,i) - beta_(t-1,i) m_t`` with ``beta`` the trailing regression slope on the market, estimated on data up to ``t-1`` (no look-ahead)."""
     m = (market if market is not None else market_return(returns)).reindex(returns.index)
@@ -40,6 +42,7 @@ def residual_returns(returns: pd.DataFrame, market: pd.Series | None = None, win
     return returns - beta.mul(m, axis=0)
 
 
+@checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
 def residual_vol(returns: pd.DataFrame, horizon: int = 1, window: int = 60, market: pd.Series | None = None, beta_window: int = 252, min_periods: int | None = None) -> pd.DataFrame:
     """The residual volatility of each asset over ``horizon`` periods (trailing, as of each date): the rolling standard deviation of its residual return times ``sqrt(horizon)``."""
     resid = residual_returns(returns, market, beta_window)
@@ -70,6 +73,7 @@ class AlphaForecast:
     horizon: int
 
 
+@checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
 def estimate_ic(ic: pd.Series, horizon: int, window: int = 252, min_obs: int = 30, shrink: bool = True) -> pd.Series:
     """The IC believed at each date: the mean of the matured ICs in the last ``window``, shrunk by ``mean^2 / (mean^2 + se^2)`` (``shrink=False`` leaves it alone); NaN until ``min_obs`` have matured.
     The standard error ignores the overlap of forward windows, so with a long horizon it is too small and the shrinkage too weak: use a longer window or ``shrink`` toward zero by hand."""
@@ -94,6 +98,7 @@ def calibrate(signal: pd.DataFrame, returns: pd.DataFrame, horizon: int = 1, win
     return AlphaForecast(alpha=alpha, z=z, omega=omega, ic_hat=ic_hat, ic=ic.reindex(z.index), horizon=int(horizon))
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def reliability(alpha: pd.DataFrame, realised: pd.DataFrame, bins: int = 5, min_assets: int = 8) -> dict:
     """How well the alpha is calibrated against the realised residual return it forecast.
 

@@ -21,6 +21,7 @@ Reinforcement learning (``rl_hedge``)
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -111,6 +112,7 @@ def static_hedge_errors(book: list[dict], hedges_by_level: dict[str, list[dict]]
 
 
 # ============================================================================================================ dynamic hedging
+@checked_counts(positive=('steps', 'n_paths'), whole=('steps', 'n_paths'))
 def simulate_state(S0: float, sigma0: float, r: float, q: float, T: float, steps: int, n_paths: int, kappa: float, sigma_bar: float, nu: float, rho: float, seed: int) -> tuple[np.ndarray, np.ndarray]:
     """Spot and implied-volatility paths ``[n_paths, steps + 1]``: ``d ln S = (r - q - sigma^2/2) dt + sigma dW1``, ``d ln sigma = kappa (ln sigma_bar - ln sigma) dt - nu^2/2 dt... + nu dW2`` (an exact OU for
     ``ln sigma``: ``ln sigma_{t+dt} = ln sigma_bar + (ln sigma_t - ln sigma_bar) e^{-kappa dt} + nu sqrt((1 - e^{-2 kappa dt}) / (2 kappa)) Z2``), ``corr(W1, W2) = rho``."""
@@ -310,6 +312,7 @@ class HedgeMDP:
         return {"Q": Q, "visits": visits, "policy": Q.argmax(axis=3)}
 
     # ---------------------------------------------------------------------------------------------------------- evaluation
+    @checked_counts(positive=('n_paths',), whole=('n_paths',))
     def evaluate_on_gbm(self, policy: np.ndarray, n_paths: int = 20000, seed: int = 1, rule: str = "table") -> dict:
         """Run a rule on CONTINUOUS geometric Brownian motion paths (the policy reads the nearest node of the grid): the hedged wealth change summed over dates with proportional cost, per unit of the premium.
         ``rule``: ``'table'`` (the given policy table ``[N, nodes, holds]`` indexed by the current holding), ``'delta'`` (the BS delta each date), ``'none'``. Returns mean, std, the certainty
@@ -345,6 +348,7 @@ class HedgeMDP:
         return {"mean": float(total.mean() / prem), "std": float(total.std(ddof=1) / prem), "certainty_equivalent": float(ce / prem), "cost": float(paid.mean() / prem), "n_paths": int(n_paths), "rule": rule}
 
 
+@checked_counts(positive=('n_hold',), whole=('n_hold',))
 def rl_hedge(S0=100.0, K=100.0, T=0.25, sigma=0.2, N=10, n_nodes=33, n_hold=9, cost=0.002, lam=1.0, mu=0.0, n_rounds=300, batch=3000, seed=0, eval_paths=20000) -> dict:
     """Solve the hedging MDP by dynamic programming and by tabular Q-learning and compare both with the Black-Scholes delta hedge on continuous paths. Also returns the agreement of the learned and optimal
     policies (share of the states visited by the optimal policy on which they choose the same holding) and the Q-learning error in value at the start state."""

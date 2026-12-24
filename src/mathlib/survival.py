@@ -15,6 +15,7 @@ Assumptions
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy.optimize import linprog, minimize
@@ -86,6 +87,7 @@ def _cox_terms(beta, time, event, X):
     return ll, grad, hess
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def cox_ph(time, event, X, max_iter: int = 50, tol: float = 1e-10) -> dict:
     """Cox proportional-hazards regression by Newton-Raphson on the Breslow partial likelihood (no baseline hazard needed for the coefficients). Returns coefficients, standard errors from the observed information,
     hazard ratios, Wald z, p-values, the log partial likelihood, the likelihood-ratio test against beta = 0, and the Breslow cumulative baseline hazard."""

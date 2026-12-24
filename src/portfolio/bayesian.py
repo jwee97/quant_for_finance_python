@@ -31,6 +31,7 @@ short; the spread of the optima is the uncertainty about the allocation itself.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -153,6 +154,7 @@ def bayesian_weights(window: pd.DataFrame, kind: str, constraints: Constraints, 
     raise ValueError(f"unknown kind '{kind}'")
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def bayesian_book(returns: pd.DataFrame, investable: pd.DataFrame, kind: str, constraints: Constraints,
                   rebalance_index: pd.DatetimeIndex, lookback: int = 252, min_assets: int = 5,
                   risk_aversion: float = 5.0, nu0: float = 126.0, n_draws: int = 100, seed: int = 11) -> pd.DataFrame:
@@ -192,6 +194,7 @@ def weight_distribution(window: pd.DataFrame, constraints: Constraints, risk_ave
     }, index=post.assets)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def predictive_quantiles(window: pd.DataFrame, weights: pd.Series, horizon: int = 21, levels=(0.5, 0.9),
                          nu0: float = 126.0, n_draws: int = 400, seed: int = 11) -> dict:
     """Central predictive intervals for the book's ``horizon``-day return, integrating over (mu, Sigma)."""

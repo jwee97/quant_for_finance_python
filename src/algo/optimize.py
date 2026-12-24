@@ -23,6 +23,7 @@ proportional to the volume), and as ``lambda`` grows the schedule moves toward t
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy.optimize import minimize, minimize_scalar
@@ -58,6 +59,7 @@ def quadratic_form(order: Order, market: Market, risk_aversion: float, alpha_bps
     return H, g
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def solve_qp_eq(H: np.ndarray, g: np.ndarray, A: np.ndarray, b: np.ndarray, max_iter: int = 500, tol: float = 1e-9) -> np.ndarray:
     """``min 1/2 q'Hq + g'q`` subject to ``A q = b`` and ``q >= 0`` for positive-definite ``H`` by an active-set method (``A`` has one row per equality, for instance one per stock of a basket).
     Raises ``RuntimeError`` if it does not settle."""

@@ -1,6 +1,7 @@
 """The result of a forecast and its test as plain text, for ``quant forecast``. The Forecast tab draws the same numbers."""
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import textwrap
 
@@ -25,6 +26,7 @@ def _signed(x, digits: int = 1) -> str:
     return text if float(text[:-1]) == 0 else ("+" if x >= 0 else "-") + text
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def format_report(ticker: str, asof: str, last_price: float, horizon: int, evaluation: dict, now: dict, verdict: dict, width: int = 110) -> str:
     """The verdict, the scoreboard of every method at the horizon, and what each method says from the last day, as text."""
     hz = str(int(horizon))

@@ -19,6 +19,8 @@ It is a model of ignorance with a stated size, not a forecast: a radius that was
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -45,6 +47,7 @@ class UncertaintySet:
         return {"schema": VERSION, **asdict(self), "mean_set": "box |mu_i - mu_hat_i| <= kappa * se_i", "covariance_set": "Sigma' = (1 + rho) * Sigma"}
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def standard_errors(returns: pd.DataFrame, block: float = 21.0, n_boot: int = 400, seed: int = 0) -> pd.Series:
     """The standard error of each name's mean return by the stationary bootstrap (serial dependence is kept in the resampled blocks)."""
     R = returns.dropna().to_numpy(dtype=float)
@@ -57,6 +60,7 @@ def standard_errors(returns: pd.DataFrame, block: float = 21.0, n_boot: int = 40
     return pd.Series(means.std(axis=0, ddof=1), index=returns.columns)
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def calibrate_mean_radius(returns: pd.DataFrame, level: float = 0.9, n_boot: int = 500, block: float = 21.0, seed: int = 0) -> dict:
     """``kappa``: the ``level`` quantile, over block-bootstrap resamples, of ``max_i |mean*_i - mean_i| / se_i``. The box ``kappa * se`` then contains the sample-mean error of every name at once with that
     probability (in the bootstrap world); it is a statement about estimation error, not about a regime change."""
@@ -77,6 +81,7 @@ def calibrate_mean_radius(returns: pd.DataFrame, level: float = 0.9, n_boot: int
             "note": "the simultaneous box for the sample means over all names in the bootstrap world: estimation error only, not regime change"}
 
 
+@checked_counts(positive=('window','horizon','probes'), whole=('window','horizon','probes'))
 def calibrate_inflation(returns: pd.DataFrame, window: int = 63, horizon: int = 21, level: float = 0.9, probes: int = 50, seed: int = 0) -> dict:
     """``rho``: the ``level`` quantile of the ratio of realised to forecast variance, less one (never below zero). The forecast variance of a probe portfolio is its trailing ``window`` variance times
     ``horizon``; the realised one is the sum of its squared returns over the next ``horizon`` days; probes are the equal-weight book and random books."""

@@ -17,6 +17,7 @@ not hold, instead of producing one that looks like an answer:
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 
@@ -37,6 +38,7 @@ def effective_sample_size(w) -> float:
     return float(w.sum() ** 2 / s2) if s2 > 0 else 0.0
 
 
+@checked_counts(non_negative=('n_boot',), positive=('block',), whole=('n_boot', 'block'))
 def evaluate(action, reward, behavior_prob_all, target_prob, *, q_hat=None, min_ess: float = 30.0, clip: float | None = None, n_boot: int = 500, block: int = 1, seed: int = 0, level: float = 0.95) -> dict:
     """Evaluate ``target_prob`` (rows: contexts, columns: actions) on logged ``(action, reward)`` with the behaviour policy's full ``behavior_prob_all``. ``q_hat`` is an optional reward model
     (rows: contexts, columns: actions) for the doubly robust estimate; it must be fitted on data the evaluation does not use for the residuals (cross-fitted by the caller)."""

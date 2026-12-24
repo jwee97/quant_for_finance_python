@@ -23,6 +23,7 @@ for the process, none of it an Euler approximation.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy import integrate, optimize, signal, special, stats
@@ -35,6 +36,7 @@ def _rng(seed) -> np.random.Generator:
 
 
 # --------------------------------------------------------------------------------------------------------------------------------- simulation
+@checked_counts(positive=('n_paths',), whole=('n_paths',))
 def simulate_ou(x0: float, theta: float, mu: float, sigma: float, horizon: float, steps: int, n_paths: int = 1, seed=0) -> np.ndarray:
     """Exact paths of the OU process, shape ``(n_paths, steps + 1)``: each step is drawn from the exact transition law, so any step size is exact at the grid dates."""
     if theta <= 0 or sigma <= 0 or steps < 1 or horizon <= 0:

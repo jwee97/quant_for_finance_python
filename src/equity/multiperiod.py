@@ -25,6 +25,7 @@ relaxation; this module uses the plain relaxation). :func:`utility` evaluates ``
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -122,6 +123,7 @@ def lq_solve(alpha, cov, risk_aversion: float, cost_quadratic, x0=None, discount
     return sol
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def stationary_trade_rate(cov, risk_aversion: float, cost_quadratic, discount: float = 0.99, tol: float = 1e-12, max_iter: int = 100000):
     """The long-run (infinite-horizon) trade-rate matrix ``Q = I - M^-1 Lambda`` and ``M``, found by iterating the Riccati recursion to its fixed point. With a single asset ``Q`` is the share of the gap to the
     aim that is closed each period: it falls as trading gets costlier and rises with risk aversion."""
@@ -280,6 +282,7 @@ def decaying_path(alpha0, persistence: float, horizon: int) -> np.ndarray:
     return persistence ** np.arange(horizon)[:, None] * a[None, :]
 
 
+@checked_counts(positive=('plan_horizon',), whole=('plan_horizon',))
 def mpc_step(alpha_path, cov, risk_aversion: float, x_prev, cost_quadratic=None, cost_linear=None, discount: float = 1.0, plan_horizon: int | None = None, terminal: bool = True,
              **constraints) -> tuple[np.ndarray, MPCResult]:
     """One step of model-predictive control. ``alpha_path`` is the whole forecast path (the expected return of each coming period); the plan covers its first ``plan_horizon`` periods (all of it by default)

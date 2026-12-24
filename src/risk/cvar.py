@@ -15,6 +15,7 @@ make it the better headline number for this project:
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -56,6 +57,7 @@ def parametric_cvar(returns: pd.Series, alpha: float = 0.95, horizon: int = 1,
     raise ValueError(f"unknown distribution '{distribution}'")
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def monte_carlo_cvar(returns, weights: pd.Series | None = None, alpha: float = 0.95,
                      horizon: int = 1, n_scenarios: int = 20000,
                      distribution: str = "student_t", df: float = 5.0,
@@ -92,6 +94,7 @@ def cvar_comparison(returns: pd.Series, alphas=(0.95, 0.99), horizon: int = 1,
     return pd.DataFrame(rows).set_index("alpha")
 
 
+@checked_counts(non_negative=('min_lookback',), positive=('lookback',), whole=('lookback', 'min_lookback'))
 def rolling_cvar(returns: pd.Series, alpha: float = 0.95, lookback: int = 500,
                  min_lookback: int = 250) -> pd.Series:
     """Rolling historical CVaR, lagged so it is a genuine forecast."""
@@ -105,6 +108,7 @@ def rolling_cvar(returns: pd.Series, alpha: float = 0.95, lookback: int = 500,
         .shift(1).rename(f"cvar_{alpha}")
 
 
+@checked_counts(non_negative=('min_lookback',), positive=('lookback',), whole=('lookback', 'min_lookback'))
 def cvar_backtest(returns: pd.Series, alpha: float = 0.95, lookback: int = 500,
                   min_lookback: int = 250) -> dict:
     """Is the realised tail loss close to the forecast CVaR?

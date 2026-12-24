@@ -5,6 +5,7 @@ Everything here is a pure function of numbers already computed: no model is fitt
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import html
 import math
@@ -62,6 +63,7 @@ def histogram(values, bins: int = 40, clip: tuple | None = None) -> dict:
     return {"edges": [_num(e, 6) for e in edges], "counts": [int(c) for c in counts], "n": int(len(v)), "mean": _num(v.mean(), 6), "std": _num(v.std(ddof=1), 6)}
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def prediction_distribution(scores: pd.Series, labels: pd.Series | None = None, bins: int = 40) -> dict:
     """The distribution of out-of-sample scores, overall and by segment (the segment of each score's date)."""
     out = {"all": histogram(scores.to_numpy(), bins, (0.005, 0.995))}
@@ -82,6 +84,7 @@ def importance_bars(table: pd.DataFrame, n: int = 20) -> list[dict]:
     return [{"feature": f, "share": _num(r.get("share")), "mean": _num(r.get("mean")), "sign_agreement": _num(r.get("sign_agreement")), "mean_rank": _num(r.get("mean_rank"), 2)} for f, r in table.head(n).iterrows()]
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def ic_series_payload(ic: pd.Series, window: int = 63, max_points: int = 600) -> dict:
     """The IC through time: a trailing mean of ``window`` dates (an unsmoothed daily IC is mostly noise)."""
     x = ic.dropna()

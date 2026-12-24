@@ -15,11 +15,13 @@ reconcile says so and by how much; nothing is forced to zero. Returns the gap, n
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
 
 
+@checked_counts(non_negative=('signal_lag',), whole=('signal_lag',))
 def trade_trail(result, targets: pd.DataFrame, returns: pd.DataFrame, signal: pd.DataFrame | None = None, signal_lag: int | None = None, cost_rates: pd.Series | dict | None = None) -> pd.DataFrame:
     """One row per (trade date, asset) with a nonzero traded weight; see the module docstring. ``targets`` are the weights as the strategy stamped them (the same frame given to ``BacktestEngine.run``), ``returns``
     the asset returns, ``signal`` an optional frame of the signal values on the decision dates."""

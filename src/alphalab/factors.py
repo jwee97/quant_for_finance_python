@@ -70,6 +70,7 @@ def _neutralise(signal: pd.DataFrame, controls: dict[str, pd.DataFrame]) -> pd.D
     return out
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def evaluate_factor(signal: pd.DataFrame, forward: pd.DataFrame, horizon: int = 1, returns: pd.DataFrame | None = None, controls: dict[str, pd.DataFrame] | None = None, min_assets: int = 5,
                     buckets: int = 5, decay_lags=(1, 2, 3, 5, 10, 21)) -> dict:
     """Evaluate one factor. ``forward`` is the return that follows each date over ``horizon`` periods; ``returns`` (one-period returns) enables the decay curve; ``controls`` are panels (dates x assets) to neutralise
@@ -153,6 +154,7 @@ def _zs(frame: pd.DataFrame) -> pd.DataFrame:
     return frame.sub(frame.mean(axis=1), axis=0).div(frame.std(axis=1).replace(0, np.nan), axis=0)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def combine_factors(signals: dict[str, pd.DataFrame], forward: pd.DataFrame, horizon: int = 1, test_fraction: float = 0.4, ridge: float = 10.0, min_assets: int = 5, min_train: int = 120) -> dict:
     """Combine factors four ways using only the past, and judge the result where nothing was fitted.
 
@@ -246,6 +248,7 @@ def combine_factors(signals: dict[str, pd.DataFrame], forward: pd.DataFrame, hor
             "note": "Weights use only the past; the test period was never used to choose or fit anything. 'improves_on_baselines' needs the combination to beat both the best single factor (chosen on the training period) and equal weight by more than 1.96 standard errors of the difference."}
 
 
+@checked_counts(non_negative=('min_assets',), whole=('min_assets',))
 def discovery(signals: dict[str, pd.DataFrame], min_assets: int = 5, cluster_threshold: float = 0.7) -> dict:
     """What a person should know about a set of candidate signals before testing any of them: for each, coverage by date and by asset (and the months with the most missing values), the share of extreme values,
     whether the cross-sectional distribution drifts between the first and second half of the history, how persistent the ranking is (so how much it will turn over), and how redundant the signals are with each other

@@ -6,6 +6,7 @@ the class's docstring.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -119,6 +120,7 @@ class DLinear(nn.Module):
     transformer papers since 2023 are measured against, and on noisy series it often wins. Each feature has its own weights over the window (the paper's ``individual`` variant); a linear layer mixes the
     features into the outputs, so the whole network is one linear map of the window, split by frequency."""
 
+    @checked_counts(positive=('lookback',), whole=('lookback',))
     def __init__(self, n_features: int, lookback: int, n_out: int, kernel_size: int = 5, dropout: float = 0.0, **_):
         super().__init__()
         self.kernel = max(1, min(int(kernel_size), lookback))

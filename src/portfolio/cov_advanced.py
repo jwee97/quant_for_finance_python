@@ -33,6 +33,7 @@ What is implemented, and what each piece rests on (references are listed with th
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass, field
 
@@ -349,6 +350,7 @@ def rie_cleaning(x, eta: float | None = None, demean: bool = True) -> Estimate:
 # ======================================================================================================================================================
 # 3. random matrix theory cleaning, eigenvectors
 # ======================================================================================================================================================
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def fit_noise_variance(eigenvalues: np.ndarray, q: float, max_iter: int = 100) -> tuple[float, int]:
     """Marchenko-Pastur noise variance by the trace rule: the ``N - k`` eigenvalues inside the bulk average ``sigma2``, and ``k`` is the number of eigenvalues above ``sigma2 (1 + sqrt q)^2``; iterate to a fixed point
     (``k`` can only fall as ``sigma2`` is re-estimated from a larger bulk, so it terminates). Returns ``(sigma2, k)``. Approximation: the eigenvalues of the bulk are not exactly MP once spikes are present."""
@@ -406,6 +408,7 @@ def rmt_clip_covariance(x, on: str = "correlation", sigma2: float | None = None,
                                                 "noise_floor": float(lam[k:].mean()), "reference": "Marchenko and Pastur (1967); clipping as in Laloux et al. / Bun et al. (2017)"})
 
 
+@checked_counts(non_negative=('n_boot',), positive=('block',), whole=('n_boot', 'block'))
 def bootstrap_signal_subspace(x, k: int, n_boot: int = 50, block: int | None = None, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """Consensus ``k``-dimensional signal subspace: the leading ``k`` eigenvectors of the average projector ``P_bar = (1/B) sum_b V_b V_b'`` over block-bootstrap resamples (block length ``block``, default ``sqrt(T)``).
     Returns ``(W, stability)`` with ``W`` the ``N x k`` orthonormal basis and ``stability`` the corresponding eigenvalues of ``P_bar`` (1 = the direction is in every resample's top-k subspace)."""
@@ -536,6 +539,7 @@ def eigen_overlap_analysis(x_in, x_out=None, population_cov: np.ndarray | None =
     return out
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def rolling_eigenvector_overlap(x, window: int, lag: int, k: int = 3, step: int = 21) -> dict:
     """Overlap between the leading eigenvectors of two windows of the same length separated by ``lag`` days (window ending at ``t`` vs window ending at ``t + lag``), at every ``step`` days. Reports the diagonal
     overlap of each of the first ``k`` eigenvectors and the subspace overlap: a time series of how stable the principal directions are. Each date uses data up to ``t + lag`` only (it is a diagnostic of stability,
@@ -710,6 +714,7 @@ def factor_informed_covariance(x, factors: np.ndarray | str | None = None, n_fac
     return Estimate("factor", cov, {"factors": name, "n_factors": int(k), "explained_variance_share": ss})
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def dynamic_factor_covariance(x, n_factors: int | None = None, window: int = 252, halflife: float = 60.0, kmax: int = 10) -> Estimate:
     """Dynamic (rolling) factor covariance as of the last row of ``x``: principal-component loadings from the last ``window`` rows; the factor covariance and the residual variances are exponentially weighted
     (``halflife`` days) over the same window, so that they move faster than the loadings. ``Sigma_t = B Sigma_f,t B' + D_t`` with ``Sigma_f,t = sum_s w_s f_s f_s'`` for the factor returns ``f_s = B' x_s`` and ``D_t`` the
@@ -738,6 +743,7 @@ def dynamic_factor_covariance(x, n_factors: int | None = None, window: int = 252
 # ======================================================================================================================================================
 # 6. heavy-tailed and robust scatter
 # ======================================================================================================================================================
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def tyler_scatter(x, center: str = "median", tol: float = 1e-10, max_iter: int = 500, scale: str = "trace") -> Estimate:
     """Tyler's M-estimator of scatter (Tyler 1987, Annals of Statistics 15(1):234-251): the fixed point of ``V = (N/T) sum_t z_t z_t' / (z_t' V^-1 z_t)`` with ``z_t = x_t - center``, normalised to ``tr V = N``.
 
@@ -781,6 +787,7 @@ def tyler_scatter(x, center: str = "median", tol: float = 1e-10, max_iter: int =
                                            "reference": "Tyler (1987) Annals of Statistics 15(1):234-251"})
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def huber_covariance(x, c2_quantile: float = 0.9, tol: float = 1e-9, max_iter: int = 300) -> Estimate:
     """Huber-weighted M-estimator of location and scatter (Maronna 1976; Huber 1981): ``mu = sum w_t x_t / sum w_t``, ``Sigma = (1/(T beta)) sum w_t (x_t - mu)(x_t - mu)'`` with ``w_t = min(1, c2 / d_t^2)``,
     ``d_t^2`` the squared Mahalanobis distance, ``c2`` the ``c2_quantile`` quantile of ``chi2_N`` and ``beta = [N P(chi2_{N+2} <= c2) + c2 P(chi2_N > c2)] / N`` the constant that makes the estimator consistent for the
@@ -810,6 +817,7 @@ def huber_covariance(x, c2_quantile: float = 0.9, tol: float = 1e-9, max_iter: i
                                    "reference": "Maronna (1976) Annals of Statistics 4(1):51-67; Huber (1981) Robust Statistics"})
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def student_t_covariance(x, nu: float | None = None, nu_grid: tuple = (2.5, 3, 4, 5, 6, 8, 10, 15, 20, 30, 50, 100), tol: float = 1e-8, max_iter: int = 500) -> Estimate:
     """Multivariate Student-t maximum likelihood by EM (Lange, Little and Taylor 1989): ``w_t = (nu + N)/(nu + d_t^2)``, ``mu = sum w x / sum w``, ``Psi = (1/T) sum w (x - mu)(x - mu)'``. ``nu`` is estimated by the
     profile likelihood over ``nu_grid`` unless given. The returned **covariance** is ``nu/(nu - 2) Psi`` (finite for ``nu > 2``); ``info['scatter']`` is ``Psi``."""
@@ -894,6 +902,7 @@ def glasso_kkt_residual(cov_hat: np.ndarray, emp_cov: np.ndarray, alpha: float, 
     return {"diagonal_violation": diag_err, "nonzero_stationarity": eq, "zero_subgradient": ineq, "n_edges": int(nz.sum() // 2)}
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def constrained_gaussian_mle(emp_cov: np.ndarray, adjacency: np.ndarray, tol: float = 1e-9, max_iter: int = 500) -> np.ndarray:
     """Gaussian maximum-likelihood covariance whose inverse is **zero where ``adjacency`` is False** (off-diagonal): the modified regression algorithm of Hastie, Tibshirani and Friedman, *Elements of Statistical
     Learning* (2nd ed.), section 17.3.1, algorithm 17.1 (the chapter on undirected graphical models; the section number is from memory and was not re-checked). At convergence ``W_ij = S_ij`` on the edges and the diagonal and
@@ -996,6 +1005,7 @@ def _niw_posterior(a: np.ndarray, prior_obs: float, target: np.ndarray, kappa0: 
     return nut, kt, psit, mut, nu0
 
 
+@checked_counts(positive=('n_draws',), whole=('n_draws',))
 def bayesian_covariance(x, prior_obs: float | str = 10.0, prior_target: str = "identity", kappa0: float = 0.0, n_draws: int = 0, seed: int = 0, credible: float = 0.9,
                         weights: np.ndarray | None = None) -> Estimate:
     """Conjugate normal-inverse-Wishart posterior for ``x_t ~ N(mu, Sigma)``: prior ``Sigma ~ IW(Psi0, nu0)`` with ``Psi0 = (nu0 - N - 1) Sigma0`` and ``mu | Sigma ~ N(mu0, Sigma / kappa0)``.
@@ -1129,6 +1139,7 @@ def regime_mixture_covariance(covariances, probabilities, means=None, kind: str 
     return Estimate("regime_mixture", _sym(out), info)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def regime_mixture_forecast(x, filtered_probabilities, transition: np.ndarray | None = None, kind: str = "arithmetic", window: int | None = None) -> Estimate:
     """Mixture covariance forecast as of the **last row**: regime covariances by probability-weighted moments over the (optional) trailing ``window`` rows, weights = the last row of the filtered probabilities, propagated
     one step through ``transition`` (row-stochastic ``K x K``, ``P(next = j | now = i)``) when given. Uses only the rows it is given."""

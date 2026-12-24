@@ -25,6 +25,7 @@ de-risks as its own drawdown deepens (a rule, not an optimum; its effect on a si
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -77,6 +78,7 @@ def mixture_moments(q, mus, covs) -> tuple[np.ndarray, np.ndarray]:
     return mu, (cov + cov.T) / 2.0
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def filtered_regimes(returns: pd.DataFrame, n_states: int = 2, *, kappa: float = 10.0, seed: int = 0, n_init: int = 3, horizon: int = 1) -> dict:
     """Fit a Gaussian HMM on the equal-weight market series of ``returns`` (the window ONLY), filter through the window and propagate one step. Returns the filtered probabilities of every row
     (``probs``, causal), the next-period probabilities ``q`` and the fit."""
@@ -95,6 +97,7 @@ def filtered_regimes(returns: pd.DataFrame, n_states: int = 2, *, kappa: float =
     return {"probs": P, "q": q, "fit": res.fit, "transition": res.fit.transmat, "state_mean": res.fit.means[:, 0], "state_vol": vol, "degenerate": bool(res.fit.is_degenerate), "converged": bool(res.fit.converged)}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def path_regimes(returns: pd.DataFrame, path: pd.DataFrame, horizon: int = 1) -> dict:
     """The regime objects of :func:`filtered_regimes` from an EXTERNAL filtered probability path (one row per date, one column per state), e.g. the real-time filtered probabilities of the regime lab.
 
@@ -128,6 +131,7 @@ def path_regimes(returns: pd.DataFrame, path: pd.DataFrame, horizon: int = 1) ->
     return {"probs": P, "q": q, "returns": X, "transition": A, "state_mean": state_mean, "state_vol": state_vol, "degenerate": False, "converged": True, "external": True}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def regime_conditioned_weights(returns: pd.DataFrame, cons: EngineConstraints | None = None, *, n_states: int = 2, mode: str = "mixture", risk_aversion: float = 5.0, horizon: int = 21,
                                use_means: bool = True, kappa: float = 10.0, seed: int = 0, w0: pd.Series | None = None, linear_cost: float = 0.0, external_path: pd.DataFrame | None = None) -> dict:
     """Allocation from regime-conditioned moments of the window ``returns`` (period = one day; moments scaled by ``horizon`` days). ``use_means=False`` takes the regime means as zero, so only the covariance is

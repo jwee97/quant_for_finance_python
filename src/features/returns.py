@@ -191,6 +191,7 @@ def autocorrelation(returns: pd.DataFrame, lags: int = 21) -> pd.DataFrame:
     return frame
 
 
+@checked_counts(positive=('lags',), whole=('lags',))
 def ljung_box(returns: pd.DataFrame, lags: int = 10) -> pd.DataFrame:
     """Ljung-Box test for serial correlation in returns and squared returns."""
     from statsmodels.stats.diagnostic import acorr_ljungbox
@@ -211,6 +212,7 @@ def ljung_box(returns: pd.DataFrame, lags: int = 10) -> pd.DataFrame:
     return pd.DataFrame(rows).T
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_correlation(returns: pd.DataFrame, reference: str, window: int = 126) -> pd.DataFrame:
     """Rolling correlation of every asset against ``reference``."""
     if reference not in returns.columns:
@@ -219,6 +221,7 @@ def rolling_correlation(returns: pd.DataFrame, reference: str, window: int = 126
     return returns.rolling(window).corr(base).drop(columns=[reference], errors="ignore")
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def average_pairwise_correlation(returns: pd.DataFrame, window: int = 126) -> pd.Series:
     """Mean off-diagonal correlation through time.
 

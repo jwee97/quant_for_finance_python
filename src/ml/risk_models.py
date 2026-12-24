@@ -16,6 +16,7 @@ All covariances here are per-day; nothing is annualised, so that they combine wi
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import hashlib
 import json
@@ -186,6 +187,7 @@ def risk_contributions(weights: pd.Series, cov: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"weight": w, "marginal": sw / sigma, "contribution": w * sw / sigma, "share": w * sw / var}, index=cov.index)
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def compare(returns: pd.DataFrame, decision_dates, specs: list[CovSpec], *, weights: pd.DataFrame | None = None, horizon: int = 21, eligible: pd.DataFrame | None = None) -> dict:
     """Walk ``decision_dates``: fit every estimator as of the date, forecast the daily risk of the book (``weights`` at that date, or equal weight over the fitted assets), and compare it with the risk realised over
     the next ``horizon`` days. Also builds the global-minimum-variance book of each matrix to report its realised risk and its turnover between consecutive dates.

@@ -13,6 +13,7 @@ entropy-based number of bets (reused from :mod:`src.portfolio.cov_compare`) are 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -32,6 +33,7 @@ def _avg_pair_corr(R: np.ndarray) -> float:
     return float((C.sum() - n) / (n * (n - 1)))
 
 
+@checked_counts(non_negative=('window',), positive=('step',), whole=('window', 'step'))
 def comomentum(returns: pd.DataFrame, signal: pd.DataFrame, window: int = 126, share: float = 0.3, step: int = 5, min_group: int = 4) -> pd.DataFrame:
     """The comomentum of the winners (top ``share`` of the signal) and losers (bottom ``share``) on every ``step``-th date.
 

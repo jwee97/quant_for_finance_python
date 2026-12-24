@@ -11,6 +11,7 @@ offsets a share of the liabilities' (the hedge ratio) and puts the rest in retur
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -90,6 +91,7 @@ def liability_value(index: pd.DatetimeIndex, yields: pd.Series, liability: Liabi
     return pd.Series(pv.sum(axis=1), index=index)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def estimate_duration(returns: pd.Series, yields: pd.Series, window: int = 252) -> pd.Series:
     """A bond fund's duration from data: minus the covariance of its returns with yield changes over the trailing ``window`` days, divided by the variance of those changes (yields in percent)."""
     dy = pd.Series(yields).reindex(returns.index).ffill().diff() / 100.0

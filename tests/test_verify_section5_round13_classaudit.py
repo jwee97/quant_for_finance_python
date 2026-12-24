@@ -102,7 +102,6 @@ def test_control_callables_that_the_earlier_rounds_decorated_still_refuse_a_nega
 
 # ====================================================================================================================== A. look-ahead through a negative count, at callables no earlier round reached
 @pytest.mark.parametrize("which", ["total_return_momentum.skip", "log_momentum.skip"])
-@XF("the momentum builders shift the price panel by a negative skip / lookback and return a value stamped t computed from prices after t (volatility_scaled_momentum was fixed in round 12, its two callees were not)")
 def test_momentum_builders_refuse_a_negative_skip_or_lookback_or_do_not_read_later_rows(which):
     from src.features import momentum as m
     name, param = which.split(".")
@@ -110,25 +109,21 @@ def test_momentum_builders_refuse_a_negative_skip_or_lookback_or_do_not_read_lat
     assert refuses_or_causal(lambda prices: f(prices, **({"lookback": 5, "skip": 1} | {param: -1})), {"prices": P0}), f"{which}=-1 stamps t with a price from after t"
 
 
-@XF("signal_library shifts prices by a negative skip: the signal at t reads prices after t")
 def test_signal_library_refuses_a_negative_skip_or_does_not_read_later_rows():
     from src.alphalab.discover import signal_library
     assert refuses_or_causal(lambda prices: signal_library(prices, skip=-1), {"prices": P0})
 
 
-@XF("combine_strategy_returns shifts the blend weights by lag=-1: the weight held at t is the one computed at t+1")
 def test_combine_strategy_returns_refuses_a_negative_lag_or_does_not_read_later_rows():
     from src.signals.combine import combine_strategy_returns
     assert refuses_or_causal(lambda returns: combine_strategy_returns(returns, lag=-1), {"returns": R0})
 
 
-@XF("matured_ic(horizon=-1) shifts the IC series backwards: the IC 'known on t' is the one of t+1")
 def test_matured_ic_refuses_a_negative_horizon_or_does_not_read_later_rows():
     from src.signals.alpha_engine import matured_ic
     assert refuses_or_causal(lambda fwd, signal: matured_ic(signal, fwd, -1), {"fwd": R0, "signal": R1})
 
 
-@XF("select_schedule(embargo<0): the selection window then ends AFTER the refit date and ranks candidates on days that have not happened")
 def test_select_schedule_refuses_a_negative_embargo_or_ignores_the_days_after_the_refit_date():
     from src.ml.simulation import select_schedule
     rng = np.random.default_rng(5)
@@ -144,7 +139,6 @@ def test_select_schedule_refuses_a_negative_embargo_or_ignores_the_days_after_th
     assert x == y, "the score of a candidate at the refit date changed when only later days were rewritten"
 
 
-@XF("time_ordered_selection(horizon<=-1) uses rows [0, train_end - (horizon - 1)): rows at and after train_end (rows_used > train_end)")
 def test_time_ordered_selection_refuses_a_negative_horizon_or_never_reads_rows_after_train_end():
     from src.mathlib.infotheory import time_ordered_selection
     rng = np.random.default_rng(11)
@@ -157,7 +151,6 @@ def test_time_ordered_selection_refuses_a_negative_horizon_or_never_reads_rows_a
     assert r["rows_used"] <= 200, f"rows_used={r['rows_used']} reads past train_end=200"
 
 
-@XF("fit_apply_regime_alpha(horizon<0): cut = train_end - horizon lies after train_end, so the slopes are fitted on rows that are 'after the training end'")
 def test_fit_apply_regime_alpha_refuses_a_negative_horizon_or_fits_only_before_train_end():
     from src.models.regime_policy import fit_apply_regime_alpha
     rng = np.random.default_rng(12)
@@ -173,7 +166,6 @@ def test_fit_apply_regime_alpha_refuses_a_negative_horizon_or_fits_only_before_t
     assert np.allclose(a, b), "the fitted slopes changed when only outcomes after train_end were rewritten"
 
 
-@XF("triple_barrier_events(entry_lag<0) enters before the event (pos_entry < pos0): the label is measured from a price the decision could not have traded at")
 def test_triple_barrier_events_refuses_a_negative_entry_lag_or_enters_no_earlier_than_the_event():
     from src.finml.events import triple_barrier_events
     rng = np.random.default_rng(13)
@@ -186,7 +178,6 @@ def test_triple_barrier_events_refuses_a_negative_entry_lag_or_enters_no_earlier
     assert (out["pos_entry"] >= out["pos0"]).all()
 
 
-@XF("delay_report.timing(execution_lag<0) reports fills BEFORE the decision (calendar_days -2.0) instead of refusing")
 def test_delay_timing_refuses_a_negative_execution_lag_or_reports_no_fill_before_the_decision():
     from src.ml.delay_report import timing
     try:
@@ -196,7 +187,6 @@ def test_delay_timing_refuses_a_negative_execution_lag_or_reports_no_fill_before
     assert out["calendar_days"]["max"] >= 0 and out["calendar_days"]["mean"] >= 0
 
 
-@XF("signal_predictiveness(horizon=-1) regresses the signal on the PAST change of the target: slope t = -390, correlation -0.999 on pure noise, reported as predictiveness")
 def test_signal_predictiveness_refuses_a_non_positive_horizon_or_finds_nothing_in_noise():
     from src.derivatives.volstrat import signal_predictiveness
     rng = np.random.default_rng(7)
@@ -216,7 +206,6 @@ def _ma2(n=400):
 
 
 @pytest.mark.parametrize("which", ["derivatives.volstrat.hac_mean", "fundamentals.evaluate.newey_west", "ml.inference.long_run_variance"])
-@XF("a negative HAC lag count is treated as 0 (no overlap correction): the result equals lags=0 and understates the long-run variance of an MA(2) series by ~30%")
 def test_hac_estimators_refuse_a_negative_lag_count(which):
     mod, fn = which.rsplit(".", 1)
     f = getattr(importlib.import_module("src." + mod), fn)
@@ -263,7 +252,6 @@ WRONG_EXC = [
 
 
 @pytest.mark.parametrize("path,kw,param,value", WRONG_EXC, ids=[f"{w[0].split(':')[1]}({w[2]}={w[3]})" for w in WRONG_EXC])
-@XF("a non-positive count reaches the body and crashes with a raw IndexError / ZeroDivisionError / OverflowError instead of a ValueError that names the parameter")
 def test_a_non_positive_count_is_refused_with_a_value_error_not_a_raw_crash(path, kw, param, value):
     try:
         _w(path, kw, param, value)()
@@ -312,8 +300,6 @@ def test_control_a_direct_run_and_a_finalisation_cannot_read_a_reserved_history(
         opt.finalize(_holdout["BASE"], {}, bundle=_holdout["bundle"], registry=_holdout["reg"])
 
 
-@XF("a DEVELOPMENT run (stop_after='validation') whose split puts validation_fraction=0.55, test=0, forward=0 predicts every date of the frozen plan's reserved test and forward segments, "
-    "is labelled 'development' and writes nothing to the access ledger: the reservation covers dates, the development path never compares its predicted dates with it")
 def test_a_development_run_cannot_predict_dates_inside_a_reservation_by_moving_the_split(_holdout):
     from src.ml import research_controls as rc
     cfg = copy.deepcopy(_holdout["BASE"])
@@ -330,8 +316,6 @@ def test_a_development_run_cannot_predict_dates_inside_a_reservation_by_moving_t
         f"predictions reach {reached.date()}, inside the reservation that starts {reserved_from.date()}, and the run is labelled {run.report['holdout']['status']!r} with nothing in the ledger"
 
 
-@XF("feature_registry.feature_table(ds) ranks every feature against the target over EVERY labelled date, the reserved test and forward segments included: the table changes when only reserved labels change, "
-    "and nothing refuses it (feature_ic, the guarded twin, does)")
 def test_feature_table_refuses_or_does_not_read_labels_after_the_development_end(_holdout):
     from src.ml import feature_registry as fr
     ds = _holdout["dev"].dataset
@@ -399,7 +383,6 @@ def test_control_records_whose_two_time_fields_are_ordered_refuse_a_swap(name):
 
 
 @pytest.mark.parametrize("name", sorted(ORDERED))
-@XF("the record accepts its two time fields in the impossible order (swap mutation): an observation available before it was made, a filing before its period ended, a window that ends before it starts")
 def test_a_record_with_two_time_fields_refuses_the_swapped_order(name):
     f = ORDERED[name]
     f(A_, B_)                                                                                   # the ordered pair is accepted: the harness builds a valid record
@@ -467,8 +450,6 @@ def test_control_a_duplicate_commit_keeps_the_first_availability_stamp(tmp_path)
     assert again["version"] == v1 and again["known_at"].startswith("2024-01-05")
 
 
-@XF("verify() does not re-check the ordering that commit() enforces: a child version whose manifest was resealed with a known_at BEFORE its parent's verifies as ok (the lazy attacker who rewrites one manifest "
-    "and recomputes its seal is not caught by the ancestry check, which only compares hashes)")
 def test_verify_flags_a_child_version_known_before_its_parent_even_when_the_seal_is_recomputed(tmp_path):
     dv, root, (v1, v2, v3) = _store(tmp_path)
     _rewrite(root, "d", v2, reseal=True, known_at="2023-06-01")                                  # v1 is known 2024-01-05, so v2 now claims to be known 7 months earlier than its parent
@@ -565,8 +546,6 @@ def test_control_identity_astype_lines_normalise_the_unit_of_an_already_typed_ar
         ident.frame_hash(arrow(253_402_300_800_000_000, None))
 
 
-@XF("a tz-aware Arrow timestamp outside the nanosecond range (year 10000) is cast to ns by pandas with silent int64 wrap: dataplatform.identity hashes it as 1972-01-01 00:00:00 UTC, so two different "
-    "instants share a dataset identity (the naive twin raises OutOfBoundsDatetime, so the tz path is the inconsistent one)")
 def test_identity_does_not_wrap_a_tz_aware_arrow_instant_outside_the_nanosecond_range():
     import pyarrow as pa
     from src.dataplatform import identity as ident

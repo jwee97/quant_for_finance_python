@@ -21,6 +21,7 @@ of its number.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -157,6 +158,7 @@ def var_comparison(returns: pd.Series, alphas=(0.95, 0.99), horizon: int = 1,
 # ---------------------------------------------------------------------------
 # Rolling VaR and breach testing (spec §36, Ch. 21 §21.3.5-6)
 # ---------------------------------------------------------------------------
+@checked_counts(non_negative=('min_lookback',), positive=('lookback',), whole=('lookback', 'min_lookback'))
 def rolling_var(returns: pd.Series, alpha: float = 0.95, lookback: int = 500,
                 method: str = "historical", min_lookback: int = 250,
                 df: float = 5.0) -> pd.Series:
@@ -315,6 +317,7 @@ def christoffersen_test(breaches: pd.Series) -> tuple[float, float]:
     return statistic, float(1.0 - stats.chi2.cdf(statistic, 1))
 
 
+@checked_counts(non_negative=('min_lookback',), positive=('lookback',), whole=('lookback', 'min_lookback'))
 def rolling_var_backtest(returns: pd.Series, alpha: float = 0.95, lookback: int = 500,
                          method: str = "historical", min_lookback: int = 250,
                          df: float = 5.0) -> VaRBacktest:

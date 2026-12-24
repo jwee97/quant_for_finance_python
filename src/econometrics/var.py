@@ -63,6 +63,7 @@ class VARResult:
     def is_stable(self) -> bool:
         return bool(np.max(np.abs(np.linalg.eigvals(self.companion()))) < 1.0)
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def forecast(self, steps: int = 1) -> pd.DataFrame:
         hist = list(self._Y[-self.p:])
         out = []
@@ -72,6 +73,7 @@ class VARResult:
             out.append(y)
         return pd.DataFrame(out, columns=self.names, index=range(1, steps + 1))
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def forecast_cov(self, steps: int) -> list[np.ndarray]:
         """MSE matrices of the 1..steps-ahead forecasts from the MA(infinity) weights: ``Sigma_h = sum_{i<h} Phi_i Sigma_u Phi_i'``."""
         phi = self.ma_representation(steps)
@@ -300,6 +302,7 @@ def fit_vecm(data: pd.DataFrame, rank: int = 1, k_ar_diff: int = 1, deterministi
                       pd.DataFrame(resid, index=d.index[k_ar_diff + 1:]), deterministic, k_ar_diff, Y)
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def error_correction_model(y: pd.Series, x: pd.Series, lags: int = 1) -> dict:
     """Engle-Granger single-equation ECM for a cointegrated pair: ``dy_t = a + g ECT_{t-1} + sum b_i dx_{t-i} + sum c_i dy_{t-i} + e``, ``ECT = y - h x - c`` from the
     levels regression. ``g`` should be NEGATIVE (the pair corrects toward equilibrium); the half-life of a deviation is ``ln 0.5 / ln(1 + g)``."""

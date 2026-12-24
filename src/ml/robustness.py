@@ -20,6 +20,7 @@ the machinery (a trend in the universe, a long bias, a cost model) is doing the 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 from dataclasses import dataclass
@@ -178,6 +179,7 @@ def parameter_perturbation(ctx: Context) -> dict:
             "detail": f"Positive in {share:.0%} of {len(rows)} variants (range {np.nanmin(sharpes):.2f} to {np.nanmax(sharpes):.2f})."}
 
 
+@checked_counts(positive=('n_draws', 'block'), whole=('n_draws', 'block'))
 def block_bootstrap(returns: np.ndarray, n_draws: int, block: int, rng: np.random.Generator) -> np.ndarray:
     """Circular block bootstrap: ``n_draws`` series as long as ``returns`` built from random blocks of ``block`` consecutive days (wrapping around), preserving short-range dependence."""
     n = len(returns)

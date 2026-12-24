@@ -23,6 +23,7 @@ are biased upward, which makes the tolerance conservative (a simpler model has t
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import functools
 import math
@@ -147,6 +148,7 @@ def _stat(statistic: str):
     return lambda u: float(u.mean()) * PERIODS
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def paired_gap(best: pd.Series, cand: pd.Series, *, statistic: str = "sharpe", n_boot: int = 1000, seed: int = 0, horizon: int = 1) -> dict:
     """``statistic(best) - statistic(candidate)`` on the dates both have, and its distribution in a joint stationary bootstrap: the same resampled blocks are applied to both series, so their dependence on each
     other and in time is kept, and the block length comes from the dependence of the difference itself (Politis and White), never below the forecast horizon. ``draws`` is the bootstrap distribution."""
@@ -210,6 +212,7 @@ def _one_sided_ps(g: dict, margin: float) -> tuple:
     return float(sps.norm.cdf((est - margin) / se)), float(sps.norm.sf((est + margin) / se)), float(sps.norm.sf(est / se))
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def choose_simplest(candidates: list[dict], policy: SimplicityPolicy | None = None, *, metric: str = "net_sharpe", horizon: int = 1) -> dict:
     """Apply a declared rule to eligible candidates. Each candidate is ``{"id", "score" (higher is better), "complexity": complexity_vector(...), "returns": net return series (optional, paired),
     "ic": daily rank IC series (optional), "score_se": optional}``; the first candidate with the highest score is the highest-ranked one. The winner is the simplest candidate that qualifies, the

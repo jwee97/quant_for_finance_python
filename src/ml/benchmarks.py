@@ -15,6 +15,7 @@ All exposures follow the engine's convention: the book held at the close of ``t`
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -37,6 +38,7 @@ def book_exposures(held: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"net": h.sum(axis=1), "gross": h.abs().sum(axis=1), "long": h.clip(lower=0.0).sum(axis=1), "short": (-h.clip(upper=0.0)).sum(axis=1)})
 
 
+@checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
 def causal_beta(strategy: pd.Series, factor: pd.Series, window: int = 252, min_obs: int = 60) -> pd.Series:
     """The slope of ``strategy`` on ``factor`` estimated from the ``window`` observations that end the day BEFORE each date (``NaN`` until ``min_obs`` exist). Changing any return from day ``t`` on cannot change
     the beta used on day ``t`` or earlier."""
@@ -71,6 +73,7 @@ def sector_matched(held: pd.DataFrame, returns: pd.DataFrame, group: dict[str, s
     return (net_by_group * group_ret.reindex(columns=net_by_group.columns)).sum(axis=1, min_count=1).rename("sector_matched")
 
 
+@checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
 def risk_matched(strategy: pd.Series, market: pd.Series, window: int = 63, min_obs: int = 30) -> pd.Series:
     """The market scaled so that its volatility equals the strategy's, both measured on the window ending the day before."""
     sv = strategy.rolling(window, min_periods=min_obs).std(ddof=1).shift(1)

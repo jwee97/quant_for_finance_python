@@ -52,6 +52,12 @@ class Provenance:
         for key in ("observed_at", "as_of"):                                   # a number (1970 nanoseconds) or 'now' (the wall clock) would be stamped on every payload as 'data as of'
             if getattr(self, key) is not None:
                 as_timestamp(getattr(self, key), name=key)
+        if self.observed_at is not None and self.as_of is not None:                                 # the observation cannot be later than the moment the block is 'as of' (a bare date means the close of that day)
+            seen, stated = as_timestamp(self.observed_at, name="observed_at", naive=True, required=True), as_timestamp(self.as_of, name="as_of", naive=True, required=True)
+            if stated == stated.normalize():
+                stated = stated + pd.Timedelta(days=1)
+            if seen > stated:
+                raise ValueError(f"Provenance: observed_at ({self.observed_at}) is after as_of ({self.as_of}): a block cannot describe a moment before the observation it rests on")
 
     def to_dict(self) -> dict:
         return asdict(self)

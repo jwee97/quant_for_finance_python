@@ -60,6 +60,7 @@ def orthogonalise_signal(signal: pd.DataFrame, controls: list | None = None, exp
     return {"orthogonal": out, "r2": r2, "betas": betas, "mean_r2": float(r2.mean()) if r2.notna().any() else float("nan")}
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def newey_west_se(X: np.ndarray, resid: np.ndarray, lag: int) -> np.ndarray:
     """Newey-West (Bartlett) covariance of OLS coefficients, returned as standard errors."""
     n, k = X.shape

@@ -15,6 +15,7 @@ Forecasts for overlapping horizons (a 21-day return forecast every 10 days) shar
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -99,6 +100,7 @@ def pit(samples, y) -> np.ndarray:
     return ((x < y).sum(axis=1) + 0.5 * (x == y).sum(axis=1)) / x.shape[1]
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def pit_histogram(values, bins: int = 10) -> np.ndarray:
     """Share of the PIT values in each of ``bins`` equal slices of 0 to 1; a calibrated forecast gives ``1 / bins`` in each."""
     v = np.asarray(values, dtype=float)

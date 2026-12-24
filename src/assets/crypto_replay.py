@@ -9,6 +9,7 @@ Every result carries gross P&L, fees, funding, financing, slippage, net P&L, max
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -84,6 +85,7 @@ def _unavailable(reason: str, needs: list[str]) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------------------ cross-exchange
+@checked_counts(non_negative=('leg_delay_s',))
 def cross_exchange(store, a: tuple, b: tuple, notional: float = 10_000.0, fee_bps: tuple = (10.0, 10.0), max_age_s: float = 5.0, max_skew_s: float = 2.0, min_edge_bps: float = 0.0, leg_delay_s: float = 1.0,
                    inventory_usd: float = 100_000.0, start=None, end=None, policy: BookPolicy | None = None) -> dict:
     """Spot-versus-spot (or perpetual-versus-perpetual) spread replay between recorded books ``a`` and ``b`` (``(venue, instrument)``). At each recorded book of ``a`` the decision sees both books at that moment

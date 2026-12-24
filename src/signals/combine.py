@@ -18,6 +18,7 @@ IC-weighted (Ch. 20 §20.1.8, the Fundamental Law: allocate to skill).
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -72,6 +73,7 @@ def signal_correlation(signals: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return out
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def inverse_volatility_weights(returns: pd.DataFrame, lookback: int = 252,
                                min_periods: int = 60) -> pd.DataFrame:
     """Time-varying inverse-volatility weights for a set of return streams."""
@@ -80,6 +82,7 @@ def inverse_volatility_weights(returns: pd.DataFrame, lookback: int = 252,
     return inverse.div(inverse.sum(axis=1), axis=0)
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def ic_weights(ic_series: dict[str, pd.Series], lookback: int = 252, floor: float = 0.0) -> pd.DataFrame:
     """Weights proportional to trailing information coefficient.
 
@@ -100,6 +103,7 @@ def ic_weights(ic_series: dict[str, pd.Series], lookback: int = 252, floor: floa
     return weights.fillna(1.0 / max(frame.shape[1], 1))
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def combine_strategy_returns(returns: pd.DataFrame, method: str = "inverse_vol",
                              lookback: int = 252, ic_series: dict[str, pd.Series] | None = None,
                              lag: int = 1) -> tuple[pd.Series, pd.DataFrame]:

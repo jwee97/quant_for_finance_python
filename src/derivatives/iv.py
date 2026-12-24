@@ -8,6 +8,7 @@ options where plain Newton diverges (vega is almost zero there).
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 
@@ -22,6 +23,7 @@ def _vega_bsm(S, K, T, r, q, sigma):
     return S * np.exp(-q * T) * norm.pdf(d1) * np.sqrt(T)
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def implied_vol(price, S, K, T, r=0.0, q=0.0, call=True, tol: float = 1e-10, max_iter: int = 100) -> np.ndarray:
     """Implied Black-Scholes-Merton volatility. Vectorised; NaN where the price is outside the no-arbitrage bounds or ``T <= 0``."""
     price, S, K, T, r, q = _arr(price, S, K, T, r, q)

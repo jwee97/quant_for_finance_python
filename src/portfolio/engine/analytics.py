@@ -21,6 +21,7 @@ this book depend on the estimate'; :func:`stress_volatility` evaluates a book un
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import itertools
 from dataclasses import replace
@@ -182,6 +183,7 @@ def grid_sensitivity(obj: Objective, cons: EngineConstraints, grid: dict, max_po
             "notes": ["the whole grid is reported; no point is chosen", "weight_change is half the L1 distance to the base book"]}
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def bootstrap_dispersion(returns: pd.DataFrame, allocate, n_boot: int = 50, mean_block: float = 10.0, seed: int = 0) -> dict:
     """``allocate(window) -> weights Series`` on ``n_boot`` stationary-bootstrap resamples of the rows (mean block length ``mean_block``): the per-asset mean, standard deviation and 5-95 percentile range of
     the weights, the mean L1 distance between a resampled book and the point-estimate book, and the number of failed solves."""

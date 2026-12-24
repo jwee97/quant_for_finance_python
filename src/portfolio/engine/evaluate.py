@@ -16,6 +16,7 @@ solves. :func:`numerical_stability` perturbs the inputs by a relative ``1e-8`` a
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import time
 from dataclasses import replace
@@ -32,11 +33,13 @@ from .methods import Inputs, estimate_inputs, run
 ANN = 252.0
 
 
+@checked_counts(non_negative=('window',), positive=('step',), whole=('window', 'step'))
 def decision_dates(n: int, window: int, step: int, max_dates: int | None = None) -> list[int]:
     pos = list(range(window, n - step + 1, step))
     return pos[-max_dates:] if max_dates else pos
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def target_at(returns: pd.DataFrame, i: int, method: str, params: dict, cons: EngineConstraints, *, window: int, horizon: int, cov_method: str, mu_method: str, w0: pd.Series | None = None,
               mu_given=None) -> dict:
     """The target book of ``method`` at row ``i`` from ``returns.iloc[i - window:i]`` only."""
@@ -45,6 +48,7 @@ def target_at(returns: pd.DataFrame, i: int, method: str, params: dict, cons: En
     return run(method, inp, cons, **params)
 
 
+@checked_counts(non_negative=('window', 'n_boot'), positive=('step',), whole=('window', 'step', 'n_boot'))
 def walk_forward(returns: pd.DataFrame, specs: dict, cons: EngineConstraints, *, window: int = 504, step: int = 21, cov_method: str = "lw_constant_correlation", mu_method: str = "zero", cost_bps: float = 5.0,
                  max_dates: int | None = None, benchmark: str = "equal_weight", seed: int = 0, n_boot: int = 400, level: float = 0.95, label: str = "") -> dict:
     """Walk-forward comparison of ``specs`` (``{name: (method_id, params)}``; the benchmark must be among them). ``returns`` are simple daily returns, complete rows."""
@@ -187,6 +191,7 @@ def numerical_stability(inp: Inputs, cons: EngineConstraints, method: str, param
     return out
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def feasibility_audit(returns: pd.DataFrame, methods: list, cons_list: list, *, window: int = 252, horizon: int = 21, cov_method: str = "lw_constant_correlation", params: dict | None = None) -> list[dict]:
     """Every method under every constraint set on the latest window: status, KKT certificate, constraint violations of the returned weights, binding constraints. A matrix that shows the engine
     refusing impossible problems (``infeasible`` with the diagnosis) and satisfying possible ones."""

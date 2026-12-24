@@ -16,6 +16,7 @@ said the securities are the historical constituents.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from src.utils.numeric import positive_int
 
@@ -72,7 +73,7 @@ def horizon_days(horizon) -> int:
         if horizon not in HORIZONS:
             raise FundamentalsError(f"horizon must be one of {sorted(HORIZONS, key=HORIZONS.get)} or a number of trading days")
         return HORIZONS[horizon]
-    return int(horizon)
+    return positive_int(horizon, "horizon", 1)                      # a flag, NaN, a fraction or a number of days below one would put the exit before the entry
 
 
 class ResearchContext:
@@ -168,6 +169,7 @@ class ResearchContext:
             self._cache[key] = int(max(gaps.max(), 1)) if len(gaps) else len(self.pos)
         return self._cache[key]
 
+    @checked_counts(non_negative=('skip',), positive=('lookback',), whole=('lookback', 'skip'))
     def past(self, lookback: int = 252, skip: int = 21) -> pd.DataFrame:
         """The return from ``lookback`` to ``skip`` trading days before each date, known on the date (momentum: 252 and 21 give the classic twelve-minus-one-month)."""
         key = ("past", lookback, skip)
@@ -186,6 +188,7 @@ class ResearchContext:
             self._cache["daily_returns"] = self.adj.pct_change(fill_method=None)
         return self._cache["daily_returns"]
 
+    @checked_counts(non_negative=('window',), whole=('window',))
     def volatility(self, window: int = 63) -> pd.DataFrame:
         """Annualised standard deviation of daily returns over the last ``window`` trading days, as known on each date."""
         key = ("vol", window)
@@ -200,6 +203,7 @@ class ResearchContext:
             self._cache["market"] = self.daily_returns().mean(axis=1)
         return self._cache["market"]
 
+    @checked_counts(non_negative=('window',), whole=('window',))
     def beta(self, window: int = 252) -> pd.DataFrame:
         key = ("beta", window)
         if key not in self._cache:
@@ -317,6 +321,7 @@ class ResearchContext:
             self._cache["ev"] = (self.market_cap() + net).where(known)
         return self._cache["ev"]
 
+    @checked_counts(non_negative=('window',), whole=('window',))
     def dollar_volume_usd(self, window: int = 63) -> pd.DataFrame:
         key = ("dollar_volume", window)
         if key not in self._cache:

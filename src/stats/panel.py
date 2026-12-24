@@ -56,7 +56,7 @@ def _nw_mean(x: np.ndarray, lags: int) -> tuple[float, float]:
     return float(x.mean()), float(np.sqrt(var / n))
 
 
-@checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(non_negative=('lag', 'lags'), whole=('lag', 'lags'))
 def fama_macbeth(returns: pd.DataFrame, characteristics: dict[str, pd.DataFrame], lag: int = 1, lags: int | None = None, min_assets: int | None = None,
                  weights: pd.DataFrame | None = None, add_constant: bool = True) -> FamaMacBethResult:
     """Fama-MacBeth regression of ``returns[t]`` on ``characteristics[t - lag]`` for every date ``t`` with enough assets.

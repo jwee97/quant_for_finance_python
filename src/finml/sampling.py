@@ -8,6 +8,7 @@ An event covers the rows ``pos_entry + 1 .. pos1`` (inclusive; ``pos0 + 1`` with
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -66,6 +67,7 @@ def time_decay(weights: pd.Series, last_weight: float = 1.0) -> pd.Series:
     return f.rename("decay")
 
 
+@checked_counts(positive=('n_draws',), whole=('n_draws',))
 def sequential_bootstrap(labels: pd.DataFrame, n_rows: int, n_draws: int | None = None, seed: int = 0) -> np.ndarray:
     """Draw ``n_draws`` labels (default: as many as there are) one at a time, each with probability proportional to the uniqueness it *would add* to the labels already drawn. Overlapping labels are drawn less often together,
     so the average uniqueness of the bootstrap sample is higher than that of an ordinary bootstrap. Returns the integer positions drawn (with repeats), to index ``labels`` with."""

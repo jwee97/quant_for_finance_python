@@ -19,6 +19,7 @@ return accrues three days of it. No statistic multiplies by a constant that the 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -138,6 +139,7 @@ def measure_returns(r: pd.Series, rf: float = 0.0, ann: dict | None = None) -> d
     return measure_levels(lv, ann or grid_annualisation(lv.index, [infer_meta(lv.index)]), rf)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rolling_measures(levels: pd.Series, ann: dict, window: int, rf: float = 0.0) -> dict:
     """Rolling volatility and Sharpe over ``window`` observations, aligned to the levels' dates after the first (None before a full window)."""
     lv = levels.dropna().astype(float)

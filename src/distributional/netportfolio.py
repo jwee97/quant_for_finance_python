@@ -21,6 +21,7 @@ the values outside it are counted. This is a historical backtest on one small un
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -94,6 +95,7 @@ def _corr(window: np.ndarray) -> np.ndarray:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------------------------ forecasts
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def decision_forecasts(log_returns: pd.DataFrame, horizon: int, models, min_train: int, refit_every: int, seed: int = 0) -> dict:
     """Walk-forward predictive margins of every asset: ``{"positions": [...], "margins": {model: [[Predictive per asset] per decision]}}``. Each asset runs the pipeline on its own series; the origins agree because
     the series share one calendar."""
@@ -228,6 +230,7 @@ def _sharpe_family(mat: pd.DataFrame, cand: list, models, rules, n_samples: int,
             "n_holm_significant_5pct": int(sum(1 for v in res.values() if v["holm_p"] < 0.05)), "adjustment": "Holm step-down over the whole family (two-sided p-values of the paired block bootstrap)"}
 
 
+@checked_counts(positive=('refit_every',), whole=('refit_every',))
 def evaluate(prices: pd.DataFrame, tickers=None, horizon: int = 21, models=("constant_normal", "vol_scaled_normal", "bayes_linear", "dboost_normal"), rules=RULES, min_train: int = 1000, refit_every: int = 8,
              cost_bps: float = 5.0, risk_aversion: float = 5.0, max_weight: float = 0.35, n_scenarios: int = 2000, bound: float = 0.05, n_boot: int = 500, n_sharpe_boot: int = 1000, seed: int = 0, rows: int | None = None,
              keep_streams: bool = False) -> dict:

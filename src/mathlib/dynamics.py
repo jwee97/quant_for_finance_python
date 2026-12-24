@@ -16,6 +16,7 @@ Definitions and assumptions
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 
@@ -58,6 +59,7 @@ def dmd(X, rank: int | None = None, dt: float = 1.0, Y=None) -> dict:
     return {"eigenvalues": lam, "modes": modes, "amplitudes": b, "omega": omega, "frequency": omega.imag / (2 * np.pi), "growth_rate": omega.real, "rank": r, "singular_values": s, "dt": dt, "Atilde": Atilde}
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def dmd_forecast(model: dict, steps: int, start=None) -> np.ndarray:
     """x_k = Phi Lambda^k b for k = 0..steps (real part): the DMD reconstruction and extrapolation from the first snapshot (or from ``start``, a state vector, refitting the amplitudes)."""
     modes, lam = model["modes"], model["eigenvalues"]
@@ -97,6 +99,7 @@ def edmd(X, Y, psi, dt: float = 1.0, ridge: float = 1e-10) -> dict:
             "train_residual": float(np.linalg.norm(PX @ K - PY) / np.linalg.norm(PY))}
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def edmd_forecast(model: dict, x0, steps: int) -> np.ndarray:
     """Iterate psi(x_{k+1}) = psi(x_k) K from x0 and read the state out with B: shape (steps+1, d)."""
     z = model["psi"](np.atleast_2d(np.asarray(x0, float)))
@@ -218,6 +221,7 @@ def gaussian_mmd2(m1: float, s1: float, m2: float, s2: float, length: float) -> 
     return float(e(m1, s1, m1, s1) + e(m2, s2, m2, s2) - 2 * e(m1, s1, m2, s2))
 
 
+@checked_counts(positive=('block',), whole=('block',))
 def mmd_test(X, Y, n_perm: int = 199, length: float | None = None, block: int = 1, seed: int = 0) -> dict:
     """Permutation test of P = Q with the unbiased MMD^2. Labels are permuted in contiguous blocks of length ``block`` (block = 1: i.i.d. permutation, valid for exchangeable data; longer blocks keep short-range dependence)."""
     X, Y = _cols(X), _cols(Y)

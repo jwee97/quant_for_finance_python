@@ -122,7 +122,10 @@ class IdentifierAssertion:
         return (self.instrument_id, self.scheme, self.value, self.exchange, self.valid_from)
 
     def __post_init__(self) -> None:                                  # a record is rebuilt from a stored payload: a stored time that is not an instant is refused here
-        _t(self.valid_from, "valid_from"), _opt(self.valid_to, "valid_to"), _t(self.known_at, "known_at")
+        start, end = _t(self.valid_from, "valid_from"), _opt(self.valid_to, "valid_to")
+        _t(self.known_at, "known_at")
+        if end is not None and end < start:
+            raise InstrumentMasterError(f"IdentifierAssertion: valid_to ({self.valid_to}) is before valid_from ({self.valid_from})")
 
 
 @dataclass(frozen=True)

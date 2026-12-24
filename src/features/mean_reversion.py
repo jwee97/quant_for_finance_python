@@ -33,6 +33,7 @@ def _basis(prices: pd.DataFrame, price_basis: str = "log") -> pd.DataFrame:
     raise ValueError("price_basis must be 'log' or 'raw'")
 
 
+@checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
 def price_zscore(prices: pd.DataFrame, window: int = 21, price_basis: str = "log",
                  min_periods: int | None = None) -> pd.DataFrame:
     """Distance from the trailing mean in trailing standard deviations."""
@@ -43,6 +44,7 @@ def price_zscore(prices: pd.DataFrame, window: int = 21, price_basis: str = "log
     return (basis - mean) / std.replace(0.0, np.nan)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def return_zscore(returns: pd.DataFrame, window: int = 21) -> pd.DataFrame:
     """Standardised cumulative return over the window (a 'stretch' measure)."""
     cumulative = returns.rolling(window).sum()
@@ -51,17 +53,20 @@ def return_zscore(returns: pd.DataFrame, window: int = 21) -> pd.DataFrame:
     return (cumulative - mean) / std.replace(0.0, np.nan)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def short_term_reversal(returns: pd.DataFrame, window: int = 5) -> pd.DataFrame:
     """Trailing short-horizon return. The reversal hypothesis says its
     relationship with the next period's return is negative."""
     return returns.rolling(window).sum()
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def distance_from_high(prices: pd.DataFrame, window: int = 252) -> pd.DataFrame:
     """Drawdown from the rolling maximum. Negative, zero at a new high."""
     return prices / prices.rolling(window, min_periods=max(window // 4, 20)).max() - 1.0
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def rsi(prices: pd.DataFrame, window: int = 14) -> pd.DataFrame:
     """Wilder's RSI, rescaled to ``[-1, 1]`` and centred at 0.
 
@@ -79,6 +84,7 @@ def rsi(prices: pd.DataFrame, window: int = 14) -> pd.DataFrame:
     return (raw - 50.0) / 50.0
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def bollinger_position(prices: pd.DataFrame, window: int = 21, n_std: float = 2.0) -> pd.DataFrame:
     """Position inside the Bollinger band: -1 at the lower band, +1 at the upper."""
     mean = prices.rolling(window, min_periods=max(window // 2, 5)).mean()
@@ -112,7 +118,7 @@ def half_life_of_reversion(series: pd.Series) -> float:
     return float(-np.log(2.0) / lam)
 
 
-@checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(positive=('lag',), whole=('lag',))
 def variance_ratio(series: pd.Series, lag: int = 5) -> float:
     """Lo-MacKinlay variance ratio.
 
@@ -133,6 +139,7 @@ def variance_ratio(series: pd.Series, lag: int = 5) -> float:
     return var_multi / (lag * var_single)
 
 
+@checked_counts(positive=('lags',), whole=('lags',))
 def variance_ratio_table(prices: pd.DataFrame, lags=(2, 5, 10, 21, 63)) -> pd.DataFrame:
     """Variance ratios per asset across horizons, on log prices."""
     log_prices = np.log(prices)

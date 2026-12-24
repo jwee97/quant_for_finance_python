@@ -9,6 +9,7 @@ When a model is bound to a dataset the array holds the dataset's whole feature h
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -71,6 +72,7 @@ class SeqAccessor:
         xpos[t[ok], a[ok]] = np.arange(len(frame))[ok]
         return Overlay(xpos, frame.to_numpy(dtype=np.float32))
 
+    @checked_counts(positive=('lookback',), whole=('lookback',))
     def windows(self, t: np.ndarray, a: np.ndarray, lookback: int, overlay: Overlay | None = None) -> np.ndarray:
         """Raw ``[len(t), lookback, feature]`` windows ending at (t, a); missing and pre-history steps are NaN."""
         steps = t[:, None] + np.arange(-lookback + 1, 1)[None, :]

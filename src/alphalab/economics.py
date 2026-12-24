@@ -75,6 +75,7 @@ def turnover_report(signal: pd.DataFrame, returns: pd.DataFrame, lag: int = 1, s
             "traded_per_year": float(2 * tau.mean() * periods_per_year), "n": int(len(tau)), "series": tau, "scheme": scheme, "lag": int(lag)}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def breakeven_cost(gross: pd.Series, turnover: pd.Series, periods_per_year: float = 252.0, t_target: float = 2.0, horizon: int = 1, n_boot: int = 300, seed: int = 0,
                    grid_bps=(0, 1, 2, 5, 10, 20, 50)) -> dict:
     """The proportional cost per unit of notional traded that wipes out the alpha. ``turnover`` is the TRADED notional per period (``sum|dw|``, purchases plus sales: ``signal_book(...)["turnover"]``, NOT the

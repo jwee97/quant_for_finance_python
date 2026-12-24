@@ -16,6 +16,7 @@ The learned generators are fitted on the whole history that is passed in: to use
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -40,6 +41,7 @@ def historical(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0) -> np
     return np.stack([R[s:s + horizon] for s in starts])
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def bootstrap(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0, kind: str = "stationary", block: float = 20.0) -> np.ndarray:
     R = _clean(returns)
     out = np.empty((n, horizon, R.shape[1]))
@@ -48,12 +50,14 @@ def bootstrap(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0, kind: 
     return out
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def copula(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0, family: str = "student", marginal: str = "empirical") -> np.ndarray:
     R = pd.DataFrame(_clean(returns), columns=returns.columns)
     flat = cop.simulate_joint(R, n * horizon, family, marginal, seed)
     return flat.to_numpy(dtype=float).reshape(n, horizon, R.shape[1])
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def risk_factor(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0, factors: int = 3, block: float = 20.0) -> np.ndarray:
     R = _clean(returns)
     mean = R.mean(axis=0)
@@ -71,6 +75,7 @@ def risk_factor(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0, fact
     return out
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def arima_garch(returns: pd.DataFrame, n: int, horizon: int, seed: int = 0, model: str = "gjr") -> np.ndarray:
     R = _clean(returns)
     T, N = R.shape

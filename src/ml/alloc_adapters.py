@@ -13,6 +13,7 @@ Each adapter declares what it needs and what it can do, so that a request it can
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -118,6 +119,7 @@ def cluster_labels(key: str, cov: pd.DataFrame) -> np.ndarray:
     return fcluster(link, t=k, criterion="maxclust")
 
 
+@checked_counts(non_negative=('window', 'n_boot'), positive=('step',), whole=('window', 'step', 'n_boot'))
 def cluster_stability(returns: pd.DataFrame, key: str = "herc", window: int = 252, step: int = 21, n_boot: int = 60, seed: int = 0) -> dict:
     """How stable the clusters (and the books built on them) are, on a real or simulated panel.
 

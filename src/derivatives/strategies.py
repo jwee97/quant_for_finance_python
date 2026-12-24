@@ -19,6 +19,7 @@ on covered calls; Bondarenko 2014 and Carr & Wu 2009 on the variance risk premiu
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -304,5 +305,6 @@ def make_strategy(name: str, **params) -> OptionStrategy:
     return STRATEGIES[name](**params)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def realised_volatility(spot: pd.Series, window: int = 21) -> pd.Series:
     return np.log(spot).diff().rolling(window).std() * np.sqrt(252)

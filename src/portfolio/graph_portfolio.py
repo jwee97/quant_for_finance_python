@@ -21,6 +21,7 @@ method as a documented generalisation of HRP, not a reproduction of a published 
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -223,6 +224,7 @@ def hsp_weights(covariance: pd.DataFrame, linkage_method: str = "ward", kind: st
 
 
 # ------------------------------------------------------------------------------------------------------------------ through time
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def graph_book(returns: pd.DataFrame, investable: pd.DataFrame, method: str = "graph", graph: str = "tmfg", centrality_kind: str = "clique", tilt: str = "peripheral", sensitivity: str = "risk",
                lookback: int = 252, rebalance_index: pd.DatetimeIndex | None = None, covariance_method: str = "shrinkage", constraints: Constraints | None = None, min_assets: int = 5) -> pd.DataFrame:
     """``method='graph'`` (centrality weights on the MST or TMFG) or ``'hsp'`` through time, re-solved at each rebalance date from the trailing ``lookback`` window only."""

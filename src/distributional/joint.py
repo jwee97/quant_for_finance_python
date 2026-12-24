@@ -48,6 +48,7 @@ def gjr_series(n: int, omega: float = 2e-6, alpha: float = 0.03, gamma: float = 
     return {"returns": mu + e[burn:], "h": h[burn:], "e": e[burn:], "params": dict(omega=omega, alpha=alpha, gamma=gamma, beta=beta, nu=nu, mu=mu), "seed": seed}
 
 
+@checked_counts(positive=('steps', 'n_paths'), whole=('steps', 'n_paths'))
 def gjr_paths(params: dict, e_last: float, h_last: float, steps: int, n_paths: int, seed: int = 0) -> np.ndarray:
     """``(n_paths, steps)`` simulated returns continuing a GJR world from its state (last shock and variance): the ORACLE forecast when the parameters are the true ones."""
     p = params
@@ -123,6 +124,7 @@ def _baseline_blocks(r_train: np.ndarray, horizon: int) -> np.ndarray:
     return paths_to_plane(r_train[len(r_train) - nb * horizon:].reshape(nb, horizon))
 
 
+@checked_counts(non_negative=('window',), positive=('n_paths', 'refit_every'), whole=('window', 'n_paths', 'refit_every'))
 def walk_forward(returns, horizon: int = 10, window: int = 750, step: int | None = None, n_origins: int = 24, n_paths: int = 1500, refit_every: int = 4, seed: int = 0, oracle=None) -> dict:
     """Walk-forward comparison of the joint GJR-t forecast with the unconditional block law and the independent-margin version. ``oracle``: optional callable ``origin_index -> (n, 2) plane`` (simulated worlds).
 

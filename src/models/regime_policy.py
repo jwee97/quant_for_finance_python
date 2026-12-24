@@ -17,6 +17,7 @@ Mathematics.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import asdict, dataclass, field
 
@@ -178,6 +179,7 @@ def regime_conditional_alpha(signal, fwd_returns, probs, level: float = 0.95) ->
     return {"regimes": rows, "level": level, "kind": "association"}
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def fit_apply_regime_alpha(signal, fwd_returns, probs, train_end: int, horizon: int = 1) -> dict:
     """Regime-mixture alpha forecast with no look-ahead: per-regime slopes (weighted OLS through the weighted mean) are fitted on rows ``< train_end - horizon`` (outcomes of rows closer than
     ``horizon`` to the end of training were not yet known at ``train_end``) and applied to rows ``>= train_end`` as alpha_t = sum_k p_tk (a_k + b_k s_t). Needs real-time ``probs``."""

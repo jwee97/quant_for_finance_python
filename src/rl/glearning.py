@@ -18,6 +18,7 @@ alone to a reward that has the same next-state distribution for every action, fo
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -47,6 +48,7 @@ class SoftSolution:
     iterations: int
 
 
+@checked_counts(positive=('max_iter',), whole=('max_iter',))
 def soft_value_iteration(mdp: MDP, prior: np.ndarray | None = None, beta: float = 5.0, tol: float = 1e-12, max_iter: int = 100000) -> SoftSolution:
     """The model-based solution of the soft Bellman equation (the target the sample-based G-learning is checked against)."""
     prior = np.full((mdp.n_states, mdp.n_actions), 1.0 / mdp.n_actions) if prior is None else np.asarray(prior, dtype=float)

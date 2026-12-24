@@ -445,7 +445,7 @@ def P():
     Z = "2030-01-02T00:00:00Z"
     t["src.dataplatform.revisions:Revision.__init__"] = _contract(drv.Revision, provider="ecb", dataset="euro_fx_reference_rates", series="x", valid_time=Z, known_time=Z, seq=0, prev=None, value=1.0, source="", body_sha256="0" * 64, fetch_id="f")
     t["src.instruments.master:Instrument.__init__"] = _contract(im.Instrument, instrument_id="INS-00000001", asset_class="equity", issuer_id="I", known_at=Z, seq=0)
-    t["src.instruments.master:IdentifierAssertion.__init__"] = _contract(im.IdentifierAssertion, seq=0, instrument_id="INS-00000001", scheme="ticker", value="AAA", exchange="", valid_from=Z, valid_to=None, known_at=Z)
+    t["src.instruments.master:IdentifierAssertion.__init__"] = _contract(im.IdentifierAssertion, seq=0, instrument_id="INS-00000001", scheme="ticker", value="AAA", exchange="", valid_from="1990-01-01T00:00:00Z", valid_to=None, known_at=Z)
     t["src.instruments.master:LifecycleEvent.__init__"] = _contract(im.LifecycleEvent, seq=0, instrument_id="INS-00000001", kind="listing", effective=Z, known_at=Z)
     t["src.instruments.master:CoverageDeclaration.__init__"] = _contract(im.CoverageDeclaration, seq=0, key="ticker", status="complete", effective=Z, known_at=Z)
     t["src.instruments.master:Resolution.__init__"] = _contract(im.Resolution, instrument_id="INS-00000001", scheme="ticker", value="AAA", as_of=Z, known_at=Z, coverage="complete", hindsight=False)

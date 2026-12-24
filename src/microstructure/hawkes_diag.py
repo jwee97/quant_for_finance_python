@@ -16,6 +16,7 @@ fit), and the fit criteria.  Latent common signals that are not observed are not
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -28,6 +29,7 @@ from .hawkes_sim import simulate_cox_loggaussian, simulate_hawkes
 
 
 # ============================================================================================================================================== time rescaling
+@checked_counts(positive=('lags',), whole=('lags',))
 def ljung_box(x: np.ndarray, lags: int = 10) -> dict:
     """Ljung-Box ``Q = n (n+2) sum_k r_k^2 / (n - k)`` on the first ``lags`` autocorrelations, referred to ``chi2(lags)`` (no adjustment for the fitted parameters; its power against a Poisson misfit of clustered data is low in small samples, see the docs)."""
     x = np.asarray(x, float)
@@ -82,6 +84,7 @@ def time_rescaling(data: EventData, p: HawkesParams, cov: Covariates | None = No
     return out
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def time_rescaling_bootstrap(data: EventData, fit: HawkesFit, cov: Covariates | None = None, n_boot: int = 20, seed: int = 0, tie: str = "shared", max_events: int = 100_000) -> dict:
     """Parametric-bootstrap p-value of the pooled-over-components maximum KS distance: simulate from the fitted model, refit with the same specification, recompute the statistic.  Valid for the
     single-state, factor-free exponential model (the fit's own family); the p-value is ``(1 + #{boot >= obs}) / (1 + n_boot)``."""
@@ -109,6 +112,7 @@ def _summ(est: np.ndarray, truth: float | np.ndarray) -> dict:
     return {"mean": float(est.mean()), "bias": float((est - truth).mean()), "sd": float(est.std(ddof=1)) if len(est) > 1 else float("nan"), "rmse": float(np.sqrt(((est - truth) ** 2).mean()))}
 
 
+@checked_counts(positive=('n_rep',), whole=('n_rep',))
 def parameter_recovery(p_true: HawkesParams, horizons, n_rep: int = 20, seed: int = 0, tie: str = "shared", n_starts: int = 2, max_events: int = 100_000) -> dict:
     """Simulate ``n_rep`` datasets at each horizon ``T``, refit by maximum likelihood, and report bias, standard deviation and RMSE of ``mu``, ``alpha``, the decay rate(s) and the branching ratio, and the
     coverage (with Wilson interval) of Wald 95% intervals for the non-boundary branching coefficients.  ``tie`` is the decay-rate tying of the fit (it should match the truth to be a fair test)."""
@@ -153,6 +157,7 @@ def parameter_recovery(p_true: HawkesParams, horizons, n_rep: int = 20, seed: in
                       "the bias of the branching ratio at small T is typically negative (finite-sample truncation of long clusters)"]}
 
 
+@checked_counts(non_negative=('n_boot',), whole=('n_boot',))
 def parametric_bootstrap(data: EventData, fit: HawkesFit, n_boot: int = 30, seed: int = 0, level: float = 0.95, tie: str = "shared", max_events: int = 100_000) -> dict:
     """Percentile intervals for the branching ratio and the branching coefficients from refits of data simulated at the fitted parameters (single state, no factor, exponential kernel)."""
     p = fit.params
@@ -205,6 +210,7 @@ def _fit_row(name, data, cov, tie, n_starts):
     return r
 
 
+@checked_counts(positive=('n_rep',), whole=('n_rep',))
 def spurious_excitation_study(D: int = 2, T: float = 600.0, mu=None, loadings=None, sd: float = 0.8, theta: float = 0.7, n_rep: int = 4, seed: int = 0, true_cross: float = 0.0,
                               proxy_rate_multiple: float = 3.0, proxy_window: float | None = None, tie: str = "shared", n_starts: int = 2, include_poisson_control: bool = True) -> dict:
     """The investigation.  ``D`` components are Cox processes driven by ONE common log-Gaussian OU factor (loadings ``loadings``); optionally (``true_cross > 0``) a genuine excitation from component 0 to

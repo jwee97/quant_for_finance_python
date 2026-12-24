@@ -28,6 +28,7 @@ because the merged pair is diversified. That is the algorithm, not a bug.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -230,6 +231,7 @@ def herc_weights(covariance: pd.DataFrame, linkage_method: str = "ward",
 # ---------------------------------------------------------------------------
 # Through time
 # ---------------------------------------------------------------------------
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def hierarchical_book(returns: pd.DataFrame, investable: pd.DataFrame, kind: str = "hrp",
                       lookback: int = 252, rebalance_index: pd.DatetimeIndex | None = None,
                       covariance_method: str = "shrinkage", linkage_method: str | None = None,

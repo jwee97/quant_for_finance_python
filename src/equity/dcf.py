@@ -19,6 +19,7 @@ They are recomputed once a month (the inputs move slowly and the simulation is t
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import warnings
 
@@ -73,6 +74,7 @@ def mdcf_values(fcf0, growth, terminal_growth, rate, years: int = 10, paths: int
     return dcf_value(f, g1, gT, r, years)
 
 
+@checked_counts(non_negative=('window',), whole=('window',))
 def beta_estimate(returns: pd.DataFrame, window: int = YEAR, shrink: float = 1.0 / 3.0) -> pd.DataFrame:
     """The rolling beta to the equal-weight market, pulled a third of the way to one (Blume), which is what a discount rate should use: a raw beta is mostly noise."""
     market = returns.mean(axis=1)

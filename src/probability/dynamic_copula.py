@@ -19,6 +19,7 @@ Reference for the dynamic copula idea: Patton (2006, International Economic Revi
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 from scipy import stats as sps
@@ -29,6 +30,7 @@ from . import copulas as cp
 EPS = 1e-6
 
 
+@checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
 def predictive_pit(x, window: int = 500, min_obs: int | None = None) -> np.ndarray:
     """Point-in-time probability integral scores of a series (or of each column): ``u_t = (1 + #{previous W values <= x_t}) / (W_t + 2)`` with ``W_t = min(t, window)`` previous values; NaN for the first
     ``min_obs`` rows (default ``min(window, 50)``)."""
@@ -84,6 +86,7 @@ def _pair(x) -> np.ndarray:
     return a
 
 
+@checked_counts(positive=('step',), whole=('step',))
 def rolling_dependence(x, window: int = 500, step: int = 21, q: float = 0.05, fit_student: bool = True) -> dict:
     """Dependence of a pair over a trailing window, every ``step`` rows from ``window`` on. At row ``t`` (index ``i``) the window is ``x[i - window + 1 : i + 1]``: data up to and including ``t``.
 
@@ -113,6 +116,7 @@ def rolling_dependence(x, window: int = 500, step: int = 21, q: float = 0.05, fi
             "note": "empirical tail dependence is a finite-level quantity from about q * window points; the Student value is a model-implied limit"}
 
 
+@checked_counts(positive=('refit_every',), whole=('refit_every',))
 def dcc_copula_path(x, family: str = "student", min_train: int = 750, refit_every: int = 126, pit_window: int = 500, nu: float | None = None) -> dict:
     """Walk-forward DCC copula for a pair: scores from ``predictive_pit``; at the start of each block of ``refit_every`` rows the static copula (``nu`` for the Student) and ``(a, b, Qbar)`` are fitted on the rows
     *before* the block; the filtered correlation ``rho_t`` of every row of the block uses scores of rows ``< t`` only. Returns arrays aligned to ``x`` (NaN before the first block): ``rho``, ``nu`` (per row, the
@@ -171,6 +175,7 @@ def _hac_interval(d: np.ndarray, level: float = 0.95) -> dict:
     return {"mean": mu, "lower": mu - crit * se, "upper": mu + crit * se, "se": se, "n": int(n), "lags": int(lags), "level": level}
 
 
+@checked_counts(non_negative=('min_train',), positive=('refit_every',), whole=('min_train', 'refit_every'))
 def evaluate_dependence_models(x, min_train: int = 750, refit_every: int = 126, window: int = 500, pit_window: int = 500) -> dict:
     """Out-of-sample one-step predictive copula log density of a pair under:
 

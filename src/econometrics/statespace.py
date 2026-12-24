@@ -21,6 +21,7 @@ diffuse), and the first ``n_diffuse`` innovations are dropped from the likelihoo
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 from dataclasses import dataclass
 
@@ -124,6 +125,7 @@ class StateSpace:
             sP[t] = f.filtered_cov[t] + J @ (sP[t + 1] - Pp) @ J.T
         return {"smoothed_state": sa, "smoothed_cov": sP, "filter": f}
 
+    @checked_counts(positive=('steps',), whole=('steps',))
     def forecast(self, filter_result: FilterResult, steps: int) -> dict:
         """Forecast the state and the observation ``steps`` ahead from the last filtered state (time-invariant ``Z``)."""
         a, P = filter_result.filtered_state[-1], filter_result.filtered_cov[-1]

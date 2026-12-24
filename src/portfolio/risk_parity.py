@@ -14,6 +14,7 @@ is available for the constrained case.
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 import pandas as pd
@@ -140,6 +141,7 @@ def risk_parity_weights(covariance: pd.DataFrame, budget: pd.Series | None = Non
     return pd.Series(weights, index=assets)
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def risk_parity_book(returns: pd.DataFrame, investable: pd.DataFrame, lookback: int = 252,
                      rebalance_index: pd.DatetimeIndex | None = None,
                      covariance_method: str = "shrinkage", method: str = "newton",

@@ -9,6 +9,7 @@
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import numpy as np
 
@@ -84,6 +85,7 @@ class Historical(Forecaster):
             raise ForecastError("too few days to resample")
         return {"r": r}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         r = state["r"]
         m, steps = len(r), max(horizons)
@@ -143,6 +145,7 @@ class HullWhite(Forecaster):
         z = r[31:] / np.sqrt(v[30:-1])                                     # a day's return over the volatility known before it (the first month only seeds the average)
         return {"z": z}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         z = state["z"]
         r = h.r[-self.lookback:]

@@ -10,6 +10,7 @@ Also here: the Kupiec (1995) proportion-of-failures test and the pinball loss, t
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import math
 
@@ -18,6 +19,7 @@ from scipy.stats import chi2
 from ..ml import live
 
 
+@checked_counts(positive=('steps',), whole=('steps',))
 def cosine_schedule(steps: int, s: float = 0.008) -> np.ndarray:
     t = np.arange(steps + 1) / steps
     abar = np.cos((t + s) / (1 + s) * math.pi / 2) ** 2

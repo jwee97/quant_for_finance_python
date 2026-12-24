@@ -49,6 +49,7 @@ def log_loss(p, y, eps: float = 1e-12) -> float:
     return float(-np.mean(y * np.log(p) + (1.0 - y) * np.log(1.0 - p)))
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def reliability(p, y, bins: int = 10) -> dict:
     """Equal-width reliability bins: the mean forecast, the observed frequency (with a Wilson interval) and the count in each bin, and the expected calibration error (count-weighted mean absolute gap)."""
     p, y = np.asarray(p, dtype=float), np.asarray(y, dtype=float)
@@ -67,6 +68,7 @@ def reliability(p, y, bins: int = 10) -> dict:
     return {"bins": rows, "ece": float(gap / len(p)) if len(p) else float("nan"), "n": int(len(p))}
 
 
+@checked_counts(positive=('bins',), whole=('bins',))
 def probability_report(p: pd.Series, y: pd.Series, segments: pd.Series, *, min_segment: int = MIN_SEGMENT, bins: int = 10) -> dict:
     """Brier, log loss and reliability per eligible segment, and the base-rate forecast as the reference (a forecaster that predicts the training base rate everywhere)."""
     out: dict = {"version": VERSION, "segments": {}}
@@ -175,6 +177,7 @@ def _conformal_quantile(scores: np.ndarray, alpha: float) -> float:
     return float("inf") if k > n else float(np.sort(scores)[k - 1])
 
 
+@checked_counts(non_negative=('delay',), whole=('delay',))
 def rolling_split_conformal(pred: pd.Series, y: pd.Series, *, alpha: float = 0.1, window: int = 250, min_calibration: int = 50, delay: int = 1) -> dict:
     """Intervals ``pred +- q`` where ``q`` is the conformal quantile of the absolute residuals of the last ``window`` forecasts whose outcomes were KNOWN when the forecast was made (outcome ``delay`` rows
     old at least). The finite-sample guarantee of split conformal needs exchangeability, which time series do not provide: the result says so and gives the empirical coverage."""

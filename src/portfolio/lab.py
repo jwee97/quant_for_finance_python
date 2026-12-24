@@ -15,6 +15,7 @@ This is an evaluation harness, not a recommendation: with a few years of data pe
 """
 
 from __future__ import annotations
+from src.utils.numeric import checked_counts
 
 import time
 from dataclasses import dataclass
@@ -182,6 +183,7 @@ ADVANCED_COV_METHODS = tuple(_cov_registry.LAB_METHODS)                         
 ALL_COV_METHODS = COV_METHODS + ADVANCED_COV_METHODS
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def estimate_covariance(returns, method="shrinkage", lookback=252, halflife=60.0, target="constant_correlation", delta=None, annualise=True, min_eigenvalue=1e-10):
     """The platform's ``estimate_covariance`` for its own methods (unchanged); the advanced estimators of ``cov_registry`` for ``ADVANCED_COV_METHODS`` (annualised, with the same positive-definite repair). The default
     covariance method of every existing caller is untouched."""
@@ -241,6 +243,7 @@ def _metrics(net: pd.Series, gross: pd.Series, turnovers: list, weights: pd.Data
             "seconds": runtime}
 
 
+@checked_counts(positive=('horizon', 'lookback'), whole=('horizon', 'lookback'))
 def compare(returns: pd.DataFrame, methods: list[str] | None = None, lookback: int = 252, step: int = 21, cost_bps: float = 10.0, cov_method: str = "shrinkage", mu_shrink: float = 0.8, max_weight: float = 1.0,
             risk_aversion: float = 3.0, perturb: int = 0, seed: int = 0, progress=None, mu_fn=None, mu_label: str = "historical", horizon: int | None = None) -> dict:
     """Run the methods over the same walk-forward schedule and tabulate them. ``perturb`` is the number of bootstrap resamples of the window used (at up to six rebalance dates) to measure how much a
@@ -349,6 +352,7 @@ def compare(returns: pd.DataFrame, methods: list[str] | None = None, lookback: i
                        "perturb": perturb, "seed": seed, "assets": n_assets, "rows": len(data), "first": str(data.index[dates[0]].date()), "last": str(equity.index[-1].date())}}
 
 
+@checked_counts(positive=('n_draws',), whole=('n_draws',))
 def diagnostics(res: dict, returns: pd.DataFrame, n_draws: int = 30, mu_noise: float = 1.0, frontier_points: int = 12, seed: int = 0) -> dict:
     """What a :func:`compare` result does not say: how concentrated each method's portfolio is, how stable its weights are from one rebalance to the next, how much they move when the return forecast or the
     covariance estimate is changed a little, what trading costs it, and where the methods sit against the long-only efficient frontier of the last window. Everything uses the SAME window, covariance estimate,
