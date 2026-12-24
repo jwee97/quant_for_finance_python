@@ -57,6 +57,7 @@
   }
 
   function results(out, r) {
+    window.QL.declareOrigin(out, r);
     for (const w of r.warnings || []) h("div", "banner warn", out, w);
     const e = r.eligibility, b = r.benchmarks.equal_weight || {}, tiles = h("div", "tiles2", out); tiles.dataset.role = "universe-tiles";
     const t = (label, value, title) => Q.tile(tiles, label, value, null, "", title);

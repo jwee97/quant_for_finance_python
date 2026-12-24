@@ -65,6 +65,7 @@
     c.dataset.role = "pfe-chart"; return c;
   };
   function show(out, r) {
+    window.QL.declareOrigin(out, r);
     const p = h("p", "note", out, r.source_text || SRC[r.source] || r.source); p.dataset.role = "pfe-source"; p.dataset.source = r.source;
     if (r.description) h("p", "hint", out, r.description);
     for (const w of r.warnings || []) h("div", "banner", out, w).dataset.role = "pfe-warning";

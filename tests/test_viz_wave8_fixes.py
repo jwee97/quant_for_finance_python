@@ -186,8 +186,8 @@ def test_the_lint_counts_at_this_commit_are_the_ones_the_documentation_states():
         hits += lint.scan_js(f.read_text(encoding="utf-8"), f.name)
     bad, stale = lint.apply_allowlist_js(hits)
     assert bad == [] and stale == []
-    assert (len(hits), len(lint.ALLOW)) == (36, 34), (len(hits), len(lint.ALLOW))
-    assert "36 hits" in (ROOT / "docs" / "mathematical_visualisation.md").read_text(encoding="utf-8") and "34 allowlist entries" in (ROOT / "docs" / "mathematical_visualisation.md").read_text(encoding="utf-8")
+    assert (len(hits), len(lint.ALLOW)) == (45, 37), (len(hits), len(lint.ALLOW))
+    assert "45 hits" in (ROOT / "docs" / "mathematical_visualisation.md").read_text(encoding="utf-8") and "37 allowlist entries" in (ROOT / "docs" / "mathematical_visualisation.md").read_text(encoding="utf-8")
 
 
 def test_the_wave3_demonstration_generator_is_allowlisted_with_an_honest_reason():
@@ -267,8 +267,8 @@ def _open(browser, live, tab, role, builder, scheme="dark", width=1400, height=1
 def test_the_owner_facing_words_map_every_class(browser, live):  # noqa: F811
     pg = _open(browser, live, "modelcompare", "viz-math", "normal_cdf")
     got = pg.evaluate("() => Object.fromEntries(['analytical','numerical','synthetic_simulation','simulation_recovery','historical_descriptive','retrospective_oos','user_supplied','live','nonsense'].map((c) => [c, window.QL.originWord(c)]))")
-    assert got == {"analytical": "analytical", "numerical": "numerical", "synthetic_simulation": "synthetic", "simulation_recovery": "synthetic", "historical_descriptive": "empirical", "retrospective_oos": "retrospective",
-                   "user_supplied": "user-supplied", "live": "live", "nonsense": "unlabelled"}
+    assert got == {"analytical": "analytical", "numerical": "analytical", "synthetic_simulation": "synthetic", "simulation_recovery": "synthetic", "historical_descriptive": "empirical", "retrospective_oos": "empirical",
+                   "user_supplied": "empirical", "live": "empirical", "nonsense": "unlabelled"}
     pg.context.close()
 
 
@@ -276,7 +276,7 @@ def test_a_chart_card_inherits_the_origin_its_payload_provenance_declares_and_a_
     pg = _open(browser, live, "modelcompare", "viz-math", "normal_cdf")
     probe = """(p) => { const root = document.createElement('div'); document.body.appendChild(root); window.WS.provenance(root, p);
         const card = window.QL.chartCard(root, 'T', '', { draw: (b) => { b.textContent = 'x'; }, table: (b) => { b.textContent = 'x'; } }); const b = card.querySelector('[data-role=origin-badge]'); root.remove(); return b ? [b.textContent, b.dataset.origin] : null; }"""
-    cases = [({"source": "simulated"}, ["synthetic", "synthetic_simulation"]), ({"source": "platform"}, ["empirical", "historical_descriptive"]), ({"source": "user_file"}, ["user-supplied", "user_supplied"]),
+    cases = [({"source": "simulated"}, ["synthetic", "synthetic_simulation"]), ({"source": "platform"}, ["empirical", "historical_descriptive"]), ({"source": "user_file"}, ["empirical", "user_supplied"]),
              ({"source": "downloaded"}, ["empirical", "historical_descriptive"]), ({"source": "simulated", "data_provenance": {"kind": "historical_observed"}}, ["empirical", "historical_descriptive"]),
              ({"source": "mixed"}, ["unlabelled", "unlabelled"]), ({"source": "platform", "sources": {"a": "platform", "b": "simulated"}}, ["unlabelled", "unlabelled"]),
              ({"source": "simulated", "data_provenance": {"kind": "calibrated_model"}}, ["unlabelled", "unlabelled"]), ({"source": "something_new"}, ["unlabelled", "unlabelled"])]

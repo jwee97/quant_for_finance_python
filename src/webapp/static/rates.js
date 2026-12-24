@@ -115,6 +115,7 @@
 
   /* ---------- the curve ---------- */
   function buildCurve(root, d) {
+    root.dataset.originClass = "user_supplied";                                             // the yields are what the person typed or pasted
     const f = d.factors, fit = d.fit, c = d.curve;
     Q.labHead(root, `${MODEL[d.model]} curve`, `${fit.points.length} points · it misses the yields by ${bp(fit.rmse_bp)} on average · observed maturities ${d.observed_range[0]} to ${d.observed_range[1]} years`, GUIDE);
     for (const w of d.warnings) Q.labBanner(root, "Look at this. ", w).dataset.role = "rates-warning";
@@ -148,6 +149,7 @@
 
   /* ---------- the history ---------- */
   function buildDynamic(root, d) {
+    window.QL.declareOrigin(root, d);                                                       // source: simulated or text (pasted)
     const L = d.latest, wf = d.walk_forward;
     Q.labHead(root, "The factors of the curve through time", `${d.days.toLocaleString("en-US")} days to ${L.date} · decay ${d.lambda}/year · the curve is fitted every day with an average miss of ${bp(d.fit_rmse_bp)}`, GUIDE);
     if (d.note) Q.labBanner(root, "Simulated. ", d.note).dataset.role = "rates-simulated";

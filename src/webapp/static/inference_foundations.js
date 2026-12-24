@@ -9,7 +9,7 @@
   const MODES = [["dm", "Forecast comparison: Diebold-Mariano (HLN)"], ["clark_west", "Nested models: Clark-West"], ["giacomini_white", "Conditional ability: Giacomini-White"], ["mcs", "Model confidence set"],
     ["interval", "Interval for a dependent series"], ["testing", "Multiple testing (one front door)"], ["leakage", "Selection-leakage controls (synthetic)"]];
   const CLASS = { theorem: "theorem", simulation: "simulation", empirical: "empirical" };
-  const S = { mode: "dm", reg: null };
+  const S = { mode: "dm", reg: null }, loaded = {};                       // loaded[mode]: the form as the "Load a synthetic example" button left it, to tell an unedited example from numbers the user typed or changed
   const f = { a: "", b: "", actual: "", restricted: "", unrestricted: "", horizon: "1", kernel: "rectangular", hln: true, inst: "", losses: "", alpha: "0.10", stat: "T_R", series: "", method: "hac", statistic: "mean",
     tmethod: "bh", pvals: "", control: "leaky_screen", seed: "7" };
   const nums = (t) => String(t).split(/[\s,;]+/).filter((x) => x !== "").map(Number);
@@ -38,10 +38,10 @@
     h("p", "hint", box, "References: " + e.references.map((r) => `${r.citation} [${r.label}]`).join("; "));
     if (e.observed && Object.keys(e.observed).length) h("p", "hint", box, "Observed in simulation (synthetic): " + JSON.stringify(e.observed).slice(0, 400));
   }
-  function show(out, res, id) {
+  function show(out, res, id, unedited) {
     out.replaceChildren();
     const top = h("div", "", out);
-    badge(top, "Evidence: " + (CLASS[(res.evidence_class || "").split(/[ (]/)[0]] || "unclassified"), "ev"); badge(top, res.source === "synthetic" ? "Synthetic data" : "Your numbers", "src");
+    badge(top, "Evidence: " + (CLASS[(res.evidence_class || "").split(/[ (]/)[0]] || "unclassified"), "ev"); badge(top, res.source === "synthetic" ? "Synthetic data" : unedited ? "Synthetic example (unedited)" : "Your numbers", "src");
     if (res.evidence_class) h("p", "hint", out, res.evidence_class);
     const rows = Object.entries(res).filter(([k, v]) => typeof v !== "object" && !["source", "evidence_class", "registry_id", "assumptions"].includes(k));
     Q.simpleTable(out, [{ label: "Quantity", get: (x) => x[0].replace(/_/g, " ") }, { label: "Value", get: (x) => fmt(x[1]) }], rows);
@@ -80,7 +80,7 @@
       if (m === "testing") { sel("Procedure", "tmethod", [["bonferroni", "Bonferroni (FWER, any dependence)"], ["holm", "Holm (FWER, any dependence)"], ["bh", "Benjamini-Hochberg (FDR, independence or PRDS)"], ["by", "Benjamini-Yekutieli (FDR, any dependence)"], ["storey", "Storey q-values (asymptotic)"]]); area("p-values", "pvals"); inp("Level alpha", "alpha"); }
       if (m === "leakage") { sel("Pipeline (planted control)", "control", [["clean_screen", "Clean screen (negative control)"], ["leaky_screen", "Whole-sample screen (planted leak)"], ["clean_tuning", "Tuning inside the training window"], ["leaky_tuning", "Tuning on the evaluation window (planted leak)"], ["structural_clean", "Fit ledger: every fit inside the training window"], ["structural_leaky", "Fit ledger: whole-sample fit (planted leak)"]]); inp("Seed", "seed"); }
       const ex = h("button", "btn", row, m === "leakage" ? "Seed data are always synthetic" : "Load a synthetic example"); ex.dataset.role = "inference-example"; ex.type = "button"; ex.disabled = m === "leakage";
-      ex.addEventListener("click", () => { example(m); mk(); });
+      ex.addEventListener("click", () => { example(m); loaded[m] = JSON.stringify(f); mk(); });
       const run = h("button", "btn primary", row, "Run"); run.dataset.role = "inference-run"; run.type = "button";
       run.addEventListener("click", async () => {
         status.textContent = "Running..."; run.disabled = true;
@@ -94,7 +94,7 @@
           if (m === "interval") res = await api("/api/inference/interval", { series: nums(f.series), statistic: f.statistic, method: f.method, seed: Number(f.seed) });
           if (m === "testing") res = await api("/api/inference/multiple_testing", { method: f.tmethod, p: nums(f.pvals), alpha: Number(f.alpha) });
           if (m === "leakage") res = await api("/api/inference/leakage_demo", { control: f.control, seed: Number(f.seed) });
-          show(out, res, m); status.textContent = "";
+          show(out, res, m, loaded[m] !== undefined && loaded[m] === JSON.stringify(f)); status.textContent = "";
         } catch (e) { out.replaceChildren(); const p = h("p", "error", out, "Refused or failed: " + e.message); p.dataset.role = "inference-error"; status.textContent = ""; }
         run.disabled = false;
       });

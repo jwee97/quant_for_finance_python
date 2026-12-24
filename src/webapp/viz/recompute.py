@@ -13,9 +13,11 @@ import math
 import numpy as np
 
 
-def _sem(p: dict, axes: dict, series: dict, uncertainty: dict, annotation_labels: list, units: dict) -> dict:
-    """The labels a reader relies on, written out again (they are claims about the numbers: units, roles, what a band means, which seed and parameters were used)."""
-    return {"axes": axes, "series_origin_role": series, "uncertainty_type": uncertainty, "annotation_labels": annotation_labels, "statistic_units": units, "seed": p["seed"], "parameters": dict(p)}
+def _sem(p: dict, axes: dict, series: dict, uncertainty: dict, annotation_labels: list, units: dict, text: dict) -> dict:
+    """The labels a reader relies on, written out again (they are claims about the numbers: units, roles, what a band means, which seed and parameters were used), and the free text that names them:
+    the title, subtitle, legend names, statistic labels, annotation kinds, method key, the uncertainty method and note, the transform details, the assumptions and the caveats. Each is stated
+    here from the parameters, in its own words, not read back from the builder."""
+    return {"axes": axes, "series_origin_role": series, "uncertainty_type": uncertainty, "annotation_labels": annotation_labels, "statistic_units": units, "seed": p["seed"], "parameters": dict(p), "text": text}
 
 
 def _phi(z: float) -> float:
@@ -52,7 +54,20 @@ def ou_paths(p: dict) -> dict:
     sem = _sem(p, {"x": ("time", "years", "linear"), "y": ("X(t)", "level of the process", "linear")},
                {**{f"path_{i + 1}": ("synthetic_simulation", "simulated_path") for i in range(n_display)}, "empirical_mean": ("synthetic_simulation", "simulated_aggregate"), "analytical_mean": ("analytical", "analytical")},
                {"analytical_mean": "analytical_band"}, [], {"terminal_mean_analytical": "level", "terminal_mean_empirical": "level", "terminal_sd_analytical": "level", "terminal_sd_empirical": "level",
-                                                          "band_coverage_nominal": "share", "band_coverage_empirical": "share", "max_mean_error_in_se": "standard errors"})
+                                                          "band_coverage_nominal": "share", "band_coverage_empirical": "share", "max_mean_error_in_se": "standard errors"},
+               {"title": "Ornstein-Uhlenbeck sample paths against the analytical mean and band", "subtitle": f"dX = theta (mu - X) dt + sigma dW, exact transition law, {n_paths} paths, seed {p['seed']}",
+                "method_key": "probability.ou.simulate_ou", "data_source": "simulator", "origin_class": "synthetic_simulation",
+                "series_names": {**{f"path_{i + 1}": f"path {i + 1}" for i in range(n_display)}, "empirical_mean": f"empirical mean of {n_paths} paths", "analytical_mean": f"analytical mean +- {k:g} sd"},
+                "statistic_labels": {"terminal_mean_analytical": "mean at the horizon (analytical)", "terminal_mean_empirical": "mean at the horizon (simulated)", "terminal_sd_analytical": "standard deviation at the horizon (analytical)",
+                                     "terminal_sd_empirical": "standard deviation at the horizon (simulated, ddof 1)", "band_coverage_nominal": "nominal coverage of the band at the horizon",
+                                     "band_coverage_empirical": "share of simulated paths inside the band at the horizon", "max_mean_error_in_se": "largest |simulated mean - analytical mean| in standard errors"},
+                "annotation_kinds": [],
+                "uncertainty_text": {"analytical_mean": (f"Gaussian marginal law: mean +- {k:g} sd of X(t) given X(0) = x0", "a pointwise band for one path, not a simultaneous band for the whole path")},
+                "transforms": [("path_1", "downsample_display", f"the first {n_display} of {n_paths} simulated paths are drawn; every statistic uses all {n_paths}"), ("empirical_mean", "mean_over_paths", f"arithmetic mean over all {n_paths} paths at each time"),
+                               ("analytical_mean", "analytical_formula", "mean = mu + (x0 - mu) exp(-theta t); sd = sigma sqrt((1 - exp(-2 theta t)) / (2 theta))")],
+                "assumptions": ["The process is Ornstein-Uhlenbeck with constant theta > 0, mu and sigma > 0, started at x0.", "Each step is drawn from the exact Gaussian transition law, so the simulated grid values carry no discretisation error.",
+                                "The pseudo-random draws are numpy PCG64 normals seeded with the seed shown."],
+                "caveats": ["Synthetic simulation: a demonstration of the mathematics, not market data and not evidence about any market.", "The band is pointwise; a whole path leaves it more often than the nominal share."]})
     return {"series": series, "statistics": stats, "annotations": [], "levels": {"analytical_mean": nominal}, "semantics": sem}
 
 
@@ -82,7 +97,17 @@ def normal_density(p: dict) -> dict:
     stats = {"sample_mean": m, "sample_sd": sd, "total_variation_bins": 0.5 * sum(abs(c / n - q) for c, q in zip(counts, prob)), "share_outside_range": 1.0 - sum(counts) / n}
     sem = _sem(p, {"x": ("value", "units of the variable", "linear"), "y": ("density", "per unit of the variable", "linear")},
                {"histogram_density": ("synthetic_simulation", "simulated_aggregate"), "analytical_density": ("analytical", "analytical")}, {}, [],
-               {"sample_mean": "units of the variable", "sample_sd": "units of the variable", "total_variation_bins": "share", "share_outside_range": "share"})
+               {"sample_mean": "units of the variable", "sample_sd": "units of the variable", "total_variation_bins": "share", "share_outside_range": "share"},
+               {"title": "Histogram density of normal draws against the analytical density", "subtitle": f"{n} draws from N(mu, sigma^2), {bins} bins over mu +- 4 sigma, seed {p['seed']}",
+                "method_key": "scipy.stats.norm.cdf (analytical) and numpy.histogram (simulated)", "data_source": "simulator", "origin_class": "synthetic_simulation",
+                "series_names": {"histogram_density": "simulated histogram density", "analytical_density": "analytical bin-average density"},
+                "statistic_labels": {"sample_mean": "sample mean", "sample_sd": "sample standard deviation (ddof 1)", "total_variation_bins": "total variation distance between the binned sample and the analytical bin probabilities",
+                                     "share_outside_range": "share of draws outside mu +- 4 sigma"},
+                "annotation_kinds": [], "uncertainty_text": {},
+                "transforms": [("histogram_density", "histogram_density", "count / (n * bin width), plotted at the bin centre; draws outside mu +- 4 sigma are counted in n but in no bin"),
+                               ("analytical_density", "analytical_formula", "(Phi(b) - Phi(a)) / (b - a) for each bin [a, b], with Phi the normal CDF")],
+                "assumptions": ["The draws are independent normal variates with the stated mean and standard deviation.", "The analytical comparator is the exact probability of each bin divided by the bin width, not the density at the bin centre."],
+                "caveats": ["Synthetic simulation: the sampling error of the histogram is visible, no interval is drawn around it."]})
     return {"series": {"histogram_density": {"x": centers, "y": emp}, "analytical_density": {"x": centers, "y": [q / width for q in prob]}}, "statistics": stats, "annotations": [], "semantics": sem}
 
 
@@ -105,7 +130,16 @@ def normal_cdf(p: dict) -> dict:
     series = {"empirical_cdf": {"x": grid, "y": ecdf, "lo": [max(0.0, e - eps) for e in ecdf], "hi": [min(1.0, e + eps) for e in ecdf]},
               "analytical_cdf": {"x": grid, "y": [_phi((g - mu) / sigma) for g in grid]}}
     sem = _sem(p, {"x": ("value", "units of the variable", "linear"), "y": ("cumulative probability", "probability", "linear")},
-               {"empirical_cdf": ("synthetic_simulation", "simulated_aggregate"), "analytical_cdf": ("analytical", "analytical")}, {"empirical_cdf": "confidence"}, [], {"ks_statistic": "probability", "dkw_epsilon": "probability"})
+               {"empirical_cdf": ("synthetic_simulation", "simulated_aggregate"), "analytical_cdf": ("analytical", "analytical")}, {"empirical_cdf": "confidence"}, [], {"ks_statistic": "probability", "dkw_epsilon": "probability"},
+               {"title": "Empirical CDF of normal draws against the analytical CDF", "subtitle": f"{n} draws from N(mu, sigma^2), evaluated on {bins + 1} points over mu +- 4 sigma, seed {p['seed']}",
+                "method_key": "scipy.stats.norm.cdf (analytical) and the empirical distribution function (simulated)", "data_source": "simulator", "origin_class": "synthetic_simulation",
+                "series_names": {"empirical_cdf": "empirical CDF", "analytical_cdf": "analytical CDF"},
+                "statistic_labels": {"ks_statistic": "Kolmogorov-Smirnov distance to the analytical CDF (exact, at the sample points)", "dkw_epsilon": "half-width of the 95% DKW band"},
+                "annotation_kinds": [],
+                "uncertainty_text": {"empirical_cdf": ("Dvoretzky-Kiefer-Wolfowitz band with Massart's constant: +- sqrt(ln(2 / 0.05) / (2 n)), simultaneous over x", "distribution-free and conservative")},
+                "transforms": [("empirical_cdf", "empirical_cdf", "share of the sorted sample at or below each grid point"), ("analytical_cdf", "analytical_formula", "Phi((x - mu) / sigma)")],
+                "assumptions": ["The draws are independent normal variates with the stated mean and standard deviation.", "The 95% band holds for the whole distribution function at once (DKW inequality) and only for independent draws."],
+                "caveats": ["Synthetic simulation: the band describes this sample's sampling error, not any market."]})
     return {"series": series, "statistics": {"ks_statistic": ks, "dkw_epsilon": eps}, "annotations": [], "levels": {"empirical_cdf": 0.95}, "semantics": sem}
 
 
@@ -131,7 +165,20 @@ def sequential_eprocess(p: dict) -> dict:
     first = next((i + 1 for i, v in enumerate(ys) if v >= thr), None)
     stats = {"final_log10_e": ys[-1], "max_log10_e": max(ys), "threshold_log10": thr, "first_crossing": None if first is None else float(first), "share_clipped": sum(1 for x in xs if abs(x) >= b) / n}
     sem = _sem(p, {"x": ("observation number", "count", "linear"), "y": ("log10 of the e-process", "log10 of capital", "linear")}, {"log10_e_process": ("synthetic_simulation", "estimate")}, {},
-               [f"reject at alpha = {alpha:g}: log10(1/alpha)"], {"final_log10_e": "log10 of capital", "max_log10_e": "log10 of capital", "threshold_log10": "log10 of capital", "first_crossing": "observation number", "share_clipped": "share"})
+               [f"reject at alpha = {alpha:g}: log10(1/alpha)"], {"final_log10_e": "log10 of capital", "max_log10_e": "log10 of capital", "threshold_log10": "log10 of capital", "first_crossing": "observation number", "share_clipped": "share"},
+               {"title": "Sequential evidence: log10 e-process of a simulated bounded series",
+                "subtitle": f"betting e-process against 'mean <= 0', {n} simulated observations with true mean {p['true_mean']:g}, seed {p['seed']}",
+                "method_key": "validation.sequential.betting_e_process", "data_source": "simulator", "origin_class": "synthetic_simulation",
+                "series_names": {"log10_e_process": "log10 e-process"},
+                "statistic_labels": {"final_log10_e": "log10 e-process after the last observation", "max_log10_e": "largest log10 e-process reached", "threshold_log10": "rejection threshold log10(1/alpha)",
+                                     "first_crossing": "first observation at which the threshold is reached", "share_clipped": "share of observations at a bound"},
+                "annotation_kinds": ["hline"], "uncertainty_text": {},
+                "transforms": [("log10_e_process", "cumulative_log_capital", "capital K_t = prod (1 + lambda_i (x_i - m)) with the predictable aGRAPA bet lambda_i, shown as log10 K_t")],
+                "assumptions": ["Observations lie in [-bound, bound] (the simulation clips them), declared before the data.",
+                                "The null is a conditional mean of at most 0; under it the capital is a non-negative supermartingale, so the e-process crosses 1/alpha with probability at most alpha, however often it is inspected.",
+                                "The bet is predictable (it uses past observations only)."],
+                "caveats": ["The data are simulated with the true mean shown: the chart illustrates the method, it is not evidence about any strategy.",
+                            "Anytime-validity belongs to the e-process under its null; the crossing time of a simulated alternative is one draw."]})
     return {"series": {"log10_e_process": {"x": [float(i) for i in range(1, n + 1)], "y": ys}}, "statistics": stats, "annotations": [thr], "semantics": sem}
 
 

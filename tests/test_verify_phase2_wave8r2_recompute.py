@@ -194,7 +194,6 @@ def test_a_log_scale_mutant_is_refused_by_the_validator_or_the_proof(tmp_path, m
 
 
 @pytest.mark.parametrize("name,key,old,new,why", UNCOVERED, ids=[m[0] for m in UNCOVERED])
-@pytest.mark.xfail(strict=True, reason="W8R2-L1b: layer 1b does not recompute this field (see the parameter 'why'): the mutated figure passes the proof")
 def test_layer_1b_should_catch_this_uncovered_field(tmp_path, monkeypatch, name, key, old, new, why):
     assert _judge(tmp_path, monkeypatch, name, key, old, new) in ("proof", "validator"), why
 

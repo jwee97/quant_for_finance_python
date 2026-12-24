@@ -45,6 +45,20 @@ def _compare_semantics(spec: dict, sem, problems: list) -> int:
     check("statistic units", {s["key"]: s["unit"] for s in spec["statistics"]}, sem["statistic_units"])
     check("provenance seed", spec["provenance"]["seed"], sem["seed"])
     check("echoed parameters", spec["parameters"], sem["parameters"])
+    t = sem.get("text")
+    if not isinstance(t, dict):
+        problems.append("the recomputation states no text semantics (title, legend names, labels, method, caveats): the free text is unproven")
+        return k
+    check("title and subtitle", (spec["title"], spec["subtitle"]), (t["title"], t["subtitle"]))
+    check("method key", spec["provenance"]["method_key"], t["method_key"])
+    check("origin class and data source", (spec["origin"]["class"], spec["origin"]["data_source"]), (t["origin_class"], t["data_source"]))
+    check("series names (the legend text)", {s_["id"]: s_["name"] for s_ in spec["series"]}, t["series_names"])
+    check("statistic labels", {s_["key"]: s_["label"] for s_ in spec["statistics"]}, t["statistic_labels"])
+    check("annotation kinds", [a["kind"] for a in spec["annotations"]], t["annotation_kinds"])
+    check("uncertainty method and note", {u["target"]: (u["method"], u.get("note")) for u in spec["uncertainty"]}, {k_: tuple(v) for k_, v in t["uncertainty_text"].items()})
+    check("transforms (target, op, detail)", [(x["target"], x["op"], x["detail"]) for x in spec["transforms"]], [tuple(x) for x in t["transforms"]])
+    check("assumptions", list(spec["assumptions"]), t["assumptions"])
+    check("caveats", list(spec["caveats"]), t["caveats"])
     return k
 
 

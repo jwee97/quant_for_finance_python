@@ -1,0 +1,40 @@
+[
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "docs/mathematical_visualisation.md",
+   "src/webapp/viz/spec.py",
+   "src/webapp/viz/registry.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz/recompute.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz_api.py",
+   "src/webapp/alpha_ml_common.py",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/blocks.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/workspace.js",
+   "src/webapp/static/options.js",
+   "src/webapp/static/inference_foundations.js"
+  ],
+  "tests": [
+   "tests/test_viz_wave8r2.py",
+   "tests/test_viz_wave8_fixes.py",
+   "tests/test_viz_spec.py",
+   "tests/test_viz_proof.py",
+   "tests/test_viz_lint.py",
+   "tests/test_viz_browser.py",
+   "tests/test_verify_phase2_wave8_recompute.py",
+   "tests/test_verify_phase2_wave8_contracts.py",
+   "tests/test_verify_phase2_wave8_browser.py",
+   "tests/test_verify_phase2_wave8r2_recompute.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker (see the final report for the exact counts). Round-2 fixes: C1 Compare card through chartCard; C2 Backtest tabbed chart and Builder chart through chartCard; WORD badge words reduced to analytical / synthetic / empirical with the eight classes in the tooltip and data-origin; S1 saved SVG/PNG/CSV of any badged card carry origin_class and origin_badge; O1 contradiction with the page's declared origin and O2 unknown or malformed origin are error banners; L1b free text proved; tick labels at most six digits; lint widened with a position-exact allowlist; reproduce reasons; inference demonstration input labelled. Independent verification NOT redone.",
+  "limitations": "NOT met and therefore still In progress: 53 chartCard sites in 12 scripts (alpharesearch 13, fundamentals_lab 14, fundamentals 7, strategy 6, fundamentals_expansion 3, compare 2, options_lab 2, systemic 2, importance 1, modelcompare 1, scenarios 1, signals 1) still declare no origin and show the visible 'unlabelled' badge, which is not one of the three words of the row; pages not driven by a test are not claimed. The three-word mapping loses information on the badge (numerical reads analytical; live, retrospective_oos and user_supplied read empirical): the class is in the tooltip and data-origin. user_supplied shown as empirical is the least comfortable assignment (tooltip: the platform cannot check the numbers). Six verifier tests that assert the pre-fix state stay red by design (four badge-word controls for numerical, retrospective_oos, user_supplied, live; the 'bypassing charts exist' control; the 'share of unlabelled cards' measurement) plus five snapshot assertions of the old lint and call-site counts; the OU tick-label pin stays xfail (its overlap assertion ignores the y positions of two labels in one column)."
+ }
+]

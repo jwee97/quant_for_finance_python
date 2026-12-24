@@ -71,6 +71,7 @@
   /* ---------------------------------------------------------------- results */
   const sh = (v) => num(v, 2);
   function results(out, r) {
+    window.QL.declareOrigin(out, r);
     const dev = r.development, hold = r.holdout, shown = hold || dev, pf = (x) => x.meta_filter, vd = r.validation, cp = r.cpcv;
     const top = h("div", "card", out); top.dataset.role = "finml-verdict";
     const hd = h("div", "row", top); h("h3", "", hd, `${r.ticker}: ${r.meta_labelling_demonstrated ? "the filter helped" : "the filter was not shown to help"}`); h("span", "ev wf", hd, "Cross-validated and held out"); h("span", "ev is", hd, "Research evidence");
@@ -152,6 +153,7 @@
   }
 
   function structure(out, r) {
+    window.QL.declareOrigin(out, r);
     const card = h("div", "card", out); card.dataset.role = "finml-structure"; h("h3", "", card, `Structure and entropy: ${r.ticker}, ${r.first} to ${r.last}`);
     const k = h("div", "kpis", card);
     Q.tile(k, "SADF now", num(r.sadf.last), { text: `95% value ${num(r.sadf.critical_95)}`, dir: r.sadf.last !== null && r.sadf.last > r.sadf.critical_95 ? "down" : "" }); Q.tile(k, "Days above the 95% value", pct(r.sadf.exceeds_share, 0), { text: "of days with a reading" });

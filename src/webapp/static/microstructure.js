@@ -123,7 +123,8 @@
     mk();
   };
 
-  function tag(out, r) { h("div", "banner warn", out, r.event_source === "user_file" ? "Events supplied by you (user_file). Excitation is association between event times, not causation." : "SIMULATED events (synthetic): this shows how the method behaves under stated assumptions, not how any market behaves."); }
+  function tag(out, r) {
+    window.QL.declareOrigin(out, r); h("div", "banner warn", out, r.event_source === "user_file" ? "Events supplied by you (user_file). Excitation is association between event times, not causation." : "SIMULATED events (synthetic): this shows how the method behaves under stated assumptions, not how any market behaves."); }
   function tile(out, k, v, sub) { let box = out.querySelector(".tiles"); if (!box) box = h("div", "tiles", out); const t = h("div", "tile", box); h("div", "k", t, k); h("div", "v", t, v); if (sub) h("div", "s", t, sub); return t; }
   const heat = (b, names, M, title) => C.matrix(b, { rows: names, cols: names, values: M, format: (v) => v.toFixed(2), min: 0, name: title || "Phi", label: "kernel-integral matrix", rowTitle: "target i (rows) <- source j (columns)", cellHeight: 28 });
 

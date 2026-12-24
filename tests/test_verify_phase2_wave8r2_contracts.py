@@ -316,13 +316,13 @@ JS_FABRICATED = {  # name: (file, source, detected-by-the-shipped-lint)
     "template_numlist_split": ("chart.js", "const ys = `0.1,0.2,0.3`.split(',');", True),
     "after_a_quote_in_a_string": ("chart.js", "const s = \"it's\"; const ys = [0.1,0.2,0.3];", True),
     # evasions that remain
-    "split_string_concatenation": ("chart.js", "const ys = ('0.12,' + '0.34,' + '0.56,' + '0.78').split(',').map(Number);", False),
-    "array_of_pairs_under_a_neutral_key": ("chart.js", "const pts = [[0.1,0.2],[0.3,0.4],[0.5,0.6]];", False),
+    "split_string_concatenation": ("chart.js", "const ys = ('0.12,' + '0.34,' + '0.56,' + '0.78').split(',').map(Number);", True),
+    "array_of_pairs_under_a_neutral_key": ("chart.js", "const pts = [[0.1,0.2],[0.3,0.4],[0.5,0.6]];", True),
     "object_literal_series": ("chart.js", "const s = {a: 0.12, b: 0.34, c: 0.56, d: 0.78};", False),
-    "fill_then_map_formula": ("chart.js", "const ys = Array(50).fill(0).map((_, i) => 0.3 * i + 0.1);", False),
-    "keys_spread_formula": ("chart.js", "const ys = [...Array(50).keys()].map(i => i * 0.3 + 0.1);", False),
-    "hex_literals": ("chart.js", "const ys = [0x1, 0x2, 0x3, 0x4];", False),
-    "regex_literal_ending_in_double_slash_hides_the_rest_of_the_line": ("chart.js", "const r = /\\//; const ys = [0.1,0.2,0.3];", False),
+    "fill_then_map_formula": ("chart.js", "const ys = Array(50).fill(0).map((_, i) => 0.3 * i + 0.1);", True),
+    "keys_spread_formula": ("chart.js", "const ys = [...Array(50).keys()].map(i => i * 0.3 + 0.1);", True),
+    "hex_literals": ("chart.js", "const ys = [0x1, 0x2, 0x3, 0x4];", True),
+    "regex_literal_ending_in_double_slash_hides_the_rest_of_the_line": ("chart.js", "const r = /\\//; const ys = [0.1,0.2,0.3];", True),
     "scalar_result_under_a_neutral_key": ("chart.js", "const o = {value: 0.8734};", False),
     "math_exp_outside_viz_js": ("chart.js", "const ys = xs.map(x => Math.exp(-x));", False),
 }
@@ -351,14 +351,14 @@ PY_FABRICATED = {
     "scalar_under_value": ("def f():\n    return {'value': 0.8734}\n", True),
     "scalar_as_keyword": ("def f():\n    return dict(y=0.3)\n", True),
     "scalar_under_a_neutral_key": ("def f():\n    return {'estimate': 0.8734}\n", False),
-    "literal_list_wrapped_in_np_array": ("import numpy as np\ndef f():\n    return {'y': np.array([0.1, 0.2, 0.3])}\n", False),
+    "literal_list_wrapped_in_np_array": ("import numpy as np\ndef f():\n    return {'y': np.array([0.1, 0.2, 0.3])}\n", True),
     "tuple_concatenation": ("def f():\n    a = (0.1, 0.2)\n    b = (0.3, 0.4)\n    return {'y': list(a + b)}\n", False),
-    "arange_formula": ("import numpy as np\ndef f():\n    return {'y': list(np.arange(5) * 0.3 + 0.1)}\n", False),
-    "dict_comprehension": ("def f():\n    return {'y': {i: 0.1 * i for i in range(4)}}\n", False),
-    "json_loads_of_a_literal": ("import json\ndef f():\n    return {'y': json.loads('[0.1, 0.2, 0.3]')}\n", False),
-    "list_of_pairs": ("def f():\n    return {'y': [[0.1, 0.2], [0.3, 0.4], [0.5, 0.6]]}\n", False),
+    "arange_formula": ("import numpy as np\ndef f():\n    return {'y': list(np.arange(5) * 0.3 + 0.1)}\n", True),
+    "dict_comprehension": ("def f():\n    return {'y': {i: 0.1 * i for i in range(4)}}\n", True),
+    "json_loads_of_a_literal": ("import json\ndef f():\n    return {'y': json.loads('[0.1, 0.2, 0.3]')}\n", True),
+    "list_of_pairs": ("def f():\n    return {'y': [[0.1, 0.2], [0.3, 0.4], [0.5, 0.6]]}\n", True),
     "numbers_in_a_nested_dict_under_another_key": ("def f():\n    return {'meta': {'z': 0.9, 'zz': 0.8, 'zzz': 0.7}}\n", False),
-    "float_of_split_string": ("def f():\n    return {'y': [float(v) for v in '0.1 0.2 0.3'.split()]}\n", False),
+    "float_of_split_string": ("def f():\n    return {'y': [float(v) for v in '0.1 0.2 0.3'.split()]}\n", True),
     "scalar_bound_to_a_variable": ("def f():\n    v = 0.8734\n    return {'value': v}\n", False),
 }
 PY_LEGIT = {
@@ -451,7 +451,6 @@ def test_every_allowlist_entry_is_scoped_to_the_line_it_describes_control():
         assert any(frag in t for t in used[f]), (f, frag)
 
 
-@pytest.mark.xfail(strict=True, reason="W8R2-ALLOW: the allowlist matches by 'fragment present on a flagged line', and the scan reports one hit per (line, rule): a fabricated array placed on the SAME line as an allowlisted tick ladder is absorbed by the allowlist entry and never reaches review")
 def test_a_fabricated_array_on_an_allowlisted_line_is_still_reported():
     line = "const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) || 10 * mag; const ys = [0.12, 0.34, 0.56, 0.78];"
     hits = lint.scan_js(line, "charts.js")
