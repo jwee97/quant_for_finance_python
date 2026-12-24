@@ -1,6 +1,6 @@
 # Mathematical visualisation framework (Phase II, P31.1.01-P31.1.06)
 
-Status: independent verification has run once (Wave 8 verifier, pins V1-V18); this revision is the fix round. P31.1.06 was verified; the other rows stay at most `Implemented - unverified` until a second pass. The framework extends the existing chart kit (`window.Charts`, `Q.chartCard`, `src/webapp/static/blocks.js`); it is not a
+Status: independent verification has run twice. After round 2 P31.1.01, .03, .04, .05 and .06 are verified; P31.1.02 (origin badge on every chart card) stays `In progress`: this revision is the round-2 fix round and it does not claim it. Nothing here marks a row verified. The framework extends the existing chart kit (`window.Charts`, `Q.chartCard`, `src/webapp/static/blocks.js`); it is not a
 separate demonstration platform. The first consumers are two existing workspaces: the Model Comparison page (below the Mathematical research library card) and the Research Evidence page (below the
 Sequential evidence card).
 
@@ -49,23 +49,26 @@ Validation is strict: unknown fields are refused at every level, numbers must be
 | user_supplied | numbers the user supplied | user_input | |
 | live | live observations | live_feed | dataset id |
 
-The Phase II requirement text names three kinds (analytical, synthetic, empirical). This framework refines that into the eight classes of the owner directive. **The badge shows the owner-facing word; the
-technical class is its tooltip and its `data-origin` attribute:**
+The Phase II requirement text names three kinds (analytical, synthetic, empirical). The owner directive has eight classes. **The badge shows exactly one of the three words of the requirement; the technical class
+(one of the eight) is the tooltip and the `data-origin` attribute, so no class is hidden or merged in the data:**
 
-| class (tooltip, `data-origin`) | badge word |
-|---|---|
-| analytical | analytical |
-| numerical | numerical |
-| synthetic_simulation, simulation_recovery | synthetic |
-| historical_descriptive | empirical |
-| retrospective_oos | retrospective |
-| user_supplied | user-supplied |
-| live | live |
-| (nothing declared) | unlabelled (tooltip: "Origin not declared") |
+| class (tooltip, `data-origin`) | badge word | why that word |
+|---|---|---|
+| analytical | analytical | a closed-form formula at the request parameters |
+| numerical | analytical | a deterministic numerical method: no random draws and no stored data |
+| synthetic_simulation, simulation_recovery | synthetic | pseudo-random draws from a model with a known law (a method run on simulated data to recover a known truth is still simulated) |
+| historical_descriptive, retrospective_oos, live | empirical | numbers that describe stored, out-of-sample or live observations |
+| user_supplied | empirical | numbers the user typed or pasted: not generated here. The tooltip says the platform cannot check whether they are observed or invented |
+| (nothing declared) | unlabelled (tooltip: "Origin not declared") | not a class: the visible flag of a card whose call site never declared an origin |
+
+The word is a coarse reading; the class in the tooltip is the precise claim. `user_supplied` is the least comfortable assignment (a typed series can be invented): it is shown as `empirical` only because the
+three words leave no other honest choice, and its tooltip carries the caveat. Where a page offers a made-up example that the user can edit (the Wave 3 "Load a synthetic example"), the page labels the result
+`Synthetic example (unedited)` while the form is exactly as the button left it and `Your numbers` after any change; the server cannot know how the posted rows were made and still reports `user_provided`.
 
 A class that contradicts its data source (a simulator labelled `historical_descriptive`), a simulation without a seed, a dataset class without a dataset id, a figure that mixes two non-analytical classes,
 or a figure with no origin is refused by the server (`VizError`, HTTP 400 on the routes) and by the browser, which applies the same rules, including series origin against figure class (an error banner
-instead of a chart). An analytical or numerical curve may overlay a figure of any one other class.
+instead of a chart). `Q.chartCard` also fails closed: an `opts.origin` that is not one of the eight classes, is malformed, or belongs to another data source than the origin the page's own payload declares
+(`data-origin-class` on an ancestor) is an error banner in place of the chart (`[data-role=origin-error]`), as is a block drawn by `drawBlock` inside a payload of another origin. An analytical or numerical curve may overlay a figure of any one other class.
 
 **Every chart card shows an origin or the visible `unlabelled` badge.** `Q.chartCard` takes `opts.origin` (a class word or an origin object). Without it the card inherits the origin of the nearest ancestor
 that carries `data-origin-class`, which `WS.provenance(root, payload)` sets from the SAME provenance the page already prints for that payload (kind `historical_observed` or `observed_delayed` or source
@@ -81,7 +84,7 @@ section below. `unlabelled` is a flag, not a verdict: it means this card has not
    builder or the library it calls (a guard test parses its imports: only `math` and `numpy`). Formulas are written again in a different form (a Python recursion instead of a linear filter,
    `math.erf` instead of `scipy.stats.norm`, a scalar loop for the betting capital). `proof.compare` checks every series value, band edge, statistic, annotation and declared uncertainty level with
    relative tolerance 1e-9 (absolute 1e-12); a number the recomputation does not cover is a failure. **Layer 1b** also checks the labels that say what the numbers mean: axis label, unit and scale,
-   each series' origin and role, the kind of each band, annotation labels, statistic units, the echoed seed and the echoed parameters, each against a separately written expectation in `recompute.py`. The test runs each builder through the HTTP API, at default and extreme parameters.
+   each series' origin and role, the kind of each band, annotation labels, statistic units, the echoed seed and the echoed parameters, and the free text that names them (title, subtitle, method key, legend names, statistic labels, annotation kinds, the uncertainty method and note, the transform details, the assumptions and the caveats), each against a separately written expectation in `recompute.py`: a figure titled "S&P 500 returns", or a caveat that calls a simulation market evidence, fails the proof. The test runs each builder through the HTTP API, at default and extreme parameters.
    *Mutation controls:* perturbing one payload number by one part in a million, a statistic by 1e-7, adding an uncovered annotation, dropping or swapping a series, changing a declared level, scaling a
    series (ln instead of log10), changing sigma by 0.01% inside the builder, adding 1e-6 to the library's output, or perturbing the recomputation: each makes the proof fail.
 2. **Browser versus payload.** Playwright reads (a) the Table view (every cell) and the statistics table, compared with the payload to the 8-significant-digit display rule; (b) the SVG geometry: the
@@ -90,15 +93,22 @@ section below. `unlabelled` is a flag, not a verdict: it means this card has not
    plotted series, rounding the aggregates, swapping two series, shifting one Table cell by 0.01%, scaling a statistic) and a patched `charts_ec.js` must each fail the same check; the unpatched script
    passes it. The proof found a real defect in the shared chart kit: an ECharts band whose lower edge is negative was drawn from 0 to `hi - lo` (stacking of positive values on a zero floor). Fixed with
    `stackStrategy: "all"` in `charts_ec.js`, with a regression test and a mutant that re-introduces it.
-3. **Static fabricated-number lint** (`lint.py`), now token-level for JavaScript (comments and strings are tokenised, so a series split over lines is seen). Flags, in every `src/webapp/static/*.js` and every server viz builder, hard-coded numeric data: an array (any number of lines) with three or more numeric elements (`Number('0.1')` and `parseFloat('..')` count), a numeric
-   array under a data-bearing key (`values`, `xs`, `counts`, `edges`, `points`, `lo`, `hi`, `series` ...), a string or template that holds a JSON array of numbers or a number list that is `.split(...)` into
-   values, a series generated by `Array.from({length}, (_, i) => formula of literals)`, and a numeric literal, list, bound list, or literal comprehension in a data position of a Python builder (under any key).
+3. **Static fabricated-number lint** (`lint.py`): a **tripwire, not a proof**. It is token-level for JavaScript (comments, strings, template literals and regular-expression literals are tokenised; a `/` that cannot be a division opens
+   a regex literal that is ONE token, so a regex ending in `//` no longer hides the rest of its line). Flags, in every `src/webapp/static/*.js` and every server viz builder: an array (any number of lines) with three or more numeric
+   elements (hex, `Number('0.1')` and `parseFloat('..')` count), three or more tuples of numbers (`[[x, y], [x, y], [x, y]]`), a numeric array under a data-bearing key (`values`, `xs`, `counts`, `edges`, `points`, `lo`,
+   `hi`, `series` ...), a string or template that holds a JSON array of numbers or a number list that is `.split(...)` into values, three or more numbers hidden in a `+` chain of strings, a series generated by a
+   formula of numeric literals over an index range (`Array.from({length}, (_, i) => ...)`, `Array(n).fill(0).map(...)`, `[...Array(n).keys()].map(...)`), and, in Python, a list of numeric literals anywhere (also wrapped in
+   `np.array(...)`), tuples of numbers, a comprehension (list, set, dict) or arithmetic over a literal `arange`/`linspace`/`range`, a string constant that holds a list of numbers, and a numeric literal in a data position.
    In `viz.js` it also bans every `Math` member except the layout set `min, max, abs, floor, ceil, round` (so `Math.expm1`, `Math['exp']`, `const { exp } = Math` and `**` are flagged). Every legitimate hit
-   (tick-step ladders, colour channels, request defaults, ...) is in an explicit allowlist **with a reason**; an entry that no longer matches anything fails the test (so the list cannot rot). Positive
-   controls plant a hard-coded series in JavaScript and Python and require a flag. **True counts at this commit: 36 hits over `src/webapp/static/*.js`, matched by 34 allowlist entries (some entries cover
-   several hits); no unallowlisted hit and no stale entry.** Two entries are client-side generators of demonstration INPUT, not research output: `fundamentals_expansion.js` (typed rows from a seeded LCG on a
-   user click, pre-existing) and `inference_foundations.js` (Wave 3: the "Load a synthetic example" button fills the form with 200 x 4 loss rows from a seeded generator; the rows are then posted and the
-   server computes and labels every result). The lint is a tripwire, not a proof: a number built by a computation is caught by layers 1 and 2, and a hard-coded list in an unusual syntax can still evade it.
+   (tick-step ladders, colour channels, request defaults, ...) is in an explicit allowlist **with a reason**. An allowlist entry is tied to the construct it names: it must occur on the flagged line and its text must
+   cover the exact extent of the flagged construct, so a fabricated array placed on the same line as an allowlisted tick ladder is reported on its own. An entry that no longer matches anything fails the test (so the
+   list cannot rot). Positive controls plant a hard-coded series in JavaScript and Python and require a flag. **True counts at this commit: 45 hits over `src/webapp/static/*.js`, matched by 37 allowlist entries (some entries
+   cover several hits); no unallowlisted hit and no stale entry.** Two entries are client-side generators of demonstration INPUT, not research output: `fundamentals_expansion.js` (typed rows from a seeded LCG on a
+   user click, pre-existing) and `inference_foundations.js` (Wave 3: the "Load a synthetic example" button fills the form with 200 x 4 loss rows from a seeded generator; the rows are posted as the user's input and
+   the page labels the result `Synthetic example (unedited)` until the form is changed). `datacontracts.js` holds both quantile levels and invented example values in one typed contract record (one entry says so).
+   **What the tripwire does not see** (measured in the verifier's evasion catalogue and kept as documented gaps): an object literal of named numbers (`{a: 0.12, b: 0.34, c: 0.56}`, indistinguishable from the many
+   configuration maps), a single scalar result (`{value: 0.8734}`), a number built across several statements, a tuple concatenation in Python, and `Math.exp` outside `viz.js`. A three-element array of axis levels
+   (`[0, 0.5, 1]`) is flagged and allowlisted on purpose: it cannot be told from a three-point series. A number built by a computation is caught by layers 1 and 2, not by the lint.
 
 **What the proof does and does not show.** It detects fabricated numbers, transformation errors, rounding, swapped series and drawing errors. It does not show that the model is a good description of
 any market, that an analytical result is appropriate, or that the independent recomputation is itself bug-free (it is checked against theory in `test_the_known_answer_...`). The lint cannot see a
@@ -113,7 +123,9 @@ number fabricated by a computation (layers 1 and 2 do). A synthetic figure is ev
 
 **Reproduce (genuineness of a file or posted spec).** `POST /api/viz/validate` only checks labelling and shape; a spec with an edited number and a consistent label is valid there, by design. `POST /api/viz/reproduce`
 `{spec}` re-makes the figure from the spec's own declared builder and parameters and compares: an edited number, a made-up request hash, a changed parameter echo or unit is `reproduced: false` with the parts that
-differ; a different code identity (the platform now runs other code) is reported separately from edited numbers.
+differ; a different code identity (the platform now runs other code) is reported separately from edited numbers. The reasons name what differs: edited numbers (`numbers differ in series: ...`), edited names or labels around unchanged numbers (`the labels, names or structure of series differ ...; the numbers in series are unchanged`), and other text (`text or structure differs ...: title`).
+
+**Any chart card, not only a viz figure, carries its origin into a saved file.** A card whose badge is set (`Q.originBadge`) writes `origin_class`, `origin_badge` (the word shown) and `origin_declared` into the saved SVG (`<title>`, `<desc>`, `<metadata>`), a PNG text chunk and a caption line, and the CSV header; a card with no declared origin says `unlabelled` and `origin_declared: false`.
 
 ## Chart / table parity and accessibility (P31.1.05)
 
@@ -150,12 +162,17 @@ chart), partial (a banner when only some of the simulated paths are drawn; every
 
 ## Status of origin declaration on existing chart cards
 
-Counted statically at this commit: `Q.chartCard(` is called at **341 sites in 39 scripts** (outside `viz.js`). **190** of them are in scripts that print a payload provenance with `WS.provenance`, so their
-cards are declared whenever that payload has a single source (simulated, platform, downloaded, your file) and show `unlabelled` when it mixes sources or is a calibrated model; **151** sites in 24 scripts
-(`alpha_ml.js`, `alphalab.js`, `alpharesearch.js`, the app's own backtest cards, `evidence_sequential.js`, `finml.js`, `forecast.js`, `fundamentals*.js`, `microstructure.js`, `regime*.js`, `rates.js`,
-`strategy.js`, `tune.js`, ...) never declare an origin and always show `unlabelled`; the options and crypto pages are in the first group. The census of cards drawn at rest on all 32 workspace pages
-(`reports/viz/origin_census.json`, written by `tests/test_viz_wave8_fixes.py`) finds 4 cards at rest, all badged and all declared (2 viz figures, 2 options chain cards: the Options views read the chain's own source, `chainOrigin` in `options.js`). Cards drawn after a user action cannot be counted
-without driving every workflow and are not claimed. Classifying the remaining 151 sites truthfully needs a reading of each page's data sources and is not done.
+Counted statically at this commit: `Q.chartCard(` is called at **344 sites in 41 scripts** (outside the definition). **286** of them are in 27 scripts that declare an origin from their payload or page
+(`WS.provenance`, `QL.declareOrigin`, `chainOrigin` or an explicit `originClass`): the card inherits it when the payload has a single source (simulated, platform, downloaded, your file) and shows `unlabelled` when it
+mixes sources, is a calibrated model or names no source. **58** sites in 14 scripts have no such declaration: `blocks.js` (4: library blocks, badged by `drawBlock` from the block's own origin) and `viz.js` (1: the
+framework's own figure, declared by its spec) are covered by other means; the **53** that remain undeclared and show `unlabelled` are in `alpharesearch.js` (13), `fundamentals_lab.js` (14), `fundamentals.js` (7),
+`strategy.js` (6), `fundamentals_expansion.js` (3), `compare.js` (2), `options_lab.js` (2), `systemic.js` (2), `importance.js` (1), `modelcompare.js` (1, a second card on the page of the viz figures), `scenarios.js` (1)
+and `signals.js` (1). The declarations added in round 2 are conservative: a backtest, a tuning search and a forecast
+run on stored or downloaded prices are `historical_descriptive` (not `retrospective_oos`: no out-of-sample claim is made), execution-cost studies are `synthetic_simulation`, the rates page is `user_supplied`
+(typed or pasted yields) or the payload's own `source`. A page whose payload mixes real and simulated parts declares nothing. The cards of the Compare page, the Backtest result's tabbed charts and the Builder's
+"Check on my tickers" chart used to bypass `chartCard`; they now go through it. The census of cards drawn at rest on all 32 workspace pages (`reports/viz/origin_census.json`, written by
+`tests/test_viz_wave8_fixes.py`) and after a representative action on seven pages (`reports/viz/origin_census_actions.json`, `tests/test_viz_wave8r2.py`) are the measured counts; pages not driven by a test are not
+claimed. Classifying the remaining sites truthfully needs a reading of each page's data sources and is not done: P31.1.02 is therefore not complete and stays `In progress`.
 
 ## Limitations
 
@@ -163,7 +180,8 @@ without driving every workflow and are not claimed. Classifying the remaining 15
 * Only synthetic and analytical origins exist today: no historical, live or user-supplied viz has been built, so the empirical classes are enforced by the validator and tested on constructed specs only.
 * The geometry check reads series lines and band edges, not marker shapes, legends, tooltips or the band fill; the fill is checked only through its edges. Tick labels are used to fit the scale (the
   chart kit's own padding rules are not re-derived).
-* The three-class wording of P31.1.01 (analytical / synthetic / empirical) is refined to eight classes; the badge shows the owner-facing word and the class is the tooltip.
+* The three-class wording of P31.1.01 (analytical / synthetic / empirical) is refined to eight classes; the badge shows one of the three words and the class is the tooltip. The mapping loses information on the badge itself (a numerical method reads `analytical`; a live feed, a retrospective result and a user's typed series all read `empirical`): the tooltip and the `data-origin` attribute keep the class.
 * `validate` is a labelling check, not a genuineness check (see `reproduce`). The density figure's y axis is padded below zero by the chart kit (observed by the verifier, left as is).
 * The client re-implements the origin consistency rules in a short function (so that a bad payload is a banner); the server is the authority and the browser test covers both.
-* Only P31.1.06 has been independently verified; the others stay at most `Implemented - unverified`.
+* P31.1.01, .03, .04, .05 and .06 were verified by the round-2 verifier before this revision; this revision changes code they cover (layer 1b free text, the lint, tick labels, exports of non-viz cards), so they need re-checking by a verifier. P31.1.02 is not complete (see the status section).
+* The y tick labels of a viz figure are shown to at most six digits (`-0.02381`), so a label at a padded data extreme does not read like a measurement; the Table, tooltips and exports keep eight significant digits.

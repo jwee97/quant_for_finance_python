@@ -24,6 +24,29 @@ NOTE = ("Mathematical visualisation. Every figure carries a declared origin clas
         "The proof compares numbers with an independent recomputation: it detects fabricated or mis-transformed numbers, not an invalid model.")
 
 
+_NUM_FIELDS = {"series": ("x", "y", "lo", "hi"), "statistics": ("value",), "annotations": ("value",), "uncertainty": ("level",)}
+
+
+def _numbers_of(items, field):
+    return [[it.get(k) for k in _NUM_FIELDS[field]] for it in items] if isinstance(items, list) else items
+
+
+def _reasons(spec: dict, fresh: dict, differs: list) -> list:
+    """Say what actually differs: the numbers, the names and labels around unchanged numbers, or other text."""
+    out = []
+    for f in ("series", "statistics", "annotations", "uncertainty"):
+        if f not in differs:
+            continue
+        if canonical(_numbers_of(spec.get(f), f)) != canonical(_numbers_of(fresh.get(f), f)):
+            out.append(f"numbers differ in {f}: they are not what this platform calculates for the declared builder and parameters")
+        else:
+            out.append(f"the labels, names or structure of {f} differ from what this platform produces; the numbers in {f} are unchanged")
+    text = [f for f in differs if f not in _NUM_FIELDS and f != "provenance"]
+    if text:
+        out.append(f"text or structure differs from what this platform produces: {', '.join(text)}")
+    return out
+
+
 class VizApi:
     def __init__(self, app=None, ml=None):
         self.app = app
@@ -122,7 +145,6 @@ class VizApi:
             a, b = spec["provenance"], fresh["provenance"]
             if a["code_identity"] != b["code_identity"] and all(a[k] == b[k] for k in a if k != "code_identity"):
                 reasons.append("the code identity differs: the spec was made by different code than this platform now runs (numbers were not necessarily edited)")
-        if any(f in differs for f in ("series", "statistics", "annotations", "uncertainty")):
-            reasons.append("numbers differ from what this platform calculates for the declared builder and parameters")
+        reasons += _reasons(spec, fresh, differs)
         reproduced = not differs and not reasons
         return self._env("viz_reproduction", {"reproduced": reproduced, "reasons": reasons, "differs": differs, "spec_hash": digest(spec), "recomputed_spec_hash": digest(fresh)}, "platform")

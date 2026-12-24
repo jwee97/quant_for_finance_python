@@ -1,0 +1,23 @@
+{
+ "backtest": {
+  "empirical": 14
+ },
+ "builder": {
+  "empirical": 1
+ },
+ "crypto": {
+  "empirical": 4
+ },
+ "futures": {
+  "synthetic": 5
+ },
+ "modelcompare": {
+  "synthetic": 1
+ },
+ "options": {
+  "synthetic": 3
+ },
+ "regime": {
+  "empirical": 4
+ }
+}

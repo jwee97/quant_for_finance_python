@@ -130,6 +130,7 @@
 
   // ------------------------------------------------------------------------------------------------------------------------ shared drawing
   function provenance(out, r) {
+    window.QL.declareOrigin(out, r);
     const label = { simulated: "SIMULATED (synthetic): a planted structure, not a market", platform: "Historical: the platform's bundled daily ETF prices", user_file: "Your data" }[r.source] || r.source;
     const p = h("p", "note", out, `${label}. ${r.source_description}.`); p.dataset.role = "net-source"; p.dataset.source = r.source;
     for (const w of r.warnings || []) { const b = h("div", "banner", out, w); b.dataset.role = "net-warning"; }

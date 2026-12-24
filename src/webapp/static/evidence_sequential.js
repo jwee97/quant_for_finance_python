@@ -125,6 +125,7 @@
 
   const L10 = (a) => a.map((v) => (v === null ? null : v / Math.LN10));
   function showSeries(out, r, alpha) {
+    window.QL.declareOrigin(out, r);
     h("p", "note", out, r.reading); h("p", "hint", out, `Source: ${r.source_description}. Bounds declared: [${num(r.bounds[0])}, ${num(r.bounds[1])}].`);
     const thr = Math.log10(1 / alpha), xs = r.log_e_index;
     Q.chartCard(out, "Evidence against the null (log10 of the e-process)", `The gambler's capital on a log scale. Above the dashed line (${(1 / alpha).toFixed(0)}×, alpha = ${alpha}) the null is rejected, and stays rejected: the running maximum is what counts.`, {
@@ -149,6 +150,7 @@
   }
 
   function showCompare(out, r, alpha) {
+    window.QL.declareOrigin(out, r);
     h("p", "note", out, `Verdict: ${r.verdict}. Mean loss difference (A minus B) ${num(r.mean_loss_difference, 6)} over ${r.n} days.${r.anytime_valid ? "" : " The bound was estimated from the data, so this is NOT anytime-valid."}`); h("p", "hint", out, `Source: ${r.source_description}.`);
     const thr = Math.log10(2 / alpha), xs = r.log_e_index;
     Q.chartCard(out, "Evidence that one beats the other (log10 e)", "A better = A's loss is smaller. Two one-sided tests, each at alpha/2.", { draw: (b) => C.line(b, { xs, xFormat: (v) => String(Math.round(v)), xLabel: "Days", series: [{ name: "A better", color: css("--s1"), values: L10(r.log_e_a_better) }, { name: "B better", color: css("--s2"), values: L10(r.log_e_b_better) }, { name: "Threshold", color: css("--neg"), dash: true, values: xs.map(() => thr) }], baseline: 0, yFormat: (v) => v.toFixed(1), height: 240 }) });
@@ -158,6 +160,7 @@
   }
 
   function showRisk(out, r, alpha) {
+    window.QL.declareOrigin(out, r);
     const ex = r.exceedances, q = 1 - r.level;
     h("p", "note", out, `${ex} exceedance(s) in ${r.n} days against ${(q * r.n).toFixed(1)} expected at the ${(100 * r.level).toFixed(1)}% level.`); h("p", "hint", out, `Source: ${r.source_description}.`);
     const thr = Math.log10(1 / alpha), xs = r.log_e_index, series = [{ name: "VaR (exceedance betting)", color: css("--s1"), values: L10(r.log_e_var) }];
@@ -170,6 +173,7 @@
   }
 
   function showCandidates(out, r, alpha) {
+    window.QL.declareOrigin(out, r);
     const fs = r.fixed_sample, rc = fs.white_reality_check, spa = fs.hansen_spa, pbo = fs.pbo_cscv, dsr = fs.deflated_sharpe_best;
     h("p", "note", out, `${r.n_candidates} candidates over ${r.n} days. Sequential: e-BH rejects ${r.sequential.e_bh.n_rejected}, e-Bonferroni ${r.sequential.e_bonferroni.n_rejected}. Fixed sample: Reality Check p = ${num(rc.p_value, 3)}`
       + (spa ? `, SPA p = ${num(spa.p_consistent, 3)}` : "") + `, HAC t-tests with BH reject ${fs.hac_t_bh.n_rejected}` + (pbo ? `, probability of backtest overfitting ${num(pbo.pbo, 2)}` : "") + (dsr ? `, deflated Sharpe of the best ${num(dsr.probability, 2)}` : "")
@@ -187,6 +191,7 @@
   }
 
   function showDecay(out, r) {
+    window.QL.declareOrigin(out, r);
     h("p", "note", out, r.reading); h("p", "hint", out, `Source: ${r.source_description}. ${r.guarantee}.`);
     const xs = r.statistic_index;
     Q.chartCard(out, "Evidence of a persistent fall (log10 of the detector)", "The Shiryaev-Roberts-type e-detector: it restarts from zero evidence at every possible change date and sums them, so it rises after a real fall and decays after a fluctuation. The alarm is the dashed line.", {
@@ -195,6 +200,7 @@
   }
 
   function showLedger(out, r, alpha) {
+    window.QL.declareOrigin(out, r);
     if (r.eligibility !== "ok") { h("div", "banner warn", out, r.reason); return; }
     h("p", "note", out, `${r.n_used} non-overlapping settled prospective decision(s) of ${r.n_settled} (thinning every ${r.thinning}). Replays are never counted.`);
     const a = r.analysis, cs = a.confidence_sequence, xs = a.log_e_mixture.map((_, i) => i + 1);
@@ -207,6 +213,7 @@
   }
 
   function showFdr(out, r) {
+    window.QL.declareOrigin(out, r);
     for (const w of r.warnings || []) h("div", "banner warn", out, w);
     h("p", "note", out, `${r.procedure.replace(/_/g, " ")} rejected ${r.n_rejected} of ${r.n} hypotheses at alpha ${r.alpha}. ${r.guarantee}.`);
     const online = r.procedure === "online_e_bh";
@@ -220,6 +227,7 @@
   }
 
   function showSprt(out, r) {
+    window.QL.declareOrigin(out, r);
     h("p", "note", out, r.reading); h("p", "hint", out, `Source: ${r.source_description}. ${r.n_used === null ? "Boundary not reached after " + r.n + " observations." : "Stopped after " + r.n_used + " observations."}`);
     Q.chartCard(out, "Log likelihood ratio against the two boundaries", "Cross the upper line to accept the alternative mean, the lower line to accept the null mean; in between, keep observing.", {
       draw: (b) => C.line(b, { xs: r.llr_index, xFormat: (v) => String(Math.round(v)), xLabel: "Observations", series: [{ name: "Log likelihood ratio", color: css("--s1"), values: r.llr }, { name: "Accept H1", color: css("--pos"), dash: true, values: r.llr_index.map(() => r.upper_boundary) }, { name: "Accept H0", color: css("--neg"), dash: true, values: r.llr_index.map(() => r.lower_boundary) }], baseline: 0, yFormat: (v) => v.toFixed(1), height: 240 }) });
@@ -227,6 +235,7 @@
   }
 
   function showSim(out, r) {
+    window.QL.declareOrigin(out, r);
     h("div", "banner warn", out, "Synthetic data: these simulations show how the methods behave under stated assumptions, not how any market behaves.");
     const rate = (x) => (x && x.rate !== undefined ? `${(100 * x.rate).toFixed(1)}%  [${(100 * x.ci95[0]).toFixed(1)}, ${(100 * x.ci95[1]).toFixed(1)}]` : "n/a");
     const rowsOf = (obj, keys) => keys.filter((k) => obj[k] !== undefined).map((k) => [k.replace(/_/g, " "), rate(obj[k])]);

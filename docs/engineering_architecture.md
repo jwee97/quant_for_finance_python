@@ -48,7 +48,7 @@ in `regimes_api`, ten readers in all, each with a documented reason in `DIVERGEN
 Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5437 of 9319** public functions and methods are fully annotated (58.3%; per package in
 Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5312 of 9127** public functions and methods are fully annotated (58.2%; per package in
 Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5405 of 9263** public functions and methods are fully annotated (58.4%; per package in
-Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5408 of 9270** public functions and methods are fully annotated (58.3%; per package in
+Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5437 of 9320** public functions and methods are fully annotated (58.3%; per package in
 Type safety beyond the API boundary: no static type checker is installed here (no mypy or pyright), so none was run. What is measured: **5277 of 9081** public functions and methods are fully annotated (58.1%; per package in
 `reports/engineering_audit.json`); the ratchet in `tests/test_engineering_docs.py` forbids a lower fraction.
 

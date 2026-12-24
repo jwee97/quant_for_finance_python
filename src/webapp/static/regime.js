@@ -70,6 +70,7 @@
 
   /* ---------------------------------------------------------------- results */
   function results(out, r) {
+    window.QL.declareOrigin(out, r);
     const cur = r.current;
     const top = h("div", "card", out); top.dataset.role = "regime-now";
     const hd = h("div", "row", top); h("h3", "", hd, cur ? `${cur.state} as of ${cur.as_of}` : "No estimate"); B.evidence(hd, "walk_forward"); h("span", "ev wf", hd, "Filtered (causal)");

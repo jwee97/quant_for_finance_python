@@ -185,6 +185,7 @@
 
   // ------------------------------------------------------------------------------------------------------------------------ results
   function provenance(out, r, text) {
+    out.dataset.originClass = r.source === "simulated" ? "synthetic_simulation" : r.source === "user_file" ? "user_supplied" : "numerical";      // platform: the platform's own components run at the stated configuration (no stored data)
     const label = { simulated: "SIMULATED: a generated path or the simulated book, with assumed parameters; not a market", platform: "The platform's own components, read as configured", user_file: "Numbers you typed" }[r.source] || r.source;
     const p = h("p", "note", out, `${label}.${text ? " " + text : ""}`); p.dataset.role = "exec-source"; p.dataset.source = r.source;
     for (const w of r.warnings || []) { const b = h("div", "banner", out, w); b.dataset.role = "exec-warning"; }

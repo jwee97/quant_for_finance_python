@@ -654,6 +654,13 @@
     const card = h("div", "card chartcard" + (opts && opts.wide ? " wide" : ""), parent), bar = h("div", "bar", card);
     h("h3", "", bar, title);
     const body = h("div", "", card);
+    const inheritedEl = parent && parent.closest ? parent.closest("[data-origin-class]") : null, inheritedCls = inheritedEl ? inheritedEl.dataset.originClass : undefined;
+    const originErr = opts && opts.origin !== undefined && opts.origin !== null && window.QL && window.QL.originProblem ? window.QL.originProblem(opts.origin, false, inheritedCls) : null;
+    if (originErr) {                                                                        // P31.1.02 fail closed: a card whose declared origin is unknown, malformed or contradicts its page's payload is an error banner, never a chart
+      h("div", "banner err", body, `"${title}" is not drawn: ${originErr}`).dataset.role = "origin-error";
+      card._draw = () => {}; card._body = body; card._extra = h("span", "", bar); card._table = null; card._originError = originErr;
+      return card;
+    }
     if (note) h("p", "note", card, note);
     const seg = h("div", "seg", bar), a = h("button", "", seg, "Chart"), b = h("button", "", seg, "Table");
     let mode = S.view.modes[title] === "table" ? "table" : "chart";
@@ -671,6 +678,10 @@
   }
   /* What every chart card can do: be opened large (Esc closes it) and be saved as an image (SVG, PNG) or as the numbers behind it (CSV, the Table view). */
   const fileName = (t) => (t || "chart").toLowerCase().replace(/[^\w]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "chart";
+  /* The pairs every saved file carries: a viz figure's full provenance, or, for any other card, its badge (origin class, the word shown, and "undeclared" when the call site never said). */
+  const provOf = (card) => (card._prov && card._prov.length ? card._prov : card._origin ? [["title", (card.querySelector("h3") || {}).textContent || "chart"], ["origin_class", card._origin.cls], ["origin_badge", card._origin.word], ["origin_declared", String(card._origin.cls !== "unlabelled")]] : []);
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const svgProv = (card) => { const pv = provOf(card); return pv.length ? `<title>${esc((pv.find((x) => x[0] === "title") || [0, "chart"])[1])}</title><desc>${esc(pv.map(([k, v]) => `${k}: ${v}`).join("\n"))}</desc><metadata>${esc(JSON.stringify(Object.fromEntries(pv)))}</metadata>` : ""; };
   function chartSvg(card, scale) {
     const svg = card.querySelector("svg.chart"); if (!svg) return null;
     const clone = svg.cloneNode(true), src = [svg, ...svg.querySelectorAll("*")], dst = [clone, ...clone.querySelectorAll("*")];
@@ -679,10 +690,11 @@
     const box = svg.getBoundingClientRect(), bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     bg.setAttribute("width", "100%"); bg.setAttribute("height", "100%"); bg.setAttribute("fill", getComputedStyle(document.body).backgroundColor); clone.insertBefore(bg, clone.firstChild);
     const w = Math.round(box.width), hh = Math.round(box.height);
-    if (card._prov && card._prov.length) {                                             // P31.1.04: title, desc and machine-readable metadata carry the origin, request hash, seed, code identity and uncertainty semantics
+    const pv = provOf(card);
+    if (pv.length) {                                                                   // P31.1.04: title, desc and machine-readable metadata carry the origin, request hash, seed, code identity and uncertainty semantics (any other card: its origin badge)
       const NS = "http://www.w3.org/2000/svg", mk = (n, txt) => { const e = document.createElementNS(NS, n); e.textContent = txt; return e; };
-      const lines = card._prov.map(([k, v]) => `${k}: ${v}`), at = bg.nextSibling;
-      for (const e of [mk("title", (card._prov.find((x) => x[0] === "title") || [0, "chart"])[1]), mk("desc", lines.join("\n")), mk("metadata", JSON.stringify(Object.fromEntries(card._prov)))]) clone.insertBefore(e, at);
+      const lines = pv.map(([k, v]) => `${k}: ${v}`), at = bg.nextSibling;
+      for (const e of [mk("title", (pv.find((x) => x[0] === "title") || [0, "chart"])[1]), mk("desc", lines.join("\n")), mk("metadata", JSON.stringify(Object.fromEntries(pv)))]) clone.insertBefore(e, at);
     }
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg"); clone.setAttribute("width", w * (scale || 1)); clone.setAttribute("height", hh * (scale || 1));
     return { text: new XMLSerializer().serializeToString(clone), w: w * (scale || 1), h: hh * (scale || 1) };
@@ -709,7 +721,7 @@
       t(box);
       const rows = [...box.querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => `"${c.textContent.replace(/"/g, '""')}"`).join(","));
       if (!rows.length) { toast("There are no numbers to save for this chart"); return; }
-      const head = (card._prov || []).map(([k, v]) => `# ${k}: ${String(v).replace(/[\r\n]+/g, " ")}`);                       // P31.1.04: a figure that declares its provenance writes it as leading comment lines
+      const head = provOf(card).map(([k, v]) => `# ${k}: ${String(v).replace(/[\r\n]+/g, " ")}`);                       // P31.1.04: a figure that declares its provenance writes it as leading comment lines
       download(base + ".csv", (head.length ? head.join("\n") + "\n" : "") + rows.join("\n") + "\n"); return;
     }
     const extra = (card._exports || []).find((e) => e[0] === kind);
@@ -717,23 +729,23 @@
     if (kind === "svg" && !card.querySelector("svg.chart")) {                              // a chart drawn on a canvas has no vector form: the SVG file wraps its picture (stated in the menu item's tooltip)
       const cv = card.querySelector("canvas"); if (!cv) { toast("There is no chart to save"); return; }
       const out = document.createElement("canvas"); out.width = cv.width; out.height = cv.height; const g = out.getContext("2d"); g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, 0, 0);
-      download(base + ".svg", `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${out.width}" height="${out.height}" viewBox="0 0 ${out.width} ${out.height}"><image width="${out.width}" height="${out.height}" xlink:href="${out.toDataURL("image/png")}"/></svg>`); return;
+      download(base + ".svg", `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${out.width}" height="${out.height}" viewBox="0 0 ${out.width} ${out.height}">${svgProv(card)}<image width="${out.width}" height="${out.height}" xlink:href="${out.toDataURL("image/png")}"/></svg>`); return;
     }
     if (kind === "png" && !card.querySelector("svg.chart")) {                              // a chart drawn on a canvas (a heat map of many cells): save the canvas itself, on the page's background
       const cv = card.querySelector("canvas"); if (!cv) { toast("There is no chart to save"); return; }
       const out = document.createElement("canvas"); out.width = cv.width; out.height = cv.height; const g = out.getContext("2d"); g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, 0, 0);
-      out.toBlob((b) => (b ? download(base + ".png", b) : toast("The image could not be made")), "image/png"); return;
+      out.toBlob(async (b) => (b ? download(base + ".png", provOf(card).length ? await pngWithText(b, provOf(card)) : b) : toast("The image could not be made")), "image/png"); return;
     }
     const got = chartSvg(card, kind === "png" ? 2 : 1); if (!got) { toast("There is no chart to save"); return; }
     if (kind !== "png") { download(base + ".svg", got.text); return; }
     const img = new Image();
     img.onload = () => {
-      const cv = document.createElement("canvas"), cap = card._caption || [], lh = 24, strip = cap.length ? cap.length * lh + 12 : 0;      // P31.1.04: a caption strip under the picture, and the full header as a PNG text chunk
+      const cv = document.createElement("canvas"), cap = card._caption || (card._origin ? [`origin: ${card._origin.word} (${card._origin.cls})`] : []), lh = 24, strip = cap.length ? cap.length * lh + 12 : 0;      // P31.1.04: a caption strip under the picture, and the full header as a PNG text chunk
       cv.width = got.w; cv.height = got.h + strip; const g = cv.getContext("2d");
       if (strip) { g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 0, cv.width, cv.height); }
       g.drawImage(img, 0, 0, got.w, got.h);
       if (strip) { g.fillStyle = getComputedStyle(document.body).color; g.font = "20px sans-serif"; cap.forEach((line, i) => g.fillText(line, 10, got.h + 22 + i * lh, got.w - 20)); }
-      cv.toBlob(async (b) => { if (!b) { toast("The image could not be made"); return; } download(base + ".png", card._prov && card._prov.length ? await pngWithText(b, card._prov) : b); }, "image/png");
+      cv.toBlob(async (b) => { if (!b) { toast("The image could not be made"); return; } download(base + ".png", provOf(card).length ? await pngWithText(b, provOf(card)) : b); }, "image/png");
     };
     img.onerror = () => toast("The image could not be made");
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(got.text);
@@ -828,6 +840,7 @@
     keepScroll(() => { root.replaceChildren(); buildResult(root, run); }, root);
   }
   function buildResult(root, run) {
+    root.dataset.originClass = "historical_descriptive";                                    // a backtest of a rule on stored or downloaded price history (descriptive of that history)
     const r = run.result, w = windowOf(run, S.range), st = statsOf(w.equity), single = r.universe.tickers.length === 1, refName = single ? "buy and hold" : "equal weight", eqw = w.bench.equal_weight ? statsOf(w.bench.equal_weight) : null;
     const head = h("div", "head", root), left = h("div", "", head);
     h("h2", "", left, r.name);
@@ -1045,10 +1058,10 @@
       ["Longest winning / losing run, months", `${e.longest_winning_streak_months} / ${e.longest_losing_streak_months}`], ["Longest winning / losing run, days", `${e.longest_winning_streak_days} / ${e.longest_losing_streak_days}`]]);
     kvTable(grid, "Deepest fall from a peak", [["Fall", `${money(d.max_dollars)} (${pct(d.max_pct)})`], ["Peak to trough", d.peak_date ? `${d.peak_date} → ${d.trough_date}` : null],
       ["Peak regained", d.peak_date ? (d.recovered_on || "not yet") : null], ["Longest time below a peak", `${d.longest_calendar_days} days`]]);
-    h("h4", "subhead", b, "Profit by calendar year");
-    const chartHost = h("div", "", b);
-    C.columns(chartHost, { labels: e.annual.map((a) => a.year), values: e.annual.map((a) => a.pnl), yFormat: axisMoney, tipFormat: smoney, faded: e.annual.map((a) => a.partial), height: 220, name: "Profit",
-      tipLabel: (i) => e.annual[i].year + (e.annual[i].partial ? ` (${e.annual[i].days} trading days)` : ""), label: "Profit by calendar year" });
+    chartCard(b, "Profit by calendar year", null, { origin: "historical_descriptive",
+      draw: (box) => C.columns(box, { labels: e.annual.map((a) => a.year), values: e.annual.map((a) => a.pnl), yFormat: axisMoney, tipFormat: smoney, faded: e.annual.map((a) => a.partial), height: 220, name: "Profit",
+        tipLabel: (i) => e.annual[i].year + (e.annual[i].partial ? ` (${e.annual[i].days} trading days)` : ""), label: "Profit by calendar year" }),
+      table: (box) => simpleTable(box, [{ label: "Year", get: (a) => a.year + (a.partial ? "*" : "") }, { label: "Profit", num: true, get: (a) => smoney(a.pnl) }], e.annual) });
     simpleTable(b, [{ label: "Year", get: (a) => a.year + (a.partial ? "*" : "") }, { label: "Start", num: true, get: (a) => money(a.start_value) }, { label: "End", num: true, get: (a) => money(a.end_value) },
       { label: "Profit", num: true, get: (a) => smoney(a.pnl) }, { label: "Return", num: true, get: (a) => fmt.spct(a.ret) }, { label: "Worst fall", num: true, get: (a) => pct(a.max_drawdown) }], e.annual);
     h("p", "hint", b, "* part of a year.");
@@ -1152,34 +1165,39 @@
   function renderCompare() {
     const root = $("#compare"); root.replaceChildren();
     const head = h("div", "head", root), l = h("div", "", head); h("h2", "", l, "Compare runs"); h("p", "sub", l, "Every run you make this session. Tick up to six to overlay them. Colour belongs to the run, so it never changes when you tick or untick others.");
-    if (!S.runs.length) { const c = h("div", "card empty", root); h("h2", "", c, "No runs yet"); h("p", "", c, "Run a backtest and it appears here."); const b = h("button", "btn primary", c, "Go to Backtest"); b.addEventListener("click", () => showTab("backtest")); return; }
+    if (!S.runs.length) { const c = h("div", "card empty", root); h("h2", "", c, "No runs yet"); h("p", "", c, "Run a backtest and it appears here."); const b = h("button", "btn primary", c, "Go to Backtest"); b.addEventListener("click", () => showTab("backtest")); root.dataset.originClass = "historical_descriptive"; const empty = drawCompare(root); redrawCompare = () => empty._draw(); return; }
     const clr = h("button", "btn", head, "Clear all runs"); clr.addEventListener("click", () => { S.runs = []; S.selected.clear(); S.current = null; $("#runcount").textContent = "0"; renderCompare(); renderEmpty(); });
     const card = h("div", "card", root), list = h("div", "runs", card);
     const hd = h("div", "run header", list); for (const t of ["", "", "Run", "Sharpe", "CAGR", "Vol", "Max DD", "Deflated"]) h("span", t === "Run" || !t ? "" : "n hide-s", hd, t); h("span", "", hd);
     for (const run of S.runs) {
       const r = run.result, row = h("div", "run", list), cb = h("input", "", row); cb.type = "checkbox"; cb.checked = S.selected.has(run.id); cb.setAttribute("aria-label", "show " + r.name);
-      cb.addEventListener("change", () => { if (cb.checked) { if (S.selected.size >= 6) { cb.checked = false; toast("Six runs at most on one chart"); return; } S.selected.add(run.id); } else S.selected.delete(run.id); drawCompare(chart); });
+      cb.addEventListener("change", () => { if (cb.checked) { if (S.selected.size >= 6) { cb.checked = false; toast("Six runs at most on one chart"); return; } S.selected.add(run.id); } else S.selected.delete(run.id); redrawCompare(); });
       const sw = h("span", "sw", row); sw.style.setProperty("--c", css(SLOTS[run.slot]));
       const nm = h("div", "nm", row); nm.appendChild(document.createTextNode(`#${run.id} ${r.name}`)); h("small", "", nm, `${r.universe.tickers.length} tickers: ${r.universe.tickers.slice(0, 6).join(", ")}${r.universe.tickers.length > 6 ? "…" : ""} · ${r.metrics.start.slice(0, 4)}–${r.metrics.end.slice(0, 4)}`);
       h("span", "n", row, num(r.metrics.sharpe)); h("span", "n", row, pct(r.metrics.cagr)); h("span", "n hide-s", row, pct(r.metrics.ann_vol)); h("span", "n hide-s", row, pct(r.metrics.max_drawdown));
       h("span", "n hide-s", row, r.validation.deflated_sharpe_probability === null ? "n/a" : num(r.validation.deflated_sharpe_probability));
       const rm = h("button", "iconbtn", row, "×"); rm.setAttribute("aria-label", "remove run"); rm.addEventListener("click", () => { S.runs = S.runs.filter((x) => x !== run); S.selected.delete(run.id); if (S.current === run) S.current = S.runs[S.runs.length - 1] || null; $("#runcount").textContent = String(S.runs.length); renderCompare(); if (S.current) renderResult(); else renderEmpty(); });
     }
-    const chart = h("div", "card chartcard", root); drawCompare(chart);
+    root.dataset.originClass = "historical_descriptive";                                      // every run is a backtest on stored or downloaded price history (descriptive of that history, not out-of-sample evidence)
+    const chart = drawCompare(root);
+    redrawCompare = () => chart && chart._draw && chart._draw();
     h("p", "hint", root, "Sharpe ratios of runs on different tickers or periods are not directly comparable. The deflated Sharpe already accounts for how many ideas you tried on the same tickers; it does not account for ideas you tried elsewhere.");
   }
-  function drawCompare(card) {
-    card.replaceChildren(); const runs = S.runs.filter((x) => S.selected.has(x.id));
-    h("h3", "", card, "Growth of 100 from the latest common start");
-    if (!runs.length) { h("p", "note", card, "Tick at least one run."); return; }
-    const start = runs.map((x) => x.result.dates[0]).sort().pop(), ref = runs.find((x) => x.result.dates[0] === start) || runs[0], dates = ref.result.dates.filter((d) => d >= start);
-    const body = h("div", "", card);
-    const series = runs.map((x) => { const m = new Map(x.result.dates.map((d, i) => [d, x.result.equity[i]])), base = m.get(start) || x.result.equity[x.result.dates.findIndex((d) => d >= start)]; return { name: `#${x.id} ${x.result.name}`.slice(0, 40), color: css(SLOTS[x.slot]), values: dates.map((d) => (m.has(d) ? (100 * m.get(d)) / base : null)) }; });
-    const lgSeg = h("div", "seg", card), a = h("button", "", lgSeg, "Linear"), b = h("button", "", lgSeg, "Log"); let log = false; a.setAttribute("aria-pressed", "true"); b.setAttribute("aria-pressed", "false"); lgSeg.style.marginBottom = "6px";
-    const draw = () => C.line(body, { dates, series, log, yFormat: (v) => v.toFixed(0), tipFormat: (v) => v.toFixed(1), height: 320, label: "Growth of 100", endLabels: false });
-    a.addEventListener("click", () => { log = false; a.setAttribute("aria-pressed", "true"); b.setAttribute("aria-pressed", "false"); draw(); });
-    b.addEventListener("click", () => { log = true; b.setAttribute("aria-pressed", "true"); a.setAttribute("aria-pressed", "false"); draw(); });
-    draw();
+  let redrawCompare = () => {};
+  function drawCompare(root) {
+    const sel = () => S.runs.filter((x) => S.selected.has(x.id));
+    const prep = () => { const runs = sel(); if (!runs.length) return null;
+      const start = runs.map((x) => x.result.dates[0]).sort().pop(), ref = runs.find((x) => x.result.dates[0] === start) || runs[0], dates = ref.result.dates.filter((d) => d >= start);
+      const series = runs.map((x) => { const m = new Map(x.result.dates.map((d, i) => [d, x.result.equity[i]])), base = m.get(start) || x.result.equity[x.result.dates.findIndex((d) => d >= start)]; return { name: `#${x.id} ${x.result.name}`.slice(0, 40), color: css(SLOTS[x.slot]), values: dates.map((d) => (m.has(d) && base ? (m.get(d) / base) * 100 : null)) }; });
+      return { dates, series }; };
+    let log = false;
+    const card = chartCard(root, "Growth of 100 from the latest common start", null, { origin: "historical_descriptive",
+      draw: (body) => { const p = prep(); if (!p) { h("p", "note", body, "Tick at least one run."); return; } C.line(body, { dates: p.dates, series: p.series, log, yFormat: (v) => v.toFixed(0), tipFormat: (v) => v.toFixed(1), height: 320, label: "Growth of 100", endLabels: false }); },
+      table: (body) => { const p = prep(); if (!p) { h("p", "note", body, "Tick at least one run."); return; } const idx = sampleRows(p.dates, p.series, 21); simpleTable(body, [{ label: "Date", get: (i) => p.dates[i] }, ...p.series.map((s) => ({ label: s.name, num: true, get: (i) => (s.values[i] === null ? "" : s.values[i].toFixed(1)) }))], idx); } });
+    const lgSeg = h("div", "seg", card._extra), a = h("button", "", lgSeg, "Linear"), b = h("button", "", lgSeg, "Log"); a.setAttribute("aria-pressed", "true"); b.setAttribute("aria-pressed", "false");
+    a.addEventListener("click", () => { log = false; a.setAttribute("aria-pressed", "true"); b.setAttribute("aria-pressed", "false"); card._draw(); });
+    b.addEventListener("click", () => { log = true; b.setAttribute("aria-pressed", "true"); a.setAttribute("aria-pressed", "false"); card._draw(); });
+    return card;
   }
 
   /* ================================================================= strategy builder */
@@ -1201,7 +1219,10 @@
         const res = await api("/api/formula", body); out.replaceChildren();
         if (!res.ok) { const b = h("div", "banner err", out); h("strong", "", b, "Not valid."); b.appendChild(document.createTextNode(res.error)); return; }
         h("p", "hint", out, `Latest scores on ${res.as_of}; the formula has values for ${(res.coverage * 100).toFixed(0)}% of asset-days from ${res.first}. Top of the list is what the formula would buy first.`);
-        const host = h("div", "", out); C.hbars(host, { rows: res.latest.slice(0, 20).map((x) => ({ label: x.ticker, value: x.score })), format: (v) => (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2)), name: "Score", label: "Latest scores" });
+        const rows = res.latest.slice(0, 20), sfmt = (v) => (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2));
+        chartCard(out, "Latest scores", `The formula's score on ${res.as_of}, computed on your tickers' price history.`, { origin: "historical_descriptive",
+          draw: (b) => C.hbars(b, { rows: rows.map((x) => ({ label: x.ticker, value: x.score })), format: sfmt, name: "Score", label: "Latest scores" }),
+          table: (b) => simpleTable(b, [{ label: "Ticker", get: (x) => x.ticker }, { label: "Score", num: true, get: (x) => sfmt(x.score) }], rows) });
       } catch (e) { out.replaceChildren(); const b = h("div", "banner err", out); h("strong", "", b, "Could not check."); b.appendChild(document.createTextNode(e.message)); }
     });
     go.addEventListener("click", () => { S.models = [{ name: "expression", params: { expr: B.expr, mode: B.mode } }]; S.allocatorTouched = false; autoAllocator(); renderStrategies(); renderPortfolio(); showTab("backtest"); runBacktest(); });
@@ -1490,7 +1511,7 @@
     labEmpty(root, X, text[0], [text[1], "The defaults run in a second or two."], "Run it with the defaults");
   };
   X.draw = () => drawLab(X);
-  X.build = (root, r, body) => ({ run: execCompare, frontier: execFrontier, basket: execBasket, hft: execHft })[X.mode](root, r, body);
+  X.build = (root, r, body) => (root.dataset.originClass = "synthetic_simulation", { run: execCompare, frontier: execFrontier, basket: execBasket, hft: execHft })[X.mode](root, r, body);
   const sideWord = (side) => (side === "buy" ? "Buying" : "Selling");
 
   function execCompare(root, r) {
@@ -1696,6 +1717,7 @@
   K.build = (root, r, body) => ({ simulate: cashSimulate, spending: cashSpending, redeem: cashRedeem, ldi: cashLdi })[K.mode](root, r, body);
   const holdingsText = (mix) => Object.entries(mix).map(([t, w]) => `${t} ${(w * 100).toFixed(0)}%`).join(" · ");
   function cashHead(root, r, title, guide, withMix) {
+    root.dataset.originClass = "historical_descriptive";                                    // policies replayed on the Backtest tab's price history
     labHead(root, title, [withMix === false ? null : holdingsText(r.mix), `${r.period[0]} to ${r.period[1]}`, r.universe && r.universe.source ? r.universe.source : null].filter(Boolean).join(" · "), guide);
   }
 
@@ -1954,7 +1976,22 @@
     $("#tab-" + name).addEventListener("click", () => { if (S.catalog) showTab(name); });
     if (booted && wantedTab() === name) showTab(name, route().args);
   }
-  window.QL = { exportChart, loading, livePanel, C, h, fmt, $, api, css, store, toast, copy, download, num, pct, money, smoney, axisMoney, bad, bps, grouped, plain, unsign, colorOf, SLOTS, tile, chartCard, actionsCard, simpleTable, sampleRows, keepScroll, labField, checkList, numbers,
+  /* The origin class a result payload declares about itself: its single source (simulated, platform, downloaded, user file) or its provenance kind. A payload that mixes sources, or says nothing, declares nothing:
+     the cards under it then show the visible "unlabelled" badge until a call site names the class. Sets data-origin-class on the element that hosts the cards. */
+  const PAYLOAD_SOURCE = { simulated: "synthetic_simulation", synthetic: "synthetic_simulation", platform: "historical_descriptive", downloaded: "historical_descriptive", yahoo: "historical_descriptive", stooq: "historical_descriptive", massive: "historical_descriptive", user_file: "user_supplied", user_provided: "user_supplied", text: "user_supplied" };
+  const PAYLOAD_KIND = { historical_observed: "historical_descriptive", observed_delayed: "historical_descriptive", observed_live: "live", synthetic: "synthetic_simulation" };
+  function declareOrigin(el, p) {
+    if (!el || !p || typeof p !== "object") return null;
+    const pv = p.data_provenance || (p.provenance && p.provenance.kind ? p.provenance : null), parts = new Set(Object.values(p.sources || {}));
+    const src = p.source !== undefined ? p.source : p.event_source !== undefined ? p.event_source : p.data_source;
+    let cls = null;
+    if (parts.size > 1 || src === "mixed" || (pv && pv.kind === "mixed") || (parts.size === 1 && src && !parts.has(src))) cls = null;
+    else if (pv && pv.kind) cls = PAYLOAD_KIND[pv.kind] || null;
+    else cls = PAYLOAD_SOURCE[src] || null;
+    if (cls) el.dataset.originClass = cls; else delete el.dataset.originClass;
+    return cls;
+  }
+  window.QL = { declareOrigin, exportChart, loading, livePanel, C, h, fmt, $, api, css, store, toast, copy, download, num, pct, money, smoney, axisMoney, bad, bps, grouped, plain, unsign, colorOf, SLOTS, tile, chartCard, actionsCard, simpleTable, sampleRows, keepScroll, labField, checkList, numbers,
     labHead, labBanner, labEmpty, setDataMode, dataMode: () => DM.mode, labOld, syncLab, renderLab, drawLab, benchmarkBadge, openGuide, serverApi, RESTART, notice, registerWorkspace, registerPage, setTheme, onNavigate: (fn) => NAV.push(fn), onResult: (fn) => RESULT.push(fn), onLabDraw: (fn) => LABDRAW.push(fn), applyContext, setupContext, setupBody, applySetup, lab: (name) => WORKSPACES[name], route, currentTab: () => current, labelPx, running, S, setupGuide, waitJob,
     universeBody, pickAllocator, useStrategy, setTrials, showTab, refsLine, fieldFor };
   boot();

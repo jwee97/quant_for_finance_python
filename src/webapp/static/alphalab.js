@@ -101,6 +101,7 @@
 
   /* ---------------------------------------------------------------- alpha */
   function alpha(out, r) {
+    window.QL.declareOrigin(out, r);
     const top = h("div", "card", out); top.dataset.role = "lab-alpha-head"; h("h3", "", top, `${r.label}: ${r.assets.length} assets, ${r.first} to ${r.last}, ${r.horizon}-day horizon`);
     const k = h("div", "kpis", top), ic = r.ic, fit = r.decay.fit, cal = r.calibration;
     Q.tile(k, "Mean IC", num(ic.mean, 4), { text: `t = ${num(ic.t, 1)} (Newey-West, ${Math.max(r.horizon - 1, 0)} lags)`, dir: ic.t > 2 ? "up" : ic.t < -2 ? "down" : "" });
@@ -134,6 +135,7 @@
 
   /* ---------------------------------------------------------------- risk */
   function risk(out, r) {
+    window.QL.declareOrigin(out, r);
     const top = h("div", "card", out); top.dataset.role = "lab-risk-head"; h("h3", "", top, `${r.kind === "statistical" ? "Statistical" : "Time-series"} factor model: ${r.assets.length} assets, ${r.window.first} to ${r.window.last}`);
     const k = h("div", "kpis", top), m = r.model;
     Q.tile(k, "Portfolio volatility (equal weight, annual)", pct(r.risk.volatility), { text: `${pct(r.risk.factor_share, 0)} from factors, ${pct(r.risk.specific_share, 0)} specific` });
@@ -161,6 +163,7 @@
 
   /* ---------------------------------------------------------------- portfolio */
   function portfolio(out, r) {
+    window.QL.declareOrigin(out, r);
     const cfg = r.config, rows = r.table.slice(), top = h("div", "card", out); top.dataset.role = "lab-pf-head";
     h("h3", "", top, `${rows.length} methods, ${cfg.assets} assets, ${cfg.first} to ${cfg.last}`);
     h("p", "sub", top, `Window ${cfg.lookback} days, rebalanced every ${cfg.step}, cost ${cfg.cost_bps} bp, ${cfg.cov_method} covariance, cap ${pct(cfg.max_weight, 0)} per asset.`);
@@ -201,6 +204,7 @@
 
   /* ---------------------------------------------------------------- trading */
   function trading(out, r) {
+    window.QL.declareOrigin(out, r);
     const top = h("div", "card", out); top.dataset.role = "lab-trading-head"; h("h3", "", top, `${r.label}: ${r.days} days, ${r.first} to ${r.last}`);
     h("p", "sub", top, `Costs ${r.config.cost_bps} bp per unit traded plus quadratic impact; ${r.config.long_only ? "long only" : "long-short"}; target gross ${num(r.config.target_gross, 1)}; risk aversion ${num(r.risk_aversion, 0)}.`);
     for (const n of r.notes) h("p", "hint", top, n);

@@ -151,7 +151,7 @@
   }
   const alarmLines = (r, alarms) => (alarms || []).map((a) => (r.dates ? { x: a.date || r.dates[0], label: "" } : { x: a.index, label: "" })).filter((v) => v.x !== undefined && v.x !== null);
   const kv = (out, rows, role) => { const t = simpleTable(out, [{ label: "Measure", get: (x) => x[0] }, { label: "Value", num: true, get: (x) => x[1] }], rows); if (role && t) t.dataset.role = role; return t; };
-  const srcLine = (out, r) => h("p", "hint", out, `Source: ${r.source_description || r.source}. ${r.units ? "Units: " + r.units + "." : ""}`);
+  const srcLine = (out, r) => { window.QL.declareOrigin(out, r); return h("p", "hint", out, `Source: ${r.source_description || r.source}. ${r.units ? "Units: " + r.units + "." : ""}`); };
 
   function heat(out, r, role) {
     const hm = r.heatmap, rows = hm.rows, edges = hm.bin_edges, nb = edges.length;

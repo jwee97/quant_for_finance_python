@@ -67,6 +67,7 @@
     };
 
     function show(parent, r, m) {
+      window.QL.declareOrigin(parent, r);
       const synthetic = r.source === "simulated";
       const b = h("div", "banner", parent); b.dataset.role = "ml-source";
       h("strong", "", b, synthetic ? "Synthetic data:" : "Your data:");
