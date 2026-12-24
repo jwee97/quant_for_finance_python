@@ -1,0 +1,189 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/research/temporal_bridge.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2_temporal.py",
+   "tests/test_verify_phase2_temporal_v2_latency.py",
+   "tests/test_verify_phase2_temporal_v2_governance.py"
+  ],
+  "evidence": "Independent verification at ab53ff522d3175ba7f8e338613557f10794c9487 on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1 (derandomized), pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_temporal_v2_*.py -q -o addopts='' -p no:cacheprovider: 286 passed + 26 xfailed (24 strict pins + 2 parametrized Apia xfails; all 26 fail for the stated reason under --runxfail), 58 s. Implementer's 222 tests (test_phase2_temporal_v2, _latency_policy, time_parse_sweep_temporal_v2, _identity_v2, _tier_inheritance): 222 passed. Regression over tests/test_experiment_*, test_dataplatform_*, test_phase2_*, test_time_parse*, test_research_temporal_bridge, test_architecture: about 2198 passed, 13 failed, 24 xfailed (the run used -q -q so the summary line is absent; counted from progress lines), 13 failures: 8 gate/inventory/readiness/dollar-pattern failures attributable to Wave 3/Wave 8 (scripts/run_inference_simulations.py, src/webapp/viz_api.py, /api/viz/export, stale generated blocks, 28 vs 25 dollar sites), 4 test_time_parse_autoprobe failures of which AvailabilityResult.__init__ (defect) and 7 new skipped functions (temporal_v2, latency, strict_append) are attributable to THIS change set and 2 entries to other waves (validation.dm_tests, webapp.viz.builders). scripts/check_architecture.py: 71 upward imports in 64 entries and the same single 10-package import-time cycle as the base commit ed7136e (no cycle involves experiment or dataplatform). git diff ed7136e: src/benchmarks/policy.py, framework/experiments.py (ExperimentManager.spec_hash), experiment/validate.py, experiment/config.py, dataplatform/temporal.py, identity.py, revisions.py unchanged; legacy dag-v1 hashes (200 fixtures) and flat spec_hash (200 fixtures) byte-identical to a git-archive of ed7136e run in a subprocess. Row-specific: as_of_v2 equals a dict-of-lists reference for random planted revision sequences (hypothesis, 150 examples); RevisionStore first_release/as_of at every boundary; eight-field ordering chain (9 invariants, equality legal, backfill legal); ScheduledRecord separate type; Estimate/observed labelling; received_at/ingested_at never estimated and never defaulted; v1 known_time_as required and migration pure/idempotent; instant_key 1000 random instants against an independent formatter, injective and order preserving; DST fold/gap matrix for Europe/London, America/New_York, Australia/Lord_Howe (30 min), Asia/Kolkata, Pacific/Apia; strict_append equals RevisionStore.append on valid inputs and refuses naive input before touching the store; business-day lag equals an independent numpy busday_offset computation (200 examples); fail-closed formal gate and exploratory labelling; adapt_legacy_text cannot satisfy a formal claim through flag edit, replace, serialise/deserialise.",
+  "limitations": "NOT Verified. Criterion 3 of the acceptance text, 'a model trained with latest-vintage data is labelled revised-data in its manifest', does not exist (run_manifest has no such field or API; documented gap test). Implementer's gap statement is accurate but INCOMPLETE: pins T1 (shift_forward on Pacific/Apia's skipped day returns 2011-12-29T23:00Z, 11 h before the gap ends), T2 (shift_backward depends on input resolution: us vs ns text differ by 999 ns), L1 (gate_build accepts an estimated availability backed by any structured policy even if it does not reproduce it: re-wrapping a legacy record passes a FORMAL build), L2/L2b (OutOfBoundsDatetime leaks from derive near 2262), A1 (DelayRule.apply(pd.NaT) never returns for business-day/calendar rules), A2 (apply returns NaT for None/nan/'' and accepts naive bases), A3 (AvailabilityResult accepts any available_at; red in tests/test_time_parse_autoprobe.py), R1 (strict_append without received_at stores retrieved_at := known_time in the raw fetch record, a fabricated receipt time). No JSON loader for LatencyPolicy so duplicate keys cannot be checked there. Holidays are an explicit list per policy (platform calendars not consulted; by design, recorded). Library only; no store or manifest consumes it.",
+  "evidence_commit": "ab53ff522d3175ba7f8e338613557f10794c9487",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.11\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/dataplatform/temporal_v2.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2_temporal.py"
+  ],
+  "evidence": "Independent verification at ab53ff522d3175ba7f8e338613557f10794c9487 on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1 (derandomized), pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_temporal_v2_*.py -q -o addopts='' -p no:cacheprovider: 286 passed + 26 xfailed (24 strict pins + 2 parametrized Apia xfails; all 26 fail for the stated reason under --runxfail), 58 s. Implementer's 222 tests (test_phase2_temporal_v2, _latency_policy, time_parse_sweep_temporal_v2, _identity_v2, _tier_inheritance): 222 passed. Regression over tests/test_experiment_*, test_dataplatform_*, test_phase2_*, test_time_parse*, test_research_temporal_bridge, test_architecture: about 2198 passed, 13 failed, 24 xfailed (the run used -q -q so the summary line is absent; counted from progress lines), 13 failures: 8 gate/inventory/readiness/dollar-pattern failures attributable to Wave 3/Wave 8 (scripts/run_inference_simulations.py, src/webapp/viz_api.py, /api/viz/export, stale generated blocks, 28 vs 25 dollar sites), 4 test_time_parse_autoprobe failures of which AvailabilityResult.__init__ (defect) and 7 new skipped functions (temporal_v2, latency, strict_append) are attributable to THIS change set and 2 entries to other waves (validation.dm_tests, webapp.viz.builders). scripts/check_architecture.py: 71 upward imports in 64 entries and the same single 10-package import-time cycle as the base commit ed7136e (no cycle involves experiment or dataplatform). git diff ed7136e: src/benchmarks/policy.py, framework/experiments.py (ExperimentManager.spec_hash), experiment/validate.py, experiment/config.py, dataplatform/temporal.py, identity.py, revisions.py unchanged; legacy dag-v1 hashes (200 fixtures) and flat spec_hash (200 fixtures) byte-identical to a git-archive of ed7136e run in a subprocess. Row-specific: unknown/future/malformed schema versions (0, 3, 99, '2', True, None, 2.5, [], 'v2') refused with TemporalError; read_record idempotent (read(as_dict(read(x))) == read(x)) for v1 and v2; reading never mutates the input mapping and writes nothing; v1 known_time requires an explicit statement.",
+  "limitations": "NOT Verified; In progress is correct. Failing criteria: (a) 'the DatasetVersions manifest gains schema_version without changing existing version ids': PIN test_pin_dataset_manifest_carries_a_schema_version (manifest keys have no schema_version); (b) 'Version-0 and version-1 fixtures load into the current schema with identical content hash after migration': there is no version 0 and a v1 record migrates with renamed fields plus an Estimate, so no content-hash identity is defined or tested. Passed: unknown version raises a named TemporalError; migrating twice equals migrating once. Implementer's gap statement is accurate (only the temporal record is versioned; no migration registry; no backward migration).",
+  "evidence_commit": "ab53ff522d3175ba7f8e338613557f10794c9487",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.03$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/identity_v2.py",
+   "src/experiment/run_manifest.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2_identity.py"
+  ],
+  "evidence": "Independent verification at ab53ff522d3175ba7f8e338613557f10794c9487 on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1 (derandomized), pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_temporal_v2_*.py -q -o addopts='' -p no:cacheprovider: 286 passed + 26 xfailed (24 strict pins + 2 parametrized Apia xfails; all 26 fail for the stated reason under --runxfail), 58 s. Implementer's 222 tests (test_phase2_temporal_v2, _latency_policy, time_parse_sweep_temporal_v2, _identity_v2, _tier_inheritance): 222 passed. Regression over tests/test_experiment_*, test_dataplatform_*, test_phase2_*, test_time_parse*, test_research_temporal_bridge, test_architecture: about 2198 passed, 13 failed, 24 xfailed (the run used -q -q so the summary line is absent; counted from progress lines), 13 failures: 8 gate/inventory/readiness/dollar-pattern failures attributable to Wave 3/Wave 8 (scripts/run_inference_simulations.py, src/webapp/viz_api.py, /api/viz/export, stale generated blocks, 28 vs 25 dollar sites), 4 test_time_parse_autoprobe failures of which AvailabilityResult.__init__ (defect) and 7 new skipped functions (temporal_v2, latency, strict_append) are attributable to THIS change set and 2 entries to other waves (validation.dm_tests, webapp.viz.builders). scripts/check_architecture.py: 71 upward imports in 64 entries and the same single 10-package import-time cycle as the base commit ed7136e (no cycle involves experiment or dataplatform). git diff ed7136e: src/benchmarks/policy.py, framework/experiments.py (ExperimentManager.spec_hash), experiment/validate.py, experiment/config.py, dataplatform/temporal.py, identity.py, revisions.py unchanged; legacy dag-v1 hashes (200 fixtures) and flat spec_hash (200 fixtures) byte-identical to a git-archive of ed7136e run in a subprocess. Row-specific: dag-v2, exec-v2 and manifest-v1 reproduced with my own canonical JSON + sha256 (equal); field coverage by reflection with mutants (a new Component field or top key is reported; every hashed component field changes component_hash, descriptive title/doc do not); name/notes excluded and used by no logic in src/experiment; 5000 distinct specs give 5000 distinct hashes; 0.1+0.2 vs 0.3, int 1 vs float 1.0 (one canonical value), tuple vs list, int dict keys refused; legacy dag-v1 and flat spec_hash byte-identical to ed7136e on 200+200 fixtures; cross-scheme comparison refused; execution identity mutation matrix over all 10 parts; manifest id changes iff a hashed input changes.",
+  "limitations": "NOT Verified. Failing criteria: 'manifest validates against the ExperimentManifest contract' (not attempted: gap statement accurate); 'adds ... per-node input/output hashes' (artifact_hashes is a free mapping not tied to nodes). New pins: M1 (build_manifest accepts verdicts judged under a PERMISSIVE environment next to a manifest recording QUANT_BENCHMARK_GATE=enforce), M2 (accepts a verdict whose component differs from the spec node's), M3 (research_tier 'formal' recorded over an exploratory node verdict), I1 (execution_identity effective_policy goes through _jsonable str()-casting keys: {1:'x'} and {'1':'x'} collide), E1/E2 (OD-13 one dataset identity across engines: a nullable integer column through Polars->pandas default becomes float64 and hashes differently; dataset_hash refuses Polars/Arrow objects directly; Arrow/Polars/DuckDB round trips of timestamps with tz, nulls, categoricals, -0.0, NaN-vs-null, column order are otherwise equal; int8 vs int64 differ by contract; dictionary-encoded ArrowDtype columns are refused with TypeError, not silently mismatched). tier is free text in execution_identity. code_revision and dependency_versions are caller-supplied text: nothing derives them from the tree or environment.",
+  "evidence_commit": "ab53ff522d3175ba7f8e338613557f10794c9487",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.03\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2_identity.py"
+  ],
+  "evidence": "Independent verification at ab53ff522d3175ba7f8e338613557f10794c9487 on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1 (derandomized), pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_temporal_v2_*.py -q -o addopts='' -p no:cacheprovider: 286 passed + 26 xfailed (24 strict pins + 2 parametrized Apia xfails; all 26 fail for the stated reason under --runxfail), 58 s. Implementer's 222 tests (test_phase2_temporal_v2, _latency_policy, time_parse_sweep_temporal_v2, _identity_v2, _tier_inheritance): 222 passed. Regression over tests/test_experiment_*, test_dataplatform_*, test_phase2_*, test_time_parse*, test_research_temporal_bridge, test_architecture: about 2198 passed, 13 failed, 24 xfailed (the run used -q -q so the summary line is absent; counted from progress lines), 13 failures: 8 gate/inventory/readiness/dollar-pattern failures attributable to Wave 3/Wave 8 (scripts/run_inference_simulations.py, src/webapp/viz_api.py, /api/viz/export, stale generated blocks, 28 vs 25 dollar sites), 4 test_time_parse_autoprobe failures of which AvailabilityResult.__init__ (defect) and 7 new skipped functions (temporal_v2, latency, strict_append) are attributable to THIS change set and 2 entries to other waves (validation.dm_tests, webapp.viz.builders). scripts/check_architecture.py: 71 upward imports in 64 entries and the same single 10-package import-time cycle as the base commit ed7136e (no cycle involves experiment or dataplatform). git diff ed7136e: src/benchmarks/policy.py, framework/experiments.py (ExperimentManager.spec_hash), experiment/validate.py, experiment/config.py, dataplatform/temporal.py, identity.py, revisions.py unchanged; legacy dag-v1 hashes (200 fixtures) and flat spec_hash (200 fixtures) byte-identical to a git-archive of ed7136e run in a subprocess. Row-specific: hit/miss matrix over all ten execution-identity parts (one-ULP dataset flip, code revision, dependency version, seed, tier, policy version, effective policy, node, input hashes, semantic hash): every change is a miss; get verifies payload hash, label seal and key binding (payload edit, entry swapped between keys, tier flip with stale seal, dropped seal all refused; corrupt/truncated JSON is a logged miss); symlink to another key's entry refused; keys cannot escape the root; 8 threads x 25 rounds and 4 processes x 40 rounds of concurrent puts leave valid entries and no .tmp files.",
+  "limitations": "NOT Verified. Failing criterion: 'cache size bounded with documented eviction that never evicts an artifact referenced by a manifest' (PIN C2: no eviction or size bound exists; implementer's gap statement says so). Additional pins: C3 (a failed os.replace leaves its mkstemp file behind: unbounded leak), C4 (put/get accept an identity of ANY known scheme as a key, e.g. a legacy dag-v1 value). Limitations recorded: integrity checks are unkeyed hashes (an attacker who rewrites payload, hashes and seal consistently is not detected); 'recomputed' on a corrupt hit is the caller's job; events are in-memory only; in-memory mode does not validate key text.",
+  "evidence_commit": "ab53ff522d3175ba7f8e338613557f10794c9487",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.03\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/verdict.py",
+   "src/experiment/identity_v2.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2_identity.py",
+   "tests/test_verify_phase2_temporal_v2_tiers.py"
+  ],
+  "evidence": "Independent verification at ab53ff522d3175ba7f8e338613557f10794c9487 on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1 (derandomized), pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_temporal_v2_*.py -q -o addopts='' -p no:cacheprovider: 286 passed + 26 xfailed (24 strict pins + 2 parametrized Apia xfails; all 26 fail for the stated reason under --runxfail), 58 s. Implementer's 222 tests (test_phase2_temporal_v2, _latency_policy, time_parse_sweep_temporal_v2, _identity_v2, _tier_inheritance): 222 passed. Regression over tests/test_experiment_*, test_dataplatform_*, test_phase2_*, test_time_parse*, test_research_temporal_bridge, test_architecture: about 2198 passed, 13 failed, 24 xfailed (the run used -q -q so the summary line is absent; counted from progress lines), 13 failures: 8 gate/inventory/readiness/dollar-pattern failures attributable to Wave 3/Wave 8 (scripts/run_inference_simulations.py, src/webapp/viz_api.py, /api/viz/export, stale generated blocks, 28 vs 25 dollar sites), 4 test_time_parse_autoprobe failures of which AvailabilityResult.__init__ (defect) and 7 new skipped functions (temporal_v2, latency, strict_append) are attributable to THIS change set and 2 entries to other waves (validation.dm_tests, webapp.viz.builders). scripts/check_architecture.py: 71 upward imports in 64 entries and the same single 10-package import-time cycle as the base commit ed7136e (no cycle involves experiment or dataplatform). git diff ed7136e: src/benchmarks/policy.py, framework/experiments.py (ExperimentManager.spec_hash), experiment/validate.py, experiment/config.py, dataplatform/temporal.py, identity.py, revisions.py unchanged; legacy dag-v1 hashes (200 fixtures) and flat spec_hash (200 fixtures) byte-identical to a git-archive of ed7136e run in a subprocess. Row-specific: same spec exploratory then formal misses; bp.VERSION bump changes the semantic hash (policy identity) and the formal entry misses; a forced key under QUANT_BENCHMARK_GATE=enforce refuses a cached exploratory entry, under flag refuses a cached formal entry, under invalid values ('off','ENFORCE',' enforce','') refuses both; the process environment path (monkeypatch.setenv) is exercised.",
+  "limitations": "NOT Verified. Failing criterion: 'a consumed holdout plan refuses cached results' (PIN C1: no holdout/ledger part exists in execution_identity or ArtifactCache.get; implementer's gap statement accurate). A cache hit cannot be asked for a REQUESTED tier: it returns whatever tier the entry has, the caller must compare (limitation).",
+  "evidence_commit": "ab53ff522d3175ba7f8e338613557f10794c9487",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "passed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "not_assessed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.06\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/verdict.py",
+   "src/experiment/inheritance.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2_tiers.py"
+  ],
+  "evidence": "Independent verification at ab53ff522d3175ba7f8e338613557f10794c9487 on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1 (derandomized), pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_temporal_v2_*.py -q -o addopts='' -p no:cacheprovider: 286 passed + 26 xfailed (24 strict pins + 2 parametrized Apia xfails; all 26 fail for the stated reason under --runxfail), 58 s. Implementer's 222 tests (test_phase2_temporal_v2, _latency_policy, time_parse_sweep_temporal_v2, _identity_v2, _tier_inheritance): 222 passed. Regression over tests/test_experiment_*, test_dataplatform_*, test_phase2_*, test_time_parse*, test_research_temporal_bridge, test_architecture: about 2198 passed, 13 failed, 24 xfailed (the run used -q -q so the summary line is absent; counted from progress lines), 13 failures: 8 gate/inventory/readiness/dollar-pattern failures attributable to Wave 3/Wave 8 (scripts/run_inference_simulations.py, src/webapp/viz_api.py, /api/viz/export, stale generated blocks, 28 vs 25 dollar sites), 4 test_time_parse_autoprobe failures of which AvailabilityResult.__init__ (defect) and 7 new skipped functions (temporal_v2, latency, strict_append) are attributable to THIS change set and 2 entries to other waves (validation.dm_tests, webapp.viz.builders). scripts/check_architecture.py: 71 upward imports in 64 entries and the same single 10-package import-time cycle as the base commit ed7136e (no cycle involves experiment or dataplatform). git diff ed7136e: src/benchmarks/policy.py, framework/experiments.py (ExperimentManager.spec_hash), experiment/validate.py, experiment/config.py, dataplatform/temporal.py, identity.py, revisions.py unchanged; legacy dag-v1 hashes (200 fixtures) and flat spec_hash (200 fixtures) byte-identical to a git-archive of ed7136e run in a subprocess. Row-specific: operator-floor matrix over unset, enforce, flag and 9 invalid spellings ('ENFORCE', ' enforce', 'enforce ', 'Flag', '', 'off', 'none', '0', 'true'): agrees with mllab.gate.env_mode/env_is_floor and benchmarks.policy.operator_floor for the process environment; five verdict fields present, distinct and consistent; an environment cannot make an exploratory-only artifact formal; parametrized matrix over all 5 gated DAG components (exploratory labelled and tainted, enforce refuses exploratory, flag refuses formal, a not_implemented policy (graph.forecast) refuses formal).",
+  "limitations": "NOT Verified. Failing criteria: 'a node of a covered kind without a policy is refused' and 'formal without record refused' (judge takes the policy id from the caller and never looks up a benchmark record: gap test shows a formal request accepted with no record); the matrix is over the 5 gated DAG components, not over the 11 registry entries. New pins: V1 (a neutral node consuming an exploratory artifact is run_exploratory under QUANT_BENCHMARK_GATE=enforce while a claim-bearing node is refused), V2 (under flag or an invalid value a neutral node over a formal-labelled input stays run_formal). The baseline cap (exploratory until baseline.<name> policy entries exist) is documented in ADR-0009 as pending-policy and lifts automatically when the id appears in bp.POLICIES (tested with a stand-in entry); a formal request on a capped baseline is refused, an exploratory one runs: consistent with the directive that baselines get their own policy entries.",
+  "evidence_commit": "ab53ff522d3175ba7f8e338613557f10794c9487",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.06\\.02$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/inheritance.py",
+   "src/experiment/verdict.py",
+   "src/experiment/registry.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2_tiers.py"
+  ],
+  "evidence": "Independent verification at ab53ff522d3175ba7f8e338613557f10794c9487 on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1 (derandomized), pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). python -m pytest tests/test_verify_phase2_temporal_v2_*.py -q -o addopts='' -p no:cacheprovider: 286 passed + 26 xfailed (24 strict pins + 2 parametrized Apia xfails; all 26 fail for the stated reason under --runxfail), 58 s. Implementer's 222 tests (test_phase2_temporal_v2, _latency_policy, time_parse_sweep_temporal_v2, _identity_v2, _tier_inheritance): 222 passed. Regression over tests/test_experiment_*, test_dataplatform_*, test_phase2_*, test_time_parse*, test_research_temporal_bridge, test_architecture: about 2198 passed, 13 failed, 24 xfailed (the run used -q -q so the summary line is absent; counted from progress lines), 13 failures: 8 gate/inventory/readiness/dollar-pattern failures attributable to Wave 3/Wave 8 (scripts/run_inference_simulations.py, src/webapp/viz_api.py, /api/viz/export, stale generated blocks, 28 vs 25 dollar sites), 4 test_time_parse_autoprobe failures of which AvailabilityResult.__init__ (defect) and 7 new skipped functions (temporal_v2, latency, strict_append) are attributable to THIS change set and 2 entries to other waves (validation.dm_tests, webapp.viz.builders). scripts/check_architecture.py: 71 upward imports in 64 entries and the same single 10-package import-time cycle as the base commit ed7136e (no cycle involves experiment or dataplatform). git diff ed7136e: src/benchmarks/policy.py, framework/experiments.py (ExperimentManager.spec_hash), experiment/validate.py, experiment/config.py, dataplatform/temporal.py, identity.py, revisions.py unchanged; legacy dag-v1 hashes (200 fixtures) and flat spec_hash (200 fixtures) byte-identical to a git-archive of ed7136e run in a subprocess. Row-specific: neutral and raw nodes never downgrade; exploratory -> neutral -> neutral -> claim-bearing stays exploratory with origin taint preserved; a formal request over exploratory lineage is refused; mixed inputs: weakest claim-bearing wins, unclaimed never weakens; data flags separate from tier; raw sources cannot request tiers, neutral nodes cannot state theirs; label edits (frozen, object.__setattr__), dropped/extra/edited serialised fields, copy/deepcopy/pickle/re-wrap all fail closed or preserve the label; property test over random DAGs (120 examples): runtime derive_output equals static plan_roles and every descendant of an exploratory node is exploratory.",
+  "limitations": "NOT Verified. Failing criteria: 'taint appears in the manifest and report' (no report integration; manifest shows it in node verdict labels only); 'removing the taint requires re-running the upstream node formally (no manual override)': the seal is an UNKEYED hash, so in-process code can recompute it (documented limitation test) and PIN T-I1 shows a TaggedArtifact subclass with verify() overridden is accepted by derive_output (isinstance, not exact type); PIN T-I2: check_roles does not reject a component of kind 'forecaster' declared with a neutral/operator role (nothing stops a trained model being declared neutral; only gated components and baselines are cross-checked). 'A formal portfolio node fed by an exploratory forecast node fails validation': validate_spec still returns plan-time tiers.plan and the portfolio node is an ungated library node that inherits exploratory (not a failure); a formal gated node over exploratory lineage is refused at judge/derive time. Two sources of truth for tiers (experiment.tiers plan vs inheritance.plan_roles) agree on the tested specs.",
+  "evidence_commit": "ab53ff522d3175ba7f8e338613557f10794c9487",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ }
+]
