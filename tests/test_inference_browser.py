@@ -40,7 +40,10 @@ def _run(pg, expect):
 def test_dm_runs_on_the_synthetic_example_and_shows_badges_and_assumptions(pg):
     pg.click("[data-role=inference-example]")
     text = _run(pg, "What this result assumes")
-    for word in ("Evidence: theorem", "Your numbers", "statistic", "Fails when", "bibliographic"):
+    # RETIRED in round 3 (Wave 8 verifier): "Your numbers" asserted the premise that the loaded synthetic example is badged as typed numbers; the page now badges the unedited example "Synthetic example (unedited)"
+    # (inference_foundations.js) and "Your numbers" only once the form is edited. Faithful replacement, same strength plus the edit case: tests/test_verify_phase2_wave8r3_browser.py
+    # ::test_a_result_computed_from_the_loaded_synthetic_example_says_synthetic_example_and_an_edit_says_your_numbers_round3_replacement. The other four words are unchanged.
+    for word in ("Evidence: theorem", "Synthetic example (unedited)", "statistic", "Fails when", "bibliographic"):
         assert word in text, word
     assert pg.locator("[data-role=inference-badge]").count() == 2
 
