@@ -9,6 +9,7 @@ import numpy as np
 from scipy import stats
 
 from ..probability import resampling as rs
+from ..utils.numeric import checked_counts
 from . import dependent_resampling as dr
 from . import dm_tests as dm
 from . import model_confidence_set as mcs
@@ -19,6 +20,7 @@ ALPHA = 0.05
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- generators
+@checked_counts(positive=("n",), non_negative=("burn",), whole=("n", "burn"), error=ValueError)
 def ar1(rng, n: int, rho: float, burn: int = 200) -> np.ndarray:
     e = rng.standard_normal(n + burn)
     x = np.empty(n + burn)
@@ -28,6 +30,7 @@ def ar1(rng, n: int, rho: float, burn: int = 200) -> np.ndarray:
     return x[burn:]
 
 
+@checked_counts(positive=("n",), non_negative=("burn",), whole=("n", "burn"), error=ValueError)
 def garch11(rng, n: int, omega: float = 0.1, a: float = 0.1, b: float = 0.85, burn: int = 500) -> np.ndarray:
     z = rng.standard_normal(n + burn)
     h = omega / (1 - a - b)
@@ -38,6 +41,7 @@ def garch11(rng, n: int, omega: float = 0.1, a: float = 0.1, b: float = 0.85, bu
     return x[burn:]
 
 
+@checked_counts(positive=("n", "trunc"), whole=("n", "trunc"), error=ValueError)
 def arfima0d0(rng, n: int, d: float = 0.3, trunc: int = 400) -> np.ndarray:
     psi = np.ones(trunc)
     for j in range(1, trunc):
@@ -46,6 +50,7 @@ def arfima0d0(rng, n: int, d: float = 0.3, trunc: int = 400) -> np.ndarray:
     return np.convolve(e, psi, mode="full")[trunc: trunc + n]
 
 
+@checked_counts(positive=("n",), non_negative=("burn",), whole=("n", "burn"), error=ValueError)
 def regime_switching(rng, n: int, stay: float = 0.95, mu: float = 0.5, s_lo: float = 0.5, s_hi: float = 1.5, burn: int = 200) -> np.ndarray:
     s = np.empty(n + burn, dtype=int)
     s[0] = rng.integers(0, 2)
@@ -62,6 +67,7 @@ TRUTH_VAR = {"ar1": lambda rho: 1.0 / (1.0 - rho ** 2)}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- DM / HLN
+@checked_counts(positive=("h", "n"), whole=("h", "n"), error=ValueError)
 def dm_size_task(rng, h: int, n: int) -> dict:
     """Equal accuracy: independent MA(h-1) forecast errors with the same variance, squared loss."""
     out = {}
@@ -75,6 +81,7 @@ def dm_size_task(rng, h: int, n: int) -> dict:
     return out
 
 
+@checked_counts(positive=("n",), whole=("n",), error=ValueError)
 def dm_heavy_tail_task(rng, n: int, df: float = 3.0) -> dict:
     d = rng.standard_t(df, n)
     r0 = dm.diebold_mariano(d, np.zeros(n), horizon=1, hln=False)
@@ -82,6 +89,7 @@ def dm_heavy_tail_task(rng, n: int, df: float = 3.0) -> dict:
     return {"reject_dm_normal": bool(r0["p_value"] < ALPHA), "reject_dm_hln": bool(r1["p_value"] < ALPHA)}
 
 
+@checked_counts(positive=("window", "n_forecast"), whole=("window", "n_forecast"), error=ValueError)
 def clark_west_task(rng, beta: float, window: int = 40, n_forecast: int = 100) -> dict:
     """y_{t+1} = beta x_t + eps. Restricted forecast 0; unrestricted beta_hat x_t with beta_hat from a rolling window (no intercept)."""
     T = window + n_forecast
@@ -97,6 +105,7 @@ def clark_west_task(rng, beta: float, window: int = 40, n_forecast: int = 100) -
     return {"reject_clark_west": bool(cw["p_value"] < ALPHA), "reject_naive_dm": bool(naive["p_value"] < ALPHA)}
 
 
+@checked_counts(positive=("n",), whole=("n",), error=ValueError)
 def gw_task(rng, n: int, delta: float) -> dict:
     """Loss differential d_t = delta * x_t + eps_t with x_t = +-1 known at the forecast origin (unconditional mean 0): the conditional test sees it, the unconditional one does not."""
     x = rng.choice([-1.0, 1.0], n)
@@ -108,6 +117,7 @@ def gw_task(rng, n: int, delta: float) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- MCS
+@checked_counts(positive=("n", "m", "n_boot"), whole=("n", "m", "n_boot"), error=ValueError)
 def mcs_task(rng, n: int, m: int, shift: float, statistic: str, alpha: float = 0.10, n_boot: int = 299) -> dict:
     """m models, losses iid chi-square(1); the LAST model's loss is raised by ``shift`` (0: all equal). Seed of the bootstrap comes from the replication's stream."""
     if isinstance(shift, (bool, np.bool_)) or not isinstance(shift, (int, float, np.integer, np.floating)) or not math.isfinite(shift):
@@ -129,6 +139,7 @@ def _truth(generator: str, rho: float | None, stat: str) -> float:
     raise ValueError("variance truth known only for AR(1)")
 
 
+@checked_counts(positive=("n", "n_boot"), whole=("n", "n_boot"), error=ValueError)
 def coverage_ar1_task(rng, n: int, rho: float, methods: tuple, n_boot: int = 199, stats_: tuple = ("mean", "variance", "sharpe")) -> dict:
     x = ar1(rng, n, rho)
     out = {}
@@ -145,6 +156,7 @@ def coverage_ar1_task(rng, n: int, rho: float, methods: tuple, n_boot: int = 199
     return out
 
 
+@checked_counts(positive=("n", "n_boot"), whole=("n", "n_boot"), error=ValueError)
 def coverage_other_task(rng, generator: str, n: int, methods: tuple, n_boot: int = 199) -> dict:
     x = GENERATORS[generator](rng, n)
     out = {}
@@ -158,6 +170,7 @@ def coverage_other_task(rng, generator: str, n: int, methods: tuple, n_boot: int
     return out
 
 
+@checked_counts(positive=("n", "n_boot"), whole=("n", "n_boot"), error=ValueError)
 def mean_interval_task(rng, n: int, rho: float, n_boot: int = 199) -> dict:
     """P26.00.04: classical i.i.d. t interval vs HAC vs stationary bootstrap for the mean of an AR(1)."""
     from . import inference_adapter as ia
@@ -170,6 +183,7 @@ def mean_interval_task(rng, n: int, rho: float, n_boot: int = 199) -> dict:
     return {"iid_t.covered": bool(abs(x.mean()) <= crit * se), "hac.covered": bool(hac["lower"] <= 0 <= hac["upper"]), "stationary.covered": bool(sb["lower"] <= 0 <= sb["upper"])}
 
 
+@checked_counts(positive=("n",), whole=("n",), error=ValueError)
 def block_length_task(rng, n: int, rho: float) -> dict:
     x = ar1(rng, n, rho)
     return {"stationary_estimate": float(rs.optimal_block_length(x, "stationary")), "circular_estimate": float(rs.optimal_block_length(x, "circular"))}
@@ -187,6 +201,7 @@ def leakage_task(rng, control: str, n: int = 240, p: int = 8, n_train: int = 160
 FDR_METHODS = ("bonferroni", "holm", "bh", "by", "storey", "e_bh")
 
 
+@checked_counts(positive=("m",), whole=("m",), error=ValueError)
 def fdr_task(rng, m: int = 60, pi1: float = 0.2, mu: float = 3.0, rho: float = 0.0, alpha: float = 0.10) -> dict:
     """One replication of m one-sided z-tests with a share ``pi1`` of true effects of size ``mu`` and equicorrelation ``rho`` >= 0 among the test statistics (positive regression dependence, so BH is valid).
     Every procedure is run through ``validation.testing_frontdoor.multiple_testing``. e-values are the likelihood ratios exp(mu z - mu^2 / 2) of the alternative N(mu, 1) against N(0, 1): valid e-values under the nulls
