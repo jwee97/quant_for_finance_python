@@ -1,0 +1,227 @@
+[
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.03$",
+  "status": "Verified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase2_wave3r2_studies.py -q -o addopts=\"\" -p no:cacheprovider -> 82 passed, 7 xfailed (round-2 pins D11-D15 and the P28.4.01 owner question) at ab53ff5; --runxfail: exactly those 7 fail for their stated reasons. Round-1 files at the same tip: 160 passed, 1 xfailed (D4 retired claim); the same 17 round-1 pins under --runxfail at the pre-fix commit 86d024e: 17 failed. Own checks: QS weights vs my own closed form (S=0.5..40, and the S->0 limit 0), DM statistic at h=1 with kernel qs equals my variance-only statistic, HLN size closer to nominal than raw DM in n<=100 (h=4,n=50: 0.110 -> 0.078; h=8,n=100: 0.103 -> 0.079; 1500 reps, own seeds), references bibliographic facts re-checked on Crossref.",
+  "evidence_commit": "ab53ff5",
+  "limitations": "Asymptotic tests; empirical n/a (OD-18: criteria are analytic/simulation). HLN size at h=4, n=50 is 0.078, still above 0.05 (criterion is 'closer to nominal', which holds). Clark-West registry DOI is the SSRN working-paper record (journal DOI 10.1016/j.jeconom.2006.05.023 confirmed by me, not in the registry). No reference read in full. D13 (list-valued lam raises raw TypeError at library level) and D12 do not affect this row.",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3r2_pins.py",
+   "tests/test_verify_phase2_wave3r2_leakage.py",
+   "tests/test_verify_phase2_wave3r2_studies.py",
+   "tests/verify_wave3r2_pipelines.py",
+   "tests/verify_wave3r2_storey.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.02$",
+  "status": "Verified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase2_wave3r2_studies.py -q -o addopts=\"\" -p no:cacheprovider -> 82 passed, 7 xfailed (round-2 pins D11-D15 and the P28.4.01 owner question) at ab53ff5; --runxfail: exactly those 7 fail for their stated reasons. Round-1 files at the same tip: 160 passed, 1 xfailed (D4 retired claim); the same 17 round-1 pins under --runxfail at the pre-fix commit 86d024e: 17 failed. Own checks: GW size with q=2 instruments 0.046 Wilson [0.035,0.061] (1000 reps, n=250), power 1.000 against E[d|z]=0.5z where DM rejects 0.055; constant instrument equals DM squared (round-1 test, still passing); QS at h=1 accepted.",
+  "evidence_commit": "ab53ff5",
+  "limitations": "'scheme' (rolling/fixed) is a caller declaration, not checked against how the forecasts were produced; asymptotic chi-square; empirical n/a.",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3r2_pins.py",
+   "tests/test_verify_phase2_wave3r2_leakage.py",
+   "tests/test_verify_phase2_wave3r2_studies.py",
+   "tests/verify_wave3r2_pipelines.py",
+   "tests/verify_wave3r2_storey.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.03$",
+  "status": "Verified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase2_wave3r2_studies.py -q -o addopts=\"\" -p no:cacheprovider -> 82 passed, 7 xfailed (round-2 pins D11-D15 and the P28.4.01 owner question) at ab53ff5; --runxfail: exactly those 7 fail for their stated reasons. Round-1 files at the same tip: 160 passed, 1 xfailed (D4 retired claim); the same 17 round-1 pins under --runxfail at the pre-fix commit 86d024e: 17 failed. Own checks: determinism given seed and 1-vs-2 joblib workers (round-1 tests), docs tables equal the tables rendered from the saved report, seed refusal at run_study for None/bool/float/negative/str, Wilson intervals match scipy-independent formula (tests/verify_wave3r2_pipelines.wilson), harness reused by the MCS, bootstrap, GW, DM, front-door and leakage studies.",
+  "evidence_commit": "ab53ff5",
+  "limitations": "Reports are simulation recovery under assumed generators (synthetic). The leakage study uses only the author's controls and one data generator (see P28.8.04).",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3r2_pins.py",
+   "tests/test_verify_phase2_wave3r2_leakage.py",
+   "tests/test_verify_phase2_wave3r2_studies.py",
+   "tests/verify_wave3r2_pipelines.py",
+   "tests/verify_wave3r2_storey.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.5\\.02$",
+  "status": "Verified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase2_wave3r2_studies.py -q -o addopts=\"\" -p no:cacheprovider -> 82 passed, 7 xfailed (round-2 pins D11-D15 and the P28.4.01 owner question) at ab53ff5; --runxfail: exactly those 7 fail for their stated reasons. Round-1 files at the same tip: 160 passed, 1 xfailed (D4 retired claim); the same 17 round-1 pins under --runxfail at the pre-fix commit 86d024e: 17 failed. Re-run of the coverage study with own seeds (300 reps/cell): n=100 rho=0.9 iid 0.327 vs saved 0.343; n=500 rho=0.9 circular 0.863 vs 0.870; all within 3 combined MC SE (tests/test_verify_phase2_wave3r2_studies.py::test_bootstrap_coverage_rerun_*). Seed refusals added by the fixer do not change numbers. STAYS Verified.",
+  "evidence_commit": "ab53ff5",
+  "limitations": "Coverage of block methods stays below 0.95 at rho=0.9 (0.83-0.86 at n=500): documented empirical simulation result, not a theorem. optimal_block_length vs Politis-White AR(1) formula checked within 35 percent.",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3r2_pins.py",
+   "tests/test_verify_phase2_wave3r2_leakage.py",
+   "tests/test_verify_phase2_wave3r2_studies.py",
+   "tests/verify_wave3r2_pipelines.py",
+   "tests/verify_wave3r2_storey.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.01$",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase2_wave3r2_studies.py -q -o addopts=\"\" -p no:cacheprovider -> 82 passed, 7 xfailed (round-2 pins D11-D15 and the P28.4.01 owner question) at ab53ff5; --runxfail: exactly those 7 fail for their stated reasons. Round-1 files at the same tip: 160 passed, 1 xfailed (D4 retired claim); the same 17 round-1 pins under --runxfail at the pre-fix commit 86d024e: 17 failed. Own T_R size study (iid chi2(1) independent losses, m=5, n=250, 3000 reps, B=299, seeds 777000+r): 2638/3000 = 0.8793, Wilson 95% [0.867, 0.891]; B=999: 0.8897 [0.878, 0.900]; n=1000: 0.8943 [0.883, 0.905]; m=3: 0.879 [0.867, 0.890]. T_max: 0.936 [0.927, 0.944], 0.9397, 0.924, 0.9103. In 500-replication blocks T_R reached 450 (=0.9*500) in 1 of 6 blocks at n=250.",
+  "evidence_commit": "ab53ff5",
+  "limitations": "LITERAL CRITERION NOT MET for T_R: 'MCS contains all models in at least 1-alpha of 500 replications' (0.90); true size is about 0.88-0.89 (below 0.90 with 95% confidence at n=250, indistinguishable from 0.90 only at n=1000). T_max meets it. OWNER DECISION NEEDED, do not weaken: to accept as Verified the owner would have to approve an explicit tolerance statement such as 'T_R finite-sample size >= 0.85 (Wilson lower bound over >=3000 replications at n>=250) and T_max >= 0.90; the guarantee P(M0 in MCS) >= 1-alpha is asymptotic only' and amend the criterion text accordingly. Also D11 (pinned): a model dominated by an exact constant margin (zero-variance loss differential) is never eliminated (tie rule sets p=1 without checking the differences are zero).",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3r2_pins.py",
+   "tests/test_verify_phase2_wave3r2_leakage.py",
+   "tests/test_verify_phase2_wave3r2_studies.py",
+   "tests/verify_wave3r2_pipelines.py",
+   "tests/verify_wave3r2_storey.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.04$",
+  "status": "Implemented — unverified",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase2_wave3r2_studies.py -q -o addopts=\"\" -p no:cacheprovider -> 82 passed, 7 xfailed (round-2 pins D11-D15 and the P28.4.01 owner question) at ab53ff5; --runxfail: exactly those 7 fail for their stated reasons. Round-1 files at the same tip: 160 passed, 1 xfailed (D4 retired claim); the same 17 round-1 pins under --runxfail at the pre-fix commit 86d024e: 17 failed. Detector attacked with 8 planted leak classes x 3 sizes x 200 reps (see layer report): detection 0.96-1.000 in all cells except tune-on-test at n=120 (0.98) and discrete-PCA at n=120/600 (0.96); 6 clean pipelines (seeded random subset, train-only fit, ridge CV in train, train PCA, train target encoding, in-train early stopping): 0 flags in 3600 runs (Wilson upper bound 0.001); repo selector src/ml/featsel.stability_selection through the detector: clean passes 8/8, whole-sample variant detected 8/8.",
+  "evidence_commit": "ab53ff5",
+  "limitations": "The row's literal acceptance criteria are met by the invariance test (future-scramble leaves selection/settings unchanged; whole-sample variants detected with measured power). NOT promoted because of D15 (pinned strict xfail): ledger.transform is exempt from the structural audit but passes ANY rows to the caller function, so a whole-sample fit declared as a transform is audited as 'passed' while docs say 'A whole-sample fit ... is detected with certainty'; partial bypass (closure over X, ledger._X, fit function closing over X) also reads 'passed' (documented limit: a pipeline with NO recorded fit is correctly 'inconclusive'). Needs a fix or a doc amendment. Documented blind spots confirmed undetected and listed: invariant coarse statistics of later labels (sign-fraction 0-1% detection, kurtosis 0%), future-built labels (0%), look-ahead CV inside the training window, unpurged overlapping labels. Not listed in CANNOT_DETECT: duplicate rows across train and test (evaluation leak, not selection leak; informational). No knockoff/bandit pipeline exists in the repo to test.",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3r2_pins.py",
+   "tests/test_verify_phase2_wave3r2_leakage.py",
+   "tests/test_verify_phase2_wave3r2_studies.py",
+   "tests/verify_wave3r2_pipelines.py",
+   "tests/verify_wave3r2_storey.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "status": "In progress",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase2_wave3r2_studies.py -q -o addopts=\"\" -p no:cacheprovider -> 82 passed, 7 xfailed (round-2 pins D11-D15 and the P28.4.01 owner question) at ab53ff5; --runxfail: exactly those 7 fail for their stated reasons. Round-1 files at the same tip: 160 passed, 1 xfailed (D4 retired claim); the same 17 round-1 pins under --runxfail at the pre-fix commit 86d024e: 17 failed. Front-door equivalence with p_adjust and stated dependence assumptions re-checked; Storey finding re-derived with my own Storey (lam=0.5, textbook) and own generator: FDR at rho=0.5, pi1=0.2: repo default-lambda Storey FDP 0.31 (matches the report 0.314), my lam=0.5 Storey 0.18 [MC SE 0.007], BH 0.066: Storey is liberal under equicorrelation, magnitude depends on the pi0 rule; docs/registry/SPECS state this.",
+  "evidence_commit": "ab53ff5",
+  "limitations": "FAILS criterion text 'unifying ... Romano-Wolf and knockoff selections ... delegating to existing implementations': knockoff_selection is a labelled pass-through (no knockoff code exists), Romano-Wolf is not offered over HTTP. D14 (pinned): the fixer's own test tests/test_inference_testing_frontdoor.py::test_references_are_not_invented_they_match_the_requirements_table FAILS at the merge tip because the tracker merge removed 'Romano & Wolf (2005)' from the CSV row while the registry cites it from 'requirements_table'. D12 (pinned): front-door romano_wolf accepts seed=None (OS entropy, two identical calls differ) and seed=True; D13 minor (lam sequence -> raw TypeError).",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3r2_pins.py",
+   "tests/test_verify_phase2_wave3r2_leakage.py",
+   "tests/test_verify_phase2_wave3r2_studies.py",
+   "tests/verify_wave3r2_pipelines.py",
+   "tests/verify_wave3r2_storey.py"
+  ]
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "status": "In progress",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase2_wave3r2_studies.py -q -o addopts=\"\" -p no:cacheprovider -> 82 passed, 7 xfailed (round-2 pins D11-D15 and the P28.4.01 owner question) at ab53ff5; --runxfail: exactly those 7 fail for their stated reasons. Round-1 files at the same tip: 160 passed, 1 xfailed (D4 retired claim); the same 17 round-1 pins under --runxfail at the pre-fix commit 86d024e: 17 failed. Registry honesty re-checked: 19 distinct references, none above 'bibliographic', Holm 1979 / Xu-Ramdas 2024 / Ramdas et al. 2018 'UNVERIFIED REFERENCE' (Crossref did not return them for me either), all 16 bibliographic ones match volume/issue/pages/year I looked up on Crossref (bibliographic facts only); Storey class 'simulation' vs BH 'theorem' carried to the API reply.",
+  "evidence_commit": "ab53ff5",
+  "limitations": "FAILS 'Every S28 method has an entry': the registry has 24 entries and 24 of the section-28 rows are Not started (no implementation, no entry). D14 (red reference test at the tip, see P28.3.08) also affects this row's evidence. No reference read in full.",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3r2_pins.py",
+   "tests/test_verify_phase2_wave3r2_leakage.py",
+   "tests/test_verify_phase2_wave3r2_studies.py",
+   "tests/verify_wave3r2_pipelines.py",
+   "tests/verify_wave3r2_storey.py"
+  ]
+ },
+ {
+  "section": "P26",
+  "match": "^P26\\.00\\.04$",
+  "status": "In progress",
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_pins.py tests/test_verify_phase2_wave3r2_leakage.py tests/test_verify_phase2_wave3r2_studies.py -q -o addopts=\"\" -p no:cacheprovider -> 82 passed, 7 xfailed (round-2 pins D11-D15 and the P28.4.01 owner question) at ab53ff5; --runxfail: exactly those 7 fail for their stated reasons. Round-1 files at the same tip: 160 passed, 1 xfailed (D4 retired claim); the same 17 round-1 pins under --runxfail at the pre-fix commit 86d024e: 17 failed. Own AR(1) phi=0.5 coverage, n=250, 600 reps: iid t interval 0.742 Wilson [0.705,0.775]; HAC (Newey-West nw94) 0.902 [0.875,0.923]; n=1000 HAC 0.917 [0.892,0.936].",
+  "evidence_commit": "ab53ff5",
+  "limitations": "FAILS criterion text: 'a result without [method and lag] is refused by the report builder' (no report builder exists), HAC/block coverage at phi=0.5 is 0.90-0.92, not within Monte Carlo tolerance of 0.95 (it is far better than the iid 0.74), panel/cluster intervals not implemented, the adapter is not an experiment-DAG node.",
+  "layer_results": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  },
+  "tests": [
+   "tests/test_verify_phase2_wave3r2_pins.py",
+   "tests/test_verify_phase2_wave3r2_leakage.py",
+   "tests/test_verify_phase2_wave3r2_studies.py",
+   "tests/verify_wave3r2_pipelines.py",
+   "tests/verify_wave3r2_storey.py"
+  ]
+ }
+]
