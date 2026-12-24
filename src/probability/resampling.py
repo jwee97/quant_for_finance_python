@@ -70,6 +70,8 @@ _KINDS = {"iid": lambda n, b, s: iid_indices(n, seed=s), "moving": moving_block_
 def bootstrap_indices(n: int, kind: str = "stationary", block: float = 20.0, seed=0) -> np.ndarray:
     if kind not in _KINDS:
         raise ValueError(f"unknown bootstrap '{kind}'; choose from {sorted(_KINDS)}")
+    if kind in ("moving", "circular") and isinstance(block, (float, np.floating)) and not isinstance(block, bool) and np.isfinite(block) and block > 0:
+        block = max(1, int(block))                        # the automatic rule (Politis-White) returns a real length; the block bootstraps use its integer part, as before the whole-number guard
     return _KINDS[kind](n, block, seed)
 
 

@@ -89,7 +89,9 @@ def time_params(func) -> list[tuple[str, str]]:
         numeric_default = isinstance(p.default, (int, float)) and not isinstance(p.default, bool)
         numeric_ann = bool(ann) and re.fullmatch(r"(int|float|int \| none|float \| none)", ann) is not None
         unit_suffix = re.search(r"_(days|hours|minutes|seconds|s|ms|bars|sessions)$", name) is not None
-        if (DURATION.search(name) or LAG_NAME.search(name)) and (numeric_ann or numeric_default) and (unit_suffix or not re.search(r"max_age|tolerance|ttl|max_gap|max_stale|timeout", name)):
+        if name in ("lag", "lags") and ann == "any" and p.default in (None, inspect.Parameter.empty):
+            out.append((name, "lag"))                              # an untyped (Any) ``lag`` takes a whole number of bars or a named rule: it is a lag count, not a duration (round 14: the Wave 3 inference tests)
+        elif (DURATION.search(name) or LAG_NAME.search(name)) and (numeric_ann or numeric_default) and (unit_suffix or not re.search(r"max_age|tolerance|ttl|max_gap|max_stale|timeout", name)):
             out.append((name, "lag"))                              # a count of bars / days back: never negative, never NaN or infinite (round 11)
         elif DURATION.search(name):
             if ann and re.fullmatch(r"(int|float|bool|int \| none|float \| none)", ann) and not re.search(r"max_age|tolerance|ttl|max_gap|max_stale", name):

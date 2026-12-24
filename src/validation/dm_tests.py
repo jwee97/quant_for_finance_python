@@ -165,8 +165,10 @@ def andrews_bandwidth(u: np.ndarray, kernel: str = "bartlett") -> float:
 def resolve_lag(lag: Any, horizon: int, n: int, kernel: str, u: np.ndarray | None = None) -> tuple[float, str]:
     """The truncation lag (rectangular) or bandwidth (others), and the rule that produced it. ``lag`` is an integer, ``None`` (= ``'horizon'``: ``h - 1``), ``'horizon'``, ``'nw94'`` or ``'andrews'``. An explicit
     lag below ``h - 1`` is refused; a rule is floored at ``h - 1``."""
+    if isinstance(horizon, (bool, np.bool_)) or not isinstance(horizon, (int, np.integer)) or horizon < 1:
+        raise InferenceError(f"horizon must be a whole number of at least 1, got {horizon!r}")
     floor = horizon - 1
-    if lag is None or lag == "horizon":
+    if lag is None or (isinstance(lag, str) and lag == "horizon"):
         L, rule = float(floor), "horizon: h - 1 (the MA(h-1) overlap of h-step forecast errors)"
     elif lag == "nw94":
         L, rule = float(max(math.floor(4.0 * (n / 100.0) ** (2.0 / 9.0)), floor)), "Newey-West (1994): floor(4 (n/100)^(2/9)), floored at h - 1"
@@ -187,11 +189,18 @@ def resolve_lag(lag: Any, horizon: int, n: int, kernel: str, u: np.ndarray | Non
     return L, rule
 
 
+def _check_bandwidth(lag) -> None:
+    """A lag or bandwidth is a finite real number of at least 0 (never a flag, NaN, infinity or a negative count of bars)."""
+    if isinstance(lag, (bool, np.bool_)) or not isinstance(lag, (int, float, np.integer, np.floating)) or not math.isfinite(lag) or lag < 0:
+        raise InferenceError(f"lag must be a finite number of at least 0, got {lag!r}")
+
+
 def long_run_covariance(z: np.ndarray, lag: float, kernel: str = "bartlett", center: bool = True) -> np.ndarray:
     """The ``q x q`` long-run covariance ``Gamma_0 + sum_{k>=1} w_k (Gamma_k + Gamma_k')`` of the ROWS of ``z`` (``n x q``; a 1-d array is one column), ``Gamma_k = (1/n) sum_{t>k} z_t z_{t-k}'``, rows centred
     when ``center``. ``lag`` is the truncation lag for ``rectangular`` and the bandwidth ``S`` for the others (integer Newey-West lag ``L`` is ``S = L + 1``: use :func:`hac_variance`). Bartlett, Parzen and QS give
     positive-semi-definite matrices; rectangular may not."""
     _check_kernel(kernel)
+    _check_bandwidth(lag)
     z = np.asarray(z, dtype=float)
     if z.ndim == 1:
         z = z[:, None]
@@ -218,6 +227,7 @@ def long_run_covariance(z: np.ndarray, lag: float, kernel: str = "bartlett", cen
 
 def hac_variance(d: np.ndarray, lag: int, kernel: str = "bartlett", center: bool = True) -> float:
     """Long-run variance of one series at an integer lag ``L`` in the Newey-West convention (Bartlett weight ``1 - k/(L+1)``; rectangular: ``k <= L``). The one kernel routine of the module."""
+    _check_bandwidth(lag)
     bw = float(lag) if kernel == "rectangular" else float(lag) + 1.0
     return float(long_run_covariance(np.asarray(d, dtype=float), bw, kernel, center)[0, 0])
 
@@ -246,7 +256,12 @@ def _p_value(stat: float, alternative: str, dist: str, df: float) -> float:
 
 def hln_factor(n: int, horizon: int) -> float:
     """``sqrt((n + 1 - 2h + h(h-1)/n) / n)``, the Harvey-Leybourne-Newbold (1997) small-sample factor; refused when the radicand is not positive (n too small for the horizon)."""
+    for nm, v in (("n", n), ("horizon", horizon)):
+        if isinstance(v, bool) or not isinstance(v, (int, np.integer)) and not (isinstance(v, float) and math.isfinite(v) and v == int(v)):
+            raise InferenceError(f"{nm} must be a finite whole number, got {v!r}")
     n, h = int(n), int(horizon)
+    if n < 1 or h < 1:
+        raise InferenceError(f"n and horizon must be at least 1, got n = {n}, horizon = {h}")
     r = (n + 1 - 2 * h + h * (h - 1) / n) / n
     if r <= 0:
         raise InferenceError(f"n = {n} is too small for horizon {h}: the Harvey-Leybourne-Newbold factor is not defined")

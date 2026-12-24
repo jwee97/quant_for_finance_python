@@ -87,7 +87,10 @@ class DelayRule:
         hs = []
         for h in self.holidays:
             try:
-                hs.append(date.fromisoformat(h) if isinstance(h, str) else (_ for _ in ()).throw(ValueError))
+                m = re.fullmatch(r"([0-9]{4})-([0-9]{2})-([0-9]{2})", h) if isinstance(h, str) else None
+                if m is None:
+                    raise ValueError(h)
+                hs.append(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
             except ValueError:
                 raise LatencyError(f"holidays are ISO dates YYYY-MM-DD (got {h!r})") from None
         if self.kind == "calendar_days_after" and hs:
@@ -179,6 +182,8 @@ class LatencyPolicy:
             raise LatencyError(f"basis is one of {BASES}")
         if not isinstance(self.source, str) or not self.source.strip():
             raise LatencyError("a policy names its source (the provider or document the timing comes from)")
+        if isinstance(self.timestamp_fields, (str, bytes)) or not isinstance(self.timestamp_fields, (tuple, list)):
+            raise LatencyError(f"timestamp_fields is a tuple of field names, got {type(self.timestamp_fields).__name__}")
         fields_ = tuple(self.timestamp_fields)
         if not fields_ or len(set(fields_)) != len(fields_) or any(f not in TIME_FIELDS_V2 or f in ("available_at", "decision_time") for f in fields_):
             raise LatencyError(f"timestamp_fields: one or more distinct v2 temporal fields other than available_at and decision_time (got {fields_!r})")

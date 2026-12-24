@@ -13,10 +13,20 @@ from ..benchmarks import policy as bp
 from . import identity_v2 as iv
 from . import inheritance as inh
 from . import sealing, vintage
+from .registry import REGISTRY
 from .verdict import EnvironmentRestrictions, NodeVerdict
 
 MANIFEST_VERSION = 1
 REPORT_VERSION = 1
+RESEARCH_TIERS = bp.TIERS                       # ("library", "exploratory", "formal", "promotion"): a closed vocabulary, exact spelling
+FORMAL_OR_ABOVE = ("formal", "promotion")
+
+
+def check_manifest_version(manifest) -> None:
+    """Readers refuse a manifest of an unknown (including a future) version."""
+    v = manifest.get("manifest_version") if isinstance(manifest, Mapping) else None
+    if isinstance(v, bool) or v != MANIFEST_VERSION:
+        raise iv.IdentityError(f"unsupported run manifest version {v!r} (this reader supports {MANIFEST_VERSION})")
 
 
 def _typed_artifact_hashes(canon_spec: Mapping, artifact_hashes) -> dict:
@@ -50,8 +60,36 @@ def _typed_artifact_hashes(canon_spec: Mapping, artifact_hashes) -> dict:
     return out
 
 
+def ml_provenance_summary(record: Mapping) -> dict:
+    """The compact, VALIDATED form of an ``ml.provenance.provenance_record`` (read-only adapter: ``src/ml/provenance.py`` is not imported or changed). It keeps the identity and the hashes the identity is
+    made of, the seeds, the environment hash and the hardware backend; a record of another version, with a missing part or a malformed hash is refused. The full record stays in the ML registry."""
+    import re
+    if not isinstance(record, Mapping) or record.get("version") != 1 or isinstance(record.get("version"), bool):
+        raise iv.IdentityError("an ML provenance record of version 1 is required")
+    hexre = re.compile(r"[0-9a-f]{16,64}")
+
+    def h(*path):
+        v = record
+        try:
+            for k in path:
+                v = v[k]
+        except (KeyError, TypeError):
+            raise iv.IdentityError(f"ML provenance record lacks {'.'.join(path)}") from None
+        if not isinstance(v, str) or not hexre.fullmatch(v):
+            raise iv.IdentityError(f"ML provenance {'.'.join(path)} is not a hash")
+        return v
+    seeds = record.get("seeds")
+    if not isinstance(seeds, Mapping) or "seed" not in seeds or isinstance(seeds["seed"], bool) or not isinstance(seeds["seed"], int):
+        raise iv.IdentityError("ML provenance record lacks an integer seed")
+    hw = record.get("hardware")
+    if not isinstance(hw, Mapping):
+        raise iv.IdentityError("ML provenance record lacks hardware")
+    return {"version": 1, "identity": h("identity"), "data_hash": h("data", "data_hash"), "code_hash": h("code", "sha256"), "config_hash": h("config", "hash"), "features_hash": h("features", "hash"),
+            "environment_hash": h("environment", "sha256"), "seed": seeds["seed"], "hardware_backend": hw.get("backend")}
+
+
 def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Mapping, code_revision: str, dependency_versions: Mapping, seed: int, research_tier: str,
-                   env: EnvironmentRestrictions | None = None, artifact_hashes: Mapping | None = None, registry=None, data_vintage: Mapping | None = None) -> dict:
+                   env: EnvironmentRestrictions | None = None, artifact_hashes: Mapping | None = None, registry=None, data_vintage: Mapping | None = None, ml_provenance: Mapping | None = None) -> dict:
     env = env or EnvironmentRestrictions.from_environ()
     for n, v in verdicts.items():
         if not isinstance(v, NodeVerdict):
@@ -66,9 +104,11 @@ def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Ma
             raise iv.IdentityError(f"verdict of node {n!r} was judged under other environment restrictions than the manifest records ({v.environment_restrictions} vs {env_dict}): a verdict is only valid under the environment that produced it")
         if v.node_id != n or v.component != comps[n]:
             raise iv.IdentityError(f"verdict of node {n!r} is for node {v.node_id!r} / component {v.component!r}, but the spec's node is component {comps[n]!r}")
+    if research_tier not in RESEARCH_TIERS:
+        raise iv.IdentityError(f"research_tier must be exactly one of {list(RESEARCH_TIERS)}, got {research_tier!r}")
     claim_final = [v.final_verdict for v in verdicts.values() if v.role in inh.CLAIM_ROLES or (v.label is not None and v.label.claim_bearing)]
-    if research_tier == "formal" and any(f != "run_formal" for f in claim_final):
-        raise iv.IdentityError("research_tier 'formal' is claimed but a claim-bearing node is not run_formal: the run tier cannot exceed its weakest claim-bearing node")
+    if research_tier in FORMAL_OR_ABOVE and any(f != "run_formal" for f in claim_final):
+        raise iv.IdentityError(f"research_tier {research_tier!r} is claimed but a claim-bearing node is not run_formal: the run tier cannot exceed its weakest claim-bearing node")
     if "refused" in claim_final:
         raise iv.IdentityError("a refused claim-bearing node cannot be part of a recorded run")
     if data_vintage is None:
@@ -79,8 +119,15 @@ def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Ma
         vlabels = vintage.labels(data_vintage)
     except vintage.VintageError as exc:
         raise iv.IdentityError(str(exc)) from None
-    if research_tier == "formal" and vintage.LABEL in vlabels:
-        raise iv.IdentityError(f"a formal run cannot rest on {vintage.LABEL}: latest-vintage data is read with hindsight and is not point-in-time")
+    if research_tier in FORMAL_OR_ABOVE and vintage.LABEL in vlabels:
+        raise iv.IdentityError(f"a {research_tier} run cannot rest on {vintage.LABEL}: latest-vintage data is read with hindsight and is not point-in-time")
+    if research_tier in FORMAL_OR_ABOVE:
+        reg = registry or REGISTRY
+        for n, v in verdicts.items():
+            c = reg.get(comps[n])
+            if c is not None and c.gated and v.final_verdict == "run_formal" and not any(r.startswith("benchmark record ") for r in v.reasons):
+                raise iv.IdentityError(f"node {n!r} is policy-gated ({c.policy_id}) and ran formal without a benchmark record in its verdict: formal without a record is refused (judge_benchmarked is the path that looks one up)")
+    ml = None if ml_provenance is None else ml_provenance_summary(ml_provenance)
     typed = _typed_artifact_hashes(canon_spec, artifact_hashes)
     semantic = iv.semantic_spec_hash(canon_spec, registry)
     eff = {"environment": env_dict, "nodes": {n: v.effective_runtime_policy for n, v in sorted(verdicts.items())}}
@@ -94,6 +141,7 @@ def build_manifest(canon_spec: Mapping, verdicts: Mapping, *, dataset_hashes: Ma
          "environment_restrictions": env_dict,
          "data_vintage": {"by_input": {k: data_vintage[k] for k in sorted(data_vintage)}, "labels": vlabels},
          "taint": taint,
+         "ml_provenance": ml,
          "inputs": {"code_revision": code_revision, "dependency_versions": dict(dependency_versions), "seed": seed, "research_tier": research_tier, "policy_version": bp.VERSION},
          "node_verdicts": {n: v.as_dict() for n, v in sorted(verdicts.items())}}
     m["manifest_id"] = iv.manifest_identity(m)
@@ -120,6 +168,7 @@ def validate_spec_with_actual_tiers(spec_verdict, verdicts: Mapping) -> dict:
 
 def build_report(manifest: Mapping, verdicts: Mapping | None = None) -> dict:
     """A JSON run report: per-node tier and verdict, taint origins, data-vintage labels, environment. ``manifest_id`` ties it to the manifest."""
+    check_manifest_version(manifest)
     nodes = {}
     for n, v in sorted(manifest["node_verdicts"].items()):
         lab = v.get("label") or {}
@@ -141,10 +190,12 @@ def render_report_markdown(report: Mapping) -> str:
 
 def seal_manifest(manifest: Mapping, *, key: bytes | str | None = None) -> dict:
     """``{"manifest": manifest, "seal": seal}``. ``key=None`` gives the UNKEYED seal (tamper evidence only, documented); a key (``sealing.load_key()`` reads ``QUANT_SEAL_KEY``) gives HMAC-SHA-256."""
+    check_manifest_version(manifest)
     return {"manifest": dict(manifest), "seal": sealing.seal(manifest, domain="run-manifest", key=key)}
 
 
 def verify_manifest_seal(sealed: Mapping, *, key: bytes | str | None = None) -> bool:
+    check_manifest_version(sealed["manifest"])
     return sealing.verify(sealed["manifest"], sealed["seal"], domain="run-manifest", key=key)
 
 
@@ -152,6 +203,7 @@ def to_experiment_manifest_contract(manifest: Mapping, *, created, evidence_kind
     """The ``research.contracts.ExperimentManifest`` of this run (validated by its own ``__post_init__``): ``experiment_id`` = ``manifest_id``, ``config_hash`` = the semantic spec hash, ``dataset_key`` = the
     dataset identities, ``code_hash`` = the code revision. ``created`` and ``evidence_kind`` are the caller's (the manifest is clock-free). A refusal is ``research.contracts.ContractError``."""
     from ..research import contracts as C
+    check_manifest_version(manifest)
     ids = manifest["identities"]
     prov = C.Provenance(source=source, dataset_key=",".join(sorted(ids["dataset_hashes"].values())), content_hash=ids["execution_identity"], label=";".join(manifest["data_vintage"]["labels"]))
     return C.ExperimentManifest(experiment_id=manifest["manifest_id"], config_hash=ids["semantic_spec_hash"], dataset_key=",".join(f"{k}={v}" for k, v in sorted(ids["dataset_hashes"].items())), created=created,

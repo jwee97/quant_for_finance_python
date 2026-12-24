@@ -56,7 +56,6 @@ def test_a_result_past_the_nanosecond_range_is_a_latency_error(base):
             rule.apply(pd.Timestamp(base))
 
 
-@pytest.mark.xfail(strict=True, reason="PIN D1c (consequence of D1): DelayRule.apply(datetime(1, 1, 1, tzinfo=utc)) raises pandas OutOfBoundsDatetime instead of LatencyError (to_utc_ns leaks it before the apply guard)")
 def test_pin_apply_of_an_aware_instant_outside_the_nanosecond_range_is_a_latency_error():
     rule = lt.DelayRule("fixed", delay_seconds=60)
     try:
@@ -275,7 +274,6 @@ def test_the_policy_round_trips_and_its_identity_changes_with_every_field():
 
 
 @pytest.mark.parametrize("text", ["20240101", "2024-W01-1", "2024W011"])
-@pytest.mark.xfail(strict=True, reason="PIN D2: DelayRule holidays are parsed with date.fromisoformat, which also accepts the basic format 20240101 and ISO week dates 2024-W01-1, although the documentation says 'ISO dates YYYY-MM-DD'; the use of fromisoformat in src/dataplatform also turns tests/test_verify_phase2_dataplatform_registry.py (shared-time-parser guard) red at the tip")
 def test_pin_a_holiday_is_exactly_yyyy_mm_dd(text):
     with pytest.raises(lt.LatencyError):
         lt.DelayRule("business_day_lag", days=1, release_time="08:30", timezone=NY, holidays=(text,))

@@ -122,3 +122,4 @@ utils.dates:slice_dates|start|optional-none|''/NaT/None mean 'no bound' or 'not 
 utils.providers:RateLimiter.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 webapp.alpha_kinds_data:Ctx.__init__|horizon|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
 webapp.authz:Limiter.__init__|window|bar-count|a count of bars or steps (not a time): a NaN, infinity, zero or negative value is not refused by name; ratchet only
+validation.inference_studies:mcs_task|shift|negative-ok|the amount added to one model loss: a negative shift makes that model better, which is a legitimate scenario; NaN, infinity and a flag are refused

@@ -86,12 +86,19 @@ def uncovered_fields(top_keys=None, component_cls=Component) -> dict:
             "stale_hashed": sorted((set(HASHED_TOP_KEYS) | set(DESCRIPTIVE_TOP_KEYS)) - set(top)), "stale_component": sorted((set(COMPONENT_HASHED_FIELDS) | set(COMPONENT_DESCRIPTIVE_FIELDS)) - set(comp))}
 
 
+def _plain_key(k) -> bool:
+    """A key whose repr is stable data (never an address): text, number, bool, None, bytes, or a tuple of those."""
+    if isinstance(k, tuple):
+        return all(_plain_key(x) for x in k)
+    return k is None or isinstance(k, (str, bool, int, float, bytes))
+
+
 def _key_text(k) -> str:
     """Injective text of a mapping key for hashing: a text key is itself (a text key that starts with ``~`` gets a ``~s`` escape), any other key is ``~<type>:<repr>``; so ``{1: x}`` and ``{'1': x}`` are
     different identities and neither drops the other (str()-casting made them collide)."""
     if isinstance(k, str):
         return "~s" + k if k.startswith("~") else k
-    if isinstance(k, (bool, int, float, bytes, tuple)) or k is None:
+    if _plain_key(k):
         return f"~{type(k).__name__}:{k!r}"
     raise IdentityError(f"a mapping key of type {type(k).__name__} cannot be hashed")
 
