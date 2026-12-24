@@ -113,6 +113,12 @@ class ArtifactCache:
         """Protect an entry referenced by a run manifest from eviction."""
         self._pinned.add(self._check_key(key))
 
+    def pin_manifest(self, manifest) -> str:
+        """Pin the execution identity a run manifest records (``manifest['identities']['execution_identity']``): an artifact a manifest references is never evicted."""
+        key = manifest["identities"]["execution_identity"]
+        self.pin(key)
+        return key
+
     def unpin(self, key: str) -> None:
         self._pinned.discard(self._check_key(key))
 

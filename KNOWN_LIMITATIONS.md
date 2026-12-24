@@ -253,3 +253,12 @@ What was implemented, without weakening the default and without editing MASTER_S
 * The artifact-label seal is tamper evidence, not a security boundary: code that can recompute the seal can forge a label. The control is that labels are derived only by `derive_output`; the cache re-judges every hit against the current environment.
 * `baseline.*` components (kind `baseline`, role `reference_baseline`) are declared with a library reason and capped exploratory until the task-specific benchmark-policy entries proposed in ADR-0009 exist; `src/benchmarks/policy.py` was not edited. They cannot run (no `bound` function).
 * `tests/test_engineering_docs.py` staleness guards (public-function counts in the architecture document and `reports/engineering_audit.json`) are stale after this change and need the lead's regeneration after the merge.
+
+## Phase II temporal v2 fix round (Implemented, unverified; after independent verification)
+
+* Pins not flipped: E1 (a nullable integer column already converted to float64 by the default Polars `to_pandas` hashes as float64 under `dataset-v2`; the information is gone and `dataplatform.identity` is protected, so the fix is the NEW `dataset-v3` over native Polars / Arrow / DuckDB objects) and E2 (`identity.dataset_hash` still accepts pandas only; `identity_v3.dataset_hash_v3` accepts the other engines). The new-file tests cover the intent.
+* Four older controls encoded behaviour the fixes had to change and now fail until rebaselined by the lead (corrected versions are in `tests/test_phase2_temporal_v2_fixes.py`): the Lord Howe `shift_forward` expectation (16:00Z; the tz database gives 15:30Z), the manifest tier control that recorded `formal` next to exploratory verdicts, the trained-model-role gap documentation, and the missing-vintage gap documentation.
+* A manifest built without `data_vintage` records `vintage-unspecified` (never assumed point-in-time). The vintage of a dataset is declared by the caller; nothing infers it from the store.
+* The bounded cache keeps recency in memory plus the entry's stored counter; concurrent writers in several processes can disagree about recency (never about content: every read verifies the payload hash).
+* The unkeyed seal is tamper evidence only; the keyed (HMAC) seal protects only as far as the key stays out of reach of the code that could forge a label.
+* Time-parse autoprobe baselines (`tests/time_autoprobe_skipped.txt`, floor file) are owned by the Section 5 fixer and are not updated for the temporal v2 / latency functions.

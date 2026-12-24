@@ -598,3 +598,14 @@ def test_dataset_v3_distinguishes_a_nullable_int_from_a_float_and_detects_change
             d3.to_canonical_pandas(bad)
     with pytest.raises(TypeError):
         d3.dataset_hash_v3({})
+
+
+def test_a_manifest_referenced_entry_is_pinned_and_never_evicted(tmp_path):
+    m = _build()
+    key = m["identities"]["execution_identity"]
+    c = cc.ArtifactCache(tmp_path / "c", max_entries=1)
+    c.put(key, {"w": 1}, _art({"w": 1}))
+    assert c.pin_manifest(m) == key
+    with pytest.raises(cc.CacheRefusal, match="pinned"):
+        c.put(KEY2, {"w": 2}, _art({"w": 2}))
+    assert c.get(key) is not None
