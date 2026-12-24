@@ -1,0 +1,45 @@
+[
+ {
+  "section": "S14.0.27",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "src/benchmarks/policy.py",
+   "src/mllab/gate.py",
+   "src/ops/store.py",
+   "src/framework/experiments.py",
+   "src/assets/strategy_runs.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/verdict.py",
+   "docs/spec_amendments.md",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_verify_s14027_amended_floor_and_policies.py",
+   "tests/test_verify_s14027_amended_downstream.py",
+   "tests/test_verify_s14027_amended_stats_and_coverage.py",
+   "tests/test_benchmark_policy.py",
+   "tests/test_benchmark_policy_routes.py",
+   "tests/test_benchmark_targets_gate.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_mllab_gate_round9_api.py",
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py",
+   "tests/test_s14027_fixer_rebaseline.py",
+   "tests/test_verify_s14027_r2_attacks.py",
+   "tests/test_verify_s14027_r2_surfaces.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_s14027_amended_*.py tests/test_s14027_fixer_rebaseline.py tests/test_verify_s14027_r2_attacks.py tests/test_verify_s14027_r2_surfaces.py -q -o addopts=\"\": 140 + 55 + 3 passed, 2 xfailed (strict pins R2-1, R2-2; fail under --runxfail: no 'unvalidated' in the POST /api/backtest result payload; ML Lab leaderboard route/payload reads no benchmark status). Round-1 13 pins: all 13 FAIL on ca22f1a (the post-fix test files copied into a temp worktree at the pre-fix tip: 13 failed, 100 passed) and pass at 8f67f49 with decorators-only removal (git diff shows only the xfail lines removed). The 4 skipped old tests: premise changes legitimate (A-001 applied, P25.06.01 consults find_record, invalid value floor), replaced by new tests in tests/test_s14027_fixer_rebaseline.py; not loosening. Re-measured S1 with other seeds: size n=500 q=0 24000 reps 0.0498 (z=-0.15); n=50 0.0507, n=150 0.0519 (20000 reps); power at -0.3 sd n=50 0.669 (theory 0.6726), n=150 0.979 (theory 0.9779); q=4 n=50 0.0703, n=500 0.0504: documented numbers confirmed. Invalid gate values (16 incl. ENFORCE, padded, off, FLAG, flag with trailing space/newline/zero-width, Cyrillic lookalikes, '1', 'true', empty): floor on policy, gate, DAG (no tier available), ML strategy path trains nothing; flag and unset are the only values leaving exploratory available. Registry: 5 neural spec forms refused, forged metrics label refused, label re-read from the experiment DB, unreadable/missing record refused; direct sqlite edit unlocks (documented policy limit). DAG: stored report capped exploratory under every env. Regression (one worker, 96 gate/policy/DAG/ops files): 43 failed 3048 passed before my own pollution was removed; classified: 40 failures identical on ca22f1a (pre-existing: dataplatform/writer-scan ledgers, temporal_v2 base-commit diffs, observatory registry); the 8 extra were my own tests leaking a gitignored mllab/ dir into the repo root (fixed; those files then 108 passed + test_benchmark_policy 54 passed).",
+  "limitations": "NOT VERIFIED. First unmet literal criterion (amended text 'outputs are labelled unvalidated'): R2-1 POST /api/backtest with QUANT_BENCHMARK_GATE=flag trains a deep_window network opted down and the result payload (webapp/payload.py) carries no validation_status/label/warning (only a Python RuntimeWarning); the user sees an unvalidated neural strategy as an ordinary result. R2-2 GET /api/ml/experiments (ML Lab leaderboard, selection surface) shows and orders no benchmark status although benchmark_status.json holds 'unvalidated' (twin of round-1 L1 fixed only for ExperimentManager); structural pin only. KNOWN_LIMITATIONS says the web layer 'does not yet show the label' for run_strategy but not for /api/backtest. Observations not pinned: leaderboard demotes only 'unvalidated' (failed/recorded/legacy are shown, ranked by Sharpe); ModelRegistry.resolve(None) falls back to the latest version of any stage (CLI display only); ops.store neural-name list hand-kept; run_strategy callers (crypto/futures boards) are fixed non-neural rules so its missing UI label is unreachable today; 'no strategy run reaches benchmark_passed' is TRUE (mllab.gate emits only unvalidated/benchmark_recorded). Request-level benchmark_gate 'off' (with reason) is a second explicit opt-down besides flag, documented. No owner decision needed.",
+  "layers": {
+   "backend": "no",
+   "api": "no",
+   "ui": "no",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ }
+]
