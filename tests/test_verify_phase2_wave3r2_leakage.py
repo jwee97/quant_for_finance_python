@@ -89,7 +89,8 @@ def test_duplicate_rows_across_train_and_test_are_invisible_and_not_in_the_blind
     X, y = P.make_data(np.random.default_rng(5), N)
     X[NT:NT + 40], y[NT:NT + 40] = X[:40], y[:40]
     assert sl.selection_leakage_test(P.clean_train_only_fit, X, y, NT, 3, 0)["status"] == "passed"
-    assert not any("duplicate" in s.lower() for s in sl.CANNOT_DETECT)
+    # Recorded update (lead, Dec 24): the verifier called the missing duplicate-row entry informational and the lead asked for it to be listed; the behavioural assertion above (duplicates pass the selection test) is unchanged, the list assertion now requires the disclosure.
+    assert any("duplicate" in s.lower() for s in sl.CANNOT_DETECT)
 
 
 def test_overlapping_labels_without_purge_are_invisible_and_listed():
@@ -177,5 +178,5 @@ def test_registry_and_result_carry_every_documented_blind_spot():
     for key in ("invariant to every transformation", "look-ahead inside the training window", "overlapping labels", "future prices", "route other than the ledger"):
         assert key in text, key
     r = sl.selection_leakage_test(P.clean_train_only_fit, *P.make_data(np.random.default_rng(1), N), NT, 3, 0)
-    assert r["passed"] and len(r["cannot_detect"]) == len(sl.CANNOT_DETECT) == 5
+    assert r["passed"] and len(r["cannot_detect"]) == len(sl.CANNOT_DETECT) == 6   # recorded update (lead, Dec 24): 5 -> 6 with the duplicate-rows entry
     assert "not proof" in r["reason"]
