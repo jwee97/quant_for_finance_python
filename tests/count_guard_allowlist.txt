@@ -22,3 +22,4 @@ src/models/regression.py:time_series_ic:forward_returns | a frame of forward ret
 src/network/leadlag.py:hy_lead_lag:shifts | lead-lag contrast over trial shifts of one series against the other: both signs are the object of the estimate
 src/portfolio/engine/core.py:diagnose_infeasibility:skip | a list of constraint names to skip, not a count
 src/strategies/factor_timing.py:factor_slopes:forward | a frame of forward returns, not a count; the callable's horizon/lag parameters are checked
+src/scenarios/report.py:run:horizon | refused by check() (1 to 126 days) with a ScenarioError before it is used; the route shows that message

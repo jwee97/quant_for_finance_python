@@ -9,7 +9,7 @@ the Factor Lab, a combination and a backtest on one universe builds it once.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts, MAX_COUNT
+from src.utils.numeric import checked_counts
 
 import threading
 from collections import OrderedDict
@@ -180,7 +180,6 @@ class Workbench:
                 self._contexts.popitem(last=False)
             return ctx
 
-    @checked_counts(non_negative=('entry_lag',), maximum={'entry_lag': MAX_COUNT})
     def peek(self, universe: dict | None = None, freq: str = "M", entry_lag: int = 1, start: str | None = None, end: str | None = None, pit: dict | None = None) -> ResearchContext | None:
         """The context for these choices if it has already been built, else ``None`` (never builds one: a quick check can use the data when it is at hand and do without when it is not)."""
         key = self._context_key(universe, freq, entry_lag, start, end, pit)[0]
@@ -228,7 +227,6 @@ class Workbench:
                       "library": {**lib, "top": top}, "runs": runs, "backtests": backtests, "simulated": self.store.get_meta("simulated_world"),
                       "pipeline": ["providers", "database", "point-in-time", "metrics", "factors", "tests", "discovery", "library", "combination", "backtest"]})
 
-    @checked_counts(non_negative=('limit',), maximum={'limit': MAX_COUNT})
     def experiments(self, kind: str | None = None, limit: int = 20) -> list[dict]:
         sql = "SELECT experiment_id, kind, created_at, spec, data_version, code_version, summary, status FROM experiments" + (" WHERE kind = ?" if kind else "") + " ORDER BY created_at DESC LIMIT ?"
         with self.store.db.transaction() as conn:
@@ -236,7 +234,6 @@ class Workbench:
         import json as _json
         return [{**dict(r), "spec": _json.loads(r["spec"]) if r["spec"] else {}, "summary": _json.loads(r["summary"]) if r["summary"] else {}} for r in rows]
 
-    @checked_counts(non_negative=('limit',), maximum={'limit': MAX_COUNT})
     def quality(self, limit: int = 100) -> dict:
         with self.store.db.transaction() as conn:
             rows = conn.execute("SELECT s.ticker, s.exchange, p.fiscal_year, p.fiscal_period, p.period_end, o.metric_code, o.value, o.quality_flag FROM fundamental_observations o "
@@ -247,7 +244,6 @@ class Workbench:
                                   "ok": "no problem found", "estimated": "a filing date had to be estimated"}})
 
     # ------------------------------------------------------------------------------------------------------------ companies
-    @checked_counts(positive=('limit',), non_negative=('offset',), maximum={'limit': MAX_COUNT, 'offset': MAX_COUNT})
     def companies(self, query: str = "", country: str = "", sector: str = "", limit: int = 50, offset: int = 0) -> dict:
         limit, offset = _number(limit, "limit", 1, 500, True), _number(offset, "offset", 0, 10_000_000, True)
         where, args = ["1=1"], []
