@@ -16,7 +16,14 @@
   const DATA = { platform: ["real", "Platform data", "Real prices held with the repository (a versioned snapshot)"], user_file: ["real", "Your file", "Read from a file you put in data/user"], downloaded: ["real", "Downloaded data", "Real prices from a free public source, delayed and unaudited"],
     simulated: ["sim", "Simulated data", "Made by a model on this computer: not a market"], mixed: ["hist", "Mixed sources", "Some parts platform data, some downloaded or yours"], unavailable: ["na", "Unavailable", "There is nothing to show"] };
   const badge = (parent, spec, extra) => { const b = h("span", "ev " + spec[0], parent, spec[1] + (extra ? " · " + extra : "")); b.title = spec[2] || ""; return b; };
-  Q.badges = { EVIDENCE, DATA, evidence: (p, k) => badge(p, EVIDENCE[k] || ["na", k]), data: (p, k) => badge(p, DATA[k] || ["na", k]) };
+  /* S14.0.27 (amended): the benchmark / validation status of a neural result. ONE helper for every surface that shows a strategy or experiment (Backtest result, ML Lab leaderboard): an unvalidated result is flagged,
+     never shown as an ordinary one. Statuses with no gated model ("no_gated_model", "not_applicable") draw nothing. */
+  const VALIDATION = { unvalidated: ["is", "Unvalidated", "A neural network in this result was trained opted down, without a benchmark ladder: not validated, not promotion eligible, not strategy evidence"],
+    benchmark_recorded: ["is", "Benchmark recorded", "A ladder record exists; the network was not shown to beat it: not promotion eligible"], benchmark_failed: ["is", "Benchmark failed", "The network did not beat the best required baseline"],
+    benchmark_incomplete: ["is", "Benchmark incomplete", "The benchmark evidence is incomplete"], benchmark_passed: ["oos", "Benchmark passed", "Passed its task-specific benchmark policy"],
+    "unknown/legacy": ["na", "Unknown / legacy", "Recorded before the benchmark status existed: validation status unknown, never read as validated"] };
+  const validationBadge = (parent, status) => { const spec = VALIDATION[status]; if (!spec) return null; const b = badge(parent, spec); b.dataset.role = "validation-status"; b.dataset.status = status; return b; };
+  Q.badges = { EVIDENCE, DATA, evidence: (p, k) => badge(p, EVIDENCE[k] || ["na", k]), data: (p, k) => badge(p, DATA[k] || ["na", k]), validation: validationBadge };
   const head = (root, title, sub) => { const d = h("div", "head", root), l = h("div", "", d); h("h2", "", l, title); if (sub) h("p", "sub", l, sub); return d; };
   const note = (root, text) => h("p", "empty-note", root, text);
   const table = (parent, cols, rows) => { if (!rows.length) return null; Q.simpleTable(parent, cols, rows); return true; };

@@ -302,10 +302,32 @@ class Registry:
         by: dict[str, dict] = {}
         for m in mets:
             by.setdefault(m["experiment_id"], {})[f"{m['segment']}.{m['name']}"] = m["value"]
-        out = [{**r, "metrics": by.get(r["id"], {})} for r in rows]
+        out = [{**r, "metrics": by.get(r["id"], {}), "validation_status": self.benchmark_status_of(r)} for r in rows]
         out = [r for r in out if sort_by in r["metrics"]] + [r for r in out if sort_by not in r["metrics"]]
-        out.sort(key=lambda r: (sort_by not in r["metrics"], -(r["metrics"].get(sort_by, 0.0)) if descending else r["metrics"].get(sort_by, 0.0)))
+        out.sort(key=lambda r: (r["validation_status"] == "unvalidated", sort_by not in r["metrics"], -(r["metrics"].get(sort_by, 0.0)) if descending else r["metrics"].get(sort_by, 0.0)))     # S14.0.27 amended: an UNVALIDATED run never ranks above a run that is not (as in ExperimentManager.leaderboard); recorded / legacy rows are labelled, not demoted
         return out[: int(limit)]
+
+    @staticmethod
+    def benchmark_status_of(row: dict) -> str:
+        """The benchmark / validation status of a stored experiment from its ``benchmark_status.json``: ``unvalidated`` (a neural member trained opted down, an unreadable record or an unrecorded ensemble),
+        ``benchmark_recorded`` (neural, trained under the enforce gate: a ladder record, no acceptance evidence for the network), ``unknown/legacy`` (a neural experiment saved before the record existed; never read as
+        validated) or ``not_applicable`` (no neural architecture)."""
+        path = Path(str(row.get("artifact_dir") or "")) / "benchmark_status.json"
+        if path.is_file():
+            try:
+                rec = json.loads(path.read_text())
+            except (ValueError, OSError):
+                return "unvalidated"
+            if not isinstance(rec, dict):
+                return "unvalidated"
+            if rec.get("validation_status") == "unvalidated":
+                return "unvalidated"
+            return "benchmark_recorded" if rec.get("neural_kinds") else "not_applicable"
+        from ..mllab import gate as bench_gate
+
+        if row.get("model_kind") == "model_ensemble":
+            return "unvalidated"
+        return "unknown/legacy" if bench_gate.neural_in(bench_gate.model_kinds({"kind": row.get("model_kind")})) else "not_applicable"
 
     def delete_experiment(self, exp_id: str) -> None:
         """Remove an experiment's files and rows. What the research record needs survives it: a tombstone (its look still counts toward the trial count), the lineage events, the provenance record, the holdout

@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from ..framework import ALLOCATORS, DETECTORS, MODELS, Pipeline, PipelineSpec, load_library
+from ..framework import ALLOCATORS, DETECTORS, MODELS, Pipeline, PipelineSpec, benchmark_label, load_library
 from ..framework.requirements import factory_min_assets, minimum_assets, universe_problem
 from ..framework.tearsheet import red_flags
 from ..references import references
@@ -701,6 +701,11 @@ class App:
             spec_view = PipelineSpec.from_dict(spec).to_dict()
             job.result = result_payload(result, bundle, red_flags(result), universe, spec_view, yaml.safe_dump(spec_view, sort_keys=False), time.perf_counter() - started, capital, self._account(body))
             job.result["trials_in_universe"] = len(seen)
+            vlab = benchmark_label.label_of(result)                                                    # S14.0.27 amended: every neural strategy form (deep_window, deep_representation, ml_factor_model mlp) carries its benchmark status
+            job.result["benchmark_validation"], job.result["validation_status"] = vlab, vlab["validation_status"]
+            job.result["validation"] = {**job.result["validation"], "validation_status": vlab["validation_status"]}
+            if vlab["validation_status"] not in (benchmark_label.NO_GATED_MODEL, benchmark_label.PASSED):
+                job.result["validation_warning"] = vlab["label"]
             if job.result["held_days"] < 20 or not np.isfinite(result.metrics.get("sharpe", np.nan)):
                 job.result["warning"] = ("This strategy held (almost) no positions. With the calibrated forecast the framework holds nothing when a signal has not paid in the past; "
                                          "choose 'Trade the signal as written' under Portfolio, or check that the signal has enough history.")
