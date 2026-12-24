@@ -131,6 +131,7 @@ def walk_forward_combination(signals: dict[str, pd.DataFrame], forward: pd.DataF
     return {"weights": W, "ic_oos": out, "summary": pd.DataFrame(rows).T, "min_history": int(min_history), "refit_every": int(refit_every), "horizon": int(horizon)}
 
 
+@checked_counts(finite=('horizon',))
 def bayes_ic(ic: pd.DataFrame, horizon: int = 1, n_draws: int = 4000, seed: int = 0) -> dict:
     """Empirical-Bayes shrinkage of the mean ICs of the columns of ``ic`` (dates x signals).
 

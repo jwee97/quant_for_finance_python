@@ -21,7 +21,7 @@ tuned on them. It selects; it does not promote.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import hashlib
 import json
@@ -199,12 +199,14 @@ def max_drawdown(r: pd.Series) -> float:
     return float(-(eq / eq.cummax().clip(lower=1.0) - 1.0).min()) if len(eq) else float("nan")
 
 
+@checked_counts(finite=('blocks', 'min_days'), maximum={'blocks': MAX_COUNT})
 def block_sharpes(r: pd.Series, blocks: int = 4, min_days: int = 20) -> list[float]:
     """The Sharpe ratio of each of ``blocks`` consecutive chronological blocks of the pooled series (blocks shorter than ``min_days`` are left out)."""
     vals = [ev.sharpe_of(pd.Series(b)) for b in np.array_split(r.dropna().to_numpy(), int(blocks)) if len(b) >= int(min_days)]
     return [v for v in vals if math.isfinite(v)]
 
 
+@checked_counts(finite=('blocks', 'min_days'), maximum={'blocks': MAX_COUNT})
 def instability(r: pd.Series, blocks: int = 4, min_days: int = 20) -> float | None:
     """The spread (ddof=1) of the block Sharpe ratios: how much the result depends on which part of the validation segment is looked at. The definition of the Overfitting Center's ``instability``."""
     b = block_sharpes(r, blocks, min_days)

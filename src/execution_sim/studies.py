@@ -6,7 +6,7 @@ Each study function takes only bounded numbers (the API checks the caps before c
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT, MAX_REPLICATIONS
 
 import math
 
@@ -27,6 +27,8 @@ def _mean_ci(x) -> dict:
 
 
 @checked_counts(positive=('n_rep',), whole=('n_rep',))
+@checked_counts(positive=('n_rep',), whole=('n_rep',), maximum={'n_rep': MAX_REPLICATIONS})
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def passive_fill_study(n_rep: int = 200, horizon: float = 20.0, size: int = 1, latency: Latency = Latency(), params: ZIParams = ZIParams(), warmup: float = 50.0, seed: int = 0, delta: float = 5.0) -> dict:
     """A buy limit order of ``size`` at the best bid as the strategy SEES it (the touch ``latency.data`` ago), cancelled after ``horizon``. Reports the share of runs in which it fills at all and in full, the
     time to the first fill, the queue ahead on arrival, and the adverse selection of the fills: the mid ``delta`` after the first fill minus the fill price, in ticks (a buyer filled at the bid is happy if this is above 0 and suffers adverse selection if it is below the half spread the order hoped to earn)."""
@@ -65,6 +67,7 @@ def passive_fill_study(n_rep: int = 200, horizon: float = 20.0, size: int = 1, l
 
 
 @checked_counts(positive=('n_rep',), whole=('n_rep',))
+@checked_counts(positive=('n_rep',), whole=('n_rep',), maximum={'n_rep': MAX_REPLICATIONS})
 def market_order_study(n_rep: int = 200, size: int = 5, side: int = BID, latency: Latency = Latency(), params: ZIParams = ZIParams(), warmup: float = 50.0, seed: int = 0) -> dict:
     """A market order decided at one instant: its cost against the TRUE mid at the decision (the arrival price) and against the mid the strategy saw (delayed by the data latency), with the split of the cost
     into the part before the order arrives (the market moved while the order was in flight) and the part paid at the book (spread and walking the levels). Costs are in ticks per share, positive = worse."""
@@ -90,6 +93,7 @@ def market_order_study(n_rep: int = 200, size: int = 5, side: int = BID, latency
             "label": "SIMULATED: zero-intelligence flow; mechanical cost only (no information or permanent impact)", "seed": seed}
 
 
+@checked_counts(positive=('n_rep',), whole=('n_rep',), maximum={'n_rep': MAX_REPLICATIONS})
 def latency_sweep(latencies, n_rep: int = 150, size: int = 5, seed: int = 0, params: ZIParams = ZIParams()) -> list[dict]:
     """:func:`market_order_study` for a list of order latencies (data = submit = the value): the standard deviation of the cost grows with latency while its mean stays at the cost of crossing."""
     out = []
@@ -101,6 +105,8 @@ def latency_sweep(latencies, n_rep: int = 150, size: int = 5, seed: int = 0, par
 
 
 @checked_counts(positive=('n_rep',), whole=('n_rep',))
+@checked_counts(positive=('n_rep',), whole=('n_rep',), maximum={'n_rep': MAX_REPLICATIONS})
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def queue_estimator_study(n_rep: int = 200, horizon: float = 8.0, params: ZIParams = ZIParams(), warmup: float = 50.0, seed: int = 0) -> dict:
     """A buy order of size 1 joins the best bid; level-2 changes are fed to a :class:`QueueTracker` of each model and the estimated queue ahead is compared with the exact queue ahead at the end of the run
     (only runs in which the order has not yet filled and the level did not change price). Bias = estimate minus truth in units of size: ``all_ahead`` is biased low (optimistic), ``all_behind`` high
@@ -140,6 +146,8 @@ def queue_estimator_study(n_rep: int = 200, horizon: float = 8.0, params: ZIPara
 
 
 @checked_counts(positive=('n_rep',), whole=('n_rep',))
+@checked_counts(positive=('n_rep',), whole=('n_rep',), maximum={'n_rep': MAX_REPLICATIONS})
+@checked_counts(positive=('n_slices',), maximum={'n_slices': MAX_COUNT})
 def parent_order_study(n_rep: int = 50, quantity: int = 60, n_slices: int = 6, interval: float = 5.0, side: int = BID, latency: Latency = Latency(), params: ZIParams = ZIParams(),
                        warmup: float = 50.0, seed: int = 0, fee_per_unit: float = 0.0) -> dict:
     """A parent order of ``quantity`` units executed as ``n_slices`` equal market child orders, one every ``interval`` (a TWAP), in the simulated book; its implementation shortfall against the true mid at the

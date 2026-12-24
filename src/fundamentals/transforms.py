@@ -10,7 +10,7 @@ says otherwise; nothing is ever turned into a zero silently.
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -90,12 +90,14 @@ def fill(panel: pd.DataFrame, method: str, labels: pd.Series | None = None) -> p
 
 # ------------------------------------------------------------------------------------------------------------------ time-series
 @checked_counts(positive=('periods',), whole=('periods',))
+@checked_counts(finite=('periods',), maximum={'periods': MAX_COUNT})
 def delta(panel: pd.DataFrame, periods: int = 12) -> pd.DataFrame:
     """The change over the last ``periods`` rebalance dates (a figure unchanged between filings has a change of zero until the next filing)."""
     return panel - panel.shift(periods)
 
 
 @checked_counts(positive=('periods',), whole=('periods',))
+@checked_counts(finite=('periods',), maximum={'periods': MAX_COUNT})
 def pct_change(panel: pd.DataFrame, periods: int = 12) -> pd.DataFrame:
     """The proportional change over the last ``periods`` dates; missing where the earlier value is not positive (a change from a loss is not a growth rate)."""
     base = panel.shift(periods)
@@ -104,6 +106,7 @@ def pct_change(panel: pd.DataFrame, periods: int = 12) -> pd.DataFrame:
 
 
 @checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def hist_zscore(panel: pd.DataFrame, window: int = 36, min_periods: int = 12) -> pd.DataFrame:
     """Each security's value against its own past: the z-score of today's value among the previous ``window`` dates' values (today's included)."""
     mean = panel.rolling(window, min_periods=min_periods).mean()

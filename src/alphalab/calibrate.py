@@ -14,7 +14,7 @@ above one, too timid.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from src.utils.numeric import positive_int
 
@@ -33,6 +33,7 @@ def market_return(returns: pd.DataFrame) -> pd.Series:
 
 
 @checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def residual_returns(returns: pd.DataFrame, market: pd.Series | None = None, window: int = 252, min_periods: int = 60) -> pd.DataFrame:
     """Returns with the market removed: ``r_(t,i) - beta_(t-1,i) m_t`` with ``beta`` the trailing regression slope on the market, estimated on data up to ``t-1`` (no look-ahead)."""
     m = (market if market is not None else market_return(returns)).reindex(returns.index)
@@ -43,12 +44,14 @@ def residual_returns(returns: pd.DataFrame, market: pd.Series | None = None, win
 
 
 @checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
+@checked_counts(finite=('horizon', 'window', 'beta_window'), maximum={'window': MAX_COUNT, 'beta_window': MAX_COUNT})
 def residual_vol(returns: pd.DataFrame, horizon: int = 1, window: int = 60, market: pd.Series | None = None, beta_window: int = 252, min_periods: int | None = None) -> pd.DataFrame:
     """The residual volatility of each asset over ``horizon`` periods (trailing, as of each date): the rolling standard deviation of its residual return times ``sqrt(horizon)``."""
     resid = residual_returns(returns, market, beta_window)
     return resid.rolling(window, min_periods=min_periods or max(window // 2, 10)).std(ddof=1) * np.sqrt(max(int(horizon), 1))
 
 
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def forward_residual(returns: pd.DataFrame, horizon: int = 1, market: pd.Series | None = None) -> pd.DataFrame:
     """The residual return over the ``horizon`` periods AFTER each date, the quantity an alpha forecasts (NaN where the window is incomplete)."""
     horizon = positive_int(horizon, "horizon")
@@ -74,6 +77,7 @@ class AlphaForecast:
 
 
 @checked_counts(non_negative=('window', 'min_obs'), whole=('window', 'min_obs'))
+@checked_counts(finite=('horizon', 'window'), maximum={'horizon': MAX_COUNT, 'window': MAX_COUNT})
 def estimate_ic(ic: pd.Series, horizon: int, window: int = 252, min_obs: int = 30, shrink: bool = True) -> pd.Series:
     """The IC believed at each date: the mean of the matured ICs in the last ``window``, shrunk by ``mean^2 / (mean^2 + se^2)`` (``shrink=False`` leaves it alone); NaN until ``min_obs`` have matured.
     The standard error ignores the overlap of forward windows, so with a long horizon it is too small and the shrinkage too weak: use a longer window or ``shrink`` toward zero by hand."""
@@ -86,6 +90,7 @@ def estimate_ic(ic: pd.Series, horizon: int, window: int = 252, min_obs: int = 3
     return mean.where(n >= min_obs)
 
 
+@checked_counts(finite=('horizon', 'vol_window'), maximum={'horizon': MAX_COUNT, 'vol_window': MAX_COUNT})
 def calibrate(signal: pd.DataFrame, returns: pd.DataFrame, horizon: int = 1, window: int = 252, min_obs: int = 30, shrink: bool = True, vol_window: int = 60,
               market: pd.Series | None = None, investable: pd.DataFrame | None = None, method: str = "spearman", min_assets: int = 5) -> AlphaForecast:
     """Walk-forward calibration of ``signal`` into expected residual returns. Nothing at date ``t`` uses a return after ``t``: the IC is the matured one and the volatility trailing."""

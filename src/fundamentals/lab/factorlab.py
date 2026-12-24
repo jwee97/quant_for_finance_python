@@ -23,7 +23,7 @@ neutralisation reuse :mod:`src.alphalab.orthogonal` (date by date; no look-ahead
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -218,6 +218,7 @@ def decay_report(signal: pd.DataFrame, returns: pd.DataFrame, lags=(1, 2, 3, 4, 
 
 
 @checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def capacity_report(signal: pd.DataFrame, returns: pd.DataFrame, sigma_daily: float, adv: float, periods_per_year: float, impact_coefficient: float = 1.0, linear_cost: float = 0.0,
                     floor_share: float = 0.5, lag: int = 1) -> dict:
     """The square-root-impact capacity of the long-short book the signal implies (``alphalab.economics``): gross alpha and traded notional per year from the book itself, ``kappa`` from the HYPOTHESISED market
@@ -357,6 +358,7 @@ def ml_feature_records(events: pd.DataFrame, factor: str, ticker: str) -> pd.Dat
     return pd.DataFrame({"reference_date": e["period_end"].to_numpy(), "value": e["value"].to_numpy(), "available_at": e["available_at"].to_numpy()}).sort_values("available_at").reset_index(drop=True)
 
 
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def portfolio_alpha(panel: pd.DataFrame, returns: pd.DataFrame, horizon: int = 1, window: int = 36, min_obs: int = 12, min_assets: int = 8) -> dict:
     """Expected residual returns for portfolio construction from a factor, by the Alpha Lab's walk-forward calibration (``alphalab.calibrate``): z-score times the matured, shrunk IC times residual
     volatility. Nothing at date t uses a return after t."""

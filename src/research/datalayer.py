@@ -55,7 +55,10 @@ def _iso(t, ceil: bool = False) -> str:
     """ISO text to the MILLISECOND (the stored form, kept so existing databases still sort). Default: truncate (a QUERY instant never moves later). ``ceil=True`` rounds UP: a ``known_time`` is stored at the next
     millisecond, so a fact known 0.9 ms after a query instant is never returned for it (the sub-millisecond order is conservative: knowledge is dated at most 1 ms late, never early)."""
     u = _utc(t)
-    return format_time(u.ceil("ms") if ceil else u)[:-3] + "Z"
+    try:
+        return format_time(u.ceil("ms") if ceil else u)[:-3] + "Z"
+    except (OverflowError, pd.errors.OutOfBoundsDatetime):                                  # within a millisecond of the last representable instant (2262-04-11): rounding up would leave the range
+        raise DataLayerError(f"{u} is too close to the end of the representable time range (2262-04-11) to be stored at millisecond precision") from None
 
 
 # ------------------------------------------------------------------------------------------------------------------ bitemporal store

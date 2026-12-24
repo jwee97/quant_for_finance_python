@@ -14,6 +14,8 @@ says how many configurations were tried, because a leaderboard without that numb
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_REPLICATIONS
+
 import time
 
 import numpy as np
@@ -92,6 +94,7 @@ def finalist_order(good: list[dict], chosen: dict | None, top_k: int) -> list[di
     return [by_number[n] for n in order if n in by_number][: max(1, top_k)]
 
 
+@checked_counts(finite=('n_random', 'n_bayes'), maximum={'n_random': MAX_REPLICATIONS, 'n_bayes': MAX_REPLICATIONS})
 def search(base_overrides: dict, bundle=None, config=None, builder=None, registry: Registry | None = None, kinds: tuple = DEFAULT_KINDS, n_random: int = 12, n_bayes: int = 12,
            generations: int = 3, population: int = 8, top_k: int = 3, seed: int = 0, study_name: str = "search", objective_weights: dict | None = None, progress=None,
            finalize_top: bool = False, idempotency_key: str | None = None, selection: dict | bool | None = None) -> dict:

@@ -429,7 +429,7 @@ def _impact_drift_forecast(ev: EventData, p: HawkesParams, grid: np.ndarray, hor
     return lam, cnt
 
 
-@checked_counts(positive=('forecast_horizon',))
+@checked_counts(positive=('forecast_horizon', 'dt'))
 def market_making_study(n_paths: int = 100, T: float = 40.0, dt: float = 0.1, gamma: float = 0.1, k: float = 1.5, seed: int = 0, fit_T: float = 300.0, world: FlowWorld | None = None, forecast_horizon: float = 0.5,
                         max_inventory: float | None = None) -> dict:
     """Avellaneda-Stoikov quoting against Hawkes-driven synthetic flow, with three policies on common random numbers:

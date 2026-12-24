@@ -174,6 +174,7 @@ class Merton(Model):
         n = rng.poisson(p["lam"] * dt, size)
         return p["sigma"] * np.sqrt(dt) * rng.standard_normal(size) + n * p["mu_j"] + np.sqrt(n) * p["sigma_j"] * rng.standard_normal(size)
 
+    @checked_counts(positive=('dt',))
     def pdf(self, x, dt):
         """A Poisson mixture of normals: ``sum_n Poisson(n; lam dt) N(x; n mu_j, sigma^2 dt + n sigma_j^2)``."""
         p = self.params
@@ -220,6 +221,7 @@ class Kou(Model):
         m4 = 24 * pr / e1 ** 4 + 24 * (1 - pr) / e2 ** 4
         return lam * m1, p["sigma"] ** 2 + lam * m2, lam * m3, lam * m4
 
+    @checked_counts(positive=('dt',))
     def sample(self, dt, size, rng):
         p = self.params
         shape = (size,) if np.isscalar(size) else tuple(size)

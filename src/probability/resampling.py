@@ -16,7 +16,7 @@ Every function takes a ``numpy.random.Generator`` or a seed, so every result is 
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from typing import Callable
 
@@ -27,12 +27,14 @@ def _rng(seed) -> np.random.Generator:
     return seed if isinstance(seed, np.random.Generator) else np.random.default_rng(seed)
 
 
+@checked_counts(finite=('n',))
 def iid_indices(n: int, size: int | None = None, seed=0) -> np.ndarray:
     """``size`` indices drawn uniformly with replacement from ``range(n)``."""
     return _rng(seed).integers(0, n, size=n if size is None else size)
 
 
 @checked_counts(positive=('block',), whole=('block',))
+@checked_counts(finite=('n',))
 def moving_block_indices(n: int, block: int, seed=0) -> np.ndarray:
     """Indices for the moving-block bootstrap: ``ceil(n / block)`` blocks, each starting uniformly in ``0 .. n - block``, cut to length ``n``."""
     block = int(max(1, min(block, n)))
@@ -43,6 +45,7 @@ def moving_block_indices(n: int, block: int, seed=0) -> np.ndarray:
 
 
 @checked_counts(positive=('block',), whole=('block',))
+@checked_counts(finite=('n',))
 def circular_block_indices(n: int, block: int, seed=0) -> np.ndarray:
     """Circular-block bootstrap: blocks may wrap around the end of the sample, so every observation is equally likely to be drawn."""
     block = int(max(1, min(block, n)))
@@ -52,6 +55,7 @@ def circular_block_indices(n: int, block: int, seed=0) -> np.ndarray:
     return ((starts[:, None] + np.arange(block)[None, :]) % n).ravel()[:n]
 
 
+@checked_counts(positive=('n',))
 def stationary_indices(n: int, mean_block: float, seed=0) -> np.ndarray:
     """Stationary bootstrap: each position starts a new block with probability ``1 / mean_block`` and otherwise continues the previous one."""
     rng = _rng(seed)
@@ -67,6 +71,7 @@ _KINDS = {"iid": lambda n, b, s: iid_indices(n, seed=s), "moving": moving_block_
           "stationary": stationary_indices}
 
 
+@checked_counts(positive=('n',))
 def bootstrap_indices(n: int, kind: str = "stationary", block: float = 20.0, seed=0) -> np.ndarray:
     if kind not in _KINDS:
         raise ValueError(f"unknown bootstrap '{kind}'; choose from {sorted(_KINDS)}")
@@ -127,6 +132,7 @@ def optimal_block_length(x, kind: str = "stationary", max_lag: int | None = None
     return float(np.clip(b, 1.0, min(3.0 * np.sqrt(n), n / 3.0)))
 
 
+@checked_counts(non_negative=('n',), maximum={'n': MAX_COUNT})
 def wild_bootstrap_multipliers(n: int, kind: str = "rademacher", seed=0) -> np.ndarray:
     """Mean-zero, unit-variance multipliers: ``rademacher`` (+-1), ``mammen`` (matches skewness) or ``gaussian``."""
     rng = _rng(seed)

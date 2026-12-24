@@ -115,6 +115,7 @@ def ses(y: np.ndarray, alpha: float, start: float | None = None) -> tuple[float,
     return level, err
 
 
+@checked_counts(non_negative=('n_obs',))
 def theta_mean(level: float, last: float, slope: float, alpha: float, n_obs: int, steps: np.ndarray) -> np.ndarray:
     """The Theta forecast of the log return from the last price: ``level - last + (b / 2)(h - 1 + 1/alpha - (1 - alpha)^n / alpha)`` at each horizon ``h`` (Hyndman and Billah 2003, eq. 5), where
     ``level`` is the smoothed level, ``b`` the slope of the linear trend of the series and ``n`` its length."""

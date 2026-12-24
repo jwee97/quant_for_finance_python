@@ -7,6 +7,8 @@ yardstick, not to say how to invest.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import time
 
 import numpy as np
@@ -109,6 +111,7 @@ def _flag(key: str, value: float) -> str:
     return "close" if abs(value - m["target"]) <= m["tolerance"] else "far"
 
 
+@checked_counts(positive=('horizon',), whole=('horizon',))
 def run(returns: pd.DataFrame, names, n: int = 500, horizon: int = 21, seed: int = 0, progress=None, stop=None) -> dict:
     """Generate ``n`` scenarios of ``horizon`` days with each generator in ``names`` from ``returns`` (daily simple returns, one column per asset) and score them against the history."""
     R = returns.dropna()

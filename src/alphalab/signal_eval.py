@@ -16,7 +16,7 @@ Everything is a statement about prediction (association between a signal and a l
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT, MAX_REPLICATIONS
 
 import numpy as np
 import pandas as pd
@@ -35,6 +35,7 @@ def block_bootstrap_indices(n: int, block: int, rng: np.random.Generator) -> np.
     return ((starts[:, None] + np.arange(block)[None, :]) % n).ravel()[:n]
 
 
+@checked_counts(non_negative=('lags',), whole=('lags',))
 def hac_mean(x, lags: int) -> dict:
     """Mean, Newey-West (Bartlett) standard error with ``lags`` lags, t and two-sided normal p of a series."""
     x = np.asarray(x, dtype=float)
@@ -63,6 +64,7 @@ def _corr_cols(a: np.ndarray, b: np.ndarray, min_obs: int) -> np.ndarray:
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(finite=('n_boot',), maximum={'n_boot': MAX_REPLICATIONS})
 def time_series_ic(signal: pd.DataFrame, forward: pd.DataFrame, method: str = "pearson", min_obs: int = 60, horizon: int = 1, n_boot: int = 200, seed: int = 0) -> dict:
     """The time-series IC of every asset: ``corr_t(signal[t, i], forward[t, i])``, plus the POOLED within-asset IC (signals and returns demeaned by asset, one correlation over all asset-dates).
 
@@ -107,6 +109,7 @@ def time_series_ic(signal: pd.DataFrame, forward: pd.DataFrame, method: str = "p
             "pooled_within_ic": pooled(full_ix), "pooled_ci95": (float(lo_p), float(hi_p)), "n_assets": int(len(per)), "n_dates": int(n), "horizon": int(horizon)}
 
 
+@checked_counts(finite=('horizon',))
 def rank_ic_report(signal: pd.DataFrame, forward: pd.DataFrame, horizon: int = 1, min_assets: int = 5, winsor: float = 0.01) -> dict:
     """Spearman (rank) IC and Pearson IC of the same signal, each with the HAC t of its mean (``horizon - 1`` lags), the Pearson IC after winsorising the returns of each date at ``winsor`` and at
     ``1 - winsor``, and the Pearson-to-Spearman ratio. A Spearman IC much larger than the Pearson IC says the information sits in the ranking while a few extreme returns dominate the linear measure."""
@@ -127,6 +130,7 @@ def spearman_from_pearson(rho: float) -> float:
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(finite=('n_boot',), maximum={'n_boot': MAX_REPLICATIONS})
 def ic_information_ratio(ic: pd.Series, horizon: int = 1, periods_per_year: float = 252.0, n_boot: int = 300, seed: int = 0) -> dict:
     """``IR = mean(IC) / sd(IC)`` per period and annualised (``sqrt(periods_per_year / horizon)``), with
 
@@ -174,6 +178,7 @@ def expanding_bins(state: pd.Series, n_bins: int = 3, min_history: int = 60) -> 
 
 
 @checked_counts(non_negative=('lag',), positive=('horizon',), whole=('lag', 'horizon'))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def conditional_ic(ic: pd.Series, state: pd.Series, n_bins: int = 3, horizon: int = 1, lag: int = 1, min_history: int = 60) -> dict:
     """The IC conditional on a state variable known at the time. ``state`` is lagged by ``lag`` dates (default 1: the IC of date ``t`` is attributed to the state observed at ``t - 1``, which is certainly known
     when the signal was acted on) and then binned point-in-time with :func:`expanding_bins`. Returns, per bin, the count, mean IC and HAC t; the top-minus-bottom difference with a HAC t; and the
@@ -220,6 +225,7 @@ def conditional_ic(ic: pd.Series, state: pd.Series, n_bins: int = 3, horizon: in
 
 
 @checked_counts(positive=('lags',), whole=('lags',))
+@checked_counts(finite=('n_boot',), maximum={'n_boot': MAX_REPLICATIONS})
 def decay_report(signal: pd.DataFrame, returns: pd.DataFrame, lags=(1, 2, 3, 5, 10, 21), min_assets: int = 5, n_boot: int = 100, seed: int = 0) -> dict:
     """The lagged-IC curve ``IC(k)`` (signal of ``t`` against the one-period return of ``t+k``), its exponential fit (reused from :mod:`src.alphalab.ic`) and a circular block bootstrap over dates for the
     half-life: the curve is re-estimated on resampled dates and refitted; resamples with no significant first lag give no half-life, and their share is reported."""

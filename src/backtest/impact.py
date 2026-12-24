@@ -22,6 +22,8 @@ ETFs in the universe.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_COUNT
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -38,6 +40,7 @@ class ImpactSettings:
     max_participation: float = 1.0
 
 
+@checked_counts(finite=('vol_window', 'adv_window'), maximum={'vol_window': MAX_COUNT, 'adv_window': MAX_COUNT})
 def market_state(close: pd.DataFrame, volume: pd.DataFrame, returns: pd.DataFrame,
                  vol_window: int = 21, adv_window: int = 63) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Daily volatility and average daily dollar volume, each through the previous close."""

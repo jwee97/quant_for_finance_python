@@ -33,7 +33,7 @@ What is implemented, and what each piece rests on (references are listed with th
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT, MAX_REPLICATIONS
 
 from dataclasses import dataclass, field
 
@@ -369,6 +369,7 @@ def fit_noise_variance(eigenvalues: np.ndarray, q: float, max_iter: int = 100) -
     return sigma2, k
 
 
+@checked_counts(finite=('n_signal',))
 def rmt_clip_covariance(x, on: str = "correlation", sigma2: float | None = None, n_signal: int | None = None) -> Estimate:
     """Eigenvalue cleaning by Marchenko-Pastur clipping. The eigenvalues of the sample correlation (or covariance) matrix at or below the upper bulk edge ``sigma2 (1 + sqrt q)^2``, ``q = N / T``, are
     replaced by their mean (so the trace is preserved and the result is positive definite whenever at least one eigenvalue is kept in the bulk); eigenvectors are untouched. ``q`` may exceed one (the zero
@@ -409,6 +410,7 @@ def rmt_clip_covariance(x, on: str = "correlation", sigma2: float | None = None,
 
 
 @checked_counts(non_negative=('n_boot',), positive=('block',), whole=('n_boot', 'block'))
+@checked_counts(positive=('n_boot',), whole=('n_boot',), maximum={'n_boot': MAX_REPLICATIONS})
 def bootstrap_signal_subspace(x, k: int, n_boot: int = 50, block: int | None = None, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """Consensus ``k``-dimensional signal subspace: the leading ``k`` eigenvectors of the average projector ``P_bar = (1/B) sum_b V_b V_b'`` over block-bootstrap resamples (block length ``block``, default ``sqrt(T)``).
     Returns ``(W, stability)`` with ``W`` the ``N x k`` orthonormal basis and ``stability`` the corresponding eigenvalues of ``P_bar`` (1 = the direction is in every resample's top-k subspace)."""
@@ -445,6 +447,8 @@ def soft_threshold_eigenvectors(v: np.ndarray, tau: float) -> np.ndarray:
     return q * sign
 
 
+@checked_counts(positive=('n_boot',), whole=('n_boot',), maximum={'n_boot': MAX_REPLICATIONS})
+@checked_counts(finite=('n_signal',))
 def regularised_eigenvector_covariance(x, n_signal: int | None = None, method: str = "bootstrap", tau: float = 0.1, n_boot: int = 50, seed: int = 0) -> Estimate:
     """Eigenvector regularisation: stabilise the signal subspace, keep a flat noise floor.
 
@@ -613,6 +617,7 @@ def _poet_build(low: np.ndarray, r: np.ndarray, scale: np.ndarray, omega: float,
     return _sym(low + np.where(off, rt, np.diag(np.diag(r))))
 
 
+@checked_counts(finite=('n_factors',))
 def poet_covariance(x, n_factors: int | None = None, kmax: int = 10, threshold: str = "soft", c: float | str = "cv", adaptive: bool = True, c_max: float = 5.0,
                     min_eigenvalue_ratio: float = 1e-4, cv_repeats: int = 6, seed: int = 0) -> Estimate:
     """POET: Principal Orthogonal complEment Thresholding (Fan, Liao and Mincheva 2013, JRSS B 75(4):603-680).
@@ -677,6 +682,7 @@ def poet_covariance(x, n_factors: int | None = None, kmax: int = 10, threshold: 
                                   "reference": "Fan, Liao and Mincheva (2013) JRSS B 75(4); C by cross-validation (this module's implementation)"})
 
 
+@checked_counts(finite=('n_factors',))
 def factor_informed_covariance(x, factors: np.ndarray | str | None = None, n_factors: int | None = None, kmax: int = 10) -> Estimate:
     """``Sigma = B Sigma_f B' + D`` with the loadings ``B`` by OLS of each asset on the factors and ``D`` the diagonal of residual variances (so every asset's own variance is not reproduced exactly unless the fit is perfect:
     the residual variance is the sample variance of the OLS residual, and ``B Sigma_f B' + D`` equals the sample covariance of the fitted-plus-residual decomposition on the diagonal).
@@ -715,6 +721,7 @@ def factor_informed_covariance(x, factors: np.ndarray | str | None = None, n_fac
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('n_factors',))
 def dynamic_factor_covariance(x, n_factors: int | None = None, window: int = 252, halflife: float = 60.0, kmax: int = 10) -> Estimate:
     """Dynamic (rolling) factor covariance as of the last row of ``x``: principal-component loadings from the last ``window`` rows; the factor covariance and the residual variances are exponentially weighted
     (``halflife`` days) over the same window, so that they move faster than the loadings. ``Sigma_t = B Sigma_f,t B' + D_t`` with ``Sigma_f,t = sum_s w_s f_s f_s'`` for the factor returns ``f_s = B' x_s`` and ``D_t`` the
@@ -927,6 +934,7 @@ def constrained_gaussian_mle(emp_cov: np.ndarray, adjacency: np.ndarray, tol: fl
     return _sym(w)
 
 
+@checked_counts(finite=('n_subsamples', 'max_iter'), maximum={'n_subsamples': MAX_REPLICATIONS, 'max_iter': MAX_COUNT})
 def glasso_stability_selection(x, alpha: float | None = None, n_subsamples: int = 50, subsample_fraction: float = 0.5, threshold: float = 0.7, seed: int = 0, max_iter: int = 200) -> Estimate:
     """Stability selection (Meinshausen and Buhlmann 2010, JRSS B 72(4):417-473) around the existing graphical lasso (``riskengine.covariance.graphical_lasso_covariance``, correlation scale): the edge set is
     chosen on ``n_subsamples`` random half-samples (without replacement), an edge is *stable* when it is selected in at least ``threshold`` of them, and the covariance is the Gaussian MLE constrained to the stable edges

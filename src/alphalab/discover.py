@@ -17,7 +17,7 @@ other data sets, other families, or earlier versions of the same signals.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -30,6 +30,7 @@ from . import ic as icm
 
 
 @checked_counts(non_negative=('skip',), whole=('skip',))
+@checked_counts(finite=('skip',), maximum={'skip': MAX_COUNT})
 def signal_library(prices: pd.DataFrame, momentum=(63, 126, 252), skip: int = 21, reversal=(5, 10, 21), vol=(21, 63, 126), trend=(50, 100, 200), high=(126, 252)) -> dict[str, pd.DataFrame]:
     """A library of price-based signals, each known at the close of its date (only prices up to that date): ``mom_L`` (return from ``t-L`` to ``t-skip``), ``rev_L`` (minus the ``L``-day return), ``lowvol_L``
     (minus the ``L``-day return volatility), ``trend_L`` (price over its ``L``-day mean minus one), ``high_L`` (price over its ``L``-day maximum). Built to be searched over: the family size is the number of

@@ -18,6 +18,8 @@ Inputs are matrices of daily excess returns, one column per candidate.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_COUNT
+
 from itertools import combinations
 
 import numpy as np
@@ -93,6 +95,7 @@ def hansen_spa(matrix: np.ndarray, n_samples: int = 2000, mean_block: float = 21
     return out
 
 
+@checked_counts(positive=('blocks',), maximum={'blocks': MAX_COUNT})
 def pbo_cscv(matrix: np.ndarray, blocks: int = 16, annualise: float = 252.0) -> dict:
     """Probability of backtest overfitting by combinatorially symmetric cross-validation.
 

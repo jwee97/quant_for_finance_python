@@ -459,6 +459,7 @@ def _hac_cov(X: np.ndarray, resid: np.ndarray, lag: int) -> np.ndarray:
     return xtx_inv @ s @ xtx_inv * n / max(n - k, 1)
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def mincer_zarnowitz(y, forecast, lag: int = 0) -> dict:
     """``y_t = a + b f_t + e_t`` with a Newey-West covariance (``lag``: for forecasts of an ``h``-step overlapping horizon the product of regressor and error has memory up to ``h - 1`` in each factor, so the Bartlett window needs a lag of about ``2 (h - 1)``: in the
     with 1000 replications and nominal 5%: the naive variance rejects a TRUE hypothesis 49% of the time (n = 800; 48% at n = 2500), lag ``h - 1`` = 4 still 13.7%, lag ``2 (h - 1)`` = 8 about 9%: HAC removes most of the distortion, not all of it) and the Wald test of ``(a, b) = (0, 1)``. A forecast with ``b`` well below 1 is over-confident

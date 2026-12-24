@@ -21,7 +21,7 @@ Methods (``combine``):
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import math
 from dataclasses import dataclass, replace
@@ -152,6 +152,7 @@ def thompson_weights(history: pd.DataFrame, discount: float = 0.995, n_draws: in
     return pd.Series(wins, index=history.columns)
 
 
+@checked_counts(finite=('vol_window',), maximum={'vol_window': MAX_COUNT})
 def hedge_weights(R: pd.DataFrame, eta: float = 5.0, vol_window: int = 63) -> pd.DataFrame:
     """Multiplicative weights updated every day: ``w <- w exp(eta r / sigma)`` normalised, with ``r / sigma`` each strategy's return in units of its own trailing volatility so ``eta`` means the same for
     a calm strategy and a wild one. Weights are floored at 1% so a strategy that has done badly can come back."""

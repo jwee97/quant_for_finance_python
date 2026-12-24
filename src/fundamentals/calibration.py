@@ -22,6 +22,8 @@ touched.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import json
 import tempfile
 import uuid
@@ -111,6 +113,7 @@ def calibrate_search(ctx: ResearchContext, spec: DiscoverySpec, repeats: int = 5
     return out
 
 
+@checked_counts(finite=('count',))
 def poisson_interval(count: float, exposure: float = 1.0, level: float = 0.95) -> list[float]:
     """The exact interval for a rate when ``count`` events were seen in ``exposure`` units of exposure."""
     a = (1.0 - level) / 2.0

@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from typing import Callable
 
 import numpy as np
@@ -127,6 +129,7 @@ def bayes_factor(logml_a: float, logml_b: float) -> float:
 
 
 # ------------------------------------------------------------------------------------------------------------------------ Sharpe
+@checked_counts(positive=('n_samples',))
 def bayesian_sharpe(returns, n_samples: int = 4000, annualisation: float = 252.0, seed: int = 0, burn: int = 2500) -> dict:
     """Posterior of the Sharpe ratio under a Student-t likelihood (heavy tails) with weak priors, sampled by MCMC on ``(mu, log sigma, log (nu - 2))``.
 
@@ -157,6 +160,7 @@ def bayesian_sharpe(returns, n_samples: int = 4000, annualisation: float = 252.0
             "ess": out["ess"], "nu_median": float(2.0 + np.median(np.exp(d[:, 2])))}
 
 
+@checked_counts(positive=('n_samples',))
 def compare_sharpe(a, b, n_samples: int = 4000, annualisation: float = 252.0, seed: int = 0) -> dict:
     """Posterior of ``Sharpe(a) - Sharpe(b)`` for two return series on the SAME dates (both posteriors are independent draws; paired dependence is ignored,
     so this is conservative when the strategies are positively correlated)."""

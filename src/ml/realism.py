@@ -11,7 +11,7 @@ A missing input never becomes a free one: no liquidity is not infinite capacity,
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from src.utils.timefields import time_fields
 
@@ -245,6 +245,7 @@ def adjust_prices(close: pd.Series, actions: list[CorporateAction], total_return
 
 # ------------------------------------------------------------------------------------------------------------------ P1-03: point-in-time liquidity and tradability
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def pit_adv(volume: pd.DataFrame, price: pd.DataFrame, window: int = 20) -> pd.DataFrame:
     """Average daily dollar volume known BEFORE each date: the mean of the previous ``window`` days, so the value on day t never includes day t or anything later. Needs the full window."""
     dollars = (volume * price).where(volume.notna() & price.notna())
@@ -252,6 +253,7 @@ def pit_adv(volume: pd.DataFrame, price: pd.DataFrame, window: int = 20) -> pd.D
 
 
 @checked_counts(non_negative=('min_age',), whole=('min_age',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def pit_screens(price: pd.DataFrame, volume: pd.DataFrame | None, membership_ok: pd.DataFrame | None = None, window: int = 20, min_adv: float | None = 1e6, min_age: int = 60,
                 halted: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """``(eligible, reason)``: a date x asset boolean frame of what could be bought on each date, and the first reason an asset was not. Every input is known before the order: the listing age counts prior

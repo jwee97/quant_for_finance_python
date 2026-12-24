@@ -11,6 +11,8 @@ of the report.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_COUNT
+
 import math
 
 import numpy as np
@@ -48,6 +50,7 @@ def ic_summary(ic: pd.Series, horizon: int = 1) -> dict:
     return {"n": int(n), "mean": mean, "std": sd, "ir": mean / sd if sd > 0 else float("nan"), "t": t, "hit_rate": float((x > 0).mean()), "p_value": float(2.0 * (1.0 - stats.norm.cdf(abs(t)))) if np.isfinite(t) else float("nan")}
 
 
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def ic_decay(score: pd.DataFrame, prices: pd.DataFrame, lag: int = 1, horizons: tuple = (1, 2, 3, 5, 10, 21, 42, 63)) -> list[dict]:
     """The mean rank IC of ``score`` against the forward return over each horizon (measured from the same ``lag`` after the decision as the targets)."""
     out = []
@@ -123,6 +126,7 @@ def segment_stats(net: pd.Series, labels: pd.Series, insample_net: pd.Series | N
     return out
 
 
+@checked_counts(finite=('n_trials',))
 def overfit_report(segments: dict, n_trials: int = 1, ic_by_fold: list | None = None, gross_sharpe: float | None = None, net_sharpe: float | None = None, n_features: int | None = None,
                    n_rows: int | None = None, trial_sharpes: list | None = None, test_forward_returns: pd.Series | None = None) -> dict:
     """The Overfitting Center: Sharpe by segment, a generalisation score in [0, 1] and warnings.

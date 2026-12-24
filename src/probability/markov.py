@@ -11,7 +11,7 @@ is the honest baseline against which any regime model should be judged.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -136,6 +136,7 @@ def discretize(x, n_states: int = 3, edges=None) -> np.ndarray:
     return np.searchsorted(cuts, x)
 
 
+@checked_counts(non_negative=('order',), finite=('k_regimes',), maximum={'k_regimes': MAX_COUNT, 'order': MAX_COUNT})
 def fit_markov_switching(returns: pd.Series, k_regimes: int = 2, switching_variance: bool = True, order: int = 0, trend: str = "c"):
     """Hamilton (1989) Markov-switching mean (and variance) model via ``statsmodels``. Returns ``{'result', 'filtered', 'smoothed', 'transition', 'durations'}``
     where ``filtered`` is causal (uses data up to each date) and ``smoothed`` is not."""

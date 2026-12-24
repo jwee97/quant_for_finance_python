@@ -20,7 +20,7 @@ module that shifts weights in time is a bug waiting to be found by
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -30,6 +30,7 @@ from src.utils.timeparse import as_datetime_index
 
 
 @checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def apply_execution_lag(weights: pd.DataFrame, lag: int = 1) -> pd.DataFrame:
     """Shift target weights forward by ``lag`` trading days.
 
@@ -130,6 +131,7 @@ def drift_weights(targets: pd.DataFrame, returns: pd.DataFrame, return_pre_trade
 
 
 @checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def build_held_weights(targets: pd.DataFrame, returns: pd.DataFrame, frequency: str = "monthly",
                        lag: int = 1, drift: bool = True, drift_basis: str = "gross") -> tuple[pd.DataFrame, pd.DataFrame]:
     """Full execution pipeline: lag, restrict to rebalances, drift.
@@ -159,6 +161,7 @@ def build_held_weights(targets: pd.DataFrame, returns: pd.DataFrame, frequency: 
 
 
 @checked_counts(positive=('lookback',), whole=('lookback',))
+@checked_counts(finite=('lookback',), maximum={'lookback': MAX_COUNT})
 def vol_target_scaling(weights: pd.DataFrame, returns: pd.DataFrame, target_vol: float | pd.Series = 0.10,
                        lookback: int = 63, max_leverage: float = 1.5,
                        periods_per_year: int = 252) -> tuple[pd.DataFrame, pd.Series]:

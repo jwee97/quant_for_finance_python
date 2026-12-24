@@ -110,6 +110,7 @@ def liquidity(data, date=None, depth: int = 8) -> dict:
             "most_liquid": None if not has_oi else str(g["contract"].iloc[int(np.nanargmax(oi))]), "note": None if has_oi else "this curve has no open interest, so liquidity cannot be assessed"}
 
 
+@checked_counts(non_negative=('months_ahead',), whole=('months_ahead',))
 def expiry_calendar(data, months_ahead: int = 12, roll_days: int = 5) -> dict:
     """The coming expiries by the root's exchange rule, with the calendar roll date ``roll_days`` before each. Exchange holidays are not modelled: a listed date can be a day off, and the exchange's own
     calendar governs."""

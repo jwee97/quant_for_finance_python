@@ -157,6 +157,7 @@ def expected_max_sharpe(n_trials: int, trial_variance: float = 1.0) -> float:
     return float(np.sqrt(trial_variance) * ((1.0 - EULER) * sps.norm.ppf(1.0 - 1.0 / n_trials) + EULER * sps.norm.ppf(1.0 - 1.0 / (n_trials * np.e))))
 
 
+@checked_counts(finite=('n_trials',))
 def deflated_sharpe_ratio(returns, trial_sharpes=None, n_trials: int | None = None) -> dict:
     """Deflated Sharpe ratio of the selected strategy's ``returns``.
 
@@ -181,6 +182,7 @@ def deflated_sharpe_ratio(returns, trial_sharpes=None, n_trials: int | None = No
     return {"sharpe": float(sr), "benchmark": bench, "probability": prob, "n_trials": int(n_trials), "trial_variance": var}
 
 
+@checked_counts(positive=('n_obs',))
 def haircut_sharpe(sharpe: float, n_obs: int, n_tests: int, method: str = "holm", annualisation: float = 12.0, rho: float = 0.0) -> dict:
     """Harvey & Liu (2015) Sharpe-ratio haircut: the Sharpe that would give the SAME p-value after the multiple-testing correction.
 

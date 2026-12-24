@@ -20,7 +20,7 @@ the rest of the book does not, and how sure we can be given that the labels it i
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT, MAX_REPLICATIONS
 
 import numpy as np
 import pandas as pd
@@ -82,6 +82,7 @@ def ic_inference(table: pd.DataFrame, horizon: int, *, level: float = 0.95, labe
             "note": "the standard error is Newey-West with a lag of at least horizon - 1 because consecutive labels overlap; the information ratio and hit rate are descriptive"}
 
 
+@checked_counts(finite=('base_lag',), maximum={'base_lag': MAX_COUNT})
 def decay_grid(signal: pd.DataFrame, prices: pd.DataFrame, *, base_lag: int = 1, extra_lags=(0, 1, 2, 5, 10), horizons=(1, 5, 10, 20), min_assets: int = 5) -> dict:
     """The IC against ``forward_return(prices, h, base_lag + k)`` for every ``(k, h)``. ``k = 0`` is the tradeable return of the declared timeline; a larger ``k`` is the same signal acted on ``k`` sessions late. Each cell
     carries a HAC interval with the horizon's overlap."""
@@ -260,6 +261,7 @@ def conditional_ic(new: pd.DataFrame, existing: dict[str, pd.DataFrame], target:
     return t
 
 
+@checked_counts(finite=('n_boot',), maximum={'n_boot': MAX_REPLICATIONS})
 def blend_value(base: pd.Series, new: pd.Series, *, n_boot: int = 500, seed: int = 0, label: str = "") -> dict:
     """The paired Sharpe difference between an equal-risk blend of the base book and the new book and the base book alone, on the dates both exist (joint block resampling). The blend divides each book by its own
     volatility, so a book is not rewarded for merely being larger. Predictive incremental value on this sample; not a causal claim and not a feature importance."""

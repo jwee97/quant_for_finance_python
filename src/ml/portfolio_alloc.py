@@ -25,7 +25,7 @@ References: Markowitz (1952); Black and Litterman (1992); Ledoit and Wolf (2004)
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import hashlib
 import json
@@ -479,6 +479,7 @@ class Estimate:
 
 
 @checked_counts(non_negative=('lag',), positive=('horizon',), whole=('horizon', 'lag'))
+@checked_counts(finite=('horizon', 'lag'), maximum={'horizon': MAX_COUNT, 'lag': MAX_COUNT})
 def realised_window_returns(returns: pd.DataFrame, horizon: int, lag: int) -> pd.DataFrame:
     """The return each asset earned over the window that a decision made at row ``s`` is exposed to: the compounded daily returns of rows ``s + lag + 1 .. s + lag + horizon``. Row ``s`` carries a value only once
     ``s + lag + horizon`` rows exist; whoever reads it at row ``i`` must use ``s <= i - lag - horizon``."""

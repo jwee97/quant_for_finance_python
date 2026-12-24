@@ -22,6 +22,8 @@ Three tools, each answering a different question:
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -44,6 +46,7 @@ def _hac_mean_test(series: np.ndarray, lag: int) -> tuple[float, float]:
     return float(x.mean()), float(x.mean() / np.sqrt(variance / n))
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def diebold_mariano(loss_a: pd.Series | np.ndarray, loss_b: pd.Series | np.ndarray,
                     lag: int = 0, alternative: str = "two-sided") -> dict:
     """Diebold-Mariano test on a loss differential ``d_t = loss_a - loss_b``.
@@ -83,6 +86,7 @@ def oos_r2(actual: pd.Series | np.ndarray, benchmark: pd.Series | np.ndarray,
     return float(1.0 - ((y[valid] - f1[valid]) ** 2).sum() / denominator)
 
 
+@checked_counts(non_negative=('lag',), whole=('lag',))
 def clark_west(actual: pd.Series | np.ndarray, restricted: pd.Series | np.ndarray,
                unrestricted: pd.Series | np.ndarray, lag: int = 0) -> dict:
     """Clark-West (2007) MSPE-adjusted test for nested forecasting models.

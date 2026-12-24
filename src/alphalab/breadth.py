@@ -14,7 +14,7 @@ holding ``h`` earns, ``h'alpha / sqrt(h' Sigma h)``, to the best any holding cou
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -34,6 +34,7 @@ def effective_cross_section(returns: pd.DataFrame) -> float:
 
 
 @checked_counts(non_negative=('lag',), whole=('lag',))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def signal_autocorrelation(signal: pd.DataFrame, lag: int = 1, min_assets: int = 5) -> float:
     """The mean over dates of the cross-sectional rank correlation of the signal with itself ``lag`` periods earlier."""
     from ..models.regression import cross_sectional_ic
@@ -42,6 +43,7 @@ def signal_autocorrelation(signal: pd.DataFrame, lag: int = 1, min_assets: int =
     return float(ac.mean()) if len(ac) else float("nan")
 
 
+@checked_counts(finite=('horizon',))
 def effective_breadth(residuals: pd.DataFrame, signal: pd.DataFrame | None = None, horizon: int = 1, periods_per_year: float = 252.0) -> dict:
     """Independent forecasts per year: ``N_eff x (periods_per_year / horizon) x (1 - rho)``.
 

@@ -11,6 +11,8 @@ damage. It equals true risk parity when all correlations are equal.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -26,6 +28,7 @@ def inverse_volatility_weights(volatility: pd.Series, floor: float = 1e-6) -> pd
     return inverse / inverse.sum()
 
 
+@checked_counts(positive=('lookback',), whole=('lookback',))
 def inverse_vol_book(returns: pd.DataFrame, investable: pd.DataFrame, lookback: int = 63,
                      method: str = "ewma", halflife: float = 40.0,
                      constraints: Constraints | None = None) -> pd.DataFrame:

@@ -11,7 +11,7 @@ Overlapping labels are dependent samples: rows one day apart share ``h - 1`` of 
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from src.utils.numeric import positive_int
 
@@ -25,6 +25,7 @@ CONVENTION = {"name": "close_to_close", "entry": "close of day t + lag", "exit":
 
 
 @checked_counts(non_negative=('lag', 'horizon'), whole=('lag', 'horizon'))
+@checked_counts(finite=('lag', 'horizon'), maximum={'lag': MAX_COUNT, 'horizon': MAX_COUNT})
 def label_ends(positions: np.ndarray, lag: int, horizon: int) -> np.ndarray:
     """Position on the date axis of the last day each label depends on. ``horizon`` is one number or one per row (labels of different lengths; for several heads, the longest of them)."""
     return np.asarray(positions, dtype=np.int64) + int(lag) + np.asarray(horizon, dtype=np.int64)
@@ -45,6 +46,7 @@ def label_frame(dates: pd.DatetimeIndex, positions: np.ndarray, lag: int, horizo
 
 
 @checked_counts(non_negative=("lag", "horizon", "embargo"), whole=("lag", "horizon", "embargo"))               # a negative count makes unrealised labels eligible
+@checked_counts(finite=('lag', 'horizon'), maximum={'lag': MAX_COUNT, 'horizon': MAX_COUNT})
 def eligible_for_fit(positions: np.ndarray, lag: int, horizon: int, decision_pos: int, embargo: int = 0) -> np.ndarray:
     """Rows whose label ended by the first decision the fitted model will make (``decision_pos``, a position on the date axis), less an embargo of whole days.
 
@@ -54,6 +56,7 @@ def eligible_for_fit(positions: np.ndarray, lag: int, horizon: int, decision_pos
     return label_ends(positions, lag, horizon) <= int(decision_pos) - int(embargo)
 
 
+@checked_counts(non_negative=('lag', 'horizon'), maximum={'lag': MAX_COUNT, 'horizon': MAX_COUNT})
 def return_days(positions: np.ndarray, lag: int, horizon: int) -> tuple[np.ndarray, np.ndarray]:
     """The first and last day of the RETURNS a label is built from (``p + lag + 1`` to ``p + lag + horizon``): what two labels share is returns, so this is the interval to count dependence on."""
     p = np.asarray(positions, dtype=np.int64)
@@ -146,6 +149,7 @@ def purged_kfold_rows(positions: np.ndarray, horizon, n_splits: int = 5, embargo
     return out
 
 
+@checked_counts(non_negative=('horizon','embargo','lag'), whole=('embargo','lag'))
 def cpcv_rows(positions: np.ndarray, horizon, n_groups: int = 6, n_test_groups: int = 2, embargo: int = 0, lag: int = 0) -> list[IntervalSplit]:
     """Every choice of ``n_test_groups`` of ``n_groups`` blocks as the test set (combinatorial purged cross-validation, López de Prado 2018, ch. 12), purged and embargoed as in ``purged_kfold_rows``."""
     from itertools import combinations

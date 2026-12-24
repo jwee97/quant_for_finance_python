@@ -19,6 +19,8 @@ Chriss (2000) "Optimal execution of portfolio transactions", Journal of Risk 3(2
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import math
 from typing import Callable
 
@@ -246,6 +248,7 @@ def r2_out_of_sample(realised, predicted) -> float:
     return float(1.0 - ((r - p) ** 2).sum() / (r ** 2).sum())
 
 
+@checked_counts(positive=('n_chars',))
 def gkx_panel(n_stocks: int = 200, n_months: int = 180, n_chars: int = 100, predictive_r2: float = 0.05, nonlinear: bool = True, seed: int = 0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """A simulated panel on the design of the paper's Internet Appendix A: 200 stocks, 180 months, 100 persistent characteristics ranked into (-1, 1) each month, one persistent macro series, 200 predictors
     (the characteristics and their products with the macro series), a signal of three terms (linear, or with a square, a product and a sign as in the paper's model (b)), fat-tailed noise and a predictive

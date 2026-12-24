@@ -11,6 +11,8 @@ component does the arithmetic the formula says, not that the platform's paramete
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_COUNT
+
 import math
 import warnings
 
@@ -105,6 +107,7 @@ def borrow_availability(available: float = 600.0, wanted: float = 1000.0, existi
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ S19.0.15-16: margin and liquidation
+@checked_counts(positive=('days',), whole=('days',), maximum={'days': 100000})
 def margin_liquidation(leverage: float = 1.9, drift: float = -0.02, days: int = 30, initial: float = 0.5, maintenance: float = 0.25, capital: float = 1_000_000.0) -> dict:
     """The event engine on a book bought at ``leverage`` times equity with a percent margin (``initial``, ``maintenance`` of the notional) on a price that falls by ``drift`` a day.
 
@@ -228,6 +231,7 @@ def option_expiry(spot: float = 108.0, strike_itm: float = 100.0, strike_otm: fl
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ S19.0.21: corporate actions
+@checked_counts(non_negative=('days',), maximum={'days': MAX_COUNT})
 def corporate_actions(days: int = 40, split_day: int = 15, split_ratio: float = 2.0, div_day: int = 28, dividend: float = 0.8, vol: float = 0.01, seed: int = 3) -> dict:
     """A split and a cash dividend through the platform's ledger and its research adjustment. Closed forms: a split leaves equity unchanged on the ex-date; a dividend adds ``shares x amount`` of cash;
     reinvesting the dividend at the ex-date close makes the ledger's wealth ratio equal the backward-adjusted price ratio of ``research.datalayer.adjust_prices`` (the platform's total-return series)."""
@@ -345,6 +349,8 @@ def _engine_gaps(n: int, seed: int, kind: str, cost_bps: float, hold: int) -> di
     return {"hold": hold, "gap_vectorised_vs_adapter": g_vec, "gap_event_vs_adapter": g_evt, "reconciled": [bool(at_decision.reconciliation["reconciled"]), bool(event.reconciliation.ok)], "days": int(len(days))}
 
 
+@checked_counts(non_negative=('hold',), whole=('hold',))
+@checked_counts(positive=('n',), finite=('hold',), maximum={'n': MAX_COUNT, 'hold': MAX_COUNT})
 def engine_equivalence(n: int = 60, seed: int = 3, kind: str = "long_short", cost_bps: float = 0.0, hold: int = 3) -> dict:
     """The platform's three backtesting engines on the SAME decisions with the frictions switched off (and, optionally, the same linear cost): the vectorised engine (``src/backtest/engine.py``, the
     authoritative research engine), the event-driven engine (``src/engine/engine.py``) and the realistic adapter (``src/ml/execution.py``). With sizing at the fill the adapter must equal the vectorised

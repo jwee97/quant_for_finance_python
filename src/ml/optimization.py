@@ -13,6 +13,8 @@ The default objective weights are in ``config/ml_research.yaml`` (``search.objec
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_REPLICATIONS
+
 import copy
 import time
 
@@ -197,6 +199,7 @@ def include(space: dict, start: dict) -> dict:
     return out
 
 
+@checked_counts(finite=('n_trials',), maximum={'n_trials': MAX_REPLICATIONS})
 def tune(base_overrides: dict, space: dict, n_trials: int = 20, method: str = "random", seed: int = 0, bundle=None, config=None, builder=None, registry: Registry | None = None,
          study_name: str = "tune", objective_weights: dict | None = None, progress=None, start: dict | None = None, stop=None, selection: dict | bool | None = None) -> dict:
     """Search ``space`` (dotted path -> ``ops.hpo`` distribution) with ``method`` (random, tpe, bayes or optuna; grid and halving are not supported here) for ``n_trials`` candidates. Returns the trials, the best

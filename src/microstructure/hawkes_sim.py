@@ -17,6 +17,8 @@ Everything here is **synthetic**: the events carry the label ``simulated``.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import math
 
 import numpy as np
@@ -240,6 +242,7 @@ def _poisson_on_grid(rng, lam: np.ndarray, edges: np.ndarray, max_events: int | 
     return out
 
 
+@checked_counts(positive=('dt',))
 def simulate_cox_loggaussian(T: float, mu, loadings, sd: float = 0.7, theta: float = 1.0, dt: float | None = None, seed: int = 0, names=None, marks=None, max_events: int | None = None) -> tuple:
     """Log-Gaussian Cox process with a **common** Ornstein-Uhlenbeck factor: ``lambda_i(t) = mu_i exp(kappa_i x(t) - kappa_i^2 sd^2 / 2)`` with ``dx = -theta x dt + sd sqrt(2 theta) dW`` (stationary variance
     ``sd^2``; exact discretisation on the grid), so ``E lambda_i = mu_i``.  Returns ``(EventData, Covariates, info)``; the covariates carry ``x`` (so a fit with ``kappa`` free recovers ``kappa_i`` and a baseline
@@ -265,6 +268,7 @@ def simulate_cox_loggaussian(T: float, mu, loadings, sd: float = 0.7, theta: flo
     return ev, cov, {"mu": mu.tolist(), "kappa": kap.tolist(), "baseline_for_fit": (mu * np.exp(-0.5 * kap ** 2 * sd ** 2)).tolist(), "sd": sd, "theta": theta, "dt": T / n, "kind": "log-Gaussian Cox, OU factor"}
 
 
+@checked_counts(positive=('dt',))
 def simulate_cox_shotnoise(T: float, mu, loadings, shock_rate: float = 0.5, decay: float = 2.0, jump_mean: float = 1.0, dt: float | None = None, seed: int = 0, names=None, max_events: int | None = None) -> tuple:
     """Shot-noise Cox process: the log-intensity is driven by ``x(t) = sum_k h_k e^{-decay (t - tau_k)}`` (Poisson shocks at rate ``shock_rate``, ``Exp(jump_mean)`` sizes): ``lambda_i = mu_i exp(kappa_i x) / c_i``
     with ``c_i`` the time average of ``exp(kappa_i x)`` over the realised path (so the average intensity is ``mu_i``).  The factor is evaluated at piece midpoints.  Returns ``(EventData, Covariates, info)``."""

@@ -15,7 +15,7 @@ As in ``montecarlo``, none of them forecasts a direction: the average return is 
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 
@@ -139,6 +139,7 @@ def _acf(x: np.ndarray, lags: int) -> np.ndarray:
 
 
 @checked_counts(positive=('lags', 'leverage_lags'), whole=('lags', 'leverage_lags'))
+@checked_counts(finite=('lags',), maximum={'lags': MAX_COUNT})
 def heston_moments(r: np.ndarray, dt: float = 1.0 / TRADING_DAYS, lags: int = 60, leverage_lags: int = 20) -> dict:
     """The parameters of a Heston model by the method of moments on daily returns ``r`` (mean zero): the long-run variance is the mean square return per year; the autocorrelations of the
     squared returns decay as ``A exp(-kappa k dt)`` with ``A = Var(v) / (2 theta^2 + 3 Var(v))``, which gives the speed ``kappa`` and the variance of the variance, hence the volatility of variance

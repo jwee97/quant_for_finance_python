@@ -15,6 +15,8 @@ Sigma, constraining weights, resampling -- are each measured against that.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_REPLICATIONS
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -238,6 +240,7 @@ def estimation_error_experiment(mu: pd.Series, covariance: pd.DataFrame, risk_av
     return pd.DataFrame(rows).set_index("method")
 
 
+@checked_counts(positive=('n_resamples',), maximum={'n_resamples': MAX_REPLICATIONS})
 def resampled_weights(mu: pd.Series, returns: pd.DataFrame, risk_aversion: float = 5.0,
                       n_resamples: int = 100, constraints: Constraints | None = None,
                       covariance_method: str = "shrinkage", seed: int = 7) -> pd.Series:

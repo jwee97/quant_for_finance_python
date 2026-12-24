@@ -5,7 +5,7 @@ Everything here is a pure function of numbers already computed: no model is fitt
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import html
 import math
@@ -18,6 +18,7 @@ def _num(v, digits: int = 5):
     return None if v is None or not np.isfinite(v) else round(float(v), digits)
 
 
+@checked_counts(finite=('n',))
 def thin(n: int, max_points: int = 900) -> np.ndarray:
     """Positions to keep from a series of length ``n``: evenly spaced, always including the last."""
     if n <= max_points:
@@ -85,6 +86,7 @@ def importance_bars(table: pd.DataFrame, n: int = 20) -> list[dict]:
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def ic_series_payload(ic: pd.Series, window: int = 63, max_points: int = 600) -> dict:
     """The IC through time: a trailing mean of ``window`` dates (an unsmoothed daily IC is mostly noise)."""
     x = ic.dropna()

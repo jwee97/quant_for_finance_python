@@ -23,7 +23,7 @@ are biased upward, which makes the tolerance conservative (a simpler model has t
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_REPLICATIONS
 
 import functools
 import math
@@ -149,6 +149,7 @@ def _stat(statistic: str):
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(finite=('n_boot',), maximum={'n_boot': MAX_REPLICATIONS})
 def paired_gap(best: pd.Series, cand: pd.Series, *, statistic: str = "sharpe", n_boot: int = 1000, seed: int = 0, horizon: int = 1) -> dict:
     """``statistic(best) - statistic(candidate)`` on the dates both have, and its distribution in a joint stationary bootstrap: the same resampled blocks are applied to both series, so their dependence on each
     other and in time is kept, and the block length comes from the dependence of the difference itself (Politis and White), never below the forecast horizon. ``draws`` is the bootstrap distribution."""

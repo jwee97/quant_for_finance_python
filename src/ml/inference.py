@@ -15,7 +15,7 @@ The references are independent: statsmodels' HAC for the mean, closed-form AR(1)
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_REPLICATIONS
 
 import hashlib
 from dataclasses import asdict, dataclass, field
@@ -87,6 +87,7 @@ def periods_per_year(frequency: str) -> int:
     return PERIODS[frequency]
 
 
+@checked_counts(finite=('n', 'horizon', 'lags'))
 def overlap_lags(n: int, horizon: int = 1, lags: int | None = None) -> int:
     """The HAC lag to use: the Newey-West rule of thumb, never fewer than ``horizon - 1`` when observations share a forecast horizon, or the lag the caller asked for if it is not smaller than that."""
     base = newey_west_lag(n) if lags is None else int(lags)
@@ -121,6 +122,7 @@ def long_run_variance(u: np.ndarray, lags: int) -> float:
     return out
 
 
+@checked_counts(finite=('lags', 'horizon'))
 def hac_mean(x, *, frequency: str = "daily", label: str = "", lags: int | None = None, horizon: int = 1, level: float = 0.95, scope: str = "single pre-declared comparison") -> StatResult:
     """The mean of a return series with a Newey-West standard error: ``Var(mean) = lrv / n``. ``horizon`` is the forecast horizon that the observations overlap by (their dependence is then at least
     ``horizon - 1`` lags long). The interval and p-value use Student's t with ``n - 1`` degrees of freedom: the HAC approximation is asymptotic and the t is a mild guard in small samples, not a correction."""
@@ -169,6 +171,7 @@ def sharpe_delta_hac(a: np.ndarray, lags: int) -> tuple[float, float]:
 
 
 @checked_counts(non_negative=('lags',), positive=('horizon',), whole=('horizon', 'lags'))
+@checked_counts(finite=('n_boot',), maximum={'n_boot': MAX_REPLICATIONS})
 def sharpe_inference(returns, *, frequency: str = "daily", label: str = "", rf_per_period: float = 0.0, lags: int | None = None, horizon: int = 1, level: float = 0.95, n_boot: int = 2000,
                      seed: int = 0, scope: str = "single pre-declared comparison") -> dict:
     """The annualised Sharpe ratio of ``returns`` (excess of ``rf_per_period``) in three clearly separated parts: ``naive`` (the point estimate and the iid standard error), ``hac`` (the delta method with HAC

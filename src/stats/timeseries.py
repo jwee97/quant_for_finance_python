@@ -17,7 +17,7 @@ p-values come from ``statsmodels.tsa.adfvalues``. Tests compare against ``statsm
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from src.utils.timefields import time_fields
 
@@ -120,6 +120,7 @@ def adf_test(x, regression: str = "c", maxlag: int | None = None, autolag: str |
 
 
 @checked_counts(non_negative=('lags',), whole=('lags',))
+@checked_counts(finite=('lags',), maximum={'lags': MAX_COUNT})
 def phillips_perron(x, regression: str = "c", lags: int | None = None, test_type: str = "tau") -> UnitRootResult:
     """Phillips-Perron (1988): the Dickey-Fuller regression with a Newey-West correction to the t statistic (``tau``) or to the coefficient (``rho``)."""
     y = np.asarray(x, dtype=float)
@@ -298,6 +299,7 @@ def ljung_box(x, lags: int = 10, model_df: int = 0) -> dict:
 
 
 @checked_counts(positive=('lags',), whole=('lags',))
+@checked_counts(finite=('lags',), maximum={'lags': MAX_COUNT})
 def arch_lm(x, lags: int = 5) -> dict:
     """Engle's ARCH-LM test: regress squared (demeaned) values on their own lags; ``n R^2`` is chi-square(lags) under no ARCH effect."""
     e = np.asarray(x, dtype=float)

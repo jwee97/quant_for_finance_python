@@ -11,6 +11,8 @@ Importance is a description of a model, not a causal statement: two correlated f
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import numpy as np
 import pandas as pd
 
@@ -99,6 +101,7 @@ def permutation_importance(train: TrainResult, ds: Dataset, max_folds: int = 8, 
 MIN_ASSETS_FOR_RANK_IC = 3
 
 
+@checked_counts(finite=('n_assets',))
 def permutation_status(perm: pd.DataFrame, n_assets: int) -> dict:
     """Whether the permutation importance exists and, when it does not, why. A rank IC needs at least three assets on a date (with two, the rank correlation is always +1, -1 or undefined), so a universe of two
     assets has NO permutation importance: every drop is undefined, and the page must say so instead of drawing an empty axis. Counts only finite drops."""

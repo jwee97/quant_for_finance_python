@@ -16,6 +16,8 @@ What this module is for: distinguishing a result from an artefact. Four tools.
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from typing import Callable
 
 import numpy as np
@@ -192,6 +194,7 @@ def sensitivity_report(build_and_run: Callable[[dict], pd.Series], base_params: 
     return pd.DataFrame(rows)
 
 
+@checked_counts(finite=('n_trials', 'n_obs'))
 def multiple_testing_penalty(best_sharpe: float, n_trials: int, n_obs: int,
                              skew: float = 0.0, kurtosis: float = 3.0,
                              periods_per_year: int = ANN) -> dict:

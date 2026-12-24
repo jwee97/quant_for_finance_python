@@ -44,6 +44,7 @@ class Overlay:
 
 
 class SeqAccessor:
+    @checked_counts(finite=('n_features',))
     def __init__(self, axis: pd.DatetimeIndex, assets: list, arr: np.ndarray | None, n_features: int):
         self.axis, self.assets, self.arr, self.n_features = axis, list(assets), arr, int(n_features)
         self._asset_index = pd.Index(self.assets)

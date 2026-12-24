@@ -6,7 +6,7 @@ the class's docstring.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import math
 
@@ -47,6 +47,7 @@ class _CausalBlock(nn.Module):
 class TCNNet(nn.Module):
     """Temporal convolutional network (Bai, Kolter and Koltun 2018): causal, dilated, residual. The receptive field is 1 + 2 (kernel - 1) (2^layers - 1) steps."""
 
+    @checked_counts(non_negative=('n_features', 'n_out', 'kernel_size'))
     def __init__(self, n_features: int, n_out: int, hidden: int = 32, layers: int = 3, kernel_size: int = 3, dropout: float = 0.1, **_):
         super().__init__()
         self.blocks = nn.Sequential(*[_CausalBlock(n_features if i == 0 else hidden, hidden, int(kernel_size), 2 ** i, dropout) for i in range(layers)])
@@ -62,6 +63,8 @@ class PatchTST(nn.Module):
     layer summarises each channel and a final linear layer mixes the channels into the outputs. A panel has dozens of correlated features, and a transformer pass per feature is slow on a CPU, so a linear
     layer first reduces the features to ``channels`` learned channels (0 keeps every feature as its own channel, as the paper does). No reversible instance normalisation: the features are already standardised."""
 
+    @checked_counts(positive=('patch_len','stride'), whole=('patch_len','stride'))
+    @checked_counts(positive=('n_heads',), non_negative=('n_features', 'n_out'))
     def __init__(self, n_features: int, lookback: int, n_out: int, patch_len: int = 4, stride: int = 2, d_model: int = 32, n_heads: int = 4, ff_dim: int = 64, layers: int = 2, dropout: float = 0.1,
                  channels: int = 8, **_):
         super().__init__()
@@ -96,6 +99,7 @@ class ITransformer(nn.Module):
     token. Here the tokens predict a panel target, so each token gets a learned identity embedding (the embedding weights are shared and a token would otherwise not know which feature it is), is summarised
     to one number, and a linear layer mixes the features into the outputs."""
 
+    @checked_counts(positive=('n_heads',), non_negative=('n_features', 'lookback', 'n_out'))
     def __init__(self, n_features: int, lookback: int, n_out: int, d_model: int = 32, n_heads: int = 4, ff_dim: int = 64, layers: int = 2, dropout: float = 0.1, **_):
         super().__init__()
         if d_model % n_heads:
@@ -121,6 +125,7 @@ class DLinear(nn.Module):
     features into the outputs, so the whole network is one linear map of the window, split by frequency."""
 
     @checked_counts(positive=('lookback',), whole=('lookback',))
+    @checked_counts(non_negative=('n_features', 'n_out'), finite=('kernel_size',))
     def __init__(self, n_features: int, lookback: int, n_out: int, kernel_size: int = 5, dropout: float = 0.0, **_):
         super().__init__()
         self.kernel = max(1, min(int(kernel_size), lookback))
@@ -160,6 +165,7 @@ class NBeats(nn.Module):
     """N-BEATS, generic architecture (Oreshkin et al. 2020): a stack of blocks, each a fully connected network that emits a backcast (subtracted from the block's input) and a forecast (added to the
     output). The window of all features is flattened, so the network is multivariate, which the paper's univariate series are not."""
 
+    @checked_counts(non_negative=('n_features', 'lookback', 'n_out'), finite=('blocks',), maximum={'blocks': MAX_COUNT})
     def __init__(self, n_features: int, lookback: int, n_out: int, blocks: int = 3, width: int = 64, layers: int = 3, dropout: float = 0.1, **_):
         super().__init__()
         d_in = n_features * lookback
@@ -180,6 +186,7 @@ class NHiTS(nn.Module):
     """N-HiTS (Challu et al. 2023): N-BEATS blocks that each read the window max-pooled at their own rate (coarse blocks first) and emit the backcast at that coarse resolution, interpolated back to the
     full window. With only a handful of forecast horizons the forecast needs no interpolation, so each block's forecast has one coefficient per output."""
 
+    @checked_counts(non_negative=('n_features', 'lookback', 'n_out'))
     def __init__(self, n_features: int, lookback: int, n_out: int, pool_sizes=(4, 2, 1), width: int = 64, layers: int = 2, dropout: float = 0.1, **_):
         super().__init__()
         self.pools = [int(k) for k in pool_sizes]
@@ -221,6 +228,7 @@ class TFT(nn.Module):
     horizon (quantile ``i`` of horizon ``h`` is output ``3h + i``). Standard multi-head attention stands in for the paper's interpretable variant; ``last_attention`` and ``last_variables`` keep the batch
     means of the attention weights and the variable-selection weights for the diagnostics."""
 
+    @checked_counts(positive=('n_heads',), non_negative=('n_features', 'n_out'))
     def __init__(self, n_features: int, lookback: int, n_out: int, hidden: int = 32, n_heads: int = 2, lstm_layers: int = 1, dropout: float = 0.1, **_):
         super().__init__()
         if hidden % n_heads:
@@ -254,6 +262,7 @@ class TFT(nn.Module):
 class AutoEncoder(nn.Module):
     """A fully connected autoencoder over the flattened window; with ``variational`` the encoder outputs a mean and a log-variance and the code is sampled (the reparameterisation trick)."""
 
+    @checked_counts(non_negative=('n_features', 'lookback'))
     def __init__(self, n_features: int, lookback: int, latent_dim: int = 8, hidden: int = 32, layers: int = 1, dropout: float = 0.1, variational: bool = False, **_):
         super().__init__()
         d_in = n_features * lookback

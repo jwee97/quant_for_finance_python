@@ -16,6 +16,8 @@ maximum probability of backtest overfitting) are parameters stated with the resu
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import json
 import time
 from dataclasses import dataclass, field
@@ -182,6 +184,7 @@ def criteria_from_policy(policy) -> dict:
     return out
 
 
+@checked_counts(finite=('n_tries',))
 def run_procedures(M: pd.DataFrame, n_tries: int, *, benchmark: pd.Series | None = None, criteria: dict | None = None, procedures: tuple = PROCEDURES, seed: int = 0, n_boot: int = 500) -> list[Evidence]:
     """Every requested procedure on the candidate matrix ``M`` (dates x candidates, net returns on the SAME validation dates). A procedure that raises is recorded as ``failed`` with the error."""
     crit = {**CRITERIA, **(criteria or {})}
@@ -208,6 +211,7 @@ def run_procedures(M: pd.DataFrame, n_tries: int, *, benchmark: pd.Series | None
 
 
 # ------------------------------------------------------------------------------------------------------------------ a feature screen (P0-28)
+@checked_counts(finite=('n_tested',))
 def adjust_screen(ic: pd.DataFrame, *, alpha: float = 0.05, method: str = "holm", n_tested: int | None = None, min_features: int = 2) -> Evidence:
     """Selection adjustment for a feature screen. ``ic`` has one row per feature TESTED (the rejected ones too) with ``t`` (an overlap-corrected t-statistic of its rank IC; ``explainability.feature_ic``)
     and ``n``. Two-sided p-values (normal approximation) are adjusted for the number of features tested (Holm: familywise error, valid under any dependence; or ``by``: false discovery rate, valid under any

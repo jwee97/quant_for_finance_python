@@ -93,11 +93,13 @@ def newey_west(x, lags: int | None = None) -> dict:
     return {"mean": float(v.mean()), "se": se, "t": t, "p": p, "lags": lags, "n": n}
 
 
+@checked_counts(non_negative=('horizon',), positive=('step',), whole=('horizon','step'))
 def overlap_lags(horizon: int, step: int) -> int:
     """Rebalance dates whose forward windows overlap: a horizon of ``h`` days sampled every ``step`` days overlaps its neighbours in ``ceil(h / step) - 1`` of them."""
     return max(int(math.ceil(horizon / step)) - 1, 0)
 
 
+@checked_counts(non_negative=('horizon',), positive=('step','periods_per_year'), whole=('horizon','step','periods_per_year'))
 def ic_stats(ic: pd.Series, horizon: int, step: int, periods_per_year: int) -> dict:
     ic = ic.dropna()
     if ic.empty:
@@ -279,6 +281,7 @@ def _regime_ic(ic: pd.Series, labels: pd.Series, horizon: int, step: int, ppy: i
 TYPICAL_IC = (0.01, 0.02, 0.03, 0.05, 0.08)
 
 
+@checked_counts(finite=('n_companies',))
 def detectable_effect(n_companies: float, n_dates: int, horizon: int, step: int, ic_sd: float | None = None, alpha: float = 0.05, power: float = 0.80) -> dict:
     """What a study of this size could tell apart from luck.
 

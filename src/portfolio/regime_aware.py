@@ -17,7 +17,7 @@ applies the execution lag.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -106,6 +106,8 @@ def training_gate(book_returns: pd.Series, windows: list[dict], index: pd.Dateti
     return gate, pd.DataFrame(log)
 
 
+@checked_counts(positive=('horizon','min_days'), whole=('horizon','min_days'))
+@checked_counts(finite=('horizon',), maximum={'horizon': MAX_COUNT})
 def full_sample_gate(book_returns: pd.Series, probabilities: pd.DataFrame, min_days: int = 60,
                      horizon: int = 2) -> tuple[pd.Series, pd.DataFrame]:
     """The LOOK-AHEAD control for ``training_gate``: one gate learned on the whole sample.

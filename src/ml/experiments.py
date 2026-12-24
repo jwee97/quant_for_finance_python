@@ -8,7 +8,7 @@ tests that need them: explanations, robustness, forward testing.
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import json
 import time
@@ -73,6 +73,7 @@ class Experiment:
 
 
 @checked_counts(non_negative=('window',), whole=('window',))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def trailing_vol(returns: pd.DataFrame, window: int = 63) -> pd.DataFrame:
     """Annualised volatility known at each date (for the volatility-scaled signal)."""
     return returns.rolling(window, min_periods=window // 2).std(ddof=1) * np.sqrt(252.0)

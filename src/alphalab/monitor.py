@@ -70,6 +70,7 @@ def siegmund_arl(k: float, h: float) -> float:
     return float((np.exp(2 * k * b) - 2 * k * b - 1) / (2 * k * k))
 
 
+@checked_counts(finite=('max_n',))
 def calibrate_h(k: float, arl0: float, n_sim: int = 800, max_n: int | None = None, seed: int = 0, tol: float = 0.02) -> dict:
     """The threshold ``h`` at which the simulated in-control ARL equals ``arl0`` (bisection with common random numbers). ``max_n`` defaults to ``8 arl0`` so censoring is small."""
     max_n = int(max_n or max(8 * arl0, 500))

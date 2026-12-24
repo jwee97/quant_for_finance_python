@@ -49,6 +49,7 @@ def _res(check: str, findings: list[dict], scope: str) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ look-ahead
+@checked_counts(non_negative=('tol',))
 def truncation_invariance(builder, data: pd.DataFrame, cuts, tol: float = 1e-10) -> dict:
     """``builder(data) -> DataFrame`` indexed like ``data``. For each cut ``t`` the builder is run on ``data.loc[:t]``; its rows must equal the full-data builder's rows ``<= t``.
 
@@ -76,6 +77,7 @@ def truncation_invariance(builder, data: pd.DataFrame, cuts, tol: float = 1e-10)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ survivorship
+@checked_counts(non_negative=('end_tolerance_days',), whole=('end_tolerance_days',))
 def survivorship(prices: pd.DataFrame, universe=None, start=None, end=None, known_at=None, end_tolerance_days: int = 5) -> dict:
     """The price panel against the recorded membership history. ``universe`` is a ``research.universe_pit.PitUniverse``. Findings: securities recorded as removed/delisted inside ``[start, end]`` that are NOT in
     the panel (their history was dropped: survivors only), and (without a universe) a panel in which every name has data to the end of the sample (nothing ever ended)."""
@@ -101,6 +103,7 @@ def survivorship(prices: pd.DataFrame, universe=None, start=None, end=None, know
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ vintages
+@checked_counts(non_negative=('tol',))
 def vintage_use(used: pd.DataFrame, records: pd.DataFrame, tol: float = 1e-12) -> dict:
     """``used`` has ``reference_date``, ``decision_date`` and ``value`` (what the pipeline fed the model for that reference period at that decision); ``records`` the vintage log (``reference_date, value, available_at``,
     optional ``vintage``). Finding: the used value differs from the value public at the decision date."""
@@ -144,6 +147,7 @@ def corporate_actions(close: pd.Series, splits: pd.DataFrame | None = None, adju
     return _res("corporate_actions", f, "split-sized discontinuities (2:1..20:1) only; dividends, spin-offs and mergers are not detected")
 
 
+@checked_counts(non_negative=('last_valid_tolerance_days',), whole=('last_valid_tolerance_days',))
 def delisting(close: pd.Series, delist_date=None, terminal_return_recorded: bool = False, last_valid_tolerance_days: int = 5) -> dict:
     """For a delisting date supplied by the caller: prices after it, and no terminal-return policy. A series that stops with no ``delist_date`` is NOT flagged (documented limitation)."""
     s = _with_time_index(close, "close").dropna()
@@ -158,6 +162,7 @@ def delisting(close: pd.Series, delist_date=None, terminal_return_recorded: bool
     return _res("delisting", findings, "uses the delisting date and policy flag you supply; it cannot discover a delisting from prices")
 
 
+@checked_counts(positive=('min_run',), whole=('min_run',))
 def stale_prices(close: pd.Series, min_run: int = 5) -> dict:
     from ..data.health import check_series
 
@@ -184,6 +189,7 @@ def closed_market(index, calendar: str = "US", observed_close: pd.Series | None 
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ alignment, missing data, labels
+@checked_counts(non_negative=('tol',))
 def alignment(series: dict[str, pd.DataFrame], decision_times, claimed: pd.DataFrame, tol: float = 1e-12) -> dict:
     """``claimed`` has one row per decision time and one column per series: the values the pipeline joined. Each must equal the latest value with ``available_at <= decision`` (``datalayer.align_asof``)."""
     from .datalayer import align_asof
@@ -203,6 +209,7 @@ def alignment(series: dict[str, pd.DataFrame], decision_times, claimed: pd.DataF
     return _res("alignment", findings, "reference is the latest value with available_at <= decision; assumes the availability times you give are right")
 
 
+@checked_counts(non_negative=('max_share', 'max_gap'), whole=('max_gap',))
 def missing_data(frame: pd.DataFrame, max_share: float = 0.05, max_gap: int = 5) -> dict:
     findings = []
     for c in frame.columns:

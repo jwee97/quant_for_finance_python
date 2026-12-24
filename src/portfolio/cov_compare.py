@@ -27,6 +27,8 @@ Long-only GMV (``long_only=True``) is solved by SLSQP; the unconstrained GMV is 
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts, MAX_REPLICATIONS
+
 import numpy as np
 import pandas as pd
 from scipy import stats as sps
@@ -105,6 +107,7 @@ def _t_interval(v: np.ndarray, level: float = 0.95) -> dict:
     return {"mean": float(v.mean()), "lower": float(v.mean() - crit * se), "upper": float(v.mean() + crit * se), "n": int(n)}
 
 
+@checked_counts(finite=('n_rep',), maximum={'n_rep': MAX_REPLICATIONS})
 def synthetic_study(methods: list, n_assets: int = 30, n_obs: int = 120, n_rep: int = 20, n_factors: int = 3, tails: str = "gaussian", nu: float = 5.0, factor_strength: float = 1.0, sparse_pairs: bool = False,
                     params: dict | None = None, seed: int = 0, baseline: str = "sample") -> dict:
     """Monte-Carlo study of estimation loss on **simulated** returns with a known covariance: ``n_rep`` independent samples of ``n_obs`` rows, every method fitted on the whole sample, losses against the truth, mean

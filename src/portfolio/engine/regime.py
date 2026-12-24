@@ -25,7 +25,7 @@ de-risks as its own drawdown deepens (a rule, not an optimum; its effect on a si
 """
 
 from __future__ import annotations
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 import numpy as np
 import pandas as pd
@@ -79,6 +79,7 @@ def mixture_moments(q, mus, covs) -> tuple[np.ndarray, np.ndarray]:
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(positive=('n_init',), finite=('n_states', 'horizon'), maximum={'n_init': MAX_COUNT, 'horizon': MAX_COUNT})
 def filtered_regimes(returns: pd.DataFrame, n_states: int = 2, *, kappa: float = 10.0, seed: int = 0, n_init: int = 3, horizon: int = 1) -> dict:
     """Fit a Gaussian HMM on the equal-weight market series of ``returns`` (the window ONLY), filter through the window and propagate one step. Returns the filtered probabilities of every row
     (``probs``, causal), the next-period probabilities ``q`` and the fit."""
@@ -132,6 +133,7 @@ def path_regimes(returns: pd.DataFrame, path: pd.DataFrame, horizon: int = 1) ->
 
 
 @checked_counts(positive=('horizon',), whole=('horizon',))
+@checked_counts(finite=('n_states', 'horizon'), maximum={'horizon': MAX_COUNT})
 def regime_conditioned_weights(returns: pd.DataFrame, cons: EngineConstraints | None = None, *, n_states: int = 2, mode: str = "mixture", risk_aversion: float = 5.0, horizon: int = 21,
                                use_means: bool = True, kappa: float = 10.0, seed: int = 0, w0: pd.Series | None = None, linear_cost: float = 0.0, external_path: pd.DataFrame | None = None) -> dict:
     """Allocation from regime-conditioned moments of the window ``returns`` (period = one day; moments scaled by ``horizon`` days). ``use_means=False`` takes the regime means as zero, so only the covariance is

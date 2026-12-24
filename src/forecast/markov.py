@@ -79,6 +79,7 @@ class MarkovReturns(Forecaster):
         order = test_markov_order(labels)
         return {"edges": edges, "P": chain.P, "pools": pools, "order_p": order["pvalue"], "chain": chain}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         s = state
         start = np.full(n, int(np.searchsorted(s["edges"], h.r[-1])))
@@ -116,6 +117,7 @@ class MarkovVolatility(Forecaster):
         levels = [float(np.sqrt(np.mean(r_ok[s == k] ** 2)) * np.sqrt(TRADING_DAYS)) for k in range(self.K)]
         return {"edges": edges, "P": chain.P, "pools": pools, "levels": levels, "chain": chain}
 
+    @checked_counts(positive=('horizons',), whole=('horizons',))
     def predict(self, state, h: History, horizons, n, rng):
         s = state
         vol = float(np.sqrt(np.mean(h.r[-self.DAYS:] ** 2)))

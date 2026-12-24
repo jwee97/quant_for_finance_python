@@ -10,6 +10,8 @@ sum, in the target's units like every other model, and the portfolio forecast is
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 import hashlib
 import json
 
@@ -57,6 +59,7 @@ def build_adjacency(returns: pd.DataFrame, groups: dict, mode: str = "both", nei
 
 
 class GraphNet(nn.Module):
+    @checked_counts(non_negative=('n_features',))
     def __init__(self, kind: str, n_features: int, adjacency: np.ndarray, hidden: int, layers: int, dropout: float, heads: int = 2):
         super().__init__()
         self.kind = kind

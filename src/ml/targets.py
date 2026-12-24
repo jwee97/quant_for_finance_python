@@ -25,7 +25,7 @@ Names (``h`` is the horizon in days; the default horizons are 1, 5 and 20):
 
 from __future__ import annotations
 
-from src.utils.numeric import checked_counts
+from src.utils.numeric import checked_counts, MAX_COUNT
 
 from src.utils.numeric import positive_int
 
@@ -72,6 +72,7 @@ def label_end(h: int, lag: int) -> int:
     return int(lag) + int(h)
 
 
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def forward_return(prices: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
     """``P[t + lag + h] / P[t + lag] - 1`` for each asset (missing if either price is missing)."""
     lag, h = positive_int(lag, "lag", 0), positive_int(h, "h", 1)           # lag < 0 starts the label before the decision; h < 1 is not a forward window
@@ -79,6 +80,7 @@ def forward_return(prices: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
 
 
 @checked_counts(non_negative=('lag', 'h'), whole=('lag', 'h'))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def forward_vol(returns: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
     """Annualised standard deviation of the daily returns of days ``t + lag + 1 .. t + lag + h`` (needs at least two of them)."""
     if h < 5:
@@ -87,6 +89,7 @@ def forward_vol(returns: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
 
 
 @checked_counts(non_negative=('lag', 'h'), whole=('lag', 'h'))
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def forward_drawdown(prices: pd.DataFrame, h: int, lag: int) -> pd.DataFrame:
     """The lowest price in ``t + lag .. t + lag + h`` over the price at ``t + lag``, minus 1."""
     low = prices.rolling(h + 1, min_periods=h + 1).min().shift(-(lag + h))
@@ -115,6 +118,7 @@ def triple_barrier(prices: pd.DataFrame, returns: pd.DataFrame, h: int, lag: int
     return pd.DataFrame(np.where(complete, label, np.nan), index=prices.index, columns=prices.columns)
 
 
+@checked_counts(finite=('lag',), maximum={'lag': MAX_COUNT})
 def benchmark_return(prices: pd.DataFrame, h: int, lag: int, benchmark: str = "equal_weight") -> pd.Series:
     """The benchmark's forward return: the cross-sectional mean of the assets' forward returns, or one asset's."""
     fwd = forward_return(prices, h, lag)
@@ -135,6 +139,7 @@ def benchmark_daily(returns: pd.DataFrame, benchmark: str = "equal_weight") -> p
 
 
 @checked_counts(non_negative=('window', 'min_periods'), whole=('window', 'min_periods'))
+@checked_counts(finite=('window',), maximum={'window': MAX_COUNT})
 def rolling_beta(returns: pd.DataFrame, bench: pd.Series, window: int = BETA_WINDOW, min_periods: int = BETA_MIN) -> pd.DataFrame:
     """The slope of each asset's daily return on the benchmark's over the last ``window`` observations *including the row's own date*: row ``t`` holds what was knowable at the close of ``t``. Missing where fewer
     than ``min_periods`` pairs exist or the benchmark did not vary."""

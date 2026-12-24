@@ -6,6 +6,8 @@ A profile that lowers the batch size changes the optimisation (more steps per ep
 
 from __future__ import annotations
 
+from src.utils.numeric import checked_counts
+
 from .. import resources
 
 PROFILES = {
@@ -43,6 +45,7 @@ def apply(params: dict, profile: str) -> tuple[dict, dict]:
                  "note": "the model, features, lookback and data are unchanged" + ("" if comparable else "; the batch size was capped, so the optimisation differs from a run at the original batch size")}
 
 
+@checked_counts(finite=('n_features', 'lookback', 'batch_size'))
 def estimate(arch: str, n_features: int, lookback: int, width: int, layers: int, blocks: int, batch_size: int, max_rows: int, amp: bool = False, workers: int = 0, heads: int = 1) -> dict:
     """A memory range for one training run. The point estimate is ``resources.deep_mb`` (rows, activations, parameters with optimizer state, framework baseline); the range is a deliberately wide band around
     it (0.7 to 1.8 times: activations and allocator overhead are not exactly predictable) and each data-loader worker adds a process baseline. NOT a measurement of peak memory."""
@@ -59,6 +62,7 @@ def estimate(arch: str, n_features: int, lookback: int, width: int, layers: int,
     return out
 
 
+@checked_counts(finite=('batch_size',))
 def suggest_smaller(batch_size: int) -> dict:
     """What to try after a memory failure: half the batch size, with gradient accumulation to keep the effective batch (the optimiser sees the same number of rows per step)."""
     half = max(8, batch_size // 2)
