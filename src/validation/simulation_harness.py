@@ -16,6 +16,7 @@ from typing import Callable
 import numpy as np
 
 from ..utils.numeric import checked_counts
+from .dm_tests import explicit_seed
 from .sequential_sim import wilson
 
 LABEL = "simulation recovery under assumed generator (synthetic; not empirical evidence)"
@@ -47,6 +48,7 @@ def summarise(rows: list[dict], z: float = 1.96) -> dict:
 
 
 @checked_counts(positive=("n_reps",), whole=("n_reps", "seed"), non_negative=("seed",), error=ValueError)
+@explicit_seed(ValueError)
 def run_study(name: str, task: Callable, n_reps: int, seed: int = 0, n_jobs: int = 1, params: dict | None = None) -> dict:
     """Run ``task`` ``n_reps`` times with per-replication seeds; see the module docstring. ``n_jobs`` > 1 uses joblib's process pool (``task`` must be importable)."""
     if n_reps > MAX_REPS:

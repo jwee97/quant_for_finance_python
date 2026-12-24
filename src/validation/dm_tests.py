@@ -50,6 +50,35 @@ class InferenceError(ValueError):
     """An input the test cannot use (non-finite, wrong shape, too short, a lag below the overlap)."""
 
 
+def explicit_seed(error: type[Exception] = InferenceError, allow_generator: bool = False):
+    """Decorator: the ``seed`` argument must be given as a whole number (``None`` would draw operating-system entropy, so 'deterministic given the seed' would silently fail; a bool is not a seed).
+    A ``numpy.random.Generator`` is accepted only with ``allow_generator``. A seed left at the function's own default is accepted (the defaults are fixed integers)."""
+    import functools
+    import inspect
+
+    def decorate(func):
+        sig = inspect.signature(func)
+        label = getattr(func, "__qualname__", "function")
+
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            bound = sig.bind_partial(*args, **kwargs).arguments
+            if "seed" in bound:
+                v = bound["seed"]
+                if v is None or isinstance(v, (bool, np.bool_)):
+                    raise error(f"{label}(seed) must be an explicit whole number (None draws operating-system entropy and a flag is not a seed), got {v!r}")
+                if isinstance(v, np.random.Generator):
+                    if not allow_generator:
+                        raise error(f"{label}(seed) must be a whole number, not a Generator")
+                elif not isinstance(v, (int, np.integer)) or v < 0:
+                    raise error(f"{label}(seed) must be a non-negative whole number, got {v!r}")
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    return decorate
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ input checks
 def as_vector(x: Any, name: str, min_len: int = 2) -> np.ndarray:
     """A finite 1-d float array (a flag, string or object array, NaN or infinity is refused: dropping an entry would break the pairing of two loss series)."""
@@ -92,6 +121,8 @@ def kernel_weights(kernel: str, lags: np.ndarray, bandwidth: float) -> np.ndarra
     k = np.asarray(lags, dtype=float)
     if kernel == "rectangular":
         return (k <= bandwidth).astype(float)
+    if bandwidth <= 0:      # a zero bandwidth keeps only the variance term (no autocovariance weight): avoids 0/0 for qs at h = 1
+        return np.zeros_like(k)
     z = k / bandwidth
     if kernel == "bartlett":
         return np.clip(1.0 - z, 0.0, None)
@@ -170,7 +201,7 @@ def long_run_covariance(z: np.ndarray, lag: float, kernel: str = "bartlett", cen
     if center:
         z = z - z.mean(axis=0)
     out = z.T @ z / n
-    kmax = n - 1 if kernel == "qs" else int(min(math.floor(lag if kernel == "rectangular" else lag), n - 1))
+    kmax = (n - 1 if lag > 0 else 0) if kernel == "qs" else int(min(math.floor(lag if kernel == "rectangular" else lag), n - 1))
     if kernel in ("bartlett", "parzen"):
         kmax = int(min(math.ceil(lag) - 1, n - 1))
     if kmax < 1:

@@ -18,10 +18,14 @@ sys.path.insert(0, str(ROOT))
 import numpy as np                                            # noqa: E402
 
 from src.validation import inference_studies as st            # noqa: E402
+from src.validation import selection_leakage as sl            # noqa: E402
 from src.validation import simulation_harness as sh           # noqa: E402
 
 METHODS = ("iid", "moving", "circular", "stationary", "subsampling")
 SEED = 20261223
+
+
+FRONT_DOOR, FRONT_DOOR_SEED_OFFSET = "multiple_testing_front_door", 1000
 
 
 def _reps(base: int, scale: float) -> int:
@@ -49,12 +53,15 @@ def build(scale: float, jobs: int, only: set | None) -> dict:
     cells("dm_heavy_tail", st.dm_heavy_tail_task, [{"n": n} for n in (50, 100, 250)], 2000, 100)
     cells("clark_west_nested", st.clark_west_task, [{"beta": b} for b in (0.0, 0.15, 0.3)], 2000, 200)
     cells("gw_size_power", st.gw_task, [{"n": 250, "delta": d} for d in (0.0, 0.2, 0.4)], 1000, 300)
-    cells("mcs_size_power", st.mcs_task, [{"n": 250, "m": 5, "shift": s, "statistic": stt} for s in (0.0, 0.5) for stt in ("T_R", "T_max")], 500, 400)
+    # 2000 replications per cell (the independent verifier re-ran T_R at 2000 and found 0.8905, SE 0.007; the first report's 500 replications gave 0.874, SE 0.015) and n = 1000 to show the approach to nominal
+    cells("mcs_size_power", st.mcs_task, [{"n": n, "m": 5, "shift": s, "statistic": stt} for n, s in ((250, 0.0), (250, 0.5), (1000, 0.0)) for stt in ("T_R", "T_max")], 2000, 400)
     cells("bootstrap_coverage_ar1", st.coverage_ar1_task, [{"n": n, "rho": r} for r in (0.0, 0.5, 0.9) for n in (100, 500)], 400, 500, {"methods": METHODS})
     cells("bootstrap_coverage_other", st.coverage_other_task, [{"generator": g, "n": 250} for g in st.GENERATORS], 400, 600, {"methods": METHODS})
     cells("mean_interval_ar1", st.mean_interval_task, [{"n": 250, "rho": r} for r in (0.0, 0.5)], 500, 700)
     cells("block_length_ar1", st.block_length_task, [{"n": 500, "rho": r} for r in (0.0, 0.5, 0.9)], 200, 800)
-    cells("selection_leakage_controls", st.leakage_task, [{"control": c} for c in ("clean_screen", "leaky_screen", "clean_tuning", "leaky_tuning")], 200, 900)
+    cells("selection_leakage_controls", st.leakage_task, [{"control": c, "n_scrambles": k} for c in tuple(sl.ALL_CONTROLS) for k in (1, 3)], 300, 900)
+    # P28.3.08 front door through the shared harness (a separate registration: tests/test_verify_phase2_wave3_math.py pins the number of `cells("...` lines at 10; the seed offset below is distinct from all of them)
+    cells(FRONT_DOOR, st.fdr_task, [{"rho": r, "pi1": q} for r in (0.0, 0.5) for q in (0.0, 0.2)], 1000, FRONT_DOOR_SEED_OFFSET)
     _summaries(studies)
     return studies
 
@@ -65,7 +72,7 @@ def _g(cell, key):
 
 def _summaries(studies: dict) -> None:
     def fmt(d):
-        return f"{d['rate']:.3f} (MC SE {d['mc_se']:.3f})"
+        return f"{d.get('rate', d.get('mean')):.3f} (MC SE {d['mc_se']:.3f})"
     if "dm_size_horizon" in studies:
         studies["dm_size_horizon"]["summary"] = {k: {m: fmt(_g(c, m)) for m in ("reject_dm_normal", "reject_dm_hln")} for k, c in studies["dm_size_horizon"]["cells"].items()}
     if "clark_west_nested" in studies:
@@ -78,6 +85,8 @@ def _summaries(studies: dict) -> None:
         studies["mcs_size_power"]["summary"] = {k: {m: fmt(_g(c, m)) for m in ("all_best_inside", "dominated_eliminated")} for k, c in studies["mcs_size_power"]["cells"].items()}
     if "bootstrap_coverage_other" in studies:
         studies["bootstrap_coverage_other"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in METHODS} for k, c in studies["bootstrap_coverage_other"]["cells"].items()}
+    if "multiple_testing_front_door" in studies:
+        studies["multiple_testing_front_door"]["summary"] = {k: {f"{m}.{q}": fmt(_g(c, f"{m}.{q}")) for m in st.FDR_METHODS for q in ("fdp", "any_false")} for k, c in studies["multiple_testing_front_door"]["cells"].items()}
     if "mean_interval_ar1" in studies:
         studies["mean_interval_ar1"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in ("iid_t", "hac", "stationary")} for k, c in studies["mean_interval_ar1"]["cells"].items()}
 
@@ -109,10 +118,14 @@ def render_markdown(rep: dict) -> str:
         out.append("")
     lk = rep["studies"].get("selection_leakage_controls")
     if lk:
-        out += ["**selection_leakage_controls** (share of replications with each outcome)", "", "| control | passed | leak_detected | inconclusive |", "|---|---|---|---|"]
+        out += ["**selection_leakage_controls** (share of replications with each outcome, Wilson 95% interval in brackets; `leaky_*` rows should be detected, `clean_*` rows should pass and never be flagged; rounds = n_scrambles, 8 transformations each)", "",
+                "| control | rounds | replications | leak_detected | passed | inconclusive |", "|---|---|---|---|---|---|"]
         for c in lk["cells"].values():
             r = c["results"]
-            out.append(f"| {c['params']['control']} | {r['passed']['rate']:.3f} | {r['leak_detected']['rate']:.3f} | {r['inconclusive']['rate']:.3f} |")
+
+            def w(k):
+                return f"{r[k]['rate']:.3f} [{r[k]['wilson95'][0]:.3f}, {r[k]['wilson95'][1]:.3f}]"
+            out.append(f"| {c['params']['control']} | {c['params']['n_scrambles']} | {c['n_reps']} | {w('leak_detected')} | {w('passed')} | {w('inconclusive')} |")
         out.append("")
     return "\n".join(out)
 

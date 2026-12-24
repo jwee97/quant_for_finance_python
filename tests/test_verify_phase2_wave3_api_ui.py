@@ -102,25 +102,21 @@ def test_every_route_reply_is_labelled_with_source(app):  # noqa: F811
     assert post(app, "multiple_testing", {"method": "bh", "p": [0.01, 0.2]})["source"] == "user_provided"
 
 
-@pytest.mark.xfail(strict=True, reason="D3: Storey with lam=1.0 returns HTTP 200 with null q-values and nothing rejected instead of a refusal")
 def test_pin_api_storey_lambda_one_refused(app):  # noqa: F811
     with pytest.raises(ApiError):
         post(app, "multiple_testing", {"method": "storey", "p": [0.1, 0.9], "lam": 1.0})
 
 
-@pytest.mark.xfail(strict=True, reason="D1: kernel='qs' with the default lag at h=1 returns a 'degenerate: constant loss differential' diagnosis for non-constant data")
 def test_pin_api_qs_kernel_default_lag(app):  # noqa: F811
     r = post(app, "forecast_comparison", {"test": "dm", "loss_a": A, "loss_b": B, "kernel": "qs"})
     assert not r.get("degenerate") and r["statistic"] is not None
 
 
-@pytest.mark.xfail(strict=True, reason="D2: the MCS route eliminates one of two identical models (p-value 0.0)")
 def test_pin_api_mcs_identical_models_all_kept(app):  # noqa: F811
     r = post(app, "mcs", {"losses": [[1.0, 1.0]] * 30, "n_boot": 99})
     assert len(r["members"]) == 2
 
 
-@pytest.mark.xfail(strict=True, reason="D10: /api/inference/multiple_testing sends no evidence_class, so the card cannot label Storey (asymptotic/simulation) differently from theorem-backed BH")
 def test_pin_multiple_testing_reply_carries_an_evidence_class(app):  # noqa: F811
     assert "evidence_class" in post(app, "multiple_testing", {"method": "storey", "p": [0.001, 0.01, 0.5, 0.7, 0.9]})
 
@@ -205,7 +201,6 @@ def test_card_text_is_readable_in_both_themes_and_nothing_overflows_at_390px(bro
     pg.close()
 
 
-@pytest.mark.xfail(strict=True, reason="D10: the Storey result is shown with the badge 'Evidence: theorem' (the card defaults to theorem when the reply has no evidence_class) although the registry classes Storey as simulation/asymptotic")
 def test_pin_storey_badge_is_not_theorem(browser, live_inf):  # noqa: F811
     pg = _card(browser, live_inf)
     pg.select_option("[data-role=inference-card] select[data-key=mode]", "testing")

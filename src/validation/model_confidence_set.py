@@ -31,7 +31,7 @@ import numpy as np
 from ..probability import resampling as rs
 from ..utils.numeric import checked_counts
 from . import multiple_testing as mt
-from .dm_tests import InferenceError
+from .dm_tests import InferenceError, explicit_seed
 
 STATISTICS = ("T_R", "T_max")
 MAX_MODELS = 60
@@ -62,7 +62,8 @@ def _loss_matrix(losses: Any) -> np.ndarray:
 def automatic_block(losses: np.ndarray) -> float:
     """Maximum over models of the Politis-White stationary block length of the loss minus the cross-sectional mean loss."""
     dev = losses - losses.mean(axis=1, keepdims=True)
-    return float(max(rs.optimal_block_length(dev[:, i], kind="stationary") for i in range(losses.shape[1])))
+    lengths = [rs.optimal_block_length(dev[:, i], kind="stationary") if float(dev[:, i].std()) > 0.0 else 1.0 for i in range(losses.shape[1])]   # a constant deviation has no dependence to estimate
+    return float(max(lengths))
 
 
 def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -> tuple[float, float, int]:
@@ -92,11 +93,13 @@ def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -
         tstar = np.where(ok[None], devi / sd[None], 0.0).max(axis=1)
         stat = float(t.max())
         e = int(np.argmax(t))
-    p = float((tstar > stat).mean())
+    # tied models: no pair has any bootstrap variation (or the observed statistic is zero): nothing distinguishes them, so p = 1 and none is eliminated
+    p = 1.0 if (not bool(ok.any()) or stat <= 0.0) else float((tstar > stat).mean())
     return stat, p, e
 
 
 @checked_counts(positive=("n_boot",), whole=("n_boot", "seed"), non_negative=("seed",), error=InferenceError)
+@explicit_seed(InferenceError)
 def model_confidence_set(losses: Any, alpha: float = 0.10, statistic: str = "T_R", n_boot: int = 999, mean_block: float | None = None, seed: int = 7, names: list | None = None) -> dict:
     """The Hansen-Lunde-Nason model confidence set of the columns of ``losses`` (lower loss is better). Returns ``members`` (the MCS), the ``elimination`` order with the statistic and step p-value of each
     step, ``mcs_pvalues`` per model, and the block length and bootstrap size used. See the module docstring for the equations and the guarantee."""

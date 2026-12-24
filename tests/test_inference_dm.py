@@ -246,6 +246,8 @@ def test_properties_antisymmetry_scale_invariance_and_p_in_unit_interval(la, lb,
     rc = dm.diebold_mariano(c * a, c * b)
     assert rc["statistic"] == pytest.approx(r["statistic"], rel=1e-7, abs=1e-9)
     rsh = dm.diebold_mariano(a + 5.0, b + 5.0)
+    if rsh["degenerate"]:                       # the +5 shift absorbed differences below the float resolution at 5.0 (e.g. 3.5e-62): the data themselves became constant
+        return
     assert rsh["statistic"] == pytest.approx(r["statistic"], rel=1e-7, abs=1e-9)
 
 
