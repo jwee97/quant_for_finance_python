@@ -1,9 +1,9 @@
 {
- "files": 988,
+ "files": 991,
  "annotation": {
-  "fully_annotated_public_functions": 5422,
-  "public_functions": 9291,
-  "fraction": 0.5836,
+  "fully_annotated_public_functions": 5437,
+  "public_functions": 9319,
+  "fraction": 0.5834,
   "by_package": {
    "algo": {
     "annotated": 80,
@@ -66,9 +66,9 @@
     "fraction": 0.804
    },
    "dataplatform": {
-    "annotated": 109,
-    "public": 151,
-    "fraction": 0.722
+    "annotated": 111,
+    "public": 155,
+    "fraction": 0.716
    },
    "derivatives": {
     "annotated": 121,
@@ -106,9 +106,9 @@
     "fraction": 0.698
    },
    "experiment": {
-    "annotated": 61,
-    "public": 75,
-    "fraction": 0.813
+    "annotated": 73,
+    "public": 97,
+    "fraction": 0.753
    },
    "features": {
     "annotated": 72,
@@ -206,9 +206,9 @@
     "fraction": 1.0
    },
    "research": {
-    "annotated": 150,
-    "public": 234,
-    "fraction": 0.641
+    "annotated": 151,
+    "public": 236,
+    "fraction": 0.64
    },
    "research_db": {
     "annotated": 6,
@@ -343,9 +343,9 @@
   "rl": 26,
   "models": 23,
   "distributional": 6,
+  "dataplatform": 5,
   "network": 5,
   "strategies": 3,
-  "dataplatform": 2,
   "alphalab": 1,
   "derivatives": 1,
   "utils": 1

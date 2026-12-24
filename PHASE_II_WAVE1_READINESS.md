@@ -109,8 +109,8 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
 | P0 | 15 | 11 | 0 | 0 | 1 | 3 | 0 | 0 | 0 |
-| P1 | 79 | 54 | 0 | 0 | 12 | 6 | 7 | 0 | 0 |
-| **P0+P1** | 94 | 65 | 0 | 0 | 13 | 9 | 7 | 0 | 0 |
+| P1 | 79 | 54 | 0 | 0 | 8 | 10 | 7 | 0 | 0 |
+| **P0+P1** | 94 | 65 | 0 | 0 | 9 | 13 | 7 | 0 | 0 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -128,7 +128,7 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 | P24.04.01 | P1 | Verified | WS-D2 | P24.01.01 | A cross-asset instrument master with stable internal ids, identifier history… |
 | P24.05.01 | P1 | In progress | WS-D1 | P24.02.01 | A persistent dataset catalogue lists every committed dataset version with nam… |
 | P24.05.02 | P1 | Not started | WS-D1 | P24.05.01 | The ML pipeline and the Alpha/Fundamentals labs persist the datasets they tra… |
-| P24.08.01 | P1 | In progress | WS-D1 | none | Every series that can be revised is stored with first-release and later-vinta… |
+| P24.08.01 | P1 | Implemented — unverified | WS-D1 | none | Every series that can be revised is stored with first-release and later-vinta… |
 | P24.10.01 | P1 | Not started | WS-D1 | P24.02.01, P24.05.01 | Incremental ingestion for every registered provider: a watermark per (provide… |
 | P24.12.01 | P1 | Not started | WS-D1 | P24.05.01 | Dataset lineage is a graph (derived-from edges across datasets, code hash and… |
 | P24.13.01 | P1 | Not started | WS-D1 | P24.05.02, P24.08.01, P24.04.02 | A point-in-time dataset builder assembles a research panel (prices, fundament… |
@@ -143,11 +143,11 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 | P25.01.03 | P1 | In progress | WS-O1 | P25.01.01 | Typed component contracts: every node declares input and output types drawn f… |
 | P25.02.01 | P1 | Implemented — unverified | WS-O1 | P25.01.01 | Strict configuration validation for DAG specs and node configs: unknown keys… |
 | P25.02.03 | P1 | In progress | WS-O2 | P25.01.03, P24.05.02 | One run manifest unifies what is now three formats: dataset versions (Dataset… |
-| P25.03.02 | P1 | In progress | WS-O2 | P25.03.01, P25.07.01 | The cache key includes the research tier (library/exploratory/formal/promotio… |
+| P25.03.02 | P1 | Implemented — unverified | WS-O2 | P25.03.01, P25.07.01 | The cache key includes the research tier (library/exploratory/formal/promotio… |
 | P25.05.01 | P1 | Not started | WS-O3 | P25.01.01, P25.04.01 | A sweep node expands a declared grid, random or low-discrepancy design into c… |
 | P25.05.02 | P1 | Not started | WS-O3 | P25.07.01 | Selection inside a sweep uses only validation segments; the evaluation segmen… |
-| P25.06.01 | P1 | In progress | WS-O3 | P25.01.04 | Every node that trains or evaluates an architecture covered by the benchmark… |
-| P25.06.02 | P1 | In progress | WS-O3 | P25.06.01, P25.01.03 | Exploratory taint propagates: any artifact derived from an exploratory (unval… |
+| P25.06.01 | P1 | Implemented — unverified | WS-O3 | P25.01.04 | Every node that trains or evaluates an architecture covered by the benchmark… |
+| P25.06.02 | P1 | Implemented — unverified | WS-O3 | P25.06.01, P25.01.03 | Exploratory taint propagates: any artifact derived from an exploratory (unval… |
 
 **Section 26. End-to-End Empirical Research** (13 rows: P0 0, P1 13)
 
@@ -571,7 +571,7 @@ The records are in `docs/adr/` (index `docs/adr/README.md`). Each states the own
 **Layering result.** `experiment: 6` and `dataplatform: 2` are already in `LAYERS`. The block below re-derives, from the import graph, whether each package joins the existing module-level cycle, and prints the exact diff still needed (`rates`). `dataplatform` imports `marketdata` and `instruments` lazily inside functions; that keeps the module-level cycle unchanged, as the simulation shows, and the negative control shows what a module-level `marketdata` import would do.
 
 <!-- BEGIN GENERATED:layers -->
-Baseline (current tree, `python scripts/check_architecture.py`): 1802 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
+Baseline (current tree, `python scripts/check_architecture.py`): 1803 cross-package imports; module-level import cycle(s): `[['alphalab', 'derivatives', 'distributional', 'equity', 'forecast', 'fundamentals', 'ml', 'models', 'portfolio', 'signals']]`.
 
 Packages that can reach that cycle by module-level imports (30): __main__, algo, alphalab, assets, cli, derivatives, distributional, engine, equity, execution_sim, experiment, finml, forecast, framework, fundamentals, marketdata, mathlib, microstructure, ml, mllab, models, portfolio, research, risk, signals, strategies, swaps, systemic, universelab, webapp. A new package P joins the cycle only if it can reach the cycle AND the cycle can reach it; every package at a higher layer may legally import P, so the cycle reaches P as soon as one cycle member does. The safe rule is therefore: **a new package may import at module level only packages outside this set.**
 
