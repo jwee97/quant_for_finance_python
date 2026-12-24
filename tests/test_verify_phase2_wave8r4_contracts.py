@@ -75,7 +75,6 @@ def test_static_inventory_of_chart_code_paths_round4_replacement():
     assert (ROOT / "src" / "webapp" / "alpha_ml_common.py").read_text().count('"origin": None') == 4
 
 
-@pytest.mark.xfail(strict=True, reason="W8R4-COMPARE-EMPTY: app.js renderCompare still writes root.dataset.originClass = 'historical_descriptive' when there are no runs: the empty Compare page draws its (empty) chart and badges it 'empirical' although it holds no data of any kind; the literal the round-3 fix removed from the Backtest and Compare result paths survives here")
 def test_no_hard_coded_historical_class_is_left_in_any_page_script():
     assert not any(re.search(r"originClass\s*=\s*[\"']historical_descriptive[\"']", f.read_text()) for f in STATIC.glob("*.js"))
 
@@ -155,7 +154,6 @@ def test_the_documentation_says_every_entry_is_role_bound_and_ten_entries_are_ba
     assert "role-bound" in DOC and len(_bare_entries()) == 10
 
 
-@pytest.mark.xfail(strict=True, reason="W8R4-ALLOW-BARE: ten of the 36 allowlist entries are bare number lists (a count ladder, a log ladder, [0, 1, 2], [3..8], two option horizon lists, two string matrices, the SHA-256 constants): the documentation says every entry is role-bound (its text is the construct that gives the numbers their meaning) but these match the same text in ANY role in that file")
 def test_every_allowlist_entry_carries_the_construct_that_gives_its_numbers_a_role():
     assert _bare_entries() == []
 
@@ -165,17 +163,14 @@ BARE_SERIES = [("charts.js", "const ys = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500
 
 
 @pytest.mark.parametrize("name,src", BARE_SERIES, ids=[f"{n}:{s[11:30]}" for n, s in BARE_SERIES])
-@pytest.mark.xfail(strict=True, reason="W8R4-ALLOW-SAME-TEXT: a fabricated series written exactly as a bare allowlisted list (assigned to a variable called ys) is absorbed: the entry has no role, only text")
 def test_a_series_written_exactly_as_a_bare_allowlisted_list_is_reported(name, src):
     assert _reported(src, name)
 
 
-@pytest.mark.xfail(strict=True, reason="W8R4-ALLOW-MAP: the entry [1, 2, 2.5, 5, 10].map covers the array AND what follows it up to .map: a series derived from it (v * 0.3) in charts.js is absorbed; the role is a method name, not the enclosing function")
 def test_a_derived_series_behind_an_allowlisted_map_is_reported():
     assert _reported("const ys = [1, 2, 2.5, 5, 10].map(v => v * 0.3);", "charts.js")
 
 
-@pytest.mark.xfail(strict=True, reason="W8R4-ALLOW-MOVED: the colour-fallback entry (c.match(...) || [128, 128, 128]) is the text of an expression; the same expression assigned to a data-named variable is absorbed (the context outside the entry text is not part of the role)")
 def test_the_same_expression_moved_to_a_data_named_variable_is_reported():
     assert _reported("const ys = (c.match(/\\d+/g) || [128, 128, 128]);", "charts.js")
 
@@ -229,7 +224,6 @@ def test_tokenizer_still_reads_this_regex_form_and_sees_the_numbers_after_it(nam
 
 
 @pytest.mark.parametrize("name", [k for k, v in TOK.items() if not v[1]])
-@pytest.mark.xfail(strict=True, reason="W8R4-TOKENIZER: a '/' after the ')' of a for-await header, a same-line '}' (documented), or after a METHOD NAMED with/if/for/while (a.with(0, 1) / 2 is a division; the tokenizer opens a regex literal that swallows the numbers that follow) is misread; the fabricated array that follows is not seen")
 def test_tokenizer_should_see_the_numbers_after_this_form(name):
     assert lint.scan_js(TOK[name][0], "chart.js")
 
@@ -394,7 +388,6 @@ def test_js_lint_detects_this_fresh_fabricated_form(name):
 
 
 @pytest.mark.parametrize("name", sorted(JS_EVADE))
-@pytest.mark.xfail(strict=True, reason="W8R4-LINT-JS: a fabricated-number form the token-level lint does not see (BigInt literals, an array of numeric STRINGS mapped to Number, a unicode escape inside the numbers of a string, a constant series from Array.from with a literal result)")
 def test_js_lint_should_detect_this_fresh_evasion(name):
     f, src = JS_FAB[name]
     assert lint.scan_js(src, f)
@@ -417,7 +410,6 @@ def test_py_lint_detects_this_fresh_fabricated_form(name):
 
 
 @pytest.mark.parametrize("name", sorted(PY_EVADE))
-@pytest.mark.xfail(strict=True, reason="W8R4-LINT-PY: a series made from literal bytes, literal buffer, list(range(a, b)) or map(lambda, range(n)) is not seen")
 def test_py_lint_should_detect_this_fresh_evasion(name):
     assert lint.scan_py(PY_FAB[name], "b.py")
 
@@ -516,7 +508,6 @@ def test_a_default_bundle_without_a_name_attribute_is_read_as_stored_history_mea
 
 
 @pytest.mark.parametrize("name", ["custom", "demo", "random_walk", "fake_prices", "mock", "test", "sim", "gbm", "bootstrap", "timing", " synthetic7", "\u0455ynthetic7", "Syn thetic"], ids=repr)
-@pytest.mark.xfail(strict=True, reason="W8R4-BUNDLE-NAME: the class of a generated bundle is read from its NAME (starts with 'synthetic' or 'simulated'); a generated bundle under any other name (bundle_from_prices defaults to 'custom'; tests use 'timing'), with a leading space or a homoglyph, is classed historical_observed and its cards say 'empirical'. Fail-open: an unknown identity is claimed as stored history")
 def test_generated_data_under_another_name_is_not_claimed_as_stored_history(name):
     assert _prov(name, ["A"]) != "historical_observed"
 
@@ -580,12 +571,10 @@ def test_reproduce_refuses_an_edited_provenance_field(name):
 
 
 @pytest.mark.parametrize("name", list(PROV_EDITS))
-@pytest.mark.xfail(strict=True, reason="W8R4-REPRODUCE-NO-REASON: a spec whose provenance fields were edited is refused (reproduced false, differs ['provenance']) with an EMPTY reasons list: the page cannot say why; every other tamper kind names its reason")
 def test_reproduce_names_a_reason_for_an_edited_provenance_field(name):
     assert reproduce(_edit("normal_cdf", PROV_EDITS[name]))["reasons"]
 
 
 @pytest.mark.parametrize("route,call", [("reproduce", lambda: reproduce(spec_of())), ("validate", lambda: API.validate({"spec": spec_of()})), ("prove", lambda: API.prove({"builder": "normal_cdf", "params": {}})), ("catalog", lambda: API.catalog({}))])
-@pytest.mark.xfail(strict=True, reason="W8R4-ENVELOPE: the answers of /api/viz/reproduce, validate, prove and catalog are about a SYNTHETIC figure but carry the platform envelope provenance kind 'historical_observed' with the help text 'Real prices or quotes of past dates.' (render and export say synthetic): a page that reads the envelope as the origin of its cards (declareOrigin does) would badge them empirical")
 def test_the_envelope_of_every_viz_route_does_not_claim_real_prices(route, call):
     assert call()["provenance"]["kind"] != "historical_observed"

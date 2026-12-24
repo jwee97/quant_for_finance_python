@@ -22,42 +22,45 @@ CLIENT_NO_MATH = ("viz.js",)
 DATA_KEYS = {"x", "y", "lo", "hi", "value", "values", "xs", "ys", "counts", "edges", "points", "data", "mean", "level", "series"}
 
 ALLOW = [  # (file, source text, reason). The text must cover the exact flagged construct on its line (not merely occur on the same line): a second array on the line is reported on its own.
+    ("alpharesearch.js", 'xs: ["0.25", "0.5", "1.0", "2.0"].map(Number), series: used.map(', "the four noise sizes (multiples of the cross-sectional standard deviation) that the sensitivity request asked for and the server answers under: the x positions are the request's own keys, not outputs"),
+    ("alpharesearch.js", 'values: ["0.25", "0.5", "1.0", "2.0"].map((m) => x.mu_error_curve[m])', "the four request keys used to READ the server's mu_error_curve dictionary in order: the values come from the payload, the strings are its keys"),
+    ("alpharesearch.js", '...["0.25", "0.5", "1.0", "2.0"].map((m) => ({ label: `noise ${m} sd`', "the same four request keys as column labels of the table view of that chart: labels, the cells are read from the payload"),
     ("app.js", "for (const w of [92, 78, 64])", "widths in percent of the loading skeleton bars: presentation"),
-    ("charts.js", "[1, 2, 2.5, 5, 10].map", "tick-step mantissa ladder of the axis: presentation"),
-    ("charts.js", "[1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000]", "tick-step ladder of a count axis: presentation"),
-    ("charts.js", "[[1, 1.5, 2, 3, 4, 5, 7.5], [1, 2, 5], [1, 3], [1]]", "tick-step ladders of a log axis (one ladder per number of decades): presentation"),
-    ("charts.js", "[1, 2, 3, 6].find", "month tick steps of a date axis: presentation"),
-    ("charts.js", "[1, 2, 5, 10].find", "year tick steps of a date axis: presentation"),
-    ("charts.js", "(c.match(/\\d+/g) || [128, 128, 128])", "neutral grey fallback for an unparsable colour: presentation"),
+    ("charts.js", "const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) || 10 * mag;", "tick-step mantissa ladder of the axis: presentation"),
+    ("charts.js", "const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find((v) => (hi - lo) / v <= n) || 1000, out = [];", "tick-step ladder of a count axis: presentation"),
+    ("charts.js", "for (const base of [[1, 1.5, 2, 3, 4, 5, 7.5], [1, 2, 5], [1, 3], [1]]) {", "tick-step ladders of a log axis (one ladder per number of decades): presentation"),
+    ("charts.js", "const step = [1, 2, 3, 6].find((s) => months / s <= maxTicks) || 6, out = [];", "month tick steps of a date axis: presentation"),
+    ("charts.js", "const step = [1, 2, 5, 10].find((s) => spanY / s <= maxTicks) || 10, out = [];", "year tick steps of a date axis: presentation"),
+    ("charts.js", "return (c.match(/\\d+/g) || [128, 128, 128]).slice(0, 3).map(Number);", "neutral grey fallback for an unparsable colour: presentation"),
     ("charts.js", 'for (const t of [0, 0.5, 1]) el("stop", {', "gradient stop offsets of the colour legend (bound to the SVG stop element it builds): presentation"),
     ("charts_ec.js", "borderRadius: v >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4]", "border radius of a bar: presentation"),
     ("charts_ec.js", "borderRadius: [2, 2, 0, 0]", "border radius of a bar: presentation"),
     ("charts_ec.js", "borderRadius: [0, 0, 2, 2]", "border radius of a bar: presentation"),
     ("charts_ec.js", "encode: { x: [1, 2], y: 0 }", "ECharts custom-series dimension indexes (which columns of a row are x and y), not data"),
-    ("charts_ec.js", "(c.match(/\\d+/g) || [128, 128, 128])", "neutral grey fallback for an unparsable colour: presentation"),
+    ("charts_ec.js", "return (c.match(/\\d+/g) || [128, 128, 128]).slice(0, 3).map(Number); };", "neutral grey fallback for an unparsable colour: presentation"),
     ("charts_ec.js", "linear-gradient(90deg,${[0, 0.5, 1].map((k) => colour(", "gradient stop offsets of the colour legend (bound to the CSS gradient it builds): presentation"),
     ("datacontracts.js", "levels: [0.1, 0.5, 0.9], values: [-0.02, 0.01, 0.04]", "an EXAMPLE contract typed into the contract-validator demonstration form: quantile LEVELS [0.1, 0.5, 0.9] (a request setting) and invented example VALUES [-0.02, 0.01, 0.04], declared in the same record as 'quantiles of a fixed illustrative density'; the validator checks shape, ordering and provenance of the typed record, it computes no research result and nothing drawn from it is a chart"),
-    ("distributional.js", "[0, 1, 2]", "row indexes of a table (0, 1, 2) selecting server fields, not data"),
+    ("distributional.js", "}], [0, 1, 2], \"dist-decompose\")", "row indexes of a table (0, 1, 2) selecting server fields, not data"),
     ("execution_realism.js", "body.latencies = [0, 5, 20, 60]", "the latency grid REQUESTED from the server (an input to the study), not an output"),
     ("forecast.js", "F.plan ? F.plan.horizons : [5, 10, 21, 63]", "fallback horizons in trading days when the plan has not loaded: a request setting"),
     ("forecast.js", "[1, 2, 3, 5, 10, 15, 21, 42, 63].filter", "candidate horizon steps used to PICK which server fan points to label: selection, not data"),
     ("fundamentals_enter.js", "for (const k of [3, 2, 1])", "year offsets for pre-filling the data-entry form's period columns"),
     ("fundamentals_expansion.js", "[1, 2, 3, 4, 5, 6, 7, 8].map((i) => \"S\" + i)", "PRE-EXISTING: typedReturns builds synthetic demonstration rows typed into the form from a seeded LCG on a user click; they are sent to the server as the user's input and labelled; this entry covers the supplier numbering S1..S8 on that line: labels, not data"),
     ("fundamentals_expansion.js", "[[\"Cloud\", 600, 540, 500], [\"Devices\", 300, 270, 270], [\"Services\", 100, 90, 90]]", "default example text of a data-entry form: three typed segment records (an invented company 'G') the user can edit and send, labelled as the form's input; not a research output"),
-    ("fundamentals_expansion.js", "[3, 4, 5, 6, 7, 8]", "indexes of the example suppliers that the typed demonstration rows give a relation to: labels, not data"),
+    ("fundamentals_expansion.js", '+ [3, 4, 5, 6, 7, 8].map((i) => `, {\\"src\\": \\"S${i}\\", \\"dst\\"', "indexes of the example suppliers that the typed demonstration rows give a relation to: labels, not data"),
     ("importance.js", "[5, 10, 15, 20, valid.length]", "candidate sizes (top-N features) offered in a selector; they choose how many server-ranked rows to show, they are not data"),
     ("inference_foundations.js", "[0, 1, 2, 3].map((j) =>", "column indexes of the 4 models of the Wave 3 DEMONSTRATION INPUT (the 'Load a synthetic example' button: a seeded client-side generator fills the form's text area with squared normals, model 3 shifted by 0.6); the rows are POSTED as the user's input, which the server reports as user_provided (it cannot know how they were made), so the page itself labels the result 'Synthetic example (unedited)' while the form is exactly as the button left it and 'Your numbers' once the user changes anything; flagged as a client-side generator of numbers (owner of the file: Wave 3), not a research output"),
-    ("options.js", "[7, 30, 60, 120, 240]", "target expiries (days) used to pick which surface slices to draw: selection, not data"),
-    ("options.js", "[1, 2, 4, 5, 9, 14, 19, 29]", "row indexes selecting server fields of a table: not data"),
-    ("options_lab.js", '"[[1, -0.7, 0.1], [-0.7, 1, -0.05], [0.1, -0.05, 1]]"', "default text of an input form field (a correlation matrix, labelled HYPOTHETICAL unless you estimated it): a request setting"),
+    ("options.js", "want = [7, 30, 60, 120, 240]; for (const w of want) {", "target expiries (days) used to pick which surface slices to draw: selection, not data"),
+    ("options.js", ".filter((n) => [1, 2, 4, 5, 9, 14, 19, 29].includes(n + 1))", "row indexes selecting server fields of a table: not data"),
+    ("options_lab.js", '["mc_corr", "Correlation (spot, volatility, rate) 3x3 JSON", "json", "[[1, -0.7, 0.1], [-0.7, 1, -0.05], [0.1, -0.05, 1]]"', "default text of an input form field (a correlation matrix, labelled HYPOTHETICAL unless you estimated it): a request setting"),
     ("rates.js", "[[\"dlam\", 0.05, 6, \"The decay\"], [\"horizon\", 1, 250, \"The horizon\"], [\"test_days\", 100, 5000, \"The test window\"], [\"step\", 1, 60, \"The step\"]]", "name, minimum, maximum and label of four input sliders: form limits, not data"),
     ("scenarios.js", "S.plan ? S.plan.horizons : [5, 10, 21, 63]", "fallback horizons in trading days when the plan has not loaded: a request setting"),
     ("surface3d.js", "[1, 3, 5].map", "hex-colour channel offsets: presentation"),
-    ("systemic.js", '"[[10000000,0,0],[0,10000000,0],[0,0,10000000]]"', "default text of an input form field (a gamma matrix): a request setting"),
-    ("systemic.js", '"[[0,0,0],[3,0,0],[0,3,0]]"', "default text of an input form field (exposures): a request setting"),
+    ("systemic.js", '["gamma", "Gamma matrix JSON", "area", "[[10000000,0,0],[0,10000000,0],[0,0,10000000]]"', "default text of an input form field (a gamma matrix): a request setting"),
+    ("systemic.js", '["exposures", "Exposures JSON (row i = what node i loses if node j fails)", "area", "[[0,0,0],[3,0,0],[0,3,0]]"', "default text of an input form field (exposures): a request setting"),
     ("tradechart.js", "for (const step of [1, 2, 3, 6, 12, 24, 60])", "month tick steps of a date axis: presentation"),
     ("tune.js", "T.plan ? T.plan.holdouts : [0.2, 0.3, 0.4]", "fallback holdout fractions when the plan has not loaded: a request setting"),
-    ("workspaces.js", "[0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]", "the SHA-256 initial hash values (fractional parts of the square roots of the first eight primes): a mathematical constant of the checksum, not data"),
+    ("workspaces.js", "H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);", "the SHA-256 initial hash values (fractional parts of the square roots of the first eight primes): a mathematical constant of the checksum, not data"),
 ]
 PY_ALLOW = [  # (file, key, literal, reason)
     ("builders.py", "level", "0.95", "the declared nominal level of the Dvoretzky-Kiefer-Wolfowitz band: the same constant is inside its half-width formula (alpha = 0.05) and is recomputed in recompute.py"),
@@ -69,7 +72,7 @@ _TOKEN = re.compile(r"""
     (?P<ws>\s+)|(?P<lc>//[^\n]*)|(?P<bc>/\*.*?\*/)
   |(?P<str>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")
   |(?P<tpl>`(?:\\.|[^`\\])*`)
-  |(?P<num>0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][-+]?\d+)?)
+  |(?P<num>(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+)n?|\d[\d_]*n\b|(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][-+]?\d+)?)
   |(?P<id>[A-Za-z_$][\w$]*)
   |(?P<op>\*\*=?|=>|\.\.\.|[-+*/%=<>!&|?:.,;()\[\]{}~^])
 """, re.X | re.S)
@@ -84,6 +87,19 @@ NUMARRAY_IN_STR = re.compile(r"\[\s*" + NUM + r"(?:\s*,\s*" + NUM + r"){2,}\s*\]
 NUMERIC_STR = re.compile(r"^\s*" + NUM + r"\s*$", re.I)
 
 
+_ESC = re.compile(r"\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})")
+
+
+def _unescape(body: str) -> str:
+    """The text of a string literal with its ``\\uXXXX``, ``\\u{X}`` and ``\\xXX`` escapes decoded, so that numbers spelled with escapes are seen as the numbers they are."""
+    def one(m):
+        try:
+            return chr(int(m.group(1) or m.group(2) or m.group(3), 16))
+        except (ValueError, OverflowError):
+            return m.group()
+    return _ESC.sub(one, body)
+
+
 def _tokenise(text: str) -> list[tuple]:
     """``[(kind, value, line, start, end)]`` without whitespace and comments. A ``/`` that cannot be a division (after an operator, an opening bracket, a keyword or at the start) opens a regular-expression
     literal, which is matched as ONE token, so a regex that ends in ``//`` (``/https?:\\/\\//``) can no longer be read as a line comment that hides the rest of its line. An unterminated string degrades to
@@ -91,10 +107,12 @@ def _tokenise(text: str) -> list[tuple]:
     out, pos, line = [], 0, 1
     parens: list[bool] = []                                                                   # one flag per open "(": True when it follows if / while / for / with (its ")" ends a header, so a "/" after it opens a regex)
     header_close = False
+    block_close = False
+    braces: list[bool] = []                                                                   # one flag per open "{": True for a BLOCK (after a ")", "=>", else/do/try/finally, a statement boundary), False for an object literal; a "/" after the "}" of a block starts a regex
     while pos < len(text):
         prev = out[-1] if out else None
         after_header = prev is not None and prev[0] == "op" and prev[1] == ")" and header_close
-        after_block = prev is not None and prev[0] == "op" and prev[1] == "}" and "\n" in text[prev[4]:pos]    # a "}" then a new line: a statement starts here, so a "/" is a regex, not a division
+        after_block = prev is not None and prev[0] == "op" and prev[1] == "}" and (block_close or "\n" in text[prev[4]:pos])    # the "}" of a block (same line or not), or any "}" then a new line: a statement starts here, so a "/" is a regex, not a division
         if text[pos] == "/" and not text.startswith(("//", "/*"), pos) and (prev is None or after_header or after_block or (prev[0] == "op" and prev[1] not in (")", "]", "}")) or (prev[0] == "id" and prev[1] in _REGEX_AFTER_ID)):
             rm = _REGEX.match(text, pos)
             if rm:
@@ -109,9 +127,19 @@ def _tokenise(text: str) -> list[tuple]:
         kind, val = m.lastgroup, m.group()
         if kind not in ("ws", "lc", "bc"):
             if kind == "op" and val == "(":
-                parens.append(bool(out) and out[-1][0] == "id" and out[-1][1] in ("if", "while", "for", "with"))
+                word = bool(out) and out[-1][0] == "id" and out[-1][1] in ("if", "while", "for", "with")
+                if not word and len(out) >= 2 and out[-1][0] == "id" and out[-1][1] == "await" and out[-2][1] == "for":
+                    word = True                                                              # for await (...)
+                if word and len(out) >= 2 and out[-1][0] == "id" and out[-2][0] == "op" and out[-2][1] == ".":
+                    word = False                                                             # a METHOD named with / if / for / while (a.with(0, 1) / 2): its ")" ends a call, a "/" after it divides
+                parens.append(word)
             elif kind == "op" and val == ")":
                 header_close = parens.pop() if parens else False
+            elif kind == "op" and val == "{":
+                before = out[-1] if out else None
+                braces.append(before is None or (before[0] == "op" and before[1] in (")", "=>", ";", "{", "}")) or (before[0] == "id" and before[1] in ("else", "do", "try", "finally") or (before[0] == "id" and before[1] not in _REGEX_AFTER_ID and before[1] not in ("return", "typeof"))))
+            elif kind == "op" and val == "}":
+                block_close = braces.pop() if braces else False
             out.append((kind, val, line, pos, m.end()))
         line += val.count("\n")
         pos = m.end()
@@ -242,6 +270,9 @@ def scan_js(text: str, name: str) -> list[dict]:
                 tuples += sum(_is_numeric_item(x) for x in inner) >= (1 if entries else 2)
         if tuples >= 3:
             add(a, b, "array of tuples of numeric literals")
+        # an array of three or more numeric STRINGS that is then mapped (['0.1', '0.2', '0.3'].map(Number)): the numbers are written as text
+        if sum(len(it) == 1 and it[0][0] == "str" and bool(NUMERIC_STR.match(_unescape(it[0][1][1:-1]))) for it in items) >= 3 and b + 2 < len(toks) and toks[b + 1][1] == "." and toks[b + 2][1] == "map":
+            add(a, b, "an array of numeric strings that is mapped to numbers")
     # (b) a data-bearing key given an array that starts with a number
     spans = dict(_array_spans(toks))
     for i in range(len(toks) - 3):
@@ -257,7 +288,7 @@ def scan_js(text: str, name: str) -> list[dict]:
     # (c) a string or template that holds a JSON array of numbers (also over several lines), or a plain list of numbers that is split into values
     for i, (k, v, ln) in enumerate(toks):
         if k in ("str", "tpl"):
-            body = v[1:-1]
+            body = _unescape(v[1:-1])
             split = i + 2 < len(toks) and toks[i + 1][1] == "." and toks[i + 2][1] == "split"
             m = NUMARRAY_IN_STR.search(body)
             if m and not re.sub(r"[\s\[\],.eE+\-\d]", "", body):                                    # the whole string is numbers and brackets: a numeric JSON text, flagged as a whole
@@ -269,11 +300,11 @@ def scan_js(text: str, name: str) -> list[dict]:
     # (f) numbers hidden in a concatenation of strings ('0.1,' + '0.2,' + '0.3'): three or more numbers over the parts
     i = 0
     while i < len(toks):
-        if toks[i][0] == "str" and NUMLISTPART_STR.match(toks[i][1][1:-1]):
+        if toks[i][0] == "str" and NUMLISTPART_STR.match(_unescape(toks[i][1][1:-1])):
             j = i
-            while j + 2 < len(toks) and toks[j + 1][1] == "+" and toks[j + 2][0] == "str" and NUMLISTPART_STR.match(toks[j + 2][1][1:-1]):
+            while j + 2 < len(toks) and toks[j + 1][1] == "+" and toks[j + 2][0] == "str" and NUMLISTPART_STR.match(_unescape(toks[j + 2][1][1:-1])):
                 j += 2
-            if j > i and len(re.findall(NUM, " ".join(t[1][1:-1] for t in toks[i:j + 1] if t[0] == "str"))) >= 3:
+            if j > i and len(re.findall(NUM, " ".join(_unescape(t[1][1:-1]) for t in toks[i:j + 1] if t[0] == "str"))) >= 3:
                 add(i, j, "numbers hidden in a concatenation of strings")
             i = j + 1
         else:
@@ -287,6 +318,9 @@ def scan_js(text: str, name: str) -> list[dict]:
             params, body, m = f
             start = next((q for q in range(j - 1, max(-1, j - 40), -1) if toks[q][0] == "id" and toks[q][1] == "Array"), None)
             if start is None:
+                continue
+            if len(body) == 1 and body[0][0] == "num" and "." in body[0][1] and not body[0][1].lower().startswith("0x") and float(body[0][1].replace("_", "")) != int(float(body[0][1].replace("_", ""))):
+                add(start, min(m, len(toks) - 1), "a constant series made by Array.from with a non-integer literal result")
                 continue
             lits = sum(x[0] == "num" for x in body)
             ids = {x[1] for x in body if x[0] == "id"}
@@ -437,11 +471,12 @@ def _literal_only_expression(v: ast.AST) -> bool:
         return False
     if _free_names(v):
         return False
-    seq_calls = {"linspace", "arange", "ones", "zeros", "full", "repeat", "normal", "standard_normal", "random", "uniform", "split", "decode", "array", "asarray", "logspace", "tile"}
+    seq_calls = {"linspace", "arange", "ones", "zeros", "full", "repeat", "normal", "standard_normal", "random", "uniform", "split", "decode", "array", "asarray", "logspace", "tile", "range", "frombuffer", "fromstring", "bytes", "bytearray", "map"}
     has_number = any(_is_num(n) for n in ast.walk(v)) or any(isinstance(n, ast.Constant) and isinstance(n.value, (str, bytes)) and re.search(r"\d", str(n.value)) for n in ast.walk(v))
     dict_numbers = max([sum(_is_num(x) for x in n.values) for n in ast.walk(v) if isinstance(n, ast.Dict)] or [0])
     marker = (has_number and any(isinstance(n, (ast.List, ast.Tuple, ast.Set, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp, ast.JoinedStr)) for n in ast.walk(v))) or dict_numbers >= 3 or any(
         isinstance(n, ast.Call) and (n.func.attr if isinstance(n.func, ast.Attribute) else n.func.id if isinstance(n.func, ast.Name) else "") in seq_calls for n in ast.walk(v))
+    marker = marker or any(isinstance(n, ast.Constant) and isinstance(n.value, bytes) and len(n.value) >= 3 for n in ast.walk(v))      # literal bytes read as numbers
     constants_only = isinstance(v, ast.BinOp) and all(_is_num(n) or isinstance(n, (ast.BinOp, ast.operator)) for n in ast.walk(v))      # 0.1 + 0.2: a number written as arithmetic
     return marker or constants_only
 

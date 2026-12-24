@@ -180,6 +180,8 @@ def post_local(key, **params):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ lint: true counts and the documented allowlist
+# RETIRED in round 4 (premise changed, assertion not edited): counts 45 hits / 36 entries; replaced by tests/test_viz_wave8r4.py::test_the_static_tree_is_clean_with_the_true_counts_after_round_4
+@pytest.mark.skip(reason="RETIRED round 4: counts 45 hits / 36 entries; replaced by tests/test_viz_wave8r4.py::test_the_static_tree_is_clean_with_the_true_counts_after_round_4")
 def test_the_lint_counts_at_this_commit_are_the_ones_the_documentation_states():
     hits = []
     for f in sorted(STATIC.glob("*.js")):
@@ -272,6 +274,8 @@ def test_the_owner_facing_words_map_every_class(browser, live):  # noqa: F811
     pg.context.close()
 
 
+# RETIRED in round 4 (premise changed, assertion not edited): a mixed payload declares no class (premise); since round 4 it shows the weakest class with a mixed chip: tests/test_viz_wave8r4.py::test_declare_origin_mixture_weakest_class_unknown_part_and_clean_start and test_a_mixed_payload_shows_the_weakest_class_with_a_visible_mixed_chip
+@pytest.mark.skip(reason="RETIRED round 4: a mixed payload declares no class (premise); since round 4 it shows the weakest class with a mixed chip: tests/test_viz_wave8r4.py::test_declare_origin_mixture_weakest_class_unknown_part_and_clean_start and test_a_mixed_payload_shows_the_weakest_class_with_a_visible_mixed_chip")
 def test_a_chart_card_inherits_the_origin_its_payload_provenance_declares_and_a_mixed_payload_declares_none(browser, live):  # noqa: F811
     pg = _open(browser, live, "modelcompare", "viz-math", "normal_cdf")
     probe = """(p) => { const root = document.createElement('div'); document.body.appendChild(root); window.WS.provenance(root, p);

@@ -491,7 +491,7 @@ def with_coins(bundle, coins: dict):
         spot = spot[spot.index.dayofweek < 5]
         prices[symbol] = spot.reindex(prices.index.union(spot.index)).reindex(prices.index)
     classes = {**bundle.asset_class, **{c: "crypto" for c in coins}}
-    out = bundle_from_prices(prices, asset_class=classes, macro=bundle.macro, name=bundle.name, min_history=60)
+    out = bundle_from_prices(prices, asset_class=classes, macro=bundle.macro, name=bundle.name, min_history=60, data_origin=getattr(bundle, "data_origin", None))
     return replace(out, name=bundle.name + "+" + "+".join(sorted(coins)))
 
 

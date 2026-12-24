@@ -18,7 +18,7 @@ from .api import ApiError
 from .payload import clean
 from .typed import only
 from .viz import export, proof, registry
-from .viz.spec import VizError, canonical, digest, export_header, validate
+from .viz.spec import DATA_SOURCES, VizError, canonical, digest, export_header, validate
 
 NOTE = ("Mathematical visualisation. Every figure carries a declared origin class; a figure labelled synthetic_simulation was generated with the seed shown and is not market data. "
         "The proof compares numbers with an independent recomputation: it detects fabricated or mis-transformed numbers, not an invalid model.")
@@ -47,6 +47,22 @@ def _reasons(spec: dict, fresh: dict, differs: list) -> list:
     return out
 
 
+_PART_OF_SOURCE = {"closed_form": "model", "simulator": "simulated", "dataset": "platform", "user_input": "user_file", "live_feed": "downloaded"}
+
+
+def _part_of_class(cls) -> str:
+    """The envelope part (and so the provenance kind) that is true of a figure of this origin class. Unknown or missing: ``mixed``, which a page reads as 'origin not declared' (fail closed), never as real prices."""
+    for src, classes in DATA_SOURCES.items():
+        if isinstance(cls, str) and cls in classes:
+            return _PART_OF_SOURCE.get(src, "mixed")
+    return "mixed"
+
+
+def _part_of_spec(spec) -> str:
+    o = spec.get("origin") if isinstance(spec, dict) else None
+    return _part_of_class(o.get("class") if isinstance(o, dict) else None)
+
+
 class VizApi:
     def __init__(self, app=None, ml=None):
         self.app = app
@@ -64,7 +80,8 @@ class VizApi:
     def catalog(self, q: dict) -> dict:
         if q:
             raise ApiError("/api/viz/catalog takes no settings")
-        return self._env("viz_catalog", registry.describe(), "platform")
+        parts = {_part_of_class(e["origin"]) for e in registry.REGISTRY.values()}
+        return self._env("viz_catalog", registry.describe(), parts.pop() if len(parts) == 1 else "mixed")
 
     @staticmethod
     def _request(body: dict, extra: set = frozenset()):
@@ -87,7 +104,7 @@ class VizApi:
         shown, total = params.get("n_display"), params.get("n_paths")
         if shown is not None and total is not None and shown < total:
             warnings.append(f"Partial view: {shown} of {total} simulated paths are drawn; every statistic uses all {total}.")
-        part = "simulated" if spec["origin"]["data_source"] == "simulator" else "platform"
+        part = _part_of_spec(spec)
         return self._env("viz_spec", {"spec": spec, "spec_hash": digest(spec), "spec_canonical": canonical(spec), "export_header": export_header(spec)}, part, warnings)
 
     def export(self, body: dict) -> dict:
@@ -100,15 +117,15 @@ class VizApi:
             content = export.to_csv(spec) if fmt == "csv" else export.to_json(spec)
         except VizError as error:
             raise ApiError(str(error)) from None
-        return self._env("viz_export", {"format": fmt, "filename": f"{key}_{digest(spec)[:12]}.{fmt}", "content": content, "spec_hash": digest(spec)}, "simulated" if spec["origin"]["data_source"] == "simulator" else "platform")
+        return self._env("viz_export", {"format": fmt, "filename": f"{key}_{digest(spec)[:12]}.{fmt}", "content": content, "spec_hash": digest(spec)}, _part_of_spec(spec))
 
     def validate(self, body: dict) -> dict:
         only(body, {"spec"}, "/api/viz/validate")
         try:
             validate(body.get("spec"))
         except VizError as error:
-            return self._env("viz_validation", {"valid": False, "reason": str(error)}, "platform")
-        return self._env("viz_validation", {"valid": True, "reason": None, "spec_hash": digest(body["spec"])}, "platform")
+            return self._env("viz_validation", {"valid": False, "reason": str(error)}, _part_of_spec(body.get("spec")))
+        return self._env("viz_validation", {"valid": True, "reason": None, "spec_hash": digest(body["spec"])}, _part_of_spec(body.get("spec")))
 
     def prove(self, body: dict) -> dict:
         key, params = self._request(body)
@@ -116,7 +133,7 @@ class VizApi:
             report = proof.prove(key, params)
         except VizError as error:
             raise ApiError(str(error)) from None
-        return self._env("viz_proof", {"builder": key, **report, "tolerance": {"rtol": proof.RTOL, "atol": proof.ATOL}}, "platform")
+        return self._env("viz_proof", {"builder": key, **report, "tolerance": {"rtol": proof.RTOL, "atol": proof.ATOL}}, _part_of_class(registry.REGISTRY[key]["origin"]))
 
     def reproduce(self, body: dict) -> dict:
         only(body, {"spec"}, "/api/viz/reproduce")
@@ -124,16 +141,16 @@ class VizApi:
         try:
             validate(spec)
         except VizError as error:
-            return self._env("viz_reproduction", {"reproduced": False, "reasons": [f"the spec is not valid: {error}"], "differs": []}, "platform")
+            return self._env("viz_reproduction", {"reproduced": False, "reasons": [f"the spec is not valid: {error}"], "differs": []}, _part_of_spec(spec))
         reasons, differs = [], []
         key, declared = spec["builder"], spec["parameters"]
         if key not in registry.REGISTRY:
-            return self._env("viz_reproduction", {"reproduced": False, "reasons": [f"the builder {key!r} is not registered on this platform"], "differs": ["builder"]}, "platform")
+            return self._env("viz_reproduction", {"reproduced": False, "reasons": [f"the builder {key!r} is not registered on this platform"], "differs": ["builder"]}, _part_of_spec(spec))
         try:
             params = registry.normalise(key, declared)
             fresh = registry.render(key, params)
         except VizError as error:
-            return self._env("viz_reproduction", {"reproduced": False, "reasons": [f"the declared parameters are refused: {error}"], "differs": ["parameters"]}, "platform")
+            return self._env("viz_reproduction", {"reproduced": False, "reasons": [f"the declared parameters are refused: {error}"], "differs": ["parameters"]}, _part_of_spec(spec))
         if params != declared:
             reasons.append("the echoed parameters are not the normalised request parameters")
         if spec["provenance"]["request_hash"] != registry.request_hash(key, params):
@@ -145,6 +162,10 @@ class VizApi:
             a, b = spec["provenance"], fresh["provenance"]
             if a["code_identity"] != b["code_identity"] and all(a[k] == b[k] for k in a if k != "code_identity"):
                 reasons.append("the code identity differs: the spec was made by different code than this platform now runs (numbers were not necessarily edited)")
+        if "provenance" in differs and not reasons:
+            a, b = spec["provenance"], fresh["provenance"]
+            edited = sorted(k for k in set(a) | set(b) if canonical(a.get(k)) != canonical(b.get(k)))
+            reasons.append("provenance fields differ from what this platform records for the declared builder and parameters: " + ", ".join(edited) + " (a provenance field is part of the figure's identity and cannot be edited)")
         reasons += _reasons(spec, fresh, differs)
         reproduced = not differs and not reasons
-        return self._env("viz_reproduction", {"reproduced": reproduced, "reasons": reasons, "differs": differs, "spec_hash": digest(spec), "recomputed_spec_hash": digest(fresh)}, "platform")
+        return self._env("viz_reproduction", {"reproduced": reproduced, "reasons": reasons, "differs": differs, "spec_hash": digest(spec), "recomputed_spec_hash": digest(fresh)}, _part_of_spec(fresh))

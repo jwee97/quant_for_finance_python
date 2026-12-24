@@ -210,16 +210,22 @@ def massive_source(root: Path, service=None, directory: Path | None = None) -> S
 
 
 def bundle_provenance(default: MarketBundle, tickers: list[str], extra: list[str], bundle: MarketBundle) -> dict:
-    """What kind of numbers a universe holds, from the identity the loader gave its default bundle: a bundle whose name starts with ``synthetic`` or ``simulated`` is generated (every test
-    fixture and every demonstration world names itself so); any other default bundle is stored history of real prices; tickers that were downloaded are history too. A universe that holds
-    both generated and downloaded series is ``mixed`` and carries no single class. This is what the result pages turn into the origin badge: the page does not guess it."""
-    generated = str(getattr(default, "name", "")).lower().startswith(("synthetic", "simulated"))
+    """What kind of numbers a universe holds, from the origin its creator RECORDED on the default bundle (``MarketBundle.data_origin``: ``generated`` by a simulator, ``stored_history`` of real
+    past prices). The NAME of a bundle is never read: a name can be copied, mistyped or homoglyphed in either direction. A default bundle whose creator recorded nothing has an UNKNOWN origin
+    and is reported as such (the page shows 'unlabelled'; fail closed), never as stored history. Tickers that were downloaded are history. A universe holding both generated and downloaded
+    series is ``mixed``: the page shows the weakest class present (synthetic) with a visible 'mixed' chip."""
+    recorded = getattr(default, "data_origin", None)
     own = [t for t in tickers if t not in extra]
-    if generated and own and extra:
-        return {"kind": "mixed", "basis": "the platform default bundle is generated and some tickers were downloaded"}
-    if generated and own:
-        return {"kind": "synthetic", "basis": f"the default bundle {default.name!r} is generated data"}
-    return {"kind": "historical_observed", "basis": "stored or downloaded price history"}
+    if not own:
+        return {"kind": "historical_observed", "basis": "downloaded price history"}
+    if recorded == "generated":
+        if extra:
+            return {"kind": "mixed", "basis": "the platform default bundle is generated (recorded by its creator) and some tickers were downloaded"}
+        return {"kind": "synthetic", "basis": "the default bundle is generated data (recorded by its creator)"}
+    if recorded == "stored_history":
+        return {"kind": "historical_observed", "basis": "stored or downloaded price history (recorded by the loader)"}
+    return {"kind": "unknown", "basis": "the bundle's creator did not record whether its prices are generated or real, so its origin is not claimed"}
+
 
 class UniverseBuilder:
     def __init__(self, config, store: TickerStore, default_loader=load_default_bundle, sources: dict[str, Source] | None = None):

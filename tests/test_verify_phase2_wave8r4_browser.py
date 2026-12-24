@@ -217,7 +217,6 @@ def test_declare_origin_of_a_payload_that_is_not_an_object_returns_null(browser,
 
 
 @pytest.mark.parametrize("name", list(NOT_OBJECTS))
-@pytest.mark.xfail(strict=True, reason="W8R4-DECLARE-STALE: declareOrigin(el, p) returns null early when p is not an object (null, undefined, a string) WITHOUT clearing el.dataset.originClass: the cards drawn under that element keep the class of the PREVIOUS payload. Only an object payload that declares nothing clears it")
 def test_declare_origin_of_a_payload_that_is_not_an_object_clears_a_stale_class(browser, live, name):  # noqa: F811
     assert new_page(browser, live).evaluate(DECLARE_JS, NOT_OBJECTS[name])["attr"] is None
 
@@ -227,7 +226,6 @@ FALSY_PARTS = {"part_with_null_source": {"sources": {"a": "simulated", "b": None
 
 
 @pytest.mark.parametrize("name", list(FALSY_PARTS))
-@pytest.mark.xfail(strict=True, reason="W8R4-FALSY-PART: workspace/app declareOrigin drops a part whose source is null or '' (not only 'unavailable'); a payload with one known part and one part of UNKNOWN origin is declared as the known one's class instead of visibly unlabelled. Only the explicit word 'unavailable' is meant to be ignored")
 def test_a_part_of_unknown_origin_is_not_read_as_absent(browser, live, name):  # noqa: F811
     r = new_page(browser, live).evaluate(DECLARE_JS, FALSY_PARTS[name])
     assert r["ret"] is None, r
@@ -269,7 +267,6 @@ def test_compare_with_all_runs_historical_says_empirical_control(browser, live):
     assert cards and all(c == [["empirical", "historical_descriptive"]] for c in cards), cards
 
 
-@pytest.mark.xfail(strict=True, reason="W8R4-COMPARE-EMPTY: the empty Compare page (no run yet) still draws a chart card whose badge is hard-coded 'empirical' (app.js renderCompare: root.dataset.originClass = 'historical_descriptive' before the empty chart): a card with no data of any kind claims a data class")
 def test_the_empty_compare_page_does_not_badge_an_empty_chart_empirical(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     show(pg, "compare", 1500)
@@ -361,7 +358,6 @@ def test_a_probability_axis_is_clamped_to_zero_one_for_real_data_control(browser
 
 
 @pytest.mark.parametrize("mut", ["above", "below"])
-@pytest.mark.xfail(strict=True, reason="W8R4-PROB-CLAMP: a figure whose y unit is 'probability' is drawn with the axis fixed to [0, 1] whatever the data: numbers outside [0, 1] (a tampered or wrong spec) are cut off at the frame without any message (the Table shows them): the clamp should not hide data")
 def test_a_probability_axis_does_not_clip_data_outside_zero_one(browser, live, mut):  # noqa: F811
     r = _prob(browser, live, mut)
     assert not r["drawn"] or (r["ext"][0] <= r["dmin"] and r["ext"][1] >= r["dmax"]), r
@@ -477,7 +473,6 @@ def test_every_card_on_every_driven_page_has_exactly_one_badge_with_one_of_the_t
     assert seen >= 1, (tab, "no card was drawn: the page cannot be demonstrated with this fixture")
 
 
-@pytest.mark.xfail(strict=True, reason="W8R4-P31.1.02-CRYPTO-DERIVATIVES: on the Crypto page (Model data allowed -> Derivatives Intelligence) two cards show the visible word 'unlabelled', not one of analytical, synthetic or empirical: the payload mixes platform and simulated parts and a mixture declares nothing. The literal criterion ('the badge text is the exact word analytical, synthetic or empirical' on every card of every workspace page) is not met on a page the fixture can drive")
 def test_the_crypto_derivatives_page_shows_one_of_the_three_words_on_every_card(browser, live):  # noqa: F811
     pg = new_page(browser, live)
     show(pg, "crypto")

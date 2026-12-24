@@ -30,7 +30,7 @@ def make_bundle(n_assets: int = 10, n: int = 1400, seed: int = 0, alpha: float =
     if macro:
         levels = pd.DataFrame({"DGS10": 2.0 + np.cumsum(rng.normal(0, 0.02, n)), "VIX": 18.0 + np.cumsum(rng.normal(0, 0.3, n)).clip(-8, 20), "T10Y2Y": 1.0 + np.cumsum(rng.normal(0, 0.01, n))}, index=idx)
     classes = {c: ("equity" if i % 2 == 0 else "rates") for i, c in enumerate(assets)}
-    return bundle_from_prices(prices, volume=vol, high=high, low=low, asset_class=classes, macro=levels, name=f"synthetic{seed}", min_history=60)
+    return bundle_from_prices(prices, volume=vol, high=high, low=low, asset_class=classes, macro=levels, name=f"synthetic{seed}", min_history=60, data_origin="generated")
 
 
 def rename_assets(bundle, mapping: dict):

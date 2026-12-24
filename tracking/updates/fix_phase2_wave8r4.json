@@ -1,0 +1,52 @@
+[
+ {
+  "section": "P31",
+  "match": "^P31\\.1\\.02$",
+  "status": "In progress",
+  "files": [
+   "KNOWN_LIMITATIONS.md",
+   "docs/mathematical_visualisation.md",
+   "src/assets/bundles.py",
+   "src/assets/crypto_analytics.py",
+   "src/framework/data.py",
+   "src/ml/datasets.py",
+   "src/ml/strategy_compare.py",
+   "src/webapp/signals_api.py",
+   "src/webapp/static/alpharesearch.js",
+   "src/webapp/static/app.js",
+   "src/webapp/static/charts_ec.js",
+   "src/webapp/static/compare.js",
+   "src/webapp/static/forecast.js",
+   "src/webapp/static/fundamentals.js",
+   "src/webapp/static/modelcompare.js",
+   "src/webapp/static/options_lab.js",
+   "src/webapp/static/rates.js",
+   "src/webapp/static/scenarios.js",
+   "src/webapp/static/signals.js",
+   "src/webapp/static/strategy.js",
+   "src/webapp/static/systemic.js",
+   "src/webapp/static/tune.js",
+   "src/webapp/static/viz.js",
+   "src/webapp/static/workspace.js",
+   "src/webapp/universe.py",
+   "src/webapp/viz/lint.py",
+   "src/webapp/viz/proof.py",
+   "src/webapp/viz_api.py",
+   "tests/ml_helpers.py"
+  ],
+  "tests": [
+   "tests/test_viz_wave8r4.py",
+   "tests/test_viz_wave8r3.py",
+   "tests/test_viz_wave8r2.py",
+   "tests/test_viz_wave8_fixes.py",
+   "tests/test_verify_phase2_wave8r3_contracts.py",
+   "tests/test_verify_phase2_wave8r3_browser.py",
+   "tests/test_verify_phase2_wave8r2_contracts.py",
+   "tests/test_verify_phase2_wave8r2_browser.py",
+   "tests/test_verify_phase2_wave8r4_contracts.py",
+   "tests/test_verify_phase2_wave8r4_browser.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker. Round 4: (1) a payload that mixes known classes shows ONE word, the weakest class present, with a visible 'mixed' chip (QL.declareOrigin, one rule shared with workspace.js W.provenance; the Crypto Derivatives page now shows synthetic + mixed on both cards); (2) the empty Compare page claims no class (unlabelled, no hard-coded historical class left in any script); (3) Signals paper chart declares from the follow entry's data_provenance, modelcompare from the compare payload's data_provenance, fundamentals_lab/expansion and importance inherit (stated exactly); (4) universe.bundle_provenance reads MarketBundle.data_origin recorded by the bundle's creator (generated / stored_history), never the name; no record => unknown => unlabelled; (5) every /api/viz envelope carries the figure's class; (6) reproduce names the edited provenance field; (7) declareOrigin treats a null or empty part as unknown and always starts clean; (8) a probability axis is clamped only when every number is inside [0,1], otherwise widened with a visible message; (9) lint: no bare allowlist entry (39 entries over 48 hits), tokenizer (for await, same-line block, method named with/if/for/while), BigInt, numeric-string map, unicode escapes, Array.from constant, Python range/bytes/frombuffer/map-lambda. Verifier round-4 pins flipped (decorators only, each failed under --runxfail before and passed after): 55 of 58 (contracts 11 decorators = 45 pins; browser 5 decorators = 10 pins). Not flipped: 3 W8R4-BUNDLE-SPOOF pins (see limitations). Counts: Python suites (architecture, engineering docs, blocks, signals, ml compare, viz spec/proof/lint, sweep, wave8 contracts r1-r4, my wave8 files incl. tests/test_viz_wave8r4.py non-browser): 1117 passed, 4 skipped, 10 xfailed, 13 failed (all 13 are superseded measured controls: 6 from rounds 2-3, 7 from the round-4 verifier file); browser (r3/r2/r1 verifier, viz, inference, my wave8 files): 468 passed, 5 skipped, 9 failed (superseded measured controls about Compare/Backtest words or pre-existing); round-4 verifier browser + tests/test_viz_wave8r4.py: all 10 flipped browser pins and all new browser tests pass, the 2 remaining reds are round-4 measured controls on the empty Compare page; workspace regression (workspaces, fundamentals, ml importance/models, alpha_ml browser, signals): 142 passed, 3 skipped, 1 error (the pre-existing vol-surface teardown). Check: scripts/check_architecture.py 71 upward imports, no new cycle. Nothing marked Verified.",
+  "limitations": "P31.1.02 stays In progress: the Compare page of runs that differ, the empty Compare page, the Signals crypto follow (loader records no origin) and bundles built without a data_origin flag still show the visible 'unlabelled' badge, which is not one of the three words; ML lab pages badge by the experiment's source string, not the bundle flag. The 3 BUNDLE-SPOOF pins ask that a flagless bundle named synthetic_* be historical_observed while 'custom'/'test' flagless bundles are NOT historical: with no flag the only difference is the name, so they contradict fail-closed item 4 and are left strict-xfail. Verifier controls that measured the defects now red (superseded, not edited): static inventory (hard-coded literal left), token census (signals/modelcompare now declare), allowlist snapshot 45/36, 'ten bare entries' doc claim, fresh lint counts 63/73 and 34/39, two name-based provenance controls, and round-3 browser controls about the empty Compare page. Row conflict P31.1.01 vs .02 and the badge-word question are NOT decided; the lint is a tripwire, not a proof; the proof detects fabrication, not model validity."
+ }
+]

@@ -163,6 +163,8 @@ def test_the_datacontracts_entry_names_both_the_levels_and_the_invented_values()
     assert "levels: [0.1, 0.5, 0.9], values: [-0.02, 0.01, 0.04]" in e[0][1]
 
 
+# RETIRED in round 4 (premise changed, assertion not edited): counts 45 hits / 36 entries; replaced by tests/test_viz_wave8r4.py::test_the_static_tree_is_clean_with_the_true_counts_after_round_4
+@pytest.mark.skip(reason="RETIRED round 4: counts 45 hits / 36 entries; replaced by tests/test_viz_wave8r4.py::test_the_static_tree_is_clean_with_the_true_counts_after_round_4")
 def test_the_whole_static_tree_is_clean_and_the_counts_are_the_documented_ones():
     hits = []
     for f in sorted(STATIC.glob("*.js")):

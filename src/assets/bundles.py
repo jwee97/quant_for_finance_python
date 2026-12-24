@@ -125,5 +125,5 @@ def multi_asset_demo_bundle(n_days: int = 2500, seed: int = 0) -> tuple[MarketBu
         classes[f"FX_{c}"] = "fx"
     parts["fx"] = fxm
     price_frame = pd.DataFrame(prices)
-    bundle = bundle_from_prices(price_frame, asset_class=classes, macro=pd.DataFrame(macro, index=idx), name="synthetic-multi-asset", min_history=300)
+    bundle = bundle_from_prices(price_frame, asset_class=classes, macro=pd.DataFrame(macro, index=idx), name="synthetic-multi-asset", min_history=300, data_origin="generated")
     return bundle, parts

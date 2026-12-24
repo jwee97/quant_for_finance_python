@@ -191,6 +191,7 @@
     const p = e.paper; if (!p) return;
     h("h4", "", card, "Paper portfolio");
     const box = h("div", "", card); box.dataset.role = "signals-paper";
+    Q.declareOrigin(box, e);                                                                  // the class of the data this follow was read on (e.data_provenance, recorded by the data's creator); none recorded: the cards say "unlabelled"
     const money = (v) => (Q.bad(v) ? "n/a" : (v < 0 ? "−" : "") + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 0 }));
     const w = (v) => (Q.bad(v) ? "n/a" : (v * 100).toFixed(1) + "%");
     h("p", "hint", box, `${money(p.capital)} of paper capital, ${p.cost_bps} basis points per trade${p.long_only ? ", long only" : ""}. ${p.note}`);

@@ -30,6 +30,8 @@ class _B:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------ the universe says what it holds
+# RETIRED in round 4 (premise changed, assertion not edited): name-based provenance (premise: a bundle named synthetic*/simulated* is generated); replaced by tests/test_viz_wave8r4.py (creator-recorded data_origin)
+@pytest.mark.skip(reason="RETIRED round 4: name-based provenance (premise: a bundle named synthetic*/simulated* is generated); replaced by tests/test_viz_wave8r4.py (creator-recorded data_origin)")
 def test_a_generated_default_bundle_is_synthetic_and_a_stored_one_is_historical():
     assert bundle_provenance(_B("synthetic7"), ["A", "B"], [], _B("x"))["kind"] == "synthetic"
     assert bundle_provenance(_B("Simulated world"), ["A"], [], _B("x"))["kind"] == "synthetic"

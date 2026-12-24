@@ -43,6 +43,7 @@ def _post(url: str, payload: dict) -> None:
 class SignalsApi:
     def __init__(self, app, assets):
         self.app, self.assets = app, assets
+        self._provenance = None                                                                      # the data provenance of the follow being read (set by _read)
         self.book = Book(app.root / "data" / "user" / "signals")
         self.today = lambda: pd.Timestamp.now().normalize()
         self.clock = lambda: dt.datetime.now(dt.timezone.utc)                                        # when a snapshot is issued
@@ -170,6 +171,7 @@ class SignalsApi:
         b = self.app.builder
         bundle, universe = b.resolve(cfg["tickers"], cfg.get("classes"), cfg.get("start"), refresh, cfg.get("source"), progress)
         label = str(universe.get("source") or "platform dataset")
+        self._provenance = universe.get("data_provenance") if isinstance(universe, dict) else None          # what the creator of the data recorded (a generator flag), kept for the follow that is being read
         default = b.default_bundle()
         fixed = [t for t in cfg["tickers"] if t in default.prices.columns]
         if not fixed:
@@ -186,6 +188,7 @@ class SignalsApi:
             live = b._combine(default, cfg["tickers"], frames, {k.upper(): v for k, v in (cfg.get("classes") or {}).items()}, start)
         except UniverseError as error:
             return bundle, label, [f"The downloaded prices could not be used ({error}), so this was read on the platform's own files."]
+        self._provenance = {"kind": "historical_observed", "basis": "prices downloaded from the data source"}
         return live, src.label, []
 
     def _read(self, follow: dict, refresh: bool, progress):
@@ -197,15 +200,18 @@ class SignalsApi:
         from ..framework.crypto_bundle import load_crypto_bundle
 
         market, cfg, wanted = follow["market"], follow["config"], set(follow["rules"])
+        self._provenance = None
         if market == "equity":
             bundle, source, notes = self._equity_bundle(cfg, refresh, progress)
             rules = tuple(r for r in sb.EQUITY_BOARD if r[1] in wanted)
             rows, skipped = sb.board_rows(signals_board(bundle, rules))
+            self._provenance = self._provenance or {"kind": "unknown", "basis": "the data's creator did not record its origin"}
             return rows, skipped, bundle.index[-1], False, source, bundle.prices, notes
         if market == "futures":
             real, roots, curves, as_of = self.assets._futures_inputs({"data": cfg["data"], "roots": cfg["roots"]})
             bundle = fa._real_bundle_for(dict(sorted(curves.items())))[0] if real else fa.futures_bundle_for(sorted(roots), as_of)
             rows, skipped = sb.board_rows(signals_board(bundle, tuple(r for r in fa.SIGNAL_BOARD if r[1] in wanted)))
+            self._provenance = {"kind": "historical_observed", "basis": "real futures curves"} if real else {"kind": "synthetic", "basis": "simulated futures curves (Schwartz-Smith model)"}
             return rows, skipped, bundle.index[-1], not real, "real curves" if real else "simulated", bundle.prices, []
         if market == "crypto":
             bundle = load_crypto_bundle(self.app.config)
@@ -216,6 +222,7 @@ class SignalsApi:
                     row["score"], row["strength"] = ({a: row[k].get(where(a)) for a in ca.REAL_SYMBOLS} for k in ("score", "strength"))
             board["assets"] = list(ca.REAL_SYMBOLS)
             rows, skipped = sb.board_rows(board, lambda rule, asset: f"{asset}_CARRY" if rule in CARRY_RULES else asset)
+            self._provenance = {"kind": "unknown", "basis": "the crypto loader does not record whether its series are generated or observed"}
             return rows, skipped, bundle.index[-1], False, "platform (Deribit)", bundle.prices, []
         rows, skipped, days, simulated, sources = [], [], [], False, set()
         for name in cfg["underlyings"]:
@@ -227,6 +234,7 @@ class SignalsApi:
             days.append(as_timestamp(ctx.as_of))
             simulated = simulated or source == "simulated"
             sources.add(source)
+        self._provenance = {"kind": "synthetic", "basis": "simulated option chains"} if sources == {"simulated"} else {"kind": "unknown", "basis": "option chains from more than one kind of source"}
         return rows, skipped, min(days), simulated, ", ".join(sorted(sources)), None, []
 
     def run_now(self, ids: list[str] | None = None, refresh: bool = False, progress=None, scheduled: bool = False) -> dict:
@@ -252,7 +260,7 @@ class SignalsApi:
                 if follow["market"] != "equity":
                     rules["borrow_pct"] = 0.0                                                         # borrowing shares is a cost of shorting stocks; a futures or perpetual short has none
                 paper = sb.paper_portfolio(earlier + [snap], prices, **rules) if prices is not None else None
-                entry.update(paper=paper, snapshot=snap, consensus=sb.consensus(rows), changes=sb.changes(previous, snap), compared_with=previous and {"issued": previous["issued"], "as_of": previous["as_of"]},
+                entry.update(data_provenance=self._provenance, paper=paper, snapshot=snap, consensus=sb.consensus(rows), changes=sb.changes(previous, snap), compared_with=previous and {"issued": previous["issued"], "as_of": previous["as_of"]},
                              record=record, snapshots=len(earlier) + 1)
             except (ApiError, UniverseError, BookError, ValueError, KeyError, OSError) as error:
                 entry["error"] = str(error.args[0] if isinstance(error, KeyError) and error.args else error)

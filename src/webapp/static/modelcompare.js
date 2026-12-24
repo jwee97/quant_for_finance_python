@@ -47,6 +47,7 @@
   }
 
   function results(out, r) {
+    Q.declareOrigin(out, r);                                                                // the class comes from the payload's own data_provenance (what the bundle's creator recorded), never from a name
     const kindLabel = { model: "Model", baseline: "Baseline", control: "Random-signal control" };
     h("p", "hint", out, `${r.period.days} common days, ${r.period.from} to ${r.period.to}. Position rule: ${r.design.position_rule}; cost ${r.design.cost_bps} bp one way; lag ${r.design.lag} day(s).`);
     const tc = h("div", "card", out); tc.dataset.role = "compare-trading"; h("h3", "", tc, "Trading quality (net of costs)");

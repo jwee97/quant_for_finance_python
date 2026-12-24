@@ -660,6 +660,7 @@
       const c = provide(); if (c) { view.dataset.originClass = c; view.dataset.originProvided = "1"; } else { delete view.dataset.originClass; delete view.dataset.originProvided; }
     }
     const inheritedEl = parent && parent.closest ? parent.closest("[data-origin-class]") : null, inheritedCls = inheritedEl ? inheritedEl.dataset.originClass : undefined;
+    const mixedEl = parent && parent.closest ? parent.closest("[data-origin-mixed]") : null, mixedCls = mixedEl && (!inheritedEl || inheritedEl.contains(mixedEl)) ? mixedEl.dataset.originMixed : undefined;      // a payload that mixes generated and observed parts: the weakest class, with a visible "mixed" chip
     const originErr = opts && opts.origin !== undefined && opts.origin !== null && window.QL && window.QL.originProblem ? window.QL.originProblem(opts.origin, false, inheritedCls) : null;
     if (originErr) {                                                                        // P31.1.02 fail closed: a card whose declared origin is unknown, malformed or contradicts its page's payload is an error banner, never a chart
       h("div", "banner err", body, `"${title}" is not drawn: ${originErr}`).dataset.role = "origin-error";
@@ -678,7 +679,7 @@
     b.addEventListener("click", () => pick("table"));
     mark(); card._draw = () => keepScroll(draw, body); card._extra = extra; card._body = body; draw();
     chartTools(card, tools, title, opts);
-    if (window.QL && window.QL.originBadge) { const inherited = parent && parent.closest ? parent.closest("[data-origin-class]") : null; window.QL.originBadge(card, (opts && opts.origin) || (inherited && inherited.dataset.originClass) || undefined); }                           // P31.1.02: every chart card shows its origin class, or the visible "unlabelled" (origin not declared) badge until a call site declares one
+    if (window.QL && window.QL.originBadge) { const inherited = parent && parent.closest ? parent.closest("[data-origin-class]") : null; const own = (opts && opts.origin) || (inherited && inherited.dataset.originClass) || undefined; window.QL.originBadge(card, own || mixedCls, !own && !!mixedCls); }                           // P31.1.02: every chart card shows its origin class, or the visible "unlabelled" (origin not declared) badge until a call site declares one
     return card;
   }
   /* What every chart card can do: be opened large (Esc closes it) and be saved as an image (SVG, PNG) or as the numbers behind it (CSV, the Table view). */
@@ -690,7 +691,7 @@
     if (/^[=+\-@\t\r]/.test(t) && !/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?%?$/i.test(t.trim())) t = "'" + t;
     return `"${t.replace(/"/g, '""')}"`;
   }
-  const provOf = (card) => (card._prov && card._prov.length ? card._prov : card._origin ? [["title", (card.querySelector("h3") || {}).textContent || "chart"], ["origin_class", card._origin.cls], ["origin_badge", card._origin.word], ["origin_declared", String(card._origin.cls !== "unlabelled")]] : []);
+  const provOf = (card) => (card._prov && card._prov.length ? card._prov : card._origin ? [["title", (card.querySelector("h3") || {}).textContent || "chart"], ["origin_class", card._origin.cls], ["origin_badge", card._origin.word], ["origin_declared", String(card._origin.cls !== "unlabelled")]].concat(card._origin.mixed ? [["origin_mixed", "true: weakest class present in a payload that mixes generated and observed parts"]] : []) : []);
   const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const svgProv = (card) => { const pv = provOf(card); return pv.length ? `<title>${esc((pv.find((x) => x[0] === "title") || [0, "chart"])[1])}</title><desc>${esc(pv.map(([k, v]) => `${k}: ${v}`).join("\n"))}</desc><metadata>${esc(JSON.stringify(Object.fromEntries(pv)))}</metadata>` : ""; };
   function chartSvg(card, scale) {
@@ -1176,7 +1177,7 @@
   function renderCompare() {
     const root = $("#compare"); root.replaceChildren();
     const head = h("div", "head", root), l = h("div", "", head); h("h2", "", l, "Compare runs"); h("p", "sub", l, "Every run you make this session. Tick up to six to overlay them. Colour belongs to the run, so it never changes when you tick or untick others.");
-    if (!S.runs.length) { const c = h("div", "card empty", root); h("h2", "", c, "No runs yet"); h("p", "", c, "Run a backtest and it appears here."); const b = h("button", "btn primary", c, "Go to Backtest"); b.addEventListener("click", () => showTab("backtest")); root.dataset.originClass = "historical_descriptive"; const empty = drawCompare(root); redrawCompare = () => empty._draw(); return; }
+    if (!S.runs.length) { const c = h("div", "card empty", root); h("h2", "", c, "No runs yet"); h("p", "", c, "Run a backtest and it appears here."); const b = h("button", "btn primary", c, "Go to Backtest"); b.addEventListener("click", () => showTab("backtest")); delete root.dataset.originClass; delete root.dataset.originMixed; const empty = drawCompare(root); redrawCompare = () => empty._draw(); return; }
     const clr = h("button", "btn", head, "Clear all runs"); clr.addEventListener("click", () => { S.runs = []; S.selected.clear(); S.current = null; $("#runcount").textContent = "0"; renderCompare(); renderEmpty(); });
     const card = h("div", "card", root), list = h("div", "runs", card);
     const hd = h("div", "run header", list); for (const t of ["", "", "Run", "Sharpe", "CAGR", "Vol", "Max DD", "Deflated"]) h("span", t === "Run" || !t ? "" : "n hide-s", hd, t); h("span", "", hd);
@@ -1997,17 +1998,27 @@
      the cards under it then show the visible "unlabelled" badge until a call site names the class. Sets data-origin-class on the element that hosts the cards. */
   const PAYLOAD_SOURCE = { simulated: "synthetic_simulation", synthetic: "synthetic_simulation", platform: "historical_descriptive", downloaded: "historical_descriptive", yahoo: "historical_descriptive", stooq: "historical_descriptive", massive: "historical_descriptive", user_file: "user_supplied", user_provided: "user_supplied", text: "user_supplied" };
   const PAYLOAD_KIND = { historical_observed: "historical_descriptive", observed_delayed: "historical_descriptive", observed_live: "live", synthetic: "synthetic_simulation" };
+  const WEAKEST = ["synthetic_simulation", "user_supplied", "historical_descriptive", "live"];                          // evidence order, weakest first: a mixture is shown as the weakest class present
   function declareOrigin(el, p) {
-    if (!el || !p || typeof p !== "object") return null;
-    const pv = p.data_provenance || (p.universe && p.universe.data_provenance) || (p.provenance && p.provenance.kind ? p.provenance : null), parts = new Set(Object.values(p.sources || {}).filter((v) => v && v !== "unavailable").map((v) => (v === "model" ? "simulated" : v)));
+    if (!el) return null;
+    delete el.dataset.originClass; delete el.dataset.originMixed;                                               // every call starts clean: a payload that declares nothing (or is not an object) must not leave the previous payload's class behind
+    if (!p || typeof p !== "object") return null;
+    const pv = p.data_provenance || (p.universe && p.universe.data_provenance) || (p.provenance && p.provenance.kind ? p.provenance : null);
+    const parts = new Set(Object.values(p.sources || {}).filter((v) => v !== "unavailable").map((v) => (v === "model" ? "simulated" : v)));      // only the explicit word "unavailable" means absent: null or "" is a part of UNKNOWN origin
     if (Array.isArray(p.artifacts)) for (const a of p.artifacts) if (a && a.data_kind) parts.add(a.data_kind);                        // saved results say what kind of data each was made from
     let src = p.source !== undefined ? p.source : p.event_source !== undefined ? p.event_source : p.data_source;
     if (src === undefined && parts.size === 1) src = [...parts][0];
-    let cls = null;
-    if (parts.size > 1 || src === "mixed" || (pv && pv.kind === "mixed") || (parts.size === 1 && src && !parts.has(src))) cls = null;
+    const unknownPart = [...parts].some((v) => !PAYLOAD_SOURCE[v]);
+    let cls = null, mixed = null;
+    if (unknownPart) cls = null;
+    else if (parts.size > 1 || src === "mixed" || (pv && pv.kind === "mixed")) {
+      const cs = new Set([...parts].map((v) => PAYLOAD_SOURCE[v]));
+      if (pv && pv.kind === "mixed" && !cs.size) cs.add("synthetic_simulation");                                // a "mixed" kind with no list of parts is the universe's: generated series together with downloaded ones
+      if (cs.size) mixed = WEAKEST.find((c) => cs.has(c)) || null;                                              // no breakdown at all (source "mixed" alone): nothing to take the weakest of, so the card stays visibly unlabelled
+    } else if (parts.size === 1 && src && !parts.has(src)) cls = null;
     else if (pv && pv.kind) cls = PAYLOAD_KIND[pv.kind] || null;
     else cls = PAYLOAD_SOURCE[src] || null;
-    if (cls) el.dataset.originClass = cls; else delete el.dataset.originClass;
+    if (cls) el.dataset.originClass = cls; else if (mixed) el.dataset.originMixed = mixed;
     return cls;
   }
   window.QL = { declareOrigin, originProvider: (view, fn) => { ORIGIN_PROVIDERS[view] = fn; }, exportChart, loading, livePanel, C, h, fmt, $, api, css, store, toast, copy, download, num, pct, money, smoney, axisMoney, bad, bps, grouped, plain, unsign, colorOf, SLOTS, tile, chartCard, actionsCard, simpleTable, sampleRows, keepScroll, labField, checkList, numbers,

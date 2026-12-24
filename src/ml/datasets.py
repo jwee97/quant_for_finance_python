@@ -46,7 +46,8 @@ def resolve_bundle(config, universe, builder=None, as_of=None):
         if universe == "etf":
             from ..framework import load_default_bundle
 
-            return (builder.default_bundle() if builder is not None else load_default_bundle(config)), {"source": "platform", "label": "the platform's 15 ETFs", "universe": "etf"}
+            bundle = builder.default_bundle() if builder is not None else load_default_bundle(config)
+            return bundle, {"source": "platform", "label": "the platform's 15 ETFs", "universe": "etf", "data_origin": getattr(bundle, "data_origin", None)}
         if universe == "crypto":
             from ..framework.crypto_bundle import load_crypto_bundle
 
@@ -61,6 +62,20 @@ def resolve_bundle(config, universe, builder=None, as_of=None):
         raise ValueError("a list of tickers needs the dashboard's ticker store; use a universe name or a price file")
     bundle, info = builder.resolve(tickers, None, None, False, None)
     return bundle, {"source": "user", "label": f"{len(tickers)} tickers", "universe": tickers, **({"info": info} if isinstance(info, dict) else {})}
+
+
+def data_provenance(info: dict | None) -> dict:
+    """What kind of numbers a resolved universe holds, from what its CREATOR recorded (``data_origin`` on the bundle, or the provenance the ticker builder computed), never from a name: ``synthetic`` for a simulator,
+    ``historical_observed`` for stored real history, ``unknown`` when nobody said (a page then shows 'unlabelled')."""
+    info = info or {}
+    if info.get("source") == "simulated" or info.get("data_origin") == "generated":
+        return {"kind": "synthetic", "basis": "generated data (recorded by the creator of the bundle)"}
+    if info.get("data_origin") == "stored_history":
+        return {"kind": "historical_observed", "basis": "stored price history (recorded by the loader)"}
+    inner = (info.get("info") or {}).get("data_provenance") if isinstance(info.get("info"), dict) else None
+    if info.get("source") == "user" and isinstance(inner, dict) and inner.get("kind"):
+        return dict(inner)
+    return {"kind": "unknown", "basis": "nobody recorded whether this universe is generated or real, so its origin is not claimed"}
 
 
 # ------------------------------------------------------------------------------------------------------------------ normalisation

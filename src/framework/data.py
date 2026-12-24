@@ -32,6 +32,7 @@ class MarketBundle:
     market: object | None = None             # the underlying MarketData when there is one (the Generation 1-4 builders want it)
     marks: pd.DataFrame | None = None        # True where a value is a MARK carried over a closed market (an exchange holiday), not a price anything traded at; None: the bundle carries nothing over
     macro_meta: dict = field(default_factory=dict)   # per macro series: how its availability is known (release_lag_days, source, frequency, and quality when the loader knows better); empty: nothing is recorded
+    data_origin: str | None = None           # what made the prices, recorded by whoever CREATED the bundle: "generated" (a simulator), "stored_history" (prices of real past dates), "user_supplied"; None: the creator did not say, so the origin is unknown (never read from the name)
 
     @property
     def index(self) -> pd.DatetimeIndex:
@@ -82,21 +83,21 @@ class MarketBundle:
         macro = self.macro.copy()
         if not macro.empty:
             macro.loc[macro.index > as_timestamp(cutoff, naive=True)] = rng.normal(size=(int((macro.index > as_timestamp(cutoff, naive=True)).sum()), macro.shape[1])) * 10.0
-        return MarketBundle(prices, returns, self.investable, high, low, volume, macro, self.asset_class, self.group, self.name + "+noise", None, self.marks, self.macro_meta)
+        return MarketBundle(prices, returns, self.investable, high, low, volume, macro, self.asset_class, self.group, self.name + "+noise", None, self.marks, self.macro_meta, "generated")
 
 
-def bundle_from_market(market, macro: pd.DataFrame | None = None, name: str = "platform") -> MarketBundle:
+def bundle_from_market(market, macro: pd.DataFrame | None = None, name: str = "platform", data_origin: str | None = None) -> MarketBundle:
     """From the platform's cleaned ``MarketData`` (plus an optional macro-levels panel)."""
     returns = market.returns()
     prices = market.prices
     macro = macro if macro is not None else pd.DataFrame(index=prices.index)
     return MarketBundle(prices=prices, returns=returns, investable=market.investable, high=getattr(market, "high", None), low=getattr(market, "low", None),
                         volume=getattr(market, "volume", None), macro=macro.reindex(prices.index), asset_class=dict(market.asset_class or {}),
-                        group=dict(market.group or {}), name=name, market=market, macro_meta=dict(getattr(macro, "attrs", {}).get("macro_meta", {})))
+                        group=dict(market.group or {}), name=name, market=market, macro_meta=dict(getattr(macro, "attrs", {}).get("macro_meta", {})), data_origin=data_origin)
 
 
 def bundle_from_prices(prices: pd.DataFrame, volume: pd.DataFrame | None = None, high: pd.DataFrame | None = None, low: pd.DataFrame | None = None,
-                       asset_class: dict | None = None, macro: pd.DataFrame | None = None, name: str = "custom", min_history: int = 60) -> MarketBundle:
+                       asset_class: dict | None = None, macro: pd.DataFrame | None = None, name: str = "custom", min_history: int = 60, data_origin: str | None = None) -> MarketBundle:
     """From YOUR prices: a wide frame (date index, one column per asset) of adjusted closes.
 
     An asset is investable from ``min_history`` observations after its first price and while it has a price. The data
@@ -111,7 +112,7 @@ def bundle_from_prices(prices: pd.DataFrame, volume: pd.DataFrame | None = None,
     investable = prices.notna() & (seen >= min_history)
     asset_class = asset_class or {c: "unknown" for c in prices.columns}
     return MarketBundle(prices, returns, investable, high, low, volume, macro if macro is not None else pd.DataFrame(index=prices.index),
-                        asset_class, dict(asset_class), name, None)
+                        asset_class, dict(asset_class), name, None, data_origin=data_origin)
 
 
 def load_prices_csv(path: str | Path, date_column: str = "date") -> pd.DataFrame:
@@ -146,7 +147,7 @@ def load_default_bundle(config, with_macro: bool = True, download: bool = False)
         market, _, cleaned = MarketData.build(config.path("raw"), config.tickers, config.data, config.path("metadata"), config.asset_class_map, config.group_map)
         cleaned.write(processed)
     macro = load_macro_levels(config, market.prices.index, download=download) if with_macro else None
-    return bundle_from_market(market, macro)
+    return bundle_from_market(market, macro, data_origin="stored_history")
 
 
 # Series for the factor-timing models. They are declared here and not in config/framework.yaml because that file is part of the pinned identity of the Generation 5 results, and adding data must not rename

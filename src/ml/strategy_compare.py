@@ -19,6 +19,7 @@ from . import controls as ct
 from . import experiments as ex
 from .backtest import run_backtest, trim_to_signal
 from .config import experiment_config, merge
+from .datasets import data_provenance
 from .training import walk_forward_train
 
 VERSION = "strategy-compare-v1"
@@ -148,7 +149,7 @@ def compare(models: list[dict], overrides: dict | None = None, *, bundle=None, c
         rows.append({"name": k, "kind": "control" if k.startswith("random") else "baseline", **_summary(s.reindex(common), b), "predictive": None})
     eq = {k: [float(x) for x in (1 + v.reindex(common).fillna(0)).cumprod().iloc[::5]] for k, v in nets.items()}
     corr = pd.DataFrame({k: v.reindex(common) for k, v in nets.items()}).corr()
-    return {"version": VERSION, "rows": rows, "period": {"from": str(common[0].date()), "to": str(common[-1].date()), "days": int(len(common))},
+    return {"version": VERSION, "data_provenance": data_provenance(info), "rows": rows, "period": {"from": str(common[0].date()), "to": str(common[-1].date()), "days": int(len(common))},
             "equity": {"dates": [str(d.date()) for d in common[::5]], **eq}, "correlation": {"names": list(corr.columns), "values": [[None if not np.isfinite(x) else float(x) for x in r] for r in corr.to_numpy()]},
             "design": {"models": [m["kind"] for m in models], "position_rule": cfgb["signal"]["method"], "cost_bps": float(cfgb["backtest"]["cost_bps"]) + float(cfgb["backtest"]["slippage_bps"]),
                        "lag": lag, "target": ds.target, "min_train_days": int(cfgb["split"]["min_train_days"])},
