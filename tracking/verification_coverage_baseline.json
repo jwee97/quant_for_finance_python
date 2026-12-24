@@ -2631,7 +2631,7 @@
     "solver_feasibility": 4,
     "timestamp_integrity": 11
    },
-   "tests_direct": 2104
+   "tests_direct": 2116
   }
  },
  "family_kinds": {
@@ -2700,9 +2700,9 @@
   "model_cells_with_a_tagged_test": 383,
   "model_families": 41,
   "property_based_tests": 667,
-  "test_files": 1047,
-  "tests_scanned": 14697,
-  "tests_with_any_family": 13128,
-  "tests_with_no_category_tag": 8271
+  "test_files": 1048,
+  "tests_scanned": 14714,
+  "tests_with_any_family": 13140,
+  "tests_with_no_category_tag": 8288
  }
 }
