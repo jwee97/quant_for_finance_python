@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from ..assets import common
+from . import labauth as LA
 from ..ml import diagnostics as dx
 from ..ml import ensembles as en
 from ..ml import execution as xexec
@@ -1205,18 +1206,26 @@ class MlApi(AdvancedRoutes, SelectionRoutes, StrategyRoutes, ResearchRoutes):
         if approval is not None:
             if not isinstance(approval, dict) or set(approval) - {"actor", "note"} or not all(isinstance(v, str) and len(v) <= 300 for v in approval.values()):
                 raise ApiError("approval is {\"actor\": ..., \"note\": ...}, two short texts")
-        with _user_errors():
-            decision = self.registry.promote(model_id, stage, actor="api", note=str(body.get("note") or "")[:300], approval=approval)
-        return {"ok": True, "model_id": model_id, "stage": stage, "decision": {k: decision.get(k) for k in ("allowed", "gate_seqs", "policy_version", "reason")}}
+        if stage in ("staging", "production"):                                                   # promotion into use is privileged: an authenticated operator (owner directive item 15); taking a model out of use needs nothing
+            with LA.privileged(self.app, "ml.promote", ["model:" + model_id], f"stage {stage}", "api") as auth:
+                with _user_errors():
+                    decision = self.registry.promote(model_id, stage, actor=auth.actor, note=str(body.get("note") or "")[:300], approval=approval)
+            label = auth.label()
+        else:
+            with _user_errors():
+                decision = self.registry.promote(model_id, stage, actor="api", note=str(body.get("note") or "")[:300], approval=approval)
+            label = {}
+        return {"ok": True, "model_id": model_id, "stage": stage, "decision": {k: decision.get(k) for k in ("allowed", "gate_seqs", "policy_version", "reason")}, **label}
 
     def delete(self, body: dict) -> dict:
         """``POST /api/ml/delete`` with ``{"id": ..., "confirm": true}``: remove an experiment and its files."""
         exp_id = _id(body)
         if body.get("confirm") is not True:
             raise ApiError("deleting an experiment needs confirm: true")
-        with _user_errors():
-            self.registry.delete_experiment(exp_id)
-        return {"ok": True, "id": exp_id}
+        with LA.privileged(self.app, "ml.delete", ["experiment:" + exp_id], "delete experiment", "api") as auth:                  # deleting a formal experiment record is irreversible: an authenticated operator
+            with _user_errors():
+                self.registry.delete_experiment(exp_id)
+        return {"ok": True, "id": exp_id, **auth.label()}
 
     def _reconcile(self) -> None:
         """Close the research operations an earlier process left running (a search killed mid-trial): they become failed-with-interrupted, still counted as looks, never as completed trials."""

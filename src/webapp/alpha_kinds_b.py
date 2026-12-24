@@ -22,6 +22,7 @@ from ..ml import prospective as pr
 from .integration_inputs import PATH_KINDS, align_regime_path, parse_regime_path
 from ..models.regression import cross_sectional_ic
 from .alpha_kinds_data import HORIZON, SOURCE, WORLD, make_ctx, signal_field, signals_field, wc
+from . import labauth as LA
 from .alpha_ml_common import Fld, Kind, Result, bars, compound_forward, df_table, kv, line, table, text
 from .api import ApiError
 from src.utils.timeparse import as_datetime_index
@@ -249,20 +250,22 @@ def run_prospective(app, p) -> Result:
     if p["action"] == "commit":
         _, sig = ctx.pick(p["signal"])
         last = sig.dropna(how="all").index[-1]
-        with _ledger_guard(app, sg, "alpha_lab_ui", f"decision {last.date()} horizon {p['horizon']}"):                       # the route's lock for this strategy version + a signed audit entry (no operator: page token only)
-            res = lc.commit_signal(reg, name, p["version"], last, sig.loc[last], p["horizon"], "platform-default", data_cutoff=last, fit_cutoff=last, model_created=None, actor="alpha_lab_ui")
+        with LA.privileged(app, "alpha.prospective.commit", ["ledger:" + sg], f"decision {last.date()} horizon {p['horizon']}", "alpha_lab_ui") as auth:             # an authenticated operator (policy 'operator', the default) or the labelled local-dev path
+            res = lc.commit_signal(reg, name, p["version"], last, sig.loc[last], p["horizon"], "platform-default", data_cutoff=last, fit_cutoff=last, model_created=None, actor=auth.actor)
+            res = {**res, **auth.label()}
         blocks = [kv("Commitment written to the platform's immutable ledger", res), text("A commitment is prospective only if it was made before the outcome could be observed AND a model artifact existed before it. Committing a signal built from bundled history is classified a replay: it will never count as prospective evidence.", "warn")]
         return Result(blocks, "platform", ctx.description, f"Committed {sg} for decision date {last.date()}: classified {res.get('classification', res.get('status'))}.")
     if p["action"] == "settle_due":
         n_ok, n_wait = 0, 0
-        for r in pr._rows(reg, sg):
-            if pr._settlements(reg, [r["commitment_id"]])[r["commitment_id"]]:
-                continue
-            try:
-                lc.settle_from_prices(reg, r["commitment_id"], r["decision_ts"], int(r["horizon"]), ctx.prices, actor="alpha_lab_ui")
-                n_ok += 1
-            except ValueError:
-                n_wait += 1
+        with LA.privileged(app, "alpha.prospective.settle", ["ledger:" + sg], "settle due commitments", "alpha_lab_ui") as auth:
+            for r in pr._rows(reg, sg):
+                if pr._settlements(reg, [r["commitment_id"]])[r["commitment_id"]]:
+                    continue
+                try:
+                    lc.settle_from_prices(reg, r["commitment_id"], r["decision_ts"], int(r["horizon"]), ctx.prices, actor=auth.actor)
+                    n_ok += 1
+                except ValueError:
+                    n_wait += 1
         blocks = [kv("Settlement of commitments whose forward window is complete in the platform's prices", {"settled_now": n_ok, "still_waiting": n_wait}), text("Windows that are not complete are not settled: an incomplete window is not an outcome.")]
         return Result(blocks, "platform", ctx.description, f"{n_ok} settled, {n_wait} waiting for prices.")
     out = lc.prospective_evidence(reg, name, p["version"], p["horizon"])
