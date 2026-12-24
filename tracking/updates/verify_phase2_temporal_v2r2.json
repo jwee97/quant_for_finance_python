@@ -1,0 +1,203 @@
+[
+ {
+  "section": "P24",
+  "match": "^P24\\.08\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/dataplatform/temporal_v2.py",
+   "src/dataplatform/latency.py",
+   "src/research/temporal_bridge.py",
+   "src/research/dataplatform_bridge.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2r2_temporal.py",
+   "tests/test_verify_phase2_temporal_v2r2_latency.py",
+   "tests/test_verify_phase2_temporal_v2_temporal.py",
+   "tests/test_verify_phase2_temporal_v2_latency.py"
+  ],
+  "evidence": "Independent round-2 verification at 3980abf (tip 'Merge temporal v2 fix round') on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Commands: python -m pytest tests/test_verify_phase2_temporal_v2r2_*.py -q -o addopts='' -p no:cacheprovider: 495 passed, 1 skipped, 39 xfailed (39 strict pins; all 39 fail for their stated reason under --runxfail); round-1 files tests/test_verify_phase2_temporal_v2_{temporal,latency,identity,tiers,governance}.py: 316 passed, 2 xfailed (E1/E2, superseded by dataset-v3); under --runxfail the combined set shows exactly 41 failures = 39 v2r2 pins + E1 + E2. Round-1 pins audit: AST diff f5ade3d..tip shows bodies identical, only 22 strict-xfail decorators removed; at 67c771f (before fixes) --runxfail gave 26 failed, now those 24 pins plus the two Apia controls pass. Implementer files (test_phase2_temporal_v2, _temporal_v2_fixes, _latency_policy, _identity_v2, _tier_inheritance, test_time_parse_sweep_temporal_v2 and _fixes): all pass. Governance: git diff ed7136e..tip shows policy.py, framework/experiments.py, validate.py, config.py, identity.py, revisions.py, temporal.py, rawstore.py unchanged; MASTER_SPEC differs only by amendment A-001 (commit 27f190a, by another agent); scripts/check_architecture.py: 71 upward imports in 64 entries (same as base), module-level cycle list unchanged, exit 0. Fixed and independently re-attacked: gap/fold rules (T1/T2) match a stdlib zoneinfo oracle across 10 zones incl. Pacific/Apia 2011-12-30, Lord_Howe (true gap end 2024-10-05T15:30Z, not the older control's 16:00Z), London, New_York, Sao_Paulo, Casablanca, at s/us/ns resolution and from text vs Timestamp; latency L1 laundering (swap/edit/legacy policy) refused; L2/A1-A3 probes bool/NaT/None/naive/datetime64 refused. New defects: D1 to_utc_ns leaks pandas OutOfBoundsDatetime (not TemporalError) for aware instants outside 1677..2262 (also via TemporalRecordV2, instant_key, read_record, DelayRule.apply); D2 holidays accept basic-format and ISO-week text although documented YYYY-MM-DD, and fromisoformat in src/dataplatform turns tests/test_verify_phase2_dataplatform_registry.py red; R1b strict_append sentinel retrieved_at 1970-01-01 is published as a real receipt time by research_provenance (available_through) and asset_provenance (observed_at).",
+  "limitations": "No executor, store, route or UI consumes this code (the implementer said so; confirmed by grep and by tests/test_verify_phase2_wave1b_identity.py), so no api/ui/integration layer exists to evidence. Open pins: D1 (5 instants), D1c, D2 (3), R1b. The row's planted-revision as_of criterion rests on pre-existing datalayer tests. An observed-basis latency policy is a self-declaration (documented-limitation control).",
+  "evidence_commit": "3980abf",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P24",
+  "match": "^P24\\.11\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/dataplatform/temporal_v2.py",
+   "src/research/datalayer.py",
+   "src/experiment/run_manifest.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2r2_temporal.py",
+   "tests/test_verify_phase2_temporal_v2r2_identity.py",
+   "tests/test_verify_phase2_temporal_v2_temporal.py",
+   "tests/test_verify_phase2_temporal_v2_identity.py"
+  ],
+  "evidence": "Independent round-2 verification at 3980abf (tip 'Merge temporal v2 fix round') on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Commands: python -m pytest tests/test_verify_phase2_temporal_v2r2_*.py -q -o addopts='' -p no:cacheprovider: 495 passed, 1 skipped, 39 xfailed (39 strict pins; all 39 fail for their stated reason under --runxfail); round-1 files tests/test_verify_phase2_temporal_v2_{temporal,latency,identity,tiers,governance}.py: 316 passed, 2 xfailed (E1/E2, superseded by dataset-v3); under --runxfail the combined set shows exactly 41 failures = 39 v2r2 pins + E1 + E2. Round-1 pins audit: AST diff f5ade3d..tip shows bodies identical, only 22 strict-xfail decorators removed; at 67c771f (before fixes) --runxfail gave 26 failed, now those 24 pins plus the two Apia controls pass. Implementer files (test_phase2_temporal_v2, _temporal_v2_fixes, _latency_policy, _identity_v2, _tier_inheritance, test_time_parse_sweep_temporal_v2 and _fixes): all pass. Governance: git diff ed7136e..tip shows policy.py, framework/experiments.py, validate.py, config.py, identity.py, revisions.py, temporal.py, rawstore.py unchanged; MASTER_SPEC differs only by amendment A-001 (commit 27f190a, by another agent); scripts/check_architecture.py: 71 upward imports in 64 entries (same as base), module-level cycle list unchanged, exit 0. schema_version: v0 and v1 DatasetVersions hash identically and ids, content hashes and experiment_manifest ids are unchanged versus ed7136e (git archive subprocess); a base-written v0 manifest still verifies and is not rewritten; unknown or future versions fail with a named DataLayerError. Gap: run_manifest readers (build_report, verify_manifest_seal) never check manifest_version (S1: version 99 accepted); no migration registry; the datalayer experiment_manifest carries no schema_version.",
+  "limitations": "No executor, store, route or UI consumes this code (the implementer said so; confirmed by grep and by tests/test_verify_phase2_wave1b_identity.py), so no api/ui/integration layer exists to evidence. Open pin S1. The CSV layer cells for this row are 'no', so tracker.py check forbids Verified in any case.",
+  "evidence_commit": "3980abf",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "not_assessed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.02\\.03$",
+  "status": "In progress",
+  "files": [
+   "src/experiment/run_manifest.py",
+   "src/experiment/identity_v2.py",
+   "src/experiment/vintage.py",
+   "src/experiment/sealing.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2r2_identity.py",
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py",
+   "tests/test_verify_phase2_temporal_v2_identity.py",
+   "tests/test_verify_phase2_temporal_v2_tiers.py"
+  ],
+  "evidence": "Independent round-2 verification at 3980abf (tip 'Merge temporal v2 fix round') on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Commands: python -m pytest tests/test_verify_phase2_temporal_v2r2_*.py -q -o addopts='' -p no:cacheprovider: 495 passed, 1 skipped, 39 xfailed (39 strict pins; all 39 fail for their stated reason under --runxfail); round-1 files tests/test_verify_phase2_temporal_v2_{temporal,latency,identity,tiers,governance}.py: 316 passed, 2 xfailed (E1/E2, superseded by dataset-v3); under --runxfail the combined set shows exactly 41 failures = 39 v2r2 pins + E1 + E2. Round-1 pins audit: AST diff f5ade3d..tip shows bodies identical, only 22 strict-xfail decorators removed; at 67c771f (before fixes) --runxfail gave 26 failed, now those 24 pins plus the two Apia controls pass. Implementer files (test_phase2_temporal_v2, _temporal_v2_fixes, _latency_policy, _identity_v2, _tier_inheritance, test_time_parse_sweep_temporal_v2 and _fixes): all pass. Governance: git diff ed7136e..tip shows policy.py, framework/experiments.py, validate.py, config.py, identity.py, revisions.py, temporal.py, rawstore.py unchanged; MASTER_SPEC differs only by amendment A-001 (commit 27f190a, by another agent); scripts/check_architecture.py: 71 upward imports in 64 entries (same as base), module-level cycle list unchanged, exit 0. Confirmed unmet criterion: the ML provenance record (src/ml/provenance.py) is not folded into the manifest. Met: manifest validates against the ExperimentManifest contract via to_experiment_manifest_contract; I1 type-tagged keys injective (hypothesis hunt over int/float/bool/bytes/tuple keys); M1-M3 with exploratory verdicts; vintage label: latest_vintage yields 'revised-data' and a formal run over it is refused; HMAC seal key never stored, logged or in manifests, missing key fails closed, no downgrade. New defects: I2 a tuple key holding an object is hashed by memory address; M3b/c/d research_tier is free text: 'Formal', 'FORMAL', ' formal', 'promotion' bypass the weakest-claim-bearing bound and the revised-data refusal, and unknown tiers are accepted; S1.",
+  "limitations": "No executor, store, route or UI consumes this code (the implementer said so; confirmed by grep and by tests/test_verify_phase2_wave1b_identity.py), so no api/ui/integration layer exists to evidence. Open pins I2, M3b (6), M3c (3), M3d (3), S1. NodeVerdict is unsealed (forged verdict accepted by build_manifest; limitation control). seal_manifest ignores QUANT_SEAL_KEY unless the caller passes key=. Formal with unspecified vintage is accepted and labelled vintage-unspecified.",
+  "evidence_commit": "3980abf",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.03\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/identity_v2.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2r2_identity.py",
+   "tests/test_verify_phase2_temporal_v2_identity.py"
+  ],
+  "evidence": "Independent round-2 verification at 3980abf (tip 'Merge temporal v2 fix round') on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Commands: python -m pytest tests/test_verify_phase2_temporal_v2r2_*.py -q -o addopts='' -p no:cacheprovider: 495 passed, 1 skipped, 39 xfailed (39 strict pins; all 39 fail for their stated reason under --runxfail); round-1 files tests/test_verify_phase2_temporal_v2_{temporal,latency,identity,tiers,governance}.py: 316 passed, 2 xfailed (E1/E2, superseded by dataset-v3); under --runxfail the combined set shows exactly 41 failures = 39 v2r2 pins + E1 + E2. Round-1 pins audit: AST diff f5ade3d..tip shows bodies identical, only 22 strict-xfail decorators removed; at 67c771f (before fixes) --runxfail gave 26 failed, now those 24 pins plus the two Apia controls pass. Implementer files (test_phase2_temporal_v2, _temporal_v2_fixes, _latency_policy, _identity_v2, _tier_inheritance, test_time_parse_sweep_temporal_v2 and _fixes): all pass. Governance: git diff ed7136e..tip shows policy.py, framework/experiments.py, validate.py, config.py, identity.py, revisions.py, temporal.py, rawstore.py unchanged; MASTER_SPEC differs only by amendment A-001 (commit 27f190a, by another agent); scripts/check_architecture.py: 71 upward imports in 64 entries (same as base), module-level cycle list unchanged, exit 0. Cache bound, deterministic LRU, pinned entries never evicted, atomic mkstemp+os.replace, torn and tampered files reported, policy-version bump, floor re-judged on get, four spawn-process writers plus a concurrent eviction reader (synthetic ledger mapping only; no real ledger or holdout data read). New defects: C5 get() without a ledger serves an entry stored under a ledger digest (fails open on omission); C6 ledger overlap is checked only if the caller passes both assets and window; C7 the bound is per instance, not per directory (two instances with max_entries=3 leave 6 files; four processes with max_entries=5 left 20). pin() and recency are in memory only.",
+  "limitations": "No executor, store, route or UI consumes this code (the implementer said so; confirmed by grep and by tests/test_verify_phase2_wave1b_identity.py), so no api/ui/integration layer exists to evidence. Open pins C5, C6, C7.",
+  "evidence_commit": "3980abf",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.03\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/cache.py",
+   "src/experiment/verdict.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2r2_identity.py",
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py"
+  ],
+  "evidence": "Independent round-2 verification at 3980abf (tip 'Merge temporal v2 fix round') on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Commands: python -m pytest tests/test_verify_phase2_temporal_v2r2_*.py -q -o addopts='' -p no:cacheprovider: 495 passed, 1 skipped, 39 xfailed (39 strict pins; all 39 fail for their stated reason under --runxfail); round-1 files tests/test_verify_phase2_temporal_v2_{temporal,latency,identity,tiers,governance}.py: 316 passed, 2 xfailed (E1/E2, superseded by dataset-v3); under --runxfail the combined set shows exactly 41 failures = 39 v2r2 pins + E1 + E2. Round-1 pins audit: AST diff f5ade3d..tip shows bodies identical, only 22 strict-xfail decorators removed; at 67c771f (before fixes) --runxfail gave 26 failed, now those 24 pins plus the two Apia controls pass. Implementer files (test_phase2_temporal_v2, _temporal_v2_fixes, _latency_policy, _identity_v2, _tier_inheritance, test_time_parse_sweep_temporal_v2 and _fixes): all pass. Governance: git diff ed7136e..tip shows policy.py, framework/experiments.py, validate.py, config.py, identity.py, revisions.py, temporal.py, rawstore.py unchanged; MASTER_SPEC differs only by amendment A-001 (commit 27f190a, by another agent); scripts/check_architecture.py: 71 upward imports in 64 entries (same as base), module-level cycle list unchanged, exit 0. Cache reuse cannot bypass a stricter operator floor (re-judged on get under enforce, flag, invalid); tier mismatch refused; policy-version bump invalidates. Open: V3 under QUANT_BENCHMARK_GATE=flag a claim-bearing node with requested_tier=None over formal lineage returns run_formal (formal certified under a lowered gate), inconsistent with requested=formal being refused.",
+  "limitations": "No executor, store, route or UI consumes this code (the implementer said so; confirmed by grep and by tests/test_verify_phase2_wave1b_identity.py), so no api/ui/integration layer exists to evidence. Open pin V3.",
+  "evidence_commit": "3980abf",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.06\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/verdict.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/registry.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py",
+   "tests/test_verify_phase2_temporal_v2_tiers.py"
+  ],
+  "evidence": "Independent round-2 verification at 3980abf (tip 'Merge temporal v2 fix round') on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Commands: python -m pytest tests/test_verify_phase2_temporal_v2r2_*.py -q -o addopts='' -p no:cacheprovider: 495 passed, 1 skipped, 39 xfailed (39 strict pins; all 39 fail for their stated reason under --runxfail); round-1 files tests/test_verify_phase2_temporal_v2_{temporal,latency,identity,tiers,governance}.py: 316 passed, 2 xfailed (E1/E2, superseded by dataset-v3); under --runxfail the combined set shows exactly 41 failures = 39 v2r2 pins + E1 + E2. Round-1 pins audit: AST diff f5ade3d..tip shows bodies identical, only 22 strict-xfail decorators removed; at 67c771f (before fixes) --runxfail gave 26 failed, now those 24 pins plus the two Apia controls pass. Implementer files (test_phase2_temporal_v2, _temporal_v2_fixes, _latency_policy, _identity_v2, _tier_inheritance, test_time_parse_sweep_temporal_v2 and _fixes): all pass. Governance: git diff ed7136e..tip shows policy.py, framework/experiments.py, validate.py, config.py, identity.py, revisions.py, temporal.py, rawstore.py unchanged; MASTER_SPEC differs only by amendment A-001 (commit 27f190a, by another agent); scripts/check_architecture.py: 71 upward imports in 64 entries (same as base), module-level cycle list unchanged, exit 0. Floor matrix (7 env values x 3 lineages x 3 requested tiers, plus neutral and raw nodes) matches an independent oracle except V3. judge_benchmarked tested with real records (bp.build_evidence + bp.record into a tmp dir) for all 11 registry policies: formal without record refused, failed record refuses formal (negative result preserved), passed record admits formal only for implemented runners, hand-edited verdict ignored, another policy's record refused, exploratory runs labelled unvalidated. Defects: B1 a passed record is bound to the caller-supplied identity text, not the node config (a gru record authorises an lstm node); B2 judge() and build_manifest accept run_formal for a policy-gated node with no benchmark record (only judge_benchmarked checks); B3 an ungated forecaster-kind component without a model name passes judge_benchmarked; B4 unknown requested_tier raises a raw KeyError instead of a refused verdict.",
+  "limitations": "No executor, store, route or UI consumes this code (the implementer said so; confirmed by grep and by tests/test_verify_phase2_wave1b_identity.py), so no api/ui/integration layer exists to evidence. Open pins V3, B1, B2, B3, B4 (8 parametrised). Limitation controls: find_record is latest-wins and the record file is unsealed (policy.py states it is not a security boundary); the covered-architecture check is an exact text match; NodeVerdict unsealed.",
+  "evidence_commit": "3980abf",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ },
+ {
+  "section": "P25",
+  "match": "^P25\\.06\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/experiment/inheritance.py",
+   "src/experiment/verdict.py"
+  ],
+  "tests": [
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py",
+   "tests/test_verify_phase2_temporal_v2_tiers.py"
+  ],
+  "evidence": "Independent round-2 verification at 3980abf (tip 'Merge temporal v2 fix round') on 2026-12-24 (Python 3.13.18, numpy 2.5.3, pandas 3.0.5, pyarrow 27.0.0, polars 2.2.0, duckdb 2.0.1, hypothesis 6.177.1, pytest 9.1.1; OMP_NUM_THREADS=1 PYTHONHASHSEED=0, one worker). Commands: python -m pytest tests/test_verify_phase2_temporal_v2r2_*.py -q -o addopts='' -p no:cacheprovider: 495 passed, 1 skipped, 39 xfailed (39 strict pins; all 39 fail for their stated reason under --runxfail); round-1 files tests/test_verify_phase2_temporal_v2_{temporal,latency,identity,tiers,governance}.py: 316 passed, 2 xfailed (E1/E2, superseded by dataset-v3); under --runxfail the combined set shows exactly 41 failures = 39 v2r2 pins + E1 + E2. Round-1 pins audit: AST diff f5ade3d..tip shows bodies identical, only 22 strict-xfail decorators removed; at 67c771f (before fixes) --runxfail gave 26 failed, now those 24 pins plus the two Apia controls pass. Implementer files (test_phase2_temporal_v2, _temporal_v2_fixes, _latency_policy, _identity_v2, _tier_inheritance, test_time_parse_sweep_temporal_v2 and _fixes): all pass. Governance: git diff ed7136e..tip shows policy.py, framework/experiments.py, validate.py, config.py, identity.py, revisions.py, temporal.py, rawstore.py unchanged; MASTER_SPEC differs only by amendment A-001 (commit 27f190a, by another agent); scripts/check_architecture.py: 71 upward imports in 64 entries (same as base), module-level cycle list unchanged, exit 0. Weakest-tier inheritance for claim-bearing inputs only, transitive, mixed, pass-through chains of any length, label tamper/pickle/copy/JSON round trips; T-I1 only the exact TaggedArtifact type is accepted; T-I2 forecaster-kind component declared neutral is now flagged by check_roles (three neutral roles). Baselines capped at exploratory pending policy entries. Open: V3 and B4 as above.",
+  "limitations": "No executor, store, route or UI consumes this code (the implementer said so; confirmed by grep and by tests/test_verify_phase2_wave1b_identity.py), so no api/ui/integration layer exists to evidence. Open pins V3, B4. Limitations: the seal is unkeyed SHA-256 (tamper evidence; an in-process caller that recomputes it can forge a formal label); ROLE_TABLE is a declaration so a non-forecaster-kind trained component declared neutral is not detected (control for 5 kinds).",
+  "evidence_commit": "3980abf",
+  "evidence_date": "2026-12-24",
+  "layer_results": {
+   "backend": "failed",
+   "api": "not_assessed",
+   "ui": "not_assessed",
+   "unit_test": "passed",
+   "integration_test": "failed",
+   "numerical": "not_applicable",
+   "empirical": "not_applicable",
+   "docs": "passed"
+  }
+ }
+]

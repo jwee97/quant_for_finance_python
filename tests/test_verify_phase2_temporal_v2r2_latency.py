@@ -272,3 +272,18 @@ def test_the_policy_round_trips_and_its_identity_changes_with_every_field():
     d["surprise"] = 1
     with pytest.raises(lt.LatencyError):
         lt.LatencyPolicy.from_mapping(d)
+
+
+@pytest.mark.parametrize("text", ["20240101", "2024-W01-1", "2024W011"])
+@pytest.mark.xfail(strict=True, reason="PIN D2: DelayRule holidays are parsed with date.fromisoformat, which also accepts the basic format 20240101 and ISO week dates 2024-W01-1, although the documentation says 'ISO dates YYYY-MM-DD'; the use of fromisoformat in src/dataplatform also turns tests/test_verify_phase2_dataplatform_registry.py (shared-time-parser guard) red at the tip")
+def test_pin_a_holiday_is_exactly_yyyy_mm_dd(text):
+    with pytest.raises(lt.LatencyError):
+        lt.DelayRule("business_day_lag", days=1, release_time="08:30", timezone=NY, holidays=(text,))
+
+
+def test_a_holiday_in_the_extended_format_is_accepted_and_sorted_deduplicated():
+    r = lt.DelayRule("business_day_lag", days=1, release_time="08:30", timezone=NY, holidays=("2024-01-02", "2024-01-01", "2024-01-02"))
+    assert r.holidays == ("2024-01-01", "2024-01-02")
+    for bad in ("2024-1-1", " 2024-01-01", "2024-01-01 ", "01/01/2024", 20240101, None, "", "2024-13-01"):
+        with pytest.raises(lt.LatencyError):
+            lt.DelayRule("business_day_lag", days=1, release_time="08:30", timezone=NY, holidays=(bad,))
