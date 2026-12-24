@@ -53,11 +53,21 @@ def holdout_ledger_digest(ledger) -> str:
 _LEDGER_ZONE = tv.TimezonePolicy("holdout-ledger-dates", "UTC")      # the ledger's dates are UTC calendar dates; a date-only covers_through is inclusive of that whole day (conservative)
 
 
+def _check_window(window) -> None:
+    """A window is a ``(start, end)`` pair of instants: never a flag, NaN, infinity or a bare number, and not a text or a longer sequence."""
+    if not isinstance(window, (tuple, list)) or len(window) != 2:
+        raise CacheRefusal("window is a (start, end) pair of instants")
+    for w in window:
+        if isinstance(w, (bool, int, float)) or w is None:
+            raise CacheRefusal(f"a window bound is an instant (text or timestamp), got {w!r}")
+
+
 def _consumed_overlap(ledger: Mapping, assets, window) -> list:
     """Ids of consumed holdouts that cover any of ``assets`` inside ``window = (start, end)`` (aware instants)."""
     from ..dataplatform.temporal_v2 import to_utc_ns
-    if isinstance(assets, str) or not hasattr(assets, "__iter__") or not isinstance(window, (tuple, list)) or len(window) != 2:
+    if isinstance(assets, str) or not hasattr(assets, "__iter__"):
         raise CacheRefusal("assets (a list of tickers) and window (start, end) are both required for a holdout check")
+    _check_window(window)
     assets = {str(a).strip().upper() for a in assets}
     s, e = to_utc_ns(window[0], "window start", error=CacheRefusal), to_utc_ns(window[1], "window end", error=CacheRefusal)
     hits = []
@@ -214,6 +224,8 @@ class ArtifactCache:
             raise CacheRefusal("the labelled artifact does not describe this payload")
         artifact.verify()
         scope = None
+        if window is not None:
+            _check_window(window)
         if holdout_ledger is not None and (assets is not None or window is not None):
             _consumed_overlap(holdout_ledger, assets, window)                      # validates the scope (raises CacheRefusal for a malformed one)
             scope = {"assets": sorted({str(a).strip().upper() for a in assets}), "window": [tv.to_utc_ns(w, "window", error=CacheRefusal).isoformat() for w in window]}
