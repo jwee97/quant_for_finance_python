@@ -12,6 +12,7 @@ from . import dependent_resampling as dr
 from . import dm_tests as dm
 from . import model_confidence_set as mcs
 from . import selection_leakage as sl
+from . import testing_frontdoor as tf
 
 ALPHA = 0.05
 
@@ -177,3 +178,29 @@ def leakage_task(rng, control: str, n: int = 240, p: int = 8, n_train: int = 160
     y = 0.4 * X[:, 0] + rng.standard_normal(n)
     r = sl.selection_leakage_test(sl.ALL_CONTROLS[control], X, y, n_train, n_scrambles=n_scrambles, seed=int(rng.integers(0, 2 ** 31 - 1)))
     return {"passed": bool(r["passed"]), "leak_detected": bool(r["status"] == "leak_detected"), "inconclusive": bool(r["status"] == "inconclusive")}
+
+
+# ---------------------------------------------------------------------------------------------------------------------------- multiple-testing front door (P28.3.x)
+FDR_METHODS = ("bonferroni", "holm", "bh", "by", "storey", "e_bh")
+
+
+def fdr_task(rng, m: int = 60, pi1: float = 0.2, mu: float = 3.0, rho: float = 0.0, alpha: float = 0.10) -> dict:
+    """One replication of m one-sided z-tests with a share ``pi1`` of true effects of size ``mu`` and equicorrelation ``rho`` >= 0 among the test statistics (positive regression dependence, so BH is valid).
+    Every procedure is run through ``validation.testing_frontdoor.multiple_testing``. e-values are the likelihood ratios exp(mu z - mu^2 / 2) of the alternative N(mu, 1) against N(0, 1): valid e-values under the nulls
+    (E = 1), so e-BH applies under any dependence. Returns per procedure the false discovery proportion, whether any null was rejected (FWER event) and the power (share of true effects rejected)."""
+    z = np.sqrt(rho) * rng.standard_normal() + np.sqrt(1.0 - rho) * rng.standard_normal(m)
+    k = int(round(pi1 * m))
+    truth = np.zeros(m, dtype=bool)
+    truth[:k] = True
+    z = z + mu * truth
+    p = stats.norm.sf(z)
+    e = np.exp(mu * z - mu * mu / 2.0)
+    out = {}
+    for meth in FDR_METHODS:
+        r = tf.multiple_testing(meth, e=e.tolist(), alpha=alpha) if meth == "e_bh" else tf.multiple_testing(meth, p=p.tolist(), alpha=alpha)
+        rej = np.asarray(r.rejected, dtype=bool)
+        nr = int(rej.sum())
+        out[f"{meth}.fdp"] = float((rej & ~truth).sum() / nr) if nr else 0.0
+        out[f"{meth}.any_false"] = bool((rej & ~truth).any())
+        out[f"{meth}.power"] = float((rej & truth).sum() / k) if k else 0.0
+    return out

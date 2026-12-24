@@ -1,0 +1,305 @@
+[
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.03$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_dm.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_verify_phase2_wave3_math.py"
+  ],
+  "evidence": "After the independent Wave 3 verification (D1-D10): OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 160 verifier tests pass and 1 stays a strict xfail (D4 pin, see limitations); my tests: api 24, browser 3, dm 44, fixes_wave3 46, leakage_harness 18, mcs 9, resampling 12, front_door 14, sweep_wave3 35. 16 of the 17 verifier xfail decorators flipped (decorators only, no assertion edited). Independent re-verification NOT done. D1 fixed: a quadratic-spectral bandwidth of 0 (h = 1, default lag 0) now keeps only the variance term (kernel_weights returns zeros; long_run_covariance skips the lag sum), so DM, Clark-West and Giacomini-White accept kernel 'qs' at h = 1 with the plain variance (tested against the verifier's reference and the positive-bandwidth QS equals the independent reference). Registry references HLN97, Clark-West 2007 and Politis-White 2004 relabelled 'bibliographic' (Crossref; the verifier confirmed all three; I could reach only the working-paper record of Clark-West).",
+  "limitations": "Asymptotic tests; empirical = n/a (criteria are simulation and analytic, OD-18). HLN size at h = 4, n = 50 still above nominal (report). No reference read in full.",
+  "references": "Diebold & Mariano (1995) [bibliographic]; HLN (1997) [bibliographic, Crossref]; Clark & West (2007) [bibliographic, working-paper record on Crossref]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.02$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_dm.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_verify_phase2_wave3_math.py"
+  ],
+  "evidence": "After the independent Wave 3 verification (D1-D10): OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 160 verifier tests pass and 1 stays a strict xfail (D4 pin, see limitations); my tests: api 24, browser 3, dm 44, fixes_wave3 46, leakage_harness 18, mcs 9, resampling 12, front_door 14, sweep_wave3 35. 16 of the 17 verifier xfail decorators flipped (decorators only, no assertion edited). Independent re-verification NOT done. D1 fixed for giacomini_white (QS at h = 1) and the route.",
+  "limitations": "'scheme' (rolling or fixed) is a caller declaration, not checked against how the forecasts were produced. Asymptotic chi-square; empirical = n/a.",
+  "references": "Giacomini & White (2006) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_mcs.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_verify_phase2_wave3_math.py"
+  ],
+  "evidence": "After the independent Wave 3 verification (D1-D10): OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 160 verifier tests pass and 1 stays a strict xfail (D4 pin, see limitations); my tests: api 24, browser 3, dm 44, fixes_wave3 46, leakage_harness 18, mcs 9, resampling 12, front_door 14, sweep_wave3 35. 16 of the 17 verifier xfail decorators flipped (decorators only, no assertion edited). Independent re-verification NOT done. D2 fixed: tied models (no bootstrap variation or a zero statistic) get p = 1 and none is eliminated (T_R and T_max); a clearly dominated model is still eliminated (tested); a constant deviation no longer warns in the block-length rule. D6: seed None / bool / float refused. Report re-run with 2000 replications per cell and n = 1000: reports/phase2_inference_simulations.json study mcs_size_power (see the table in docs/inference_foundations.md).",
+  "limitations": "OPEN OWNER/SPEC QUESTION, criterion not weakened: 'identical models -> MCS contains all models in at least 1 - alpha of 500 replications' is NOT reliably met by T_R. Measured with 2000 replications (m = 5, iid chi-square losses, alpha = 0.10, 299 bootstrap draws): T_R contains every model in 0.898 (MC SE 0.0068) at n = 250, 0.8965 (0.0068) at n = 1000; the verifier's independent re-run gave 0.8905 (SE 0.007); my earlier 500-replication run gave 0.874 (SE 0.015). The estimates sit at or just below 0.90 (within about 1.5 SE), so a 500-replication check passes only about half the time. T_max is conservative (0.9405 at n = 250, 0.9155 at n = 1000). Dominated model eliminated by T_R in 0.998 and by T_max in 1.000 of replications (shift 0.5, n = 250). Equations were not checked against the paper's tables (paper not read).",
+  "references": "Hansen, Lunde & Nason (2011) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "status": "In progress",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_testing_frontdoor.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_inference_api.py"
+  ],
+  "evidence": "After the independent Wave 3 verification (D1-D10): OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 160 verifier tests pass and 1 stays a strict xfail (D4 pin, see limitations); my tests: api 24, browser 3, dm 44, fixes_wave3 46, leakage_harness 18, mcs 9, resampling 12, front_door 14, sweep_wave3 35. 16 of the 17 verifier xfail decorators flipped (decorators only, no assertion edited). Independent re-verification NOT done. D3 fixed (lam must be a number in [0, 1) for Storey and SAFFRON; the route refuses lam = 1.0), D5 fixed (BH: Benjamini & Hochberg 1995; BY, Hochberg, Storey, LORD++ with their own sources; e-LOND and online e-BH: Xu & Ramdas, UNVERIFIED REFERENCE because Crossref did not return it; Holm 1979 and SAFFRON 2018 likewise unverified), D10 fixed (the reply carries the registry's evidence class; the card falls back to 'unclassified', never 'theorem'). New front-door simulation through the shared harness (study multiple_testing_front_door).",
+  "limitations": "STAYS IN PROGRESS: (1) knockoff_selection is a labelled pass-through of a selection computed elsewhere: there is no knockoff construction in the repository (P28.3.03 is a separate row), so the row's 'knockoff selections' are not unified, only recorded; (2) Romano-Wolf is not offered over HTTP (needs a returns matrix and a bootstrap); (3) in the front-door simulation Storey q-values do not control the FDR under equicorrelation 0.5 (false discovery proportion above 0.30 with 20 percent true effects) and are slightly liberal under independence: reported, not hidden; BH, Holm, Bonferroni, BY and e-BH stay at or below nominal in that table.",
+  "references": "Benjamini & Hochberg (1995) [bibliographic]; Benjamini & Yekutieli (2001) [bibliographic]; Hochberg (1988) [bibliographic]; Storey (2002) [bibliographic]; Wang & Ramdas (2022) [bibliographic]; Javanmard & Montanari (2018) [bibliographic]; Holm (1979), Xu & Ramdas (2024), Ramdas et al. (2018) UNVERIFIED REFERENCE",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_testing_frontdoor.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_verify_phase2_wave3_math.py"
+  ],
+  "evidence": "After the independent Wave 3 verification (D1-D10): OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 160 verifier tests pass and 1 stays a strict xfail (D4 pin, see limitations); my tests: api 24, browser 3, dm 44, fixes_wave3 46, leakage_harness 18, mcs 9, resampling 12, front_door 14, sweep_wave3 35. 16 of the 17 verifier xfail decorators flipped (decorators only, no assertion edited). Independent re-verification NOT done. D5 and D10 fixed (references carry a source field: requirements_table / crossref / unlisted_unverified; a unit test fails if a citation is neither in the requirements table nor has a DOI nor an UNVERIFIED label). The selection-leakage entry now lists what the detector cannot see.",
+  "limitations": "STAYS IN PROGRESS: the row requires an entry for every S28 method and most S28 methods are not implemented (the registry covers only the methods that exist). No reference was read in full; HLN97, Clark-West 2007 and Politis-White 2004 are bibliographic only.",
+  "references": "see assumption_registry",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.03$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_leakage_harness.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_verify_phase2_wave3_math.py"
+  ],
+  "evidence": "After the independent Wave 3 verification (D1-D10): OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 160 verifier tests pass and 1 stays a strict xfail (D4 pin, see limitations); my tests: api 24, browser 3, dm 44, fixes_wave3 46, leakage_harness 18, mcs 9, resampling 12, front_door 14, sweep_wave3 35. 16 of the 17 verifier xfail decorators flipped (decorators only, no assertion edited). Independent re-verification NOT done. D6 fixed: run_study refuses seed None / bool. 'Reused by P28.3.x' now met: study multiple_testing_front_door runs the unified multiple-testing front door through run_study (1000 replications per cell, MC SE reported); the harness is also used by P28.4.x (dm_size, dm_heavy_tail, clark_west, gw, mcs), P28.5.x (coverage studies) and P28.8.04 (leakage power). Re-running the whole report with the same seeds reproduced every earlier study bit for bit.",
+  "limitations": "No failure isolation (one raising replication aborts the study; not claimed). Parallel determinism proved for 1 vs 2 workers only. Needs independent re-verification of the reuse criterion.",
+  "references": "modelled on validation.sequential_sim",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.04$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_leakage_harness.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_verify_phase2_wave3_leakage.py"
+  ],
+  "evidence": "After the independent Wave 3 verification (D1-D10): OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 160 verifier tests pass and 1 stays a strict xfail (D4 pin, see limitations); my tests: api 24, browser 3, dm 44, fixes_wave3 46, leakage_harness 18, mcs 9, resampling 12, front_door 14, sweep_wave3 35. 16 of the 17 verifier xfail decorators flipped (decorators only, no assertion edited). Independent re-verification NOT done. Redesign after D7-D9: (a) exact invariance test with a battery of eight transformations per round (joint row permutation, label permutation, label sign flips, label x10, feature x10, column permutation, fresh labels, feature shift); (b) determinism checked with 12 calls plus an input-mutation check; (c) 'passed' needs at least 3 rounds, fewer is inconclusive; blind spots attached to every result, the registry and the card; (d) structural FitLedger audit (deterministic, no scrambling: whole-sample fits and tuning on the evaluation window are listed by name). Measured (study selection_leakage_controls, 300 replications per cell, n = 240, 8 features, n_train = 160, 3 rounds): detection of the planted leaks leaky_screen 1.000, leaky_tuning 1.000, leaky_selection_only 1.000, leaky_row_normalised 1.000, leaky_sign_agreement 0.990, leaky_tuning_discrete 0.997 (Wilson lower bounds all >= 0.97); clean controls flagged 0 of 300 each (Wilson upper 0.013) and passed in 300 of 300; at 1 round clean controls are inconclusive, never passed. All five verifier pins (D7 x2, D8 x2, D9) flipped and pass.",
+  "limitations": "A leak can still pass: 1 percent of leaky_sign_agreement and 0.3 percent of leaky_tuning_discrete runs were declared passed at 3 rounds (the verifier-style pins use 30-60 runs, so they do not see rates this low). The test cannot see: statistics invariant to every battery transformation, look-ahead inside the training window, overlapping labels without purge/embargo, labels built from future prices; a pipeline with only a discrete output that does not move with the training rows is inconclusive. The structural audit sees only fits routed through the ledger. Power is measured for these planted controls only. Simulation evidence under assumed generators; empirical = n/a.",
+  "references": "none (property test)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P26",
+  "match": "^P26\\.00\\.04$",
+  "status": "In progress",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_api.py",
+   "tests/test_inference_fixes_wave3.py"
+  ],
+  "evidence": "After the independent Wave 3 verification (D1-D10): OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 160 verifier tests pass and 1 stays a strict xfail (D4 pin, see limitations); my tests: api 24, browser 3, dm 44, fixes_wave3 46, leakage_harness 18, mcs 9, resampling 12, front_door 14, sweep_wave3 35. 16 of the 17 verifier xfail decorators flipped (decorators only, no assertion edited). Independent re-verification NOT done. Seed handling and the dependence guard refusing an i.i.d. interval for serially correlated series are unchanged.",
+  "limitations": "STAYS IN PROGRESS (unchanged from the verification): no report builder refuses a result lacking an inference method and lag; panel and cluster-aware intervals are not implemented; the interface is not an experiment-DAG node (needs a contract/port type; src/experiment internals are out of scope).",
+  "references": "none",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

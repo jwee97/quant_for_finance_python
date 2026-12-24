@@ -20,6 +20,7 @@ from pathlib import Path
 from .selection_leakage import CANNOT_DETECT as SL_CANNOT_DETECT
 from .testing_frontdoor import SPECS as TESTING_SPECS
 
+FDR_METHODS = ("bonferroni", "holm", "bh", "by", "storey", "e_bh")      # the procedures measured by study multiple_testing_front_door
 LADDER = ("unverified", "bibliographic", "full_text", "sections_read", "assumptions_checked", "reproduced")
 EVIDENCE_CLASSES = ("theorem", "simulation", "empirical")
 FIELDS = ("method_id", "title", "theorem_guarantee", "conditions", "empirical_observation", "failure_modes", "valid_regimes", "invalid_regimes", "evidence_class", "references", "implementation", "simulation_studies")
@@ -99,8 +100,9 @@ for _m, _s in TESTING_SPECS.items():
     _refs = {"bonferroni": [], "holm": [HOLM79], "hochberg": [HOCH88], "bh": [BH95], "by": [BY01], "storey": [ST02], "e_bh": [WR22], "e_bonferroni": [VW21], "e_lond": [XR24], "online_e_bh": [XR24],
              "lord_plus_plus": [JM18], "saffron": [RZW18], "romano_wolf": [RW05], "knockoff_selection": [BC15]}.get(_m, [])
     REGISTRY[f"mt_{_m}"] = _e(f"mt_{_m}", f"Multiple testing: {_m}", f"{_s['error_rate']} control; dependence needed: {_s['dependence']}.", [_s["dependence"], "valid p-values (super-uniform under nulls)" if _s["input"] == "p" else "valid inputs of the stated kind"],
-                              "Equivalence with the delegate checked in tests; no new simulation for existing procedures." if _m != "knockoff_selection" else "None: pass-through only.", [f"guarantee void in: {_s['invalid']}"], _s["valid"], _s["invalid"],
-                              "simulation" if _m in ("storey", "romano_wolf") else "theorem", _refs, "validation.testing_frontdoor (" + _s["delegate"] + ")", ())
+                              ("Equivalence with the delegate checked in tests; FDR / FWER and power through the front door measured in study multiple_testing_front_door (synthetic equicorrelated z-tests)." if _m in FDR_METHODS else "Equivalence with the delegate checked in tests.") if _m != "knockoff_selection" else "None: pass-through only.", [f"guarantee void in: {_s['invalid']}"], _s["valid"], _s["invalid"],
+                              "simulation" if _m in ("storey", "romano_wolf") else "theorem", _refs, "validation.testing_frontdoor (" + _s["delegate"] + ")", ("multiple_testing_front_door",) if _m in FDR_METHODS else ())
+REGISTRY["mt_storey"]["failure_modes"].append("in the front-door simulation the false discovery rate exceeds the nominal level under strong positive equicorrelation and is slightly above it under independence (study multiple_testing_front_door): the q-values are an asymptotic, weak-dependence procedure")
 
 
 def entry(method_id: str) -> dict:

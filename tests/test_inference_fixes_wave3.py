@@ -244,3 +244,23 @@ def test_hard_controls_are_detected_or_inconclusive_never_passed_for_leaks_and_c
     for name in ("leaky_selection_only", "leaky_tuning_discrete", "leaky_sign_agreement", "leaky_row_normalised"):
         assert sl.selection_leakage_test(sl.HARD_CONTROLS[name], X, y, 160)["status"] != "passed", name
     assert sl.selection_leakage_test(sl.HARD_CONTROLS["clean_selection_only"], X, y, 160)["status"] == "passed"
+
+
+def test_every_study_cell_seed_offset_in_the_report_script_is_distinct():
+    import re
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "run_inference_simulations.py").read_text(encoding="utf-8")
+    offs = [int(m.group(1)) for line in src.splitlines() if line.strip().startswith('cells("') for m in [re.search(r"\d+, (\d+)(?:, \{[^}]*\})?\)$", line.strip())] if m]
+    front = int(re.search(r"FRONT_DOOR_SEED_OFFSET = \"multiple_testing_front_door\", (\d+)", src).group(1))
+    assert len(set(offs + [front])) == len(offs) + 1 == 11
+
+
+def test_the_front_door_simulation_controls_fdr_under_independence_and_positive_dependence():
+    from src.validation import inference_studies as st
+    from src.validation import simulation_harness as sh
+    for rho in (0.0, 0.5):
+        r = sh.run_study("fd", st.fdr_task, 150, 5, 1, {"rho": rho, "pi1": 0.2})["results"]
+        # BH controls FDR at 0.10 under independence/PRDS; with 150 replications allow 3 MC standard errors; e-BH is conservative; Bonferroni controls the FWER
+        assert r["bh.fdp"]["mean"] <= 0.10 * 0.8 + 3 * r["bh.fdp"]["mc_se"] + 0.02
+        assert r["e_bh.fdp"]["mean"] <= 0.10 + 3 * r["e_bh.fdp"]["mc_se"] and r["bonferroni.any_false"]["rate"] <= 0.10 + 3 * r["bonferroni.any_false"]["mc_se"]
+        assert r["bh.power"]["mean"] > r["bonferroni.power"]["mean"]

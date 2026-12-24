@@ -53,6 +53,8 @@ Seeds: every seeded entry point (`model_confidence_set`, the resampling interfac
 `multiple_testing(method, p|e|returns|selection, alpha)` returns one `TestingResult` for bonferroni, holm, hochberg, bh, by, storey, romano_wolf, e_bh, e_bonferroni, e_lond, online_e_bh, lord_plus_plus, saffron and a labelled pass-through of a knockoff selection.
 It delegates every procedure (identical adjusted p-values and rejections tested; a test asserts the module contains no sorting/cumulative-extremum code of its own) and attaches the error rate, the dependence assumption (BH: independence or PRDS; BY and the e-procedures: arbitrary; Hochberg: independence/MTP2),
 valid and invalid regimes. **Not done:** there is no knockoff construction in the repository (P28.3.03 is a separate row), so `knockoff_selection` can only record a selection computed elsewhere. `lam` (Storey, SAFFRON) must be a number in [0, 1): `lam = 1` divided by zero and gave all-NaN q-values, now refused. The HTTP reply carries the registry's evidence class (Storey is `simulation`, not `theorem`) and the card shows `unclassified` if a reply lacks one, never a default `theorem`.
+The front door is exercised through the shared simulation harness (study `multiple_testing_front_door`, 1000 replications per cell, 60 one-sided z-tests, alpha = 0.10, equicorrelation 0 and 0.5, 0 and 20 percent true effects; e-values are likelihood ratios against the stated alternative): BH, Holm, Bonferroni, BY and e-BH
+keep their false discovery rate or family-wise error below 0.10 in the table; Storey q-values do NOT under equicorrelation 0.5 (false discovery proportion above 0.30 with 20 percent true effects) and are slightly above nominal under independence. Synthetic generators only.
 References in the registry carry their source: `requirements_table` (the string and its flag are in the requirements table), `crossref` (bibliographic fields looked up on Crossref, nothing read) or `unlisted_unverified` (not found: displayed UNVERIFIED REFERENCE: Holm 1979, Xu & Ramdas 2024 for e-LOND/online e-BH, SAFFRON 2018). BH is attributed to Benjamini & Hochberg (1995), not to Wang & Ramdas (2022), which is the e-BH paper.
 
 ## Assumption-and-guarantee registry (`assumption_registry`, P28.8.01)
@@ -158,6 +160,15 @@ Generated from `reports/phase2_inference_simulations.json` (seed 20261223, scale
 |---|---|---|---|
 | `{"n": 250, "rho": 0.0}` | 0.956 (MC SE 0.009) | 0.960 (MC SE 0.009) | 0.948 (MC SE 0.010) |
 | `{"n": 250, "rho": 0.5}` | 0.904 (MC SE 0.013) | 0.768 (MC SE 0.019) | 0.888 (MC SE 0.014) |
+
+**multiple_testing_front_door** (replications per cell: 1000; reference values: rejection rates under a true null 0.05, interval coverage 0.95, MCS `all_best_inside` at least 0.90)
+
+| cell | bh.any_false | bh.fdp | bonferroni.any_false | bonferroni.fdp | by.any_false | by.fdp | e_bh.any_false | e_bh.fdp | holm.any_false | holm.fdp | storey.any_false | storey.fdp |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `{"pi1": 0.0, "rho": 0.0}` | 0.095 (MC SE 0.009) | 0.095 (MC SE 0.009) | 0.088 (MC SE 0.009) | 0.088 (MC SE 0.009) | 0.023 (MC SE 0.005) | 0.023 (MC SE 0.005) | 0.007 (MC SE 0.003) | 0.007 (MC SE 0.003) | 0.088 (MC SE 0.009) | 0.088 (MC SE 0.009) | 0.119 (MC SE 0.010) | 0.119 (MC SE 0.010) |
+| `{"pi1": 0.0, "rho": 0.5}` | 0.053 (MC SE 0.007) | 0.053 (MC SE 0.007) | 0.042 (MC SE 0.006) | 0.042 (MC SE 0.006) | 0.017 (MC SE 0.004) | 0.017 (MC SE 0.004) | 0.006 (MC SE 0.002) | 0.006 (MC SE 0.002) | 0.042 (MC SE 0.006) | 0.042 (MC SE 0.006) | 0.306 (MC SE 0.015) | 0.306 (MC SE 0.015) |
+| `{"pi1": 0.2, "rho": 0.0}` | 0.566 (MC SE 0.016) | 0.078 (MC SE 0.003) | 0.065 (MC SE 0.008) | 0.009 (MC SE 0.001) | 0.116 (MC SE 0.010) | 0.015 (MC SE 0.001) | 0.060 (MC SE 0.008) | 0.009 (MC SE 0.001) | 0.075 (MC SE 0.008) | 0.010 (MC SE 0.001) | 0.692 (MC SE 0.015) | 0.113 (MC SE 0.003) |
+| `{"pi1": 0.2, "rho": 0.5}` | 0.275 (MC SE 0.014) | 0.067 (MC SE 0.005) | 0.032 (MC SE 0.006) | 0.004 (MC SE 0.001) | 0.089 (MC SE 0.009) | 0.013 (MC SE 0.002) | 0.051 (MC SE 0.007) | 0.007 (MC SE 0.001) | 0.040 (MC SE 0.006) | 0.005 (MC SE 0.001) | 0.498 (MC SE 0.016) | 0.314 (MC SE 0.012) |
 
 **block_length_ar1** (mean estimated Politis-White length over replications vs the closed-form AR(1) value)
 

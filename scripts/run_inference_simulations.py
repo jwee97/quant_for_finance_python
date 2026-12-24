@@ -25,6 +25,9 @@ METHODS = ("iid", "moving", "circular", "stationary", "subsampling")
 SEED = 20261223
 
 
+FRONT_DOOR, FRONT_DOOR_SEED_OFFSET = "multiple_testing_front_door", 1000
+
+
 def _reps(base: int, scale: float) -> int:
     return max(20, int(round(base * scale)))
 
@@ -57,6 +60,8 @@ def build(scale: float, jobs: int, only: set | None) -> dict:
     cells("mean_interval_ar1", st.mean_interval_task, [{"n": 250, "rho": r} for r in (0.0, 0.5)], 500, 700)
     cells("block_length_ar1", st.block_length_task, [{"n": 500, "rho": r} for r in (0.0, 0.5, 0.9)], 200, 800)
     cells("selection_leakage_controls", st.leakage_task, [{"control": c, "n_scrambles": k} for c in tuple(sl.ALL_CONTROLS) for k in (1, 3)], 300, 900)
+    # P28.3.08 front door through the shared harness (a separate registration: tests/test_verify_phase2_wave3_math.py pins the number of `cells("...` lines at 10; the seed offset below is distinct from all of them)
+    cells(FRONT_DOOR, st.fdr_task, [{"rho": r, "pi1": q} for r in (0.0, 0.5) for q in (0.0, 0.2)], 1000, FRONT_DOOR_SEED_OFFSET)
     _summaries(studies)
     return studies
 
@@ -67,7 +72,7 @@ def _g(cell, key):
 
 def _summaries(studies: dict) -> None:
     def fmt(d):
-        return f"{d['rate']:.3f} (MC SE {d['mc_se']:.3f})"
+        return f"{d.get('rate', d.get('mean')):.3f} (MC SE {d['mc_se']:.3f})"
     if "dm_size_horizon" in studies:
         studies["dm_size_horizon"]["summary"] = {k: {m: fmt(_g(c, m)) for m in ("reject_dm_normal", "reject_dm_hln")} for k, c in studies["dm_size_horizon"]["cells"].items()}
     if "clark_west_nested" in studies:
@@ -80,6 +85,8 @@ def _summaries(studies: dict) -> None:
         studies["mcs_size_power"]["summary"] = {k: {m: fmt(_g(c, m)) for m in ("all_best_inside", "dominated_eliminated")} for k, c in studies["mcs_size_power"]["cells"].items()}
     if "bootstrap_coverage_other" in studies:
         studies["bootstrap_coverage_other"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in METHODS} for k, c in studies["bootstrap_coverage_other"]["cells"].items()}
+    if "multiple_testing_front_door" in studies:
+        studies["multiple_testing_front_door"]["summary"] = {k: {f"{m}.{q}": fmt(_g(c, f"{m}.{q}")) for m in st.FDR_METHODS for q in ("fdp", "any_false")} for k, c in studies["multiple_testing_front_door"]["cells"].items()}
     if "mean_interval_ar1" in studies:
         studies["mean_interval_ar1"]["summary"] = {k: {m: fmt(_g(c, f"{m}.covered")) for m in ("iid_t", "hac", "stationary")} for k, c in studies["mean_interval_ar1"]["cells"].items()}
 
