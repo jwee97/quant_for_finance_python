@@ -1,0 +1,42 @@
+[
+ {
+  "section": "S14.0.27",
+  "match": "^.*$",
+  "status": "Failed verification",
+  "files": [
+   "src/benchmarks/policy.py",
+   "src/mllab/gate.py",
+   "src/ops/store.py",
+   "src/framework/experiments.py",
+   "src/assets/strategy_runs.py",
+   "src/experiment/inheritance.py",
+   "src/experiment/verdict.py",
+   "docs/spec_amendments.md",
+   "KNOWN_LIMITATIONS.md"
+  ],
+  "tests": [
+   "tests/test_verify_s14027_amended_floor_and_policies.py",
+   "tests/test_verify_s14027_amended_downstream.py",
+   "tests/test_verify_s14027_amended_stats_and_coverage.py",
+   "tests/test_benchmark_policy.py",
+   "tests/test_benchmark_policy_routes.py",
+   "tests/test_benchmark_targets_gate.py",
+   "tests/test_verify_benchmark_policy_policy.py",
+   "tests/test_verify_benchmark_policy_targets.py",
+   "tests/test_verify_mllab_gate_round9_api.py",
+   "tests/test_verify_phase2_temporal_v2r2_tiers.py"
+  ],
+  "evidence": "OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_s14027_amended_floor_and_policies.py tests/test_verify_s14027_amended_downstream.py tests/test_verify_s14027_amended_stats_and_coverage.py -q -o addopts=\"\": 100 passed, 13 xfailed (strict pins F1 x5 params, F2, L1, L2 x2 params, L3, L4, S1, C1); with --runxfail the same 13 fail for the stated reasons (DID NOT RAISE / AssertionError text in each reason). Gate regression, one worker, tip 6231183: tests/test_benchmark_policy.py, _routes.py, test_benchmark_targets_gate.py, test_targets_eval.py, test_verify_benchmark_policy_{policy,targets}.py, test_verify_mllab_gate_{and_reuse,round7_api,round8_api,round9_api}.py, test_mllab_gate.py, test_mllab_gate_default.py, test_gate_dataset_identity.py, test_gate_round8.py, test_ml_gate_guidance.py, test_ml_promotion_gates.py, test_verify_gate_round6_{api,http}.py, test_verify_phase2_temporal_v2_tiers.py, test_verify_phase2_temporal_v2r2_tiers.py: 800 passed, 1 skipped, 2 failed in 264 s; browser/API group (test_benchmark_policy_browser.py, test_webapp_ml_benchmark_gate_browser.py, test_webapp_ml_gates_browser.py, test_mllab_api.py, test_ml_matched_benchmarks.py): 33 passed in 111 s. The 2 failures are tests whose premise a later commit superseded, both PASS at the prior tip fb2b11f (27f190a^): test_verify_benchmark_policy_policy.py::test_the_spec_discrepancy_is_reported_and_marked_as_awaiting_the_owner (asserts MASTER_SPEC was NOT amended: superseded by A-001) and ::test_no_production_path_consults_the_policy_record_store (find_record( now has a consumer, experiment/verdict.py judge_benchmarked, P25.06.01): re-baseline in NEW files, never edit in place. Statistics: paired_loss_test at lag 0 equals scipy.stats.ttest_1samp exactly (ddof=0 variance x HLN factor sqrt((n-1)/n) cancels n/(n-1)); size 0.0502 (n=50), 0.0503 (n=150) over 4000-6000 reps; power at -0.3 sd 0.674 / 0.978 vs noncentral-t 0.673 / 0.978 (claim 0.668 / 0.982: reproduced); q=4 size 0.074 / 0.0625 / 0.055 (claim 0.070 / 0.058 / 0.052: reproduced within MC error, 'slightly liberal' is 48% over nominal at n=50); CLAIM NOT REPRODUCED: q=0 n=500 size documented 0.035 +- 0.004, measured 0.0512 over 30000 reps (z = -12.8).",
+  "limitations": "VERDICT: NOT VERIFIED. First unmet literal criterion of the amended text ('must not ... be promotion eligible ... enter a formal strategy-selection pipeline ... launder downstream eligibility'): L2, ops.store.ModelRegistry.register_run + promote(.., 'production') (CLI `quant registry`) has NO benchmark check, so a run containing a neural forecaster trained UNVALIDATED (flag, no ladder) or with only a ladder record is promoted to production (2 strict pins). Other defects (all strict xfail pins, new files only): F1 an invalid QUANT_BENCHMARK_GATE value ('ENFORCE', ' enforce', 'off', garbage, empty) fails closed on the ML path but benchmarks.policy.operator_floor() treats it as no floor, so the exploratory mode is silently allowed on every policy route (5 pins); F2 policy.SPEC_DISCREPANCY.status served by GET /api/ml/benchmark-policies still says AWAITING OWNER APPROVAL after A-001; L1 ExperimentManager.record stores no validation label (runs table, meta.json, leaderboard ranked by Sharpe / DSR); L3 DAG component data.ml_experiment_report is a raw_data_source, so a stored ML experiment (possibly unvalidated neural) enters unclaimed and a formal portfolio.construct -> execution.simulate chain over it is certified tier 'formal'; L4 assets.strategy_runs.run_strategy payload (web/CLI backtest) carries no unvalidated label; S1 KNOWN_LIMITATIONS Monte Carlo size for q=0 n=500 (0.035) is wrong (0.051); C1 gate.neural_kinds() 'ae','rl_ppo','rl_recurrent_ppo','rl_sac' are named by no policy so experiment.verdict.covered_policy_without_gate does not refuse an ungated DAG node naming them. WHAT HOLDS (controls, independent): unset env => enforce/formal and not a floor; flag is explicit-only and labelled unvalidated/promotion_eligible false; off needs a reason and is not an environment value; explicit enforce is a floor on every request-level opt-down and removes the exploratory mode; for ALL 13 registered policies exploratory_status is unvalidated, never promotable, cannot be restamped passed, formal without a runner is refused and failed / non-promotable-source / malformed statuses fail closed; incomplete or tampered evidence is never stored; the four target families rank, riskadj, resid_ret, sector_ret each are unlocked only by a ladder of the SAME family (sector_ret binds the group map, resid_ret the benchmark), fwd_vol/direction/topbottom/barrier stay refused, each has a real floor path and never reports 'validated' (ladder record present => benchmark_recorded); route probes: distribution walkforward bypass bodies (string / case / padded / duplicate model names) refused, worlds/audit/ensemble formal refused, exploratory labelled, portfolio route ignores `models`; DAG: neutral library nodes carry an exploratory lineage through any depth, a formal consumer is refused, a mixed lineage takes the weakest tier, a stricter environment refuses the re-used artifact. Remaining stated limits (not defects here): ML-path neural models never compared with the ladder (promotion refused instead); no runner for sde.neural own series, pinn, graph.forecast, rl.deep (exploratory only); scripts/run_distributional_studies.py and reports/distributional_studies.json (neural results on simulated and platform data) are library tier with no label; the amended text's 'formal research experiment ... needs a task-appropriate benchmark' is met by EXISTENCE of a ladder or by inline baselines, not by the network beating them (permitted by the amended wording). Owner decisions needed (not decided): none required for the pins; whether the ops ModelRegistry is in scope as 'promotion' (verifier reads the amended text as including it) and whether an invalid QUANT_BENCHMARK_GATE should refuse every claim-bearing run (the experiment layer already does).",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit": "yes",
+   "integration": "no",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "no"
+  }
+ }
+]
