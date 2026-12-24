@@ -51,8 +51,8 @@ ST02 = _ref("Storey (2002) A direct approach to false discovery rates, JRSS-B 64
 JM18 = _ref("Javanmard & Montanari (2018) Online rules for control of false discovery rate and false discovery exceedance, Annals of Statistics 46(2):526-554", "bibliographic", "10.1214/17-AOS1559")
 XR24 = _ref("Xu & Ramdas (2024) Online multiple testing with e-values, AISTATS (PMLR 238)", "unverified", None, "e-LOND and online e-BH come from this paper; the Crossref search did not return it (conference proceedings): bibliographic details not confirmed")
 RZW18 = _ref("Ramdas, Zrnic, Wainwright & Jordan (2018) SAFFRON: an adaptive algorithm for online control of the false discovery rate, ICML (PMLR 80)", "unverified", None, "not returned by the Crossref search (conference proceedings): not confirmed")
-RW05 = _ref("Romano & Wolf (2005) Stepwise multiple testing as formalized data snooping, Econometrica 73(4):1237-1282", "bibliographic")
-VW21 = _ref("Vovk & Wang (2021) E-values: calibration, combination and applications, Annals of Statistics 49(3):1736-1754", "bibliographic")
+RW05 = _ref("Romano & Wolf (2005) Stepwise multiple testing as formalized data snooping, Econometrica 73(4):1237-1282", "bibliographic", "10.1111/j.1468-0262.2005.00615.x")
+VW21 = _ref("Vovk & Wang (2021) E-values: calibration, combination and applications, Annals of Statistics 49(3):1736-1754", "bibliographic", "10.1214/20-AOS2020")
 BC15 = _ref("Barber & Candes (2015) Controlling the false discovery rate via knockoffs, Annals of Statistics 43(5):2055-2085", "bibliographic")
 
 

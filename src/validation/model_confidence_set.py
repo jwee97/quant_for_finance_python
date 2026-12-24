@@ -71,6 +71,7 @@ def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -
 
     ``dbar``: (m,) column means; ``boot``: (B, m) bootstrap column means."""
     mu, bm = dbar[idx], boot[:, idx]
+    tol = 1e-12 * (1.0 + float(np.abs(dbar).max()))                 # a loss difference below this is a tie
     k = len(idx)
     d = mu[:, None] - mu[None, :]                                   # (k, k) dbar_ij
     db = bm[:, :, None] - bm[:, None, :]                            # (B, k, k) dbar*_ij,b
@@ -79,6 +80,7 @@ def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -
         v = (dev ** 2).mean(axis=0)                                 # vhat_ij
         ok = v > EPS
         t = np.where(ok, d / np.sqrt(np.where(ok, v, 1.0)), 0.0)
+        t = np.where(~ok & (np.abs(d) > tol), np.where(d > 0, np.inf, -np.inf), t)          # zero-variance differential with a nonzero margin: infinitely significant, not a tie
         tstar = np.where(ok[None], np.abs(dev) / np.sqrt(np.where(ok, v, 1.0))[None], 0.0).reshape(len(bm), -1).max(axis=1)
         stat = float(np.abs(t).max())
         e = int(np.argmax(t.max(axis=1)))                           # e_R = argmax_i max_j t_ij
@@ -90,11 +92,12 @@ def _step(dbar: np.ndarray, boot: np.ndarray, idx: np.ndarray, statistic: str) -
         ok = v > EPS
         sd = np.sqrt(np.where(ok, v, 1.0))
         t = np.where(ok, di / sd, 0.0)
+        t = np.where(~ok & (np.abs(di) > tol), np.where(di > 0, np.inf, -np.inf), t)
         tstar = np.where(ok[None], devi / sd[None], 0.0).max(axis=1)
         stat = float(t.max())
         e = int(np.argmax(t))
-    # tied models: no pair has any bootstrap variation (or the observed statistic is zero): nothing distinguishes them, so p = 1 and none is eliminated
-    p = 1.0 if (not bool(ok.any()) or stat <= 0.0) else float((tstar > stat).mean())
+    # tied models: the observed statistic is zero (no pair differs): nothing distinguishes them, so p = 1 and none is eliminated; a zero-variance differential with a NONZERO margin has t = +-inf and is eliminated
+    p = 1.0 if stat <= 0.0 else float((tstar > stat).mean())
     return stat, p, e
 
 

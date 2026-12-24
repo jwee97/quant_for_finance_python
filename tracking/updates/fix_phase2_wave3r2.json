@@ -1,0 +1,158 @@
+[
+ {
+  "section": "P28",
+  "match": "^P28\\.4\\.01$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_mcs.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_inference_fixes_wave3r2.py"
+  ],
+  "evidence": "Round-2 fixes: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_*.py tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 1115 passed, 2 xfailed (D4 retired pin; the T_R owner-question pin), 2 failed (stale round-2 verifier tests whose premise the lead's instruction changed: test_duplicate_rows_across_train_and_test_are_invisible_and_not_in_the_blind_spot_list, test_registry_and_result_carry_every_documented_blind_spot; replaced by tests/test_inference_fixes_wave3r2.py::test_duplicate_rows_and_ledger_bypass_are_listed_blind_spots_and_the_old_premise_is_retired). Five round-2 xfail decorators flipped (D11 x2 params, D12, D13, D14, D15), no assertion edited. Independent re-verification NOT done. D11 fixed: a zero-variance loss differential with a nonzero margin has an infinite statistic and the dominated model is eliminated (T_R and T_max); exact ties (difference below 1e-12 relative) are still kept with p = 1.",
+  "limitations": "OPEN OWNER QUESTION, criterion not weakened: T_R size below 1 - alpha. Verifier measurement (n = 250, m = 5, 3000 replications): 0.8793 [0.867, 0.891] at B = 299, 0.8897 at B = 999, 0.8943 at n = 1000; my 2000-replication report: 0.898 and 0.8965. T_max meets 0.90. The T_R guarantee is asymptotic; documented in docs/inference_foundations.md. Equations not checked against the paper's tables.",
+  "references": "Hansen, Lunde & Nason (2011) [bibliographic]",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.3\\.08$",
+  "status": "In progress",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_testing_frontdoor.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_inference_api.py",
+   "tests/test_inference_fixes_wave3r2.py"
+  ],
+  "evidence": "Round-2 fixes: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_*.py tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 1115 passed, 2 xfailed (D4 retired pin; the T_R owner-question pin), 2 failed (stale round-2 verifier tests whose premise the lead's instruction changed: test_duplicate_rows_across_train_and_test_are_invisible_and_not_in_the_blind_spot_list, test_registry_and_result_carry_every_documented_blind_spot; replaced by tests/test_inference_fixes_wave3r2.py::test_duplicate_rows_and_ledger_bypass_are_listed_blind_spots_and_the_old_premise_is_retired). Five round-2 xfail decorators flipped (D11 x2 params, D12, D13, D14, D15), no assertion edited. Independent re-verification NOT done. D12 fixed (romano_wolf seed must be an explicit non-negative whole number: None, bool, float, str refused), D13 fixed (lam of any non-scalar type raises InferenceError), D14 fixed (Romano & Wolf 2005 and Vovk & Wang 2021 are not in the requirements csv: their registry source is now crossref with DOI, checked on Crossref this session).",
+  "limitations": "STAYS IN PROGRESS: knockoff_selection is a labelled pass-through (no knockoff construction; P28.3.03 separate); Romano-Wolf not offered over HTTP; Storey q-values do not control FDR under strong positive dependence in the front-door simulation (reported).",
+  "references": "Benjamini & Hochberg (1995) [bibliographic]; Benjamini & Yekutieli (2001) [bibliographic]; Hochberg (1988) [bibliographic]; Storey (2002) [bibliographic]; Wang & Ramdas (2022) [bibliographic]; Javanmard & Montanari (2018) [bibliographic]; Holm (1979), Xu & Ramdas (2024), Ramdas et al. (2018) UNVERIFIED REFERENCE",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.01$",
+  "status": "In progress",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_testing_frontdoor.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_verify_phase2_wave3_math.py",
+   "tests/test_inference_fixes_wave3r2.py"
+  ],
+  "evidence": "Round-2 fixes: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_*.py tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 1115 passed, 2 xfailed (D4 retired pin; the T_R owner-question pin), 2 failed (stale round-2 verifier tests whose premise the lead's instruction changed: test_duplicate_rows_across_train_and_test_are_invisible_and_not_in_the_blind_spot_list, test_registry_and_result_carry_every_documented_blind_spot; replaced by tests/test_inference_fixes_wave3r2.py::test_duplicate_rows_and_ledger_bypass_are_listed_blind_spots_and_the_old_premise_is_retired). Five round-2 xfail decorators flipped (D11 x2 params, D12, D13, D14, D15), no assertion edited. Independent re-verification NOT done. D14 registry sources corrected as above.",
+  "limitations": "STAYS IN PROGRESS: the row requires an entry for every S28 method and most S28 methods are not implemented (the registry covers only the methods that exist). No reference was read in full; HLN97, Clark-West 2007 and Politis-White 2004 are bibliographic only.",
+  "references": "see assumption_registry",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ },
+ {
+  "section": "P28",
+  "match": "^P28\\.8\\.04$",
+  "status": "Implemented — unverified",
+  "files": [
+   "src/validation/dm_tests.py",
+   "src/validation/model_confidence_set.py",
+   "src/validation/dependent_resampling.py",
+   "src/validation/testing_frontdoor.py",
+   "src/validation/assumption_registry.py",
+   "src/validation/selection_leakage.py",
+   "src/validation/simulation_harness.py",
+   "src/validation/inference_studies.py",
+   "src/webapp/inference_api.py",
+   "src/webapp/static/inference_foundations.js",
+   "scripts/run_inference_simulations.py",
+   "reports/phase2_inference_simulations.json",
+   "docs/inference_foundations.md"
+  ],
+  "tests": [
+   "tests/test_inference_leakage_harness.py",
+   "tests/test_inference_fixes_wave3.py",
+   "tests/test_verify_phase2_wave3_leakage.py",
+   "tests/test_inference_fixes_wave3r2.py"
+  ],
+  "evidence": "Round-2 fixes: OMP_NUM_THREADS=1 PYTHONHASHSEED=0 python -m pytest tests/test_verify_phase2_wave3r2_*.py tests/test_verify_phase2_wave3_*.py tests/test_inference_*.py tests/test_time_parse_sweep_wave3.py tests/test_time_parse_sweep.py tests/test_architecture.py -q -o addopts='': 1115 passed, 2 xfailed (D4 retired pin; the T_R owner-question pin), 2 failed (stale round-2 verifier tests whose premise the lead's instruction changed: test_duplicate_rows_across_train_and_test_are_invisible_and_not_in_the_blind_spot_list, test_registry_and_result_carry_every_documented_blind_spot; replaced by tests/test_inference_fixes_wave3r2.py::test_duplicate_rows_and_ledger_bypass_are_listed_blind_spots_and_the_old_premise_is_retired). Five round-2 xfail decorators flipped (D11 x2 params, D12, D13, D14, D15), no assertion edited. Independent re-verification NOT done. D15 fixed: ledger.transform now checks the function is row-wise (one output per row, unchanged when other rows are dropped); an aggregating or mixing function is reclassified as a fit on the index set it actually read and audited, so a whole-sample scaler smuggled through transform is reported leak_detected. Docs no longer say 'detected with certainty' without the qualifier 'routed through the ledger'. Duplicate rows between training and evaluation and the closure / ledger._X bypass are listed in CANNOT_DETECT and in the structural audit's blind spots.",
+  "limitations": "A leak can still pass: 1 percent of leaky_sign_agreement and 0.3 percent of leaky_tuning_discrete runs at 3 rounds. Cannot see: scramble-invariant statistics, look-ahead inside the training window, overlapping labels without purge, labels from future prices, duplicate rows across train/evaluation (evaluation leak). The structural audit sees only fits routed through the ledger: a closure over the raw arrays or ledger._X bypasses it (documented limit); a transform that is row-wise by the check but leaks through some other channel is not caught. Power measured for the planted controls only.",
+  "references": "none (property test)",
+  "layers": {
+   "backend": "yes",
+   "api": "yes",
+   "ui": "yes",
+   "unit_test": "yes",
+   "integration_test": "yes",
+   "numerical": "yes",
+   "empirical": "n/a",
+   "docs": "yes"
+  }
+ }
+]

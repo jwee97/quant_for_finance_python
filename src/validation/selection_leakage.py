@@ -49,6 +49,7 @@ CANNOT_DETECT = (
     "look-ahead inside the training window (for example cross-validation with shuffled folds, or a scaler fitted on later training rows)",
     "overlapping labels built from future prices without purging and embargo",
     "a label that was constructed from future prices",
+    "duplicate or near-duplicate rows shared between the training and the evaluation rows (an evaluation leak, not a fitting leak)",
     "non-deterministic pipelines and pipelines that ignore their data (reported as inconclusive, never as passed)",
 )
 TEST_DESCRIPTION = ("exact invariance test: H0 = the output is a function of the rows before n_train only; any change of a deterministic pipeline's output under a transformation of the later rows rejects H0 "
@@ -203,7 +204,7 @@ def _plain(x: Any) -> Any:
 # ------------------------------------------------------------------------------------------------------------------ structural audit (no scrambling)
 class FitLedger:
     """Holds the full data privately and hands rows out ONLY through recorded calls. ``fit(name, fn, rows)`` calls ``fn(X[index], y[index])`` and records ``(name, 'fit', index)``; ``tune`` records both the
-    fitting and the validation index sets; ``transform(name, fn, rows)`` records a use of already-fitted constants on any rows (allowed anywhere: a transform does not learn). ``standardize`` and
+    fitting and the validation index sets; ``transform(name, fn, rows)`` records a use of already-fitted constants on any rows (allowed anywhere because it is checked to be row-wise: one output per row, unchanged when other rows are dropped; a function that aggregates or mixes rows is reclassified as a FIT on the rows it read and audited as one). ``standardize`` and
     ``select_top_k`` are the two ready-made fits. The audit reads :attr:`calls`."""
 
     def __init__(self, X: Any, y: Any):
@@ -243,7 +244,17 @@ class FitLedger:
     def transform(self, name: str, fn: Callable, rows: Any) -> Any:
         i = self._idx(rows)
         self.calls.append({"name": str(name), "kind": "transform", "index": i})
-        return fn(self._X[i].copy())
+        A = self._X[i].copy()
+        out = fn(A)
+        o = np.asarray(out)
+        rowwise = o.ndim > 0 and len(o) == len(A)
+        if rowwise and len(A) >= 2:           # row-wise check: the output for a subset of rows equals the same rows of the full output, so nothing was learned from the other rows
+            sub = np.asarray(fn(A[::2].copy()))
+            rowwise = sub.shape == o[::2].shape and bool(np.allclose(sub.astype(float), o[::2].astype(float), rtol=1e-9, atol=1e-12, equal_nan=True))
+        if not rowwise:                       # it aggregated or mixed rows: it LEARNED from the rows it read, so it is audited as a fit on exactly that index set
+            self.calls[-1]["kind"] = "fit"
+            self.calls[-1]["reclassified_from_transform"] = True
+        return out
 
     def standardize(self, rows: Any) -> dict:
         r = self.fit("standardize", lambda A, b: (A.mean(axis=0), A.std(axis=0)), rows)
@@ -269,7 +280,7 @@ def structural_leakage_audit(pipeline: Callable, X: Any, y: Any, n_train: int) -
     reason = {"leak_detected": f"{len(bad)} fit(s) used rows at or after n_train", "passed": f"all {len(fits)} recorded fit(s) used only rows before n_train",
               "inconclusive": "the pipeline recorded no fit through the ledger: nothing was audited"}[status]
     return {"passed": status == "passed", "status": status, "reason": reason, "n_fits": len(fits), "violations": bad, "test": "structural: every recorded fit/validation index set must lie in [0, n_train)",
-            "cannot_detect": ["data read by any route other than the ledger", "dishonest index sets (positions not in time order)", "label construction from future prices"],
+            "cannot_detect": ["data read by any route other than the ledger (a pipeline closure over the raw arrays, or reading ledger._X, bypasses it)", "duplicate rows shared between training and evaluation", "dishonest index sets (positions not in time order)", "label construction from future prices"],
             "calls": [{"name": c["name"], "kind": c["kind"], "n_rows": int(len(c["index"])), "max_row": int(c["index"].max())} for c in ledger.calls]}
 
 

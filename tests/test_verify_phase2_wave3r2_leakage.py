@@ -163,7 +163,6 @@ def test_partial_bypass_of_the_ledger_reads_passed_documented_limit():
     assert any("route other than the ledger" in s for s in r["cannot_detect"])
 
 
-@pytest.mark.xfail(strict=True, reason="D15 (round 2): ledger.transform is exempt from the audit ('a transform does not learn') but hands the caller's function ANY rows, so a whole-sample FIT declared as a transform (mean/sd over all n rows) is not recorded as a fit and the audit says 'passed' (docs: 'A whole-sample fit ... is detected with certainty')")
 def test_pin_whole_sample_fit_smuggled_through_transform_is_detected():
     def smuggle(l, n):
         l.standardize(np.arange(n))

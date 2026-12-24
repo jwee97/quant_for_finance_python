@@ -130,7 +130,6 @@ def test_mcs_still_eliminates_a_noisy_dominated_model_among_identical_ones(stat)
 
 
 @pytest.mark.parametrize("stat", ["T_R", "T_max"])
-@pytest.mark.xfail(strict=True, reason="D11 (round 2): a model dominated by an EXACT constant margin (loss differential with zero variance, e.g. e+3 against e) is never eliminated: with every pair variance zero the tie rule sets p = 1 without checking that the observed differences are zero, so a deterministic dominance reads as a tie")
 def test_pin_mcs_eliminates_a_model_dominated_by_a_constant_margin(stat):
     e = np.random.default_rng(0).standard_normal(100) ** 2
     r = mc.model_confidence_set(np.column_stack([e, e, e + 3.0]), 0.10, stat, 199, seed=1)
@@ -156,7 +155,6 @@ def test_storey_lambda_battery():
         assert np.isfinite(tf.multiple_testing("storey", p=p, lam=lam).adjusted_p).all()
 
 
-@pytest.mark.xfail(strict=True, reason="D13 (round 2, minor): lam=[0.5] / np.array([0.5]) escape the lam check as a raw TypeError instead of InferenceError (float() of a sequence); the HTTP route is protected by its own numeric check")
 def test_pin_storey_lambda_sequence_is_an_inference_error():
     with pytest.raises(dm.InferenceError):
         tf.multiple_testing("storey", p=[0.1, 0.9], lam=[0.5])
@@ -225,7 +223,6 @@ def test_clark_west_registry_doi_is_the_working_paper_and_says_so():
     assert r["doi"] == "10.2139/ssrn.874146" and "working-paper" in r["note"]      # the journal DOI is 10.1016/j.jeconom.2006.05.023 (confirmed by me); the registry does not give it, but does not hide the mismatch
 
 
-@pytest.mark.xfail(strict=True, reason="D14 (round 2): at the merge tip tests/test_inference_testing_frontdoor.py::test_references_are_not_invented_they_match_the_requirements_table FAILS: the registry cites Romano & Wolf (2005) from 'requirements_table' but the tracker merge removed that citation from the CSV row, so the shipped evidence command does not pass")
 def test_pin_every_requirements_table_reference_is_present_in_the_csv():
     rows = (ROOT / "tracking" / "phase_ii_requirements.csv").read_text(encoding="utf-8")
     for r in _refs():
@@ -289,7 +286,6 @@ def test_every_seeded_entry_point_refuses_none_bool_float_negative_str_and_accep
         f(good)
 
 
-@pytest.mark.xfail(strict=True, reason="D12 (round 2): the front door's romano_wolf passes options['seed'] straight to stats.romano_wolf: seed=None draws operating-system entropy (two identical calls differ), seed=True is accepted as 1, and float/str seeds escape as raw TypeError")
 def test_pin_front_door_romano_wolf_refuses_bad_seeds():
     R = np.random.default_rng(3).standard_normal((60, 3))
     for bad in (None, True, 1.5, "3"):
