@@ -78,12 +78,11 @@ class TimezonePolicy:
 def _gap_end_seconds(naive: pd.Timestamp, zone: str) -> int:
     """The UTC second at which the DST gap containing the non-existent local time ``naive`` ENDS (the first valid instant after the gap), for every zone including a whole skipped day (Pacific/Apia, 2011-12-30).
     Transitions are at whole seconds, so a binary search on whole seconds over the wall-clock function ``wall(s) = s + utcoffset(s)`` is exact; the result does not depend on the resolution of ``naive``."""
-    from datetime import datetime
     zi = zoneinfo.ZoneInfo(zone)
     w_ns = naive.as_unit("ns").value
 
     def over(sec: int) -> bool:
-        off = int(datetime.fromtimestamp(sec, tz=zi).utcoffset().total_seconds())
+        off = int(pd.Timestamp(sec, unit="s", tz="UTC").tz_convert(zi).utcoffset().total_seconds())
         return (sec + off) * 1_000_000_000 > w_ns
 
     centre = w_ns // 1_000_000_000
