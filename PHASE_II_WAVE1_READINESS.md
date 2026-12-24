@@ -108,9 +108,9 @@ Counts and tables are generated from `tracking/phase_ii_requirements.csv` (the P
 <!-- BEGIN GENERATED:counts -->
 | Priority | Rows | Not started | Existing — unverified | Existing — verified | In progress | Implemented — unverified | Verified | Blocked | Failed verification |
 |---|---|---|---|---|---|---|---|---|---|
-| P0 | 15 | 11 | 0 | 0 | 1 | 3 | 0 | 0 | 0 |
-| P1 | 79 | 54 | 0 | 0 | 8 | 10 | 7 | 0 | 0 |
-| **P0+P1** | 94 | 65 | 0 | 0 | 9 | 13 | 7 | 0 | 0 |
+| P0 | 15 | 11 | 0 | 0 | 1 | 1 | 2 | 0 | 0 |
+| P1 | 79 | 54 | 0 | 0 | 8 | 8 | 9 | 0 | 0 |
+| **P0+P1** | 94 | 65 | 0 | 0 | 9 | 9 | 11 | 0 | 0 |
 
 All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). The CSV has 287 rows; 17 are consolidation work items or pointers to original rows and are not counted.
 <!-- END GENERATED:counts -->
@@ -236,11 +236,11 @@ All counted Phase II rows by priority: P0 15, P1 79, P2 106, P3 70 (total 270). 
 
 | Id | Pri | Status | Workstream | depends_on | Requirement (abridged) |
 |---|---|---|---|---|---|
-| P31.1.01 | P0 | Implemented — unverified | WS-C5 | none | Define one machine-readable visualisation specification (a 'viz block'): type… |
+| P31.1.01 | P0 | Verified | WS-C5 | none | Define one machine-readable visualisation specification (a 'viz block'): type… |
 | P31.1.02 | P0 | In progress | WS-C5 | P31.1.01 | Render the origin badge on every chart card and fail closed: a block lacking… |
-| P31.1.03 | P0 | Implemented — unverified | WS-C5 | P31.1.01 | Provide a 'genuine calculation' proof for every displayed number: each viz bl… |
-| P31.1.04 | P1 | Implemented — unverified | WS-C5 | P31.1.01 | Make exports carry provenance: SVG gets title/desc metadata, PNG a caption st… |
-| P31.1.05 | P1 | Implemented — unverified | WS-C5 | P31.1.01 | Guarantee Chart/Table parity and accessibility for every new chart type: a Ta… |
+| P31.1.03 | P0 | Verified | WS-C5 | P31.1.01 | Provide a 'genuine calculation' proof for every displayed number: each viz bl… |
+| P31.1.04 | P1 | Verified | WS-C5 | P31.1.01 | Make exports carry provenance: SVG gets title/desc metadata, PNG a caption st… |
+| P31.1.05 | P1 | Verified | WS-C5 | P31.1.01 | Guarantee Chart/Table parity and accessibility for every new chart type: a Ta… |
 | P31.1.06 | P1 | Verified | WS-C5 | P31.1.01, P31.1.03 | Add server-driven interactive parameter controls (sliders with validated rang… |
 | P31.1.07 | P1 | Not started | WS-C5 | P31.1.01 | Integrate the framework into the existing workspaces rather than a new page:… |
 | P31.2.01 | P1 | Not started | WS-C6 | P31.1.01, P31.1.06 | Parameter-sensitivity visualisation: server-side one-at-a-time sweeps and two… |
